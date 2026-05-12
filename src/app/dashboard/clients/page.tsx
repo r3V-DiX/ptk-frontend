@@ -95,8 +95,7 @@ function ClientModal({ initial, onClose, onSaved }: ClientModalProps) {
     if (!form.name.trim()) { setError('Client name is required.'); return; }
     setSaving(true); setError('');
     try {
-      const payload: CreateClientDto = {};
-      if (form.name)          payload.name          = form.name.trim();
+      const payload: CreateClientDto = { name: form.name.trim() };
       if (form.industry)      payload.industry      = form.industry;
       if (form.website)       payload.website       = form.website.trim();
       if (form.contact_name)  payload.contact_name  = form.contact_name.trim();
