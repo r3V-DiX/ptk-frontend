@@ -1,0 +1,135 @@
+// src/features/scans/components/ScanBadges.tsx
+// Small stateless badge/pill components used in scan rows and cards.
+'use client';
+import { mono, isActiveStatus, PRESET_CFG, inferPreset, STATUS_CFG } from './scans-shared';
+import type { ScanCategory } from './scans-shared';
+
+// ── StatusPill ────────────────────────────────────────────────────────────────
+
+export function StatusPill({ status }: { status: string }) {
+    const cfg    = STATUS_CFG[status] ?? STATUS_CFG.queued;
+    const active = isActiveStatus(status);
+    const label  = status.charAt(0).toUpperCase() + status.slice(1);
+    return (
+        <span style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6,
+            padding: '3px 8px', fontSize: 11, fontWeight: 600,
+            color: cfg.color, backgroundColor: cfg.bg,
+            border: `1px solid ${cfg.border}`,
+            borderRadius: 'var(--radius-sm)', whiteSpace: 'nowrap',
+        }}>
+            <span style={{
+                position: 'relative',
+                width: 6, height: 6, flexShrink: 0,
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+                {active && (
+                    <span style={{
+                        position: 'absolute', inset: 0, borderRadius: '50%',
+                        backgroundColor: cfg.dot,
+                        animation: 'scans-ping 1.2s ease-out infinite',
+                        opacity: 0.5,
+                    }} />
+                )}
+                <span style={{
+                    position: 'relative', width: 6, height: 6, borderRadius: '50%',
+                    backgroundColor: cfg.dot, flexShrink: 0,
+                }} />
+            </span>
+            {label}
+        </span>
+    );
+}
+
+// ── CategoryBadge ─────────────────────────────────────────────────────────────
+
+export function CategoryBadge({ category }: { category: ScanCategory }) {
+    const CFG = {
+        single:    { label: 'Single',    color: 'var(--text-secondary)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' },
+        scheduled: { label: 'Scheduled', color: 'var(--status-info)',    bg: 'var(--status-info-bg)', border: 'rgba(59, 130, 246, 0.25)' },
+        bulk:      { label: 'Bulk',      color: 'var(--accent-primary)', bg: 'var(--accent-dim)',  border: 'var(--accent-border)' },
+    };
+    const cfg = CFG[category];
+    return (
+        <span style={{
+            display: 'inline-flex', alignItems: 'center',
+            padding: '2px 7px', fontSize: 10, fontWeight: 600,
+            letterSpacing: '0.03em',
+            color: cfg.color, backgroundColor: cfg.bg,
+            border: `1px solid ${cfg.border}`,
+            borderRadius: 'var(--radius-sm)', whiteSpace: 'nowrap',
+        }}>
+            {cfg.label}
+        </span>
+    );
+}
+
+// ── PresetBadge ───────────────────────────────────────────────────────────────
+
+export function PresetBadge({ preset, tools }: { preset?: string; tools: string[] }) {
+    const key  = preset ?? inferPreset(tools) ?? null;
+    if (!key) return null;
+    const info = PRESET_CFG[key] ?? PRESET_CFG.custom;
+    return (
+        <span style={{
+            display: 'inline-flex', alignItems: 'center', gap: 3,
+            padding: '2px 7px', fontSize: 10, fontWeight: 600,
+            color: info.color,
+            backgroundColor: 'var(--bg-hover)',
+            border: '1px solid var(--border-subtle)',
+            borderRadius: 'var(--radius-sm)', ...mono,
+        }}>
+            {info.icon} {info.label}
+        </span>
+    );
+}
+
+// ── AiBadge ───────────────────────────────────────────────────────────────────
+
+export function AiBadge() {
+    return (
+        <span
+            title="AI analysis generated"
+            style={{
+                display: 'inline-flex', alignItems: 'center', gap: 3,
+                padding: '2px 7px', fontSize: 10, fontWeight: 600,
+                color: 'var(--accent-primary)',
+                backgroundColor: 'var(--accent-dim)',
+                border: '1px solid var(--accent-border)',
+                borderRadius: 'var(--radius-sm)',
+            }}>
+            ✦ AI
+        </span>
+    );
+}
+
+// ── BulkProgressBar ───────────────────────────────────────────────────────────
+
+export function BulkProgressBar({ completed, total, status }: { completed: number; total: number; status: string }) {
+    const pct   = total > 0 ? Math.round((completed / total) * 100) : 0;
+    const color = status === 'running' ? 'var(--accent-primary)' : status === 'completed' ? 'var(--status-success)' : 'var(--border-strong)';
+    return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div style={{ flex: 1, maxWidth: 64, height: 4, backgroundColor: 'var(--bg-hover)', borderRadius: 'var(--radius-pill)', overflow: 'hidden', flexShrink: 0 }}>
+                <div style={{ width: `${pct}%`, height: '100%', backgroundColor: color, borderRadius: 'var(--radius-pill)', transition: 'width 0.4s ease' }} />
+            </div>
+            <span style={{ fontSize: 10, color: 'var(--text-muted)', ...mono }}>{completed}/{total}</span>
+        </div>
+    );
+}
+
+// ── SkeletonRow ───────────────────────────────────────────────────────────────
+
+export function SkeletonRow() {
+    return (
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 80px 100px 160px 90px 90px 48px', gap: 16, padding: '14px 20px', borderBottom: '1px solid var(--border-subtle)', alignItems: 'center' }}>
+            <div>
+                <div className="skeleton" style={{ height: 13, width: '55%', marginBottom: 6 }} />
+                <div className="skeleton" style={{ height: 10, width: '30%' }} />
+            </div>
+            {[70, 88, 140, 80, 72, 36].map((w, i) => (
+                <div key={i} className="skeleton" style={{ height: 20, width: w }} />
+            ))}
+        </div>
+    );
+}

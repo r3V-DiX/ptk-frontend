@@ -1,0 +1,206 @@
+// Path: src/lib/api/client.ts
+// API Client — Split into authClient (shared-service) and ptkClient (PTK backend)
+
+import axios, { AxiosError, AxiosResponse } from "axios";
+import type { ErrorResponse } from "@/types/api/base-response.types";
+import { ConfirmDialog } from '@/components/ui/GlobalModals';
+
+
+// ============================================
+// BASE URLS
+// ============================================
+
+const AUTH_BASE_URL = process.env.NEXT_PUBLIC_AUTH_URL || "http://localhost:5001";
+const PTK_BASE_URL = process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
+
+// ============================================
+// CLEAR SESSION EVENT
+// When backend returns clearSession: true (stale/hijacked session),
+// we fire this event so useAuth can clear local state and redirect to /login.
+// The cookie is already cleared server-side at this point.
+// ============================================
+
+export const SESSION_CLEARED_EVENT = "auth:session_cleared";
+
+function dispatchSessionCleared() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(SESSION_CLEARED_EVENT));
+  }
+}
+
+// ============================================
+// CLIENT FACTORY
+// ============================================
+
+function createClient(baseURL: string) {
+  const client = axios.create({
+    baseURL,
+    withCredentials: true,
+    timeout: 15000,
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  // ── Response Interceptor ──────────────────────────────────────────────────
+
+  client.interceptors.response.use(
+    (response: AxiosResponse) => response,
+    (error: AxiosError) => {
+      if (error.response) {
+        const data = error.response.data as any;
+
+        // If backend says to clear the session (stale / fingerprint mismatch /
+        // hijacked session), fire global event so useAuth redirects to /login.
+        // Cookie is already cleared server-side.
+        if (data?.clearSession === true) {
+          dispatchSessionCleared();
+        }
+
+        // Backend sent a proper ApiErrorResponse — pass it through as-is
+        if (data && typeof data === "object" && data.success === false && data.error) {
+          return Promise.reject(data as ErrorResponse);
+        }
+
+        // Fallback — normalize into ErrorResponse shape
+        const errorResponse: ErrorResponse = {
+          success: false,
+          data: null,
+          message: data?.message || data?.detail || data?.error || "An error occurred",
+          error: {
+            code: data?.code || "API_ERROR",
+            detail: data?.detail || data?.message || data?.error || "An error occurred",
+            status_code: error.response.status,
+          },
+          meta: {
+            timestamp: new Date().toISOString(),
+            request_id: null,
+            pagination: null,
+          },
+        };
+
+        return Promise.reject(errorResponse);
+      }
+
+      // Network error
+      if (error.request) {
+        const networkError: ErrorResponse = {
+          success: false,
+          data: null,
+          message: "Network error. Please check your connection.",
+          error: {
+            code: "NETWORK_ERROR",
+            detail: "No response received from server.",
+            status_code: 0,
+          },
+          meta: {
+            timestamp: new Date().toISOString(),
+            request_id: null,
+            pagination: null,
+          },
+        };
+        console.error("[API Client] Network Error:", error.message);
+        return Promise.reject(networkError);
+      }
+
+      // Unknown error
+      const unknownError: ErrorResponse = {
+        success: false,
+        data: null,
+        message: error.message || "An unexpected error occurred",
+        error: {
+          code: error.code || "UNKNOWN_ERROR",
+          detail: error.message || "An unexpected error occurred",
+          status_code: 500,
+        },
+        meta: {
+          timestamp: new Date().toISOString(),
+          request_id: null,
+          pagination: null,
+        },
+      };
+      console.error("[API Client] Unknown Error:", error);
+      return Promise.reject(unknownError);
+    }
+  );
+
+  // ── Request Interceptor ───────────────────────────────────────────────────
+
+  client.interceptors.request.use(
+    (config) => config,
+    (error) => Promise.reject(error)
+  );
+
+  return client;
+}
+
+// ============================================
+// CLIENTS
+// ============================================
+
+/**
+ * authClient — shared-service (port 5000)
+ * Use for: login, OTP, logout, /auth/me, Google OAuth
+ * Response shape is different — no ApiResponse wrapper, no unwrapping applied.
+ */
+export const authClient = createClient(AUTH_BASE_URL);
+
+/**
+ * ptkClient — PTK backend (port 8000)
+ * Use for: scans, findings, reports, dashboard, scheduled scans, tools, admin logs
+ *
+ * Auto-unwraps ApiResponse[T]:
+ *   - Non-paginated: response.data  →  the payload directly
+ *   - Paginated:     response.data  →  { items, total, limit, offset, has_more }
+ *
+ * Blob/stream responses (exports) pass through untouched — they have no
+ * "success" key so the unwrap check naturally skips them.
+ *
+ * Do NOT apply this interceptor to authClient.
+ */
+export const ptkClient = createClient(PTK_BASE_URL);
+
+// AI endpoints (briefing, insights) need longer timeout — Gemini takes 20-30s
+const AI_PATH_PATTERNS = ['/briefing', '/insights', '/ai'];
+const AI_TIMEOUT = 60000;
+
+ptkClient.interceptors.request.use((config) => {
+  const url = config.url || '';
+  if (AI_PATH_PATTERNS.some(p => url.includes(p))) {
+    config.timeout = AI_TIMEOUT;
+  }
+  return config;
+});
+
+ptkClient.interceptors.response.use(
+  (response: AxiosResponse) => {
+    const body = response.data;
+
+    if (body && typeof body === "object" && "success" in body && body.success === true) {
+      if (body.meta?.pagination) {
+        // Paginated response — flatten pagination into the payload so callers
+        // don't lose total/limit/offset/has_more when the wrapper is stripped.
+        response.data = {
+          items: body.data,
+          total: body.meta.pagination.total,
+          limit: body.meta.pagination.limit,
+          offset: body.meta.pagination.offset,
+          has_more: body.meta.pagination.has_more,
+        };
+      } else {
+        // Single item / action result
+        response.data = body.data;
+      }
+    }
+
+    // Anything without a "success" key (blobs, streams, auth responses) falls
+    // through untouched.
+    return response;
+  }
+);
+
+/**
+ * Default export — ptkClient
+ * Keeps backward compatibility with existing `import apiClient` call-sites.
+ */
+export default ptkClient;

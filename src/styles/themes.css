@@ -1,0 +1,499 @@
+/* ============================================================
+   PENTOOLKIT — Design Token System (v2 — Professional SaaS)
+   Redesigned: 2026-05-09
+
+   How it works:
+   - :root = dark theme (default, deep navy/slate)
+   - [data-theme="light"] = light theme overrides
+   - Spacing, radius, fonts never change between themes
+
+   RULE: Every color comes from a CSS variable here.
+         Never hardcode hex values in components.
+   ============================================================ */
+
+
+/* ============================================================
+   DARK THEME (default — deep navy/slate)
+============================================================ */
+:root {
+
+  /* ── Backgrounds ─────────────────────────────────────────── */
+  --bg-primary:    #0F172A;   /* Page background — darkest navy  */
+  --bg-secondary:  #1E293B;   /* Sidebar                         */
+  --bg-card:       #1E293B;   /* Card surfaces                   */
+  --bg-elevated:   #273548;   /* Elevated / hover surfaces        */
+  --bg-hover:      #2D3F57;   /* Interactive hover state          */
+  --bg-subtle:     #162032;   /* Very subtle tinted background    */
+  --bg-input:      #0F172A;   /* Input field backgrounds          */
+  --bg-overlay:    rgba(0, 0, 0, 0.65); /* Modal backdrop         */
+
+  /* ── Text ────────────────────────────────────────────────── */
+  --text-primary:   #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted:     #64748B;
+  --text-disabled:  #475569;
+  --text-faint:     #64748B;  /* alias → text-muted               */
+  --text-inverse:   #FFFFFF;  /* text on colored/accent surfaces  */
+
+  /* ── Accent — Indigo ──────────────────────────────────────── */
+  --accent-primary:       #6366F1;
+  --accent-primary-hover: #4F46E5;
+  --accent-secondary:     #4338CA;
+  --accent-subtle:        rgba(99, 102, 241, 0.12);
+  --accent-border:        rgba(99, 102, 241, 0.30);
+  /* legacy aliases */
+  --accent-primary-muted: rgba(99, 102, 241, 0.12); /* → accent-subtle      */
+  --accent-primary-text:  #818CF8;                  /* light indigo for text*/
+  --accent:               #6366F1;                  /* → accent-primary     */
+  --accent-hover:         #4F46E5;                  /* → accent-primary-hover */
+  --accent-dim:           rgba(99, 102, 241, 0.12); /* → accent-subtle      */
+  --accent-text:          #818CF8;                  /* → accent-primary-text */
+
+  /* ── Borders ─────────────────────────────────────────────── */
+  --border-default: rgba(148, 163, 184, 0.12);
+  --border-strong:  rgba(148, 163, 184, 0.24);
+  --border-subtle:  rgba(148, 163, 184, 0.08);  /* lighter variant          */
+  --border-accent:  rgba(99, 102, 241, 0.30);   /* → accent-border          */
+  --border-focus:   #6366F1;                    /* input focus ring         */
+
+  /* ── Severity ────────────────────────────────────────────── */
+  --sev-critical:        #DC2626;
+  --sev-critical-bg:     rgba(220, 38, 38, 0.12);
+  --sev-critical-border: rgba(220, 38, 38, 0.30);
+  --sev-critical-dot:    #DC2626;
+  --sev-critical-text:   #FCA5A5;   /* light for readability on dark bg */
+
+  --sev-high:        #EA580C;
+  --sev-high-bg:     rgba(234, 88, 12, 0.12);
+  --sev-high-border: rgba(234, 88, 12, 0.30);
+  --sev-high-dot:    #EA580C;
+  --sev-high-text:   #FDBA74;
+
+  --sev-medium:        #D97706;
+  --sev-medium-bg:     rgba(217, 119, 6, 0.12);
+  --sev-medium-border: rgba(217, 119, 6, 0.30);
+  --sev-medium-dot:    #D97706;
+  --sev-medium-text:   #FDE68A;
+
+  --sev-low:        #2563EB;
+  --sev-low-bg:     rgba(37, 99, 235, 0.12);
+  --sev-low-border: rgba(37, 99, 235, 0.30);
+  --sev-low-dot:    #2563EB;
+  --sev-low-text:   #93C5FD;
+
+  --sev-info:        #6B7280;
+  --sev-info-bg:     rgba(107, 114, 128, 0.10);
+  --sev-info-border: rgba(107, 114, 128, 0.25);
+  --sev-info-dot:    #6B7280;
+  --sev-info-text:   #94A3B8;
+
+  /* ── Status — semantic ───────────────────────────────────── */
+  --status-success:    #22C55E;
+  --status-success-bg: rgba(34, 197, 94, 0.12);
+  --status-warning:    #F59E0B;
+  --status-warning-bg: rgba(245, 158, 11, 0.12);
+  --status-error:      #EF4444;
+  --status-error-bg:   rgba(239, 68, 68, 0.12);
+  --status-info:       #3B82F6;
+  --status-info-bg:    rgba(59, 130, 246, 0.12);
+  --status-neutral:    #64748B;
+  --status-neutral-bg: rgba(100, 116, 139, 0.12);
+
+  /* ── Status — scan-specific (ScanStatusBadge) ────────────── */
+  --status-running:        #22C55E;
+  --status-running-bg:     rgba(34, 197, 94, 0.12);
+  --status-running-border: rgba(34, 197, 94, 0.25);
+
+  --status-queued:        #64748B;
+  --status-queued-bg:     rgba(100, 116, 139, 0.12);
+  --status-queued-border: rgba(100, 116, 139, 0.25);
+
+  --status-done:          #22C55E;
+  --status-done-bg:       rgba(34, 197, 94, 0.08);
+  --status-done-border:   rgba(34, 197, 94, 0.20);
+
+  --status-failed:        #EF4444;
+  --status-failed-bg:     rgba(239, 68, 68, 0.12);
+  --status-failed-border: rgba(239, 68, 68, 0.30);
+
+  --status-cancelled:    #64748B;
+  --status-cancelled-bg: rgba(100, 116, 139, 0.12);
+
+  /* ── Engagement status (design-system StatusBadge) ────────── */
+  --status-scoping-color:    #818CF8;
+  --status-scoping-bg:       rgba(99, 102, 241, 0.10);
+  --status-scoping-border:   rgba(99, 102, 241, 0.25);
+  --status-active-color:     #22C55E;
+  --status-active-bg:        rgba(34, 197, 94, 0.10);
+  --status-active-border:    rgba(34, 197, 94, 0.25);
+  --status-review-color:     #F59E0B;
+  --status-review-bg:        rgba(245, 158, 11, 0.10);
+  --status-review-border:    rgba(245, 158, 11, 0.25);
+  --status-delivered-color:  #4ADE80;
+  --status-delivered-bg:     rgba(34, 197, 94, 0.08);
+  --status-delivered-border: rgba(34, 197, 94, 0.20);
+  --status-archived-color:   #64748B;
+  --status-archived-bg:      rgba(100, 116, 139, 0.10);
+  --status-archived-border:  rgba(100, 116, 139, 0.20);
+
+  /* ── Legacy aliases — components using --danger, --success, --warn ── */
+  --danger:         #EF4444;
+  --danger-dim:     rgba(239, 68, 68, 0.12);
+  --danger-border:  rgba(239, 68, 68, 0.30);
+  --danger-text:    #FCA5A5;
+
+  --warn:           #F59E0B;
+  --warn-dim:       rgba(245, 158, 11, 0.12);
+
+  --warning:        #F59E0B;
+  --warning-dim:    rgba(245, 158, 11, 0.12);
+  --warning-border: rgba(245, 158, 11, 0.30);
+  --warning-text:   #FDE68A;
+
+  --success:        #22C55E;
+  --success-dim:    rgba(34, 197, 94, 0.12);
+  --success-border: rgba(34, 197, 94, 0.30);
+  --success-text:   #4ADE80;
+
+  --color-success:      #22C55E;
+  --color-success-bg:   rgba(34, 197, 94, 0.12);
+  --color-success-text: #4ADE80;
+
+  --color-danger:       #EF4444;
+  --color-danger-bg:    rgba(239, 68, 68, 0.12);
+  --color-danger-text:  #FCA5A5;
+
+  --color-warning:      #F59E0B;
+  --color-warning-bg:   rgba(245, 158, 11, 0.12);
+  --color-warning-text: #FDE68A;
+
+  --color-info:         #3B82F6;
+  --color-info-bg:      rgba(59, 130, 246, 0.12);
+  --color-info-text:    #93C5FD;
+
+  /* ── Score colors (semantic green — not accent) ──────────── */
+  --score-excellent: #22C55E;
+  --score-good:      #84CC16;
+  --score-fair:      #EAB308;
+  --score-poor:      #F97316;
+  --score-critical:  #EF4444;
+  --score-up:        #22C55E;
+  --score-down:      #EF4444;
+  --score-flat:      #64748B;
+
+  /* ── Shadows ─────────────────────────────────────────────── */
+  --shadow-xs:       0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-sm:       0 2px 4px rgba(0, 0, 0, 0.35);
+  --shadow-md:       0 4px 8px rgba(0, 0, 0, 0.40);
+  --shadow-card:     0 4px 12px rgba(0, 0, 0, 0.40), 0 1px 3px rgba(0, 0, 0, 0.30);
+  --shadow-lg:       0 8px 24px rgba(0, 0, 0, 0.50);
+  --shadow-xl:       0 16px 48px rgba(0, 0, 0, 0.60);
+  --shadow-modal:    0 16px 48px rgba(0, 0, 0, 0.60); /* → shadow-xl    */
+  --shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.50);  /* → shadow-lg    */
+
+  /* ── Pulse (scan running indicator — stays green) ────────── */
+  --pulse-color: rgba(34, 197, 94, 0.4);
+}
+
+
+/* ============================================================
+   LIGHT THEME
+   Applied when: <html data-theme="light">
+============================================================ */
+[data-theme="light"] {
+
+  /* ── Backgrounds ─────────────────────────────────────────── */
+  --bg-primary:    #F1F5F9;
+  --bg-secondary:  #E2E8F0;
+  --bg-card:       #FFFFFF;
+  --bg-elevated:   #F8FAFC;
+  --bg-hover:      #F1F5F9;
+  --bg-subtle:     #EFF6FF;
+  --bg-input:      #FFFFFF;
+  --bg-overlay:    rgba(0, 0, 0, 0.40);
+
+  /* ── Text ────────────────────────────────────────────────── */
+  --text-primary:   #0F172A;
+  --text-secondary: #475569;
+  --text-muted:     #94A3B8;
+  --text-disabled:  #CBD5E1;
+  --text-faint:     #94A3B8;
+  --text-inverse:   #FFFFFF;
+
+  /* ── Accent — deeper indigo for light bg ─────────────────── */
+  --accent-primary:       #4F46E5;
+  --accent-primary-hover: #4338CA;
+  --accent-secondary:     #3730A3;
+  --accent-subtle:        rgba(79, 70, 229, 0.08);
+  --accent-border:        rgba(79, 70, 229, 0.25);
+  --accent-primary-muted: rgba(79, 70, 229, 0.08);
+  --accent-primary-text:  #4F46E5;
+  --accent:               #4F46E5;
+  --accent-hover:         #4338CA;
+  --accent-dim:           rgba(79, 70, 229, 0.08);
+  --accent-text:          #4F46E5;
+
+  /* ── Borders ─────────────────────────────────────────────── */
+  --border-default: rgba(15, 23, 42, 0.12);
+  --border-strong:  rgba(15, 23, 42, 0.22);
+  --border-subtle:  rgba(15, 23, 42, 0.06);
+  --border-accent:  rgba(79, 70, 229, 0.25);
+  --border-focus:   #4F46E5;
+
+  /* ── Severity ────────────────────────────────────────────── */
+  --sev-critical:        #DC2626;
+  --sev-critical-bg:     rgba(220, 38, 38, 0.08);
+  --sev-critical-border: rgba(220, 38, 38, 0.20);
+  --sev-critical-dot:    #DC2626;
+  --sev-critical-text:   #B91C1C;   /* dark for readability on light bg */
+
+  --sev-high:        #EA580C;
+  --sev-high-bg:     rgba(234, 88, 12, 0.08);
+  --sev-high-border: rgba(234, 88, 12, 0.20);
+  --sev-high-dot:    #EA580C;
+  --sev-high-text:   #C2410C;
+
+  --sev-medium:        #D97706;
+  --sev-medium-bg:     rgba(217, 119, 6, 0.08);
+  --sev-medium-border: rgba(217, 119, 6, 0.20);
+  --sev-medium-dot:    #D97706;
+  --sev-medium-text:   #A16207;
+
+  --sev-low:        #2563EB;
+  --sev-low-bg:     rgba(37, 99, 235, 0.08);
+  --sev-low-border: rgba(37, 99, 235, 0.20);
+  --sev-low-dot:    #2563EB;
+  --sev-low-text:   #1D4ED8;
+
+  --sev-info:        #6B7280;
+  --sev-info-bg:     rgba(107, 114, 128, 0.08);
+  --sev-info-border: rgba(107, 114, 128, 0.20);
+  --sev-info-dot:    #6B7280;
+  --sev-info-text:   #475569;
+
+  /* ── Status — semantic ───────────────────────────────────── */
+  --status-success:    #16A34A;
+  --status-success-bg: rgba(22, 163, 74, 0.08);
+  --status-warning:    #D97706;
+  --status-warning-bg: rgba(217, 119, 6, 0.08);
+  --status-error:      #DC2626;
+  --status-error-bg:   rgba(220, 38, 38, 0.08);
+  --status-info:       #2563EB;
+  --status-info-bg:    rgba(37, 99, 235, 0.08);
+  --status-neutral:    #475569;
+  --status-neutral-bg: rgba(71, 85, 105, 0.08);
+
+  /* ── Status — scan-specific ──────────────────────────────── */
+  --status-running:        #16A34A;
+  --status-running-bg:     rgba(22, 163, 74, 0.08);
+  --status-running-border: rgba(22, 163, 74, 0.20);
+
+  --status-queued:        #6B7280;
+  --status-queued-bg:     rgba(107, 114, 128, 0.08);
+  --status-queued-border: rgba(107, 114, 128, 0.20);
+
+  --status-done:          #15803D;
+  --status-done-bg:       rgba(22, 163, 74, 0.06);
+  --status-done-border:   rgba(22, 163, 74, 0.18);
+
+  --status-failed:        #DC2626;
+  --status-failed-bg:     rgba(220, 38, 38, 0.07);
+  --status-failed-border: rgba(220, 38, 38, 0.20);
+
+  --status-cancelled:    #6B7280;
+  --status-cancelled-bg: rgba(107, 114, 128, 0.08);
+
+  /* ── Engagement status ───────────────────────────────────── */
+  --status-scoping-color:    #4F46E5;
+  --status-scoping-bg:       rgba(79, 70, 229, 0.08);
+  --status-scoping-border:   rgba(79, 70, 229, 0.20);
+  --status-active-color:     #16A34A;
+  --status-active-bg:        rgba(22, 163, 74, 0.08);
+  --status-active-border:    rgba(22, 163, 74, 0.20);
+  --status-review-color:     #D97706;
+  --status-review-bg:        rgba(217, 119, 6, 0.08);
+  --status-review-border:    rgba(217, 119, 6, 0.20);
+  --status-delivered-color:  #15803D;
+  --status-delivered-bg:     rgba(22, 163, 74, 0.06);
+  --status-delivered-border: rgba(22, 163, 74, 0.18);
+  --status-archived-color:   #6B7280;
+  --status-archived-bg:      rgba(107, 114, 128, 0.08);
+  --status-archived-border:  rgba(107, 114, 128, 0.18);
+
+  /* ── Legacy aliases ──────────────────────────────────────── */
+  --danger:         #DC2626;
+  --danger-dim:     rgba(220, 38, 38, 0.08);
+  --danger-border:  rgba(220, 38, 38, 0.20);
+  --danger-text:    #B91C1C;
+
+  --warn:           #D97706;
+  --warn-dim:       rgba(217, 119, 6, 0.08);
+
+  --warning:        #D97706;
+  --warning-dim:    rgba(217, 119, 6, 0.08);
+  --warning-border: rgba(217, 119, 6, 0.25);
+  --warning-text:   #A16207;
+
+  --success:        #16A34A;
+  --success-dim:    rgba(22, 163, 74, 0.08);
+  --success-border: rgba(22, 163, 74, 0.25);
+  --success-text:   #15803D;
+
+  --color-success:      #16A34A;
+  --color-success-bg:   rgba(22, 163, 74, 0.08);
+  --color-success-text: #15803D;
+
+  --color-danger:       #DC2626;
+  --color-danger-bg:    rgba(220, 38, 38, 0.07);
+  --color-danger-text:  #B91C1C;
+
+  --color-warning:      #CA8A04;
+  --color-warning-bg:   rgba(202, 138, 4, 0.08);
+  --color-warning-text: #A16207;
+
+  --color-info:         #2563EB;
+  --color-info-bg:      rgba(37, 99, 235, 0.08);
+  --color-info-text:    #1D4ED8;
+
+  /* ── Score colors ────────────────────────────────────────── */
+  --score-excellent: #16A34A;
+  --score-good:      #65A30D;
+  --score-fair:      #CA8A04;
+  --score-poor:      #EA580C;
+  --score-critical:  #DC2626;
+  --score-up:        #16A34A;
+  --score-down:      #DC2626;
+  --score-flat:      #6B7280;
+
+  /* ── Shadows — softer for light surfaces ─────────────────── */
+  --shadow-xs:       0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-sm:       0 2px 4px rgba(0, 0, 0, 0.08);
+  --shadow-md:       0 4px 8px rgba(0, 0, 0, 0.10);
+  --shadow-card:     0 1px 3px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.04);
+  --shadow-lg:       0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-xl:       0 16px 48px rgba(0, 0, 0, 0.16);
+  --shadow-modal:    0 16px 48px rgba(0, 0, 0, 0.16);
+  --shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+  --pulse-color: rgba(22, 163, 74, 0.35);
+}
+
+
+/* ============================================================
+   SHARED TOKENS — never change between themes
+============================================================ */
+:root {
+
+  --space-xs:  4px;
+  --space-sm:  8px;
+  --space-md:  16px;
+  --space-lg:  24px;
+  --space-xl:  32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+
+  --font-sans: var(--font-inter, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif);
+  --font-mono: var(--font-jetbrains, 'JetBrains Mono', 'Fira Code', monospace);
+
+  --text-xs:   11px;
+  --text-sm:   13px;
+  --text-base: 14px;
+  --text-md:   15px;
+  --text-lg:   18px;
+  --text-xl:   22px;
+  --text-2xl:  28px;
+  --text-3xl:  36px;
+
+  --font-normal:   400;
+  --font-medium:   500;
+  --font-semibold: 600;
+
+  --leading-tight:   1.3;
+  --leading-normal:  1.5;
+  --leading-relaxed: 1.7;
+
+  --radius-xs:   3px;
+  --radius-sm:   5px;
+  --radius-md:   8px;
+  --radius-lg:   12px;
+  --radius-xl:   16px;
+  --radius-pill: 999px;
+
+  --transition-fast:   120ms ease;
+  --transition-normal: 200ms ease;
+  --transition-slow:   320ms ease;
+
+  --sidebar-width:           240px;
+  --sidebar-width-collapsed:  60px;
+  --topnav-height:            52px;
+  --content-max-width:       1200px;
+  --content-max-width-wide:  1440px;
+  --page-padding-x:          var(--space-lg);
+  --page-padding-x-mobile:   var(--space-md);
+
+  --z-base:    0;
+  --z-raised:  10;
+  --z-sticky:  100;
+  --z-overlay: 200;
+  --z-modal:   300;
+  --z-toast:   400;
+  --z-tooltip: 500;
+}
+
+
+/* ============================================================
+   GLOBAL BASE STYLES
+============================================================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  background-color:        var(--bg-primary);
+  color:                   var(--text-primary);
+  font-family:             var(--font-sans);
+  font-size:               var(--text-base);
+  line-height:             var(--leading-normal);
+  -webkit-font-smoothing:  antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--transition-normal), color var(--transition-normal);
+}
+
+code, pre, kbd,
+.mono, [data-type="ip"], [data-type="cve"] {
+  font-family: var(--font-mono);
+}
+
+
+/* ============================================================
+   SCAN RUNNING PULSE
+============================================================ */
+@keyframes scan-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--pulse-color); }
+  50%       { opacity: 0.85; box-shadow: 0 0 0 5px transparent; }
+}
+.scan-pulse {
+  animation: scan-pulse 2s ease-in-out infinite;
+}
+
+
+/* ============================================================
+   SKELETON SHIMMER
+============================================================ */
+@keyframes skeleton-shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position:  400px 0; }
+}
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--bg-elevated) 25%,
+    var(--bg-hover)    50%,
+    var(--bg-elevated) 75%
+  );
+  background-size: 800px 100%;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+  color: transparent;
+  user-select: none;
+}

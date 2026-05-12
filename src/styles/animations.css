@@ -1,0 +1,47 @@
+/* ── PTK Animation Vocabulary ─────────────────────────────────────────────── */
+/* Import this once in globals.css — all pages use these classes/keyframes     */
+
+/* Entrance */
+@keyframes ptk-fade-in    { from { opacity: 0 }                           to { opacity: 1 } }
+@keyframes ptk-slide-up   { from { opacity: 0; transform: translateY(8px) }  to { opacity: 1; transform: translateY(0) } }
+@keyframes ptk-slide-down { from { opacity: 0; transform: translateY(-8px) } to { opacity: 1; transform: translateY(0) } }
+@keyframes ptk-scale-in   { from { opacity: 0; transform: scale(0.96) }      to { opacity: 1; transform: scale(1) } }
+
+/* Loading */
+@keyframes ptk-spin  { to { transform: rotate(360deg) } }
+@keyframes ptk-pulse { 0%,100% { opacity: 1 } 50% { opacity: 0.4 } }
+@keyframes ptk-ping  { 75%,100% { transform: scale(1.8); opacity: 0 } }
+@keyframes ptk-glow  {
+    0%,100% { box-shadow: 0 0 4px  rgba(99, 102, 241, 0.4) }
+    50%     { box-shadow: 0 0 12px rgba(99, 102, 241, 0.6), 0 0 24px rgba(99, 102, 241, 0.2) }
+}
+@keyframes ptk-shimmer {
+    0%   { background-position: -200% 0 }
+    100% { background-position:  200% 0 }
+}
+
+/* Shimmer skeleton utility class */
+.ptk-skeleton {
+    background: linear-gradient(
+        90deg,
+        var(--bg-elevated) 25%,
+        var(--bg-hover)    50%,
+        var(--bg-elevated) 75%
+    );
+    background-size: 200% 100%;
+    animation-name:            ptk-shimmer;
+    animation-duration:        1.5s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    animation-delay:           0s;
+    border-radius: 2px;
+}
+
+/* Reduced motion — respect user preference */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration:        0.01ms !important;
+        animation-iteration-count: 1      !important;
+        transition-duration:       0.01ms !important;
+    }
+}

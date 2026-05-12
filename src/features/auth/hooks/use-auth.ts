@@ -1,0 +1,346 @@
+// Path: src/features/auth/hooks/use-auth.ts
+// Core auth hook — OTP login + register flow, cookie-based, no localStorage
+
+
+
+import { useState, useCallback, useEffect } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
+import { authService, UserProfile } from '../services/auth.service';
+import { SESSION_CLEARED_EVENT } from '@/lib/api/client';
+import ptkClient from '@/lib/api/client';
+import { POLICY_FLAG, REDIRECT_KEY } from '@/lib/auth/policyRedirect';
+
+const WELCOME_FLAG = 'ptk_show_welcome';
+
+// ============================================
+// PUBLIC ROUTES — no redirect on these paths
+// ============================================
+
+const PUBLIC_PATHS = ['/', '/tools'];
+
+function isPublicPath(pathname: string): boolean {
+    return (
+        PUBLIC_PATHS.includes(pathname) ||
+        pathname.startsWith('/tools/')
+    );
+}
+
+// ============================================
+// TYPES
+// ============================================
+
+export type AuthStep =
+    | 'idle'
+    | 'otp_sent'
+    | 'loading'
+    | 'authenticated';
+
+export interface UseAuthReturn {
+    // State
+    user: UserProfile | null;
+    isAuthenticated: boolean;
+    isLoading: boolean;
+
+    // Features
+    features: string[];
+    hasFeature: (feature: string) => boolean;
+
+    // OTP Login
+    requestLoginOTP: (email: string) => Promise<void>;
+    verifyLoginOTP: (email: string, code: string, rememberMe?: boolean) => Promise<void>;
+
+    // OTP Register
+    requestRegisterOTP: (email: string) => Promise<void>;
+    verifyRegisterOTP: (
+        email: string,
+        code: string,
+        firstName: string,
+        lastName: string,
+        phone?: string,
+    ) => Promise<void>;
+
+    // OTP shared state
+    otpLoading: boolean;
+    otpSent: boolean;
+    otpExpiresIn: number | null;
+    resetOTP: () => void;
+
+    // Session
+    refreshUser: () => Promise<void>;
+    logout: () => Promise<void>;
+    logoutFromAllDevices: () => Promise<void>;
+
+    // Errors
+    error: string | null;
+    clearError: () => void;
+}
+
+// ============================================
+// HELPERS
+// ============================================`
+
+function getErrorStatus(err: any): number {
+    if (err?.response?.status) return err.response.status;
+    if (err?.response?.data?.statusCode) return err.response.data.statusCode;
+    if (err?.error?.statusCode) return err.error.statusCode;
+    if (err?.statusCode) return err.statusCode;
+    return 0;
+}
+
+function getErrorMessage(err: any, fallback: string): string {
+    if (err?.error?.detail) return err.error.detail;
+    if (err?.error?.message) return err.error.message;
+
+    const data = err?.response?.data ?? err;
+
+    if (data?.code && data.code !== 'VALIDATION_ERROR') {
+        return data.message || fallback;
+    }
+
+    if (data?.code === 'VALIDATION_ERROR') {
+        return data?.errors?.[0] || data?.message || fallback;
+    }
+
+    return data?.message || err?.message || fallback;
+}
+
+export function getErrorCode(err: any): string | null {
+    return (
+        err?.response?.data?.code ||
+        err?.code ||
+        err?.error?.code ||
+        null
+    );
+}
+
+// ============================================
+// HOOK
+// ============================================
+
+export function useAuth(): UseAuthReturn {
+    const router   = useRouter();
+    const pathname = usePathname();
+
+    const [user, setUser]               = useState<UserProfile | null>(null);
+    const [isLoading, setIsLoading]     = useState(true);
+    const [features, setFeatures]       = useState<string[]>([]);
+    const [otpLoading, setOtpLoading]   = useState(false);
+    const [otpSent, setOtpSent]         = useState(false);
+    const [otpExpiresIn, setOtpExpiresIn] = useState<number | null>(null);
+    const [error, setError]             = useState<string | null>(null);
+
+    // ── Fetch current user on mount ──────────────────────────────────────────
+
+    const fetchFeatures = useCallback(async () => {
+        try {
+            const res = await ptkClient.get('/api/v1/preferences');
+            setFeatures(res.data?.features_enabled ?? []);
+        } catch {
+            setFeatures([]);
+        }
+    }, []);
+
+    const refreshUser = useCallback(async () => {
+        try {
+            setIsLoading(true);
+            const userData = await authService.getCurrentUser();
+            setUser(userData);
+            setError(null);
+            fetchFeatures();
+        } catch (err: any) {
+            setUser(null);
+            setFeatures([]);
+            const status = getErrorStatus(err);
+            if (status !== 401 && status !== 0) {
+                setError(getErrorMessage(err, 'Failed to fetch user'));
+            }
+        } finally {
+            setIsLoading(false);
+        }
+    }, [fetchFeatures]);
+
+    useEffect(() => {
+        refreshUser();
+    }, [refreshUser]);
+
+    // ── Handle clearSession event from API client ─────────────────────────────
+    // Don't redirect if we're already on a public route (landing page, tools)
+
+    useEffect(() => {
+        const handleSessionCleared = () => {
+            setUser(null);
+            setOtpSent(false);
+            setOtpExpiresIn(null);
+            if (!isPublicPath(pathname)) {
+                router.push('/login?expired=true');   // ← only change: adds ?expired=true
+            }
+        };
+
+        window.addEventListener(SESSION_CLEARED_EVENT, handleSessionCleared);
+        return () => {
+            window.removeEventListener(SESSION_CLEARED_EVENT, handleSessionCleared);
+        };
+    }, [router, pathname]);
+
+    // ── Role-based redirect ───────────────────────────────────────────────────
+
+    const redirectAfterLogin = useCallback((role: UserProfile['role']) => {
+        const accepted = localStorage.getItem(POLICY_FLAG);
+        const dest = role === 'ADMIN' ? '/dashboard/admin' : '/dashboard';
+        if (accepted) {
+            router.push(dest);
+        } else {
+            sessionStorage.setItem(REDIRECT_KEY, dest);
+            router.push('/policy');
+        }
+    }, [router]);
+
+    // ── OTP Login ─────────────────────────────────────────────────────────────
+
+    const requestLoginOTP = useCallback(async (email: string) => {
+        try {
+            setOtpLoading(true);
+            setError(null);
+            const res = await authService.requestOTP(email);
+            setOtpSent(true);
+            setOtpExpiresIn(res.expiresIn ?? null);
+        } catch (err: any) {
+            const code = getErrorCode(err);
+            const msg  = getErrorMessage(err, 'Failed to send OTP');
+            if (code !== 'GOOGLE_ACCOUNT_USE_OAUTH') {
+                setError(msg);
+            }
+            throw err;
+        } finally {
+            setOtpLoading(false);
+        }
+    }, []);
+
+    const verifyLoginOTP = useCallback(async (
+        email: string,
+        code: string,
+        rememberMe: boolean = false,
+    ) => {
+        try {
+            setOtpLoading(true);
+            setError(null);
+            const userData = await authService.verifyOTP(email, code, rememberMe);
+            setUser(userData);
+            setOtpSent(false);
+            setOtpExpiresIn(null);
+            sessionStorage.setItem(WELCOME_FLAG, '1'); // ← triggers welcome modal
+            redirectAfterLogin(userData.role);
+        } catch (err: any) {
+            const msg = getErrorMessage(err, 'Invalid OTP code');
+            setError(msg);
+            throw err;
+        } finally {
+            setOtpLoading(false);
+        }
+    }, [redirectAfterLogin]);
+
+    // ── OTP Register ──────────────────────────────────────────────────────────
+
+    const requestRegisterOTP = useCallback(async (email: string) => {
+        try {
+            setOtpLoading(true);
+            setError(null);
+            const res = await authService.requestRegisterOTP(email);
+            setOtpSent(true);
+            setOtpExpiresIn(res.expiresIn ?? null);
+        } catch (err: any) {
+            const msg = getErrorMessage(err, 'Failed to send OTP');
+            setError(msg);
+            throw err;
+        } finally {
+            setOtpLoading(false);
+        }
+    }, []);
+
+    const verifyRegisterOTP = useCallback(async (
+        email: string,
+        code: string,
+        firstName: string,
+        lastName: string,
+        phone?: string,
+    ) => {
+        try {
+            setOtpLoading(true);
+            setError(null);
+            const userData = await authService.verifyRegisterOTP(
+                email, code, firstName, lastName, phone,
+            );
+            setUser(userData);
+            setOtpSent(false);
+            setOtpExpiresIn(null);
+            sessionStorage.setItem(WELCOME_FLAG, '1'); // ← triggers welcome modal
+            redirectAfterLogin(userData.role);
+        } catch (err: any) {
+            const msg = getErrorMessage(err, 'Registration failed');
+            setError(msg);
+            throw err;
+        } finally {
+            setOtpLoading(false);
+        }
+    }, [redirectAfterLogin]);
+
+    // ── Reset OTP state ───────────────────────────────────────────────────────
+
+    const resetOTP = useCallback(() => {
+        setOtpSent(false);
+        setOtpExpiresIn(null);
+        setError(null);
+    }, []);
+
+    // ── Logout ────────────────────────────────────────────────────────────────
+
+    const logout = useCallback(async () => {
+        try {
+            await authService.logout();
+        } catch {
+            // ignore — server clears cookie regardless
+        } finally {
+            setUser(null);
+            router.push('/login');
+        }
+    }, [router]);
+
+    const logoutFromAllDevices = useCallback(async () => {
+        try {
+            await authService.logoutFromAllDevices();
+        } catch {
+            // ignore
+        } finally {
+            setUser(null);
+            router.push('/login');
+        }
+    }, [router]);
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    const hasFeature = useCallback((feature: string) => features.includes(feature), [features]);
+    const clearError = useCallback(() => setError(null), []);
+
+    return {
+        user,
+        isAuthenticated: !!user,
+        isLoading,
+        features,
+        hasFeature,
+        requestLoginOTP,
+        verifyLoginOTP,
+        requestRegisterOTP,
+        verifyRegisterOTP,
+        otpLoading,
+        otpSent,
+        otpExpiresIn,
+        resetOTP,
+        refreshUser,
+        logout,
+        logoutFromAllDevices,
+        error,
+        clearError,
+    };
+}
+
+export default useAuth;

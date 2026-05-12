@@ -1,0 +1,144 @@
+'use client';
+// src/app/dashboard/targets/[id]/ScanButton.tsx
+
+import React, { useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import { Play, ChevronDown } from 'lucide-react';
+import { ptkClient } from '@/lib/api/client';
+import { getPreset } from '@/components/new-scan/components/PresetPicker';
+import PresetModal from '@/components/scans/PresetModal';
+
+interface ScanButtonProps {
+    targetHost: string;
+    targetId: string;
+    isGroup: boolean;
+    childHosts: string[];
+    childCount: number;
+    defaultPreset: string | null;
+    onPresetSaved: (preset: string) => void;
+}
+
+export function ScanButton({
+    targetHost, targetId, isGroup, childHosts, childCount, defaultPreset, onPresetSaved,
+}: ScanButtonProps) {
+    const router = useRouter();
+    const [showModal, setShowModal] = useState(false);
+
+    const hasPreset = !!defaultPreset && defaultPreset !== 'custom';
+    const presetLabel = hasPreset ? (getPreset(defaultPreset!)?.label ?? defaultPreset) : null;
+
+    const handleOneClick = useCallback(async () => {
+        if (!hasPreset || isGroup) { setShowModal(true); return; }
+        try {
+            const res = await ptkClient.post(`/api/v1/targets/${targetId}/scan`, {
+                preset: defaultPreset,
+            });
+            const data = res.data;
+            if (data?.mode === 'group') {
+                router.push(`/dashboard/scans/bulk/${data.bulk_scan_id}`);
+            } else {
+                router.push(data?.scan_id ? `/dashboard/scans/${data.scan_id}` : '/dashboard/scans');
+            }
+            onPresetSaved(defaultPreset!);
+        } catch {
+            setShowModal(true);
+        }
+    }, [hasPreset, isGroup, targetId, defaultPreset, router, onPresetSaved]);
+
+    if (isGroup) {
+        return (
+            <>
+                <button
+                    onClick={() => setShowModal(true)}
+                    disabled={childCount === 0}
+                    style={{
+                        display: 'inline-flex', alignItems: 'center', gap: 6,
+                        padding: '7px 14px',
+                        fontSize: 11, fontWeight: 600,
+                        color: childCount === 0 ? 'var(--text-muted)' : 'var(--text-inverse)',
+                        backgroundColor: childCount === 0 ? 'var(--bg-elevated)' : 'var(--accent-primary)',
+                        border: `1px solid ${childCount === 0 ? 'var(--border-default)' : 'var(--accent-primary)'}`,
+                        borderRadius: 'var(--radius-sm)',
+                        cursor: childCount === 0 ? 'not-allowed' : 'pointer',
+                        opacity: childCount === 0 ? 0.5 : 1,
+                        transition: 'all 0.15s',
+                        minHeight: 34,
+                        whiteSpace: 'nowrap',
+                        fontFamily: 'var(--font-sans)',
+                    }}
+                    onMouseEnter={e => { if (childCount > 0) (e.currentTarget as HTMLElement).style.opacity = '0.85'; }}
+                    onMouseLeave={e => { if (childCount > 0) (e.currentTarget as HTMLElement).style.opacity = '1'; }}>
+                    <Play size={11} />
+                    Scan {childCount > 0 ? `${childCount}` : ''}
+                    <ChevronDown size={11} />
+                </button>
+
+                {showModal && (
+                    <PresetModal
+                        targetHost={targetHost} targetId={targetId}
+                        isGroup={true} childHosts={childHosts} childCount={childCount}
+                        onClose={() => setShowModal(false)}
+                        onLaunched={onPresetSaved}
+                    />
+                )}
+            </>
+        );
+    }
+
+    return (
+        <>
+            <div style={{
+                display: 'inline-flex', alignItems: 'stretch',
+                borderRadius: 'var(--radius-sm)', overflow: 'hidden',
+                border: '1px solid var(--accent-primary)',
+                minHeight: 34, flexShrink: 0,
+            }}>
+                <button
+                    onClick={handleOneClick}
+                    style={{
+                        display: 'inline-flex', alignItems: 'center', gap: 5,
+                        padding: '7px 12px',
+                        fontSize: 11, fontWeight: 600,
+                        color: 'var(--text-inverse)',
+                        backgroundColor: 'var(--accent-primary)',
+                        border: 'none', cursor: 'pointer',
+                        transition: 'opacity 0.15s',
+                        whiteSpace: 'nowrap',
+                        fontFamily: 'var(--font-sans)',
+                    }}
+                    onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '0.85')}
+                    onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}>
+                    <Play size={11} />
+                    {hasPreset ? presetLabel : 'Scan Now'}
+                </button>
+
+                <button
+                    onClick={() => setShowModal(true)}
+                    title="Change preset"
+                    style={{
+                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                        padding: '7px 9px',
+                        color: 'var(--text-inverse)',
+                        backgroundColor: 'color-mix(in srgb, var(--accent-primary) 75%, black)',
+                        borderLeft: '1px solid color-mix(in srgb, var(--accent-primary) 55%, black)',
+                        border: 'none', cursor: 'pointer',
+                        transition: 'opacity 0.15s',
+                        fontFamily: 'var(--font-sans)',
+                    }}
+                    onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '0.75')}
+                    onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}>
+                    <ChevronDown size={11} />
+                </button>
+            </div>
+
+            {showModal && (
+                <PresetModal
+                    targetHost={targetHost} targetId={targetId}
+                    isGroup={false} childHosts={[]} childCount={1}
+                    onClose={() => setShowModal(false)}
+                    onLaunched={onPresetSaved}
+                />
+            )}
+        </>
+    );
+}

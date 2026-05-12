@@ -1,0 +1,188 @@
+@import '../styles/themes.css';
+@import "tailwindcss";
+@import '../styles/animations.css';
+
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   FONT SETUP
+   In src/app/layout.tsx:
+
+   import { Inter, JetBrains_Mono } from "next/font/google"
+
+   const inter = Inter({
+     subsets: ["latin"],
+     variable: "--font-inter",
+     display: "swap",
+     weight: ["300", "400", "500", "600"],
+   })
+
+   const mono = JetBrains_Mono({
+     subsets: ["latin"],
+     variable: "--font-jetbrains",
+     display: "swap",
+     weight: ["400", "500", "600"],
+   })
+
+   On <html>: className={`${inter.variable} ${mono.variable}`}
+───────────────────────────────────────────────────────────── */
+
+@theme inline {
+  --color-background: var(--bg-base);
+  --color-foreground: var(--text-primary);
+  --font-sans:        var(--font-sans);
+  --font-mono:        var(--font-mono);
+}
+
+body {
+  background:              var(--bg-base);
+  color:                   var(--text-primary);
+  font-family:             'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size:               14px;
+  line-height:             1.5;
+  -webkit-font-smoothing:  antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SIDEBAR ARIA-HIDDEN
+───────────────────────────────────────────────────────────── */
+
+aside[aria-hidden="true"]    { pointer-events: none; }
+aside[aria-hidden="true"] *  { visibility: hidden; }
+
+/* ─────────────────────────────────────────────────────────────
+   TARGETS SPLIT PANEL RESPONSIVE
+───────────────────────────────────────────────────────────── */
+
+.targets-split-desktop { display: flex !important; }
+.targets-split-mobile  { display: none  !important; }
+
+@media (max-width: 768px) {
+  .targets-split-desktop { display: none  !important; }
+  .targets-split-mobile  { display: flex  !important; }
+}
+
+@media (max-width: 640px) {
+  .targets-split-mobile {
+    position: relative;
+    overflow: hidden;
+  }
+  .asset-tree-panel {
+    width: 100% !important;
+    border-right: none !important;
+  }
+}
+
+@media (max-width: 400px) {
+  .target-header-delete-label { display: none; }
+  .scan-btn-label              { display: none; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SCROLLBAR HIDING — tab bars / tree panels
+───────────────────────────────────────────────────────────── */
+
+.target-tab-bar::-webkit-scrollbar { display: none; }
+.ptk-tab-bar::-webkit-scrollbar    { display: none; }
+.ptk-tree-scroll::-webkit-scrollbar { display: none; }
+
+/* ─────────────────────────────────────────────────────────────
+   TARGET ROWS — responsive column visibility
+───────────────────────────────────────────────────────────── */
+
+.trow-btn-icon  { display: none; }
+.trow-btn-label { display: inline; }
+
+@media (max-width: 767px) {
+  .trow-timestamp { display: none; }
+}
+
+@media (max-width: 479px) {
+  .trow-sevpills  { display: none; }
+  .trow-btn-label { display: none; }
+  .trow-btn-icon  { display: inline; }
+  .trow-btn {
+    min-width:  36px;
+    min-height: 36px;
+    display:    inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding:    0 !important;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SCANS — responsive header actions
+───────────────────────────────────────────────────────────── */
+
+@media (max-width: 479px) {
+  .scan-header-actions {
+    flex-direction: column !important;
+    align-items:    stretch !important;
+    width:          100%;
+  }
+  .scan-header-actions button,
+  .scan-header-actions a {
+    width:           100% !important;
+    justify-content: center !important;
+    text-align:      center !important;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   NEW SCAN FORM — responsive panels
+───────────────────────────────────────────────────────────── */
+
+@media (max-width: 639px) {
+  .new-scan-review-panel { display: none !important; }
+  .tools-panel-split     { flex-direction: column !important; }
+  .tools-panel-list {
+    width:         100% !important;
+    border-right:  none !important;
+    border-bottom: 1px solid var(--border-default) !important;
+    max-height:    240px !important;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   BULK SCANS TABLE — responsive columns
+───────────────────────────────────────────────────────────── */
+
+@media (max-width: 1023px) {
+  .bulk-col-tools    { display: none !important; }
+  .bulk-col-duration { display: none !important; }
+}
+@media (max-width: 767px) {
+  .bulk-col-targets  { display: none !important; }
+  .bulk-col-date     { display: none !important; }
+}
+@media (max-width: 639px) {
+  .bulk-col-progress { display: none !important; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SCAN ROWS — desktop / mobile switching
+───────────────────────────────────────────────────────────── */
+
+.scan-row-desktop { display: grid !important; }
+.scan-row-mobile  { display: none  !important; flex-direction: column; }
+
+@media (max-width: 700px) {
+  .scan-row-desktop    { display: none  !important; }
+  .scan-row-mobile     { display: flex  !important; }
+  .scans-table-header  { display: none  !important; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   TOPBAR — responsive button labels
+───────────────────────────────────────────────────────────── */
+
+@media (max-width: 480px) {
+  .topbar-btn-label           { display: none; }
+  .topbar-btn-icon            { display: inline !important; }
+  .targets-topbar-quickadd    { display: none; }
+  .target-header-delete-label { display: none; }
+}

@@ -1,0 +1,139 @@
+// Path: src/middleware.ts
+// Middleware — Cookie name updated to r_suite_session (set by shared-service)
+
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+
+// ============================================
+// CONFIGURATION
+// ============================================
+
+/**
+ * Routes that don't require authentication
+ */
+const PUBLIC_ROUTES = [
+  '/login',
+  '/register',
+  '/google',
+  '/callback',
+  '/policy',
+];
+
+/**
+ * Auth routes — redirect away if already authenticated
+ */
+const AUTH_ROUTES = ['/login', '/register'];
+
+// ============================================
+// MIDDLEWARE
+// ============================================
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  // ── Skip middleware for Next.js internals & static files ─────────────────
+
+  if (
+    pathname.startsWith('/_next') ||
+    pathname.startsWith('/api') ||
+    pathname.startsWith('/static') ||
+    pathname.includes('.') ||
+    pathname === '/favicon.ico'
+  ) {
+    return NextResponse.next();
+  }
+
+  // ── Check session cookie ──────────────────────────────────────────────────
+
+  // r_suite_session is set by shared-service on successful OTP/Google login
+  const sessionCookie = request.cookies.get('r_suite_session');
+  const hasSession = !!sessionCookie;
+
+  // ── Callback — always allow ───────────────────────────────────────────────
+
+  if (pathname === '/callback' || pathname.startsWith('/auth/callback')) {
+    return NextResponse.next();
+  }
+
+  // ── Root route ────────────────────────────────────────────────────────────
+  // Must be checked BEFORE auth routes and public routes so it doesn't fall
+  // through to the protected redirect.
+
+  if (pathname === '/') {
+    if (hasSession) {
+      // Logged in → send to dashboard
+      return NextResponse.redirect(new URL('/dashboard', request.url));
+    }
+    // Not logged in → show landing page
+    return NextResponse.next();
+  }
+
+  // ── Marketing / tool pages — always public ────────────────────────────────
+
+  if (pathname.startsWith('/tools')) {
+    return NextResponse.next();
+  }
+
+  // ── Auth routes (login, register) ─────────────────────────────────────────
+  // If already logged in, bounce back to root (which redirects to dashboard).
+
+  if (AUTH_ROUTES.includes(pathname) && hasSession) {
+    return NextResponse.redirect(new URL('/', request.url));
+  }
+
+  // ── Explicit public routes ────────────────────────────────────────────────
+
+  if (PUBLIC_ROUTES.includes(pathname)) {
+    return NextResponse.next();
+  }
+
+  // ── Protected routes ──────────────────────────────────────────────────────
+
+  if (!hasSession) {
+    const loginPage =
+      pathname.startsWith('/r-admin') || pathname.startsWith('/pentester')
+        ? '/google'
+        : '/login';
+
+    const loginUrl = new URL(loginPage, request.url);
+    loginUrl.searchParams.set('redirect', pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  // Has session — allow through.
+  // Client-side ProtectedRoute handles role-based access.
+  return NextResponse.next();
+}
+
+// ============================================
+// MATCHER
+// ============================================
+
+export const config = {
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)',],
+};
+
+/**
+ * HOW THIS WORKS:
+ *
+ * 1. User visits / without session
+ *    → Shows landing page
+ *
+ * 2. User visits / with session
+ *    → Redirected to /dashboard
+ *
+ * 3. User visits /login or /register with session
+ *    → Redirected to / → then to /dashboard
+ *
+ * 4. User visits /login or /register without session
+ *    → Allowed through (public route)
+ *
+ * 5. User visits /tools or /tools/* without session
+ *    → Allowed through (marketing pages, always public)
+ *
+ * 6. User visits /dashboard or any protected route without session
+ *    → Redirected to /login?redirect=/dashboard
+ *
+ * 7. User visits /r-admin/* or /pentester/* without session
+ *    → Redirected to /google (Google OAuth)
+ */

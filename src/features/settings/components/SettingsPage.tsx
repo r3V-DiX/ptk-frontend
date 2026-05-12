@@ -1,0 +1,506 @@
+// Path: src/features/settings/components/SettingsPage.tsx
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { ptkClient } from '@/lib/api/client';
+import { useAuth } from '@/contexts/auth-context';
+import { authService, SessionInfo } from '@/features/auth/services/auth.service';
+import type { UserProfile } from '@/features/auth/services/auth.service';
+import { Bell, User, Shield, Check, AlertTriangle, Pencil, LogOut, Monitor } from 'lucide-react';
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface NotificationPrefs {
+    manual_complete: boolean;
+    manual_failed: boolean;
+    scheduled_complete: boolean;
+    scheduled_failed: boolean;
+    min_severity: 'critical' | 'high' | 'medium' | 'low' | null;
+}
+
+interface PrefsResponse {
+    user_id: string;
+    notifications: NotificationPrefs;
+    updated_at: string | null;
+}
+
+type Section = 'notifications' | 'profile' | 'security';
+
+const SEVERITY_OPTIONS = [
+    { value: null, label: 'All findings', color: 'var(--text-muted)' },
+    { value: 'low', label: 'Low +', color: 'var(--sev-low)' },
+    { value: 'medium', label: 'Medium +', color: 'var(--sev-medium)' },
+    { value: 'high', label: 'High +', color: 'var(--sev-high)' },
+    { value: 'critical', label: 'Critical only', color: 'var(--sev-critical)' },
+] as const;
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function fmtDateTime(iso: string) {
+    return new Date(iso).toLocaleString('en-US', {
+        year: 'numeric', month: 'short', day: 'numeric',
+        hour: '2-digit', minute: '2-digit',
+    });
+}
+
+function timeAgo(iso: string) {
+    const diff = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diff / 60_000);
+    const hours = Math.floor(diff / 3_600_000);
+    const days = Math.floor(diff / 86_400_000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins}m ago`;
+    if (hours < 24) return `${hours}h ago`;
+    return `${days}d ago`;
+}
+
+// ─── Reusable components ──────────────────────────────────────────────────────
+
+function Toggle({ checked, onChange, disabled = false }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+    return (
+        <button type="button" role="switch" aria-checked={checked} disabled={disabled}
+            onClick={() => !disabled && onChange(!checked)}
+            style={{
+                position: 'relative', width: 38, height: 21, borderRadius: 'var(--radius-pill)',
+                border: '1px solid',
+                borderColor: checked ? 'var(--accent-primary)' : 'var(--border-default)',
+                background: checked ? 'var(--accent-primary)' : 'var(--bg-hover)',
+                cursor: disabled ? 'not-allowed' : 'pointer',
+                transition: 'all var(--transition-fast)',
+                opacity: disabled ? 0.4 : 1, flexShrink: 0, padding: 0, outline: 'none',
+            }}>
+            <span style={{
+                position: 'absolute', top: 2,
+                left: checked ? 18 : 2,
+                width: 15, height: 15, borderRadius: '50%',
+                background: checked ? 'var(--text-inverse)' : 'var(--text-muted)',
+                transition: 'left var(--transition-fast)',
+            }} />
+        </button>
+    );
+}
+
+function Toast({ message, type, onDismiss }: { message: string; type: 'success' | 'error'; onDismiss: () => void }) {
+    useEffect(() => {
+        const t = setTimeout(onDismiss, 3000);
+        return () => clearTimeout(t);
+    }, [onDismiss]);
+    return (
+        <div style={{
+            position: 'fixed', bottom: 24, right: 24,
+            display: 'flex', alignItems: 'center', gap: 8,
+            padding: '10px 16px', borderRadius: 'var(--radius-md)',
+            border: '1px solid',
+            borderColor: type === 'success' ? 'var(--accent-border)' : 'var(--danger-border)',
+            background: 'var(--bg-card)',
+            color: type === 'success' ? 'var(--accent-primary)' : 'var(--danger)',
+            fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500,
+            zIndex: 9999, boxShadow: 'var(--shadow-lg)',
+        }}>
+            {type === 'success' ? <Check size={13} /> : <AlertTriangle size={13} />}
+            {message}
+        </div>
+    );
+}
+
+function Skel({ w = '100%', h = '13px' }: { w?: string; h?: string }) {
+    return <div className="skeleton" style={{ width: w, height: h }} />;
+}
+
+function NavItem({ label, icon, active, onClick }: { label: string; icon: React.ReactNode; active: boolean; onClick: () => void }) {
+    return (
+        <button onClick={onClick}
+            style={{
+                display: 'flex', alignItems: 'center', gap: 8,
+                padding: '9px 12px', borderRadius: 'var(--radius-sm)',
+                border: '1px solid',
+                borderColor: active ? 'var(--accent-border)' : 'transparent',
+                background: active ? 'var(--accent-subtle)' : 'transparent',
+                color: active ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: active ? 600 : 400,
+                cursor: 'pointer', width: '100%', textAlign: 'left',
+                transition: 'all var(--transition-fast)',
+            }}
+            onMouseEnter={e => { if (!active) { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; } }}
+            onMouseLeave={e => { if (!active) { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; } }}>
+            <span style={{ color: active ? 'var(--accent-primary)' : 'var(--text-muted)', display: 'flex' }}>{icon}</span>
+            {label}
+        </button>
+    );
+}
+
+function Card({ title, subtitle, icon, children, action }: { title: string; subtitle: string; icon: React.ReactNode; children: React.ReactNode; action?: React.ReactNode }) {
+    return (
+        <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)', background: 'var(--bg-card)', color: 'var(--accent-primary)' }}>{icon}</span>
+                    <div>
+                        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{title}</div>
+                        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>{subtitle}</div>
+                    </div>
+                </div>
+                {action}
+            </div>
+            <div style={{ padding: '0 20px' }}>{children}</div>
+        </div>
+    );
+}
+
+function Row({ label, sub, control, last = false }: { label: string; sub: string; control: React.ReactNode; last?: boolean }) {
+    return (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '15px 0', borderBottom: last ? 'none' : '1px solid var(--border-subtle)' }}>
+            <div style={{ flex: 1 }}>
+                <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-primary)', fontWeight: 500, marginBottom: 2 }}>{label}</div>
+                <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>{sub}</div>
+            </div>
+            <div style={{ flexShrink: 0 }}>{control}</div>
+        </div>
+    );
+}
+
+function Input({ value, onChange, type = 'text', placeholder, disabled }: { value: string; onChange: (v: string) => void; type?: string; placeholder?: string; disabled?: boolean }) {
+    return (
+        <input type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} disabled={disabled}
+            style={{
+                width: '100%', boxSizing: 'border-box', padding: '9px 12px',
+                background: 'var(--bg-input)', border: '1px solid var(--border-default)',
+                borderRadius: 'var(--radius-sm)', outline: 'none',
+                fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-primary)',
+                transition: 'border-color var(--transition-fast)',
+                opacity: disabled ? 0.5 : 1, cursor: disabled ? 'not-allowed' : 'text',
+            }}
+            onFocus={e => { e.currentTarget.style.borderColor = 'var(--border-focus)'; }}
+            onBlur={e => { e.currentTarget.style.borderColor = 'var(--border-default)'; }} />
+    );
+}
+
+function Btn({ children, onClick, variant = 'default', disabled, size = 'md' }: { children: React.ReactNode; onClick?: () => void; variant?: 'default' | 'accent' | 'danger' | 'ghost'; disabled?: boolean; size?: 'sm' | 'md' }) {
+    const styles: Record<string, React.CSSProperties> = {
+        default: { background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' },
+        accent: { background: 'var(--accent-subtle)', border: '1px solid var(--accent-border)', color: 'var(--accent-primary)' },
+        danger: { background: 'var(--danger-dim)', border: '1px solid var(--danger-border)', color: 'var(--danger)' },
+        ghost: { background: 'transparent', border: '1px solid transparent', color: 'var(--text-muted)' },
+    };
+    return (
+        <button onClick={onClick} disabled={disabled}
+            style={{
+                ...styles[variant],
+                fontFamily: 'var(--font-sans)', fontSize: size === 'sm' ? 11 : 12,
+                padding: size === 'sm' ? '5px 10px' : '8px 14px',
+                borderRadius: 'var(--radius-sm)',
+                cursor: disabled ? 'not-allowed' : 'pointer',
+                opacity: disabled ? 0.5 : 1,
+                transition: 'all var(--transition-fast)',
+                display: 'inline-flex', alignItems: 'center', gap: 6,
+                flexShrink: 0, fontWeight: 500,
+            }}>
+            {children}
+        </button>
+    );
+}
+
+function SeverityPicker({ value, onChange }: { value: NotificationPrefs['min_severity']; onChange: (v: NotificationPrefs['min_severity']) => void }) {
+    return (
+        <div style={{ padding: '15px 0 6px' }}>
+            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', marginBottom: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Minimum severity to notify</div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {SEVERITY_OPTIONS.map(opt => {
+                    const active = value === opt.value;
+                    return (
+                        <button key={String(opt.value)} onClick={() => onChange(opt.value)}
+                            style={{
+                                fontFamily: 'var(--font-sans)', fontSize: 12, padding: '6px 12px',
+                                borderRadius: 'var(--radius-sm)', cursor: 'pointer',
+                                border: '1px solid',
+                                borderColor: active ? opt.color : 'var(--border-default)',
+                                background: active ? `color-mix(in srgb, ${opt.color} 12%, transparent)` : 'var(--bg-elevated)',
+                                color: active ? opt.color : 'var(--text-muted)',
+                                fontWeight: active ? 600 : 400,
+                                transition: 'all var(--transition-fast)',
+                            }}>
+                            {opt.label}
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
+
+// ─── Profile Section ──────────────────────────────────────────────────────────
+
+function ProfileSection({ profile, onToast }: { profile: UserProfile | null; onToast: (msg: string, type: 'success' | 'error') => void }) {
+    const [editing, setEditing] = useState(false);
+    const [firstName, setFirstName] = useState('');
+    const [lastName, setLastName] = useState('');
+    const [saving, setSaving] = useState(false);
+
+    useEffect(() => {
+        if (profile) {
+            setFirstName(profile.firstName || '');
+            setLastName(profile.lastName || '');
+        }
+    }, [profile]);
+
+    const saveProfile = async () => {
+        if (!firstName.trim()) return;
+        setSaving(true);
+        try {
+            await authService.updateProfile({ firstName: firstName.trim(), lastName: lastName.trim() });
+            onToast('Profile updated', 'success');
+            setEditing(false);
+        } catch {
+            onToast('Failed to update profile', 'error');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    if (!profile) return null;
+
+    return (
+        <Card icon={<User size={14} />} title="Profile" subtitle="Your account information"
+            action={!editing ? <Btn onClick={() => setEditing(true)} variant="ghost" size="sm"><Pencil size={12} /> Edit</Btn> : undefined}>
+            <div style={{ padding: '6px 0' }}>
+                {editing && (
+                    <div style={{ padding: '15px 0', borderBottom: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        <div style={{ display: 'flex', gap: 10 }}>
+                            <Input value={firstName} onChange={setFirstName} placeholder="First name" disabled={saving} />
+                            <Input value={lastName} onChange={setLastName} placeholder="Last name" disabled={saving} />
+                        </div>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                            <Btn onClick={saveProfile} variant="accent" size="sm" disabled={saving || !firstName.trim()}>{saving ? 'Saving...' : 'Save'}</Btn>
+                            <Btn onClick={() => { setFirstName(profile.firstName || ''); setLastName(profile.lastName || ''); setEditing(false); }} variant="ghost" size="sm" disabled={saving}>Cancel</Btn>
+                        </div>
+                    </div>
+                )}
+                {[
+                    { label: 'Email', value: profile.email, mono: true },
+                    { label: 'Name', value: `${profile.firstName} ${profile.lastName}`.trim() || '—', mono: false },
+                    { label: 'Role', value: profile.role, mono: false },
+                    { label: 'Status', value: profile.isEmailVerified ? 'Verified' : 'Unverified', warn: !profile.isEmailVerified },
+                ].map(({ label, value, warn, mono }, i, arr) => (
+                    <div key={label} style={{ display: 'flex', gap: 14, alignItems: 'baseline', padding: '13px 0', borderBottom: i < arr.length - 1 ? '1px solid var(--border-subtle)' : 'none' }}>
+                        <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', width: 70, flexShrink: 0, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 500 }}>{label}</span>
+                        <span style={{ fontFamily: mono ? 'var(--font-mono)' : 'var(--font-sans)', fontSize: 13, color: warn ? 'var(--status-warning)' : 'var(--text-primary)', fontWeight: 500 }}>
+                            {value}
+                            {label === 'Status' && profile.isEmailVerified && (
+                                <Check size={11} style={{ marginLeft: 4, display: 'inline', verticalAlign: 'middle', color: 'var(--status-success)' }} />
+                            )}
+                        </span>
+                    </div>
+                ))}
+            </div>
+        </Card>
+    );
+}
+
+// ─── Security Section ─────────────────────────────────────────────────────────
+
+function SecuritySection({ onToast }: { onToast: (msg: string, type: 'success' | 'error') => void }) {
+    const { logoutFromAllDevices } = useAuth();
+    const [sessions, setSessions] = useState<SessionInfo[]>([]);
+    const [sessLoad, setSessLoad] = useState(true);
+    const [sessError, setSessError] = useState<string | null>(null);
+    const [loggingOut, setLoggingOut] = useState(false);
+
+    useEffect(() => {
+        authService.getSessions()
+            .then(data => setSessions(data))
+            .catch(() => setSessError('Could not load sessions.'))
+            .finally(() => setSessLoad(false));
+    }, []);
+
+    const logoutAll = async () => {
+        setLoggingOut(true);
+        try {
+            await logoutFromAllDevices();
+            setSessions([]);
+            onToast('All sessions terminated', 'success');
+        } catch {
+            onToast('Failed to logout all sessions', 'error');
+        } finally {
+            setLoggingOut(false);
+        }
+    };
+
+    return (
+        <Card icon={<Shield size={14} />} title="Active Sessions" subtitle="Devices currently logged into your account"
+            action={sessions.length > 0 ? <Btn onClick={logoutAll} variant="danger" size="sm" disabled={loggingOut}><LogOut size={12} />{loggingOut ? 'Logging out...' : 'Logout all'}</Btn> : undefined}>
+            <div style={{ padding: '6px 0 14px' }}>
+                {sessLoad ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 0' }}>
+                        {[1, 2].map(i => (
+                            <div key={i} style={{ padding: 12, borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                <Skel w="140px" h="11px" /><Skel w="100px" h="10px" />
+                            </div>
+                        ))}
+                    </div>
+                ) : sessError ? (
+                    <p style={{ fontFamily: 'var(--font-sans)', margin: '12px 0', fontSize: 12, color: 'var(--danger)' }}>{sessError}</p>
+                ) : sessions.length === 0 ? (
+                    <p style={{ fontFamily: 'var(--font-sans)', margin: '12px 0', fontSize: 12, color: 'var(--text-muted)' }}>No active sessions found.</p>
+                ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+                        {sessions.map((s, i) => (
+                            <div key={s.id} style={{
+                                padding: '12px 14px', borderRadius: 'var(--radius-sm)',
+                                border: i === 0 ? '1px solid var(--accent-border)' : '1px solid var(--border-subtle)',
+                                background: i === 0 ? 'var(--accent-subtle)' : 'var(--bg-elevated)',
+                            }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: i === 0 ? 'var(--accent-primary)' : 'var(--text-primary)', fontWeight: 500 }}>
+                                        {i === 0 && <Monitor size={11} style={{ marginRight: 6, display: 'inline', verticalAlign: 'middle' }} />}
+                                        {i === 0 ? 'Current session' : s.summary}
+                                    </span>
+                                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>{timeAgo(s.createdAt)}</span>
+                                </div>
+                                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+                                    {s.browser} · {s.os} · {s.ipAddress || 'Unknown IP'}
+                                </div>
+                                <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)', marginTop: 3 }}>
+                                    Expires {fmtDateTime(s.expiresAt)}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </Card>
+    );
+}
+
+// ─── Notifications Section ────────────────────────────────────────────────────
+
+function NotificationsSection({ prefs, loading, saving, profile, onToggle, onSeverity, onReset }: {
+    prefs: NotificationPrefs | null; loading: boolean; saving: boolean; profile: UserProfile | null;
+    onToggle: (key: keyof Omit<NotificationPrefs, 'min_severity'>, val: boolean) => void;
+    onSeverity: (val: NotificationPrefs['min_severity']) => void;
+    onReset: () => void;
+}) {
+    const skelRows = (n: number) => Array.from({ length: n }).map((_, i) => (
+        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '15px 0', borderBottom: i < n - 1 ? '1px solid var(--border-subtle)' : 'none' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}><Skel w="130px" /><Skel w="200px" h="10px" /></div>
+            <Skel w="38px" h="21px" />
+        </div>
+    ));
+
+    return (
+        <>
+            {!loading && profile && !profile.isEmailVerified && (
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 9, padding: '12px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--warning-border)', background: 'var(--warning-dim)' }}>
+                    <AlertTriangle size={13} style={{ color: 'var(--status-warning)', marginTop: 1, flexShrink: 0 }} />
+                    <p style={{ fontFamily: 'var(--font-sans)', margin: 0, fontSize: 12, color: 'var(--status-warning)', lineHeight: 1.5 }}>Email not verified — notifications won't send until you verify your address.</p>
+                </div>
+            )}
+            <Card icon={<Bell size={14} />} title="Manual Scans" subtitle="Scans you trigger directly from the dashboard">
+                {loading ? skelRows(2) : (
+                    <>
+                        <Row label="Scan complete" sub="Email when a manually triggered scan finishes." control={<Toggle checked={prefs?.manual_complete ?? true} onChange={v => onToggle('manual_complete', v)} disabled={saving} />} />
+                        <Row label="Scan failed" sub="Email when a manually triggered scan errors." control={<Toggle checked={prefs?.manual_failed ?? true} onChange={v => onToggle('manual_failed', v)} disabled={saving} />} last />
+                    </>
+                )}
+            </Card>
+            <Card icon={<Bell size={14} />} title="Scheduled Scans" subtitle="Automated scans running on a cron schedule">
+                {loading ? skelRows(2) : (
+                    <>
+                        <Row label="Scan complete" sub="Email when a scheduled scan finishes." control={<Toggle checked={prefs?.scheduled_complete ?? true} onChange={v => onToggle('scheduled_complete', v)} disabled={saving} />} />
+                        <Row label="Scan failed" sub="Email when a scheduled scan fails." control={<Toggle checked={prefs?.scheduled_failed ?? true} onChange={v => onToggle('scheduled_failed', v)} disabled={saving} />} last />
+                    </>
+                )}
+            </Card>
+            <Card icon={<Bell size={14} />} title="Severity Filter" subtitle="Only notify when findings meet your threshold">
+                <div style={{ paddingBottom: 15 }}>
+                    {loading ? <div style={{ padding: '15px 0' }}><Skel w="150px" h="10px" /></div> : <SeverityPicker value={prefs?.min_severity ?? null} onChange={onSeverity} />}
+                </div>
+            </Card>
+            {!loading && <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Btn onClick={onReset} disabled={saving} variant="ghost" size="sm">Reset to defaults</Btn></div>}
+        </>
+    );
+}
+
+// ─── Main ─────────────────────────────────────────────────────────────────────
+
+export default function SettingsPage() {
+    const { user: authUser } = useAuth();
+    const [section, setSection] = useState<Section>('notifications');
+    const [prefs, setPrefs] = useState<NotificationPrefs | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    const showToast = (message: string, type: 'success' | 'error') => setToast({ message, type });
+
+    useEffect(() => {
+        ptkClient.get<PrefsResponse>('/api/v1/preferences')
+            .then(r => setPrefs(r.data.notifications))
+            .catch(() => showToast('Failed to load preferences', 'error'))
+            .finally(() => setLoading(false));
+    }, []);
+
+    const savePrefs = useCallback(async (updated: NotificationPrefs) => {
+        setSaving(true);
+        setPrefs(updated);
+        try {
+            await ptkClient.patch('/api/v1/preferences', { notifications: updated });
+            showToast('Saved', 'success');
+        } catch {
+            showToast('Failed to save', 'error');
+        } finally {
+            setSaving(false);
+        }
+    }, []);
+
+    const togglePref = (key: keyof Omit<NotificationPrefs, 'min_severity'>, val: boolean) => {
+        if (!prefs) return;
+        savePrefs({ ...prefs, [key]: val });
+    };
+
+    const setSeverity = (val: NotificationPrefs['min_severity']) => {
+        if (!prefs) return;
+        savePrefs({ ...prefs, min_severity: val });
+    };
+
+    const resetPrefs = async () => {
+        setSaving(true);
+        try {
+            await ptkClient.delete('/api/v1/preferences');
+            const res = await ptkClient.get<PrefsResponse>('/api/v1/preferences');
+            setPrefs(res.data.notifications);
+            showToast('Reset to defaults', 'success');
+        } catch {
+            showToast('Reset failed', 'error');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <div style={{ padding: '32px 24px' }}>
+            <div style={{ marginBottom: 28, maxWidth: 820 }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4 }}>
+                    <h1 style={{ fontFamily: 'var(--font-sans)', margin: 0, fontSize: 20, fontWeight: 700, color: 'var(--text-primary)' }}>Settings</h1>
+                    {saving && <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>saving...</span>}
+                </div>
+                <p style={{ fontFamily: 'var(--font-sans)', margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>Account preferences, profile, and security.</p>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: 24, maxWidth: 820 }}>
+                <nav style={{ display: 'flex', flexDirection: 'column', gap: 3, alignSelf: 'start', position: 'sticky', top: 20 }}>
+                    <NavItem label="Notifications" icon={<Bell size={14} />} active={section === 'notifications'} onClick={() => setSection('notifications')} />
+                    <NavItem label="Profile" icon={<User size={14} />} active={section === 'profile'} onClick={() => setSection('profile')} />
+                    <NavItem label="Security" icon={<Shield size={14} />} active={section === 'security'} onClick={() => setSection('security')} />
+                </nav>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    {section === 'notifications' && <NotificationsSection prefs={prefs} loading={loading} saving={saving} profile={authUser} onToggle={togglePref} onSeverity={setSeverity} onReset={resetPrefs} />}
+                    {section === 'profile' && <ProfileSection profile={authUser} onToast={showToast} />}
+                    {section === 'security' && <SecuritySection onToast={showToast} />}
+                </div>
+            </div>
+
+            {toast && <Toast message={toast.message} type={toast.type} onDismiss={() => setToast(null)} />}
+        </div>
+    );
+}

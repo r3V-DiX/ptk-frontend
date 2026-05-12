@@ -1,0 +1,122 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   PTK Marketing — Token Definitions
+   Import this in (marketing)/layout.tsx
+───────────────────────────────────────────────────────────────────────────── */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+/* ── Tokens ─────────────────────────────────────────────────────────────── */
+:root {
+  /* Backgrounds — layered slate */
+  --mk-bg:             #F1F5F9;
+  --mk-bg-card:        #FFFFFF;
+  --mk-bg-elevated:    #F8FAFC;
+  --mk-bg-section:     #FFFFFF;
+
+  /* Text — dark on light */
+  --mk-text:           #0F172A;
+  --mk-text-muted:     #64748B;
+  --mk-text-sub:       #94A3B8;
+
+  /* Accent — indigo (unchanged) */
+  --mk-accent:         #6366F1;
+  --mk-accent-dim:     rgba(99, 102, 241, 0.08);
+  --mk-accent-border:  rgba(99, 102, 241, 0.25);
+  --mk-accent-text:    #4F46E5;
+
+  /* Borders — more visible */
+  --mk-border:         rgba(15, 23, 42, 0.10);
+  --mk-border-dim:     rgba(15, 23, 42, 0.06);
+  --mk-border-strong:  rgba(15, 23, 42, 0.20);
+
+  /* Shadows */
+  --mk-shadow-sm:  0 1px 3px rgba(15,23,42,0.08), 0 1px 2px rgba(15,23,42,0.04);
+  --mk-shadow-md:  0 4px 16px rgba(15,23,42,0.08), 0 2px 6px rgba(15,23,42,0.04);
+  --mk-shadow-lg:  0 8px 32px rgba(15,23,42,0.10), 0 2px 8px rgba(15,23,42,0.05);
+
+  /* Status */
+  --mk-success:        #10B981;
+  --mk-success-dim:    rgba(16, 185, 129, 0.10);
+  --mk-red:            #EF4444;
+  --mk-red-dim:        rgba(239, 68, 68, 0.10);
+  --mk-warning:        #F59E0B;
+  --mk-warning-dim:    rgba(245, 158, 11, 0.10);
+
+  /* Severity */
+  --mk-sev-critical:   #DC2626;
+  --mk-sev-high:       #EA580C;
+  --mk-sev-medium:     #D97706;
+  --mk-sev-low:        #2563EB;
+  --mk-sev-info:       #6B7280;
+
+  /* Typography */
+  --mk-font-sans:      'Inter', -apple-system, sans-serif;
+  --mk-font-mono:      'JetBrains Mono', monospace;
+
+  /* Radius */
+  --mk-radius:         8px;
+  --mk-radius-sm:      4px;
+  --mk-radius-lg:      12px;
+  --mk-radius-pill:    999px;
+}
+
+/* ── Base ───────────────────────────────────────────────────────────────── */
+.mk-root {
+  background: var(--mk-bg);
+  color: var(--mk-text);
+  font-family: var(--mk-font-sans);
+  overflow-x: hidden;
+}
+
+/* ── Layout ─────────────────────────────────────────────────────────────── */
+.mk-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.mk-section {
+  padding: 100px 0;
+}
+
+/* ── Section label ──────────────────────────────────────────────────────── */
+.mk-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mk-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mk-accent-text);
+  margin-bottom: 16px;
+}
+.mk-label::before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 2px;
+  background: var(--mk-accent);
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+
+/* ── Scroll fade-in ─────────────────────────────────────────────────────── */
+@keyframes mk-fade-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+.mk-fade-up {
+  animation: mk-fade-up 0.55s ease both;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .mk-container { padding: 0 24px; }
+  .mk-section   { padding: 72px 0; }
+}
+@media (max-width: 640px) {
+  .mk-container { padding: 0 18px; }
+  .mk-section   { padding: 56px 0; }
+}

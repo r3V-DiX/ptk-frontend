@@ -1,0 +1,137 @@
+// src/features/findings/services/findings.service.ts
+
+import { ptkClient } from '@/lib/api/client';
+import type {
+    Finding,
+    PaginatedFindings,
+    ScanOrigin,
+} from '@/lib/types';
+
+export type { Finding };
+
+export interface FindingsFilters {
+    severity?:    string;
+    status?:      string;
+    scan_id?:     string;
+    search?:      string;
+    scan_origin?: ScanOrigin;
+    date_from?:   string;
+    date_to?:     string;
+    offset?:      number;
+    limit?:       number;
+}
+
+export interface UpdateFindingPayload {
+    status?: Finding['status'];
+    notes?:  string;
+}
+
+// ── Remediation types ─────────────────────────────────────────────────────────
+
+export interface RemediationResult {
+    text:         string;
+    generated_at: string;
+    model:        string;
+}
+
+export interface RemediationResponse {
+    finding_id:  string;
+    remediation: RemediationResult;
+    cached:      boolean;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const findingsAPI = {
+
+    list: async (filters?: FindingsFilters): Promise<PaginatedFindings> => {
+        const params = new URLSearchParams();
+        if (filters?.severity)    params.append('severity',    filters.severity);
+        if (filters?.status)      params.append('status',      filters.status);
+        if (filters?.scan_id)     params.append('scan_id',     filters.scan_id);
+        if (filters?.search)      params.append('search',      filters.search);
+        if (filters?.scan_origin) params.append('scan_origin', filters.scan_origin);
+        if (filters?.date_from)   params.append('date_from',   filters.date_from);
+        if (filters?.date_to)     params.append('date_to',     filters.date_to);
+        if (filters?.offset !== undefined) params.append('offset', String(filters.offset));
+        if (filters?.limit  !== undefined) params.append('limit',  String(filters.limit));
+
+        const query = params.toString() ? `?${params.toString()}` : '';
+        const res   = await ptkClient.get(`/api/v1/findings${query}`);
+        // ptkClient interceptor flattens { success, data, meta.pagination }
+        // into { items: Finding[], total, limit, offset } before this runs.
+        return res.data as any;
+    },
+
+    getByScan: async (scanId: string): Promise<Finding[]> => {
+        const res  = await ptkClient.get(`/api/v1/scans/${scanId}/findings`);
+        const body = res.data;
+        // Handle both array and envelope responses
+        if (Array.isArray(body))       return body;
+        if (Array.isArray(body?.data)) return body.data;
+        return body?.findings ?? body?.items ?? [];
+    },
+
+    getById: async (id: string): Promise<Finding> => {
+        const res = await ptkClient.get(`/api/v1/findings/${id}`);
+        return res.data?.data ?? res.data;
+    },
+
+    update: async (id: string, payload: UpdateFindingPayload): Promise<Finding> => {
+        const res = await ptkClient.patch(`/api/v1/findings/${id}`, payload);
+        return res.data?.finding ?? res.data?.data ?? res.data;
+    },
+
+    markFalsePositive: async (
+        id:              string,
+        isFalsePositive: boolean,
+        reason?:         string,
+    ): Promise<Finding> => {
+        const params = new URLSearchParams();
+        params.append('is_false_positive', String(isFalsePositive));
+        if (reason) params.append('reason', reason);
+        const res = await ptkClient.patch(
+            `/api/v1/findings/${id}/false-positive?${params.toString()}`
+        );
+        return res.data?.finding ?? res.data?.data ?? res.data;
+    },
+
+    getRemediation: async (findingId: string): Promise<RemediationResult> => {
+        const res = await ptkClient.post(`/api/v1/findings/${findingId}/remediation`);
+        const payload: RemediationResponse = res.data;
+        return payload.remediation;
+    },
+};
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+export function getOriginLabel(finding: Finding): string {
+    const origin = finding.scan_info?.scan_origin;
+    const parent = finding.scan_info?.parent_target;
+    if (origin === 'bulk')      return parent ? `Bulk · ${parent}` : 'Bulk scan';
+    if (origin === 'scheduled') return 'Scheduled scan';
+    return 'Manual scan';
+}
+
+export function getOriginColor(origin: ScanOrigin | undefined): string {
+    if (origin === 'bulk')      return 'var(--accent)';
+    if (origin === 'scheduled') return 'var(--warning)';
+    return 'var(--text-muted)';
+}
+
+export function formatDate(dateStr: string | null | undefined, short = false): string {
+    if (!dateStr) return '—';
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return '—';
+    return short ? d.toLocaleDateString() : d.toLocaleString();
+}
+
+export function getHost(finding: Finding): string {
+    return finding.scan_info?.target || finding.target || '—';
+}
+
+export function extractCVE(evidence: string | null | undefined): string | null {
+    if (!evidence) return null;
+    const match = evidence.match(/CVE[:\s-]+(\d{4}-\d+)/i);
+    return match ? `CVE-${match[1]}` : null;
+}
