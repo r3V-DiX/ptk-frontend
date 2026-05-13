@@ -12,7 +12,7 @@ import {
 } from '@/features/reports/services/reports.service';
 import ReportsExportButtons from './ReportsExportButtons';
 import {
-    card, getScanId, isScanScheduled,
+    card, getScanId,
     TYPE_BADGE, useIsMobile,
     type Scan, type BulkScan,
 } from './shared';
@@ -336,7 +336,11 @@ export default function ReportsPage() {
         const list: UnifiedReport[] = [];
 
         for (const scan of scans) {
-            const type: ReportType = isScanScheduled(scan) ? 'scheduled' : 'single';
+            const type: ReportType = scan.schedule_id
+                ? 'scheduled'
+                : scan.bulk_scan_id
+                    ? 'bulk'
+                    : 'single';
             list.push({
                 key: getScanId(scan),
                 type,

@@ -129,7 +129,7 @@ export const HTML_CFG = {
 
 export const TYPE_BADGE: Record<ScanType, { label: string; color: string; bg: string; border: string }> = {
     single:    { label: 'SINGLE',    color: 'var(--text-secondary)', bg: 'var(--bg-elevated)',      border: 'var(--border-default)' },
-    scheduled: { label: 'SCHEDULED', color: 'var(--status-info)',    bg: 'var(--status-info-bg)',   border: 'rgba(59, 130, 246, 0.30)' },
+    scheduled: { label: 'SCHEDULED', color: 'var(--accent-primary)', bg: 'var(--accent-subtle)',    border: 'var(--accent-border)' },
     bulk:      { label: 'BULK',      color: 'var(--accent-primary)', bg: 'var(--accent-subtle)',    border: 'var(--accent-border)' },
 };
 

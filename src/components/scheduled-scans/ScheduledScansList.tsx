@@ -409,7 +409,7 @@ export default function ScheduledScansList() {
           return (
             <div
               key={scan.id}
-              onClick={() => router.push(`/dashboard/scheduled-scans/${scan.id}/edit`)}
+              onClick={() => router.push(`/dashboard/scheduled-scans/${scan.id}`)}
               style={{
                 display: 'grid',
                 gridTemplateColumns: '1.5fr 1.2fr 100px 100px 100px 80px 100px',
