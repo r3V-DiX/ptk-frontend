@@ -423,8 +423,9 @@
   --transition-normal: 200ms ease;
   --transition-slow:   320ms ease;
 
-  --sidebar-width:           240px;
+  --sidebar-width:           248px;
   --sidebar-width-collapsed:  60px;
+  --sidebar-width-mobile:    280px;
   --topnav-height:            52px;
   --content-max-width:       1200px;
   --content-max-width-wide:  1440px;
