@@ -271,9 +271,13 @@ function LoginContent() {
   const [googleAccountEmail, setGoogleAccountEmail] = useState<string | null>(null);
   const [countdown,          setCountdown]          = useState<number | null>(null);
   const [sessionExpired,     setSessionExpired]      = useState(false);
+  const [expiredModalOpen,   setExpiredModalOpen]    = useState(false);
 
   useEffect(() => {
-    if (searchParams.get('expired') === 'true')    setSessionExpired(true);
+    if (searchParams.get('expired') === 'true') {
+      setSessionExpired(true);
+      setExpiredModalOpen(true);
+    }
     if (searchParams.get('registered') === 'true') setSuccessMsg('Account created. Sign in to continue.');
   }, [searchParams]);
 
@@ -285,7 +289,10 @@ function LoginContent() {
   }, [otpExpiresIn]);
 
   useEffect(() => {
-    if (!isLoading && isAuthenticated && user) {
+    // Never redirect when expired=true — stale user in memory caused this page
+    // load via a middleware soft-nav redirect. Bouncing back to dashboard would
+    // immediately re-trigger the middleware, creating a ~20ms infinite loop.
+    if (!isLoading && isAuthenticated && user && searchParams.get('expired') !== 'true') {
       const redirect = searchParams.get('redirect');
       const dest = redirect ?? (user.role === 'ADMIN' ? '/dashboard/admin' : '/dashboard');
       redirectWithPolicyCheck(router.replace.bind(router), dest);
@@ -340,7 +347,8 @@ function LoginContent() {
   const fmtCountdown = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const otpComplete = otp.every(d => d !== '');
 
-  if (isLoading || isAuthenticated) {
+  const isExpiredPage = searchParams.get('expired') === 'true';
+  if ((isLoading || isAuthenticated) && !isExpiredPage) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
         <div style={{ width: 22, height: 22, borderRadius: '50%', border: '2px solid var(--border-strong)', borderTopColor: 'var(--accent-primary)', animation: 'auth-spin 0.7s linear infinite' }} />
@@ -369,7 +377,7 @@ function LoginContent() {
         <div style={{ width: '100%', maxWidth: 440 }}>
 
           {/* Alerts live outside the card */}
-          {sessionExpired && (
+          {sessionExpired && !expiredModalOpen && (
             <div style={{ marginBottom: 16 }}>
               <Alert variant="warning" onDismiss={() => setSessionExpired(false)}>
                 Your session expired. Please sign in again.
@@ -607,6 +615,77 @@ function LoginContent() {
           border-color: var(--accent-border) !important;
         }
       `}</style>
+
+      {/* ── Session expired modal overlay ── */}
+      {expiredModalOpen && (
+        <>
+          <div
+            onClick={() => setExpiredModalOpen(false)}
+            style={{
+              position: 'fixed', inset: 0, zIndex: 9998,
+              backgroundColor: 'var(--bg-overlay)',
+              backdropFilter: 'blur(3px)',
+            }}
+          />
+          <div style={{
+            position: 'fixed', inset: 0, zIndex: 9999,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            padding: 24, pointerEvents: 'none',
+          }}>
+            <div style={{
+              width: '100%', maxWidth: 360,
+              backgroundColor: 'var(--bg-card)',
+              border: '1px solid var(--border-default)',
+              borderRadius: 'var(--radius-md)',
+              boxShadow: 'var(--shadow-md)',
+              pointerEvents: 'all',
+              fontFamily: 'var(--font-sans)',
+              padding: '28px 24px',
+              display: 'flex', flexDirection: 'column',
+              alignItems: 'center', gap: 12, textAlign: 'center',
+            }}>
+              <div style={{
+                width: 44, height: 44,
+                borderRadius: 'var(--radius-md)',
+                backgroundColor: 'var(--bg-elevated)',
+                border: '1px solid var(--border-default)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                color: 'var(--status-warning)',
+                marginBottom: 4,
+              }}>
+                <Shield size={22} strokeWidth={1.5} />
+              </div>
+              <p style={{
+                fontSize: 16, fontWeight: 600, color: 'var(--text-primary)',
+                margin: 0, letterSpacing: '-0.01em',
+              }}>
+                Session expired
+              </p>
+              <p style={{
+                fontSize: 13, color: 'var(--text-secondary)',
+                lineHeight: 1.55, margin: 0, maxWidth: 260,
+              }}>
+                Your session has ended. Please sign in again to continue.
+              </p>
+              <button
+                onClick={() => setExpiredModalOpen(false)}
+                style={{
+                  marginTop: 4, width: '100%', height: 36,
+                  fontSize: 13, fontWeight: 600,
+                  fontFamily: 'var(--font-sans)',
+                  borderRadius: 'var(--radius-md)',
+                  cursor: 'pointer',
+                  color: 'var(--text-inverse)',
+                  backgroundColor: 'var(--accent-primary)',
+                  border: 'none',
+                }}
+              >
+                Sign in
+              </button>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

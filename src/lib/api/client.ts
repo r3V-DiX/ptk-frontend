@@ -196,6 +196,15 @@ ptkClient.interceptors.response.use(
     // Anything without a "success" key (blobs, streams, auth responses) falls
     // through untouched.
     return response;
+  },
+  (error) => {
+    // By this point createClient's interceptor has already normalized the error
+    // into ErrorResponse shape — status lives at error.error.status_code.
+    const statusCode = (error as any)?.error?.status_code ?? 0;
+    if (statusCode === 401 && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("session-expired"));
+    }
+    return Promise.reject(error);
   }
 );
 

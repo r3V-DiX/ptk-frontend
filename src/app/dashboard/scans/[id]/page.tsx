@@ -186,6 +186,10 @@ export default function ScanDetailPage() {
         }
     };
 
+    const handleToggleExclusion = useCallback((findingId: string, excluded: boolean) => {
+        setFindings(prev => prev.map(f => f.id === findingId ? { ...f, excluded } : f));
+    }, []);
+
     const handleStatusChange = async (id: string, status: Finding['status']) => {
         try {
             const updated = await findingsAPI.update(id, { status });
@@ -337,6 +341,7 @@ export default function ScanDetailPage() {
                     onClearFilter={() => setSeverityFilter('all')}
                     onRefresh={fetchFindings}
                     onSelectFinding={setSelectedFinding}
+                    onExclusionChange={handleToggleExclusion}
                 />
             </div>
 

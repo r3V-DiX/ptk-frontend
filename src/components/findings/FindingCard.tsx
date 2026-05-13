@@ -1,8 +1,9 @@
 'use client';
 // src/components/findings/FindingCard.tsx
 
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import { Sparkles, ChevronRight } from 'lucide-react';
+import { toggleFindingExclusion } from '@/lib/api/scans';
 import type { Finding } from '@/lib/types/index';
 import { FindingSeverityBadge } from './FindingSeverityBadge';
 import { formatDate } from '@/features/findings/services/findings.service';
@@ -23,41 +24,61 @@ const STATUS_CFG: Record<string, { label: string; color: string; bg: string; bor
 };
 
 interface Props {
-    finding:        Finding;
-    selected:       boolean;
-    onSelect:       () => void;
-    onFix:          () => void;
-    onAccept:       () => void;
-    onDetails:      () => void;
+    finding:           Finding;
+    selected:          boolean;
+    onSelect:          () => void;
+    onFix:             () => void;
+    onAccept:          () => void;
+    onDetails:         () => void;
+    onExclusionChange?: (id: string, excluded: boolean) => void;
 }
 
-export default function FindingCard({ finding, selected, onSelect, onFix, onAccept, onDetails }: Props) {
-    const sev     = finding.severity?.toLowerCase() ?? 'info';
-    const st      = finding.status ?? 'open';
-    const stCfg   = STATUS_CFG[st] ?? STATUS_CFG.open;
+export default function FindingCard({ finding, selected, onSelect, onFix, onAccept, onDetails, onExclusionChange }: Props) {
+    const sev      = finding.severity?.toLowerCase() ?? 'info';
+    const st       = finding.status ?? 'open';
+    const stCfg    = STATUS_CFG[st] ?? STATUS_CFG.open;
     const sevColor = SEV_COLOR[sev] ?? 'var(--sev-info)';
-    const target  = finding.scan_info?.target || finding.target || '—';
-    const tool    = finding.tool || '—';
+    const target   = finding.scan_info?.target || finding.target || '—';
+    const tool     = finding.tool || '—';
 
-    const raw = finding.ai_remediation as Record<string, unknown> | null;
-    const hasAI = !!(raw && typeof raw.text === 'string' && !raw.__error__);
+    const raw    = finding.ai_remediation as Record<string, unknown> | null;
+    const hasAI  = !!(raw && typeof raw.text === 'string' && !raw.__error__);
+    const excluded = finding.excluded ?? false;
 
-    const borderColor = selected ? 'var(--accent-primary)' : 'var(--border-default)';
+    const [exclusionPending, setExclusionPending] = useState(false);
+
+    const handleExclusionClick = useCallback(async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (exclusionPending) return;
+        const next = !excluded;
+        setExclusionPending(true);
+        onExclusionChange?.(finding.id, next);
+        try {
+            await toggleFindingExclusion(finding.id, next);
+        } catch {
+            onExclusionChange?.(finding.id, excluded);
+        } finally {
+            setExclusionPending(false);
+        }
+    }, [finding.id, excluded, exclusionPending, onExclusionChange]);
+
+    const effectiveBorder = excluded ? 'var(--border-subtle)' : (selected ? 'var(--accent-primary)' : 'var(--border-default)');
     const cardStyle: React.CSSProperties = {
         backgroundColor: selected
             ? 'color-mix(in srgb, var(--accent-primary) 6%, var(--bg-card))'
             : 'var(--bg-card)',
-        borderTop:    `1px solid ${borderColor}`,
-        borderRight:  `1px solid ${borderColor}`,
-        borderBottom: `1px solid ${borderColor}`,
-        borderLeft:   `3px solid ${sevColor}`,
+        borderTop:    `1px solid ${effectiveBorder}`,
+        borderRight:  `1px solid ${effectiveBorder}`,
+        borderBottom: `1px solid ${effectiveBorder}`,
+        borderLeft:   `3px solid ${excluded ? 'var(--border-subtle)' : sevColor}`,
         borderRadius: 'var(--radius-md)',
-        padding:     '14px 16px',
-        cursor:      'pointer',
-        transition:  'all var(--transition-fast)',
-        display:     'flex',
-        gap:         12,
-        alignItems:  'flex-start',
+        padding:      '14px 16px',
+        cursor:       'pointer',
+        transition:   'all var(--transition-fast)',
+        display:      'flex',
+        gap:          12,
+        alignItems:   'flex-start',
+        opacity:      excluded ? 0.6 : 1,
     };
 
     const ghostBtn: React.CSSProperties = {
@@ -153,6 +174,28 @@ export default function FindingCard({ finding, selected, onSelect, onFix, onAcce
                             <Sparkles size={11} />
                             AI Ready
                         </span>
+                    )}
+                    {onExclusionChange && (
+                        <button
+                            onClick={handleExclusionClick}
+                            title={excluded ? 'Click to include in report' : 'Click to exclude from report'}
+                            style={{
+                                fontSize:        11,
+                                padding:         '3px 8px',
+                                borderRadius:    'var(--radius-sm)',
+                                border:          excluded ? '1px solid var(--border-default)' : '1px solid var(--success-border)',
+                                color:           excluded ? 'var(--text-muted)' : 'var(--status-success)',
+                                backgroundColor: excluded ? 'var(--bg-elevated)' : 'var(--status-success-bg)',
+                                cursor:          exclusionPending ? 'wait' : 'pointer',
+                                fontFamily:      'var(--font-sans)',
+                                fontWeight:      500,
+                                opacity:         exclusionPending ? 0.6 : 1,
+                                transition:      'all var(--transition-fast)',
+                                flexShrink:      0,
+                            }}
+                        >
+                            {excluded ? 'Excluded' : 'In Report'}
+                        </button>
                     )}
                 </div>
                 {finding.description && (

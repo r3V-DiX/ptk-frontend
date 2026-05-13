@@ -1,0 +1,261 @@
+'use client';
+// src/features/scans/components/ScanProgressBar.tsx
+
+import React from 'react';
+import { Clock, AlertCircle, Timer, CheckCircle2, XCircle } from 'lucide-react';
+import type { ToolStatus } from '@/features/scans/hooks/use-scan-polling';
+
+interface Props {
+    currentStatus:   string;
+    currentProgress: number | undefined;
+    currentTool:     string | null;
+    toolStatuses?:   Record<string, ToolStatus>;
+    scanMode?:       string | null;
+    currentPhase?:   number | null;
+    phases?:         any[] | null;
+    tools?:          string[];
+    startedAt?:      string | null;
+    findingsCount?:  number;
+}
+
+export function ScanProgressBar({ currentStatus, currentProgress, currentTool, toolStatuses, scanMode, currentPhase, phases, tools = [], startedAt, findingsCount = 0 }: Props) {
+    if (currentStatus !== 'running' && currentStatus !== 'queued') return null;
+
+    const isAdaptive = scanMode === 'adaptive';
+    const phase1     = phases?.[0];
+    const phase2     = phases?.[1];
+    const pct        = currentProgress ?? 0;
+
+    const [secondsSinceUpdate, setSecondsSinceUpdate] = React.useState(0);
+    React.useEffect(() => {
+        setSecondsSinceUpdate(0);
+        const id = setInterval(() => setSecondsSinceUpdate(s => s + 1), 1000);
+        return () => clearInterval(id);
+    }, [currentProgress, currentTool]);
+
+    let estRemainingMin: number | null = null;
+    if (startedAt && pct > 2) {
+        const elapsedMs  = Date.now() - new Date(startedAt).getTime();
+        const totalEstMs = elapsedMs / (pct / 100);
+        estRemainingMin  = Math.round((totalEstMs - elapsedMs) / 60000);
+    }
+
+    let startedAgo = '';
+    if (startedAt) {
+        const mins = Math.floor((Date.now() - new Date(startedAt).getTime()) / 60000);
+        startedAgo = mins < 1 ? 'just now' : `${mins}m ago`;
+    }
+
+    const currentToolIdx = currentTool ? tools.indexOf(currentTool) : -1;
+
+    return (
+        <div>
+            {isAdaptive && (
+                <div style={{ marginBottom: 14 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 0, marginBottom: 10 }}>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <div style={{
+                                width: 24, height: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                fontSize: 10, fontWeight: 800,
+                                backgroundColor: phase1?.status === 'completed' ? 'var(--accent-primary-muted)' : currentPhase === 1 ? 'var(--sev-medium-bg)' : 'var(--bg-elevated)',
+                                border: `1.5px solid ${phase1?.status === 'completed' ? 'var(--accent-primary)' : currentPhase === 1 ? 'var(--sev-medium-border)' : 'var(--border-default)'}`,
+                                color: phase1?.status === 'completed' ? 'var(--accent-primary)' : currentPhase === 1 ? 'var(--accent-primary)' : 'var(--text-faint)',
+                                fontFamily: 'var(--font-sans)',
+                            }}>
+                                {phase1?.status === 'completed' ? '✓' : '1'}
+                            </div>
+                            <div>
+                                <div style={{ fontSize: 11, fontWeight: 600, color: phase1?.status === 'completed' ? 'var(--accent-primary)' : currentPhase === 1 ? 'var(--accent-primary)' : 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>Phase 1</div>
+                                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                                    {phase1?.status === 'completed' ? `${phase1.findings_count ?? 0} findings` : currentPhase === 1 ? 'Discovery running…' : 'httpx · dns · headers · waf'}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style={{ flex: 1, height: 1, backgroundColor: phase1?.status === 'completed' ? 'var(--accent-primary)' : 'var(--border-default)', margin: '0 12px' }} />
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <div style={{
+                                width: 24, height: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10,
+                                backgroundColor: phase2 ? 'var(--accent-primary-muted)' : 'var(--bg-elevated)',
+                                border: `1.5px solid ${phase2 ? 'var(--accent-primary)' : 'var(--border-default)'}`,
+                                color: phase2 ? 'var(--accent-primary)' : 'var(--text-faint)',
+                                fontFamily: 'var(--font-sans)',
+                            }}>◈</div>
+                            <div>
+                                <div style={{ fontSize: 11, fontWeight: 600, color: phase2 ? 'var(--accent-primary)' : 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>AI</div>
+                                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>{phase2 ? 'tools decided' : 'waiting…'}</div>
+                            </div>
+                        </div>
+
+                        <div style={{ flex: 1, height: 1, backgroundColor: phase2 ? 'var(--accent-primary)' : 'var(--border-default)', margin: '0 12px' }} />
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <div style={{
+                                width: 24, height: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                fontSize: 10, fontWeight: 800,
+                                backgroundColor: phase2?.status === 'completed' ? 'var(--accent-primary-muted)' : currentPhase === 2 ? 'var(--sev-medium-bg)' : 'var(--bg-elevated)',
+                                border: `1.5px solid ${phase2?.status === 'completed' ? 'var(--accent-primary)' : currentPhase === 2 ? 'var(--sev-medium-border)' : 'var(--border-default)'}`,
+                                color: phase2?.status === 'completed' ? 'var(--accent-primary)' : currentPhase === 2 ? 'var(--accent-primary)' : 'var(--text-faint)',
+                                fontFamily: 'var(--font-sans)',
+                            }}>
+                                {phase2?.status === 'completed' ? '✓' : '2'}
+                            </div>
+                            <div>
+                                <div style={{ fontSize: 11, fontWeight: 600, color: phase2?.status === 'completed' ? 'var(--accent-primary)' : currentPhase === 2 ? 'var(--accent-primary)' : 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>Phase 2</div>
+                                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>{phase2?.tools?.join(' · ') ?? 'AI decides tools'}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {phase2?.ai_reasoning && (
+                        <div style={{ padding: '8px 12px', borderRadius: 'var(--radius-sm)', marginBottom: 10, backgroundColor: 'var(--accent-primary-muted)', border: '1px solid var(--accent-primary)', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                            <span style={{ color: 'var(--accent-primary)', fontSize: 10, flexShrink: 0 }}>◈</span>
+                            <span style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5, fontFamily: 'var(--font-sans)' }}>{phase2.ai_reasoning}</span>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
+                    Scan in progress
+                </span>
+                {currentProgress !== undefined && (
+                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent-primary)', fontFamily: 'var(--font-sans)' }}>
+                        {pct}%
+                    </span>
+                )}
+            </div>
+
+            <div style={{ width: '100%', height: 8, borderRadius: 'var(--radius-pill)', overflow: 'hidden', backgroundColor: 'var(--bg-elevated)', marginBottom: 16 }}>
+                <div style={{
+                    height: '100%',
+                    borderRadius: 'var(--radius-pill)',
+                    width: `${pct || 5}%`,
+                    background: 'linear-gradient(90deg, var(--accent-primary) 0%, var(--accent-secondary) 100%)',
+                    transition: 'width 0.8s ease',
+                    position: 'relative',
+                    overflow: 'hidden',
+                }}>
+                    <div style={{
+                        position: 'absolute', inset: 0,
+                        background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.18) 50%, transparent 100%)',
+                        animation: 'spb-shimmer 1.8s ease-in-out infinite',
+                    }} />
+                </div>
+            </div>
+
+            {tools.length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
+                    {tools.map((tool, idx) => {
+                        const ts: ToolStatus = toolStatuses?.[tool]
+                            ?? (tool === currentTool ? 'running' : (currentToolIdx >= 0 && idx < currentToolIdx ? 'done' : 'pending'));
+
+                        if (ts === 'running') return (
+                            <div key={tool} style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 6,
+                                padding: '4px 10px', borderRadius: 'var(--radius-pill)',
+                                backgroundColor: 'var(--accent-subtle)',
+                                border: '1px solid var(--accent-border)',
+                                fontSize: 11, fontWeight: 600,
+                                color: 'var(--accent-primary)',
+                                fontFamily: 'var(--font-sans)',
+                            }}>
+                                <span style={{ position: 'relative', display: 'inline-flex', width: 7, height: 7, flexShrink: 0 }}>
+                                    <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', backgroundColor: 'var(--accent-primary)', animation: 'spb-ping 1s ease-out infinite', opacity: 0.5 }} />
+                                    <span style={{ position: 'relative', width: 7, height: 7, borderRadius: '50%', backgroundColor: 'var(--accent-primary)', display: 'block' }} />
+                                </span>
+                                {tool}
+                                <span style={{ width: 10, height: 10, borderRadius: '50%', border: '1.5px solid var(--accent-primary)', borderTopColor: 'transparent', animation: 'spb-spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }} />
+                            </div>
+                        );
+
+                        if (ts === 'done') return (
+                            <div key={tool} style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 5,
+                                padding: '4px 10px', borderRadius: 'var(--radius-pill)',
+                                backgroundColor: 'var(--status-success-bg)',
+                                border: '1px solid color-mix(in srgb, var(--status-success) 20%, transparent)',
+                                fontSize: 11, fontWeight: 500,
+                                color: 'var(--status-success)',
+                                fontFamily: 'var(--font-sans)',
+                            }}>
+                                <CheckCircle2 size={12} style={{ flexShrink: 0 }} />
+                                {tool}
+                            </div>
+                        );
+
+                        if (ts === 'failed') return (
+                            <div key={tool} style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 5,
+                                padding: '4px 10px', borderRadius: 'var(--radius-pill)',
+                                backgroundColor: 'var(--sev-critical-bg)',
+                                border: '1px solid var(--sev-critical-border)',
+                                fontSize: 11, fontWeight: 500,
+                                color: 'var(--sev-critical-text)',
+                                fontFamily: 'var(--font-sans)',
+                            }}>
+                                <XCircle size={12} style={{ flexShrink: 0 }} />
+                                {tool}
+                            </div>
+                        );
+
+                        return (
+                            <div key={tool} style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 5,
+                                padding: '4px 10px', borderRadius: 'var(--radius-pill)',
+                                backgroundColor: 'var(--bg-elevated)',
+                                border: '1px solid var(--border-default)',
+                                fontSize: 11, fontWeight: 400,
+                                color: 'var(--text-muted)',
+                                fontFamily: 'var(--font-sans)',
+                            }}>
+                                <span style={{ width: 7, height: 7, borderRadius: '50%', border: '1.5px solid var(--border-strong)', display: 'inline-block', flexShrink: 0 }} />
+                                {tool}
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', marginBottom: 10 }}>
+                {startedAgo && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                        <Clock size={13} style={{ flexShrink: 0 }} />
+                        Started {startedAgo}
+                    </span>
+                )}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: findingsCount > 0 ? 'var(--accent-primary)' : 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                    <AlertCircle size={13} style={{ flexShrink: 0 }} />
+                    Findings so far: {findingsCount}
+                </span>
+                {estRemainingMin !== null && estRemainingMin > 0 && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                        <Timer size={13} style={{ flexShrink: 0 }} />
+                        Est. remaining: ~{estRemainingMin}m
+                    </span>
+                )}
+            </div>
+
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                Last updated {secondsSinceUpdate === 0 ? 'just now' : `${secondsSinceUpdate}s ago`}
+            </div>
+
+            <style>{`
+                @keyframes spb-shimmer {
+                    0%   { transform: translateX(-100%); }
+                    100% { transform: translateX(200%); }
+                }
+                @keyframes spb-ping {
+                    0%   { transform: scale(1);   opacity: 0.5; }
+                    100% { transform: scale(2.2); opacity: 0; }
+                }
+                @keyframes spb-spin {
+                    to { transform: rotate(360deg); }
+                }
+            `}</style>
+        </div>
+    );
+}

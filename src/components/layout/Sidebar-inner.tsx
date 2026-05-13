@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Shield, Plus, ChevronLeft, ChevronRight, X, LogOut } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
@@ -33,6 +35,15 @@ export function SidebarInner({ isMobile, collapsed, setCollapsed, setMobileOpen 
 
   const handleNavigate = () => setMobileOpen(false);
   const show = isMobile || !collapsed;
+
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
+  useEffect(() => {
+    if (!showLogoutConfirm) return;
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowLogoutConfirm(false); };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [showLogoutConfirm]);
 
   return (
     <div style={{
@@ -298,7 +309,7 @@ export function SidebarInner({ isMobile, collapsed, setCollapsed, setMobileOpen 
 
         {/* Sign out */}
         <button
-          onClick={logout}
+          onClick={() => setShowLogoutConfirm(true)}
           title={!show ? 'Sign out' : undefined}
           style={{
             display:        'flex',
@@ -331,6 +342,134 @@ export function SidebarInner({ isMobile, collapsed, setCollapsed, setMobileOpen 
           {show && <span>Sign out</span>}
         </button>
       </div>
+
+      {/* ── Logout confirmation modal — portalled to document.body ── */}
+      {showLogoutConfirm && createPortal(
+        <>
+          {/* Backdrop: covers full viewport including sticky TopNav */}
+          <div
+            onClick={() => setShowLogoutConfirm(false)}
+            style={{
+              position:        'fixed',
+              inset:           0,
+              zIndex:          9998,
+              backgroundColor: 'var(--bg-overlay)',
+              backdropFilter:  'blur(3px)',
+            }}
+          />
+          {/* Modal card */}
+          <div
+            style={{
+              position:        'fixed',
+              inset:           0,
+              zIndex:          9999,
+              display:         'flex',
+              alignItems:      'center',
+              justifyContent:  'center',
+              padding:         24,
+              pointerEvents:   'none',
+            }}
+          >
+            <div
+              style={{
+                width:           '100%',
+                maxWidth:        360,
+                backgroundColor: 'var(--bg-card)',
+                border:          '1px solid var(--border-default)',
+                borderRadius:    'var(--radius-md)',
+                boxShadow:       'var(--shadow-md)',
+                pointerEvents:   'all',
+                fontFamily:      'var(--font-sans)',
+                padding:         '24px',
+                display:         'flex',
+                flexDirection:   'column',
+                alignItems:      'center',
+                gap:             12,
+                textAlign:       'center',
+              }}
+            >
+              <div style={{
+                width:           40,
+                height:          40,
+                borderRadius:    'var(--radius-md)',
+                backgroundColor: 'var(--bg-elevated)',
+                border:          '1px solid var(--border-default)',
+                display:         'flex',
+                alignItems:      'center',
+                justifyContent:  'center',
+                color:           'var(--text-secondary)',
+                marginBottom:    4,
+              }}>
+                <LogOut size={20} />
+              </div>
+
+              <p style={{
+                fontSize:      16,
+                fontWeight:    600,
+                color:         'var(--text-primary)',
+                margin:        0,
+                letterSpacing: '-0.01em',
+              }}>
+                Sign out?
+              </p>
+
+              <p style={{
+                fontSize:   13,
+                color:      'var(--text-secondary)',
+                lineHeight: 1.55,
+                margin:     0,
+                maxWidth:   260,
+              }}>
+                You'll need to log in again to access your account.
+              </p>
+
+              <div style={{ display: 'flex', gap: 8, width: '100%', marginTop: 4 }}>
+                <button
+                  onClick={() => setShowLogoutConfirm(false)}
+                  style={{
+                    flex:            1,
+                    height:          34,
+                    fontSize:        13,
+                    fontWeight:      500,
+                    fontFamily:      'var(--font-sans)',
+                    borderRadius:    'var(--radius-md)',
+                    cursor:          'pointer',
+                    color:           'var(--text-primary)',
+                    backgroundColor: 'var(--bg-elevated)',
+                    border:          '1px solid var(--border-strong)',
+                    transition:      'background 0.1s',
+                  }}
+                  onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-secondary)'; }}
+                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-elevated)'; }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => { logout(); setShowLogoutConfirm(false); }}
+                  style={{
+                    flex:            1,
+                    height:          34,
+                    fontSize:        13,
+                    fontWeight:      500,
+                    fontFamily:      'var(--font-sans)',
+                    borderRadius:    'var(--radius-md)',
+                    cursor:          'pointer',
+                    color:           'var(--text-inverse)',
+                    backgroundColor: 'var(--danger)',
+                    border:          '1px solid var(--danger)',
+                    transition:      'opacity 0.1s',
+                  }}
+                  onMouseEnter={e => { (e.currentTarget as HTMLElement).style.opacity = '0.85'; }}
+                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.opacity = '1'; }}
+                >
+                  Sign out
+                </button>
+              </div>
+            </div>
+          </div>
+        </>,
+        document.body
+      )}
     </div>
   );
 }

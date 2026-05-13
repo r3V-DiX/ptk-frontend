@@ -16,12 +16,14 @@ const WELCOME_FLAG = 'ptk_show_welcome';
 // PUBLIC ROUTES — no redirect on these paths
 // ============================================
 
-const PUBLIC_PATHS = ['/', '/tools'];
+const PUBLIC_PATHS = ['/', '/tools', '/login', '/register', '/google', '/callback', '/policy'];
 
 function isPublicPath(pathname: string): boolean {
     return (
         PUBLIC_PATHS.includes(pathname) ||
-        pathname.startsWith('/tools/')
+        pathname.startsWith('/tools/') ||
+        pathname.startsWith('/login') ||
+        pathname.startsWith('/register')
     );
 }
 
@@ -171,16 +173,18 @@ export function useAuth(): UseAuthReturn {
             setUser(null);
             setOtpSent(false);
             setOtpExpiresIn(null);
-            if (!isPublicPath(pathname)) {
-                router.push('/login?expired=true');   // ← only change: adds ?expired=true
-            }
+            // SessionExpiredModal (in DashboardLayout via GlobalModals) listens for
+            // 'session-expired' and navigates with window.location.href — a hard nav
+            // that resets all React state. Never use router.push here: soft nav keeps
+            // user in memory, so login page sees isAuthenticated=true and redirects
+            // back to dashboard, creating an infinite loop.
         };
 
         window.addEventListener(SESSION_CLEARED_EVENT, handleSessionCleared);
         return () => {
             window.removeEventListener(SESSION_CLEARED_EVENT, handleSessionCleared);
         };
-    }, [router, pathname]);
+    }, []);
 
     // ── Role-based redirect ───────────────────────────────────────────────────
 

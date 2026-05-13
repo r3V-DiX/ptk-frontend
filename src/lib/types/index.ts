@@ -55,6 +55,7 @@ export interface Finding {
         generated_at: string;
         model:        string;
     } | null;
+    excluded?: boolean;
 }
 
 // ── Scan ──────────────────────────────────────────────────────────────────────

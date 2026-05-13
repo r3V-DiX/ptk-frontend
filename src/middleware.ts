@@ -97,6 +97,9 @@ export async function middleware(request: NextRequest) {
 
     const loginUrl = new URL(loginPage, request.url);
     loginUrl.searchParams.set('redirect', pathname);
+    if (loginPage === '/login') {
+      loginUrl.searchParams.set('expired', 'true');
+    }
     return NextResponse.redirect(loginUrl);
   }
 

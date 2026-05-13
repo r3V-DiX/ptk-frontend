@@ -9,8 +9,7 @@
 // ConfirmDialog lives separately at src/components/ui/ConfirmDialog.tsx
 // Import it directly wherever you need a delete/cancel confirmation.
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect, useRef } from 'react';
 import { LogOut } from 'lucide-react';
 import { SESSION_CLEARED_EVENT } from '@/lib/api/client';
 
@@ -82,37 +81,43 @@ function ModalShell({
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function SessionExpiredModal() {
-    const router  = useRouter();
     const [show, setShow] = useState(false);
     const [countdown, setCountdown] = useState(30);
     const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+    // Only fires when ptkClient gets a 401 mid-session (user is on a dashboard page).
+    // Middleware-redirect expiry (?expired=true on /login) is handled by the login
+    // page's own Alert banner — no modal needed there.
     useEffect(() => {
         const handler = () => setShow(true);
         window.addEventListener(SESSION_CLEARED_EVENT, handler);
-        return () => window.removeEventListener(SESSION_CLEARED_EVENT, handler);
+        window.addEventListener('session-expired', handler);
+        return () => {
+            window.removeEventListener(SESSION_CLEARED_EVENT, handler);
+            window.removeEventListener('session-expired', handler);
+        };
     }, []);
 
-    // Countdown — auto-redirect after 30s so user isn't stuck
+    // Countdown — hard-navigate to /login after 30s
     useEffect(() => {
         if (!show) return;
         setCountdown(30);
         timerRef.current = setInterval(() => {
             setCountdown(c => {
-                if (c <= 1) {
-                    clearInterval(timerRef.current!);
-                    router.push('/login');
-                    return 0;
-                }
+                if (c <= 1) { clearInterval(timerRef.current!); return 0; }
                 return c - 1;
             });
         }, 1000);
         return () => { if (timerRef.current) clearInterval(timerRef.current); };
-    }, [show, router]);
+    }, [show]);
+
+    useEffect(() => {
+        if (show && countdown === 0) window.location.href = '/login';
+    }, [show, countdown]);
 
     const handleLogin = () => {
         if (timerRef.current) clearInterval(timerRef.current);
-        router.push('/login');
+        window.location.href = '/login';
     };
 
     if (!show) return null;
