@@ -1,7 +1,7 @@
 import { ptkClient } from '@/lib/api/client';
 import type { BulkScanReport } from '@/lib/types';
 
-export type ExportFormat = 'pdf' | 'csv' | 'json';
+export type ExportFormat = 'pdf' | 'csv';
 
 export interface ReportFinding {
     id:                    string;  // UUID string — was number
@@ -47,8 +47,10 @@ export interface ReportUrlResponse {
     expires_in_seconds:  number;
 }
 
-export async function getScanReport(scanId: string): Promise<ScanReportData> {
-    const res = await ptkClient.get(`/api/v1/reports/${scanId}`);
+export async function getScanReport(scanId: string, includeRaw = false): Promise<ScanReportData> {
+    const res = await ptkClient.get(`/api/v1/reports/${scanId}`, {
+        params: includeRaw ? { include_raw: true } : undefined,
+    });
     return res.data?.data ?? res.data;
 }
 
@@ -88,11 +90,11 @@ export async function exportScan(scanId: string, format: ExportFormat): Promise<
 
 export async function exportBulkScan(
     bulkScanId: string,
-    format: 'csv' | 'json' | 'html',
+    format: 'csv' | 'html',
 ): Promise<void> {
     const res = await ptkClient.get(`/api/v1/bulk-scans/${bulkScanId}/export`, {
         params: { format },
-        responseType: format === 'json' || format === 'csv' ? 'blob' : 'text',
+        responseType: format === 'csv' ? 'blob' : 'text',
     });
     const disposition = res.headers['content-disposition'] ?? '';
     const match = disposition.match(/filename="?([^";\s]+)"?/);
@@ -102,9 +104,13 @@ export async function exportBulkScan(
     _triggerDownload(res.data, filename, res.headers['content-type']);
 }
 
-export async function viewHtmlReport(scanId: string): Promise<void> {
+export async function viewHtmlReport(scanId: string): Promise<boolean> {
     const { report_url } = await getReportUrl(scanId);
-    if (report_url) window.open(report_url, '_blank', 'noopener,noreferrer');
+    if (report_url) {
+        window.open(report_url, '_blank', 'noopener,noreferrer');
+        return true;
+    }
+    return false;
 }
 
 function _triggerDownload(blob: Blob, filename: string, contentType?: string) {

@@ -23,10 +23,9 @@ const SEVERITY_CFG: Record<FindingSeverity, { color: string; bg: string; border:
     info:     { color: 'var(--sev-info-text)',     bg: 'var(--sev-info-bg)',     border: 'var(--sev-info-border)',     label: 'INFO'     },
 };
 
-const EXPORT_FORMATS: { key: 'csv' | 'json' | 'html'; label: string; color: string; bg: string; border: string }[] = [
-    { key: 'csv',  label: 'CSV',  color: 'var(--status-success)',  bg: 'var(--status-success-bg)', border: 'rgba(34, 197, 94, 0.30)'  },
-    { key: 'json', label: 'JSON', color: 'var(--sev-medium-text)', bg: 'var(--sev-medium-bg)',     border: 'var(--sev-medium-border)' },
-    { key: 'html', label: 'HTML', color: 'var(--sev-low-text)',    bg: 'var(--sev-low-bg)',        border: 'var(--sev-low-border)'    },
+const EXPORT_FORMATS: { key: 'csv' | 'html'; label: string; color: string; bg: string; border: string }[] = [
+    { key: 'csv',  label: 'CSV',  color: 'var(--status-success)', bg: 'var(--status-success-bg)', border: 'rgba(34, 197, 94, 0.30)' },
+    { key: 'html', label: 'HTML', color: 'var(--sev-low-text)',   bg: 'var(--sev-low-bg)',        border: 'var(--sev-low-border)'   },
 ];
 
 function SeverityBadge({ severity }: { severity: string }) {
@@ -94,7 +93,7 @@ export default function BulkReportPage() {
 
     useEffect(() => { fetchReport(); }, [fetchReport]);
 
-    const handleExport = async (format: 'csv' | 'json' | 'html') => {
+    const handleExport = async (format: 'csv' | 'html') => {
         setExportLoading(format);
         try {
             await exportBulkScan(bulkId, format);

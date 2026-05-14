@@ -191,7 +191,7 @@ export default function BulkScanReportPage() {
   const allTargets = [...new Set(findings.map(f => (f as any).target ?? '').filter(Boolean))];
   const allTools   = [...new Set(findings.map(f => f.tool))];
 
-  const handleExport = async (fmt: 'csv' | 'json' | 'html' | 'pdf') => {
+  const handleExport = async (fmt: 'csv' | 'html' | 'pdf') => {
     setExporting(fmt);
     setExportOpen(false);
     setExportError(null);
@@ -225,14 +225,6 @@ export default function BulkScanReportPage() {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = `bulk-scan-${bulkId.slice(0, 8)}-findings.csv`;
-        a.click();
-        URL.revokeObjectURL(a.href);
-      } else {
-        const json = JSON.stringify({ bulk_scan_id: bulkId, exported_at: new Date().toISOString(), findings: filteredFindings, summary: { total: filteredFindings.length, by_severity: globalSeverityCounts } }, null, 2);
-        const blob = new Blob([json], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `bulk-scan-${bulkId.slice(0, 8)}-report.json`;
         a.click();
         URL.revokeObjectURL(a.href);
       }
@@ -300,13 +292,13 @@ export default function BulkScanReportPage() {
             <div className="absolute right-0 top-full mt-1 z-20 min-w-[140px] rounded-sm overflow-hidden shadow-lg"
               style={{ border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-card)' }}
               onClick={e => e.stopPropagation()}>
-              {(['csv', 'json', 'html', 'pdf'] as const).map(fmt => (
+              {(['csv', 'html', 'pdf'] as const).map(fmt => (
                 <button key={fmt} onClick={() => handleExport(fmt)}
                   className="w-full px-4 py-2.5 text-left text-xs transition-colors"
                   style={{ color: 'var(--text-secondary)' }}
                   onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-elevated)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
                   onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}>
-                  {fmt.toUpperCase()} — {fmt === 'csv' ? 'spreadsheet' : fmt === 'json' ? 'full data' : fmt === 'html' ? 'branded report' : 'print-ready'}
+                  {fmt.toUpperCase()} — {fmt === 'csv' ? 'spreadsheet' : fmt === 'html' ? 'branded report' : 'print-ready'}
                 </button>
               ))}
             </div>

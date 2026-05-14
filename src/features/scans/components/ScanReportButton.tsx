@@ -1,34 +1,37 @@
 'use client';
 // src/features/scans/components/ScanReportButton.tsx
 
-import React, { useState, useEffect } from 'react';
-import { FileText, RefreshCw, AlertTriangle, Loader2, Download } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { FileText, RefreshCw, AlertTriangle, Loader2, Download, ChevronDown } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 
 interface ReportStatus {
-    has_report:                   boolean;
-    report_url:                   string | null;
-    report_generated_at:          string | null;
+    has_report:                    boolean;
+    report_url:                    string | null;
+    report_generated_at:           string | null;
     findings_modified_after_report: boolean;
 }
 
 function timeAgo(isoString: string): string {
     const diff = Math.floor((Date.now() - new Date(isoString).getTime()) / 1000);
-    if (diff < 60)   return `${diff}s ago`;
-    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 60)    return `${diff}s ago`;
+    if (diff < 3600)  return `${Math.floor(diff / 60)}m ago`;
     if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
     return `${Math.floor(diff / 86400)}d ago`;
 }
 
 interface ScanReportButtonProps {
-    scanId: string;
+    scanId:   string;
+    compact?: boolean;
 }
 
-export function ScanReportButton({ scanId }: ScanReportButtonProps) {
-    const [status,      setStatus]      = useState<ReportStatus | null>(null);
-    const [loading,     setLoading]     = useState(true);
-    const [generating,  setGenerating]  = useState(false);
-    const [error,       setError]       = useState<string | null>(null);
+export function ScanReportButton({ scanId, compact = false }: ScanReportButtonProps) {
+    const [status,       setStatus]       = useState<ReportStatus | null>(null);
+    const [loading,      setLoading]      = useState(true);
+    const [generating,   setGenerating]   = useState(false);
+    const [error,        setError]        = useState<string | null>(null);
+    const [dropdownOpen, setDropdownOpen] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -39,33 +42,16 @@ export function ScanReportButton({ scanId }: ScanReportButtonProps) {
         return () => { cancelled = true; };
     }, [scanId]);
 
-    const handleDownloadPdf = async () => {
-        setError(null);
-        // Open window before async call to avoid popup blocker
-        const pdfWindow = window.open('', '_blank', 'noopener');
-        if (pdfWindow) {
-            pdfWindow.document.write('<html><body style="font-family:sans-serif;padding:40px;color:#666">Loading PDF...</body></html>');
-        }
-        try {
-            const res = await ptkClient.get(`/api/v1/reports/${scanId}/export`, {
-                params: { format: 'pdf' },
-            });
-            const url = res.data?.report_url ?? res.data?.url ?? null;
-            if (url && pdfWindow) {
-                pdfWindow.location.href = url;
-            } else if (pdfWindow) {
-                pdfWindow.close();
-            }
-        } catch {
-            if (pdfWindow) pdfWindow.close();
-            setError('Failed to download PDF report.');
-        }
-    };
+    useEffect(() => {
+        if (!dropdownOpen) return;
+        const handler = () => setDropdownOpen(false);
+        document.addEventListener('click', handler);
+        return () => document.removeEventListener('click', handler);
+    }, [dropdownOpen]);
 
     const handleGenerate = async () => {
         setGenerating(true);
         setError(null);
-        // Open window before async call to avoid popup blocker
         const reportWindow = window.open('', '_blank', 'noopener');
         if (reportWindow) {
             reportWindow.document.write(
@@ -96,30 +82,73 @@ export function ScanReportButton({ scanId }: ScanReportButtonProps) {
         }
     };
 
-    const btnBase: React.CSSProperties = {
-        display: 'inline-flex', alignItems: 'center', gap: 6,
-        padding: '8px 16px', fontSize: 13, fontWeight: 500,
-        borderRadius: 'var(--radius-sm)', cursor: 'pointer',
-        border: 'none', transition: 'all var(--transition-fast)',
-        fontFamily: 'var(--font-sans)',
+    const handleRegenerate = async () => {
+        setDropdownOpen(false);
+        setGenerating(true);
+        setError(null);
+        const reportWindow = window.open('', '_blank', 'noopener');
+        if (reportWindow) {
+            reportWindow.document.write(
+                '<html><body style="font-family:sans-serif;padding:40px;color:#555">Regenerating report...</body></html>'
+            );
+        }
+        try {
+            const res = await ptkClient.post(`/api/v1/scans/${scanId}/generate-report`);
+            const url = res.data?.report_url ?? res.data?.url ?? null;
+            if (url && reportWindow) {
+                reportWindow.location.href = url;
+            } else if (reportWindow) {
+                reportWindow.close();
+            }
+            if (url) {
+                setStatus({
+                    has_report: true,
+                    report_url: url,
+                    report_generated_at: new Date().toISOString(),
+                    findings_modified_after_report: false,
+                });
+            }
+        } catch (err: any) {
+            if (reportWindow) reportWindow.close();
+            setError(err?.response?.data?.detail || err?.message || 'Failed to regenerate report');
+        } finally {
+            setGenerating(false);
+        }
     };
-    const accentBtn: React.CSSProperties = {
-        ...btnBase,
-        backgroundColor: 'var(--accent-primary)',
-        color: 'var(--text-inverse)',
+
+    const handleDownloadPdf = async () => {
+        setDropdownOpen(false);
+        setGenerating(true);
+        try {
+            const res = await ptkClient.get(`/api/v1/reports/${scanId}/export`, {
+                params: { format: 'pdf' },
+            });
+            const url = typeof res.data === 'string'
+                ? res.data
+                : res.data?.url ?? res.data?.report_url ?? null;
+            if (url) {
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${scanId}_report.pdf`;
+                a.target = '_blank';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+        } catch {
+            setError('PDF download failed');
+        } finally {
+            setGenerating(false);
+        }
     };
-    const mutedBtn: React.CSSProperties = {
-        ...btnBase,
-        backgroundColor: 'var(--bg-elevated)',
-        color: 'var(--text-secondary)',
-        border: '1px solid var(--border-default)',
-        padding: '5px 12px',
-        fontSize: 12,
-    };
+
+    const h = compact ? 32 : 34;
+    const fs = compact ? 12 : 13;
+    const px = compact ? 10 : 14;
 
     if (loading) {
         return (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 16px', fontSize: 13, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: h, padding: `0 ${px}px`, fontSize: fs, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
                 <Loader2 size={13} style={{ animation: 'sd-spin 0.7s linear infinite' }} />
                 Report...
             </div>
@@ -131,9 +160,17 @@ export function ScanReportButton({ scanId }: ScanReportButtonProps) {
         return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <button
-                    style={generating ? { ...accentBtn, opacity: 0.7, cursor: 'not-allowed' } : accentBtn}
                     disabled={generating}
                     onClick={handleGenerate}
+                    style={{
+                        display: 'inline-flex', alignItems: 'center', gap: 6,
+                        height: h, padding: `0 ${px + 2}px`,
+                        fontSize: fs, fontWeight: 500, fontFamily: 'var(--font-sans)',
+                        backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',
+                        border: 'none', borderRadius: 'var(--radius-sm)',
+                        cursor: generating ? 'not-allowed' : 'pointer',
+                        opacity: generating ? 0.7 : 1, transition: 'all var(--transition-fast)',
+                    }}
                     onMouseEnter={e => { if (!generating) (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary-hover)'; }}
                     onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary)'; }}
                 >
@@ -142,86 +179,116 @@ export function ScanReportButton({ scanId }: ScanReportButtonProps) {
                         : <><FileText size={13} /> Generate Report</>
                     }
                 </button>
-                {error && (
+                {!compact && error && (
                     <span style={{ fontSize: 11, color: 'var(--sev-high-text)', fontFamily: 'var(--font-sans)' }}>{error}</span>
                 )}
             </div>
         );
     }
 
-    const isStale = status.findings_modified_after_report;
-
     // ── State B / C: report exists ────────────────────────────────────────────
+    const isStale = status.findings_modified_after_report;
+    const splitBg    = isStale ? 'var(--accent-primary)' : 'var(--bg-elevated)';
+    const splitColor = isStale ? 'var(--text-inverse)'   : 'var(--accent-primary-text)';
+    const splitBorder = isStale ? 'var(--accent-primary)' : 'var(--accent-border)';
+
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                {/* View report link */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? 0 : 6 }}>
+            <div ref={dropdownRef} style={{ position: 'relative', display: 'inline-flex' }}>
+
+                {/* Left: View Report */}
                 <a
                     href={status.report_url ?? '#'}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{
-                        ...btnBase,
-                        backgroundColor: 'var(--bg-elevated)',
-                        color: 'var(--accent-primary-text)',
-                        border: '1px solid var(--accent-border)',
+                        display: 'inline-flex', alignItems: 'center', gap: 6,
+                        height: h, padding: `0 ${px}px`,
+                        fontSize: fs, fontWeight: 500, fontFamily: 'var(--font-sans)',
+                        backgroundColor: splitBg, color: splitColor,
+                        border: `1px solid ${splitBorder}`, borderRight: 'none',
+                        borderRadius: 'var(--radius-sm) 0 0 var(--radius-sm)',
+                        cursor: 'pointer', transition: 'all var(--transition-fast)',
                         textDecoration: 'none',
                     }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-subtle)'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-elevated)'; }}
+                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = isStale ? 'var(--accent-primary-hover)' : 'var(--accent-subtle)'; }}
+                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = splitBg; }}
                 >
                     <FileText size={13} />
                     View Report
                 </a>
 
-                {/* Download PDF button */}
+                {/* Right: Chevron toggle */}
                 <button
-                    style={mutedBtn}
-                    onClick={handleDownloadPdf}
-                    onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = 'var(--border-strong)'; el.style.color = 'var(--text-primary)'; }}
-                    onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = 'var(--border-default)'; el.style.color = 'var(--text-secondary)'; }}
+                    onClick={e => { e.stopPropagation(); setDropdownOpen(o => !o); }}
+                    style={{
+                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                        height: h, width: h,
+                        backgroundColor: splitBg, color: splitColor,
+                        border: `1px solid ${splitBorder}`,
+                        borderLeft: `1px solid ${isStale ? 'rgba(255,255,255,0.25)' : 'var(--accent-border)'}`,
+                        borderRadius: '0 var(--radius-sm) var(--radius-sm) 0',
+                        cursor: 'pointer', transition: 'all var(--transition-fast)',
+                    }}
+                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = isStale ? 'var(--accent-primary-hover)' : 'var(--accent-subtle)'; }}
+                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = splitBg; }}
                 >
-                    <Download size={12} />
-                    Download PDF
+                    <ChevronDown size={13} style={{ transform: dropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
                 </button>
 
-                {/* Regenerate button */}
-                <button
-                    style={generating
-                        ? { ...mutedBtn, opacity: 0.7, cursor: 'not-allowed' }
-                        : isStale
-                            ? { ...btnBase, backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)', padding: '5px 12px', fontSize: 12 }
-                            : mutedBtn
-                    }
-                    disabled={generating}
-                    onClick={handleGenerate}
-                    onMouseEnter={e => {
-                        if (generating) return;
-                        const el = e.currentTarget as HTMLElement;
-                        el.style.borderColor = 'var(--border-strong)';
-                        el.style.color = 'var(--text-primary)';
-                    }}
-                    onMouseLeave={e => {
-                        if (isStale) return;
-                        const el = e.currentTarget as HTMLElement;
-                        el.style.borderColor = 'var(--border-default)';
-                        el.style.color = 'var(--text-secondary)';
-                    }}
-                >
-                    {generating
-                        ? <><Loader2 size={12} style={{ animation: 'sd-spin 0.7s linear infinite' }} /> Generating...</>
-                        : <><RefreshCw size={12} /> {isStale ? 'Regenerate Report' : 'Regenerate'}</>
-                    }
-                </button>
+                {/* Dropdown menu */}
+                {dropdownOpen && (
+                    <div style={{
+                        position: 'absolute', top: '100%', right: 0, marginTop: 4, zIndex: 50,
+                        backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)',
+                        borderRadius: 'var(--radius-sm)', boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
+                        minWidth: 164, overflow: 'hidden',
+                    }}>
+                        <button
+                            onClick={handleDownloadPdf}
+                            disabled={generating}
+                            style={{
+                                width: '100%', display: 'flex', alignItems: 'center', gap: 8,
+                                padding: '9px 14px', fontSize: 12, fontFamily: 'var(--font-sans)',
+                                color: 'var(--text-secondary)', backgroundColor: 'transparent',
+                                border: 'none', borderBottom: '1px solid var(--border-subtle)',
+                                cursor: generating ? 'not-allowed' : 'pointer',
+                            }}
+                            onMouseEnter={e => { if (!generating) { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'var(--bg-elevated)'; el.style.color = 'var(--text-primary)'; } }}
+                            onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'transparent'; el.style.color = 'var(--text-secondary)'; }}
+                        >
+                            <Download size={12} /> Download PDF
+                        </button>
+                        <button
+                            onClick={handleRegenerate}
+                            disabled={generating}
+                            style={{
+                                width: '100%', display: 'flex', alignItems: 'center', gap: 8,
+                                padding: '9px 14px', fontSize: 12, fontFamily: 'var(--font-sans)',
+                                color: isStale ? 'var(--status-warning)' : 'var(--text-secondary)',
+                                backgroundColor: 'transparent', border: 'none',
+                                cursor: generating ? 'not-allowed' : 'pointer',
+                                opacity: generating ? 0.6 : 1,
+                            }}
+                            onMouseEnter={e => { if (!generating) { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'var(--bg-elevated)'; el.style.color = 'var(--text-primary)'; } }}
+                            onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'transparent'; el.style.color = isStale ? 'var(--status-warning)' : 'var(--text-secondary)'; }}
+                        >
+                            {generating
+                                ? <><Loader2 size={12} style={{ animation: 'sd-spin 0.7s linear infinite' }} /> Regenerating...</>
+                                : <><RefreshCw size={12} /> {isStale ? 'Regenerate ⚠' : 'Regenerate'}</>
+                            }
+                        </button>
+                    </div>
+                )}
             </div>
 
-            {/* Status line */}
-            {!isStale && status.report_generated_at && (
+            {/* Status / warning lines — hidden in compact mode */}
+            {!compact && !isStale && status.report_generated_at && (
                 <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
                     Generated {timeAgo(status.report_generated_at)}
                 </span>
             )}
-            {isStale && (
+            {!compact && isStale && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--status-warning)', fontFamily: 'var(--font-sans)' }}>
                     <AlertTriangle size={11} />
                     Findings changed since last report

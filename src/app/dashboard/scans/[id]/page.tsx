@@ -20,7 +20,6 @@ import {
     ScanMetaGrid,
     ScanSeverityChips,
     ScanFindingsTable,
-    ScanReportButton,
 } from '@/features/scans/components/scan-detail-components';
 import {
     Finding, findingsAPI,
@@ -42,6 +41,7 @@ interface ScanDetail {
     error?:            string | null;
     tool_errors?:      any;
     has_report?:       boolean;
+    report_path?:      string | null;
     ai_insights?:      any | null;
     target_id?:        string | null;
     scan_mode?:        string | null;
@@ -272,6 +272,7 @@ export default function ScanDetailPage() {
                     cancelling={cancelling}
                     rescanning={rescanning}
                     rescanError={rescanError}
+                    hasReport={scan.has_report || !!scan.report_path}
                     targetId={scan.target_id ?? undefined}
                     onCancelClick={() => setShowCancelConfirm(true)}
                     onDeleteClick={() => setShowDeleteConfirm(true)}
@@ -367,7 +368,6 @@ export default function ScanDetailPage() {
                     >
                         Schedule this scan
                     </Link>
-                    <ScanReportButton scanId={scanId} />
                 </div>
             )}
 

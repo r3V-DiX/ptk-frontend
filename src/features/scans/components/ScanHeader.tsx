@@ -7,6 +7,7 @@ import ScanStatusBadge from '@/components/scans/ScanStatusBadge';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { exportScan } from '@/features/reports/services/reports.service';
 import Link from 'next/link';
+import { ScanReportButton } from './ScanReportButton';
 
 const PRESET_ICONS: Record<string, string> = {
     quick: '⚡', recon: '🔍', vuln: '⚑', deep: '◎', custom: '⚙',
@@ -25,6 +26,7 @@ interface Props {
     cancelling:    boolean;
     rescanning?:   boolean;
     rescanError?:  string | null;
+    hasReport?:    boolean;
     onCancelClick: () => void;
     onDeleteClick: () => void;
     onRescan:      () => void;
@@ -32,7 +34,7 @@ interface Props {
 
 export default function ScanHeader({
     scanId, target, targetId, preset, tools, currentStatus,
-    cancelling, rescanning, rescanError, onCancelClick, onDeleteClick, onRescan,
+    cancelling, rescanning, rescanError, hasReport, onCancelClick, onDeleteClick, onRescan,
 }: Props) {
     const [exportLoading, setExportLoading] = React.useState(false);
     const [actionError,   setActionError]   = React.useState<string | null>(null);
@@ -108,6 +110,21 @@ export default function ScanHeader({
                     )}
                     {rescanError && (
                         <span style={{ fontSize: 11, color: 'var(--sev-high-text)', fontFamily: 'var(--font-sans)' }}>{rescanError}</span>
+                    )}
+
+                    {isCompleted && (
+                        <ScanReportButton scanId={scanId} compact />
+                    )}
+
+                    {isCompleted && hasReport && (
+                        <Link
+                            href={`/dashboard/reports/${scanId}`}
+                            style={{ fontSize: 12, color: 'var(--text-muted)', textDecoration: 'underline', alignSelf: 'center' }}
+                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--accent-primary)'; }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; }}
+                        >
+                            View structured report →
+                        </Link>
                     )}
 
                     {isCompleted && (
