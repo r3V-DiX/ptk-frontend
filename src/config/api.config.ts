@@ -58,7 +58,7 @@ export const API_ENDPOINTS = {
 
     REPORTS: {
         GET: (id: string) => `/api/v1/reports/${id}`,
-        URL: (id: string) => `/api/v1/reports/${id}/url`,
+        URL: (id: string) => `/api/v1/scans/${id}/report-status`,
         EXPORT: (id: string) => `/api/v1/reports/${id}/export`,
     },
 

@@ -20,6 +20,7 @@ import {
     ScanMetaGrid,
     ScanSeverityChips,
     ScanFindingsTable,
+    ScanReportButton,
 } from '@/features/scans/components/scan-detail-components';
 import {
     Finding, findingsAPI,
@@ -366,14 +367,7 @@ export default function ScanDetailPage() {
                     >
                         Schedule this scan
                     </Link>
-                    <Link
-                        href={`/dashboard/reports/${scanId}`}
-                        style={{ padding: '8px 16px', fontSize: 13, fontWeight: 500, borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', textDecoration: 'none', transition: 'all var(--transition-fast)' }}
-                        onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = 'var(--border-strong)'; el.style.color = 'var(--text-primary)'; }}
-                        onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = 'var(--border-default)'; el.style.color = 'var(--text-secondary)'; }}
-                    >
-                        Full Report
-                    </Link>
+                    <ScanReportButton scanId={scanId} />
                 </div>
             )}
 

@@ -4,6 +4,7 @@
 
 export { ScanProgressBar } from './ScanProgressBar';
 export { ScanFindingsTable } from './ScanFindingsTable';
+export { ScanReportButton } from './ScanReportButton';
 
 // ── ScanErrorBanners ──────────────────────────────────────────────────────────
 

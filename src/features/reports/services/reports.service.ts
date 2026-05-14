@@ -42,7 +42,7 @@ export interface ScanReportData {
 
 export interface ReportUrlResponse {
     scan_id:             string;
-    report_url:          string;
+    report_url:          string | null;
     report_generated_at: string | null;
     expires_in_seconds:  number;
 }
@@ -53,8 +53,14 @@ export async function getScanReport(scanId: string): Promise<ScanReportData> {
 }
 
 export async function getReportUrl(scanId: string): Promise<ReportUrlResponse> {
-    const res = await ptkClient.get(`/api/v1/reports/${scanId}/url`);
-    return res.data?.data ?? res.data;
+    const res = await ptkClient.get(`/api/v1/scans/${scanId}/report-status`);
+    const data = res.data?.data ?? res.data;
+    return {
+        scan_id:             scanId,
+        report_url:          data.report_url ?? null,
+        report_generated_at: data.report_generated_at ?? null,
+        expires_in_seconds:  0,
+    };
 }
 export async function getBulkReport(bulkScanId: string): Promise<BulkScanReport> {
     const res = await ptkClient.get(`/api/v1/bulk-scans/${bulkScanId}/report`);

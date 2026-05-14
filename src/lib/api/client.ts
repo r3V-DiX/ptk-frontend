@@ -59,6 +59,7 @@ function createClient(baseURL: string) {
 
         // Backend sent a proper ApiErrorResponse — pass it through as-is
         if (data && typeof data === "object" && data.success === false && data.error) {
+          (data as any)._url = error.config?.url || '';
           return Promise.reject(data as ErrorResponse);
         }
 
@@ -79,7 +80,7 @@ function createClient(baseURL: string) {
           },
         };
 
-        return Promise.reject(errorResponse);
+        return Promise.reject(Object.assign(errorResponse, { _url: error.config?.url || '' }));
       }
 
       // Network error
@@ -201,7 +202,9 @@ ptkClient.interceptors.response.use(
     // By this point createClient's interceptor has already normalized the error
     // into ErrorResponse shape — status lives at error.error.status_code.
     const statusCode = (error as any)?.error?.status_code ?? 0;
-    if (statusCode === 401 && typeof window !== "undefined") {
+    const requestUrl = (error as any)?._url || '';
+    const isAuthPolling = requestUrl.includes('/auth/me') || requestUrl.includes('/auth/refresh');
+    if (statusCode === 401 && !isAuthPolling && typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("session-expired"));
     }
     return Promise.reject(error);

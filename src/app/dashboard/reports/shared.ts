@@ -116,7 +116,6 @@ export const FORMAT_CFG: {
 }[] = [
     { key: 'pdf',  label: 'PDF',  desc: 'Professional branded report', color: 'var(--sev-critical-text)', bg: 'var(--sev-critical-bg)',    border: 'var(--sev-critical-border)' },
     { key: 'csv',  label: 'CSV',  desc: 'Excel-friendly findings',      color: 'var(--status-success)',    bg: 'var(--status-success-bg)',  border: 'rgba(34, 197, 94, 0.30)'   },
-    { key: 'json', label: 'JSON', desc: 'Structured data export',       color: 'var(--sev-medium-text)',   bg: 'var(--sev-medium-bg)',      border: 'var(--sev-medium-border)'   },
 ];
 
 export const HTML_CFG = {
