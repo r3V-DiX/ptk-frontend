@@ -1,0 +1,106 @@
+'use client';
+// src/app/dashboard/scans/bulk/[id]/bulk-scan-targets.tsx
+
+import React from 'react';
+import Link from 'next/link';
+import { formatDate } from '@/features/findings/services/findings.service';
+
+const mono: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
+const card: React.CSSProperties = { backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '2px' };
+
+const STATUS_CFG: Record<string, { color: string; bg: string; border: string; dot: string }> = {
+  completed:  { color:'var(--accent-primary)',   bg: 'var(--accent-subtle)',      border: 'var(--accent-border)',    dot:'var(--accent-primary)' },
+  running:    { color: 'var(--status-warning)',   bg: 'var(--status-warning-bg)',  border: 'var(--warning-border)',   dot: 'var(--status-warning)' },
+  queued:     { color: 'var(--text-muted)',       bg: 'var(--bg-elevated)',        border: 'var(--border-default)',   dot: 'var(--text-muted)' },
+  failed:     { color: 'var(--danger)',           bg: 'var(--danger-dim)',         border: 'var(--danger-border)',    dot: 'var(--danger)' },
+  cancelled:  { color: 'var(--text-muted)',       bg: 'var(--bg-elevated)',        border: 'var(--border-default)',   dot: 'var(--text-muted)' },
+};
+
+function StatusBadge({ status }: { status: string }) {
+  const cfg = STATUS_CFG[status] ?? STATUS_CFG.queued;
+  return (
+    <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-xs font-bold"
+      style={{ color: cfg.color, backgroundColor: cfg.bg, border: `1px solid ${cfg.border}`, ...mono }}>
+      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: cfg.dot }} />
+      {status.charAt(0).toUpperCase() + status.slice(1)}
+    </span>
+  );
+}
+
+function formatDuration(s: number) {
+  const m = Math.floor(s / 60);
+  return m > 0 ? `${m}m ${Math.round(s % 60)}s` : `${Math.round(s)}s`;
+}
+
+export interface ChildScan {
+  id: string;
+  scan_id?: string;
+  target: string;
+  status: string;
+  findings_count?: number;
+  duration_seconds?: number;
+  started_at?: string;
+  completed_at?: string;
+  error?: string | null;
+}
+
+interface BulkScanTargetsProps {
+  childScans: ChildScan[];
+}
+
+export function BulkScanTargets({ childScans }: BulkScanTargetsProps) {
+  if (childScans.length === 0) return null;
+
+  return (
+    <div style={card}>
+      <div className="flex items-center gap-2 px-5 py-3" style={{ borderBottom: '1px solid var(--border-default)' }}>
+        <span className="text-xs uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Per-Target Status</span>
+        <span className="text-xs ml-auto" style={{ color: 'var(--text-muted)' }}>{childScans.length} scans</span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr style={{ borderBottom: '1px solid var(--border-default)' }}>
+              {['Target', 'Status', 'Findings', 'Duration', 'Started', ''].map((h, i) => (
+                <th key={i} className="px-4 py-2.5 text-left font-medium uppercase tracking-wider"
+                  style={{ color: 'var(--text-muted)', backgroundColor: 'var(--bg-elevated)' }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {childScans.map((scan, idx) => {
+              const sid = scan.scan_id ?? scan.id;
+              return (
+                <tr key={sid}
+                  style={{ borderBottom: idx < childScans.length - 1 ? '1px solid var(--border-subtle)' : 'none' }}
+                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--bg-elevated)')}
+                  onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}>
+                  <td className="px-4 py-3 font-semibold" style={{ color: 'var(--text-primary)', ...mono }}>{scan.target}</td>
+                  <td className="px-4 py-3"><StatusBadge status={scan.status} /></td>
+                  <td className="px-4 py-3">
+                    <span style={{ color: (scan.findings_count ?? 0) > 0 ? 'var(--sev-high-text)' : 'var(--text-muted)', fontWeight: (scan.findings_count ?? 0) > 0 ? 700 : 400 }}>
+                      {scan.findings_count ?? '—'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3" style={{ color: 'var(--text-muted)' }}>
+                    {scan.duration_seconds ? formatDuration(scan.duration_seconds) : '—'}
+                  </td>
+                  <td className="px-4 py-3" style={{ color: 'var(--text-muted)' }}>
+                    {scan.started_at ? formatDate(scan.started_at) : '—'}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {sid && (
+                      <Link href={`/dashboard/scans/${sid}`} className="text-xs transition-colors hover:opacity-70" style={{ color:'var(--accent-primary)' }}>
+                        Details →
+                      </Link>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

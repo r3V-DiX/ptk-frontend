@@ -103,9 +103,10 @@ export interface OverviewTabProps {
     };
     scans: TargetScan[];
     onScanLaunched?: () => void;
+    onViewAllScans?: () => void;
 }
 
-export function OverviewTab({ target, scans, onScanLaunched }: OverviewTabProps) {
+export function OverviewTab({ target, scans, onScanLaunched, onViewAllScans }: OverviewTabProps) {
     const stats  = target.stats;
     const score  = Math.round(stats?.score ?? 100);
     const totalV = stats?.total_findings ?? 0;
@@ -302,7 +303,7 @@ export function OverviewTab({ target, scans, onScanLaunched }: OverviewTabProps)
                     {scans.length > 5 && (
                         <div style={{ padding: '10px 20px', borderTop: '1px solid var(--border-subtle)', textAlign: 'right' }}>
                             <button
-                                onClick={() => { /* parent will handle tab switch */ }}
+                                onClick={() => onViewAllScans?.()}
                                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent-primary)', fontSize: 11, fontWeight: 600, fontFamily: 'var(--font-sans)' }}>
                                 View all {scans.length} scans →
                             </button>

@@ -26,6 +26,7 @@ const breadcrumbMap: Record<string, string> = {
   'bulk-scans':      'Bulk Scans',
   tools:             'Tools',
   bulk:              'Bulk',
+  report:            'Report',
   clients:           'Clients',
   engagements:       'Engagements',
   targets:           'Targets',

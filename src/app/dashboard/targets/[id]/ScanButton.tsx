@@ -37,7 +37,15 @@ export function ScanButton({
             if (data?.mode === 'group') {
                 router.push(`/dashboard/scans/bulk/${data.bulk_scan_id}`);
             } else {
-                router.push(data?.scan_id ? `/dashboard/scans/${data.scan_id}` : '/dashboard/scans');
+                const scanId = data?.scan_id ?? data?.id;
+                const bulkId = data?.bulk_scan_id;
+                if (bulkId) {
+                    router.push(`/dashboard/scans/bulk/${bulkId}`);
+                } else if (scanId) {
+                    router.push(`/dashboard/scans/${scanId}`);
+                } else {
+                    router.push('/dashboard/scans');
+                }
             }
             onPresetSaved(defaultPreset!);
         } catch {

@@ -204,6 +204,7 @@ export default function TargetDetailPage() {
                         target={target}
                         scans={scans}
                         onScanLaunched={() => setScanModalOpen(true)}
+                        onViewAllScans={() => setTab('scans')}
                     />
                 )}
                 {tab === 'subdomains' && <SubdomainsTab target={target} />}
