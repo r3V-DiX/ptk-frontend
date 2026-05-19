@@ -29,13 +29,13 @@ interface Props {
 }
 
 export default function FindingsPage(_props: Props) {
-    const { findings, loading, error, total, updateFinding, applyFilters, clearFilters } = useFindings({ status: 'open' });
+    const { findings, loading, error, total, updateFinding, patchLocalFinding, applyFilters, clearFilters, totalPages, goToPage, page } = useFindings({ status: 'open' });
     const { success: toastSuccess, error: toastError } = useToast();
 
     const [selectedFinding,  setSelectedFinding]  = useState<Finding | null>(null);
     const [viewMode,         setViewMode]         = useState<ViewMode>('by-severity');
     const [filters,          setFilters]          = useState<FindingsFilterState>({
-        status: 'open', severity: 'all', tool: '', target: '', search: '',
+        status: 'open', severity: 'all', tool: '', target: '', search: '', owasp: '',
     });
     const [expandedGroups,   setExpandedGroups]   = useState<Set<string>>(new Set(SEV_ORDER));
     const [allExpanded,      setAllExpanded]      = useState(true);
@@ -129,14 +129,21 @@ export default function FindingsPage(_props: Props) {
         });
     };
 
+    const handleExclusionChange = useCallback((id: string, excluded: boolean) => {
+        patchLocalFinding(id, { excluded });
+    }, [patchLocalFinding]);
+
     // Client-side filtering on top of API results
     const filteredFindings = useMemo(() => {
         let res = findings;
         if (filters.target) {
             res = res.filter(f => (f.scan_info?.target || f.target || '') === filters.target);
         }
+        if (filters.owasp) {
+            res = res.filter(f => f.owasp_category === filters.owasp);
+        }
         return res;
-    }, [findings, filters.target]);
+    }, [findings, filters.target, filters.owasp]);
 
     const handleSelectAll = useCallback(() => {
         setSelectedIds(prev =>
@@ -338,6 +345,9 @@ export default function FindingsPage(_props: Props) {
                 allExpanded={allExpanded}
                 onToggleExpand={handleToggleExpand}
                 findings={filteredFindings}
+                totalPages={totalPages}
+                currentPage={page}
+                onPageChange={goToPage}
             />
 
             {/* Main content */}
@@ -556,6 +566,7 @@ export default function FindingsPage(_props: Props) {
                                             onFix={() => handleStatusChange(f.id, 'fixed')}
                                             onAccept={() => handleStatusChange(f.id, 'accepted_risk')}
                                             onDetails={() => { if (!selectMode) setSelectedFinding(f); }}
+                                            onExclusionChange={handleExclusionChange}
                                         />
                                     ))}
                                 </div>

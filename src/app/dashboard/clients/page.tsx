@@ -324,7 +324,8 @@ export default function ClientsPage() {
     setError('');
     try {
       const res = await ClientsService.listAll();
-      setClients(Array.isArray(res.data) ? res.data : []);
+      const raw = res.data;
+      setClients(Array.isArray(raw) ? raw : (raw as any)?.items ?? []);
     } catch {
       setError('Failed to load clients.');
     } finally {

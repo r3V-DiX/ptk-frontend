@@ -163,7 +163,7 @@ function CreateModal({
       if (form.start_date) payload.start_date = form.start_date;
       if (form.end_date)   payload.end_date   = form.end_date;
       const res = await EngagementsService.create(payload);
-      onCreated(res.data as Engagement);
+      onCreated(res.data);
     } catch (e: any) {
       setError(e?.message || e?.response?.data?.detail || 'Failed to create engagement.');
     } finally {
@@ -432,14 +432,16 @@ export default function EngagementsPage() {
         EngagementsService.listAll(),
         ClientsService.listAll(),
       ]);
-      const engs = Array.isArray(engRes.data) ? engRes.data as Engagement[] : [];
+      const engRaw = engRes.data;
+      const engs: Engagement[] = Array.isArray(engRaw) ? engRaw : (engRaw as any)?.items ?? [];
       setEngagements(engs);
-      setClients(Array.isArray(cliRes.data) ? cliRes.data as Client[] : []);
+      const cliRaw = cliRes.data;
+      setClients(Array.isArray(cliRaw) ? cliRaw as Client[] : (cliRaw as any)?.items ?? []);
 
       engs.forEach(async (eng) => {
         try {
           const sumRes = await EngagementsService.getSummary(eng.id);
-          setSummaries(prev => ({ ...prev, [eng.id]: sumRes.data as EngagementSummary }));
+          setSummaries(prev => ({ ...prev, [eng.id]: sumRes.data }));
         } catch {}
       });
     } catch {

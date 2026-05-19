@@ -58,6 +58,9 @@ export interface Finding {
     excluded?: boolean;
     cwe_id?:           string | null;
     owasp_category?:   string | null;
+    cvss_score?:       number | null;
+    cvss_vector?:      string | null;
+    cve_ids?:          string[] | null;
     compliance_tags?:  ComplianceTag[];
 }
 

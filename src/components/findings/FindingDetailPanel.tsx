@@ -87,6 +87,13 @@ export default function FindingDetailPanel({ finding, onClose, onStatusChange }:
         { label: 'Occurrences', value: String(finding.occurrence_count ?? 1) },
     ];
 
+    const cvssColor = (score: number) =>
+        score >= 9 ? '#DC2626' : score >= 7 ? '#EA580C' : score >= 4 ? '#F59E0B' : '#3B82F6';
+    const cvssLabel = (score: number) =>
+        score >= 9 ? 'Critical' : score >= 7 ? 'High' : score >= 4 ? 'Medium' : 'Low';
+
+    const hasRiskIds = !!(finding.cvss_score != null || finding.cwe_id || finding.owasp_category || (finding.cve_ids && finding.cve_ids.length > 0));
+
     return (
         <div style={{
             width:           560,
@@ -123,8 +130,8 @@ export default function FindingDetailPanel({ finding, onClose, onStatusChange }:
                     </button>
                 </div>
 
-                {/* Severity + status badges */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                {/* Severity + status + CVSS badges */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
                     <FindingSeverityBadge severity={finding.severity} size="sm" />
                     <span style={{
                         display:         'inline-flex',
@@ -142,6 +149,34 @@ export default function FindingDetailPanel({ finding, onClose, onStatusChange }:
                         <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: stCfg.color, flexShrink: 0 }} />
                         {stCfg.label}
                     </span>
+                    {finding.cvss_score != null && (
+                        <span title={finding.cvss_vector ?? undefined} style={{
+                            fontSize:        12,
+                            fontWeight:      700,
+                            fontFamily:      'var(--font-mono)',
+                            padding:         '3px 10px',
+                            borderRadius:    'var(--radius-pill)',
+                            backgroundColor: `${cvssColor(finding.cvss_score)}18`,
+                            color:           cvssColor(finding.cvss_score),
+                            border:          `1px solid ${cvssColor(finding.cvss_score)}40`,
+                        }}>
+                            CVSS {finding.cvss_score.toFixed(1)}
+                        </span>
+                    )}
+                    {finding.owasp_category && (
+                        <span style={{
+                            fontSize:        11,
+                            fontWeight:      600,
+                            fontFamily:      'var(--font-sans)',
+                            padding:         '3px 8px',
+                            borderRadius:    'var(--radius-pill)',
+                            backgroundColor: 'rgba(139,92,246,0.10)',
+                            color:           '#8B5CF6',
+                            border:          '1px solid rgba(139,92,246,0.25)',
+                        }}>
+                            {finding.owasp_category}
+                        </span>
+                    )}
                 </div>
 
                 <h2 style={{
@@ -242,6 +277,114 @@ export default function FindingDetailPanel({ finding, onClose, onStatusChange }:
                         </div>
 
                         <div style={{ borderTop: '1px solid var(--border-default)', marginBottom: 16 }} />
+
+                        {/* Risk Identifiers — CVSS, OWASP, CWE, CVE */}
+                        {hasRiskIds && (
+                            <div style={{ marginBottom: 20 }}>
+                                <p style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-sans)', margin: '0 0 10px' }}>
+                                    Risk Identifiers
+                                </p>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                    {/* CVSS row */}
+                                    {finding.cvss_score != null && (
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                            <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', width: 80, flexShrink: 0 }}>CVSS Score</span>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                <span style={{
+                                                    fontSize: 18, fontWeight: 700, fontFamily: 'var(--font-mono)',
+                                                    color: cvssColor(finding.cvss_score),
+                                                }}>
+                                                    {finding.cvss_score.toFixed(1)}
+                                                </span>
+                                                <span style={{
+                                                    fontSize: 11, fontWeight: 600, fontFamily: 'var(--font-sans)',
+                                                    padding: '2px 8px', borderRadius: 'var(--radius-pill)',
+                                                    backgroundColor: `${cvssColor(finding.cvss_score)}18`,
+                                                    color: cvssColor(finding.cvss_score),
+                                                    border: `1px solid ${cvssColor(finding.cvss_score)}40`,
+                                                }}>
+                                                    {cvssLabel(finding.cvss_score)}
+                                                </span>
+                                                {finding.cvss_vector && (
+                                                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', wordBreak: 'break-all' }}>
+                                                        {finding.cvss_vector}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* OWASP row */}
+                                    {finding.owasp_category && (
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                            <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', width: 80, flexShrink: 0 }}>OWASP</span>
+                                            <span style={{
+                                                fontSize: 12, fontWeight: 600, fontFamily: 'var(--font-sans)',
+                                                padding: '3px 10px', borderRadius: 'var(--radius-sm)',
+                                                backgroundColor: 'rgba(139,92,246,0.10)',
+                                                color: '#8B5CF6',
+                                                border: '1px solid rgba(139,92,246,0.25)',
+                                            }}>
+                                                {finding.owasp_category}
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    {/* CWE row */}
+                                    {finding.cwe_id && (
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                            <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', width: 80, flexShrink: 0 }}>CWE</span>
+                                            <a
+                                                href={`https://cwe.mitre.org/data/definitions/${finding.cwe_id.replace(/\D/g, '')}.html`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                style={{
+                                                    fontSize: 12, fontWeight: 600, fontFamily: 'var(--font-mono)',
+                                                    padding: '3px 10px', borderRadius: 'var(--radius-sm)',
+                                                    backgroundColor: 'rgba(20,184,166,0.10)',
+                                                    color: '#14B8A6',
+                                                    border: '1px solid rgba(20,184,166,0.25)',
+                                                    textDecoration: 'none',
+                                                }}
+                                            >
+                                                {finding.cwe_id}
+                                            </a>
+                                        </div>
+                                    )}
+
+                                    {/* CVE row */}
+                                    {finding.cve_ids && finding.cve_ids.length > 0 && (
+                                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                                            <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', width: 80, flexShrink: 0, paddingTop: 3 }}>CVE</span>
+                                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                                {finding.cve_ids.map(cve => (
+                                                    <a
+                                                        key={cve}
+                                                        href={`https://nvd.nist.gov/vuln/detail/${cve}`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        style={{
+                                                            fontSize: 12, fontWeight: 600, fontFamily: 'var(--font-mono)',
+                                                            padding: '3px 10px', borderRadius: 'var(--radius-sm)',
+                                                            backgroundColor: 'rgba(99,102,241,0.10)',
+                                                            color: '#6366F1',
+                                                            border: '1px solid rgba(99,102,241,0.25)',
+                                                            textDecoration: 'none',
+                                                        }}
+                                                        onMouseEnter={e => (e.currentTarget as HTMLElement).style.textDecoration = 'underline'}
+                                                        onMouseLeave={e => (e.currentTarget as HTMLElement).style.textDecoration = 'none'}
+                                                    >
+                                                        {cve}
+                                                    </a>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {hasRiskIds && <div style={{ borderTop: '1px solid var(--border-default)', marginBottom: 16 }} />}
 
                         {/* Compliance tags */}
                         {finding.compliance_tags && finding.compliance_tags.length > 0 && (

@@ -114,10 +114,4 @@ export const ManualFindingsService = {
       raw_notes:          rawNotes,
       engagement_context: engagementContext,
     }),
-
-    draftFinding: (engagementId: string, rawNotes: string) =>
-    ptkClient.post("/manual-findings/ai-draft", {
-      engagement_id: engagementId,
-      raw_notes:     rawNotes,
-    }),
 };

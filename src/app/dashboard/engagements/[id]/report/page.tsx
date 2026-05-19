@@ -173,9 +173,9 @@ export default function ReportBuilderPage() {
           EngagementsService.get(id),
           ManualFindingsService.listAll(id),
         ]);
-        const eng  = (engRes  as any)?.data ?? engRes  as any;
-        const raw  = (findRes as any)?.data ?? (findRes as any)?.items ?? findRes ?? [];
-        const arr  = Array.isArray(raw) ? raw : [];
+        const eng  = (engRes  as any).data;
+        const findRaw = (findRes as any).data;
+        const arr  = Array.isArray(findRaw) ? findRaw : (findRaw?.items ?? []);
         setEngagement(eng);
         setFindings(arr);
         setIncluded(new Set(arr.map((f: any) => f.id)));
@@ -193,7 +193,7 @@ export default function ReportBuilderPage() {
     setLoadingPreview(true);
     try {
       const res = await EngagementsService.getReportData(id);
-      const data = (res as any)?.data ?? res as any;
+      const data = (res as any).data;
       if (data?.preview_html) {
         setPreviewHtml(data.preview_html);
       } else {
@@ -214,7 +214,7 @@ export default function ReportBuilderPage() {
     setDraftingExec(true);
     try {
       const res = await EngagementsService.draftSummary(id);
-      const draft = (res as any)?.data?.draft ?? (res as any)?.draft ?? "";
+      const draft = (res as any).data?.draft ?? (res as any).data ?? "";
       setExecSummary(draft);
     } catch (e: any) {
       console.error("Draft failed", e);
@@ -251,7 +251,7 @@ export default function ReportBuilderPage() {
   async function downloadFormat(fmt: string) {
     try {
       const res = await EngagementsService.downloadReport(id, fmt);
-      const url = (res as any)?.data?.url ?? (res as any)?.url ?? "";
+      const url = (res as any).data?.url ?? "";
       if (url) window.open(url, "_blank");
     } catch (e: any) {
       console.error("Download failed", e);

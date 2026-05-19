@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -8,7 +8,6 @@ import {
   Trash2,
   Check,
   AlertTriangle,
-  Sparkles,
 } from "lucide-react";
 import { ManualFindingsService, EngagementsService } from "@/features/engagements/services/engagements.service";
 import { getOwaspOptions, getExtraFields, getStandardLabel } from "@/lib/config/engagement-types";
@@ -171,7 +170,7 @@ export default function FindingEditPage() {
       setLoading(true);
       try {
         const res = await ManualFindingsService.get(id);
-        const data: Record<string, any> = (res as any)?.data ?? res as any;
+        const data: Record<string, any> = (res as any).data;
         setFinding(data);
 
         // Normalize array fields to strings for editing
@@ -192,7 +191,7 @@ export default function FindingEditPage() {
         if (data.engagement_id) {
           try {
             const eng = await EngagementsService.get(data.engagement_id);
-            setEngagement((eng as any)?.data ?? eng as any);
+            setEngagement((eng as any).data);
           } catch {}
         }
       } catch {

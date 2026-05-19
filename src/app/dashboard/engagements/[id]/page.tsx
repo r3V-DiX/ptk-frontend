@@ -161,7 +161,7 @@ function AIFindingComposer({
     setGenerating(true); setErr("");
     try {
       const res = await ManualFindingsService.aiDraft(engagementId, rawNotes, `Engagement: ${engagementName}`);
-      const d = (res as any)?.data?.draft ?? (res as any)?.draft ?? (res as any)?.data ?? res;
+      const d = (res as any).data?.draft ?? (res as any).data ?? res;
       setForm({
         title:              d.title ?? "",
         severity:           d.severity ?? "medium",
@@ -590,8 +590,9 @@ export default function EngagementDetailPage() {
   const loadFindings = useCallback(async () => {
     try {
       const res = await ManualFindingsService.listAll(id);
-      const items = (res as any)?.data ?? (res as any)?.items ?? res ?? [];
-      setFindings(Array.isArray(items) ? items : []);
+      const raw = (res as any).data;
+      const items = Array.isArray(raw) ? raw : (raw?.items ?? []);
+      setFindings(items);
     } catch { setFindings([]); }
   }, [id]);
 
@@ -603,12 +604,12 @@ export default function EngagementDetailPage() {
           EngagementsService.get(id),
           EngagementsService.getSummary(id),
         ]);
-        const engData: Engagement = (eng as any)?.data ?? eng as any;
-        const sumData: EngagementSummary = (sum as any)?.data ?? sum as any;
+        const engData: Engagement = (eng as any).data;
+        const sumData: EngagementSummary = (sum as any).data;
         setEngagement(engData);
         setSummary(sumData);
         if (engData?.client_id) {
-          try { const c = await ClientsService.get(engData.client_id); setClient((c as any)?.data ?? c as any); } catch {}
+          try { const c = await ClientsService.get(engData.client_id); setClient((c as any).data); } catch {}
         }
         await loadFindings();
       } catch { setPageError("Could not load engagement."); }

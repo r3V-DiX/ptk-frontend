@@ -38,9 +38,9 @@ export function useFindings(initialFilters?: FindingsFilters) {
                 offset: activePage * PAGE_SIZE,
                 limit:  PAGE_SIZE,
             });
-            // ptkClient interceptor flattens paginated responses to { items, total }
-            setFindings((data as any).data ?? data.items ?? []);
-            setTotal((data as any).meta?.pagination?.total ?? data.total ?? 0);
+            // ptkClient interceptor already flattened { success, data, meta } → { items, total, ... }
+            setFindings(data.items ?? []);
+            setTotal(data.total ?? 0);
             return data;
         } catch (err: any) {
             const msg = err?.error?.message || err?.message || 'Failed to fetch findings';
@@ -119,6 +119,10 @@ export function useFindings(initialFilters?: FindingsFilters) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    const patchLocalFinding = useCallback((id: string, patch: Partial<Finding>) => {
+        setFindings(prev => prev.map(f => String(f.id) === String(id) ? { ...f, ...patch } : f));
+    }, []);
+
     return {
         findings,
         loading,
@@ -128,6 +132,7 @@ export function useFindings(initialFilters?: FindingsFilters) {
         fetchFindings,
         fetchByScan,
         updateFinding,
+        patchLocalFinding,
         applyFilters,
         clearFilters,
         page,

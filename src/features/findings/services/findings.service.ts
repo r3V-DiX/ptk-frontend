@@ -74,12 +74,12 @@ export const findingsAPI = {
 
     getById: async (id: string): Promise<Finding> => {
         const res = await ptkClient.get(`/api/v1/findings/${id}`);
-        return res.data?.data ?? res.data;
+        return res.data;
     },
 
     update: async (id: string, payload: UpdateFindingPayload): Promise<Finding> => {
         const res = await ptkClient.patch(`/api/v1/findings/${id}`, payload);
-        return res.data?.finding ?? res.data?.data ?? res.data;
+        return res.data?.finding ?? res.data;
     },
 
     markFalsePositive: async (
@@ -93,7 +93,7 @@ export const findingsAPI = {
         const res = await ptkClient.patch(
             `/api/v1/findings/${id}/false-positive?${params.toString()}`
         );
-        return res.data?.finding ?? res.data?.data ?? res.data;
+        return res.data?.finding ?? res.data;
     },
 
     getRemediation: async (findingId: string): Promise<RemediationResult> => {

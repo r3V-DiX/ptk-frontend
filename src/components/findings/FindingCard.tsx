@@ -231,6 +231,81 @@ export default function FindingCard({ finding, selected, onSelect, onFix, onAcce
                         {stCfg.label}
                     </span>
 
+                    {/* CVSS score badge */}
+                    {finding.cvss_score != null && (
+                        <span title={finding.cvss_vector ?? undefined} style={{
+                            fontSize:        11,
+                            fontWeight:      700,
+                            fontFamily:      'var(--font-mono)',
+                            padding:         '2px 7px',
+                            borderRadius:    'var(--radius-xs)',
+                            backgroundColor: finding.cvss_score >= 9 ? 'rgba(220,38,38,0.12)' :
+                                             finding.cvss_score >= 7 ? 'rgba(234,88,12,0.12)' :
+                                             finding.cvss_score >= 4 ? 'rgba(245,158,11,0.12)' :
+                                             'rgba(59,130,246,0.12)',
+                            color:           finding.cvss_score >= 9 ? '#DC2626' :
+                                             finding.cvss_score >= 7 ? '#EA580C' :
+                                             finding.cvss_score >= 4 ? '#F59E0B' :
+                                             '#3B82F6',
+                            border:          `1px solid ${
+                                             finding.cvss_score >= 9 ? 'rgba(220,38,38,0.3)' :
+                                             finding.cvss_score >= 7 ? 'rgba(234,88,12,0.3)' :
+                                             finding.cvss_score >= 4 ? 'rgba(245,158,11,0.3)' :
+                                             'rgba(59,130,246,0.3)'}`,
+                        }}>
+                            CVSS {finding.cvss_score.toFixed(1)}
+                        </span>
+                    )}
+
+                    {/* OWASP category */}
+                    {finding.owasp_category && (
+                        <span style={{
+                            fontSize:        11,
+                            fontWeight:      600,
+                            fontFamily:      'var(--font-sans)',
+                            padding:         '2px 7px',
+                            borderRadius:    'var(--radius-xs)',
+                            backgroundColor: 'rgba(139,92,246,0.10)',
+                            color:           '#8B5CF6',
+                            border:          '1px solid rgba(139,92,246,0.25)',
+                        }}>
+                            {finding.owasp_category}
+                        </span>
+                    )}
+
+                    {/* CVE IDs */}
+                    {finding.cve_ids && finding.cve_ids.length > 0 && (
+                        <>
+                            {finding.cve_ids.slice(0, 2).map(cve => (
+                                <a
+                                    key={cve}
+                                    href={`https://nvd.nist.gov/vuln/detail/${cve}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={e => e.stopPropagation()}
+                                    style={{
+                                        fontSize:        11,
+                                        fontWeight:      500,
+                                        fontFamily:      'var(--font-mono)',
+                                        padding:         '2px 7px',
+                                        borderRadius:    'var(--radius-xs)',
+                                        backgroundColor: 'rgba(99,102,241,0.10)',
+                                        color:           '#6366F1',
+                                        border:          '1px solid rgba(99,102,241,0.25)',
+                                        textDecoration:  'none',
+                                    }}
+                                >
+                                    {cve}
+                                </a>
+                            ))}
+                            {finding.cve_ids.length > 2 && (
+                                <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                                    +{finding.cve_ids.length - 2} more
+                                </span>
+                            )}
+                        </>
+                    )}
+
                     {/* Target */}
                     <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--font-sans)' }}>{target}</span>
                     <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>·</span>

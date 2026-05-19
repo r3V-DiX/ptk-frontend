@@ -15,6 +15,7 @@ export interface FindingsFilterState {
     tool:     string;
     target:   string;
     search:   string;
+    owasp:    string;
 }
 
 interface Props {
@@ -25,6 +26,9 @@ interface Props {
     allExpanded:      boolean;
     onToggleExpand:   () => void;
     findings:         Finding[];
+    totalPages?:      number;
+    currentPage?:     number;
+    onPageChange?:    (page: number) => void;
 }
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
@@ -69,17 +73,20 @@ export default function FindingsFiltersBar({
     viewMode, onViewMode,
     allExpanded, onToggleExpand,
     findings,
+    totalPages = 1, currentPage = 0, onPageChange,
 }: Props) {
     const tools   = Array.from(new Set(findings.map(f => f.tool).filter(Boolean)));
     const targets = Array.from(new Set(findings.map(f => f.scan_info?.target || f.target || '').filter(Boolean)));
+    const owasps  = Array.from(new Set(findings.map(f => f.owasp_category).filter(Boolean))) as string[];
 
     const hasActive =
         filters.severity !== 'all' ||
         filters.tool     !== ''    ||
         filters.target   !== ''    ||
+        filters.owasp    !== ''    ||
         filters.search.trim() !== '';
 
-    const handleClear = () => onFilterChange({ status: 'open', severity: 'all', tool: '', target: '', search: '' });
+    const handleClear = () => onFilterChange({ status: 'open', severity: 'all', tool: '', target: '', search: '', owasp: '' });
 
     return (
         <div style={{
@@ -135,6 +142,19 @@ export default function FindingsFiltersBar({
                         <option value="">All Targets</option>
                         {targets.map(t => (
                             <option key={t} value={t}>{t.length > 30 ? t.slice(0, 30) + '…' : t}</option>
+                        ))}
+                    </select>
+                )}
+
+                {owasps.length > 0 && (
+                    <select
+                        value={filters.owasp}
+                        onChange={e => onFilterChange({ owasp: e.target.value })}
+                        style={dropStyle}
+                    >
+                        <option value="">All OWASP</option>
+                        {owasps.map(o => (
+                            <option key={o} value={o}>{o}</option>
                         ))}
                     </select>
                 )}
@@ -258,6 +278,39 @@ export default function FindingsFiltersBar({
                 >
                     {allExpanded ? 'Collapse All' : 'Expand All'}
                 </button>
+
+                {/* Pagination */}
+                {totalPages > 1 && onPageChange && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: 4 }}>
+                        <button
+                            onClick={() => onPageChange(currentPage - 1)}
+                            disabled={currentPage === 0}
+                            style={{
+                                width: 26, height: 26, borderRadius: 'var(--radius-sm)',
+                                border: '1px solid var(--border-default)', background: 'transparent',
+                                color: currentPage === 0 ? 'var(--text-muted)' : 'var(--text-secondary)',
+                                cursor: currentPage === 0 ? 'default' : 'pointer',
+                                fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                opacity: currentPage === 0 ? 0.4 : 1,
+                            }}
+                        >‹</button>
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', whiteSpace: 'nowrap' }}>
+                            {currentPage + 1} / {totalPages}
+                        </span>
+                        <button
+                            onClick={() => onPageChange(currentPage + 1)}
+                            disabled={currentPage >= totalPages - 1}
+                            style={{
+                                width: 26, height: 26, borderRadius: 'var(--radius-sm)',
+                                border: '1px solid var(--border-default)', background: 'transparent',
+                                color: currentPage >= totalPages - 1 ? 'var(--text-muted)' : 'var(--text-secondary)',
+                                cursor: currentPage >= totalPages - 1 ? 'default' : 'pointer',
+                                fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                opacity: currentPage >= totalPages - 1 ? 0.4 : 1,
+                            }}
+                        >›</button>
+                    </div>
+                )}
             </div>
         </div>
     );
