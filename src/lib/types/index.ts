@@ -71,12 +71,28 @@ export interface ComplianceTag {
     title:     string;
 }
 
+export interface ComplianceRequirement {
+    req:          string;
+    title:        string;
+    finding_count: number;
+    finding_ids:  string[];
+}
+
 export interface ComplianceFrameworkSummary {
     name:            string;
     short:           string;
     color:           string;
     unique_findings: number;
-    requirements:    { req: string; title: string; finding_count: number }[];
+    requirements:    ComplianceRequirement[];
+}
+
+export interface ComplianceTrendPoint {
+    scan_id:      string;
+    completed_at: string | null;
+    pct:          number;
+    affected:     number;
+    total:        number;
+    is_current:   boolean;
 }
 
 export interface ComplianceAiInsight {

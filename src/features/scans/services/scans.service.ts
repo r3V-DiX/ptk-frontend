@@ -280,6 +280,11 @@ export async function getComplianceSummary(scanId: string) {
     return res.data?.data ?? res.data;
 }
 
+export async function getComplianceTrend(scanId: string, limit = 8) {
+    const res = await apiClient.get(`/api/v1/scans/${scanId}/compliance-trend`, { params: { limit } });
+    return (res.data?.data ?? res.data) as import('@/lib/types').ComplianceTrendPoint[];
+}
+
 export function flattenFindings(results: ScanResults): Array<ScanFinding & { tool: string }> {
     const flat: Array<ScanFinding & { tool: string }> = [];
     for (const [toolId, toolResults] of Object.entries(results)) {

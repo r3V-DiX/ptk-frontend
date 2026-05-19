@@ -336,7 +336,7 @@ export default function ScanDetailPage() {
             {/* ── Compliance mapping ──────────────────────────────────────── */}
             {isCompleted && findings.length > 0 && (
                 <div style={enterIn('slide-up', 300, 120)}>
-                    <ScanComplianceCard scanId={scanId} />
+                    <ScanComplianceCard scanId={scanId} findings={findings} />
                 </div>
             )}
 
