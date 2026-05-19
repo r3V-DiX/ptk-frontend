@@ -275,6 +275,11 @@ export function getHighestSeverity(results: ScanResults): Severity | null {
     return null;
 }
 
+export async function getComplianceSummary(scanId: string) {
+    const res = await apiClient.get(`/api/v1/scans/${scanId}/compliance`);
+    return res.data?.data ?? res.data;
+}
+
 export function flattenFindings(results: ScanResults): Array<ScanFinding & { tool: string }> {
     const flat: Array<ScanFinding & { tool: string }> = [];
     for (const [toolId, toolResults] of Object.entries(results)) {

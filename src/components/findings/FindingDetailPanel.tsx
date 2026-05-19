@@ -243,6 +243,42 @@ export default function FindingDetailPanel({ finding, onClose, onStatusChange }:
 
                         <div style={{ borderTop: '1px solid var(--border-default)', marginBottom: 16 }} />
 
+                        {/* Compliance tags */}
+                        {finding.compliance_tags && finding.compliance_tags.length > 0 && (
+                            <div style={{ marginBottom: 16 }}>
+                                <p style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-sans)', margin: '0 0 8px' }}>
+                                    Compliance
+                                </p>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                                    {finding.compliance_tags.map((tag, i) => (
+                                        <span
+                                            key={i}
+                                            title={`${tag.name} — Req ${tag.req}: ${tag.title}`}
+                                            style={{
+                                                display:         'inline-flex',
+                                                alignItems:      'center',
+                                                gap:             4,
+                                                padding:         '3px 8px',
+                                                borderRadius:    'var(--radius-sm)',
+                                                fontSize:        11,
+                                                fontWeight:      600,
+                                                fontFamily:      'var(--font-sans)',
+                                                color:           tag.color,
+                                                backgroundColor: `${tag.color}18`,
+                                                border:          `1px solid ${tag.color}40`,
+                                                cursor:          'default',
+                                            }}
+                                        >
+                                            <span style={{ fontWeight: 700 }}>{tag.short}</span>
+                                            <span style={{ opacity: 0.8 }}>{tag.req}</span>
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        <div style={{ borderTop: '1px solid var(--border-default)', marginBottom: 12 }} />
+
                         {/* Scan reference */}
                         <p style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', margin: 0 }}>
                             From scan: …{finding.scan_id?.slice(-14) ?? '—'}

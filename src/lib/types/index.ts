@@ -56,6 +56,41 @@ export interface Finding {
         model:        string;
     } | null;
     excluded?: boolean;
+    cwe_id?:           string | null;
+    owasp_category?:   string | null;
+    compliance_tags?:  ComplianceTag[];
+}
+
+// ── Compliance ────────────────────────────────────────────────────────────────
+export interface ComplianceTag {
+    framework: string;
+    name:      string;
+    short:     string;
+    color:     string;
+    req:       string;
+    title:     string;
+}
+
+export interface ComplianceFrameworkSummary {
+    name:            string;
+    short:           string;
+    color:           string;
+    unique_findings: number;
+    requirements:    { req: string; title: string; finding_count: number }[];
+}
+
+export interface ComplianceAiInsight {
+    bullets:   [string, string, string];
+    fix_first: string;
+}
+
+export interface ComplianceSummary {
+    total_affected_findings: number;
+    total_findings:          number;
+    ai_insight?:             ComplianceAiInsight;
+    pci:                     ComplianceFrameworkSummary;
+    iso:                     ComplianceFrameworkSummary;
+    soc2:                    ComplianceFrameworkSummary;
 }
 
 // ── Scan ──────────────────────────────────────────────────────────────────────

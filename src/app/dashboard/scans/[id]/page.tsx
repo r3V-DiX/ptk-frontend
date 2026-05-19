@@ -20,6 +20,7 @@ import {
     ScanMetaGrid,
     ScanSeverityChips,
     ScanFindingsTable,
+    ScanComplianceCard,
 } from '@/features/scans/components/scan-detail-components';
 import {
     Finding, findingsAPI,
@@ -329,6 +330,13 @@ export default function ScanDetailPage() {
                         scanId={scanId}
                         initialInsights={scan.ai_insights ?? null}
                     />
+                </div>
+            )}
+
+            {/* ── Compliance mapping ──────────────────────────────────────── */}
+            {isCompleted && findings.length > 0 && (
+                <div style={enterIn('slide-up', 300, 120)}>
+                    <ScanComplianceCard scanId={scanId} />
                 </div>
             )}
 
