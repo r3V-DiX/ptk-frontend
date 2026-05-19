@@ -263,13 +263,32 @@ export default function NewScanForm() {
       const currentPreset   = presetOverride ?? scanPreset;
 
       if (mode === 'single') {
+        if (targetId && currentPreset !== 'adaptive') {
+          // Use the target-scoped endpoint — handles both single and group targets
+          const body: Record<string, unknown> = {
+            preset: currentPreset === 'custom' ? 'custom' : currentPreset,
+          };
+          if (currentPreset === 'custom') body.tools   = toolsState.selectedTools;
+          if (filteredOptions)            body.options = filteredOptions;
+
+          const res  = await ptkClient.post(`/api/v1/targets/${targetId}/scan`, body);
+          const data = res.data;
+
+          if (data?.mode === 'group') {
+            router.push(`/dashboard/scans/bulk/${data.bulk_scan_id}`);
+          } else {
+            const sid = data?.scan_id ?? data?.id;
+            router.push(sid ? `/dashboard/scans/${sid}` : '/dashboard/scans');
+          }
+          return;
+        }
+
         const body: Record<string, unknown> = {
           target: target.trim(),
           preset: currentPreset === 'custom' ? 'custom' : currentPreset,
         };
-        if (targetId)                   body.target_id = targetId;
-        if (currentPreset === 'custom') body.tools     = toolsState.selectedTools;
-        if (filteredOptions)            body.options   = filteredOptions;
+        if (currentPreset === 'custom') body.tools   = toolsState.selectedTools;
+        if (filteredOptions)            body.options = filteredOptions;
 
         const endpoint = currentPreset === 'adaptive'
           ? '/api/v1/scans/adaptive'
