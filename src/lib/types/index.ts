@@ -197,6 +197,22 @@ export interface PaginatedScans {
     scans:  Scan[];
 }
 
+// ── Scan Diff ─────────────────────────────────────────────────────────────────
+export interface ScanDiff {
+    has_previous:   boolean;
+    scan_id:        string;
+    prev_scan_id:   string | null;
+    prev_scan_date: string | null;
+    new:            Finding[];
+    fixed:          Finding[];
+    recurring:      Finding[];
+    summary: {
+        new:       number;
+        fixed:     number;
+        recurring: number;
+    };
+}
+
 export interface PaginatedBulkScans {
     total:       number;
     limit:       number;
