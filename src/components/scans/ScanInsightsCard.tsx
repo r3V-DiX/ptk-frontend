@@ -388,7 +388,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
             Generate Analysis
           </button>
           <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-            Powered by Gemini AI
+            Powered by Claude AI
           </span>
         </div>
       </div>
@@ -416,7 +416,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
             AI Security Analysis
           </p>
           <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
-            {uiState === 'loading' ? 'Sending to Gemini...' : 'Generating security briefing...'}
+            Generating security briefing...
           </p>
         </div>
       </div>

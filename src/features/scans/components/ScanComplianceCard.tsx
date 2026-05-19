@@ -127,38 +127,59 @@ export function ScanComplianceCard({ scanId }: Props) {
                                 </div>
                             </div>
 
-                            {/* Requirements with progress bars */}
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                                {f.requirements.map((r, ri) => {
-                                    const barPct = Math.round((r.finding_count / f.unique_findings) * 100);
-                                    return (
-                                        <div key={r.req} title={`${r.req}: ${r.title}`}>
-                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                                                <span style={{
-                                                    fontSize:   12,
-                                                    color:      ri === 0 ? 'var(--text-primary)' : 'var(--text-secondary)',
-                                                    fontWeight: ri === 0 ? 600 : 400,
-                                                    flex:       1,
-                                                    paddingRight: 8,
-                                                }}>
-                                                    {r.title}
-                                                </span>
-                                                <span style={{ fontSize: 12, fontWeight: 700, color: f.color, flexShrink: 0 }}>
-                                                    {r.finding_count}
-                                                </span>
+                            {/* Requirements bar chart */}
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                {(() => {
+                                    const maxCount = Math.max(...f.requirements.map(r => r.finding_count), 1);
+                                    return f.requirements.map((r) => {
+                                        const barPct = Math.round((r.finding_count / maxCount) * 100);
+                                        return (
+                                            <div key={r.req}>
+                                                {/* Label row */}
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+                                                    <span style={{
+                                                        flexShrink:      0,
+                                                        fontSize:        9,
+                                                        fontWeight:      800,
+                                                        letterSpacing:   '0.03em',
+                                                        color:           f.color,
+                                                        backgroundColor: `${f.color}15`,
+                                                        border:          `1px solid ${f.color}35`,
+                                                        borderRadius:    3,
+                                                        padding:         '1px 5px',
+                                                        whiteSpace:      'nowrap',
+                                                    }}>
+                                                        {r.req}
+                                                    </span>
+                                                    <span style={{
+                                                        fontSize:   11,
+                                                        color:      'var(--text-secondary)',
+                                                        flex:       1,
+                                                        overflow:   'hidden',
+                                                        textOverflow: 'ellipsis',
+                                                        whiteSpace: 'nowrap',
+                                                    }} title={r.title}>
+                                                        {r.title}
+                                                    </span>
+                                                    <span style={{ fontSize: 11, fontWeight: 700, color: f.color, flexShrink: 0 }}>
+                                                        {r.finding_count}
+                                                    </span>
+                                                </div>
+                                                {/* Bar track */}
+                                                <div style={{ height: 6, borderRadius: 3, backgroundColor: `${f.color}18`, overflow: 'hidden' }}>
+                                                    <div style={{
+                                                        height:          '100%',
+                                                        width:           `${barPct}%`,
+                                                        backgroundColor: f.color,
+                                                        opacity:         0.75,
+                                                        borderRadius:    3,
+                                                        transition:      'width 0.4s ease',
+                                                    }} />
+                                                </div>
                                             </div>
-                                            <div style={{ height: 3, borderRadius: 2, backgroundColor: 'var(--border-subtle)', overflow: 'hidden' }}>
-                                                <div style={{
-                                                    height:     '100%',
-                                                    width:      `${barPct}%`,
-                                                    backgroundColor: f.color,
-                                                    opacity:    ri === 0 ? 0.85 : 0.35,
-                                                    borderRadius: 2,
-                                                }} />
-                                            </div>
-                                        </div>
-                                    );
-                                })}
+                                        );
+                                    });
+                                })()}
                             </div>
                         </div>
                     );
