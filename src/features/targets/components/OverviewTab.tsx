@@ -1,12 +1,14 @@
 'use client';
 // src/features/targets/components/OverviewTab.tsx
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import ScoreArc from '@/components/ui/ScoreArc';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ToolPill from '@/components/ui/ToolPill';
+import { ptkClient } from '@/lib/api/client';
+import type { Finding } from '@/lib/types';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     backgroundColor: 'var(--bg-card)',
@@ -95,8 +97,140 @@ export interface TargetScan {
     progress: { percent: number };
 }
 
+const SEV_HEX: Record<string, string> = {
+    critical: '#DC2626', high: '#EA580C', medium: '#F59E0B', low: '#3B82F6', info: '#6B7280',
+};
+
+function TopIssuesCard({ targetId }: { targetId: string }) {
+    const [findings, setFindings] = useState<Finding[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [updating, setUpdating] = useState<string | null>(null);
+    const router = useRouter();
+
+    useEffect(() => {
+        ptkClient.get(`/api/v1/targets/${targetId}/findings`, {
+            params: { limit: 5, status: 'open', ordering: 'severity' },
+        })
+            .then(r => {
+                const raw = r.data;
+                const items: Finding[] = Array.isArray(raw) ? raw : (raw?.items ?? raw?.findings ?? []);
+                setFindings(items.slice(0, 5));
+            })
+            .catch(() => {})
+            .finally(() => setLoading(false));
+    }, [targetId]);
+
+    const handleAction = async (id: string, status: 'accepted_risk' | 'fixed') => {
+        setUpdating(id);
+        try {
+            await ptkClient.patch(`/api/v1/findings/${id}`, { status });
+            setFindings(prev => prev.filter(f => f.id !== id));
+        } catch {
+            // silent — action failed
+        } finally {
+            setUpdating(null);
+        }
+    };
+
+    if (!loading && findings.length === 0) return null;
+
+    return (
+        <div style={card({ overflow: 'hidden' })}>
+            <div style={{
+                padding: '10px 16px', borderBottom: '1px solid var(--border-subtle)',
+                backgroundColor: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            }}>
+                <span style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)', fontFamily: 'var(--font-sans)' }}>
+                    Top Issues
+                </span>
+                <button
+                    onClick={() => router.push(`/dashboard/targets/${targetId}?tab=findings`)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 11, color: 'var(--accent-primary)', fontFamily: 'var(--font-sans)', fontWeight: 600 }}>
+                    View all →
+                </button>
+            </div>
+
+            {loading ? (
+                <div style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {[0, 1, 2].map(i => <div key={i} className="ptk-skeleton" style={{ height: 40, borderRadius: 'var(--radius-sm)' }} />)}
+                </div>
+            ) : (
+                findings.map((f, i) => {
+                    const color = SEV_HEX[f.severity] ?? '#6B7280';
+                    const busy  = updating === f.id;
+                    return (
+                        <div key={f.id} style={{
+                            display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px',
+                            borderBottom: i < findings.length - 1 ? '1px solid var(--border-subtle)' : 'none',
+                            borderLeft: `3px solid ${color}`,
+                        }}>
+                            {/* Severity dot + title */}
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                                    <span style={{
+                                        fontSize: 9, fontWeight: 700, padding: '1px 5px', borderRadius: 'var(--radius-sm)',
+                                        color, backgroundColor: `${color}18`, border: `1px solid ${color}40`,
+                                        fontFamily: 'var(--font-sans)', flexShrink: 0,
+                                    }}>
+                                        {f.severity.toUpperCase()}
+                                    </span>
+                                    <span style={{
+                                        fontSize: 12, fontWeight: 500, color: 'var(--text-primary)',
+                                        fontFamily: 'var(--font-sans)', overflow: 'hidden',
+                                        textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                                    }}>
+                                        {f.title}
+                                    </span>
+                                </div>
+                                <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                                    {f.tool}
+                                </span>
+                            </div>
+
+                            {/* Quick actions */}
+                            <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+                                <button
+                                    disabled={busy}
+                                    onClick={() => handleAction(f.id, 'accepted_risk')}
+                                    title="Accept Risk"
+                                    style={{
+                                        padding: '3px 8px', fontSize: 10, fontWeight: 500,
+                                        color: 'var(--text-muted)', backgroundColor: 'transparent',
+                                        border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)',
+                                        cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.5 : 1,
+                                        fontFamily: 'var(--font-sans)', transition: 'all 0.12s',
+                                    }}
+                                    onMouseEnter={e => { if (!busy) { e.currentTarget.style.borderColor = '#F59E0B'; e.currentTarget.style.color = '#F59E0B'; } }}
+                                    onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-default)'; e.currentTarget.style.color = 'var(--text-muted)'; }}>
+                                    Accept
+                                </button>
+                                <button
+                                    disabled={busy}
+                                    onClick={() => handleAction(f.id, 'fixed')}
+                                    title="Mark Fixed"
+                                    style={{
+                                        padding: '3px 8px', fontSize: 10, fontWeight: 500,
+                                        color: 'var(--text-muted)', backgroundColor: 'transparent',
+                                        border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)',
+                                        cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.5 : 1,
+                                        fontFamily: 'var(--font-sans)', transition: 'all 0.12s',
+                                    }}
+                                    onMouseEnter={e => { if (!busy) { e.currentTarget.style.borderColor = '#22C55E'; e.currentTarget.style.color = '#22C55E'; } }}
+                                    onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-default)'; e.currentTarget.style.color = 'var(--text-muted)'; }}>
+                                    Fixed
+                                </button>
+                            </div>
+                        </div>
+                    );
+                })
+            )}
+        </div>
+    );
+}
+
 export interface OverviewTabProps {
     target: {
+        id: string;
         host: string;
         is_group: boolean;
         stats?: TargetStats;
@@ -193,6 +327,11 @@ export function OverviewTab({ target, scans, onScanLaunched, onViewAllScans }: O
                     </div>
                 ))}
             </div>
+
+            {/* Top Issues — only for real targets with at least one scan */}
+            {!target.is_group && scans.length > 0 && (
+                <TopIssuesCard targetId={target.id} />
+            )}
 
             {/* First-scan empty state (single targets only) */}
             {!target.is_group && scans.length === 0 && (

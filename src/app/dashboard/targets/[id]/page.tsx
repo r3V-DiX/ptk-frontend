@@ -201,7 +201,7 @@ export default function TargetDetailPage() {
             <div key={tab} style={enterIn('fade-in', 200, 30)}>
                 {tab === 'overview' && (
                     <OverviewTab
-                        target={target}
+                        target={{ ...target, id: targetId }}
                         scans={scans}
                         onScanLaunched={() => setScanModalOpen(true)}
                         onViewAllScans={() => setTab('scans')}

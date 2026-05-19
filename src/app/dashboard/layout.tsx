@@ -9,6 +9,7 @@ import ProtectedRoute from '@/components/layout/ProtectedRoute';
 import Sidebar from '@/components/layout/Sidebar';
 import TopNav from '@/components/layout/TopNav';
 import { BreadcrumbProvider } from '@/contexts/breadcrumb-context';
+import { ToastProvider } from '@/contexts/toast-context';
 import { GlobalModals } from '@/components/ui/GlobalModals';
 import { useSessionGuard } from '@/hooks/use-session-guard';
 
@@ -60,6 +61,7 @@ export default function DashboardLayout({
 
   return (
     <ProtectedRoute>
+      <ToastProvider>
       <BreadcrumbProvider>
         <div
           className="flex h-screen overflow-hidden"
@@ -105,6 +107,7 @@ export default function DashboardLayout({
         {/* Global modals — session expiry */}
         <GlobalModals />
       </BreadcrumbProvider>
+      </ToastProvider>
     </ProtectedRoute>
   );
 }

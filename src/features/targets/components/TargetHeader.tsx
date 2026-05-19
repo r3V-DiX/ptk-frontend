@@ -15,10 +15,12 @@ const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     ...extra,
 });
 
-function scoreColor(s: number): string {
-    if (s >= 80) return 'var(--accent-primary)';
-    if (s >= 60) return 'var(--sev-medium-text)';
-    return 'var(--sev-high-text)';
+function scoreToGrade(score: number): { grade: string; color: string; bg: string } {
+    if (score >= 85) return { grade: 'A', color: '#22C55E', bg: 'rgba(34,197,94,0.10)' };
+    if (score >= 65) return { grade: 'B', color: '#3B82F6', bg: 'rgba(59,130,246,0.10)' };
+    if (score >= 45) return { grade: 'C', color: '#F59E0B', bg: 'rgba(245,158,11,0.10)' };
+    if (score >= 20) return { grade: 'D', color: '#EA580C', bg: 'rgba(234,88,12,0.10)' };
+    return { grade: 'F', color: '#DC2626', bg: 'rgba(220,38,38,0.10)' };
 }
 
 function timeAgo(d: string | null): string {
@@ -54,6 +56,7 @@ export interface TargetHeaderProps {
         last_scanned_at: string | null;
         default_preset?: string | null;
         children?: { host: string }[];
+        score_history?: { score: number; recorded_at: string }[];
         stats?: {
             score: number;
             last_scan_status: string | null;
@@ -65,6 +68,45 @@ export interface TargetHeaderProps {
     onTabChange: (tab: Tab) => void;
     onDeleteClick: () => void;
     onPresetSaved: (preset: string) => void;
+}
+
+function ScoreSparkline({ data, color }: { data: { score: number; recorded_at: string }[]; color: string }) {
+    if (!data || data.length < 2) return null;
+    const W = 80, H = 28, PAD = 2;
+    const scores = data.map(d => d.score);
+    const min = Math.max(0, Math.min(...scores) - 5);
+    const max = Math.min(100, Math.max(...scores) + 5);
+    const range = max - min || 1;
+    const xOf = (i: number) => PAD + (i / (data.length - 1)) * (W - PAD * 2);
+    const yOf = (v: number) => PAD + (1 - (v - min) / range) * (H - PAD * 2);
+    const pts = data.map((d, i) => `${xOf(i).toFixed(1)},${yOf(d.score).toFixed(1)}`).join(' L ');
+    const last = data[data.length - 1];
+    const prev = data[data.length - 2];
+    const trend = last.score > prev.score ? '↑' : last.score < prev.score ? '↓' : '→';
+    const trendColor = last.score > prev.score ? '#22C55E' : last.score < prev.score ? '#EF4444' : 'var(--text-muted)';
+
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+            <svg width={W} height={H} style={{ display: 'block', overflow: 'visible' }}>
+                <defs>
+                    <linearGradient id="sparkline-fill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={color} stopOpacity="0.15" />
+                        <stop offset="100%" stopColor={color} stopOpacity="0.01" />
+                    </linearGradient>
+                </defs>
+                <path
+                    d={`M ${pts} L ${xOf(data.length - 1).toFixed(1)},${H - PAD} L ${xOf(0).toFixed(1)},${H - PAD} Z`}
+                    fill="url(#sparkline-fill)" />
+                <path d={`M ${pts}`} fill="none" stroke={color} strokeWidth="1.5"
+                    strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx={xOf(data.length - 1)} cy={yOf(last.score)} r="2.5"
+                    fill={color} stroke="var(--bg-card)" strokeWidth="1" />
+            </svg>
+            <span style={{ fontSize: 9, fontWeight: 600, color: trendColor, fontFamily: 'var(--font-sans)' }}>
+                {trend} {Math.abs(last.score - prev.score) > 0 ? Math.abs(last.score - prev.score) : ''}
+            </span>
+        </div>
+    );
 }
 
 // PATCH — src/features/targets/components/TargetHeader.tsx
@@ -80,15 +122,30 @@ export function TargetHeader({
 }: TargetHeaderProps) {
     const score   = Math.round(target.stats?.score ?? 100);
     const isGroup = target.is_group;
-    const _scoreColor = scoreColor(score);
+    const { grade, color: gradeColor, bg: gradeBg } = scoreToGrade(score);
 
     return (
         <div style={card({ position: 'relative' })}>
             {/* ── Header body ── */}
             <div style={{ padding: '12px 16px 10px', display: 'flex', flexDirection: 'column', gap: 8 }}>
 
-                {/* Row 1: host + badges + actions — all on one line */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                {/* Row 1: host + grade badge + actions */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    {/* Grade badge + sparkline */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                        <div style={{
+                            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                            width: 48, height: 48, borderRadius: 'var(--radius-sm)',
+                            backgroundColor: gradeBg, border: `1.5px solid ${gradeColor}50`,
+                        }}>
+                            <span style={{ fontSize: 22, fontWeight: 800, color: gradeColor, lineHeight: 1, fontFamily: 'var(--font-sans)' }}>{grade}</span>
+                            <span style={{ fontSize: 9, color: gradeColor, opacity: 0.75, fontFamily: 'var(--font-sans)' }}>{score}</span>
+                        </div>
+                        {target.score_history && target.score_history.length >= 2 && (
+                            <ScoreSparkline data={target.score_history} color={gradeColor} />
+                        )}
+                    </div>
+
                     {/* Host name — fills available space, truncates */}
                     <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, overflow: 'hidden' }}>
                         {isGroup && <span style={{ color: 'var(--accent-primary)', fontSize: 12, flexShrink: 0 }}>⊕</span>}

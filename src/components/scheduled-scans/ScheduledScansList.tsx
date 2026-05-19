@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  Plus, RefreshCw, Clock, Search, Pencil, Trash2, ExternalLink,
+  Plus, RefreshCw, Clock, Search, Pencil, Trash2, ExternalLink, Play,
 } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { useToast } from '@/contexts/toast-context';
 import { describeLocal } from './CronPreview';
 import ConfirmDialog from '../ui/ConfirmDialog';
 
@@ -71,9 +72,11 @@ export default function ScheduledScansList() {
   const [scans, setScans] = useState<ScheduledScan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [toggling, setToggling] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<string | null>(null);
+  const [toggling,   setToggling]   = useState<string | null>(null);
+  const [deleting,   setDeleting]   = useState<string | null>(null);
+  const [triggering, setTriggering] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const { success: toastSuccess, error: toastError } = useToast();
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterType>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -86,7 +89,8 @@ export default function ScheduledScansList() {
     setError(null);
     try {
       const { data } = await ptkClient.get('/api/v1/scheduled-scans');
-      const items: ScheduledScan[] = data?.items ?? data?.scheduled_scans ?? [];
+      const raw = data?.data ?? data;
+      const items: ScheduledScan[] = Array.isArray(raw) ? raw : (raw?.items ?? raw?.scheduled_scans ?? []);
       setScans(items);
     } catch (e: unknown) {
       if (!silent) {
@@ -144,6 +148,24 @@ export default function ScheduledScansList() {
       setActionError(msg);
     } finally {
       setDeleting(null);
+    }
+  };
+
+  const handleTrigger = async (id: string, target: string) => {
+    setTriggering(id);
+    try {
+      const { data } = await ptkClient.post(`/api/v1/scheduled-scans/${id}/trigger`);
+      toastSuccess('Scan triggered', `${target} — scan queued`);
+      if (data?.data?.scan_id ?? data?.scan_id) {
+        setScans(prev => prev.map(s =>
+          s.id === id ? { ...s, last_scan_id: data?.data?.scan_id ?? data?.scan_id } : s
+        ));
+      }
+    } catch (e: unknown) {
+      const detail = (e as any)?.response?.data?.detail ?? (e instanceof Error ? e.message : null);
+      toastError('Trigger failed', detail ?? target);
+    } finally {
+      setTriggering(null);
     }
   };
 
@@ -218,38 +240,21 @@ export default function ScheduledScansList() {
 
       {/* Stats strip */}
       {!loading && scans.length > 0 && (
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 0,
-          padding: '12px 20px', borderRadius: 'var(--radius-md)',
-          backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)',
-        }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
           {[
-            { label: 'Total', value: scans.length, color: 'var(--text-primary)' },
-            { label: 'Active', value: active, color: 'var(--status-success)' },
-            { label: 'Paused', value: paused, color: 'var(--text-muted)' },
-            { label: 'Due today', value: dueToday, color: 'var(--accent-primary)' },
-          ].map((s, i) => (
-            <React.Fragment key={s.label}>
-              {i > 0 && (
-                <div style={{
-                  width: 1, height: 28, backgroundColor: 'var(--border-default)',
-                  margin: '0 20px', flexShrink: 0,
-                }} />
-              )}
-              <div style={{ flex: 1, textAlign: 'center' }}>
-                <div style={{
-                  fontFamily: 'var(--font-sans)', fontSize: 18, fontWeight: 700,
-                  color: s.color, marginBottom: 2,
-                }}>
-                  {s.value}
-                </div>
-                <div style={{
-                  fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)',
-                }}>
-                  {s.label}
-                </div>
-              </div>
-            </React.Fragment>
+            { label: 'Total Schedules', value: scans.length,  sub: 'configured',      color: 'var(--text-primary)'   },
+            { label: 'Active',          value: active,        sub: 'running',          color: '#22C55E'               },
+            { label: 'Paused',          value: paused,        sub: 'suspended',        color: 'var(--text-muted)'     },
+            { label: 'Due Today',       value: dueToday,      sub: 'scheduled today',  color: 'var(--accent-primary)' },
+          ].map(s => (
+            <div key={s.label} style={{
+              padding: '10px 14px', borderRadius: 'var(--radius-sm)',
+              backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-subtle)',
+            }}>
+              <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', margin: '0 0 4px', fontFamily: 'var(--font-sans)' }}>{s.label}</p>
+              <p style={{ fontSize: 22, fontWeight: 700, color: s.color, margin: 0, fontFamily: 'var(--font-sans)', lineHeight: 1 }}>{s.value}</p>
+              <p style={{ fontSize: 10, color: 'var(--text-muted)', margin: '3px 0 0', fontFamily: 'var(--font-sans)' }}>{s.sub}</p>
+            </div>
           ))}
         </div>
       )}
@@ -325,260 +330,270 @@ export default function ScheduledScansList() {
         </div>
       )}
 
-      {/* Table card */}
-      <div style={{
-        borderRadius: 'var(--radius-md)', overflow: 'hidden',
-        backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)',
-      }}>
-        {/* Header row */}
-        <div style={{
-          display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 100px 100px 100px 80px 100px',
-          gap: 12, padding: '10px 20px',
-          borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)',
-        }}>
-          {['TARGET', 'SCHEDULE', 'PRESET', 'NEXT RUN', 'LAST RUN', 'STATUS', 'ACTIONS'].map(h => (
-            <span key={h} style={{
-              fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 600,
-              textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)',
-            }}>
-              {h}
-            </span>
+      {/* Loading skeleton */}
+      {loading && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="ptk-skeleton" style={{ height: 72, borderRadius: 'var(--radius-sm)', opacity: 1 - i * 0.2 }} />
           ))}
         </div>
+      )}
 
-        {/* Loading skeleton */}
-        {loading && (
-          <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="skeleton" style={{ height: 16, opacity: 1 - i * 0.2 }} />
-            ))}
-          </div>
-        )}
-
-        {/* Empty state */}
-        {!loading && scans.length === 0 && (
-          <div style={{
-            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-            padding: '60px 24px', gap: 12,
+      {/* Empty state */}
+      {!loading && scans.length === 0 && (
+        <div style={{
+          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+          padding: '60px 24px', gap: 12,
+          backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)',
+          borderRadius: 'var(--radius-md)',
+        }}>
+          <Clock size={40} color="var(--border-strong)" strokeWidth={1.2} />
+          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
+            No scheduled scans yet
+          </p>
+          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+            Automate your security scanning on a recurring schedule
+          </p>
+          <Link href="/dashboard/scheduled-scans/new" style={{
+            marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6,
+            padding: '8px 16px', borderRadius: 'var(--radius-sm)',
+            backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',
+            textDecoration: 'none', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600,
           }}>
-            <Clock size={40} color="var(--text-muted)" strokeWidth={1.2} />
-            <p style={{
-              fontFamily: 'var(--font-sans)', fontSize: 15, fontWeight: 600,
-              color: 'var(--text-secondary)', margin: 0,
-            }}>
-              No scheduled scans yet
-            </p>
-            <p style={{
-              fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-muted)', margin: 0,
-            }}>
-              Automate your security scanning on a recurring schedule
-            </p>
-            <Link
-              href="/dashboard/scheduled-scans/new"
-              style={{
-                marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6,
-                padding: '8px 16px', borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',
-                textDecoration: 'none', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600,
-              }}
-            >
-              <Plus size={14} />
-              New Schedule
-            </Link>
-          </div>
-        )}
+            <Plus size={14} /> New Schedule
+          </Link>
+        </div>
+      )}
 
-        {/* No results after filter */}
-        {!loading && scans.length > 0 && filtered.length === 0 && (
-          <div style={{
-            padding: '40px 24px', textAlign: 'center',
-          }}>
-            <p style={{
-              fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-muted)',
-            }}>
-              No schedules match your filter
-            </p>
-          </div>
-        )}
+      {/* No results after filter */}
+      {!loading && scans.length > 0 && filtered.length === 0 && (
+        <div style={{ padding: '40px 0', textAlign: 'center' }}>
+          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-muted)' }}>
+            No schedules match your filter
+          </p>
+        </div>
+      )}
 
-        {/* Rows */}
-        {!loading && filtered.map((scan, idx) => {
-          const { label: nextLabel, urgent } = formatNextRun(scan.next_run_at);
-          const schedule = scan.cron_description || describeLocal(scan.cron_expression);
+      {/* Cards */}
+      {!loading && filtered.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {filtered.map(scan => {
+            const { label: nextLabel, urgent } = formatNextRun(scan.next_run_at);
+            const schedule = scan.cron_description || describeLocal(scan.cron_expression);
+            const accentColor = !scan.is_active ? '#64748B'
+              : urgent ? '#EF4444'
+              : isDueToday(scan.next_run_at) ? '#F59E0B'
+              : '#22C55E';
+            const statusLabel = !scan.is_active ? 'Paused'
+              : urgent ? 'Overdue'
+              : isDueToday(scan.next_run_at) ? 'Today'
+              : 'Active';
 
-          return (
-            <div
-              key={scan.id}
-              onClick={() => router.push(`/dashboard/scheduled-scans/${scan.id}`)}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1.5fr 1.2fr 100px 100px 100px 80px 100px',
-                gap: 12, padding: '12px 20px', alignItems: 'center',
-                borderBottom: idx < filtered.length - 1 ? '1px solid var(--border-subtle)' : 'none',
-                cursor: 'pointer',
-                transition: 'background-color var(--transition-fast)',
-              }}
-              onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--bg-elevated)')}
-              onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
-            >
-              {/* Target */}
-              <div style={{ minWidth: 0 }}>
-                <p style={{
-                  fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 600,
-                  color: 'var(--text-primary)', margin: '0 0 2px 0',
-                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                }}>
-                  {scan.target}
-                </p>
-                {scan.label && (
-                  <p style={{
-                    fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)',
-                    margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                  }}>
-                    {scan.label}
-                  </p>
-                )}
-              </div>
-
-              {/* Schedule */}
-              <p style={{
-                fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-secondary)',
-                margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-              }}>
-                {schedule}
-              </p>
-
-              {/* Preset */}
-              <div>
-                {scan.preset_key && (
-                  <span style={{
-                    fontFamily: 'var(--font-sans)', fontSize: 11, padding: '2px 8px',
-                    borderRadius: 'var(--radius-xs)', border: '1px solid var(--border-default)',
-                    backgroundColor: 'var(--bg-elevated)', color: 'var(--text-secondary)',
-                    textTransform: 'capitalize',
-                  }}>
-                    {scan.preset_key.replace(/_/g, ' ')}
-                  </span>
-                )}
-              </div>
-
-              {/* Next run */}
-              <span style={{
-                fontFamily: 'var(--font-sans)', fontSize: 12,
-                fontWeight: urgent ? 600 : 400,
-                color: urgent ? 'var(--status-warning)' : 'var(--text-muted)',
-              }}>
-                {scan.is_active ? nextLabel : '—'}
-              </span>
-
-              {/* Last run */}
-              <span style={{
-                fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)',
-              }}>
-                {timeAgo(scan.last_run_at)}
-              </span>
-
-              {/* Status toggle */}
-              <div onClick={e => e.stopPropagation()}>
-                <button
-                  onClick={() => handleToggle(scan.id)}
-                  disabled={toggling === scan.id}
-                  style={{
-                    position: 'relative', width: 36, height: 20, borderRadius: 10,
-                    backgroundColor: scan.is_active ? 'var(--accent-primary)' : 'var(--bg-elevated)',
-                    border: `1px solid ${scan.is_active ? 'var(--accent-primary)' : 'var(--border-strong)'}`,
-                    cursor: toggling === scan.id ? 'wait' : 'pointer',
-                    transition: 'all var(--transition-fast)',
-                    opacity: toggling === scan.id ? 0.5 : 1,
-                  }}
-                >
-                  <span style={{
-                    position: 'absolute', top: 2,
-                    left: scan.is_active ? 17 : 2,
-                    width: 14, height: 14, borderRadius: '50%',
-                    backgroundColor: scan.is_active ? 'var(--text-inverse)' : 'var(--text-muted)',
-                    transition: 'left var(--transition-fast)',
-                  }} />
-                </button>
-              </div>
-
-              {/* Actions */}
+            return (
               <div
-                onClick={e => e.stopPropagation()}
-                style={{ display: 'flex', alignItems: 'center', gap: 4 }}
+                key={scan.id}
+                onClick={() => router.push(`/dashboard/scheduled-scans/${scan.id}`)}
+                style={{
+                  backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)',
+                  borderRadius: 'var(--radius-sm)', borderLeft: `3px solid ${accentColor}`,
+                  cursor: 'pointer', transition: 'background 0.1s', overflow: 'hidden',
+                }}
+                onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--bg-elevated)')}
+                onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'var(--bg-card)')}
               >
-                <Link
-                  href={`/dashboard/scheduled-scans/${scan.id}/edit`}
-                  style={{
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    width: 28, height: 28, borderRadius: 'var(--radius-xs)',
-                    color: 'var(--text-muted)', textDecoration: 'none',
-                    transition: 'all var(--transition-fast)',
-                  }}
-                  onMouseEnter={e => {
-                    (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-hover)';
-                    (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)';
-                  }}
-                  onMouseLeave={e => {
-                    (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
-                    (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)';
-                  }}
-                  title="Edit"
-                >
-                  <Pencil size={13} />
-                </Link>
+                {/* Single padding container — full width */}
+                <div style={{ padding: '11px 16px', display: 'flex', flexDirection: 'column', gap: 7, minWidth: 0 }}>
 
-                <button
-                  onClick={() => setDeleteId(scan.id)}
-                  disabled={deleting === scan.id}
-                  title="Delete"
-                  style={{
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    width: 28, height: 28, borderRadius: 'var(--radius-xs)',
-                    color: 'var(--text-muted)', background: 'none', border: 'none',
-                    cursor: 'pointer', transition: 'all var(--transition-fast)',
-                    opacity: deleting === scan.id ? 0.4 : 1,
-                  }}
-                  onMouseEnter={e => {
-                    (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--status-error-bg)';
-                    (e.currentTarget as HTMLElement).style.color = 'var(--danger)';
-                  }}
-                  onMouseLeave={e => {
-                    (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
-                    (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)';
-                  }}
-                >
-                  <Trash2 size={13} />
-                </button>
+                  {/* Row 1: target + status badge + next run + last run + actions */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flexWrap: 'nowrap' }}>
+                    <span style={{
+                      fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 600,
+                      color: 'var(--text-primary)',
+                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                      flexShrink: 1, minWidth: 0,
+                    }}>
+                      {scan.target}
+                    </span>
 
-                {scan.last_scan_id && (
-                  <Link
-                    href={`/dashboard/scans/${scan.last_scan_id}`}
-                    style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      width: 28, height: 28, borderRadius: 'var(--radius-xs)',
-                      color: 'var(--text-muted)', textDecoration: 'none',
-                      transition: 'all var(--transition-fast)',
-                    }}
-                    onMouseEnter={e => {
-                      (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-subtle)';
-                      (e.currentTarget as HTMLElement).style.color = 'var(--accent-primary)';
-                    }}
-                    onMouseLeave={e => {
-                      (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
-                      (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)';
-                    }}
-                    title="View last scan"
-                    onClick={e => e.stopPropagation()}
-                  >
-                    <ExternalLink size={13} />
-                  </Link>
-                )}
+                    {/* Status badge */}
+                    <span style={{
+                      flexShrink: 0, padding: '2px 7px', borderRadius: 'var(--radius-pill)',
+                      fontSize: 10, fontWeight: 600, fontFamily: 'var(--font-sans)',
+                      color: accentColor, backgroundColor: `${accentColor}18`,
+                      border: `1px solid ${accentColor}40`,
+                    }}>
+                      {statusLabel}
+                    </span>
+
+                    {/* Next run countdown */}
+                    {scan.is_active && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                        {urgent && (
+                          <span style={{
+                            width: 6, height: 6, borderRadius: '50%',
+                            backgroundColor: '#EF4444', boxShadow: '0 0 0 2px rgba(239,68,68,0.25)',
+                          }} />
+                        )}
+                        <Clock size={11} color={urgent ? '#EF4444' : 'var(--text-muted)'} />
+                        <span style={{
+                          fontSize: 12, fontWeight: urgent ? 700 : 500, fontFamily: 'var(--font-sans)',
+                          color: urgent ? '#EF4444' : isDueToday(scan.next_run_at) ? '#F59E0B' : 'var(--text-muted)',
+                        }}>
+                          {nextLabel}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Last run — always visible, right of next-run */}
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', flexShrink: 0, marginLeft: 'auto' }}>
+                      {scan.last_run_at
+                        ? `Last ${timeAgo(scan.last_run_at)}${scan.run_count > 0 ? ` · ${scan.run_count}×` : ''}`
+                        : 'Never run'}
+                    </span>
+
+                    {/* Actions — inline, no separator */}
+                    <div
+                      onClick={e => e.stopPropagation()}
+                      style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}
+                    >
+                      {/* Toggle */}
+                      <button
+                        onClick={() => handleToggle(scan.id)}
+                        disabled={toggling === scan.id}
+                        title={scan.is_active ? 'Pause' : 'Resume'}
+                        style={{
+                          position: 'relative', width: 34, height: 18, borderRadius: 9,
+                          backgroundColor: scan.is_active ? '#22C55E' : 'var(--bg-elevated)',
+                          border: `1px solid ${scan.is_active ? '#22C55E' : 'var(--border-strong)'}`,
+                          cursor: toggling === scan.id ? 'wait' : 'pointer',
+                          transition: 'all 0.2s', opacity: toggling === scan.id ? 0.5 : 1,
+                          marginRight: 6,
+                        }}
+                      >
+                        <span style={{
+                          position: 'absolute', top: 2,
+                          left: scan.is_active ? 15 : 2,
+                          width: 12, height: 12, borderRadius: '50%',
+                          backgroundColor: scan.is_active ? '#fff' : 'var(--text-muted)',
+                          transition: 'left 0.2s',
+                        }} />
+                      </button>
+
+                      <Link
+                        href={`/dashboard/scheduled-scans/${scan.id}/edit`}
+                        title="Edit"
+                        style={{
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          width: 28, height: 28, borderRadius: 'var(--radius-xs)',
+                          color: 'var(--text-muted)', textDecoration: 'none', transition: 'all 0.12s',
+                        }}
+                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-elevated)'; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
+                      >
+                        <Pencil size={13} />
+                      </Link>
+
+                      {scan.last_scan_id && (
+                        <Link
+                          href={`/dashboard/scans/${scan.last_scan_id}`}
+                          title="View last scan"
+                          onClick={e => e.stopPropagation()}
+                          style={{
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            width: 28, height: 28, borderRadius: 'var(--radius-xs)',
+                            color: 'var(--text-muted)', textDecoration: 'none', transition: 'all 0.12s',
+                          }}
+                          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--accent-primary)'; (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-elevated)'; }}
+                          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
+                        >
+                          <ExternalLink size={13} />
+                        </Link>
+                      )}
+
+                      {scan.is_active && (
+                        <button
+                          onClick={() => handleTrigger(scan.id, scan.target)}
+                          disabled={triggering === scan.id}
+                          title="Run now"
+                          style={{
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            width: 28, height: 28, borderRadius: 'var(--radius-xs)',
+                            color: 'var(--text-muted)', background: 'none', border: 'none',
+                            cursor: triggering === scan.id ? 'wait' : 'pointer',
+                            transition: 'all 0.12s', opacity: triggering === scan.id ? 0.4 : 1,
+                          }}
+                          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#22C55E'; (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(34,197,94,0.08)'; }}
+                          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
+                        >
+                          <Play size={13} />
+                        </button>
+                      )}
+
+                      <button
+                        onClick={() => setDeleteId(scan.id)}
+                        disabled={deleting === scan.id}
+                        title="Delete"
+                        style={{
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          width: 28, height: 28, borderRadius: 'var(--radius-xs)',
+                          color: 'var(--text-muted)', background: 'none', border: 'none',
+                          cursor: 'pointer', transition: 'all 0.12s',
+                          opacity: deleting === scan.id ? 0.4 : 1,
+                        }}
+                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#EF4444'; (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(239,68,68,0.08)'; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Row 2: cadence + tools + preset — single line, no wrap */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', overflow: 'hidden' }}>
+                    <span style={{
+                      padding: '2px 8px', borderRadius: 'var(--radius-pill)',
+                      fontSize: 11, fontFamily: 'var(--font-sans)', fontWeight: 500,
+                      color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)',
+                      border: '1px solid var(--border-subtle)', flexShrink: 0, whiteSpace: 'nowrap',
+                    }}>
+                      {schedule}
+                    </span>
+
+                    {scan.tools.slice(0, 3).map(t => (
+                      <span key={t} style={{
+                        padding: '2px 7px', borderRadius: 'var(--radius-pill)',
+                        fontSize: 10, fontFamily: 'var(--font-mono)', fontWeight: 500,
+                        color: 'var(--accent-primary)', backgroundColor: 'rgba(59,130,246,0.08)',
+                        border: '1px solid rgba(59,130,246,0.2)', flexShrink: 0, whiteSpace: 'nowrap',
+                      }}>
+                        {t}
+                      </span>
+                    ))}
+                    {scan.tools.length > 3 && (
+                      <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', flexShrink: 0 }}>
+                        +{scan.tools.length - 3} more
+                      </span>
+                    )}
+
+                    {scan.preset_key && (
+                      <span style={{
+                        padding: '2px 7px', borderRadius: 'var(--radius-pill)',
+                        fontSize: 10, fontFamily: 'var(--font-sans)', fontWeight: 500,
+                        color: '#8B5CF6', backgroundColor: 'rgba(139,92,246,0.08)',
+                        border: '1px solid rgba(139,92,246,0.2)', textTransform: 'capitalize',
+                        flexShrink: 0, whiteSpace: 'nowrap',
+                      }}>
+                        {scan.preset_key.replace(/_/g, ' ')}
+                      </span>
+                    )}
+                  </div>
+
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Delete confirmation */}
       <ConfirmDialog

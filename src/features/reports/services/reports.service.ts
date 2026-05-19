@@ -55,7 +55,7 @@ export async function getScanReport(scanId: string, includeRaw = false): Promise
 }
 
 export async function getReportUrl(scanId: string): Promise<ReportUrlResponse> {
-    const res = await ptkClient.get(`/api/v1/scans/${scanId}/report-status`);
+    const res = await ptkClient.get(`/api/v1/reports/${scanId}/url`);
     const data = res.data?.data ?? res.data;
     return {
         scan_id:             scanId,
@@ -74,7 +74,7 @@ export async function exportScan(scanId: string, format: ExportFormat): Promise<
         const res = await ptkClient.get(`/api/v1/reports/${scanId}/export`, {
             params: { format: 'pdf' },
         });
-        const url = res.data?.report_url;
+        const url = res.data?.data?.report_url ?? res.data?.report_url;
         if (url) window.open(url, '_blank', 'noopener,noreferrer');
         return;
     }

@@ -1,7 +1,7 @@
 'use client';
 // src/app/dashboard/targets/page.tsx
 
-import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { ptkClient } from '@/lib/api/client';
 import { Search, Plus, Upload, Play, Trash2, ChevronDown, ChevronRight, X, Shield, AlertTriangle } from 'lucide-react';
@@ -16,36 +16,43 @@ type TabKey = 'all' | 'groups';
 type SortKey = 'host' | 'risk' | 'findings' | 'lastScanned';
 type SortDir = 'asc' | 'desc';
 
+function scoreToGrade(score: number): { grade: string; color: string; bg: string } {
+    if (score >= 85) return { grade: 'A', color: '#22C55E', bg: 'rgba(34,197,94,0.10)' };
+    if (score >= 65) return { grade: 'B', color: '#3B82F6', bg: 'rgba(59,130,246,0.10)' };
+    if (score >= 45) return { grade: 'C', color: '#F59E0B', bg: 'rgba(245,158,11,0.10)' };
+    if (score >= 20) return { grade: 'D', color: '#EA580C', bg: 'rgba(234,88,12,0.10)' };
+    return { grade: 'F', color: '#DC2626', bg: 'rgba(220,38,38,0.10)' };
+}
+
 function StatsStrip({ targets }: { targets: ApiTarget[] }) {
     const real = targets.filter(t => !t.is_group);
     const totalAssets = real.length;
-    const totalGroups = targets.filter(t => t.is_group).length;
-    const criticalFindings = real.reduce((s, t) => s + (t.stats?.open_by_severity?.critical ?? 0), 0);
-    const highFindings = real.reduce((s, t) => s + (t.stats?.open_by_severity?.high ?? 0), 0);
+    const atRisk = real.filter(t => (t.stats?.score ?? 100) < 65).length;
+    const critHigh = real.reduce((s, t) =>
+        s + (t.stats?.open_by_severity?.critical ?? 0) + (t.stats?.open_by_severity?.high ?? 0), 0);
     const avgScore = real.length > 0
         ? Math.round(real.reduce((s, t) => s + (t.stats?.score ?? 100), 0) / real.length)
         : 100;
+    const { grade: avgGrade, color: avgGradeColor } = scoreToGrade(avgScore);
 
-    const stats = [
-        { label: 'Assets', value: totalAssets, color: 'var(--text-primary)' },
-        { label: 'Groups', value: totalGroups, color: 'var(--text-primary)' },
-        { label: 'Critical', value: criticalFindings, color: 'var(--sev-critical-text)' },
-        { label: 'High', value: highFindings, color: 'var(--sev-high-text)' },
-        { label: 'Avg Score', value: avgScore, color: avgScore >= 80 ? 'var(--accent-primary)' : avgScore >= 60 ? 'var(--sev-medium-text)' : 'var(--sev-high-text)' },
+    const cards = [
+        { label: 'Total Assets', value: String(totalAssets), color: 'var(--text-primary)', sub: `${targets.filter(t => t.is_group).length} groups` },
+        { label: 'At Risk', value: String(atRisk), color: atRisk > 0 ? '#EA580C' : 'var(--text-muted)', sub: 'grade C or below' },
+        { label: 'Critical + High', value: String(critHigh), color: critHigh > 0 ? '#DC2626' : 'var(--text-muted)', sub: 'open findings' },
+        { label: 'Portfolio Grade', value: avgGrade, color: avgGradeColor, sub: `avg score ${avgScore}` },
     ];
 
     return (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20, padding: '12px 0', borderBottom: '1px solid var(--border-subtle)' }}>
-            {stats.map((s, i) => (
-                <React.Fragment key={s.label}>
-                    {i > 0 && (
-                        <div style={{ width: 1, height: 20, backgroundColor: 'var(--border-default)', flexShrink: 0 }} />
-                    )}
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                        <span style={{ fontSize: 18, fontWeight: 700, color: s.color, fontFamily: 'var(--font-sans)' }}>{s.value}</span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>{s.label}</span>
-                    </div>
-                </React.Fragment>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, padding: '14px 0', borderBottom: '1px solid var(--border-subtle)' }}>
+            {cards.map(c => (
+                <div key={c.label} style={{
+                    padding: '10px 14px', borderRadius: 'var(--radius-sm)',
+                    backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
+                }}>
+                    <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', margin: '0 0 4px', fontFamily: 'var(--font-sans)' }}>{c.label}</p>
+                    <p style={{ fontSize: 22, fontWeight: 700, color: c.color, margin: 0, fontFamily: 'var(--font-sans)', lineHeight: 1 }}>{c.value}</p>
+                    <p style={{ fontSize: 10, color: 'var(--text-muted)', margin: '3px 0 0', fontFamily: 'var(--font-sans)' }}>{c.sub}</p>
+                </div>
             ))}
         </div>
     );
@@ -178,6 +185,27 @@ function SortHeader({
     );
 }
 
+function SeverityBar({ crit, high, med, low }: { crit: number; high: number; med: number; low: number }) {
+    const total = crit + high + med + low;
+    if (total === 0) return <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>—</span>;
+    const segs = [
+        { val: crit, color: '#DC2626' },
+        { val: high, color: '#EA580C' },
+        { val: med, color: '#F59E0B' },
+        { val: low, color: '#3B82F6' },
+    ].filter(s => s.val > 0);
+    return (
+        <div title={`C${crit} H${high} M${med} L${low}`} style={{ display: 'flex', flexDirection: 'column', gap: 3, width: '100%' }}>
+            <div style={{ display: 'flex', height: 5, borderRadius: 3, overflow: 'hidden', gap: 1 }}>
+                {segs.map((s, i) => (
+                    <div key={i} style={{ flex: s.val / total, backgroundColor: s.color, minWidth: 3 }} />
+                ))}
+            </div>
+            <span style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>{total} open</span>
+        </div>
+    );
+}
+
 function TargetRow({
     target, selected, onSelect, onClick,
 }: {
@@ -185,11 +213,12 @@ function TargetRow({
 }) {
     const [hover, setHover] = useState(false);
     const score = Math.round(target.stats?.score ?? 100);
-    const { label: riskLabel, color: riskColor } = riskMeta(score);
+    const { grade, color: gradeColor, bg: gradeBg } = scoreToGrade(score);
+    const { color: accentColor } = riskMeta(score);
     const crit = target.stats?.open_by_severity?.critical ?? 0;
     const high = target.stats?.open_by_severity?.high ?? 0;
-    const med = target.stats?.open_by_severity?.medium ?? 0;
-    const totalFindings = target.stats?.open_findings ?? 0;
+    const med  = target.stats?.open_by_severity?.medium ?? 0;
+    const low  = target.stats?.open_by_severity?.low ?? 0;
 
     return (
         <div
@@ -198,13 +227,14 @@ function TargetRow({
             onClick={() => onClick(target.id)}
             style={{
                 display: 'grid',
-                gridTemplateColumns: '32px 1fr 80px 100px 120px 90px',
+                gridTemplateColumns: '32px 1fr 70px 110px 120px 80px',
                 alignItems: 'center',
                 gap: 8,
-                padding: '10px 14px',
+                padding: '9px 14px 9px 11px',
                 cursor: 'pointer',
                 backgroundColor: selected ? 'var(--accent-primary-muted)' : hover ? 'var(--bg-elevated)' : 'transparent',
                 borderBottom: '1px solid var(--border-subtle)',
+                borderLeft: `3px solid ${accentColor}`,
                 transition: 'background 0.1s',
             }}>
             {/* Checkbox */}
@@ -241,35 +271,16 @@ function TargetRow({
                 )}
             </div>
 
-            {/* Risk score */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: riskColor, fontFamily: 'var(--font-sans)' }}>{score}</span>
-                <span style={{
-                    fontSize: 9, fontWeight: 600, padding: '1px 5px',
-                    borderRadius: 'var(--radius-sm)', color: riskColor,
-                    backgroundColor: `color-mix(in srgb, ${riskColor} 12%, transparent)`,
-                    border: `1px solid color-mix(in srgb, ${riskColor} 28%, transparent)`,
-                    fontFamily: 'var(--font-sans)',
-                }}>
-                    {riskLabel}
-                </span>
+            {/* Grade box */}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                width: 46, height: 40, borderRadius: 'var(--radius-sm)',
+                backgroundColor: gradeBg, border: `1px solid ${gradeColor}40` }}>
+                <span style={{ fontSize: 20, fontWeight: 800, color: gradeColor, lineHeight: 1, fontFamily: 'var(--font-sans)' }}>{grade}</span>
+                <span style={{ fontSize: 9, color: gradeColor, opacity: 0.7, fontFamily: 'var(--font-sans)' }}>{score}</span>
             </div>
 
-            {/* Findings */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                {crit > 0 && (
-                    <span style={{ fontSize: 9, fontWeight: 700, padding: '1px 4px', borderRadius: 'var(--radius-sm)', color: 'var(--sev-critical-text)', backgroundColor: 'var(--sev-critical-bg)', border: '1px solid var(--sev-critical-border)', fontFamily: 'var(--font-sans)' }}>C{crit}</span>
-                )}
-                {high > 0 && (
-                    <span style={{ fontSize: 9, fontWeight: 700, padding: '1px 4px', borderRadius: 'var(--radius-sm)', color: 'var(--sev-high-text)', backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', fontFamily: 'var(--font-sans)' }}>H{high}</span>
-                )}
-                {med > 0 && (
-                    <span style={{ fontSize: 9, fontWeight: 700, padding: '1px 4px', borderRadius: 'var(--radius-sm)', color: 'var(--sev-medium-text)', backgroundColor: 'var(--sev-medium-bg)', border: '1px solid var(--sev-medium-border)', fontFamily: 'var(--font-sans)' }}>M{med}</span>
-                )}
-                {totalFindings === 0 && (
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>—</span>
-                )}
-            </div>
+            {/* Severity bar */}
+            <SeverityBar crit={crit} high={high} med={med} low={low} />
 
             {/* Last scanned */}
             <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
@@ -293,8 +304,13 @@ function GroupRow({
 }) {
     const [hover, setHover] = useState(false);
     const score = Math.round(group.stats?.score ?? 100);
-    const { color: riskColor } = riskMeta(score);
+    const { grade, color: gradeColor, bg: gradeBg } = scoreToGrade(score);
+    const { color: accentColor } = riskMeta(score);
     const childCount = children.length || group.stats?.child_count || 0;
+    const crit = group.stats?.open_by_severity?.critical ?? 0;
+    const high = group.stats?.open_by_severity?.high ?? 0;
+    const med  = group.stats?.open_by_severity?.medium ?? 0;
+    const low  = group.stats?.open_by_severity?.low ?? 0;
 
     return (
         <>
@@ -303,13 +319,14 @@ function GroupRow({
                 onMouseLeave={() => setHover(false)}
                 style={{
                     display: 'grid',
-                    gridTemplateColumns: '32px 1fr 80px 100px 120px 90px',
+                    gridTemplateColumns: '32px 1fr 70px 110px 120px 80px',
                     alignItems: 'center',
                     gap: 8,
-                    padding: '10px 14px',
+                    padding: '9px 14px 9px 11px',
                     cursor: 'pointer',
                     backgroundColor: selected ? 'var(--accent-primary-muted)' : hover ? 'var(--bg-elevated)' : 'transparent',
                     borderBottom: '1px solid var(--border-subtle)',
+                    borderLeft: `3px solid ${accentColor}`,
                     transition: 'background 0.1s',
                 }}>
                 {/* Checkbox */}
@@ -356,15 +373,16 @@ function GroupRow({
                     </span>
                 </div>
 
-                {/* Score */}
-                <span style={{ fontSize: 13, fontWeight: 700, color: riskColor, fontFamily: 'var(--font-sans)' }}>{score}</span>
-
-                {/* Findings summary */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                        {group.stats?.open_findings ?? 0} open
-                    </span>
+                {/* Grade box */}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                    width: 46, height: 40, borderRadius: 'var(--radius-sm)',
+                    backgroundColor: gradeBg, border: `1px solid ${gradeColor}40` }}>
+                    <span style={{ fontSize: 20, fontWeight: 800, color: gradeColor, lineHeight: 1, fontFamily: 'var(--font-sans)' }}>{grade}</span>
+                    <span style={{ fontSize: 9, color: gradeColor, opacity: 0.7, fontFamily: 'var(--font-sans)' }}>{score}</span>
                 </div>
+
+                {/* Severity bar */}
+                <SeverityBar crit={crit} high={high} med={med} low={low} />
 
                 {/* Last scanned */}
                 <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
@@ -460,7 +478,8 @@ export default function TargetsPage() {
         setError('');
         try {
             const res = await ptkClient.get('/api/v1/targets', { params: { limit: 200 } });
-            const items: ApiTarget[] = Array.isArray(res.data) ? res.data : (res.data?.items ?? []);
+            const raw = res.data?.data ?? res.data;
+            const items: ApiTarget[] = Array.isArray(raw) ? raw : (raw?.items ?? []);
             setApiTargets(items);
         } catch {
             setError('Failed to load targets');
@@ -760,18 +779,19 @@ export default function TargetsPage() {
                         {/* Table header */}
                         <div style={{
                             display: 'grid',
-                            gridTemplateColumns: '32px 1fr 80px 100px 120px 90px',
+                            gridTemplateColumns: '32px 1fr 70px 110px 120px 80px',
                             alignItems: 'center',
                             gap: 8,
-                            padding: '8px 14px',
+                            padding: '8px 14px 8px 11px',
                             borderBottom: '1px solid var(--border-default)',
                             backgroundColor: 'var(--bg-elevated)',
                             borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
                             flexShrink: 0,
+                            borderLeft: '3px solid transparent',
                         }}>
                             <div />
                             <SortHeader label="Target" sortKey="host" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
-                            <SortHeader label="Score" sortKey="risk" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
+                            <SortHeader label="Grade" sortKey="risk" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
                             <SortHeader label="Findings" sortKey="findings" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
                             <SortHeader label="Last Scan" sortKey="lastScanned" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
                             <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-sans)', textAlign: 'right' }}>Scans</span>

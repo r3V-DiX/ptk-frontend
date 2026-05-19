@@ -1,10 +1,10 @@
 'use client';
 // src/components/findings/FindingsPage.tsx
 
-import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
-import { AlertTriangle, ChevronUp, ChevronDown } from 'lucide-react';
+import { useState, useCallback, useRef, useMemo } from 'react';
+import { AlertTriangle, ChevronUp, ChevronDown, CheckSquare, Square, X } from 'lucide-react';
+import { useToast } from '@/contexts/toast-context';
 import { useFindings } from '@/features/findings/hooks/use-findings';
-import { ptkClient } from '@/lib/api/client';
 import type { Finding } from '@/lib/types/index';
 import type { FindingsSummary } from '@/app/dashboard/findings/page';
 import { FindingSeverityBadge } from './FindingSeverityBadge';
@@ -25,31 +25,27 @@ const SEV_COLOR: Record<string, string> = {
 };
 
 interface Props {
-    initialSummary: FindingsSummary | null;
+    initialSummary?: FindingsSummary | null;
 }
 
-export default function FindingsPage({ initialSummary }: Props) {
-    const { findings, loading, error, total, fetchFindings, updateFinding, applyFilters, clearFilters } = useFindings({ status: 'open' });
+export default function FindingsPage(_props: Props) {
+    const { findings, loading, error, total, updateFinding, applyFilters, clearFilters } = useFindings({ status: 'open' });
+    const { success: toastSuccess, error: toastError } = useToast();
 
-    const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
-    const [viewMode,        setViewMode]        = useState<ViewMode>('by-severity');
-    const [filters,         setFilters]         = useState<FindingsFilterState>({
+    const [selectedFinding,  setSelectedFinding]  = useState<Finding | null>(null);
+    const [viewMode,         setViewMode]         = useState<ViewMode>('by-severity');
+    const [filters,          setFilters]          = useState<FindingsFilterState>({
         status: 'open', severity: 'all', tool: '', target: '', search: '',
     });
-    const [expandedGroups,  setExpandedGroups]  = useState<Set<string>>(new Set(SEV_ORDER));
-    const [allExpanded,     setAllExpanded]     = useState(true);
+    const [expandedGroups,   setExpandedGroups]   = useState<Set<string>>(new Set(SEV_ORDER));
+    const [allExpanded,      setAllExpanded]      = useState(true);
     const [fixFirstExpanded, setFixFirstExpanded] = useState(true);
-    const [summary,         setSummary]         = useState<FindingsSummary | null>(initialSummary);
+    const [selectMode,       setSelectMode]       = useState(false);
+    const [selectedIds,      setSelectedIds]      = useState<Set<string>>(new Set());
+    const [bulkUpdating,     setBulkUpdating]     = useState(false);
 
     const searchDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    useEffect(() => {
-        if (!initialSummary) {
-            ptkClient.get('/api/v1/findings/summary')
-                .then(r => setSummary(r.data as FindingsSummary))
-                .catch(() => {});
-        }
-    }, [initialSummary]);
 
     const applyAllFilters = useCallback((f: FindingsFilterState) => {
         const apiFilters: Parameters<typeof applyFilters>[0] = {};
@@ -81,6 +77,40 @@ export default function FindingsPage({ initialSummary }: Props) {
         return result;
     }, [updateFinding, selectedFinding]);
 
+    const handleCardClick = useCallback((f: Finding) => {
+        if (selectMode) {
+            setSelectedIds(prev => {
+                const next = new Set(prev);
+                next.has(f.id) ? next.delete(f.id) : next.add(f.id);
+                return next;
+            });
+        } else {
+            setSelectedFinding(f);
+        }
+    }, [selectMode]);
+
+    const handleBulkUpdate = useCallback(async (status: Finding['status']) => {
+        if (selectedIds.size === 0) return;
+        setBulkUpdating(true);
+        const ids = Array.from(selectedIds);
+        const results = await Promise.allSettled(ids.map(id => updateFinding(id, { status })));
+        const failed = results.filter(r => r.status === 'rejected').length;
+        const done   = ids.length - failed;
+        if (failed === 0) {
+            toastSuccess(`${done} finding${done !== 1 ? 's' : ''} marked as ${status.replace('_', ' ')}`);
+        } else {
+            toastError(`${done} updated, ${failed} failed`);
+        }
+        setSelectedIds(new Set());
+        setSelectMode(false);
+        setBulkUpdating(false);
+    }, [selectedIds, updateFinding, toastSuccess, toastError]);
+
+    const exitSelectMode = useCallback(() => {
+        setSelectMode(false);
+        setSelectedIds(new Set());
+    }, []);
+
     const handleToggleExpand = () => {
         if (allExpanded) {
             setExpandedGroups(new Set());
@@ -107,6 +137,14 @@ export default function FindingsPage({ initialSummary }: Props) {
         }
         return res;
     }, [findings, filters.target]);
+
+    const handleSelectAll = useCallback(() => {
+        setSelectedIds(prev =>
+            prev.size === filteredFindings.length
+                ? new Set()
+                : new Set(filteredFindings.map(f => f.id))
+        );
+    }, [filteredFindings]);
 
     // Group findings
     const groupedFindings = useMemo(() => {
@@ -185,12 +223,72 @@ export default function FindingsPage({ initialSummary }: Props) {
             overflow:       'hidden',
             backgroundColor: 'var(--bg-primary)',
         }}>
-            {/* Stats bar */}
-            <FindingsStatsBar
-                findings={filteredFindings}
-                total={total}
-                onExport={handleExport}
-            />
+            {/* Stats bar + select mode toggle */}
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+                <div style={{ flex: 1 }}>
+                    <FindingsStatsBar
+                        findings={filteredFindings}
+                        total={total}
+                        onExport={handleExport}
+                    />
+                </div>
+                <button
+                    onClick={() => { setSelectMode(v => !v); setSelectedIds(new Set()); }}
+                    style={{
+                        display: 'flex', alignItems: 'center', gap: 5,
+                        padding: '6px 12px', marginRight: 16, flexShrink: 0,
+                        fontSize: 12, fontWeight: 500, fontFamily: 'var(--font-sans)',
+                        borderRadius: 'var(--radius-sm)',
+                        border: `1px solid ${selectMode ? 'var(--accent-primary)' : 'var(--border-default)'}`,
+                        color: selectMode ? 'var(--accent-primary)' : 'var(--text-muted)',
+                        background: selectMode ? 'var(--accent-primary-muted)' : 'transparent',
+                        cursor: 'pointer', transition: 'all 0.12s',
+                    }}
+                >
+                    {selectMode ? <CheckSquare size={13} /> : <Square size={13} />}
+                    {selectMode ? 'Cancel' : 'Select'}
+                </button>
+            </div>
+
+            {/* Bulk action toolbar */}
+            {selectMode && selectedIds.size > 0 && (
+                <div style={{
+                    display: 'flex', alignItems: 'center', gap: 8,
+                    padding: '8px 24px', flexShrink: 0,
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderBottom: '1px solid var(--border-default)',
+                }}>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', marginRight: 4 }}>
+                        {selectedIds.size} selected
+                    </span>
+                    <button onClick={handleSelectAll} style={{ fontSize: 12, color: 'var(--accent-primary)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-sans)', padding: '4px 8px' }}>
+                        {selectedIds.size === filteredFindings.length ? 'Deselect all' : 'Select all'}
+                    </button>
+                    <div style={{ width: 1, height: 16, backgroundColor: 'var(--border-default)', flexShrink: 0 }} />
+                    {(['fixed', 'accepted_risk', 'false_positive', 'open'] as Finding['status'][]).map(s => (
+                        <button
+                            key={s}
+                            disabled={bulkUpdating}
+                            onClick={() => handleBulkUpdate(s)}
+                            style={{
+                                fontSize: 12, fontWeight: 500, fontFamily: 'var(--font-sans)',
+                                padding: '4px 10px', borderRadius: 'var(--radius-sm)',
+                                border: '1px solid var(--border-default)',
+                                background: 'transparent', color: 'var(--text-secondary)',
+                                cursor: bulkUpdating ? 'wait' : 'pointer', opacity: bulkUpdating ? 0.5 : 1,
+                                transition: 'all 0.12s',
+                            }}
+                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--accent-primary)'; (e.currentTarget as HTMLElement).style.color = 'var(--accent-primary)'; }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}
+                        >
+                            Mark {s.replace('_', ' ')}
+                        </button>
+                    ))}
+                    <button onClick={exitSelectMode} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', alignItems: 'center' }}>
+                        <X size={14} />
+                    </button>
+                </div>
+            )}
 
             {/* Critical alert banner */}
             {hasCriticalOpen && (
@@ -453,11 +551,11 @@ export default function FindingsPage({ initialSummary }: Props) {
                                         <FindingCard
                                             key={f.id}
                                             finding={f}
-                                            selected={selectedFinding?.id === f.id}
-                                            onSelect={() => setSelectedFinding(f)}
+                                            selected={selectMode ? selectedIds.has(f.id) : selectedFinding?.id === f.id}
+                                            onSelect={() => handleCardClick(f)}
                                             onFix={() => handleStatusChange(f.id, 'fixed')}
                                             onAccept={() => handleStatusChange(f.id, 'accepted_risk')}
-                                            onDetails={() => setSelectedFinding(f)}
+                                            onDetails={() => { if (!selectMode) setSelectedFinding(f); }}
                                         />
                                     ))}
                                 </div>

@@ -2,10 +2,11 @@
 // src/app/dashboard/scans/page.tsx
 // Unified scan history — single, scheduled, and bulk in one chronological list.
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { Play, RefreshCw, Shield } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { useToast } from '@/contexts/toast-context';
 import ScanRow from '@/features/scans/components/ScanRow';
 import ActiveScansSection from '@/features/scans/components/ActiveScansSection';
 import ScansFilterBar     from '@/features/scans/components/ScansFilterBar';
@@ -20,7 +21,9 @@ export default function ScansPage() {
     const [search,  setSearch]  = useState('');
     const [filter,  setFilter]  = useState<'all' | ScanCategory>('all');
     const [refreshing, setRefreshing] = useState(false);
-    const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const pollRef      = useRef<ReturnType<typeof setInterval> | null>(null);
+    const prevStatuses = useRef<Record<string, string>>({});
+    const { success, error: toastError } = useToast();
 
     const fetchAll = useCallback(async (silent = false) => {
         if (!silent) setLoading(true);
@@ -30,17 +33,49 @@ export default function ScansPage() {
                 ptkClient.get('/api/v1/bulk-scans', { params: { limit: 50,  offset: 0 } }),
             ]);
 
-            const sData = sRes.data;
-            const allSingles: SingleScan[] = (Array.isArray(sData) ? sData : sData?.items ?? [])
+            const sRaw = sRes.data?.data ?? sRes.data;
+            const newSingles: SingleScan[] = (Array.isArray(sRaw) ? sRaw : sRaw?.items ?? [])
                 .map((s: SingleScan) => ({ ...s, status: (s.status as string)?.toLowerCase() ?? s.status }));
-            setSingles(allSingles.filter((s: SingleScan) => !s.bulk_scan_id));
 
-            const bData = bRes.data;
-            setBulks((Array.isArray(bData) ? bData : bData?.items ?? [])
-                .map((b: BulkScan) => ({ ...b, status: (b.status as string)?.toLowerCase() ?? b.status })));
+            const bRaw = bRes.data?.data ?? bRes.data;
+            const newBulks: BulkScan[] = (Array.isArray(bRaw) ? bRaw : bRaw?.items ?? [])
+                .map((b: BulkScan) => ({ ...b, status: (b.status as string)?.toLowerCase() ?? b.status }));
+
+            // Detect transitions on silent polls (not first load)
+            if (silent && Object.keys(prevStatuses.current).length > 0) {
+                for (const s of newSingles) {
+                    const prev = prevStatuses.current[s.id];
+                    if (prev && isActiveStatus(prev) && !isActiveStatus(s.status)) {
+                        if (s.status === 'completed') {
+                            success('Scan completed', `${s.target} — ${s.findings_count ?? 0} finding${s.findings_count === 1 ? '' : 's'}`);
+                        } else if (s.status === 'failed') {
+                            toastError('Scan failed', s.target);
+                        }
+                    }
+                }
+                for (const b of newBulks) {
+                    const prev = prevStatuses.current[b.id];
+                    if (prev && isActiveStatus(prev) && !isActiveStatus(b.status)) {
+                        if (b.status === 'completed') {
+                            success('Bulk scan completed', b.parent_target ?? b.id);
+                        } else if (b.status === 'failed') {
+                            toastError('Bulk scan failed', b.parent_target ?? b.id);
+                        }
+                    }
+                }
+            }
+
+            // Snapshot current statuses for next poll comparison
+            const snapshot: Record<string, string> = {};
+            for (const s of newSingles) snapshot[s.id] = s.status;
+            for (const b of newBulks)   snapshot[b.id] = b.status;
+            prevStatuses.current = snapshot;
+
+            setSingles(newSingles.filter((s: SingleScan) => !s.bulk_scan_id));
+            setBulks(newBulks);
         } catch { /* silent */ }
         finally { if (!silent) setLoading(false); }
-    }, []);
+    }, [success, toastError]);
 
     useEffect(() => { fetchAll(); }, [fetchAll]);
 
