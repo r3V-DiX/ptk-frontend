@@ -6,18 +6,21 @@ import { TargetInputWithDropdown } from './PresetPicker';
 import BulkTargetsInput from './BulkTargetsInput';
 
 interface TargetStepProps {
-    mode:            ScanMode;
-    target:          string;
-    setTarget:       (v: string) => void;
-    targets:         string;
-    setTargets:      (v: string) => void;
-    error:           string | null;
-    clearError:      () => void;
-    onTargetSelect?: (host: string, id: string) => void;
+    mode:                ScanMode;
+    target:              string;
+    setTarget:           (v: string) => void;
+    targets:             string;
+    setTargets:          (v: string) => void;
+    error:               string | null;
+    clearError:          () => void;
+    onTargetSelect?:     (host: string, id: string) => void;
+    targetPlaceholder?:  string;
+    targetHint?:         string;
 }
 
 export default function TargetStep({
     mode, target, setTarget, targets, setTargets, error, clearError, onTargetSelect,
+    targetPlaceholder, targetHint,
 }: TargetStepProps) {
     const isBulk = mode === 'bulk';
 
@@ -39,13 +42,13 @@ export default function TargetStep({
                 <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '0 0 24px 0', fontFamily: 'var(--font-sans)' }}>
                     {isBulk
                         ? 'Paste targets or upload a .txt file — one per line.'
-                        : 'Domain, IP address, or CIDR range'}
+                        : targetHint ?? 'Domain, IP address, or CIDR range'}
                 </p>
 
                 {/* Input */}
                 {isBulk
                     ? <BulkTargetsInput value={targets} onChange={setTargets} error={error} onClear={clearError} />
-                    : <TargetInputWithDropdown value={target} onChange={setTarget} error={error} onClear={clearError} onTargetSelect={onTargetSelect} />
+                    : <TargetInputWithDropdown value={target} onChange={setTarget} error={error} onClear={clearError} onTargetSelect={onTargetSelect} placeholder={targetPlaceholder} />
                 }
             </div>
         </div>

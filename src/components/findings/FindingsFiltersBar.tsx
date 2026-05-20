@@ -5,7 +5,7 @@ import React from 'react';
 import { Search, X } from 'lucide-react';
 import type { Finding } from '@/lib/types/index';
 
-export type ViewMode    = 'by-severity' | 'by-issue' | 'by-target';
+export type ViewMode    = 'by-severity' | 'by-issue' | 'by-target' | 'by-domain';
 export type StatusFilter = 'all' | 'open' | 'fixed' | 'accepted_risk' | 'false_positive';
 export type SeverityFilter = 'all' | 'critical' | 'high' | 'medium' | 'low' | 'info';
 
@@ -49,9 +49,10 @@ const SEV_OPTIONS: { value: SeverityFilter; label: string }[] = [
 ];
 
 const VIEW_OPTS: { value: ViewMode; label: string }[] = [
-    { value: 'by-severity', label: 'By Severity' },
-    { value: 'by-issue',    label: 'By Issue'    },
-    { value: 'by-target',   label: 'By Target'   },
+    { value: 'by-severity', label: 'Severity' },
+    { value: 'by-domain',   label: 'Domain'   },
+    { value: 'by-issue',    label: 'Issue'     },
+    { value: 'by-target',   label: 'Target'    },
 ];
 
 const dropStyle: React.CSSProperties = {
@@ -248,6 +249,7 @@ export default function FindingsFiltersBar({
                                 padding:         '0 12px',
                                 border:          'none',
                                 borderRight:     v.value !== 'by-target' ? '1px solid var(--border-default)' : 'none',
+                            whiteSpace:      'nowrap',
                                 backgroundColor: viewMode === v.value ? 'var(--accent-primary)' : 'transparent',
                                 color:           viewMode === v.value ? 'var(--text-inverse)' : 'var(--text-secondary)',
                                 fontSize:        12,

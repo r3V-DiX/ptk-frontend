@@ -13,6 +13,7 @@ import FindingsFiltersBar from './FindingsFiltersBar';
 import type { FindingsFilterState, ViewMode } from './FindingsFiltersBar';
 import FindingCard        from './FindingCard';
 import FindingDetailPanel from './FindingDetailPanel';
+import CorrelationPanel   from './CorrelationPanel';
 
 const SEV_ORDER = ['critical', 'high', 'medium', 'low', 'info'] as const;
 
@@ -23,6 +24,90 @@ const SEV_COLOR: Record<string, string> = {
     low:      'var(--sev-low)',
     info:     'var(--sev-info)',
 };
+
+// Security domain definitions — order determines display order
+const DOMAINS: { key: string; label: string; color: string; tools: string[]; owaspPrefixes: string[] }[] = [
+    {
+        key:           'transport',
+        label:         'Transport Security',
+        color:         '#e07b39',
+        tools:         ['sslscan', 'httpx'],
+        owaspPrefixes: ['A02'],
+    },
+    {
+        key:           'http-hardening',
+        label:         'HTTP Hardening',
+        color:         '#7c6af7',
+        tools:         ['headers'],
+        owaspPrefixes: ['A05'],
+    },
+    {
+        key:           'cors-access',
+        label:         'Access Control',
+        color:         '#e05c7b',
+        tools:         ['cors'],
+        owaspPrefixes: ['A01'],
+    },
+    {
+        key:           'email',
+        label:         'Email Security',
+        color:         '#4a9eed',
+        tools:         ['dmarc'],
+        owaspPrefixes: [],
+    },
+    {
+        key:           'dns',
+        label:         'DNS & Infrastructure',
+        color:         '#56b68b',
+        tools:         ['dns', 'takeover', 'subfinder'],
+        owaspPrefixes: [],
+    },
+    {
+        key:           'injection',
+        label:         'Injection & Input Validation',
+        color:         '#d94f4f',
+        tools:         ['dalfox', 'sqlmap', 'xon'],
+        owaspPrefixes: ['A03'],
+    },
+    {
+        key:           'auth',
+        label:         'Authentication & Session',
+        color:         '#f5a623',
+        tools:         [],
+        owaspPrefixes: ['A07'],
+    },
+    {
+        key:           'vulnerabilities',
+        label:         'Known Vulnerabilities',
+        color:         '#e05c5c',
+        tools:         ['nuclei', 'nikto', 'wpscan'],
+        owaspPrefixes: ['A06'],
+    },
+    {
+        key:           'exposure',
+        label:         'Information Exposure',
+        color:         '#9b8ea8',
+        tools:         ['shodan', 'censys', 'abuseipdb', 'virustotal', 'ipinfo', 'waf', 'ffuf', 'whatweb'],
+        owaspPrefixes: [],
+    },
+    {
+        key:           'recon',
+        label:         'Reconnaissance',
+        color:         'var(--text-muted)',
+        tools:         ['nmap'],
+        owaspPrefixes: [],
+    },
+];
+
+function getDomainKey(f: Finding): string {
+    const tool  = f.tool?.toLowerCase() ?? '';
+    const owasp = f.owasp_category ?? '';
+    for (const d of DOMAINS) {
+        if (d.tools.includes(tool))                                  return d.key;
+        if (d.owaspPrefixes.some(p => owasp.startsWith(p)))         return d.key;
+    }
+    return 'exposure'; // catch-all
+}
 
 interface Props {
     initialSummary?: FindingsSummary | null;
@@ -51,8 +136,8 @@ export default function FindingsPage(_props: Props) {
         const apiFilters: Parameters<typeof applyFilters>[0] = {};
         if (f.status   !== 'all') apiFilters.status   = f.status;
         if (f.severity !== 'all') apiFilters.severity = f.severity;
-        if (f.tool)               apiFilters.search   = f.tool;
         if (f.search.trim())      apiFilters.search   = f.search.trim();
+        // tool and owasp are client-side filters only — not sent to API
         Object.keys(apiFilters).length ? applyFilters(apiFilters) : clearFilters();
     }, [applyFilters, clearFilters]);
 
@@ -139,11 +224,14 @@ export default function FindingsPage(_props: Props) {
         if (filters.target) {
             res = res.filter(f => (f.scan_info?.target || f.target || '') === filters.target);
         }
+        if (filters.tool) {
+            res = res.filter(f => f.tool === filters.tool);
+        }
         if (filters.owasp) {
             res = res.filter(f => f.owasp_category === filters.owasp);
         }
         return res;
-    }, [findings, filters.target, filters.owasp]);
+    }, [findings, filters.target, filters.tool, filters.owasp]);
 
     const handleSelectAll = useCallback(() => {
         setSelectedIds(prev =>
@@ -162,6 +250,16 @@ export default function FindingsPage(_props: Props) {
                     label:    sev.charAt(0).toUpperCase() + sev.slice(1),
                     color:    SEV_COLOR[sev],
                     findings: filteredFindings.filter(f => f.severity?.toLowerCase() === sev),
+                }))
+                .filter(g => g.findings.length > 0);
+        }
+        if (viewMode === 'by-domain') {
+            return DOMAINS
+                .map(d => ({
+                    key:      d.key,
+                    label:    d.label,
+                    color:    d.color,
+                    findings: filteredFindings.filter(f => getDomainKey(f) === d.key),
                 }))
                 .filter(g => g.findings.length > 0);
         }
@@ -356,6 +454,9 @@ export default function FindingsPage(_props: Props) {
                 {/* Findings list */}
                 <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
+                    {/* Cross-target correlation analysis */}
+                    <CorrelationPanel />
+
                     {error && (
                         <div style={{
                             padding:         '10px 14px',
@@ -483,7 +584,7 @@ export default function FindingsPage(_props: Props) {
                         <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
                             <p style={{ fontSize: 14 }}>No findings match your filters.</p>
                             <button
-                                onClick={() => handleFilterChange({ status: 'all', severity: 'all', tool: '', target: '', search: '' })}
+                                onClick={() => handleFilterChange({ status: 'all', severity: 'all', tool: '', target: '', search: '', owasp: '' })}
                                 style={{
                                     marginTop:    12,
                                     padding:      '6px 16px',
@@ -517,6 +618,7 @@ export default function FindingsPage(_props: Props) {
                                     padding:         '8px 14px',
                                     cursor:          'pointer',
                                     border:          'none',
+                                    borderLeft:      viewMode === 'by-domain' ? `3px solid ${group.color}` : 'none',
                                     marginBottom:    expandedGroups.has(group.key) ? 8 : 0,
                                 }}
                             >
@@ -524,10 +626,10 @@ export default function FindingsPage(_props: Props) {
                                     <FindingSeverityBadge severity={group.key} size="sm" />
                                 ) : (
                                     <span style={{
-                                        fontSize:   11,
-                                        fontWeight: 600,
-                                        color:      group.color,
-                                        fontFamily: 'var(--font-sans)',
+                                        fontSize:      11,
+                                        fontWeight:    600,
+                                        color:         group.color,
+                                        fontFamily:    'var(--font-sans)',
                                         letterSpacing: '0.05em',
                                         textTransform: 'uppercase',
                                     }}>
@@ -549,6 +651,25 @@ export default function FindingsPage(_props: Props) {
                                 }}>
                                     {group.findings.length}
                                 </span>
+                                {/* Severity mini-pills for domain view */}
+                                {viewMode === 'by-domain' && (
+                                    <div style={{ display: 'flex', gap: 4 }}>
+                                        {(['critical','high','medium','low'] as const).map(s => {
+                                            const cnt = group.findings.filter(f => f.severity?.toLowerCase() === s).length;
+                                            if (!cnt) return null;
+                                            return (
+                                                <span key={s} style={{
+                                                    fontSize: 10, fontWeight: 600, padding: '1px 6px',
+                                                    borderRadius: 3, fontFamily: 'var(--font-sans)',
+                                                    color: SEV_COLOR[s], border: `1px solid ${SEV_COLOR[s]}`,
+                                                    opacity: 0.8,
+                                                }}>
+                                                    {cnt} {s}
+                                                </span>
+                                            );
+                                        })}
+                                    </div>
+                                )}
                                 <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-muted)' }}>
                                     {expandedGroups.has(group.key) ? '▲' : '▼'}
                                 </span>

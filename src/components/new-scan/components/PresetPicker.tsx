@@ -46,6 +46,13 @@ export const PRESETS: Preset[] = [
         estimated_minutes: 45, tool_category: 'slow', best_for: 'Client engagements, full security assessment', max_targets: 10,
     },
     {
+        id: 'container', label: 'Container Scan', icon: '◫',
+        description: 'CVE scan for Docker images and application dependencies.',
+        tools: ['trivy'],
+        estimated_minutes: 3, tool_category: 'fast',
+        best_for: 'Docker images, CI/CD pipelines, dependency audits', max_targets: 50,
+    },
+    {
         id: 'adaptive', label: 'Full Assessment', icon: '◈',
         description: 'AI-guided two-phase scan. Discovers first, then targets what matters.',
         tools: [],
@@ -479,9 +486,10 @@ interface TargetInputWithDropdownProps {
     error:           string | null;
     onClear:         () => void;
     onTargetSelect?: (host: string, id: string) => void;
+    placeholder?:    string;
 }
 
-export function TargetInputWithDropdown({ value, onChange, error, onClear, onTargetSelect }: TargetInputWithDropdownProps) {
+export function TargetInputWithDropdown({ value, onChange, error, onClear, onTargetSelect, placeholder }: TargetInputWithDropdownProps) {
     const [targets,        setTargets]        = useState<SavedTarget[]>([]);
     const [open,           setOpen]           = useState(false);
     const [loadingTargets, setLoadingTargets] = useState(false);
@@ -554,7 +562,7 @@ export function TargetInputWithDropdown({ value, onChange, error, onClear, onTar
                     onFocus={() => { setFocused(true); setOpen(true); }}
                     onBlur={() => setFocused(false)}
                     onKeyDown={e => { if (e.key === 'Escape') { setOpen(false); inputRef.current?.blur(); } }}
-                    placeholder="example.com"
+                    placeholder={placeholder ?? "example.com"}
                     style={{
                         flex:            1,
                         padding:         '0 14px',

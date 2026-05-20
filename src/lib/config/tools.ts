@@ -544,6 +544,38 @@ export const TOOLS: ToolDefinition[] = [
   //   ],
   // },
 
+  // ══════════════════════════════════════════ CLOUD & DEVSECOPS ════
+  {
+    id:           'trivy',
+    label:        'Trivy',
+    desc:         'Container image & dependency CVE scanner',
+    color:        '#0ea5e9',
+    configurable: true,
+    fields: [
+      {
+        type:    'select' as const,
+        key:     'scan_mode',
+        label:   'Scan Mode',
+        default: 'image',
+        choices: [
+          { value: 'image', label: 'Docker Image',  desc: 'Scan a container image for OS and library CVEs', time: '~1-3m' },
+          { value: 'fs',    label: 'Filesystem',    desc: 'Scan app source code and dependency files',      time: '~1-2m' },
+          { value: 'repo',  label: 'Git Repository',desc: 'Scan a remote git repo for CVEs',               time: '~2-5m' },
+        ],
+      },
+      {
+        type:    'select' as const,
+        key:     'severity_filter',
+        label:   'Severity Filter',
+        default: 'CRITICAL,HIGH,MEDIUM,LOW',
+        choices: [
+          { value: 'CRITICAL,HIGH',            label: 'Critical & High only', desc: 'Focus on highest risk', time: '~1m' },
+          { value: 'CRITICAL,HIGH,MEDIUM,LOW', label: 'All severities',       desc: 'Full CVE coverage',     time: '~2m' },
+        ],
+      },
+    ],
+  },
+
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -1,12 +1,13 @@
 'use client';
 // src/components/findings/FindingDetailPanel.tsx
 
-import React, { useState } from 'react';
-import { X, FileDown } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { X, FileDown, Sparkles } from 'lucide-react';
 import type { Finding } from '@/lib/types/index';
 import { FindingSeverityBadge } from './FindingSeverityBadge';
 import AIFixTab from './AIFixTab';
-import { formatDate } from '@/features/findings/services/findings.service';
+import { formatDate, findingsAPI } from '@/features/findings/services/findings.service';
+import type { FindingInsight } from '@/features/findings/services/findings.service';
 
 type PanelTab = 'overview' | 'ai-fix' | 'evidence' | 'history';
 
@@ -28,6 +29,27 @@ export default function FindingDetailPanel({ finding, onClose, onStatusChange }:
     const [currentStatus, setCurrentStatus] = useState<Finding['status']>(finding.status);
     const [updating,      setUpdating]      = useState(false);
     const [statusError,   setStatusError]   = useState<string | null>(null);
+    const [insight,       setInsight]       = useState<FindingInsight | null>(null);
+    const [insightLoading, setInsightLoading] = useState(false);
+
+    const needsInsight = !finding.description || finding.description.trim().length < 60;
+
+    const loadInsight = useCallback(async () => {
+        if (insight || insightLoading) return;
+        setInsightLoading(true);
+        try {
+            const result = await findingsAPI.getInsight(finding.id);
+            setInsight(result);
+        } catch {
+            // non-critical — panel still works without it
+        } finally {
+            setInsightLoading(false);
+        }
+    }, [finding.id, insight, insightLoading]);
+
+    useEffect(() => {
+        if (needsInsight) loadInsight();
+    }, [needsInsight, loadInsight]);
 
     const raw = finding.ai_remediation as Record<string, unknown> | null;
     const existingAI = raw && typeof raw.text === 'string' && !raw.__error__
@@ -220,8 +242,49 @@ export default function FindingDetailPanel({ finding, onClose, onStatusChange }:
 
                 {activeTab === 'overview' && (
                     <div>
-                        {/* Description — hero text, no card background */}
-                        {finding.description && (
+                        {/* AI Insight block — shown when description is absent/thin */}
+                        {needsInsight && (
+                            insightLoading ? (
+                                <div style={{
+                                    display: 'flex', alignItems: 'center', gap: 8,
+                                    padding: '12px 14px', marginBottom: 20,
+                                    backgroundColor: 'color-mix(in srgb, var(--accent-primary) 5%, var(--bg-card))',
+                                    border: '1px solid color-mix(in srgb, var(--accent-primary) 20%, transparent)',
+                                    borderRadius: 'var(--radius-sm)',
+                                }}>
+                                    <span style={{ width: 12, height: 12, borderRadius: '50%', border: '1.5px solid var(--accent-primary)', borderTopColor: 'transparent', animation: 'spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }} />
+                                    <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>Generating insight…</span>
+                                </div>
+                            ) : insight ? (
+                                <div style={{ marginBottom: 20 }}>
+                                    {/* Summary */}
+                                    <p style={{ fontSize: 15, color: 'var(--text-primary)', lineHeight: 1.7, fontFamily: 'var(--font-sans)', margin: '0 0 16px' }}>
+                                        {insight.summary}
+                                    </p>
+                                    {/* Impact + Technical context side by side */}
+                                    <div style={{ display: 'flex', gap: 10, marginBottom: 4 }}>
+                                        <div style={{ flex: 1, backgroundColor: 'var(--sev-critical-bg)', border: '1px solid var(--sev-critical-border)', borderRadius: 'var(--radius-sm)', padding: '10px 12px' }}>
+                                            <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--sev-critical-text)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 4px', fontFamily: 'var(--font-sans)' }}>Business Impact</p>
+                                            <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5, fontFamily: 'var(--font-sans)' }}>{insight.impact}</p>
+                                        </div>
+                                        <div style={{ flex: 1, backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', padding: '10px 12px' }}>
+                                            <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 4px', fontFamily: 'var(--font-sans)' }}>Technical Context</p>
+                                            <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5, fontFamily: 'var(--font-sans)' }}>{insight.technical_context}</p>
+                                        </div>
+                                    </div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 6, marginBottom: 16 }}>
+                                        <Sparkles size={10} color="var(--accent-primary)" />
+                                        <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                                            AI-generated insight{insight.cached ? ' · cached' : ''}
+                                        </span>
+                                    </div>
+                                    <div style={{ borderTop: '1px solid var(--border-default)', marginBottom: 20 }} />
+                                </div>
+                            ) : null
+                        )}
+
+                        {/* Description — show if present and substantive */}
+                        {finding.description && finding.description.trim().length >= 60 && (
                             <>
                                 <p style={{
                                     fontSize:     15,

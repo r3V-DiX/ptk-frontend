@@ -101,7 +101,50 @@ export const findingsAPI = {
         const payload: RemediationResponse = res.data;
         return payload.remediation;
     },
+
+    getInsight: async (findingId: string): Promise<FindingInsight> => {
+        const res = await ptkClient.get(`/api/v1/findings/${findingId}/insight`);
+        return res.data as FindingInsight;
+    },
+
+    getCorrelation: async (force = false): Promise<CorrelationResponse> => {
+        const res = await ptkClient.get(`/api/v1/findings/correlation${force ? '?force=true' : ''}`);
+        return res.data as CorrelationResponse;
+    },
 };
+
+// ── Insight types ─────────────────────────────────────────────────────────────
+
+export interface FindingInsight {
+    summary:           string;
+    impact:            string;
+    technical_context: string;
+    cached:            boolean;
+}
+
+// ── Correlation types ──────────────────────────────────────────────────────────
+
+export interface SystemicIssue {
+    title:          string;
+    affected_count: number;
+    severity:       string;
+    impact:         string;
+    fix:            string;
+}
+
+export interface CorrelationResponse {
+    available:       boolean;
+    reason?:         string;
+    headline?:       string;
+    systemic_issues?: SystemicIssue[];
+    root_cause?:     string | null;
+    priority_fix?:   string | null;
+    positive_note?:  string | null;
+    pattern_count?:  number;
+    target_count?:   number;
+    generated_at?:   string;
+    cached?:         boolean;
+}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

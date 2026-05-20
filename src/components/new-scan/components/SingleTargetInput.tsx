@@ -4,10 +4,12 @@ import React, { useRef, useEffect } from 'react';
 import { MONO } from '../shared';
 
 interface SingleTargetInputProps {
-  value:    string;
-  onChange: (v: string) => void;
-  error:    string | null;
-  onClear:  () => void;
+  value:       string;
+  onChange:    (v: string) => void;
+  error:       string | null;
+  onClear:     () => void;
+  placeholder?: string;
+  hint?:        string;
 }
 
 function detectTypeLabel(value: string): string | null {
@@ -18,7 +20,7 @@ function detectTypeLabel(value: string): string | null {
   return 'HOST';
 }
 
-export default function SingleTargetInput({ value, onChange, error, onClear }: SingleTargetInputProps) {
+export default function SingleTargetInput({ value, onChange, error, onClear, placeholder, hint }: SingleTargetInputProps) {
   const ref       = useRef<HTMLInputElement>(null);
   const typeLabel = detectTypeLabel(value);
 
@@ -47,7 +49,7 @@ export default function SingleTargetInput({ value, onChange, error, onClear }: S
           type="text"
           value={value}
           onChange={e => { onChange(e.target.value); onClear(); }}
-          placeholder="example.com · Domain/Subdomains"
+          placeholder={placeholder ?? "example.com · Domain/Subdomains"}
           style={{
             flex:            1,
             padding:         '16px 0',
@@ -84,6 +86,9 @@ export default function SingleTargetInput({ value, onChange, error, onClear }: S
 
       {error && (
         <p style={{ ...MONO, fontSize: 10, color: 'var(--danger)', marginTop: 6 }}>{error}</p>
+      )}
+      {hint && !error && (
+        <p style={{ ...MONO, fontSize: 10, color: 'var(--text-muted)', marginTop: 6 }}>{hint}</p>
       )}
     </div>
   );

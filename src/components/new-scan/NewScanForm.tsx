@@ -418,6 +418,23 @@ export default function NewScanForm() {
     : 1;
   const presetStepLabel = mode === 'schedule' ? 'Step 03' : 'Step 02';
 
+  // ── Target hint — tool-aware placeholder + guidance ───────────────────
+  const isTrivyOnly = (
+    scanPreset === 'container' ||
+    (isCustomPreset && toolsState.selectedTools.length === 1 && toolsState.selectedTools[0] === 'trivy')
+  );
+  const trivyScanMode = toolsState.options?.trivy?.scan_mode ?? 'image';
+  const targetPlaceholder = isTrivyOnly
+    ? trivyScanMode === 'repo' ? 'https://github.com/org/repo'
+    : trivyScanMode === 'fs'   ? '/path/to/app  (or leave blank for current dir)'
+    :                            'nginx:latest · myregistry.io/myapp:1.0'
+    : undefined;
+  const targetHint = isTrivyOnly
+    ? trivyScanMode === 'repo' ? '↳ Trivy repo scan — enter a git repository URL'
+    : trivyScanMode === 'fs'   ? '↳ Trivy filesystem scan — enter a local path or leave blank'
+    :                            '↳ Trivy image scan — enter a Docker image name, not a domain'
+    : undefined;
+
   // ── Render ─────────────────────────────────────────────────────────────
   return (
     <>
@@ -482,6 +499,8 @@ export default function NewScanForm() {
               targets={targets}      setTargets={setTargets}
               error={targetError}    clearError={() => setTargetError(null)}
               onTargetSelect={(host, id) => { setTarget(host); setTargetId(id); }}
+              targetPlaceholder={targetPlaceholder}
+              targetHint={targetHint}
             />
           )}
 

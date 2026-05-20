@@ -138,7 +138,7 @@ export default function FindingCard({ finding, selected, onSelect, onFix, onAcce
                     }} title={finding.title}>
                         {finding.title}
                     </span>
-                    {hasAI ? (
+                    {hasAI && (
                         <span style={{
                             display:      'inline-flex',
                             alignItems:   'center',
@@ -154,25 +154,7 @@ export default function FindingCard({ finding, selected, onSelect, onFix, onAcce
                             flexShrink:   0,
                         }}>
                             <Sparkles size={11} />
-                            AI Analyzed
-                        </span>
-                    ) : (
-                        <span style={{
-                            display:      'inline-flex',
-                            alignItems:   'center',
-                            gap:          4,
-                            padding:      '2px 8px',
-                            borderRadius: 'var(--radius-pill)',
-                            backgroundColor: 'transparent',
-                            color:        'var(--text-muted)',
-                            border:       '1px solid var(--border-default)',
-                            fontSize:     11,
-                            fontWeight:   500,
-                            fontFamily:   'var(--font-sans)',
-                            flexShrink:   0,
-                        }}>
-                            <Sparkles size={11} />
-                            AI Ready
+                            AI Fix
                         </span>
                     )}
                     {onExclusionChange && (
