@@ -730,7 +730,7 @@ export default function DashboardPage() {
                         </div>
                     </div>
 
-                    {/* Block C: Security Score Trend */}
+                    {/* Block C: Security Score Trend
                     {scoreHistory.length > 1 && (
                         <div style={card({ padding: 20 })}>
                             <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 16px' }}>
@@ -738,7 +738,7 @@ export default function DashboardPage() {
                             </p>
                             <ScoreHistoryChart data={scoreHistory} />
                         </div>
-                    )}
+                    )} */}
                 </div>
 
                 {/* ─── RIGHT COLUMN ─────────────────────────────────── */}
@@ -913,6 +913,17 @@ export default function DashboardPage() {
                                     </Link>
                                 );
                             })}
+
+                            
+                        </div>
+                    )}
+                    {/* Block C: Security Score Trend */}
+                    {scoreHistory.length > 1 && (
+                        <div style={card({ padding: 20 })}>
+                            <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 16px' }}>
+                                Security Score Trend
+                            </p>
+                            <ScoreHistoryChart data={scoreHistory} />
                         </div>
                     )}
                 </div>
