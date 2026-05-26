@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
 import ThemeToggle from '@/components/ui/ThemeToggle';
+import NotificationBell from '@/components/ui/NotificationBell';
 import { useBreadcrumb } from '@/contexts/breadcrumb-context';
 import { LogoutConfirmModal } from '@/components/ui/GlobalModals';
 
@@ -190,6 +191,8 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
 
           <ThemeToggle />
+
+          <NotificationBell />
 
           {/* Avatar button */}
           <div style={{ position: 'relative' }}>

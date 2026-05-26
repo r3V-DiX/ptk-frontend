@@ -475,8 +475,11 @@ export default function ClientsPage() {
                 [0,1,2,3,4].map(i => <SkeletonRow key={i} />)
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} style={{ ...tdStyle, textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>
-                    No clients match your search.
+                  <td colSpan={6} style={{ ...tdStyle, padding: '40px 24px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center' }}>
+                      <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>No clients match your search</p>
+                      <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>Try a different search term</p>
+                    </div>
                   </td>
                 </tr>
               ) : filtered.map(client => (

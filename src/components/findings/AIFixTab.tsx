@@ -2,7 +2,7 @@
 // src/components/findings/AIFixTab.tsx
 
 import React, { useState } from 'react';
-import { Sparkles, RefreshCw, Copy, Check, ExternalLink } from 'lucide-react';
+import { Sparkles, RefreshCw, Copy, Check } from 'lucide-react';
 import { findingsAPI } from '@/features/findings/services/findings.service';
 
 interface RemediationData {
@@ -16,9 +16,8 @@ interface RemediationData {
 }
 
 interface Props {
-    findingId:    string;
-    initialData:  RemediationData | null;
-    onGenerated?: (data: RemediationData) => void;
+    findingId:   string;
+    initialData: RemediationData | null;
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -240,7 +239,7 @@ function LegacyContent({ data }: { data: RemediationData }) {
     );
 }
 
-export default function AIFixTab({ findingId, initialData, onGenerated }: Props) {
+export default function AIFixTab({ findingId, initialData }: Props) {
     const [remediation, setRemediation] = useState<RemediationData | null>(initialData);
     const [loading,     setLoading]     = useState(false);
     const [error,       setError]       = useState<string | null>(null);
@@ -254,7 +253,6 @@ export default function AIFixTab({ findingId, initialData, onGenerated }: Props)
         try {
             const result = await findingsAPI.getRemediation(findingId);
             setRemediation(result as RemediationData);
-            onGenerated?.(result as RemediationData);
         } catch (e: unknown) {
             const ax = e as { response?: { status?: number; data?: { detail?: string; error?: { message?: string } } } };
             const status = ax?.response?.status;
@@ -358,13 +356,13 @@ export default function AIFixTab({ findingId, initialData, onGenerated }: Props)
             {loading && (
                 <div style={{ textAlign: 'center', padding: '32px 0' }}>
                     <div style={{
-                        width:        24,
-                        height:       24,
-                        borderRadius: '50%',
-                        border:       '2px solid var(--accent-subtle)',
-                        borderTopColor: 'var(--accent-primary)',
-                        animation:    'ai-spin 0.75s linear infinite',
-                        margin:       '0 auto 12px',
+                        width:             24,
+                        height:            24,
+                        borderRadius:      '50%',
+                        border:            '2px solid var(--accent-subtle)',
+                        borderTopColor:    'var(--accent-primary)',
+                        animation:         'ptk-spin 0.75s linear infinite',
+                        margin:            '0 auto 12px',
                     }} />
                     <p style={{ fontSize: 13, color: 'var(--text-muted)', fontStyle: 'italic', margin: 0, fontFamily: 'var(--font-sans)' }}>
                         R-Kavach AI is analyzing…
@@ -404,7 +402,6 @@ export default function AIFixTab({ findingId, initialData, onGenerated }: Props)
                 </>
             )}
 
-            <style>{`@keyframes ai-spin { to { transform: rotate(360deg); } }`}</style>
         </div>
     );
 }

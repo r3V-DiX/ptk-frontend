@@ -7,7 +7,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ptkClient } from '@/lib/api/client';
 import {
-    TOOLS,
     getTool,
     getToolDefaults,
     ToolDefinition,
@@ -16,6 +15,7 @@ import {
     ToggleField,
     NumberField,
 } from '@/lib/config/tools';
+import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
 
 const mono: React.CSSProperties = { fontFamily: "'JetBrains Mono', 'Fira Code', monospace" };
 
@@ -204,7 +204,8 @@ function ConfigPanel({ tool, options, nonDefaultCount, onFieldChange }: {
 
 // ── Shared Tools Panel (used in both modes) ───────────────────────────────────
 
-function ToolsPanel({ selected, activeTab, options, onCheck, onOpen, onSelectAll, onClearAll, getNonDefaults, onFieldChange }: {
+function ToolsPanel({ tools, selected, activeTab, options, onCheck, onOpen, onSelectAll, onClearAll, getNonDefaults, onFieldChange }: {
+    tools: ToolDefinition[];
     selected: string[];
     activeTab: string | null;
     options: Record<string, Record<string, any>>;
@@ -216,7 +217,7 @@ function ToolsPanel({ selected, activeTab, options, onCheck, onOpen, onSelectAll
     onFieldChange: (toolId: string, k: string, v: any) => void;
 }) {
     const isSelected = (id: string) => selected.includes(id);
-    const activeToolDef = activeTab ? (getTool(activeTab) ?? null) : null;
+    const activeToolDef = activeTab ? (tools.find(t => t.id === activeTab) ?? null) : null;
     const activeOpts = activeTab ? (options[activeTab] ?? {}) : {};
     const showConfig = activeToolDef && isSelected(activeToolDef.id);
 
@@ -236,7 +237,7 @@ function ToolsPanel({ selected, activeTab, options, onCheck, onOpen, onSelectAll
                     </span>
                 </div>
                 <div className="flex-1 overflow-y-auto p-1.5">
-                    {TOOLS.map(tool => (
+                    {tools.map(tool => (
                         <ToolRow key={tool.id} tool={tool} selected={isSelected(tool.id)} active={activeTab === tool.id}
                             modified={getNonDefaults(tool.id) > 0} onCheck={() => onCheck(tool.id)} onOpen={() => onOpen(tool.id)} />
                     ))}
@@ -269,6 +270,7 @@ function ToolsPanel({ selected, activeTab, options, onCheck, onOpen, onSelectAll
 export default function ScanForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { tools: activeTools } = useActiveTools();
 
     const [mode, setMode]               = useState<ScanMode>('single');
     const [target, setTarget]           = useState('');
@@ -294,7 +296,7 @@ export default function ScanForm() {
         if (!t && !tparam && m !== 'bulk') return;
         if (t) setTarget(t);
         if (tparam) {
-            const ids = tparam.split(',').map(s => s.trim()).filter(id => TOOLS.find(tool => tool.id === id));
+            const ids = tparam.split(',').map(s => s.trim()).filter(Boolean);
             if (ids.length > 0) { setSelected(ids); setActiveTab(ids[0]); }
         }
         if (t || tparam) setIsRescan(true);
@@ -500,9 +502,10 @@ export default function ScanForm() {
                     {/* Tools panel fills remaining height */}
                     <div className="flex-1 overflow-hidden p-4">
                         <ToolsPanel
+                            tools={activeTools}
                             selected={selected} activeTab={activeTab} options={options}
                             onCheck={handleCheck} onOpen={handleOpen}
-                            onSelectAll={() => { setSelected(TOOLS.map(t => t.id)); if (!activeTab) setActiveTab(TOOLS[0]?.id ?? null); }}
+                            onSelectAll={() => { setSelected(activeTools.map(t => t.id)); if (!activeTab) setActiveTab(activeTools[0]?.id ?? null); }}
                             onClearAll={() => { setSelected([]); setOptions({}); setActiveTab(null); }}
                             getNonDefaults={getNonDefaults} onFieldChange={handleFieldChange}
                         />
@@ -623,9 +626,10 @@ export default function ScanForm() {
                     {/* RIGHT COLUMN — Tools picker + config */}
                     <div className="flex-1 overflow-hidden p-4">
                         <ToolsPanel
+                            tools={activeTools}
                             selected={selected} activeTab={activeTab} options={options}
                             onCheck={handleCheck} onOpen={handleOpen}
-                            onSelectAll={() => { setSelected(TOOLS.map(t => t.id)); if (!activeTab) setActiveTab(TOOLS[0]?.id ?? null); }}
+                            onSelectAll={() => { setSelected(activeTools.map(t => t.id)); if (!activeTab) setActiveTab(activeTools[0]?.id ?? null); }}
                             onClearAll={() => { setSelected([]); setOptions({}); setActiveTab(null); }}
                             getNonDefaults={getNonDefaults} onFieldChange={handleFieldChange}
                         />

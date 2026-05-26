@@ -2,7 +2,7 @@
 // src/features/scans/components/ScanHeader.tsx
 
 import React from 'react';
-import { Trash2, RefreshCw, Download } from 'lucide-react';
+import { Trash2, RefreshCw, Download, FileText } from 'lucide-react';
 import ScanStatusBadge from '@/components/scans/ScanStatusBadge';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { exportScan } from '@/features/reports/services/reports.service';
@@ -119,11 +119,20 @@ export default function ScanHeader({
                     {isCompleted && hasReport && (
                         <Link
                             href={`/dashboard/reports/${scanId}`}
-                            style={{ fontSize: 12, color: 'var(--text-muted)', textDecoration: 'underline', alignSelf: 'center' }}
-                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--accent-primary)'; }}
-                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; }}
+                            style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 6,
+                                height: 32, padding: '0 14px',
+                                fontSize: 12, fontWeight: 600, fontFamily: 'var(--font-sans)',
+                                color: 'var(--accent-primary)',
+                                backgroundColor: 'var(--accent-primary-muted)',
+                                border: '1px solid var(--accent-border)',
+                                borderRadius: 'var(--radius-sm)',
+                                textDecoration: 'none', transition: 'all var(--transition-fast)',
+                            }}
+                            onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'var(--accent-subtle)'; el.style.borderColor = 'var(--accent-primary)'; }}
+                            onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'var(--accent-primary-muted)'; el.style.borderColor = 'var(--accent-border)'; }}
                         >
-                            View structured report →
+                            <FileText size={12} /> View Report
                         </Link>
                     )}
 

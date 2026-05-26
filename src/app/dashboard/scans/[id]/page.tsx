@@ -25,6 +25,7 @@ import {
 import {
     Finding, findingsAPI,
 } from '@/features/findings/services/findings.service';
+import { CheckCircle2, CalendarClock } from 'lucide-react';
 
 interface ScanDetail {
     id?:               string;
@@ -312,6 +313,50 @@ export default function ScanDetailPage() {
                 </div>
             </div>
 
+            {/* ── Completion banner ─────────────────────────────────────────── */}
+            {isCompleted && (
+                <div style={{
+                    ...enterIn('slide-down', 300, 60),
+                    backgroundColor: 'var(--bg-card)',
+                    border: '1px solid var(--border-default)',
+                    borderLeft: '3px solid #22c55e',
+                    borderRadius: 'var(--radius-md)',
+                    padding: '14px 20px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 12,
+                }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <CheckCircle2 size={16} style={{ color: '#22c55e', flexShrink: 0 }} />
+                        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
+                            {findings.length} finding{findings.length !== 1 ? 's' : ''} found
+                        </span>
+                        <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                            · Review your findings below or schedule a recurring scan
+                        </span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <Link
+                            href={`/dashboard/scheduled-scans/new?target=${encodeURIComponent(scan.target)}&tools=${encodeURIComponent(tools.join(','))}`}
+                            style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 6,
+                                padding: '6px 12px', fontSize: 12, fontWeight: 500,
+                                borderRadius: 'var(--radius-sm)', textDecoration: 'none',
+                                color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)',
+                                border: '1px solid var(--border-default)', fontFamily: 'var(--font-sans)',
+                                transition: 'all var(--transition-fast)',
+                            }}
+                            onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-primary)'; el.style.borderColor = 'var(--border-strong)'; }}
+                            onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-secondary)'; el.style.borderColor = 'var(--border-default)'; }}
+                        >
+                            <CalendarClock size={12} /> Schedule recurring scan
+                        </Link>
+                    </div>
+                </div>
+            )}
+
             {/* ── Severity breakdown ───────────────────────────────────────── */}
             {findings.length > 0 && (
                 <div style={enterIn('scale-in', 250, 120)}>
@@ -355,26 +400,16 @@ export default function ScanDetailPage() {
                 />
             </div>
 
-            {/* ── Quick actions ────────────────────────────────────────────── */}
-            {isCompleted && (
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    {scan.target_id && (
-                        <Link
-                            href={`/dashboard/targets/${scan.target_id}`}
-                            style={{ padding: '8px 16px', fontSize: 13, fontWeight: 500, borderRadius: 'var(--radius-sm)', color: 'var(--accent-primary)', backgroundColor: 'var(--accent-subtle)', border: '1px solid var(--accent-border)', textDecoration: 'none', transition: 'all var(--transition-fast)' }}
-                            onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'var(--accent-subtle)'; }}
-                            onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'var(--accent-subtle)'; }}
-                        >
-                            View Target →
-                        </Link>
-                    )}
+            {/* ── Target link (bottom, only if target_id is set) ───────────── */}
+            {isCompleted && scan.target_id && (
+                <div style={{ display: 'flex', gap: 8 }}>
                     <Link
-                        href={`/dashboard/scheduled-scans/new?target=${encodeURIComponent(scan.target)}`}
-                        style={{ padding: '8px 16px', fontSize: 13, fontWeight: 500, borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', textDecoration: 'none', transition: 'all var(--transition-fast)' }}
-                        onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = 'var(--border-strong)'; el.style.color = 'var(--text-primary)'; }}
-                        onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = 'var(--border-default)'; el.style.color = 'var(--text-secondary)'; }}
+                        href={`/dashboard/targets/${scan.target_id}`}
+                        style={{ padding: '7px 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', color: 'var(--accent-primary)', backgroundColor: 'var(--accent-primary-muted)', border: '1px solid var(--accent-border)', textDecoration: 'none', fontFamily: 'var(--font-sans)', transition: 'all var(--transition-fast)', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                        onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'var(--accent-subtle)'; el.style.borderColor = 'var(--accent-primary)'; }}
+                        onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'var(--accent-primary-muted)'; el.style.borderColor = 'var(--accent-border)'; }}
                     >
-                        Schedule this scan
+                        View Target Profile →
                     </Link>
                 </div>
             )}

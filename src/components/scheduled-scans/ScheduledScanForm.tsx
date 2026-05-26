@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft, Loader2 } from 'lucide-react';
 import { ptkClient as apiClient } from '@/lib/api/client';
@@ -33,20 +33,30 @@ function extractError(e: unknown): string {
 
 export default function ScheduledScanForm({ existing }: Props) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const isEdit = !!existing;
+
+  // Pre-fill from URL params when launched from scan detail
+  const paramTarget = searchParams.get('target') ?? '';
+  const paramTools  = searchParams.get('tools')?.split(',').filter(Boolean) ?? [];
 
   const initPreset = existing?.preset_key
     ? (PRESETS.find(p => p.key === existing.preset_key) ? existing.preset_key : 'custom')
     : 'daily_9am';
 
-  const [step, setStep] = useState<StepId>(0);
-  const [visitedMax, setVisitedMax] = useState<StepId>(isEdit ? 3 : 0);
+  // If a target was passed in the URL, start on step 1 (skip target entry)
+  const initStep: StepId = (!isEdit && paramTarget) ? 1 : 0;
+
+  const [step, setStep] = useState<StepId>(initStep);
+  const [visitedMax, setVisitedMax] = useState<StepId>(isEdit ? 3 : initStep);
   const [label, setLabel] = useState(existing?.label ?? '');
-  const [target, setTarget] = useState(existing?.target ?? '');
+  const [target, setTarget] = useState(existing?.target ?? paramTarget);
   const [targetError, setTargetError] = useState<string | null>(null);
   const [selectedPreset, setPreset] = useState(initPreset);
   const [customCron, setCustomCron] = useState(initPreset === 'custom' ? (existing?.cron_expression ?? '') : '');
-  const [selectedTools, setSelectedTools] = useState<string[]>(existing?.tools ?? ['nmap']);
+  const [selectedTools, setSelectedTools] = useState<string[]>(
+    existing?.tools ?? (paramTools.length > 0 ? paramTools : ['nmap'])
+  );
   const [options, setOptions] = useState<Record<string, Record<string, any>>>(existing?.options ?? {});
   const [notifyComplete, setNotifyComplete] = useState(existing?.notify_on_complete ?? true);
   const [notifyFail, setNotifyFail] = useState(existing?.notify_on_failure ?? true);

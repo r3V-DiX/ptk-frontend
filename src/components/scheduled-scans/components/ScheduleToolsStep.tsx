@@ -3,10 +3,11 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { Search, X, Check } from 'lucide-react';
 import {
-  TOOLS, getTool, getToolDefaults,
+  getTool, getToolDefaults,
   type ToolDefinition, type ToolOptionField,
 } from '@/lib/config/tools';
 import { FieldView } from '@/components/new-scan/shared';
+import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
 
 interface Props {
   selectedTools: string[];
@@ -73,14 +74,15 @@ function ToolCard({ tool, selected, active, onToggle, onFocus }: {
 export default function ScheduleToolsStep({ selectedTools, options, onCheck, onFieldChange, getNonDefaults }: Props) {
   const [search, setSearch] = useState('');
   const [activeToolId, setActiveToolId] = useState<string | null>(null);
+  const { tools: allTools } = useActiveTools();
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return TOOLS;
-    return TOOLS.filter(t =>
+    if (!q) return allTools;
+    return allTools.filter(t =>
       t.label.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q)
     );
-  }, [search]);
+  }, [search, allTools]);
 
   const handleToggle = useCallback((id: string) => {
     onCheck(id);
@@ -101,7 +103,7 @@ export default function ScheduleToolsStep({ selectedTools, options, onCheck, onF
     tool.fields.forEach(f => onFieldChange(activeToolId, f.key, defaults[f.key] ?? f.default));
   };
 
-  const activeTool = activeToolId ? getTool(activeToolId) : null;
+  const activeTool = activeToolId ? (allTools.find(t => t.id === activeToolId) ?? getTool(activeToolId)) : null;
   const activeSelected = activeToolId !== null && selectedTools.includes(activeToolId);
 
   return (
@@ -169,13 +171,13 @@ export default function ScheduleToolsStep({ selectedTools, options, onCheck, onF
           }}>
             Select:
           </span>
-          <button type="button" onClick={() => TOOLS.forEach(t => { if (!selectedTools.includes(t.id)) onCheck(t.id); })} style={{
+          <button type="button" onClick={() => allTools.forEach(t => { if (!selectedTools.includes(t.id)) onCheck(t.id); })} style={{
             background: 'none', border: 'none', cursor: 'pointer', padding: 0,
             fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500, color: 'var(--accent-primary)',
           }}>
             All
           </button>
-          <button type="button" onClick={() => TOOLS.forEach(t => { if (selectedTools.includes(t.id)) onCheck(t.id); })} style={{
+          <button type="button" onClick={() => allTools.forEach(t => { if (selectedTools.includes(t.id)) onCheck(t.id); })} style={{
             background: 'none', border: 'none', cursor: 'pointer', padding: 0,
             fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500, color: 'var(--text-muted)',
           }}>

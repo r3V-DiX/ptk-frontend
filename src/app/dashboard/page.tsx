@@ -678,12 +678,17 @@ export default function DashboardPage() {
                                 ))}
                             </div>
                         ) : (
-                            <div style={{ padding: '48px 20px', textAlign: 'center' }}>
-                                <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-muted)', marginBottom: 8 }}>
-                                    No scans yet
-                                </p>
-                                <Link href="/dashboard/scans/new" style={{ fontSize: 12, color: 'var(--accent-primary)', textDecoration: 'none' }}>
-                                    Run your first scan →
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 20px', gap: 10, textAlign: 'center' }}>
+                                <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                    <Shield size={20} color="var(--text-muted)" strokeWidth={1.5} />
+                                </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                                    <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>No scans yet</p>
+                                    <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>Run your first scan to see results here</p>
+                                </div>
+                                <Link href="/dashboard/scans/new" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 14px', fontSize: 12, fontWeight: 600, color: 'var(--text-inverse)', backgroundColor: 'var(--accent-primary)', borderRadius: 'var(--radius-sm)', textDecoration: 'none', fontFamily: 'var(--font-sans)', marginTop: 2 }}>
+                                    <Play size={11} fill="currentColor" />
+                                    New Scan
                                 </Link>
                             </div>
                         )}

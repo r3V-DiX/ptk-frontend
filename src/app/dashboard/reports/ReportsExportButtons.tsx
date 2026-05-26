@@ -1,7 +1,7 @@
 'use client';
 // src/app/dashboard/reports/ReportsExportButtons.tsx
 import React from 'react';
-import { FORMAT_CFG, HTML_CFG } from './shared';
+import { FORMAT_CFG } from './shared';
 import type { ExportFormat } from '@/features/reports/services/reports.service';
 
 const DlIcon = () => (
@@ -33,6 +33,8 @@ interface Props {
 }
 
 export default function ReportsExportButtons({ scanId, downloading, onExport, onViewHTML, vertical }: Props) {
+    const htmlBusy = !!downloading[`${scanId}-html`];
+
     return (
         <div
             style={{
@@ -43,6 +45,32 @@ export default function ReportsExportButtons({ scanId, downloading, onExport, on
             }}
             onClick={e => e.stopPropagation()}
         >
+            {/* ── Primary: View HTML Report ── */}
+            <button
+                onClick={e => onViewHTML(e, scanId)}
+                disabled={htmlBusy}
+                title="Open HTML report in new tab"
+                style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 5,
+                    padding: vertical ? '7px 12px' : '5px 12px',
+                    color: 'var(--text-inverse)',
+                    backgroundColor: 'var(--accent-primary)',
+                    border: '1px solid var(--accent-primary)',
+                    borderRadius: 'var(--radius-sm)',
+                    fontSize: 11, fontWeight: 700,
+                    fontFamily: 'var(--font-sans)',
+                    cursor: htmlBusy ? 'not-allowed' : 'pointer',
+                    opacity: htmlBusy ? 0.5 : 1,
+                    transition: 'all 0.15s',
+                    width: vertical ? '100%' : undefined,
+                }}
+                onMouseEnter={e => { if (!htmlBusy) (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary-hover)'; }}
+                onMouseLeave={e => { if (!htmlBusy) (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary)'; }}>
+                {htmlBusy ? <Spin color="#fff" /> : <ExtIcon />}
+                View Report
+            </button>
+
+            {/* ── Secondary: PDF / CSV ── */}
             {FORMAT_CFG.map(({ key, label, color, bg, border }) => {
                 const busy = !!downloading[`${scanId}-${key}`];
                 return (
@@ -70,33 +98,6 @@ export default function ReportsExportButtons({ scanId, downloading, onExport, on
                     </button>
                 );
             })}
-            {(() => {
-                const busy = !!downloading[`${scanId}-html`];
-                return (
-                    <button
-                        onClick={e => onViewHTML(e, scanId)}
-                        disabled={busy}
-                        title="Open HTML report stored in S3 (valid 24h)"
-                        style={{
-                            display: 'inline-flex', alignItems: 'center', gap: 5,
-                            padding: vertical ? '6px 10px' : '5px 10px',
-                            color: HTML_CFG.color, backgroundColor: HTML_CFG.bg,
-                            border: `1px solid ${HTML_CFG.border}`,
-                            borderRadius: 'var(--radius-sm)',
-                            fontSize: 11, fontWeight: 600,
-                            fontFamily: 'var(--font-mono)',
-                            cursor: busy ? 'not-allowed' : 'pointer',
-                            opacity: busy ? 0.5 : 1,
-                            transition: 'opacity 0.15s',
-                            width: vertical ? '100%' : undefined,
-                        }}
-                        onMouseEnter={e => { if (!busy) (e.currentTarget as HTMLElement).style.opacity = '0.75'; }}
-                        onMouseLeave={e => { if (!busy) (e.currentTarget as HTMLElement).style.opacity = '1'; }}>
-                        {busy ? <Spin color={HTML_CFG.color} /> : <ExtIcon />}
-                        HTML
-                    </button>
-                );
-            })()}
         </div>
     );
 }

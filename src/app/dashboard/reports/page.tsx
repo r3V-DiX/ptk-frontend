@@ -318,21 +318,35 @@ export default function ReportsPage() {
 
                 {/* Empty state */}
                 {!loading && filtered.length === 0 && (
-                    <div style={{
-                        display: 'flex', flexDirection: 'column',
-                        alignItems: 'center', justifyContent: 'center',
-                        padding: '64px 24px', gap: 12,
-                    }}>
-                        <FileText size={40} style={{ color: 'var(--text-muted)' }} />
-                        <p style={{ color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, margin: 0, fontFamily: 'var(--font-sans)' }}>
-                            {search || typeFilter !== 'all' ? 'No matching reports' : 'No reports yet'}
-                        </p>
-                        <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: 0, fontFamily: 'var(--font-sans)' }}>
-                            {search || typeFilter !== 'all'
-                                ? 'Try a different search or filter'
-                                : 'Reports are generated automatically after scans complete'}
-                        </p>
-                    </div>
+                    allReports.length === 0 ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '64px 24px', gap: 10, textAlign: 'center' }}>
+                            <div style={{ width: 48, height: 48, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <FileText size={20} style={{ color: 'var(--text-muted)' }} />
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxWidth: 300 }}>
+                                <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', letterSpacing: '-0.01em' }}>No reports yet</p>
+                                <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.6 }}>
+                                    Complete a scan, then generate a report from the scan detail page.
+                                </p>
+                            </div>
+                            <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+                                <a href="/dashboard/scans" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 16px', fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', backgroundColor: 'transparent', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', textDecoration: 'none', fontFamily: 'var(--font-sans)' }}>
+                                    View scans
+                                </a>
+                                <a href="/dashboard/scans/new" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 16px', fontSize: 12, fontWeight: 600, color: 'var(--text-inverse)', backgroundColor: 'var(--accent-primary)', border: '1px solid var(--accent-primary)', borderRadius: 'var(--radius-sm)', textDecoration: 'none', fontFamily: 'var(--font-sans)' }}>
+                                    Run a scan
+                                </a>
+                            </div>
+                        </div>
+                    ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '48px 24px', gap: 8 }}>
+                            <div style={{ width: 48, height: 48, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <FileText size={20} style={{ color: 'var(--text-muted)' }} />
+                            </div>
+                            <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-sans)' }}>No matching reports</p>
+                            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0, fontFamily: 'var(--font-sans)' }}>Try a different search or filter</p>
+                        </div>
+                    )
                 )}
 
                 {/* Rows */}

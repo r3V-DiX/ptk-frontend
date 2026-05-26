@@ -74,7 +74,7 @@ export const findingsAPI = {
 
     getById: async (id: string): Promise<Finding> => {
         const res = await ptkClient.get(`/api/v1/findings/${id}`);
-        return res.data;
+        return res.data?.finding ?? res.data;
     },
 
     update: async (id: string, payload: UpdateFindingPayload): Promise<Finding> => {

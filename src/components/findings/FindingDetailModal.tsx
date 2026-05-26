@@ -5,7 +5,7 @@ import { Finding, extractCVE, formatDate } from '@/features/findings/services/fi
 import { useRouter } from 'next/navigation';
 import { X, Clock, Server, Scan } from 'lucide-react';
 import FindingSeverityBadge from './FindingSeverityBadge';
-import RemediationSection from './RemediationSection';
+import AIFixTab from './AIFixTab';
 
 interface Props {
   finding: Finding;
@@ -297,9 +297,9 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
               border: '1px solid var(--border-default)',
               borderRadius: 'var(--radius-lg)',
             }}>
-              <RemediationSection
+              <AIFixTab
                 findingId={finding.id}
-                existingRemediation={existingRemediation}
+                initialData={existingRemediation}
               />
             </div>
           )}
