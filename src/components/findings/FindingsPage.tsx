@@ -38,8 +38,14 @@ export default function FindingsPage() {
     const [targetFilter,    setTargetFilter]    = useState('');
     const [search,          setSearch]          = useState('');
     const [filtersOpen,     setFiltersOpen]     = useState(false);
-    // Critical and High start expanded; others start collapsed
-    const [expandedGroups,  setExpandedGroups]  = useState<Record<string, boolean>>({ critical: true, high: true, medium: false, low: false, info: false });
+    // Critical and High start expanded; persist across navigation via sessionStorage
+    const [expandedGroups,  setExpandedGroups]  = useState<Record<string, boolean>>(() => {
+        try {
+            const saved = sessionStorage.getItem('findings_expanded_groups');
+            if (saved) return JSON.parse(saved);
+        } catch { /* ignore */ }
+        return { critical: true, high: true, medium: false, low: false, info: false };
+    });
 
     const searchDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -108,7 +114,11 @@ export default function FindingsPage() {
 
     const clearAll = () => { setSeverity('all'); setToolFilter(''); setTargetFilter(''); setSearch(''); clearFilters(); setActiveTab('all'); };
 
-    const toggleGroup = (sev: string) => setExpandedGroups(prev => ({ ...prev, [sev]: !prev[sev] }));
+    const toggleGroup = (sev: string) => setExpandedGroups(prev => {
+        const next = { ...prev, [sev]: !prev[sev] };
+        try { sessionStorage.setItem('findings_expanded_groups', JSON.stringify(next)); } catch { /* ignore */ }
+        return next;
+    });
 
     const selectStyle = (active: boolean): React.CSSProperties => ({
         height:        28,

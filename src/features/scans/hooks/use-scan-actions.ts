@@ -1,0 +1,91 @@
+'use client';
+// src/features/scans/hooks/use-scan-actions.ts
+// Scan action handlers: cancel, delete, rescan, finding status + exclusion.
+
+import { useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import { ptkClient } from '@/lib/api/client';
+import { findingsAPI } from '@/features/findings/services/findings.service';
+import type { Finding } from '@/features/findings/services/findings.service';
+
+export function useScanActions(
+    scanId: string,
+    scan: { target: string; tools_used?: string[]; tools?: string[]; preset?: string | null } | null,
+    setFindings: React.Dispatch<React.SetStateAction<Finding[]>>,
+    fetchScan: () => Promise<void>,
+) {
+    const router = useRouter();
+
+    const [cancelling,  setCancelling]  = useState(false);
+    const [rescanning,  setRescanning]  = useState(false);
+    const [rescanError, setRescanError] = useState<string | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null);
+    const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [showNmapModal,     setShowNmapModal]     = useState(false);
+    const [selectedFinding,   setSelectedFinding]   = useState<Finding | null>(null);
+
+    const handleCancel = async () => {
+        setCancelling(true);
+        try {
+            await ptkClient.post(`/api/v1/scans/${scanId}/cancel`);
+            fetchScan();
+        } catch (err: any) {
+            setActionError(err?.response?.data?.detail || 'Failed to cancel scan.');
+        } finally { setCancelling(false); }
+    };
+
+    const handleDelete = async () => {
+        try {
+            await ptkClient.delete(`/api/v1/scans/${scanId}`);
+            router.push('/dashboard/scans');
+        } catch (err: any) {
+            setActionError(err?.response?.data?.detail || 'Failed to delete scan.');
+        }
+    };
+
+    const handleRescan = async () => {
+        if (rescanning || !scan) return;
+        setRescanning(true);
+        setRescanError(null);
+        try {
+            const res = await ptkClient.post('/api/v1/scans', {
+                target: scan.target,
+                tools:  scan.tools_used ?? scan.tools ?? [],
+                preset: scan.preset,
+            });
+            const newScanId = res.data?.scan_id ?? res.data?.id;
+            router.push(`/dashboard/scans/${newScanId}`);
+        } catch (err: any) {
+            const msg = err?.response?.data?.detail || err?.message || 'Failed to start rescan';
+            setRescanError(msg);
+            setTimeout(() => setRescanError(null), 3000);
+        } finally { setRescanning(false); }
+    };
+
+    const handleStatusChange = async (id: string, status: Finding['status']) => {
+        try {
+            const updated = await findingsAPI.update(id, { status });
+            setFindings(prev => prev.map(f => f.id === updated.id ? updated : f));
+            if (selectedFinding?.id === id) setSelectedFinding(prev => prev ? { ...prev, status } : null);
+            return { success: true };
+        } catch (err: unknown) {
+            return { success: false, error: err instanceof Error ? err.message : 'Failed' };
+        }
+    };
+
+    const handleToggleExclusion = useCallback((findingId: string, excluded: boolean) => {
+        setFindings(prev => prev.map(f => f.id === findingId ? { ...f, excluded } : f));
+    }, [setFindings]);
+
+    return {
+        cancelling, rescanning, rescanError, actionError,
+        showCancelConfirm, setShowCancelConfirm,
+        showDeleteConfirm, setShowDeleteConfirm,
+        showNmapModal, setShowNmapModal,
+        selectedFinding, setSelectedFinding,
+        handleCancel, handleDelete, handleRescan,
+        handleStatusChange, handleToggleExclusion,
+        dismissActionError: () => setActionError(null),
+    };
+}

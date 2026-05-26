@@ -2,7 +2,7 @@
 // src/features/scans/components/ScanProgressBar.tsx
 
 import React from 'react';
-import { Clock, AlertCircle, Timer, CheckCircle2, XCircle } from 'lucide-react';
+import { Clock, AlertCircle, Timer, CheckCircle2, XCircle, TimerOff } from 'lucide-react';
 import type { ToolStatus } from '@/features/scans/hooks/use-scan-polling';
 
 interface Props {
@@ -198,6 +198,21 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                                 fontFamily: 'var(--font-sans)',
                             }}>
                                 <XCircle size={12} style={{ flexShrink: 0 }} />
+                                {tool}
+                            </div>
+                        );
+
+                        if (ts === 'timed_out') return (
+                            <div key={tool} title="Tool timed out — partial results may be available" style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 5,
+                                padding: '4px 10px', borderRadius: 'var(--radius-pill)',
+                                backgroundColor: 'var(--sev-medium-bg)',
+                                border: '1px solid var(--sev-medium-border)',
+                                fontSize: 11, fontWeight: 500,
+                                color: 'var(--sev-medium-text)',
+                                fontFamily: 'var(--font-sans)',
+                            }}>
+                                <TimerOff size={12} style={{ flexShrink: 0 }} />
                                 {tool}
                             </div>
                         );

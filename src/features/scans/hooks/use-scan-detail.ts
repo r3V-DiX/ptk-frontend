@@ -1,0 +1,148 @@
+'use client';
+// src/features/scans/hooks/use-scan-detail.ts
+// Data fetching + polling for the scan detail page.
+
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { ptkClient } from '@/lib/api/client';
+import {
+    useScanPolling,
+    resolveProgress,
+    getCurrentTool,
+    getToolStatuses,
+} from '@/features/scans/hooks/use-scan-polling';
+import type { Finding } from '@/features/findings/services/findings.service';
+
+export interface ScanDetail {
+    id?:               string;
+    scan_id?:          string;
+    target:            string;
+    status:            string;
+    tools?:            string[];
+    tools_used?:       string[];
+    preset?:           string | null;
+    findings_count?:   number;
+    started_at:        string;
+    completed_at?:     string;
+    duration_seconds?: number;
+    progress?:         any;
+    error?:            string | null;
+    tool_errors?:      any;
+    has_report?:       boolean;
+    report_path?:      string | null;
+    ai_insights?:      any | null;
+    target_id?:        string | null;
+    scan_mode?:        string | null;
+    current_phase?:    number | null;
+    phases?:           any[] | null;
+}
+
+function extractSubdomains(findings: Finding[]): string[] {
+    const seen = new Set<string>();
+    const results: string[] = [];
+    for (const f of findings.filter(f => f.tool === 'subfinder')) {
+        if (!f.evidence) continue;
+        for (const line of f.evidence.split('\n')) {
+            const clean = line
+                .replace(/^https?:\/\//i, '')
+                .replace(/\/.*$/, '')
+                .replace(/:\d+$/, '')
+                .trim();
+            if (clean && !seen.has(clean)) { seen.add(clean); results.push(clean); }
+        }
+    }
+    return results;
+}
+
+export function useScanDetail(scanId: string) {
+    const [scan,            setScan]            = useState<ScanDetail | null>(null);
+    const [scanLoading,     setScanLoading]     = useState(true);
+    const [findings,        setFindings]        = useState<Finding[]>([]);
+    const [findingsLoading, setFindingsLoading] = useState(false);
+    const [severityFilter,  setSeverityFilter]  = useState<string>('all');
+    const [showNmapBanner,      setShowNmapBanner]      = useState(false);
+    const [subfinderSubdomains, setSubfinderSubdomains]  = useState<string[]>([]);
+    const nmapBannerDismissed = useRef(false);
+
+    const fetchScan = useCallback(async () => {
+        try {
+            const res = await ptkClient.get(`/api/v1/scans/${scanId}`);
+            const raw = res.data;
+            setScan({ ...raw, status: (raw.status as string)?.toLowerCase() ?? raw.status });
+        } catch {
+            try {
+                const res = await ptkClient.get(`/api/v1/scans/${scanId}/status`);
+                const raw = res.data;
+                setScan({ ...raw, status: (raw.status as string)?.toLowerCase() ?? raw.status });
+            } catch { /* not found */ }
+        } finally { setScanLoading(false); }
+    }, [scanId]);
+
+    const fetchFindings = useCallback(async () => {
+        setFindingsLoading(true);
+        try {
+            const res  = await ptkClient.get(`/api/v1/scans/${scanId}/findings`);
+            const data = res.data;
+            const extracted =
+                Array.isArray(data)           ? data          :
+                Array.isArray(data?.findings) ? data.findings :
+                Array.isArray(data?.items)    ? data.items    :
+                Array.isArray(data?.results)  ? data.results  :
+                [];
+            setFindings(extracted);
+        } catch { setFindings([]); }
+        finally { setFindingsLoading(false); }
+    }, [scanId]);
+
+    useEffect(() => { fetchScan(); fetchFindings(); }, [fetchScan, fetchFindings]);
+
+    const isActive = scan?.status === 'running' || scan?.status === 'queued';
+    const { status: liveStatus, scanData } = useScanPolling({
+        scanId:     isActive ? scanId : null,
+        intervalMs: 3000,
+        onComplete: () => { fetchScan(); fetchFindings(); },
+    });
+
+    const currentStatus   = liveStatus ?? scan?.status ?? 'queued';
+    const currentProgress = resolveProgress(scanData?.progress ?? scan?.progress);
+    const currentTool     = getCurrentTool(scanData?.progress ?? scan?.progress) ?? null;
+    const toolStatuses    = getToolStatuses(scanData?.progress ?? scan?.progress);
+    const tools           = scan?.tools ?? scan?.tools_used ?? [];
+    const preset          = scan?.preset ?? null;
+    const isCompleted     = currentStatus === 'completed';
+
+    useEffect(() => {
+        if (
+            currentStatus === 'completed' &&
+            !nmapBannerDismissed.current &&
+            findings.length > 0 &&
+            tools.includes('subfinder') &&
+            !tools.includes('nmap')
+        ) {
+            const subs = extractSubdomains(findings);
+            if (subs.length > 0) { setSubfinderSubdomains(subs); setShowNmapBanner(true); }
+        }
+    }, [currentStatus, findings, tools]);
+
+    const severityCounts = findings.reduce((acc, f) => {
+        acc[f.severity] = (acc[f.severity] || 0) + 1;
+        return acc;
+    }, {} as Record<string, number>);
+
+    const filteredFindings = severityFilter === 'all'
+        ? findings
+        : findings.filter(f => f.severity === severityFilter);
+
+    const dismissNmapBanner = () => {
+        nmapBannerDismissed.current = true;
+        setShowNmapBanner(false);
+    };
+
+    return {
+        scan, scanLoading, findings, setFindings,
+        findingsLoading, fetchScan, fetchFindings,
+        currentStatus, currentProgress, currentTool, toolStatuses,
+        tools, preset, isCompleted, scanData,
+        severityCounts, filteredFindings, severityFilter, setSeverityFilter,
+        showNmapBanner, setShowNmapBanner, subfinderSubdomains, dismissNmapBanner,
+    };
+}

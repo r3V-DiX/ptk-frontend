@@ -1,7 +1,6 @@
 // Path: src/features/admin/services/admin.service.ts
-// Fixed: role update uses PATCH /api/users/:id/status (same endpoint, accepts both role and status)
 
-import { authClient } from '@/lib/api/client';
+import { authClient, ptkClient } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/config/api.config';
 
 export interface AdminUser {
@@ -15,6 +14,45 @@ export interface AdminUser {
     profileImage?: string | null;
     createdAt: string;
     updatedAt?: string;
+}
+
+export interface AdminScan {
+    id: string;
+    user_id: string;
+    target: string;
+    status: string;
+    tools: string[];
+    preset: string | null;
+    findings_count: number;
+    started_at: string | null;
+    completed_at: string | null;
+    created_at: string | null;
+    duration_seconds: number | null;
+}
+
+export interface AdminScheduledScan {
+    id: string;
+    user_id: string;
+    label: string | null;
+    target: string | null;
+    tools: string[];
+    preset_key: string | null;
+    cron_expression: string;
+    is_active: boolean;
+    next_run_at: string | null;
+    last_run_at: string | null;
+    run_count: number;
+    created_at: string | null;
+}
+
+export interface AdminStats {
+    total_scans: number;
+    running_scans: number;
+    completed_scans: number;
+    failed_scans: number;
+    total_scheduled: number;
+    active_scheduled: number;
+    unique_users: number;
 }
 
 function extractError(err: unknown): string {
@@ -44,12 +82,6 @@ export const adminService = {
         return normaliseUsers(res.data?.data ?? res.data);
     },
 
-    // NOTE: Backend has a single PATCH /api/users/:id/status endpoint.
-    // It accepts { role } OR { status } — both fields are optional in the body.
-    // If your backend only accepts status on that endpoint and has no role endpoint,
-    // you'll need to add PATCH /api/users/:id/role on the backend.
-    // Current implementation sends role to the status endpoint as a workaround —
-    // verify this works with your backend or add a dedicated role endpoint.
     async updateRole(userId: string, newRole: 'USER' | 'ADMIN'): Promise<AdminUser> {
         const res = await authClient.patch(API_ENDPOINTS.USERS.UPDATE_STATUS(userId), { role: newRole });
         return res.data?.data ?? res.data;
@@ -62,6 +94,26 @@ export const adminService = {
 
     async deleteUser(userId: string): Promise<void> {
         await authClient.delete(API_ENDPOINTS.USERS.DELETE(userId));
+    },
+
+    async getStats(): Promise<AdminStats> {
+        const res = await ptkClient.get('/api/v1/admin/stats/');
+        return res.data;
+    },
+
+    async listScans(params: { skip?: number; limit?: number; search?: string; status?: string; user_id?: string } = {}): Promise<{ total: number; items: AdminScan[] }> {
+        const res = await ptkClient.get('/api/v1/admin/scans/', { params });
+        return res.data;
+    },
+
+    async listScheduledScans(params: { skip?: number; limit?: number; search?: string; active?: boolean; user_id?: string } = {}): Promise<{ total: number; items: AdminScheduledScan[] }> {
+        const res = await ptkClient.get('/api/v1/admin/scheduled-scans/', { params });
+        return res.data;
+    },
+
+    async toggleScheduledScan(scheduleId: string): Promise<AdminScheduledScan> {
+        const res = await ptkClient.patch(`/api/v1/admin/scheduled-scans/${scheduleId}/toggle`);
+        return res.data;
     },
 };
 

@@ -3,7 +3,6 @@
 // Single finding row: dot | title+meta | target | tool | severity | status | CVSS
 
 import React from 'react';
-import { useRouter } from 'next/navigation';
 import type { Finding } from '@/lib/types/index';
 import { sevCfg, cvssColor } from './findings-shared';
 
@@ -35,18 +34,12 @@ const STATUS_PILL: Record<string, { color: string; bg: string; border: string }>
 };
 
 export default function FindingsTableRow({ finding, isSelected, cols, onClick }: Props) {
-    const router = useRouter();
     const sev    = sevCfg(finding.severity);
     const target = finding.scan_info?.target || finding.target || '—';
     const tool   = finding.tool || '—';
     const age    = ageLabel(finding.first_seen || finding.created_at);
     const occ    = finding.occurrence_count ?? 1;
     const pill   = STATUS_PILL[finding.status ?? 'open'] ?? STATUS_PILL.open;
-
-    const handleClick = () => {
-        router.push(`/dashboard/findings/${finding.id}`);
-        onClick?.();
-    };
 
     // FIX 3: hide description if title is long; truncate at 45 chars
     const titleTooLong  = (finding.title?.length ?? 0) > 60;
@@ -61,7 +54,7 @@ export default function FindingsTableRow({ finding, isSelected, cols, onClick }:
 
     return (
         <div
-            onClick={handleClick}
+            onClick={onClick}
             className={`findings-row${isSelected ? ' findings-row--active' : ''}`}
             style={{
                 display:             'grid',

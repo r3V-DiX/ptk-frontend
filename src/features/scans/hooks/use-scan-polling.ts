@@ -7,7 +7,7 @@ import { ptkClient as apiClient } from '@/lib/api/client';
 
 export type ScanStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
 
-export type ToolStatus = 'done' | 'running' | 'pending' | 'failed';
+export type ToolStatus = 'done' | 'running' | 'pending' | 'failed' | 'timed_out';
 
 export interface ScanProgress {
     current_tool?: string;

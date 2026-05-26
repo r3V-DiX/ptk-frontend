@@ -3,7 +3,7 @@
 // Two-column drawer: LEFT = what to do, RIGHT = why it matters. No tabs.
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Sparkles, Code, ShieldAlert, ChevronDown, ChevronRight } from 'lucide-react';
+import { X, Sparkles, Code, ShieldAlert, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
 import type { Finding } from '@/lib/types/index';
 import { findingsAPI, formatDate } from '@/features/findings/services/findings.service';
 import type { FindingInsight } from '@/features/findings/services/findings.service';
@@ -117,6 +117,9 @@ export default function FindingDrawer({ finding, onClose, onStatusChange }: Prop
                                 {target}{finding.tool ? ` · ${finding.tool}` : ''}
                             </p>
                         </div>
+                        <a href={`/dashboard/findings/${finding.id}`} className="findings-open-btn" title="View full page" style={{ flexShrink: 0, width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer', textDecoration: 'none', transition: 'all var(--transition-fast)' }}>
+                            <ExternalLink size={13} />
+                        </a>
                         <button onClick={onClose} className="findings-close-btn" style={{ flexShrink: 0, width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer', transition: 'all var(--transition-fast)' }}>
                             <X size={14} />
                         </button>
@@ -301,6 +304,7 @@ export default function FindingDrawer({ finding, onClose, onStatusChange }: Prop
                     from { transform: translateX(100%); opacity: 0; }
                     to   { transform: translateX(0);    opacity: 1; }
                 }
+                .findings-open-btn:hover   { background: var(--bg-elevated) !important; color: var(--text-primary) !important; }
                 .findings-close-btn:hover  { background: var(--bg-elevated) !important; color: var(--text-primary) !important; }
                 .findings-status-btn:hover { background: var(--bg-elevated) !important; color: var(--text-secondary) !important; }
             `}</style>

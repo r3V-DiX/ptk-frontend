@@ -60,23 +60,37 @@ function formatDuration(seconds: number): string {
     return m > 0 ? `${m}m ${s}s` : `${s}s`;
 }
 
+import type { ToolStatus } from '@/features/scans/hooks/use-scan-polling';
+
+const TOOL_META_STYLES: Partial<Record<ToolStatus, { bg: string; color: string; border: string; label?: string }>> = {
+    failed:    { bg: 'var(--sev-critical-bg)', color: 'var(--sev-critical-text)', border: 'var(--sev-critical-border)', label: 'failed' },
+    timed_out: { bg: 'var(--sev-medium-bg)',   color: 'var(--sev-medium-text)',   border: 'var(--sev-medium-border)',   label: 'timed out' },
+};
+
 interface MetaGridProps {
     tools:            string[];
+    toolStatuses?:    Record<string, ToolStatus> | undefined;
     startedAt:        string;
     durationSeconds:  number | undefined;
     findingsCount:    number;
     findingsLoading:  boolean;
 }
 
-export function ScanMetaGrid({ tools, startedAt, durationSeconds, findingsCount, findingsLoading }: MetaGridProps) {
+export function ScanMetaGrid({ tools, toolStatuses, startedAt, durationSeconds, findingsCount, findingsLoading }: MetaGridProps) {
     return (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 20, paddingTop: 20, borderTop: '1px solid var(--border-subtle)' }}>
             <div>
                 <p style={{ fontSize: 11, fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)', marginBottom: 6, fontFamily: 'var(--font-sans)' }}>Tools</p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                    {tools.length > 0 ? tools.map(t => (
-                        <span key={t} style={{ padding: '3px 8px', borderRadius: 'var(--radius-sm)', fontSize: 11, backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>{t}</span>
-                    )) : <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>—</span>}
+                    {tools.length > 0 ? tools.map(t => {
+                        const ts  = toolStatuses?.[t];
+                        const sty = ts ? TOOL_META_STYLES[ts] : undefined;
+                        return (
+                            <span key={t} title={sty?.label ? `${t}: ${sty.label}` : undefined} style={{ padding: '3px 8px', borderRadius: 'var(--radius-sm)', fontSize: 11, fontFamily: 'var(--font-mono)', backgroundColor: sty?.bg ?? 'var(--bg-elevated)', border: `1px solid ${sty?.border ?? 'var(--border-default)'}`, color: sty?.color ?? 'var(--text-secondary)' }}>
+                                {t}{sty?.label ? ` ·${sty.label[0]}` : ''}
+                            </span>
+                        );
+                    }) : <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>—</span>}
                 </div>
             </div>
             <div>
