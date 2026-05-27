@@ -13,7 +13,7 @@ const TOOLS = [
 function ScanDemo({ compact = false }: { compact?: boolean }) {
   const [toolsVisible, setToolsVisible] = useState(0);
   const [showSummary, setShowSummary] = useState(false);
-  const [showAI, setShowAI] = useState(false);
+  const [showAI, setShowAI] = useState(false); 
   const [scanning, setScanning] = useState(true);
 
   useEffect(() => {
