@@ -18,6 +18,7 @@ export default function ScansPage() {
     const [singles, setSingles] = useState<SingleScan[]>([]);
     const [bulks,   setBulks]   = useState<BulkScan[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
     const [search,  setSearch]  = useState('');
     const [filter,  setFilter]  = useState<'all' | ScanCategory>('all');
     const [refreshing, setRefreshing] = useState(false);
@@ -26,11 +27,11 @@ export default function ScansPage() {
     const { success, error: toastError } = useToast();
 
     const fetchAll = useCallback(async (silent = false) => {
-        if (!silent) setLoading(true);
+        if (!silent) { setLoading(true); setLoadError(''); }
         try {
             const [sRes, bRes] = await Promise.all([
-                ptkClient.get('/api/v1/scans',      { params: { limit: 100, offset: 0 } }),
-                ptkClient.get('/api/v1/bulk-scans', { params: { limit: 50,  offset: 0 } }),
+                ptkClient.get('/api/v1/scans',      { params: { limit: 500, offset: 0 } }),
+                ptkClient.get('/api/v1/bulk-scans', { params: { limit: 200, offset: 0 } }),
             ]);
 
             const sRaw = sRes.data?.data ?? sRes.data;
@@ -73,8 +74,9 @@ export default function ScansPage() {
 
             setSingles(newSingles.filter((s: SingleScan) => !s.bulk_scan_id));
             setBulks(newBulks);
-        } catch { /* silent */ }
-        finally { if (!silent) setLoading(false); }
+        } catch {
+            if (!silent) setLoadError('Failed to load scans. Check your connection and try again.');
+        } finally { if (!silent) setLoading(false); }
     }, [success, toastError]);
 
     useEffect(() => { fetchAll(); }, [fetchAll]);
@@ -235,6 +237,14 @@ export default function ScansPage() {
                     </Link>
                 </div>
             </div>
+
+            {/* ── LOAD ERROR ──────────────────────────────────────────────────── */}
+            {loadError && (
+                <div style={{ padding: '12px 16px', backgroundColor: 'var(--status-error-bg)', border: '1px solid var(--danger-border)', borderRadius: 'var(--radius-sm)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                    <span style={{ fontSize: 13, color: 'var(--danger)' }}>{loadError}</span>
+                    <button onClick={() => fetchAll()} style={{ fontSize: 12, color: 'var(--danger)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', flexShrink: 0 }}>Retry</button>
+                </div>
+            )}
 
             {/* ── ACTIVE SCANS ────────────────────────────────────────────────── */}
             {totalActive > 0 && (

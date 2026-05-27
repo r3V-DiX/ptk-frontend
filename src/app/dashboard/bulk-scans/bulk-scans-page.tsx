@@ -83,10 +83,23 @@ export function BulkScansPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', fontFamily: 'var(--font-sans)' }}>
+      <style>{`
+        @media (max-width: 599px) {
+          .bsl-stats  { grid-template-columns: repeat(2, 1fr) !important; }
+          .bsl-filter { flex-direction: column !important; align-items: stretch !important; }
+          .bsl-search { margin-left: 0 !important; }
+          .bsl-search input { width: 100% !important; min-width: 0 !important; }
+          .bsl-col-tools { display: none !important; }
+          .bsl-col-date  { display: none !important; }
+        }
+        @media (max-width: 400px) {
+          .bsl-col-findings { display: none !important; }
+        }
+      `}</style>
 
       {/* Page header */}
       <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-card)', flexShrink: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
           <div>
             <h1 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4, fontFamily: 'var(--font-sans)' }}>
               Bulk Scans
@@ -110,7 +123,7 @@ export function BulkScansPage() {
 
         {/* Stats strip */}
         {!loading && bulkScans.length > 0 && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+          <div className="bsl-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
             <StatCard label="Total"     value={total}         />
             <StatCard label="Active"    value={activeCount}    color={activeCount > 0 ? 'var(--status-warning)' : undefined} />
             <StatCard label="Completed" value={completedCount} color={completedCount > 0 ? 'var(--accent-primary)' : undefined} />
@@ -120,7 +133,7 @@ export function BulkScansPage() {
 
         {/* Filter + search bar */}
         {!loading && bulkScans.length > 0 && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div className="bsl-filter" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             {FILTER_TABS.map(tab => {
               const active = statusFilter === tab.key;
               return (
@@ -138,13 +151,13 @@ export function BulkScansPage() {
                 </button>
               );
             })}
-            <div style={{ marginLeft: 'auto' }}>
+            <div className="bsl-search" style={{ marginLeft: 'auto' }}>
               <input
                 type="text"
                 placeholder="Search by target or ID..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                style={{ padding: '5px 12px', fontSize: 12, borderRadius: 2, fontFamily: 'var(--font-sans)', color: 'var(--text-primary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', outline: 'none', minWidth: 220 }}
+                style={{ padding: '5px 12px', fontSize: 12, borderRadius: 2, fontFamily: 'var(--font-sans)', color: 'var(--text-primary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', outline: 'none', minWidth: 220, width: '100%', boxSizing: 'border-box' }}
               />
             </div>
           </div>
@@ -210,8 +223,15 @@ export function BulkScansPage() {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--border-default)' }}>
-                    {['Targets', 'Status', 'Findings', 'Tools', 'Date', ''].map((h, i) => (
-                      <th key={i} style={{ padding: '10px 20px', textAlign: 'left', fontSize: 11, fontWeight: 500, color: 'var(--text-muted)', backgroundColor: 'var(--bg-elevated)', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-sans)', whiteSpace: 'nowrap' }}>
+                    {[
+                      { h: 'Targets',  cls: '' },
+                      { h: 'Status',   cls: '' },
+                      { h: 'Findings', cls: 'bsl-col-findings' },
+                      { h: 'Tools',    cls: 'bsl-col-tools' },
+                      { h: 'Date',     cls: 'bsl-col-date' },
+                      { h: '',         cls: '' },
+                    ].map(({ h, cls }, i) => (
+                      <th key={i} className={cls} style={{ padding: '10px 20px', textAlign: 'left', fontSize: 11, fontWeight: 500, color: 'var(--text-muted)', backgroundColor: 'var(--bg-elevated)', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-sans)', whiteSpace: 'nowrap' }}>
                         {h}
                       </th>
                     ))}

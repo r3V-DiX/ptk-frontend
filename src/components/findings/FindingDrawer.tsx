@@ -89,7 +89,7 @@ export default function FindingDrawer({ finding, onClose, onStatusChange }: Prop
             <div onClick={onClose} style={{ position: 'fixed', inset: 0, top: 52, background: 'rgba(0,0,0,0.25)', zIndex: 40, animation: 'ptk-fade-in 0.15s ease' }} />
 
             {/* Drawer */}
-            <div style={{ position: 'fixed', top: 52, right: 0, height: 'calc(100vh - 52px)', width: 560, background: 'var(--bg-card)', borderLeft: '1px solid var(--border-default)', boxShadow: '-12px 0 40px rgba(0,0,0,0.2)', zIndex: 50, display: 'flex', flexDirection: 'column', animation: 'findings-slide-in 0.22s cubic-bezier(0.16,1,0.3,1)', overflow: 'hidden', fontFamily: 'var(--font-sans)' }}>
+            <div className="fd-drawer" style={{ position: 'fixed', top: 52, right: 0, height: 'calc(100vh - 52px)', width: 560, background: 'var(--bg-card)', borderLeft: '1px solid var(--border-default)', boxShadow: '-12px 0 40px rgba(0,0,0,0.2)', zIndex: 50, display: 'flex', flexDirection: 'column', animation: 'findings-slide-in 0.22s cubic-bezier(0.16,1,0.3,1)', overflow: 'hidden', fontFamily: 'var(--font-sans)' }}>
 
                 {/* SECTION 1 — Header */}
                 <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--border-default)', flexShrink: 0 }}>
@@ -149,10 +149,10 @@ export default function FindingDrawer({ finding, onClose, onStatusChange }: Prop
                 </div>
 
                 {/* SECTION 3 — Two-column body */}
-                <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+                <div className="fd-body" style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
 
                     {/* LEFT: What to do (55%) */}
-                    <div style={{ width: '55%', borderRight: '1px solid var(--border-default)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                    <div className="fd-body-left" style={{ width: '55%', borderRight: '1px solid var(--border-default)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                         <div style={{ flex: 1, overflowY: 'auto' }}>
                             <div style={{ height: 36, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)', position: 'sticky', top: 0, zIndex: 2 }}>
                                 <Sparkles size={12} color="var(--accent-primary)" />
@@ -307,6 +307,11 @@ export default function FindingDrawer({ finding, onClose, onStatusChange }: Prop
                 .findings-open-btn:hover   { background: var(--bg-elevated) !important; color: var(--text-primary) !important; }
                 .findings-close-btn:hover  { background: var(--bg-elevated) !important; color: var(--text-primary) !important; }
                 .findings-status-btn:hover { background: var(--bg-elevated) !important; color: var(--text-secondary) !important; }
+                @media (max-width: 639px) {
+                    .fd-drawer     { width: 100vw !important; }
+                    .fd-body       { flex-direction: column !important; overflow-y: auto !important; overflow-x: hidden !important; }
+                    .fd-body-left  { width: 100% !important; border-right: none !important; border-bottom: 1px solid var(--border-default) !important; overflow: visible !important; max-height: none !important; }
+                }
             `}</style>
         </>
     );

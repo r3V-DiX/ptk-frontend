@@ -41,8 +41,23 @@ export function BulkScanFindings({
 
   return (
     <>
+      <style>{`
+        .bsf-sev-grid  { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+        .bsf-col-target { }
+        .bsf-col-tool   { }
+        .bsf-col-cve    { }
+        @media (max-width: 639px) {
+          .bsf-sev-grid  { grid-template-columns: repeat(3, 1fr) !important; }
+          .bsf-col-target { display: none !important; }
+          .bsf-col-tool   { display: none !important; }
+          .bsf-col-cve    { display: none !important; }
+        }
+        @media (max-width: 400px) {
+          .bsf-sev-grid  { grid-template-columns: repeat(3, 1fr) !important; }
+        }
+      `}</style>
       {findings.length > 0 && (
-        <div className="grid grid-cols-5 gap-3">
+        <div className="bsf-sev-grid">
           {SEVERITY_ORDER.map(sev => {
             const count = severityCounts[sev] ?? 0;
             const active = severityFilter === sev;
@@ -98,8 +113,15 @@ export function BulkScanFindings({
             <table className="w-full text-xs">
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border-default)' }}>
-                  {['Severity', 'Title', 'Target', 'Tool', 'CVE', ''].map((h, i) => (
-                    <th key={i} className="px-4 py-2.5 text-left font-medium uppercase tracking-wider"
+                  {[
+                    { h: 'Severity', cls: '' },
+                    { h: 'Title',    cls: '' },
+                    { h: 'Target',   cls: 'bsf-col-target' },
+                    { h: 'Tool',     cls: 'bsf-col-tool' },
+                    { h: 'CVE',      cls: 'bsf-col-cve' },
+                    { h: '',         cls: '' },
+                  ].map(({ h, cls }, i) => (
+                    <th key={i} className={`px-4 py-2.5 text-left font-medium uppercase tracking-wider ${cls}`}
                       style={{ color: 'var(--text-muted)', backgroundColor: 'var(--bg-elevated)' }}>{h}</th>
                   ))}
                 </tr>
@@ -115,9 +137,9 @@ export function BulkScanFindings({
                       onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}>
                       <td className="px-4 py-3"><FindingSeverityBadge severity={finding.severity} size="sm" /></td>
                       <td className="px-4 py-3 font-medium" style={{ color: 'var(--text-primary)', maxWidth: 220 }}>{finding.title}</td>
-                      <td className="px-4 py-3" style={{ color: 'var(--text-muted)', ...mono }}>{(finding as any).target ?? '—'}</td>
-                      <td className="px-4 py-3" style={{ color: 'var(--text-muted)' }}>{finding.tool}</td>
-                      <td className="px-4 py-3">
+                      <td className="bsf-col-target px-4 py-3" style={{ color: 'var(--text-muted)', ...mono }}>{(finding as any).target ?? '—'}</td>
+                      <td className="bsf-col-tool px-4 py-3" style={{ color: 'var(--text-muted)' }}>{finding.tool}</td>
+                      <td className="bsf-col-cve px-4 py-3">
                         {cve
                           ? <span className="px-2 py-0.5 rounded-sm" style={{ color: 'var(--sev-info-text)', backgroundColor: 'var(--sev-info-bg)', border: '1px solid var(--sev-info-border)' }}>{cve}</span>
                           : <span style={{ color: 'var(--text-muted)' }}>—</span>}

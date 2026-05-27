@@ -17,6 +17,7 @@ interface Props {
     findings:         Finding[];
     filteredFindings: Finding[];
     findingsLoading:  boolean;
+    findingsError?:   string;
     severityFilter:   string;
     currentStatus:    string;
     onClearFilter:    () => void;
@@ -93,7 +94,7 @@ function ExclusionToggle({ finding, onExclusionChange }: {
 }
 
 export function ScanFindingsTable({
-    findings, filteredFindings, findingsLoading,
+    findings, filteredFindings, findingsLoading, findingsError,
     severityFilter, currentStatus,
     onClearFilter, onRefresh, onSelectFinding, onExclusionChange,
 }: Props) {
@@ -137,7 +138,12 @@ export function ScanFindingsTable({
                     </div>
                 </div>
 
-                {findingsLoading ? (
+                {findingsError ? (
+                    <div style={{ padding: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: 'var(--status-error-bg)', borderBottom: '1px solid var(--danger-border)' }}>
+                        <span style={{ fontSize: 12, color: 'var(--danger)', fontFamily: 'var(--font-sans)' }}>{findingsError}</span>
+                        <button onClick={onRefresh} style={{ fontSize: 12, color: 'var(--danger)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', flexShrink: 0 }}>Retry</button>
+                    </div>
+                ) : findingsLoading ? (
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 0', gap: 8, color: 'var(--text-muted)' }}>
                         <div style={{ width: 16, height: 16, borderRadius: '50%', border: '1.5px solid var(--accent-primary)', borderTopColor: 'transparent', animation: 'spin 0.7s linear infinite' }} />
                         <span style={{ fontSize: 12, fontFamily: 'var(--font-sans)' }}>Loading findings...</span>

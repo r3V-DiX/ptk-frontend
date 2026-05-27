@@ -89,14 +89,14 @@ export function BulkScanRowComponent({ scan, isLast, onRowClick }: BulkScanRowPr
       <td style={{ padding: '14px 20px' }}><StatusPill status={scan.status} /></td>
 
       {/* Findings */}
-      <td style={{ padding: '14px 20px' }}>
+      <td className="bsl-col-findings" style={{ padding: '14px 20px' }}>
         <span style={{ fontWeight: 700, fontSize: 15, color: findingsColor(scan.total_findings), fontFamily: 'var(--font-sans)' }}>
           {scan.total_findings}
         </span>
       </td>
 
       {/* Tools */}
-      <td style={{ padding: '14px 20px' }}>
+      <td className="bsl-col-tools" style={{ padding: '14px 20px' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
           {visibleTools.map(t => (
             <span key={t} style={{ fontSize: 11, padding: '2px 6px', borderRadius: 2, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)' }}>{t}</span>
@@ -108,7 +108,7 @@ export function BulkScanRowComponent({ scan, isLast, onRowClick }: BulkScanRowPr
       </td>
 
       {/* Date */}
-      <td style={{ padding: '14px 20px', color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', fontSize: 12, whiteSpace: 'nowrap' }}>
+      <td className="bsl-col-date" style={{ padding: '14px 20px', color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', fontSize: 12, whiteSpace: 'nowrap' }}>
         {timeAgo(scan.created_at)}
       </td>
 

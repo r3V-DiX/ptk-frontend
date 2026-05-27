@@ -188,7 +188,7 @@ export default function DashboardPage() {
     });
 
     return (
-        <div style={{
+        <div className="dash-root" style={{
             padding:         'var(--page-padding-x)',
             backgroundColor: 'var(--bg-primary)',
             display:         'flex',
@@ -211,17 +211,28 @@ export default function DashboardPage() {
                     box-shadow: var(--shadow-lg) !important;
                 }
                 @media (max-width: 900px) {
-                    .dash-two-col   { grid-template-columns: 1fr !important; }
-                    .dash-kpi-strip { grid-template-columns: repeat(2, 1fr) !important; }
-                    .dash-quick-act { grid-template-columns: 1fr !important; }
+                    .dash-two-col      { grid-template-columns: 1fr !important; }
+                    .dash-kpi-strip    { grid-template-columns: repeat(2, 1fr) !important; }
+                    .dash-quick-act    { grid-template-columns: repeat(2, 1fr) !important; }
+                    .dash-root         { gap: 16px !important; }
+                }
+                @media (max-width: 599px) {
+                    .dash-quick-act    { grid-template-columns: 1fr !important; }
+                    .dash-week-divider { display: none !important; }
+                    .dash-week-bar     { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 0 !important; padding: 12px 0 !important; }
+                    .dash-week-item    { padding: 8px 16px !important; border-bottom: 1px solid var(--border-subtle) !important; }
+                    .dash-week-label   { display: none !important; }
+                    .dash-vuln-grid    { grid-template-columns: repeat(2, 1fr) !important; }
                 }
                 @media (max-width: 480px) {
-                    .dash-kpi-strip { grid-template-columns: 1fr !important; }
+                    .dash-kpi-strip    { grid-template-columns: repeat(2, 1fr) !important; }
+                    .dash-root         { padding: 12px !important; }
+                    .dash-page-header h1 { font-size: 18px !important; }
                 }
             `}</style>
 
             {/* ── SECTION 1: Page Header ────────────────────────────── */}
-            <div style={{
+            <div className="dash-page-header" style={{
                 backgroundColor: 'var(--bg-primary)',
                 marginBottom:    20,
                 borderBottom:    '1px solid var(--border-default)',
@@ -405,7 +416,7 @@ export default function DashboardPage() {
             </div>
 
             {/* ── "What Changed This Week" bar ─────────────────────── */}
-            <div style={{
+            <div className="dash-week-bar" style={{
                 backgroundColor: 'var(--bg-card)',
                 border:          '1px solid var(--border-default)',
                 borderRadius:    'var(--radius-lg)',
@@ -416,7 +427,7 @@ export default function DashboardPage() {
                 flexWrap:        'wrap',
                 gap:             0,
             }}>
-                <span style={{
+                <span className="dash-week-label" style={{
                     fontSize:      11,
                     fontWeight:    500,
                     color:         'var(--text-muted)',
@@ -430,7 +441,7 @@ export default function DashboardPage() {
                 </span>
 
                 {/* New Findings */}
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, padding: '2px 16px' }}>
+                <div className="dash-week-item" style={{ display: 'flex', alignItems: 'baseline', gap: 6, padding: '2px 16px' }}>
                     <span style={{
                         fontSize:   22,
                         fontWeight: 700,
@@ -443,10 +454,10 @@ export default function DashboardPage() {
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>new findings</span>
                 </div>
 
-                <div style={{ width: 1, height: 32, backgroundColor: 'var(--border-default)', flexShrink: 0 }} />
+                <div className="dash-week-divider" style={{ width: 1, height: 32, backgroundColor: 'var(--border-default)', flexShrink: 0 }} />
 
                 {/* Resolved */}
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, padding: '2px 16px' }}>
+                <div className="dash-week-item" style={{ display: 'flex', alignItems: 'baseline', gap: 6, padding: '2px 16px' }}>
                     <span style={{
                         fontSize:   22,
                         fontWeight: 700,
@@ -459,10 +470,10 @@ export default function DashboardPage() {
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>resolved</span>
                 </div>
 
-                <div style={{ width: 1, height: 32, backgroundColor: 'var(--border-default)', flexShrink: 0 }} />
+                <div className="dash-week-divider" style={{ width: 1, height: 32, backgroundColor: 'var(--border-default)', flexShrink: 0 }} />
 
                 {/* Scans Run */}
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, padding: '2px 16px' }}>
+                <div className="dash-week-item" style={{ display: 'flex', alignItems: 'baseline', gap: 6, padding: '2px 16px' }}>
                     <span style={{
                         fontSize:   22,
                         fontWeight: 700,
@@ -475,10 +486,10 @@ export default function DashboardPage() {
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>scans run</span>
                 </div>
 
-                <div style={{ width: 1, height: 32, backgroundColor: 'var(--border-default)', flexShrink: 0 }} />
+                <div className="dash-week-divider" style={{ width: 1, height: 32, backgroundColor: 'var(--border-default)', flexShrink: 0 }} />
 
                 {/* Success Rate */}
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, padding: '2px 16px' }}>
+                <div className="dash-week-item" style={{ display: 'flex', alignItems: 'baseline', gap: 6, padding: '2px 16px' }}>
                     <span style={{
                         fontSize:   22,
                         fontWeight: 700,
@@ -705,7 +716,7 @@ export default function DashboardPage() {
                         <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 14 }}>
                             Vulnerability Summary
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+                        <div className="dash-vuln-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
                             {[
                                 { label: 'Total Found',    value: totalV,        color: 'var(--text-primary)' },
                                 { label: 'Total Resolved', value: fixedTotal,    color: 'var(--status-success)' },

@@ -14,6 +14,7 @@ import ScanInsightsCard    from '@/components/scans/ScanInsightsCard';
 import ConfirmDialog       from '@/components/ui/ConfirmDialog';
 import SubfinderNmapBanner from '@/features/scans/components/SubfinderNmapBanner';
 import ScanHeader          from '@/features/scans/components/ScanHeader';
+import { ScanDelta }       from '@/components/scans/ScanDelta';
 import {
     ScanProgressBar,
     ScanErrorBanners,
@@ -31,7 +32,7 @@ export default function ScanDetailPage() {
     const detail  = useScanDetail(scanId);
     const actions = useScanActions(scanId, detail.scan, detail.setFindings, detail.fetchScan);
 
-    const { scan, scanLoading, findings, findingsLoading, currentStatus,
+    const { scan, scanLoading, findings, findingsLoading, findingsError, currentStatus,
             currentProgress, currentTool, toolStatuses, tools, preset,
             isCompleted, scanData, severityCounts, filteredFindings,
             severityFilter, setSeverityFilter, showNmapBanner,
@@ -132,6 +133,12 @@ export default function ScanDetailPage() {
                 </div>
             )}
 
+            {isCompleted && (
+                <div style={enterIn('slide-up', 300, 80)}>
+                    <ScanDelta scanId={scanId} />
+                </div>
+            )}
+
             {findings.length > 0 && (
                 <div style={enterIn('scale-in', 250, 120)}>
                     <ScanSeverityChips severityCounts={severityCounts} severityFilter={severityFilter} onFilter={setSeverityFilter} />
@@ -153,8 +160,8 @@ export default function ScanDetailPage() {
             <div style={enterIn('slide-up', 300, 140)}>
                 <ScanFindingsTable
                     findings={findings} filteredFindings={filteredFindings}
-                    findingsLoading={findingsLoading} severityFilter={severityFilter}
-                    currentStatus={currentStatus}
+                    findingsLoading={findingsLoading} findingsError={findingsError}
+                    severityFilter={severityFilter} currentStatus={currentStatus}
                     onClearFilter={() => setSeverityFilter('all')}
                     onRefresh={detail.fetchFindings}
                     onSelectFinding={setSelectedFinding}

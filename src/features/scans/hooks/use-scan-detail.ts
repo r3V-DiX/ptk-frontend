@@ -57,6 +57,7 @@ export function useScanDetail(scanId: string) {
     const [scan,            setScan]            = useState<ScanDetail | null>(null);
     const [scanLoading,     setScanLoading]     = useState(true);
     const [findings,        setFindings]        = useState<Finding[]>([]);
+    const [findingsError,   setFindingsError]   = useState('');
     const [findingsLoading, setFindingsLoading] = useState(false);
     const [severityFilter,  setSeverityFilter]  = useState<string>('all');
     const [showNmapBanner,      setShowNmapBanner]      = useState(false);
@@ -78,7 +79,7 @@ export function useScanDetail(scanId: string) {
     }, [scanId]);
 
     const fetchFindings = useCallback(async () => {
-        setFindingsLoading(true);
+        setFindingsLoading(true); setFindingsError('');
         try {
             const res  = await ptkClient.get(`/api/v1/scans/${scanId}/findings`);
             const data = res.data;
@@ -89,7 +90,7 @@ export function useScanDetail(scanId: string) {
                 Array.isArray(data?.results)  ? data.results  :
                 [];
             setFindings(extracted);
-        } catch { setFindings([]); }
+        } catch { setFindings([]); setFindingsError('Failed to load findings.'); }
         finally { setFindingsLoading(false); }
     }, [scanId]);
 
@@ -139,7 +140,7 @@ export function useScanDetail(scanId: string) {
 
     return {
         scan, scanLoading, findings, setFindings,
-        findingsLoading, fetchScan, fetchFindings,
+        findingsLoading, findingsError, fetchScan, fetchFindings,
         currentStatus, currentProgress, currentTool, toolStatuses,
         tools, preset, isCompleted, scanData,
         severityCounts, filteredFindings, severityFilter, setSeverityFilter,

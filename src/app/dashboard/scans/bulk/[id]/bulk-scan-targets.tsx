@@ -53,6 +53,14 @@ export function BulkScanTargets({ childScans }: BulkScanTargetsProps) {
 
   return (
     <div style={card}>
+      <style>{`
+        .bst-col-duration { }
+        .bst-col-started  { }
+        @media (max-width: 639px) {
+          .bst-col-duration { display: none !important; }
+          .bst-col-started  { display: none !important; }
+        }
+      `}</style>
       <div className="flex items-center gap-2 px-5 py-3" style={{ borderBottom: '1px solid var(--border-default)' }}>
         <span className="text-xs uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Per-Target Status</span>
         <span className="text-xs ml-auto" style={{ color: 'var(--text-muted)' }}>{childScans.length} scans</span>
@@ -61,8 +69,15 @@ export function BulkScanTargets({ childScans }: BulkScanTargetsProps) {
         <table className="w-full text-xs">
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border-default)' }}>
-              {['Target', 'Status', 'Findings', 'Duration', 'Started', ''].map((h, i) => (
-                <th key={i} className="px-4 py-2.5 text-left font-medium uppercase tracking-wider"
+              {[
+                { h: 'Target',   cls: '' },
+                { h: 'Status',   cls: '' },
+                { h: 'Findings', cls: '' },
+                { h: 'Duration', cls: 'bst-col-duration' },
+                { h: 'Started',  cls: 'bst-col-started' },
+                { h: '',         cls: '' },
+              ].map(({ h, cls }, i) => (
+                <th key={i} className={`px-4 py-2.5 text-left font-medium uppercase tracking-wider ${cls}`}
                   style={{ color: 'var(--text-muted)', backgroundColor: 'var(--bg-elevated)' }}>{h}</th>
               ))}
             </tr>
@@ -82,10 +97,10 @@ export function BulkScanTargets({ childScans }: BulkScanTargetsProps) {
                       {scan.findings_count ?? '—'}
                     </span>
                   </td>
-                  <td className="px-4 py-3" style={{ color: 'var(--text-muted)' }}>
+                  <td className="bst-col-duration px-4 py-3" style={{ color: 'var(--text-muted)' }}>
                     {scan.duration_seconds ? formatDuration(scan.duration_seconds) : '—'}
                   </td>
-                  <td className="px-4 py-3" style={{ color: 'var(--text-muted)' }}>
+                  <td className="bst-col-started px-4 py-3" style={{ color: 'var(--text-muted)' }}>
                     {scan.started_at ? formatDate(scan.started_at) : '—'}
                   </td>
                   <td className="px-4 py-3 text-right">

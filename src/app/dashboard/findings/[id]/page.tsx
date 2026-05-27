@@ -74,7 +74,7 @@ export default function FindingDetailPage() {
         <div style={{ minHeight: 'calc(100vh - 52px)', background: 'var(--bg-primary)', fontFamily: 'var(--font-sans)' }}>
 
             {/* ── SECTION 1: Top nav bar ── */}
-            <div style={{ position: 'sticky', top: 0, zIndex: 20, height: 52, background: 'var(--bg-card)', borderBottom: '1px solid var(--border-default)', padding: '0 32px', display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ position: 'sticky', top: 0, zIndex: 20, height: 52, background: 'var(--bg-card)', borderBottom: '1px solid var(--border-default)', padding: '0 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
                 {/* Back button */}
                 <button onClick={() => router.push('/dashboard/findings')} className="fd-back-btn" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-muted)', fontSize: 12, cursor: 'pointer', fontFamily: 'var(--font-sans)', flexShrink: 0 }}>
                     <ArrowLeft size={13} /> Findings
@@ -93,7 +93,7 @@ export default function FindingDetailPage() {
                 </div>
 
                 {/* Status buttons */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                <div className="fd-status-row" style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                     {(['open', 'fixed', 'accepted_risk', 'false_positive'] as Finding['status'][]).map(s => {
                         const cfg      = STATUS_CFG[s as keyof typeof STATUS_CFG]!;
                         const isActive = status === s;
@@ -115,7 +115,7 @@ export default function FindingDetailPage() {
 
             {/* ── SECTION 2: Hero header ── */}
             {loading ? (
-                <div style={{ padding: '32px 32px 24px', borderBottom: '1px solid var(--border-default)', background: 'var(--bg-card)', display: 'flex', gap: 24 }}>
+                <div className="fd-hero" style={{ padding: '24px 16px 20px', borderBottom: '1px solid var(--border-default)', background: 'var(--bg-card)', display: 'flex', gap: 24 }}>
                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
                         <div style={{ display: 'flex', gap: 8 }}>{[60, 80, 60].map((w, i) => <SkeletonBlock key={i} h={20} w={`${w}px`} />)}</div>
                         <SkeletonBlock h={28} w="55%" />
@@ -124,7 +124,7 @@ export default function FindingDetailPage() {
                     <SkeletonBlock h={80} w="80px" />
                 </div>
             ) : finding && (
-                <div style={{ padding: '32px 32px 24px', borderBottom: '1px solid var(--border-default)', background: 'var(--bg-card)' }}>
+                <div className="fd-hero" style={{ padding: '24px 16px 20px', borderBottom: '1px solid var(--border-default)', background: 'var(--bg-card)' }}>
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 24 }}>
                         {/* Left */}
                         <div style={{ flex: 1, minWidth: 0 }}>
@@ -165,7 +165,7 @@ export default function FindingDetailPage() {
                             </div>
                         </div>
                         {/* Right: risk circle */}
-                        <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                        <div className="fd-hero-circle" style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
                             {finding.cvss_score != null ? (
                                 <>
                                     <div style={{ width: 80, height: 80, borderRadius: '50%', border: `3px solid ${cvssColor(finding.cvss_score)}`, background: SEV_CFG[cvssKey(finding.cvss_score)].bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
@@ -188,7 +188,7 @@ export default function FindingDetailPage() {
             )}
 
             {/* ── SECTION 3: Two-column body ── */}
-            <div style={{ padding: '32px', display: 'grid', gridTemplateColumns: '1fr 380px', gap: 24, alignItems: 'start' }}>
+            <div className="fd-page-body" style={{ padding: '32px', display: 'grid', gridTemplateColumns: '1fr 380px', gap: 24, alignItems: 'start' }}>
                 {loading ? (
                     <>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -219,6 +219,16 @@ export default function FindingDetailPage() {
             <style>{`
                 .fd-back-btn:hover   { background: var(--bg-elevated) !important; color: var(--text-primary) !important; }
                 .fd-status-btn:hover { background: var(--bg-elevated) !important; color: var(--text-secondary) !important; }
+                @media (max-width: 767px) {
+                    .fd-page-body { grid-template-columns: 1fr !important; padding: 16px !important; }
+                }
+                @media (max-width: 599px) {
+                    .fd-hero-circle { display: none !important; }
+                }
+                @media (max-width: 479px) {
+                    .fd-status-row { display: none !important; }
+                    .fd-hero { padding: 16px !important; }
+                }
             `}</style>
         </div>
     );
