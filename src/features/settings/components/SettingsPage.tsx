@@ -354,12 +354,12 @@ function SecuritySection({ onToast }: { onToast: (msg: string, type: 'success' |
                                         {i === 0 && <Monitor size={11} style={{ marginRight: 6, display: 'inline', verticalAlign: 'middle' }} />}
                                         {i === 0 ? 'Current session' : s.summary}
                                     </span>
-                                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>{timeAgo(s.createdAt)}</span>
+                                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>{timeAgo(s.createdAt)}</span>
                                 </div>
                                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
                                     {s.browser} · {s.os} · {s.ipAddress || 'Unknown IP'}
                                 </div>
-                                <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)', marginTop: 3 }}>
+                                <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>
                                     Expires {fmtDateTime(s.expiresAt)}
                                 </div>
                             </div>
@@ -477,17 +477,17 @@ export default function SettingsPage() {
     };
 
     return (
-        <div style={{ padding: '32px 24px' }}>
+        <div className="sett-root" style={{ padding: '32px 24px' }}>
             <div style={{ marginBottom: 28, maxWidth: 820 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4 }}>
                     <h1 style={{ fontFamily: 'var(--font-sans)', margin: 0, fontSize: 20, fontWeight: 700, color: 'var(--text-primary)' }}>Settings</h1>
-                    {saving && <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-faint)' }}>saving...</span>}
+                    {saving && <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>saving...</span>}
                 </div>
                 <p style={{ fontFamily: 'var(--font-sans)', margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>Account preferences, profile, and security.</p>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: 24, maxWidth: 820 }}>
-                <nav style={{ display: 'flex', flexDirection: 'column', gap: 3, alignSelf: 'start', position: 'sticky', top: 20 }}>
+            <div className="sett-grid" style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: 24, maxWidth: 820 }}>
+                <nav className="sett-nav" style={{ display: 'flex', flexDirection: 'column', gap: 3, alignSelf: 'start', position: 'sticky', top: 20 }}>
                     <NavItem label="Notifications" icon={<Bell size={14} />} active={section === 'notifications'} onClick={() => setSection('notifications')} />
                     <NavItem label="Profile" icon={<User size={14} />} active={section === 'profile'} onClick={() => setSection('profile')} />
                     <NavItem label="Security" icon={<Shield size={14} />} active={section === 'security'} onClick={() => setSection('security')} />
@@ -501,6 +501,22 @@ export default function SettingsPage() {
             </div>
 
             {toast && <Toast message={toast.message} type={toast.type} onDismiss={() => setToast(null)} />}
+
+            <style>{`
+                @media (max-width: 639px) {
+                    .sett-root { padding: 16px 12px !important; }
+                    .sett-grid { grid-template-columns: 1fr !important; gap: 16px !important; }
+                    .sett-nav  {
+                        position: static !important;
+                        flex-direction: row !important;
+                        gap: 4px !important;
+                        padding-bottom: 4px !important;
+                        border-bottom: 1px solid var(--border-default) !important;
+                        overflow-x: auto !important;
+                    }
+                    .sett-nav button { flex-shrink: 0 !important; width: auto !important; padding: 7px 12px !important; font-size: 12px !important; }
+                }
+            `}</style>
         </div>
     );
 }

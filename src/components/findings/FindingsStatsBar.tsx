@@ -29,7 +29,21 @@ export default function FindingsStatsBar({
     }, {});
 
     return (
-        <div style={{
+        <>
+        <style>{`
+            @media (max-width: 639px) {
+                .fsbar-root      { height: auto !important; flex-wrap: wrap !important; padding: 8px 12px !important; gap: 8px !important; row-gap: 6px !important; }
+                .fsbar-divider   { display: none !important; }
+                .fsbar-chips     { order: 2; }
+                .fsbar-search    { order: 3; flex: 1 1 100% !important; max-width: 100% !important; }
+                .fsbar-actions   { order: 4; margin-left: 0 !important; }
+                .fsbar-btn-label { display: none; }
+            }
+            @media (max-width: 479px) {
+                .fsbar-chips span { font-size: 10px !important; padding: 2px 5px !important; }
+            }
+        `}</style>
+        <div className="fsbar-root" style={{
             padding:      '0 24px',
             height:       52,
             display:      'flex',
@@ -63,10 +77,10 @@ export default function FindingsStatsBar({
             </div>
 
             {/* Divider */}
-            <div style={{ width: 1, height: 28, background: 'var(--border-default)', flexShrink: 0 }} />
+            <div className="fsbar-divider" style={{ width: 1, height: 28, background: 'var(--border-default)', flexShrink: 0 }} />
 
             {/* Severity chips */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            <div className="fsbar-chips" style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                 {SEV_ORDER.filter(s => counts[s] > 0).map(s => {
                     const cfg = SEV_CFG[s];
                     return (
@@ -91,7 +105,7 @@ export default function FindingsStatsBar({
             </div>
 
             {/* Search — flex grows to fill remaining space */}
-            <div style={{ position: 'relative', flex: 1, minWidth: 0, maxWidth: 320 }}>
+            <div className="fsbar-search" style={{ position: 'relative', flex: 1, minWidth: 0, maxWidth: 320 }}>
                 <Search size={12} style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--text-muted)' }} />
                 <input
                     type="text"
@@ -125,7 +139,7 @@ export default function FindingsStatsBar({
             </div>
 
             {/* Actions */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, marginLeft: 'auto' }}>
+            <div className="fsbar-actions" style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, marginLeft: 'auto' }}>
                 <button
                     onClick={onToggleFilters}
                     className="findings-ghost-btn"
@@ -146,7 +160,7 @@ export default function FindingsStatsBar({
                     }}
                 >
                     <SlidersHorizontal size={12} />
-                    Filters
+                    <span className="fsbar-btn-label">Filters</span>
                 </button>
                 <button
                     onClick={onExport}
@@ -168,9 +182,10 @@ export default function FindingsStatsBar({
                     }}
                 >
                     <Download size={12} />
-                    Export
+                    <span className="fsbar-btn-label">Export</span>
                 </button>
             </div>
         </div>
+        </>
     );
 }

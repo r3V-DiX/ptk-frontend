@@ -43,7 +43,7 @@ function StatsStrip({ targets }: { targets: ApiTarget[] }) {
     ];
 
     return (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, padding: '14px 0', borderBottom: '1px solid var(--border-subtle)' }}>
+        <div className="tgt-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, padding: '14px 0', borderBottom: '1px solid var(--border-subtle)' }}>
             {cards.map(c => (
                 <div key={c.label} style={{
                     padding: '10px 14px', borderRadius: 'var(--radius-sm)',
@@ -68,7 +68,7 @@ function FilterBar({
     const [focused, setFocused] = useState(false);
 
     return (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0' }}>
+        <div className="tgt-filterbar" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0' }}>
             <div style={{ position: 'relative', flex: 1, maxWidth: 320 }}>
                 <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                 <input
@@ -225,6 +225,7 @@ function TargetRow({
             onMouseEnter={() => setHover(true)}
             onMouseLeave={() => setHover(false)}
             onClick={() => onClick(target.id)}
+            className="tgt-tbl-row"
             style={{
                 display: 'grid',
                 gridTemplateColumns: '32px 1fr 70px 110px 120px 80px',
@@ -280,15 +281,15 @@ function TargetRow({
             </div>
 
             {/* Severity bar */}
-            <SeverityBar crit={crit} high={high} med={med} low={low} />
+            <div className="tgt-col-findings"><SeverityBar crit={crit} high={high} med={med} low={low} /></div>
 
             {/* Last scanned */}
-            <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+            <span className="tgt-col-lastscan" style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
                 {timeAgo(target.last_scanned_at)}
             </span>
 
             {/* Scans count */}
-            <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', textAlign: 'right' }}>
+            <span className="tgt-col-scans" style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', textAlign: 'right' }}>
                 {target.stats?.total_scans ?? 0} scan{(target.stats?.total_scans ?? 0) !== 1 ? 's' : ''}
             </span>
         </div>
@@ -317,6 +318,7 @@ function GroupRow({
             <div
                 onMouseEnter={() => setHover(true)}
                 onMouseLeave={() => setHover(false)}
+                className="tgt-tbl-row"
                 style={{
                     display: 'grid',
                     gridTemplateColumns: '32px 1fr 70px 110px 120px 80px',
@@ -382,15 +384,15 @@ function GroupRow({
                 </div>
 
                 {/* Severity bar */}
-                <SeverityBar crit={crit} high={high} med={med} low={low} />
+                <div className="tgt-col-findings"><SeverityBar crit={crit} high={high} med={med} low={low} /></div>
 
                 {/* Last scanned */}
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                <span className="tgt-col-lastscan" style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
                     {timeAgo(group.last_scanned_at)}
                 </span>
 
                 {/* Scans */}
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', textAlign: 'right' }}>
+                <span className="tgt-col-scans" style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', textAlign: 'right' }}>
                     {group.stats?.total_scans ?? 0} scan{(group.stats?.total_scans ?? 0) !== 1 ? 's' : ''}
                 </span>
             </div>
@@ -664,7 +666,7 @@ export default function TargetsPage() {
                         }}
                             onMouseEnter={e => { const el = e.currentTarget; el.style.borderColor = 'var(--accent-primary)'; el.style.color = 'var(--accent-primary)'; }}
                             onMouseLeave={e => { const el = e.currentTarget; el.style.borderColor = 'var(--border-default)'; el.style.color = 'var(--text-secondary)'; }}>
-                            <Upload size={13} /> Import
+                            <Upload size={13} /> <span className="tgt-btn-label">Import</span>
                         </button>
                         <button onClick={() => setShowInventory(true)} style={{
                             display: 'flex', alignItems: 'center', gap: 5,
@@ -675,7 +677,7 @@ export default function TargetsPage() {
                         }}
                             onMouseEnter={e => { const el = e.currentTarget; el.style.borderColor = 'var(--accent-primary)'; el.style.color = 'var(--accent-primary)'; }}
                             onMouseLeave={e => { const el = e.currentTarget; el.style.borderColor = 'var(--border-default)'; el.style.color = 'var(--text-secondary)'; }}>
-                            <Plus size={13} /> Add
+                            <Plus size={13} /> <span className="tgt-btn-label">Add</span>
                         </button>
                         <button onClick={() => router.push('/dashboard/scans/new')} style={{
                             display: 'flex', alignItems: 'center', gap: 5,
@@ -686,7 +688,7 @@ export default function TargetsPage() {
                         }}
                             onMouseEnter={e => { e.currentTarget.style.opacity = '0.85'; }}
                             onMouseLeave={e => { e.currentTarget.style.opacity = '1'; }}>
-                            <Play size={12} /> Scan
+                            <Play size={12} /> <span className="tgt-btn-label">Scan</span>
                         </button>
                     </div>
                 </div>
@@ -723,7 +725,7 @@ export default function TargetsPage() {
             </div>
 
             {/* Body */}
-            <div style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', padding: '0 24px' }}>
+            <div className="tgt-body" style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', padding: '0 24px' }}>
 
                 {/* Stats + Filter */}
                 {!loading && apiTargets.length > 0 && (
@@ -777,7 +779,7 @@ export default function TargetsPage() {
                         />
 
                         {/* Table header */}
-                        <div style={{
+                        <div className="tgt-tbl-hdr" style={{
                             display: 'grid',
                             gridTemplateColumns: '32px 1fr 70px 110px 120px 80px',
                             alignItems: 'center',
@@ -792,9 +794,9 @@ export default function TargetsPage() {
                             <div />
                             <SortHeader label="Target" sortKey="host" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
                             <SortHeader label="Grade" sortKey="risk" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
-                            <SortHeader label="Findings" sortKey="findings" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
-                            <SortHeader label="Last Scan" sortKey="lastScanned" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
-                            <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-sans)', textAlign: 'right' }}>Scans</span>
+                            <div className="tgt-col-findings"><SortHeader label="Findings" sortKey="findings" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} /></div>
+                            <div className="tgt-col-lastscan"><SortHeader label="Last Scan" sortKey="lastScanned" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} /></div>
+                            <span className="tgt-col-scans" style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-sans)', textAlign: 'right' }}>Scans</span>
                         </div>
 
                         {/* Table body */}
@@ -896,6 +898,37 @@ export default function TargetsPage() {
                 onConfirm={handleBulkDelete}
                 onCancel={() => setBulkDeleteConfirm(false)}
             />
+
+            <style>{`
+                /* Stats strip: 4-col → 2-col on mobile */
+                @media (max-width: 599px) {
+                    .tgt-stats     { grid-template-columns: repeat(2, 1fr) !important; }
+                    .tgt-body      { padding: 0 12px !important; }
+                    .tgt-filterbar { flex-wrap: wrap !important; }
+                    .tgt-btn-label { display: none; }
+                }
+
+                /* Table: hide Last Scan + Scans at ≤767px */
+                @media (max-width: 767px) {
+                    .tgt-tbl-hdr { grid-template-columns: 32px 1fr 70px 110px !important; }
+                    .tgt-tbl-row { grid-template-columns: 32px 1fr 70px 110px !important; }
+                    .tgt-col-lastscan { display: none !important; }
+                    .tgt-col-scans    { display: none !important; }
+                }
+
+                /* Table: hide Findings bar at ≤479px */
+                @media (max-width: 479px) {
+                    .tgt-tbl-hdr { grid-template-columns: 32px 1fr 70px !important; }
+                    .tgt-tbl-row { grid-template-columns: 32px 1fr 70px !important; }
+                    .tgt-col-findings { display: none !important; }
+                }
+
+                /* Header padding reduce */
+                @media (max-width: 599px) {
+                    .tgt-tbl-hdr { padding-left: 8px !important; padding-right: 8px !important; }
+                    .tgt-tbl-row { padding-left: 8px !important; padding-right: 8px !important; }
+                }
+            `}</style>
         </div>
     );
 }

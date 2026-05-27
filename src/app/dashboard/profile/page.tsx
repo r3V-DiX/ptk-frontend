@@ -250,7 +250,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <div style={{ padding: '32px 24px', fontFamily: 'var(--font-sans)' }}>
+    <div className="prof-root" style={{ padding: '32px 24px', fontFamily: 'var(--font-sans)' }}>
 
       {/* ── HERO BANNER ──────────────────────────────────────────── */}
       <div style={{
@@ -261,7 +261,7 @@ export default function ProfilePage() {
         marginBottom: 24,
       }}>
         <div style={{ height: 3, background: 'var(--accent-primary)' }} />
-        <div style={{ padding: 24, display: 'flex', alignItems: 'flex-start', gap: 20, flexWrap: 'wrap' }}>
+        <div className="prof-hero-body" style={{ padding: 24, display: 'flex', alignItems: 'flex-start', gap: 20, flexWrap: 'wrap' }}>
 
           <Avatar user={user} />
 
@@ -323,7 +323,7 @@ export default function ProfilePage() {
       </div>
 
       {/* ── TWO-COLUMN CONTENT ───────────────────────────────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+      <div className="prof-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
 
         {/* ── LEFT ── */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -331,7 +331,7 @@ export default function ProfilePage() {
           {/* Edit Profile */}
           <Card title="Edit Profile" subtitle="Update your display name and phone" accent>
             <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="prof-name-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <Field label="First Name">
                   <FormInput
                     type="text"
@@ -429,13 +429,13 @@ export default function ProfilePage() {
                 padding: 12, borderRadius: 'var(--radius-sm)',
                 backgroundColor: 'var(--accent-subtle)', border: '1px solid var(--accent-border)',
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ width: 28, height: 28, borderRadius: 'var(--radius-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+                  <div style={{ width: 28, height: 28, borderRadius: 'var(--radius-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', flexShrink: 0 }}>
                     <Mail size={13} style={{ color: 'var(--accent-primary)' }} />
                   </div>
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--accent-primary)', margin: 0 }}>Email OTP</p>
-                    <p style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', margin: '2px 0 0' }}>{user.email}</p>
+                    <p style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', margin: '2px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</p>
                   </div>
                 </div>
                 <span style={{ fontSize: 11, fontWeight: 600, padding: '3px 8px', borderRadius: 'var(--radius-sm)', color: 'var(--accent-primary)', border: '1px solid var(--accent-border)', fontFamily: 'var(--font-sans)' }}>
@@ -530,7 +530,19 @@ export default function ProfilePage() {
 
       {toast && <Toast msg={toast.msg} type={toast.type} />}
 
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media (max-width: 767px) {
+            .prof-root       { padding: 16px 16px !important; }
+            .prof-grid       { grid-template-columns: 1fr !important; }
+            .prof-hero-body  { padding: 16px !important; gap: 14px !important; }
+        }
+        @media (max-width: 479px) {
+            .prof-root        { padding: 12px !important; }
+            .prof-name-grid   { grid-template-columns: 1fr !important; }
+        }
+      `}</style>
     </div>
   );
 }

@@ -14,80 +14,148 @@ import { SkeletonRow }    from '@/features/scans/components/ScanBadges';
 import { TABLE_COLS, isActiveStatus, getScanCategory, type SingleScan, type BulkScan, type UnifiedScan, type ScanCategory } from '@/features/scans/components/scans-shared';
 import { enterIn as libEnterIn, staggerIn as libStaggerIn } from '@/lib/animations';
 
+const PAGE_SIZE  = 50;   // history page size
+const POLL_LIMIT = 25;   // poll fetches only the most recent 25 (always covers active scans)
+
+function normaliseSingle(s: SingleScan): SingleScan {
+    return { ...s, status: (s.status as string)?.toLowerCase() ?? s.status };
+}
+function normaliseBulk(b: BulkScan): BulkScan {
+    return { ...b, status: (b.status as string)?.toLowerCase() ?? b.status };
+}
+
 export default function ScansPage() {
-    const [singles, setSingles] = useState<SingleScan[]>([]);
-    const [bulks,   setBulks]   = useState<BulkScan[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [loadError, setLoadError] = useState('');
-    const [search,  setSearch]  = useState('');
-    const [filter,  setFilter]  = useState<'all' | ScanCategory>('all');
+    const [singles,    setSingles]    = useState<SingleScan[]>([]);
+    const [bulks,      setBulks]      = useState<BulkScan[]>([]);
+    const [singlesTotal, setSinglesTotal] = useState(0);
+    const [bulksTotal,   setBulksTotal]   = useState(0);
+    const [loadingMore,  setLoadingMore]  = useState(false);
+    const [loading,    setLoading]    = useState(true);
+    const [loadError,  setLoadError]  = useState('');
+    const [search,     setSearch]     = useState('');
+    const [filter,     setFilter]     = useState<'all' | ScanCategory>('all');
     const [refreshing, setRefreshing] = useState(false);
     const pollRef      = useRef<ReturnType<typeof setInterval> | null>(null);
     const prevStatuses = useRef<Record<string, string>>({});
     const { success, error: toastError } = useToast();
 
-    const fetchAll = useCallback(async (silent = false) => {
-        if (!silent) { setLoading(true); setLoadError(''); }
+    // Merge polled items into existing list (upsert by id, prepend new ones)
+    function mergeInto<T extends { id: string }>(existing: T[], fresh: T[]): T[] {
+        const map = new Map(existing.map(x => [x.id, x]));
+        for (const item of fresh) map.set(item.id, item);
+        // keep original order, then prepend any brand-new ids at front
+        const existingIds = new Set(existing.map(x => x.id));
+        const prepend = fresh.filter(x => !existingIds.has(x.id));
+        return [...prepend, ...existing.map(x => map.get(x.id)!)];
+    }
+
+    // Initial load — first PAGE_SIZE records
+    const fetchInitial = useCallback(async () => {
+        setLoading(true); setLoadError('');
         try {
             const [sRes, bRes] = await Promise.all([
-                ptkClient.get('/api/v1/scans',      { params: { limit: 500, offset: 0 } }),
-                ptkClient.get('/api/v1/bulk-scans', { params: { limit: 200, offset: 0 } }),
+                ptkClient.get('/api/v1/scans',      { params: { limit: PAGE_SIZE, offset: 0 } }),
+                ptkClient.get('/api/v1/bulk-scans', { params: { limit: PAGE_SIZE, offset: 0 } }),
             ]);
+            const sRaw  = sRes.data?.data ?? sRes.data;
+            const sItems: SingleScan[] = (Array.isArray(sRaw) ? sRaw : sRaw?.items ?? []).map(normaliseSingle);
+            setSingles(sItems.filter((s: SingleScan) => !s.bulk_scan_id));
+            setSinglesTotal(sRaw?.total ?? sItems.length);
 
-            const sRaw = sRes.data?.data ?? sRes.data;
-            const newSingles: SingleScan[] = (Array.isArray(sRaw) ? sRaw : sRaw?.items ?? [])
-                .map((s: SingleScan) => ({ ...s, status: (s.status as string)?.toLowerCase() ?? s.status }));
+            const bRaw  = bRes.data?.data ?? bRes.data;
+            const bItems: BulkScan[] = (Array.isArray(bRaw) ? bRaw : bRaw?.items ?? []).map(normaliseBulk);
+            setBulks(bItems);
+            setBulksTotal(bRaw?.total ?? bItems.length);
 
-            const bRaw = bRes.data?.data ?? bRes.data;
-            const newBulks: BulkScan[] = (Array.isArray(bRaw) ? bRaw : bRaw?.items ?? [])
-                .map((b: BulkScan) => ({ ...b, status: (b.status as string)?.toLowerCase() ?? b.status }));
+            const snapshot: Record<string, string> = {};
+            for (const s of sItems) snapshot[s.id] = s.status;
+            for (const b of bItems) snapshot[b.id] = b.status;
+            prevStatuses.current = snapshot;
+        } catch {
+            setLoadError('Failed to load scans. Check your connection and try again.');
+        } finally { setLoading(false); }
+    }, []);
 
-            // Detect transitions on silent polls (not first load)
-            if (silent && Object.keys(prevStatuses.current).length > 0) {
-                for (const s of newSingles) {
-                    const prev = prevStatuses.current[s.id];
-                    if (prev && isActiveStatus(prev) && !isActiveStatus(s.status)) {
-                        if (s.status === 'completed') {
-                            success('Scan completed', `${s.target} — ${s.findings_count ?? 0} finding${s.findings_count === 1 ? '' : 's'}`);
-                        } else if (s.status === 'failed') {
-                            toastError('Scan failed', s.target);
-                        }
-                    }
-                }
-                for (const b of newBulks) {
-                    const prev = prevStatuses.current[b.id];
-                    if (prev && isActiveStatus(prev) && !isActiveStatus(b.status)) {
-                        if (b.status === 'completed') {
-                            success('Bulk scan completed', b.parent_target ?? b.id);
-                        } else if (b.status === 'failed') {
-                            toastError('Bulk scan failed', b.parent_target ?? b.id);
-                        }
-                    }
+    useEffect(() => { fetchInitial(); }, [fetchInitial]);
+
+    // Load more — appends next page to history
+    const handleLoadMore = useCallback(async () => {
+        setLoadingMore(true);
+        try {
+            const [sRes, bRes] = await Promise.all([
+                ptkClient.get('/api/v1/scans',      { params: { limit: PAGE_SIZE, offset: singles.length } }),
+                ptkClient.get('/api/v1/bulk-scans', { params: { limit: PAGE_SIZE, offset: bulks.length } }),
+            ]);
+            const sRaw  = sRes.data?.data ?? sRes.data;
+            const sMore: SingleScan[] = (Array.isArray(sRaw) ? sRaw : sRaw?.items ?? []).map(normaliseSingle);
+            setSingles(prev => [...prev, ...sMore.filter((s: SingleScan) => !s.bulk_scan_id && !prev.find(p => p.id === s.id))]);
+            setSinglesTotal(sRaw?.total ?? singlesTotal);
+
+            const bRaw  = bRes.data?.data ?? bRes.data;
+            const bMore: BulkScan[] = (Array.isArray(bRaw) ? bRaw : bRaw?.items ?? []).map(normaliseBulk);
+            setBulks(prev => [...prev, ...bMore.filter((b: BulkScan) => !prev.find(p => p.id === b.id))]);
+            setBulksTotal(bRaw?.total ?? bulksTotal);
+        } catch { /* load more failure is non-critical — user can retry */ }
+        finally { setLoadingMore(false); }
+    }, [singles.length, bulks.length, singlesTotal, bulksTotal]);
+
+    // Lightweight poll — only fetches most recent POLL_LIMIT records to detect status changes
+    const pollLatest = useCallback(async () => {
+        try {
+            const [sRes, bRes] = await Promise.all([
+                ptkClient.get('/api/v1/scans',      { params: { limit: POLL_LIMIT, offset: 0 } }),
+                ptkClient.get('/api/v1/bulk-scans', { params: { limit: POLL_LIMIT, offset: 0 } }),
+            ]);
+            const sRaw  = sRes.data?.data ?? sRes.data;
+            const fresh: SingleScan[] = (Array.isArray(sRaw) ? sRaw : sRaw?.items ?? []).map(normaliseSingle);
+
+            // Fire toast on status transitions
+            for (const s of fresh) {
+                const prev = prevStatuses.current[s.id];
+                if (prev && isActiveStatus(prev) && !isActiveStatus(s.status)) {
+                    if (s.status === 'completed') success('Scan completed', `${s.target} — ${s.findings_count ?? 0} finding${s.findings_count === 1 ? '' : 's'}`);
+                    else if (s.status === 'failed') toastError('Scan failed', s.target);
                 }
             }
 
-            // Snapshot current statuses for next poll comparison
-            const snapshot: Record<string, string> = {};
-            for (const s of newSingles) snapshot[s.id] = s.status;
-            for (const b of newBulks)   snapshot[b.id] = b.status;
+            const bRaw  = bRes.data?.data ?? bRes.data;
+            const freshBulks: BulkScan[] = (Array.isArray(bRaw) ? bRaw : bRaw?.items ?? []).map(normaliseBulk);
+            for (const b of freshBulks) {
+                const prev = prevStatuses.current[b.id];
+                if (prev && isActiveStatus(prev) && !isActiveStatus(b.status)) {
+                    if (b.status === 'completed') success('Bulk scan completed', b.parent_target ?? b.id);
+                    else if (b.status === 'failed') toastError('Bulk scan failed', b.parent_target ?? b.id);
+                }
+            }
+
+            // Snapshot and merge
+            const snapshot: Record<string, string> = { ...prevStatuses.current };
+            for (const s of fresh)      snapshot[s.id] = s.status;
+            for (const b of freshBulks) snapshot[b.id] = b.status;
             prevStatuses.current = snapshot;
 
-            setSingles(newSingles.filter((s: SingleScan) => !s.bulk_scan_id));
-            setBulks(newBulks);
-        } catch {
-            if (!silent) setLoadError('Failed to load scans. Check your connection and try again.');
-        } finally { if (!silent) setLoading(false); }
+            setSingles(prev => mergeInto(prev, fresh.filter((s: SingleScan) => !s.bulk_scan_id)));
+            setBulks(prev => mergeInto(prev, freshBulks));
+        } catch { /* silent — poll failure shouldn't disrupt the page */ }
     }, [success, toastError]);
-
-    useEffect(() => { fetchAll(); }, [fetchAll]);
 
     // Poll faster when active scans exist
     useEffect(() => {
         const hasActive = singles.some(s => isActiveStatus(s.status)) || bulks.some(b => isActiveStatus(b.status));
         if (pollRef.current) clearInterval(pollRef.current);
-        pollRef.current = setInterval(() => fetchAll(true), hasActive ? 4000 : 15000);
+        pollRef.current = setInterval(pollLatest, hasActive ? 4000 : 20000);
         return () => { if (pollRef.current) clearInterval(pollRef.current); };
-    }, [singles, bulks, fetchAll]);
+    }, [singles, bulks, pollLatest]);
+
+    const handleManualRefresh = async () => {
+        setRefreshing(true);
+        await fetchInitial();
+        setRefreshing(false);
+    };
+
+    const hasMoreSingles = singles.length < singlesTotal;
+    const hasMoreBulks   = bulks.length   < bulksTotal;
+    const hasMore        = hasMoreSingles || hasMoreBulks;
 
     const unified = useMemo((): UnifiedScan[] => {
         const list: UnifiedScan[] = [];
@@ -137,12 +205,6 @@ export default function ScansPage() {
         else        setSingles(p => p.filter(s => s.id !== key));
     }, []);
 
-    const handleManualRefresh = async () => {
-        setRefreshing(true);
-        await fetchAll(true);
-        setRefreshing(false);
-    };
-
     const hasFilters = filter !== 'all' || search.trim().length > 0;
 
     return (
@@ -168,7 +230,7 @@ export default function ScansPage() {
                         ) : (
                             <>
                                 <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                                    {unified.length} total
+                                    {singlesTotal + bulksTotal} total
                                 </span>
                                 <span style={{ color: 'var(--border-strong)', fontSize: 12 }}>·</span>
                                 <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
@@ -215,7 +277,7 @@ export default function ScansPage() {
                         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}
                     >
                         <RefreshCw size={14} style={{ animation: refreshing ? 'scans-spin 0.7s linear infinite' : 'none' }} />
-                        Refresh
+                        <span className="scans-btn-label">Refresh</span>
                     </button>
                     <Link
                         href="/dashboard/scans/new"
@@ -233,7 +295,7 @@ export default function ScansPage() {
                         onMouseLeave={e => (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary)'}
                     >
                         <Play size={13} fill="currentColor" />
-                        New Scan
+                        <span className="scans-btn-label">New Scan</span>
                     </Link>
                 </div>
             </div>
@@ -242,7 +304,7 @@ export default function ScansPage() {
             {loadError && (
                 <div style={{ padding: '12px 16px', backgroundColor: 'var(--status-error-bg)', border: '1px solid var(--danger-border)', borderRadius: 'var(--radius-sm)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                     <span style={{ fontSize: 13, color: 'var(--danger)' }}>{loadError}</span>
-                    <button onClick={() => fetchAll()} style={{ fontSize: 12, color: 'var(--danger)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', flexShrink: 0 }}>Retry</button>
+                    <button onClick={() => fetchInitial()} style={{ fontSize: 12, color: 'var(--danger)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', flexShrink: 0 }}>Retry</button>
                 </div>
             )}
 
@@ -253,7 +315,7 @@ export default function ScansPage() {
                         activeSingles={activeSingles}
                         activeBulks={activeBulks}
                         totalActive={totalActive}
-                        onSingleComplete={() => setTimeout(() => fetchAll(true), 1500)}
+                        onSingleComplete={() => setTimeout(() => pollLatest(), 1500)}
                         onSingleDeleted={(id: string) => setSingles(p => p.filter((x: SingleScan) => x.id !== id))}
                     />
                 </div>
@@ -369,12 +431,33 @@ export default function ScansPage() {
                         <ScanRow item={item} onDelete={handleDelete} isLast={idx === filtered.length - 1} />
                     </div>
                 ))}
+
+                {/* Load more */}
+                {!loading && hasMore && !search.trim() && filter === 'all' && (
+                    <div style={{ borderTop: '1px solid var(--border-subtle)', padding: '14px 20px', display: 'flex', justifyContent: 'center' }}>
+                        <button
+                            onClick={handleLoadMore}
+                            disabled={loadingMore}
+                            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 18px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', color: 'var(--text-muted)', cursor: loadingMore ? 'not-allowed' : 'pointer', opacity: loadingMore ? 0.6 : 1, transition: 'all 0.12s' }}
+                            onMouseEnter={e => { if (!loadingMore) { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-strong)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}}
+                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; }}
+                        >
+                            {loadingMore
+                                ? <><div style={{ width: 12, height: 12, borderRadius: '50%', border: '1.5px solid var(--border-default)', borderTopColor: 'var(--accent-primary)', animation: 'scans-spin 0.7s linear infinite' }} /> Loading…</>
+                                : <>Load more · {singlesTotal + bulksTotal - singles.length - bulks.length} remaining</>
+                            }
+                        </button>
+                    </div>
+                )}
             </div>
 
             <style>{`
                 @keyframes scans-ping  { 75%, 100% { transform: scale(2); opacity: 0; } }
                 @keyframes scans-spin  { 100% { transform: rotate(360deg); } }
                 input::placeholder { color: var(--text-muted); }
+                @media (max-width: 479px) {
+                    .scans-btn-label { display: none; }
+                }
 
                 @media (max-width: 1023px) {
                     .scans-table-header { grid-template-columns: minmax(0,1fr) 80px 100px 90px 90px 48px !important; }

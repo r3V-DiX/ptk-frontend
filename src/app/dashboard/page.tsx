@@ -189,7 +189,6 @@ export default function DashboardPage() {
 
     return (
         <div className="dash-root" style={{
-            padding:         'var(--page-padding-x)',
             backgroundColor: 'var(--bg-primary)',
             display:         'flex',
             flexDirection:   'column',
@@ -197,6 +196,8 @@ export default function DashboardPage() {
             maxWidth:        'var(--content-max-width)',
             margin:          '0 auto',
             width:           '100%',
+            minWidth:        0,
+            boxSizing:       'border-box',
         }}>
             <style>{`
                 @keyframes dash-scan-progress {
@@ -218,24 +219,26 @@ export default function DashboardPage() {
                 }
                 @media (max-width: 599px) {
                     .dash-quick-act    { grid-template-columns: 1fr !important; }
+                    .dash-root         { gap: 12px !important; }
                     .dash-week-divider { display: none !important; }
                     .dash-week-bar     { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 0 !important; padding: 12px 0 !important; }
                     .dash-week-item    { padding: 8px 16px !important; border-bottom: 1px solid var(--border-subtle) !important; }
                     .dash-week-label   { display: none !important; }
-                    .dash-vuln-grid    { grid-template-columns: repeat(2, 1fr) !important; }
+                    .dash-vuln-grid    { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+                    .dash-vuln-num     { font-size: 18px !important; }
                 }
                 @media (max-width: 480px) {
-                    .dash-kpi-strip    { grid-template-columns: repeat(2, 1fr) !important; }
-                    .dash-root         { padding: 12px !important; }
+                    .dash-kpi-strip      { grid-template-columns: repeat(2, 1fr) !important; }
                     .dash-page-header h1 { font-size: 18px !important; }
+                    .dash-scan-time      { display: none !important; }
                 }
             `}</style>
 
             {/* ── SECTION 1: Page Header ────────────────────────────── */}
             <div className="dash-page-header" style={{
                 backgroundColor: 'var(--bg-primary)',
-                marginBottom:    20,
                 borderBottom:    '1px solid var(--border-default)',
+                paddingBottom:   16,
             }}>
                 <div style={{
                     display:        'flex',
@@ -665,7 +668,7 @@ export default function DashboardPage() {
                                                 )}
                                             </div>
                                         </div>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                                        <div className="dash-scan-meta" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                                             {scan.vulnerabilities_found > 0 && (
                                                 <span style={{
                                                     fontSize:        11,
@@ -678,10 +681,10 @@ export default function DashboardPage() {
                                                     fontFamily: 'var(--font-mono)',
                                                     whiteSpace:      'nowrap',
                                                 }}>
-                                                    {scan.vulnerabilities_found} found
+                                                    {scan.vulnerabilities_found}
                                                 </span>
                                             )}
-                                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                                            <span className="dash-scan-time" style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                                                 {timeAgo(scan.started_at)}
                                             </span>
                                         </div>
@@ -718,14 +721,14 @@ export default function DashboardPage() {
                         </div>
                         <div className="dash-vuln-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
                             {[
-                                { label: 'Total Found',    value: totalV,        color: 'var(--text-primary)' },
-                                { label: 'Total Resolved', value: fixedTotal,    color: 'var(--status-success)' },
-                                { label: 'Open Critical',  value: criticalCount, color: criticalCount > 0 ? 'var(--sev-critical)' : 'var(--text-primary)' },
-                                { label: 'Avg / Target',   value: avgPerTarget,  color: 'var(--text-primary)' },
+                                { label: 'Total Found',    value: totalV,                               color: 'var(--text-primary)' },
+                                { label: 'Resolved',       value: fixedTotal,                           color: 'var(--status-success)' },
+                                { label: 'Open Critical',  value: criticalCount,                        color: criticalCount > 0 ? 'var(--sev-critical)' : 'var(--text-primary)' },
+                                { label: 'Avg / Target',   value: Number.isInteger(avgPerTarget) ? avgPerTarget : avgPerTarget.toFixed(1), color: 'var(--text-primary)' },
                             ].map(({ label, value, color }) => (
-                                <div key={label} style={{ textAlign: 'center' }}>
-                                    <div style={{
-                                        fontSize:   24,
+                                <div key={label} className="dash-vuln-cell" style={{ textAlign: 'center', padding: '8px 4px', borderRadius: 'var(--radius-sm)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
+                                    <div className="dash-vuln-num" style={{
+                                        fontSize:   22,
                                         fontWeight: 700,
                                         color,
                                         lineHeight: 1,
@@ -733,7 +736,7 @@ export default function DashboardPage() {
                                     }}>
                                         {value}
                                     </div>
-                                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 5, lineHeight: 1.3 }}>
+                                    <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 5, lineHeight: 1.3 }}>
                                         {label}
                                     </div>
                                 </div>

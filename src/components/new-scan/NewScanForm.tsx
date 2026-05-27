@@ -57,6 +57,7 @@ function InlineModeToggle({ mode, onChange }: { mode: ScanMode; onChange: (m: Sc
             key={m.id}
             type="button"
             onClick={() => onChange(m.id)}
+            className="ns-mode-btn"
             style={{
               display:         'inline-flex',
               alignItems:      'center',
@@ -77,7 +78,7 @@ function InlineModeToggle({ mode, onChange }: { mode: ScanMode; onChange: (m: Sc
             onMouseLeave={e => { if (!active) { (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; } }}
           >
             {m.icon}
-            {m.label}
+            <span className="ns-mode-label">{m.label}</span>
           </button>
         );
       })}
@@ -106,7 +107,7 @@ function StepDots({ steps, current }: { steps: string[]; current: number }) {
           }} />
         );
       })}
-      <span style={{
+      <span className="ns-step-label" style={{
         fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)',
         marginLeft: 4, whiteSpace: 'nowrap',
       }}>
@@ -441,6 +442,19 @@ export default function NewScanForm() {
       <style>{`
         @keyframes ns-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         * { box-sizing: border-box; }
+
+        /* ── Header responsive ── */
+        @media (max-width: 639px) {
+          .ns-header       { padding: 0 12px !important; gap: 8px !important; }
+          .ns-title        { display: none !important; }
+          .ns-divider      { display: none !important; }
+          .ns-mode-label   { display: none !important; }
+          .ns-mode-btn     { padding: 0 10px !important; }
+          .ns-step-label   { display: none !important; }
+        }
+        @media (max-width: 479px) {
+          .ns-mode-btn     { height: 30px !important; padding: 0 8px !important; }
+        }
       `}</style>
 
       {/* Full-height wizard — fills the space between TopNav and viewport bottom */}
@@ -454,7 +468,7 @@ export default function NewScanForm() {
       }}>
 
         {/* ── Wizard header — 52px ── */}
-        <div style={{
+        <div className="ns-header" style={{
           height:          52,
           flexShrink:      0,
           display:         'flex',
@@ -478,10 +492,10 @@ export default function NewScanForm() {
             >
               <ArrowLeft size={13} />
             </Link>
-            <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', flexShrink: 0, fontFamily: 'var(--font-sans)' }}>
+            <span className="ns-title" style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', flexShrink: 0, fontFamily: 'var(--font-sans)' }}>
               New Scan
             </span>
-            <div style={{ width: 1, height: 18, backgroundColor: 'var(--border-default)', flexShrink: 0 }} />
+            <div className="ns-divider" style={{ width: 1, height: 18, backgroundColor: 'var(--border-default)', flexShrink: 0 }} />
             <InlineModeToggle mode={mode} onChange={handleModeChange} />
           </div>
 

@@ -25,7 +25,15 @@ const STATUS_TABS: { key: StatusTab; label: string }[] = [
 ];
 
 const TABLE_COLS    = '20px 1fr 140px 80px 90px 80px 58px';
-const TABLE_HEADERS = ['', 'TITLE', 'TARGET', 'TOOL', 'SEVERITY', 'STATUS', 'CVSS'];
+const TABLE_HEADERS: { label: string; cls?: string }[] = [
+    { label: '' },
+    { label: 'TITLE' },
+    { label: 'TARGET',   cls: 'ftbl-col-target' },
+    { label: 'TOOL',     cls: 'ftbl-col-tool'   },
+    { label: 'SEVERITY' },
+    { label: 'STATUS',   cls: 'ftbl-col-status' },
+    { label: 'CVSS',     cls: 'ftbl-col-cvss'   },
+];
 
 export default function FindingsPage() {
     const { findings, loading, total, totalPages, page, goToPage, updateFinding, applyFilters, clearFilters } = useFindings({ status: 'open' });
@@ -139,7 +147,7 @@ export default function FindingsPage() {
             />
 
             {/* ── Status tabs ── */}
-            <div style={{ height: 40, display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--border-default)', background: 'var(--bg-card)', flexShrink: 0, padding: '0 24px', gap: 4, overflowX: 'auto' }}>
+            <div className="findings-tab-bar" style={{ height: 40, display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--border-default)', background: 'var(--bg-card)', flexShrink: 0, padding: '0 24px', gap: 4, overflowX: 'auto' }}>
                 {STATUS_TABS.map(t => {
                     const isActive = activeTab === t.key;
                     const count    = tabCounts[t.key];
@@ -158,7 +166,7 @@ export default function FindingsPage() {
 
             {/* ── Collapsible filter bar ── */}
             {filtersOpen && (
-                <div style={{ padding: '8px 24px', display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--border-default)', background: 'var(--bg-card)', flexShrink: 0, overflowX: 'auto' }}>
+                <div className="findings-filter-bar" style={{ padding: '8px 24px', display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--border-default)', background: 'var(--bg-card)', flexShrink: 0, overflowX: 'auto' }}>
                     <div style={{ position: 'relative', flexShrink: 0 }}>
                         <select value={severity} onChange={e => handleSeverityChange(e.target.value as SeverityFilter)} style={selectStyle(severity !== 'all')}>
                             <option value="all">All severities</option>
@@ -199,10 +207,10 @@ export default function FindingsPage() {
             <div style={{ flex: 1, overflowY: 'auto', background: 'var(--bg-primary)' }}>
 
                 {/* Sticky column header */}
-                <div style={{ display: 'grid', gridTemplateColumns: TABLE_COLS, padding: '0 24px', height: 36, alignItems: 'center', background: 'var(--bg-elevated)', borderBottom: '1px solid var(--border-default)', position: 'sticky', top: 0, zIndex: 10, gap: 10 }}>
+                <div className="findings-tbl-hdr" style={{ display: 'grid', gridTemplateColumns: TABLE_COLS, padding: '0 24px', height: 36, alignItems: 'center', background: 'var(--bg-elevated)', borderBottom: '1px solid var(--border-default)', position: 'sticky', top: 0, zIndex: 10, gap: 10 }}>
                     {TABLE_HEADERS.map((col, i) => (
-                        <span key={i} style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: i === TABLE_HEADERS.length - 1 ? 'right' : 'left' }}>
-                            {col}
+                        <span key={i} className={col.cls} style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: i === TABLE_HEADERS.length - 1 ? 'right' : 'left' }}>
+                            {col.label}
                         </span>
                     ))}
                 </div>
@@ -308,6 +316,30 @@ export default function FindingsPage() {
                 .findings-row:hover         { background: var(--bg-elevated) !important; }
                 .findings-row:hover .findings-row-accent { opacity: 1 !important; }
                 .findings-row--active:hover { background: var(--accent-subtle) !important; }
+
+                /* ── Mobile: hide columns progressively ── */
+                @media (max-width: 767px) {
+                    .findings-tbl-hdr  { grid-template-columns: 20px 1fr 90px 80px 58px !important; padding: 0 12px !important; }
+                    .findings-tbl-row  { grid-template-columns: 20px 1fr 90px 80px 58px !important; padding: 0 12px !important; }
+                    .ftbl-col-target   { display: none !important; }
+                    .ftbl-col-tool     { display: none !important; }
+                }
+                @media (max-width: 479px) {
+                    .findings-tbl-hdr  { grid-template-columns: 20px 1fr 90px 58px !important; }
+                    .findings-tbl-row  { grid-template-columns: 20px 1fr 90px 58px !important; }
+                    .ftbl-col-status   { display: none !important; }
+                }
+                @media (max-width: 359px) {
+                    .findings-tbl-hdr  { grid-template-columns: 20px 1fr 90px !important; }
+                    .findings-tbl-row  { grid-template-columns: 20px 1fr 90px !important; }
+                    .ftbl-col-cvss     { display: none !important; }
+                }
+
+                /* ── Mobile: reduce tab bar padding ── */
+                @media (max-width: 479px) {
+                    .findings-tab-bar { padding: 0 12px !important; }
+                    .findings-filter-bar { padding: 8px 12px !important; flex-wrap: wrap !important; }
+                }
             `}</style>
         </div>
     );

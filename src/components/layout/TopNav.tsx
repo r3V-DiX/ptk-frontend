@@ -146,7 +146,7 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
               return (
                 <span
                   key={`${seg}-${i}`}
-                  style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: isLast ? 1 : 0, minWidth: 0 }}
                 >
                   {i > 0 && (
                     <span style={{ color: 'var(--text-muted)', fontSize: 12, margin: '0 1px' }}>/</span>
@@ -154,13 +154,17 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
                   {isLast ? (
                     <span
                       style={{
-                        fontSize:   13,
-                        fontWeight: 500,
-                        fontFamily: isId ? 'var(--font-mono)' : 'var(--font-sans)',
-                        color:      isId ? 'var(--accent-primary-text)' : 'var(--text-primary)',
+                        fontSize:     13,
+                        fontWeight:   500,
+                        fontFamily:   isId ? 'var(--font-mono)' : 'var(--font-sans)',
+                        color:        isId ? 'var(--accent-primary-text)' : 'var(--text-primary)',
                         letterSpacing: isId ? 0 : '-0.01em',
+                        overflow:     'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace:   'nowrap',
+                        maxWidth:     '40vw',
                       }}
-                      title={isId ? seg : undefined}
+                      title={seg}
                     >
                       {label}
                     </span>

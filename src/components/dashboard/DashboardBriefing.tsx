@@ -143,6 +143,16 @@ export default function DashboardBriefing() {
         borderTop: '2px solid var(--accent-primary)',
       }}
     >
+      <style>{`
+        .db-date { }
+        .db-actions { flex-wrap: wrap; }
+        @media (max-width: 479px) {
+          .db-date    { display: none !important; }
+          .db-actions { flex-direction: column !important; align-items: stretch !important; }
+          .db-actions a { text-align: center; justify-content: center; }
+        }
+      `}</style>
+
       {/* ── Header ── */}
       <div
         style={{
@@ -156,7 +166,7 @@ export default function DashboardBriefing() {
           flexWrap:       'wrap',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
           <span style={{
             width: 7, height: 7, borderRadius: '50%',
             backgroundColor: 'var(--accent-primary)', flexShrink: 0,
@@ -166,11 +176,12 @@ export default function DashboardBriefing() {
           <span style={{
             fontSize: 10, fontWeight: 700,
             letterSpacing: '0.08em', color: 'var(--accent-primary)',
+            flexShrink: 0,
           }}>
             SECURITY BRIEFING
           </span>
 
-          <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+          <span className="db-date" style={{ fontSize: 10, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             — {date}
           </span>
         </div>
@@ -308,7 +319,7 @@ export default function DashboardBriefing() {
             <span />
           )}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          <div className="db-actions" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
             <Link
               href="/dashboard/findings?severity=critical&status=open"
               style={{

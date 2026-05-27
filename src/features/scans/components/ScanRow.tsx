@@ -120,6 +120,7 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
             <>
                 {isMobile ? (
                     <div
+                        className="scan-mobile-card"
                         onClick={() => router.push(href)}
                         onMouseEnter={() => setHovered(true)}
                         onMouseLeave={() => setHovered(false)}
@@ -241,6 +242,7 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
         <>
             {isMobile ? (
                 <div
+                    className="scan-mobile-card"
                     onClick={() => router.push(href)}
                     onMouseEnter={() => setHovered(true)}
                     onMouseLeave={() => setHovered(false)}
@@ -338,6 +340,12 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                     </div>
                 </div>
             )}
+
+            <style>{`
+                @media (max-width: 399px) {
+                    .scan-mobile-card { padding: 10px 12px !important; }
+                }
+            `}</style>
 
             {showConfirm && createPortal(
                 <ConfirmDialog

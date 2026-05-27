@@ -55,7 +55,7 @@ export default function FindingsTableRow({ finding, isSelected, cols, onClick }:
     return (
         <div
             onClick={onClick}
-            className={`findings-row${isSelected ? ' findings-row--active' : ''}`}
+            className={`findings-row findings-tbl-row${isSelected ? ' findings-row--active' : ''}`}
             style={{
                 display:             'grid',
                 gridTemplateColumns: cols,
@@ -133,7 +133,7 @@ export default function FindingsTableRow({ finding, isSelected, cols, onClick }:
             </div>
 
             {/* Col 3 — target */}
-            <span style={{
+            <span className="ftbl-col-target" style={{
                 fontSize:     11,
                 fontFamily:   'var(--font-mono)',
                 color:        'var(--text-secondary)',
@@ -145,7 +145,7 @@ export default function FindingsTableRow({ finding, isSelected, cols, onClick }:
             </span>
 
             {/* Col 4 — tool */}
-            <span style={{
+            <span className="ftbl-col-tool" style={{
                 display:         'inline-block',
                 fontSize:        10,
                 fontFamily:      'var(--font-mono)',
@@ -174,8 +174,8 @@ export default function FindingsTableRow({ finding, isSelected, cols, onClick }:
                 {sev.label}
             </span>
 
-            {/* Col 6 — status pill (FIX 2) */}
-            <span style={{
+            {/* Col 6 — status pill */}
+            <span className="ftbl-col-status" style={{
                 display:         'inline-block',
                 fontSize:        10,
                 fontWeight:      600,
@@ -192,7 +192,7 @@ export default function FindingsTableRow({ finding, isSelected, cols, onClick }:
             </span>
 
             {/* Col 7 — CVSS score */}
-            <span style={{
+            <span className="ftbl-col-cvss" style={{
                 fontSize:   12,
                 fontWeight: 600,
                 fontFamily: 'var(--font-mono)',

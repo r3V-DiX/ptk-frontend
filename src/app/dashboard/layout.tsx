@@ -91,16 +91,24 @@ export default function DashboardLayout({
           />
 
           {/* ── Main area ───────────────────────────────────────────────── */}
-          <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>
             <TopNav onMenuClick={() => setMobileOpen(prev => !prev)} />
 
             <main
-              className="flex-1 overflow-auto"
+              className="dash-main"
               style={{
+                flex:            1,
+                overflowY:       'auto',
+                overflowX:       'hidden',
                 backgroundColor: 'var(--bg-primary)',
-                padding: 'var(--page-padding-x)',
+                padding:         'var(--page-padding-x)',
+                maxWidth:        '100%',
+                boxSizing:       'border-box',
               }}
             >
+              <style>{`
+                @media (max-width: 599px) { .dash-main { padding: 12px !important; } }
+              `}</style>
               {children}
             </main>
           </div>
