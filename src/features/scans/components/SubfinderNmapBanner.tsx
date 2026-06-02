@@ -19,10 +19,10 @@ export default function SubfinderNmapBanner({ subdomains, target, onDismiss, onS
                 <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: 'var(--accent)', flexShrink: 0, boxShadow: '0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent)' }} />
                 <div>
                     <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', margin: 0 }}>
-                        Subfinder discovered {subdomains.length} subdomain{subdomains.length !== 1 ? 's' : ''}
+                        {subdomains.length} subdomain{subdomains.length !== 1 ? 's' : ''} discovered
                     </p>
                     <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
-                        Run Nmap against all discovered subdomains on{' '}
+                        Run Port Scanner against all discovered subdomains on{' '}
                         <span style={{ color: 'var(--text-secondary)' }}>{target}</span>
                     </p>
                 </div>
@@ -30,7 +30,7 @@ export default function SubfinderNmapBanner({ subdomains, target, onDismiss, onS
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                 <button onClick={onScan}
                     style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', fontSize: 11, fontWeight: 700, borderRadius: '2px', cursor: 'pointer', color: 'var(--accent)', backgroundColor: 'var(--bg-card)', border: '1px solid var(--accent-border)', ...mono }}>
-                    ▶ Scan with Nmap
+                    ▶ Run Port Scanner
                 </button>
                 <button onClick={onDismiss}
                     style={{ width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px', cursor: 'pointer', fontSize: 11, color: 'var(--text-faint)', backgroundColor: 'transparent', border: '1px solid var(--accent-border)', ...mono }}>

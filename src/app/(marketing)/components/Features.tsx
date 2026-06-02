@@ -164,8 +164,8 @@ function BulkScanVisual() {
 
 function ScheduleVisual() {
   const schedules = [
-    { name: 'Production — Weekly nmap + nuclei', cron: '0 0 * * 1  ·  Mon 00:00 UTC',   status: 'ACTIVE', next: 'Next: Mon 00:00' },
-    { name: 'Staging — Daily httpx check',        cron: '0 6 * * *  ·  Daily 06:00 UTC',  status: 'ACTIVE', next: 'Next: 06:00 today' },
+    { name: 'Production — Weekly full scan',      cron: '0 0 * * 1  ·  Mon 00:00 UTC',   status: 'ACTIVE', next: 'Next: Mon 00:00' },
+    { name: 'Staging — Daily web probe',          cron: '0 6 * * *  ·  Daily 06:00 UTC',  status: 'ACTIVE', next: 'Next: 06:00 today' },
     { name: 'Client A — Monthly full scan',        cron: '0 0 1 * *  ·  1st of month',     status: 'PAUSED', next: '—' },
     { name: 'Bug bounty scope — Bi-weekly',        cron: '0 0 */14 * *  ·  Every 14 days', status: 'ACTIVE', next: 'Next: in 6 days' },
   ];
@@ -271,8 +271,8 @@ export default function Features() {
     {
       label: 'Attack surface tracking',
       title: <>Organize assets<br />like a professional.</>,
-      body: 'Group subdomains under their parent domain. Every target gets its own score, finding history, and scan timeline. Run subfinder and bulk-scan the discoveries in two clicks.',
-      bullets: ['Parent → subdomain hierarchy', 'Per-target security score', 'Attack surface tracking', 'Subfinder → bulk scan in 2 clicks'],
+      body: 'Group subdomains under their parent domain. Every target gets its own score, finding history, and scan timeline. Discover subdomains and bulk-scan them in two clicks.',
+      bullets: ['Parent → subdomain hierarchy', 'Per-target security score', 'Attack surface tracking', 'Subdomain Mapper → bulk scan in 2 clicks'],
       visual: <AttackSurfaceVisual />,
       reverse: true,
     },

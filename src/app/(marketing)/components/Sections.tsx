@@ -8,7 +8,7 @@ const PERSONAS: { Icon: LucideIcon; title: string; body: string; features: strin
   {
     Icon: Keyboard,
     title: 'The solo pentester',
-    body: 'You know nmap, nuclei, and subfinder. You run them separately and lose track of findings. PTK gives you one place for everything — plus AI that writes the briefing so you don\'t have to.',
+    body: 'You run port scanners, vulnerability scanners, and subdomain mappers separately and lose track of findings. PTK gives you one place for everything — plus AI that writes the briefing so you don\'t have to.',
     features: [
       '20+ tools, zero config overhead',
       'AI briefing after every scan',

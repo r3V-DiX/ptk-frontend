@@ -298,6 +298,7 @@ function RegisterContent() {
   const [resendCooldown, setResendCooldown] = useState(0);
   const [expiresIn,      setExpiresIn]      = useState<number | null>(null);
   const [countdown,      setCountdown]      = useState<number | null>(null);
+  const [consentGiven,   setConsentGiven]   = useState(false);
 
   useEffect(() => {
     if (!isLoading && isAuthenticated && user) redirectWithPolicyCheck(router.replace.bind(router), '/dashboard');
@@ -325,6 +326,7 @@ function RegisterContent() {
     e.preventDefault();
     setError('');
     if (!email) return;
+    if (!consentGiven) { setError('You must agree to the Privacy Policy to create an account.'); return; }
     setLoading(true);
     try {
       const res = await authService.requestRegisterOTP(email);
@@ -344,6 +346,13 @@ function RegisterContent() {
     setLoading(true);
     try {
       await verifyRegisterOTP(email, code, form.firstName.trim(), form.lastName.trim(), form.phone.trim() || undefined);
+      // Record consent immediately after session is established
+      try {
+        const { ptkClient } = await import('@/lib/api/client');
+        await ptkClient.post('/api/v1/privacy/consent', {
+          consented: true, source_page: '/register', form_name: 'registration',
+        });
+      } catch { /* non-fatal — consent can be re-recorded from privacy center */ }
     } catch (err) {
       setError(getMsg(err) ?? 'Registration failed.');
       setOtp(['', '', '', '', '', '']);
@@ -461,12 +470,27 @@ function RegisterContent() {
                     disabled={loading}
                     autoComplete="email"
                   />
-                  {/* Fix 4 */}
+                  {/* DPDP consent checkbox */}
+                  <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer', padding: '10px 12px', borderRadius: 'var(--radius-sm)', border: `1px solid ${consentGiven ? 'var(--accent-border)' : 'var(--border-default)'}`, backgroundColor: consentGiven ? 'var(--accent-subtle)' : 'var(--bg-elevated)', transition: 'all 0.15s' }}>
+                    <input
+                      type="checkbox"
+                      checked={consentGiven}
+                      onChange={e => setConsentGiven(e.target.checked)}
+                      disabled={loading}
+                      style={{ marginTop: 2, width: 14, height: 14, flexShrink: 0, accentColor: 'var(--accent-primary)', cursor: 'pointer' }}
+                    />
+                    <span style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5, fontFamily: 'var(--font-sans)' }}>
+                      I have read and agree to the{' '}
+                      <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>Privacy Policy</a>
+                      {' '}and consent to the processing of my personal data for security scanning services.
+                    </span>
+                  </label>
+
                   <Button
                     type="submit"
                     variant="primary"
                     size="lg"
-                    disabled={!email || loading}
+                    disabled={!email || !consentGiven || loading}
                     loading={loading}
                     style={{ width: '100%', height: 44, fontSize: 15, fontWeight: 600 }}
                   >
@@ -594,14 +618,15 @@ function RegisterContent() {
 
           {/* Terms — outside card */}
           <p style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', marginTop: 20, fontFamily: 'var(--font-sans)' }}>
-            By creating an account you agree to our{' '}
-            <a href="https://rivedix.com/terms-service/" target="_blank" rel="noopener noreferrer"
+            Your data is protected under India's{' '}
+            <a href="/privacy-policy" target="_blank" rel="noopener noreferrer"
               style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>
-              Terms
-            </a>{' '}and{' '}
-            <a href="https://rivedix.com/privacy-policy-2/" target="_blank" rel="noopener noreferrer"
+              DPDP Act 2023
+            </a>
+            {' '}·{' '}
+            <a href="/privacy-center" target="_blank" rel="noopener noreferrer"
               style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>
-              Privacy Policy
+              Privacy Center
             </a>
           </p>
         </div>

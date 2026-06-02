@@ -68,7 +68,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                             <div>
                                 <div style={{ fontSize: 11, fontWeight: 600, color: phase1?.status === 'completed' ? 'var(--accent-primary)' : currentPhase === 1 ? 'var(--accent-primary)' : 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>Phase 1</div>
                                 <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                                    {phase1?.status === 'completed' ? `${phase1.findings_count ?? 0} findings` : currentPhase === 1 ? 'Discovery running…' : 'httpx · dns · headers · waf'}
+                                    {phase1?.status === 'completed' ? `${phase1.findings_count ?? 0} findings` : currentPhase === 1 ? 'Discovery running…' : 'Web Prober · DNS · Headers · WAF'}
                                 </div>
                             </div>
                         </div>

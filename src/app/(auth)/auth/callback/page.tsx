@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { redirectWithPolicyCheck } from '@/lib/auth/policyRedirect';
+import { ptkClient } from '@/lib/api/client';
 
 function AuthCallbackContent() {
     const { refreshUser, user } = useAuth();
@@ -41,6 +42,11 @@ function AuthCallbackContent() {
             window.close();
             return;
         }
+
+        // Fire consent silently — idempotent on backend, safe for both new and returning users
+        ptkClient.post('/api/v1/privacy/consent', {
+            consented: true, source_page: '/auth/callback', form_name: 'google_oauth',
+        }).catch(() => { /* non-fatal */ });
 
         const dest = user.role === 'ADMIN' ? '/dashboard/admin' : '/dashboard';
         redirectWithPolicyCheck(router.replace.bind(router), dest);

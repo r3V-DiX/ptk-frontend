@@ -20,6 +20,28 @@ const TOOL_COLORS: Record<string, string> = {
   takeover:  'var(--severity-high)',
   waf:       'var(--severity-medium)',
   nikto:     'var(--severity-high)',
+  ffuf:      'var(--severity-medium)',
+  sqlmap:    'var(--severity-critical)',
+  dalfox:    'var(--severity-high)',
+};
+
+const TOOL_DISPLAY_NAMES: Record<string, string> = {
+  nmap:      'Port Scanner',
+  nuclei:    'Vulnerability Scanner',
+  subfinder: 'Subdomain Mapper',
+  httpx:     'Web Prober',
+  nikto:     'Web Auditor',
+  wpscan:    'CMS Scanner',
+  ffuf:      'Dir Fuzzer',
+  waf:       'WAF Detector',
+  tlsinfo:   'TLS Analyzer',
+  dns:       'DNS Analyzer',
+  dmarc:     'DMARC Checker',
+  headers:   'Headers Analyzer',
+  cors:      'CORS Checker',
+  takeover:  'Takeover Check',
+  sqlmap:    'SQLi Scanner',
+  dalfox:    'XSS Scanner',
 };
 
 interface ToolPillProps {
@@ -28,6 +50,7 @@ interface ToolPillProps {
 
 export default function ToolPill({ name }: ToolPillProps) {
   const c = TOOL_COLORS[name] ?? 'var(--text-muted)';
+  const label = TOOL_DISPLAY_NAMES[name] ?? name;
   return (
     <span
       style={{
@@ -42,7 +65,7 @@ export default function ToolPill({ name }: ToolPillProps) {
         flexShrink:      0,
       }}
     >
-      {name}
+      {label}
     </span>
   );
 }

@@ -1,13 +1,15 @@
 'use client';
 // src/app/dashboard/admin/page.tsx
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
     Users, ShieldAlert, UserCheck, UserX,
     ScanLine, CalendarClock, Wrench, Shield,
     Activity, TrendingUp, Clock, CheckCircle2,
+    Lock, ChevronLeft, ChevronRight, RefreshCw,
 } from 'lucide-react';
+import { ptkClient } from '@/lib/api/client';
 import { useAuth } from '@/contexts/auth-context';
 import { useAdminUsers } from '@/features/admin/hooks/use-admin-users';
 import { AdminUser, AdminStats, adminService, getAdminUserFullName } from '@/features/admin/services/admin.service';
@@ -82,9 +84,182 @@ function StatsBar({ users, stats }: { users: AdminUser[]; stats: AdminStats | nu
     );
 }
 
+// ── Privacy tab ───────────────────────────────────────────────────────────────
+
+interface PrivacyReq {
+    id: string; user_id: string; email: string;
+    request_type: string; status: string;
+    notes: string | null; created_at: string; completed_at: string | null;
+}
+interface ConsentStats {
+    total_consents: number; active_consents: number;
+    withdrawals: number; pending_requests: number; total_requests: number;
+}
+
+const PR_STATUS_COLORS: Record<string, string> = {
+    pending:    'var(--text-muted)',
+    processing: 'var(--accent-primary)',
+    completed:  'var(--status-success)',
+    rejected:   'var(--danger)',
+};
+const PR_PAGE = 20;
+
+function AdminPrivacyTab() {
+    const [reqs,    setReqs]    = useState<PrivacyReq[]>([]);
+    const [stats,   setStats]   = useState<ConsentStats | null>(null);
+    const [total,   setTotal]   = useState(0);
+    const [page,    setPage]    = useState(0);
+    const [loading, setLoading] = useState(true);
+    const [status,  setStatus]  = useState('');
+    const [updating, setUpdating] = useState<string | null>(null);
+
+    const load = useCallback(async () => {
+        setLoading(true);
+        try {
+            const params: Record<string, string | number> = { skip: page * PR_PAGE, limit: PR_PAGE };
+            if (status) params.status = status;
+            const [reqRes, statRes] = await Promise.all([
+                ptkClient.get('/api/v1/admin/privacy/requests', { params }),
+                ptkClient.get('/api/v1/admin/privacy/consent/stats'),
+            ]);
+            const d = reqRes.data;
+            setReqs(Array.isArray(d) ? d : d?.items ?? []);
+            setTotal(d?.total ?? 0);
+            setStats(statRes.data);
+        } catch { /* show empty */ }
+        finally { setLoading(false); }
+    }, [page, status]);
+
+    useEffect(() => { load(); }, [load]);
+
+    const resolve = async (id: string, newStatus: string) => {
+        setUpdating(id);
+        try {
+            await ptkClient.patch(`/api/v1/admin/privacy/requests/${id}`, { status: newStatus });
+            await load();
+        } catch { /* leave as-is */ }
+        finally { setUpdating(null); }
+    };
+
+    const totalPages = Math.ceil(total / PR_PAGE);
+
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+
+            {/* Stats row */}
+            {stats && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px,1fr))', gap: 10 }}>
+                    {[
+                        { label: 'Active Consents',   value: stats.active_consents,  color: 'var(--status-success)' },
+                        { label: 'Withdrawals',        value: stats.withdrawals,      color: 'var(--danger)' },
+                        { label: 'Pending Requests',   value: stats.pending_requests, color: 'var(--accent-primary)' },
+                        { label: 'Total Requests',     value: stats.total_requests,   color: 'var(--text-secondary)' },
+                        { label: 'Total Consent Logs', value: stats.total_consents,   color: 'var(--text-muted)' },
+                    ].map(s => (
+                        <div key={s.label} style={{ padding: '12px 16px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)' }}>
+                            <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>{s.label}</p>
+                            <p style={{ fontSize: 22, fontWeight: 700, color: s.color, margin: 0 }}>{s.value}</p>
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            {/* Filter + refresh */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                {(['', 'pending', 'processing', 'completed', 'rejected'] as const).map(s => (
+                    <button key={s} onClick={() => { setStatus(s); setPage(0); }}
+                        style={{ padding: '5px 12px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-md)', cursor: 'pointer', border: `1px solid ${status === s ? 'var(--accent-border)' : 'var(--border-default)'}`, backgroundColor: status === s ? 'var(--accent-subtle)' : 'var(--bg-elevated)', color: status === s ? 'var(--accent-primary)' : 'var(--text-muted)', transition: 'all 0.12s', textTransform: 'capitalize' }}>
+                        {s || 'All'}
+                    </button>
+                ))}
+                <button onClick={load} style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', fontSize: 12, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', color: 'var(--text-muted)', cursor: 'pointer' }}>
+                    <RefreshCw size={12} /> Refresh
+                </button>
+            </div>
+
+            {/* Table */}
+            <div style={{ borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)', overflow: 'hidden', backgroundColor: 'var(--bg-card)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 180px 100px 80px 130px 140px', gap: 8, padding: '10px 16px', backgroundColor: 'var(--bg-elevated)', borderBottom: '1px solid var(--border-default)' }}>
+                    {['User', 'Type', 'Status', 'Notes', 'Submitted', 'Actions'].map((h, i) => (
+                        <span key={i} style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>{h}</span>
+                    ))}
+                </div>
+
+                {loading ? (
+                    <div style={{ padding: '40px 0', display: 'flex', justifyContent: 'center' }}>
+                        <div style={{ width: 20, height: 20, borderRadius: '50%', border: '2px solid var(--border-default)', borderTopColor: 'var(--accent-primary)', animation: 'adm-spin 0.7s linear infinite' }} />
+                    </div>
+                ) : reqs.length === 0 ? (
+                    <div style={{ padding: '40px 16px', textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
+                        No privacy requests found.
+                    </div>
+                ) : reqs.map((r, i) => {
+                    const color = PR_STATUS_COLORS[r.status] ?? 'var(--text-muted)';
+                    return (
+                        <div key={r.id} style={{ display: 'grid', gridTemplateColumns: '1fr 180px 100px 80px 130px 140px', gap: 8, padding: '11px 16px', borderBottom: i < reqs.length - 1 ? '1px solid var(--border-subtle)' : 'none', alignItems: 'center' }}
+                            onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--bg-elevated)'}
+                            onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
+                            <div style={{ minWidth: 0 }}>
+                                <p style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-primary)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.email}</p>
+                                <p style={{ fontSize: 10, color: 'var(--text-muted)', margin: 0, fontFamily: 'var(--font-mono)' }}>{r.user_id.slice(0, 12)}…</p>
+                            </div>
+                            <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 20, backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>{r.request_type}</span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600, color, textTransform: 'capitalize' }}>
+                                <span style={{ width: 5, height: 5, borderRadius: '50%', backgroundColor: color, flexShrink: 0 }} />
+                                {r.status}
+                            </span>
+                            <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.notes || '—'}</p>
+                            <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
+                                {new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })}
+                            </p>
+                            <div style={{ display: 'flex', gap: 4 }}>
+                                {r.status === 'pending' && (
+                                    <>
+                                        <button onClick={() => resolve(r.id, 'completed')} disabled={updating === r.id}
+                                            style={{ padding: '4px 8px', fontSize: 11, fontWeight: 600, borderRadius: 4, border: '1px solid var(--success-border)', backgroundColor: 'var(--status-success-bg)', color: 'var(--status-success)', cursor: updating === r.id ? 'not-allowed' : 'pointer', opacity: updating === r.id ? 0.5 : 1 }}>
+                                            ✓
+                                        </button>
+                                        <button onClick={() => resolve(r.id, 'rejected')} disabled={updating === r.id}
+                                            style={{ padding: '4px 8px', fontSize: 11, fontWeight: 600, borderRadius: 4, border: '1px solid var(--danger-border)', backgroundColor: 'var(--status-error-bg)', color: 'var(--danger)', cursor: updating === r.id ? 'not-allowed' : 'pointer', opacity: updating === r.id ? 0.5 : 1 }}>
+                                            ✗
+                                        </button>
+                                    </>
+                                )}
+                                {r.status !== 'pending' && (
+                                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                                        {r.completed_at ? new Date(r.completed_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—'}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px' }}>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{page * PR_PAGE + 1}–{Math.min((page + 1) * PR_PAGE, total)} of {total}</span>
+                    <div style={{ display: 'flex', gap: 4 }}>
+                        <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}
+                            style={{ padding: '5px 9px', fontSize: 12, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', color: 'var(--text-muted)', cursor: page === 0 ? 'not-allowed' : 'pointer', opacity: page === 0 ? 0.4 : 1, display: 'flex', alignItems: 'center', gap: 3 }}>
+                            <ChevronLeft size={13} /> Prev
+                        </button>
+                        <span style={{ padding: '5px 12px', fontSize: 12, color: 'var(--text-secondary)' }}>{page + 1} / {totalPages}</span>
+                        <button onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1}
+                            style={{ padding: '5px 9px', fontSize: 12, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', color: 'var(--text-muted)', cursor: page >= totalPages - 1 ? 'not-allowed' : 'pointer', opacity: page >= totalPages - 1 ? 0.4 : 1, display: 'flex', alignItems: 'center', gap: 3 }}>
+                            Next <ChevronRight size={13} />
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
 // ── Tab bar ───────────────────────────────────────────────────────────────────
 
-type Tab = 'users' | 'scans' | 'scheduled' | 'tools' | 'features' | 'severity';
+type Tab = 'users' | 'scans' | 'scheduled' | 'tools' | 'features' | 'severity' | 'privacy';
 
 const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
     { id: 'users',    label: 'Users',          icon: Users },
@@ -93,6 +268,7 @@ const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
     { id: 'tools',    label: 'Tools',          icon: Wrench },
     { id: 'features', label: 'Feature Access', icon: Shield },
     { id: 'severity', label: 'Severity Rules', icon: ShieldAlert },
+    { id: 'privacy',  label: 'Privacy',        icon: Lock },
 ];
 
 // ── Users tab ─────────────────────────────────────────────────────────────────
@@ -269,6 +445,7 @@ export default function AdminPage() {
                     {activeTab === 'tools' && <ToolsSection />}
                     {activeTab === 'features' && <FeatureAccessSection users={users.filter(u => u.role !== 'ADMIN')} />}
                     {activeTab === 'severity' && <SeverityRulesSection />}
+                    {activeTab === 'privacy' && <AdminPrivacyTab />}
                 </div>
             </div>
 

@@ -17,6 +17,8 @@ const PUBLIC_ROUTES = [
   '/google',
   '/callback',
   '/policy',
+  '/privacy-policy',
+  '/privacy-center',
 ];
 
 /**

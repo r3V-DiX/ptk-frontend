@@ -138,14 +138,14 @@ export default function NmapBulkModal({ subdomains, parentTarget, onClose, onLau
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
               <div style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'var(--accent-primary)' }} />
               <span style={{ fontSize: 10, letterSpacing: '0.06em', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                subfinder → nmap pipeline
+                Subdomain Mapper → Port Scanner pipeline
               </span>
             </div>
             <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
-              Scan Discovered Subdomains with Nmap
+              Scan Discovered Subdomains
             </h2>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-              {targets.length} target{targets.length !== 1 ? 's' : ''} from subfinder on{' '}
+              {targets.length} target{targets.length !== 1 ? 's' : ''} discovered on{' '}
               <span style={{ color: 'var(--accent-primary)', fontFamily: 'var(--font-mono)' }}>{parentTarget}</span>
             </p>
           </div>
@@ -408,7 +408,7 @@ export default function NmapBulkModal({ subdomains, parentTarget, onClose, onLau
                 Launching...
               </>
             ) : (
-              <>Launch {targets.length} Nmap Scan{targets.length !== 1 ? 's' : ''}</>
+              <>Launch {targets.length} Port Scan{targets.length !== 1 ? 's' : ''}</>
             )}
           </button>
         </div>

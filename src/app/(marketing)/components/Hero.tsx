@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { Zap, Globe, Shield, Search, Network, Sparkles } from 'lucide-react';
 
 const TOOLS = [
-  { icon: Zap, name: 'Nuclei', result: '12 findings', color: 'var(--mk-red)' },
-  { icon: Network, name: 'Nmap', result: '3 open ports', color: 'var(--mk-warning)' },
-  { icon: Shield, name: 'Headers', result: '2 issues', color: 'var(--mk-warning)' },
-  { icon: Search, name: 'SSL Scan', result: 'Secure', color: 'var(--mk-success)' },
+  { icon: Zap, name: 'Vulnerability Scanner', result: '12 findings', color: 'var(--mk-red)' },
+  { icon: Network, name: 'Port Scanner', result: '3 open ports', color: 'var(--mk-warning)' },
+  { icon: Shield, name: 'Headers Analyzer', result: '2 issues', color: 'var(--mk-warning)' },
+  { icon: Search, name: 'TLS Analyzer', result: 'Secure', color: 'var(--mk-success)' },
 ];
 
 export default function Hero() {

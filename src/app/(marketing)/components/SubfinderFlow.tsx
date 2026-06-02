@@ -12,10 +12,10 @@ const STEPS: { num: string; Icon: LucideIcon; title: string; lines: { color: str
     ],
   },
   {
-    num: 'STEP 02', Icon: Search, title: 'Run Subfinder',
+    num: 'STEP 02', Icon: Search, title: 'Run Subdomain Mapper',
     lines: [
-      { color: 'var(--mk-accent-text)', text: 'subfinder example.com' },
-      { color: 'var(--mk-text-sub)',     text: 'Passive · 40+ sources' },
+      { color: 'var(--mk-accent-text)', text: 'Passive discovery' },
+      { color: 'var(--mk-text-sub)',     text: '40+ sources' },
     ],
   },
   {
@@ -30,7 +30,7 @@ const STEPS: { num: string; Icon: LucideIcon; title: string; lines: { color: str
   {
     num: 'STEP 04', Icon: Play, title: 'Bulk scan all',
     lines: [
-      { color: 'var(--mk-text-muted)', text: 'nmap · 12 targets' },
+      { color: 'var(--mk-text-muted)', text: 'Port Scanner · 12 targets' },
       { color: 'var(--mk-accent-text)', text: 'Per-target progress' },
       { color: 'var(--mk-text-sub)',    text: 'Smart batching' },
     ],
@@ -57,7 +57,7 @@ export function SubfinderFlow() {
           From domain to attack surface<br />in two clicks.
         </h2>
         <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', marginBottom: 60 }}>
-          The subfinder flow is PTK's most powerful feature. Discover, organize, and bulk scan
+          PTK's Subdomain Mapper is its most powerful feature. Discover, organize, and bulk scan
           your entire subdomain landscape automatically.
         </p>
 
