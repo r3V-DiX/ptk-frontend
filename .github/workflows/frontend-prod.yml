@@ -57,7 +57,6 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            NEXT_PUBLIC_AUTH_URL=${{ secrets.PROD_NEXT_PUBLIC_AUTH_URL }}
             NEXT_PUBLIC_PTK_URL=${{ secrets.PROD_NEXT_PUBLIC_PTK_URL }}
             NODE_ENV=production
           cache-from: type=gha

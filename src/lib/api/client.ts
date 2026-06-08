@@ -9,10 +9,8 @@ import type { ErrorResponse } from "@/types/api/base-response.types";
 // BASE URLS
 // ============================================
 
-// Auth and PTK backend are now the same server.
-// NEXT_PUBLIC_AUTH_URL is deprecated — NEXT_PUBLIC_PTK_URL covers everything.
-const PTK_BASE_URL  = process.env.NEXT_PUBLIC_PTK_URL  || "http://localhost:8000";
-const AUTH_BASE_URL = process.env.NEXT_PUBLIC_AUTH_URL || PTK_BASE_URL;
+const PTK_BASE_URL  = process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
+const AUTH_BASE_URL = PTK_BASE_URL;
 
 // ============================================
 // CLEAR SESSION EVENT
