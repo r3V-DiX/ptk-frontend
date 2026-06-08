@@ -3,15 +3,16 @@
 
 import axios, { AxiosError, AxiosResponse } from "axios";
 import type { ErrorResponse } from "@/types/api/base-response.types";
-import { ConfirmDialog } from '@/components/ui/GlobalModals';
 
 
 // ============================================
 // BASE URLS
 // ============================================
 
-const AUTH_BASE_URL = process.env.NEXT_PUBLIC_AUTH_URL || "http://localhost:8000";
-const PTK_BASE_URL = process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
+// Auth and PTK backend are now the same server.
+// NEXT_PUBLIC_AUTH_URL is deprecated — NEXT_PUBLIC_PTK_URL covers everything.
+const PTK_BASE_URL  = process.env.NEXT_PUBLIC_PTK_URL  || "http://localhost:8000";
+const AUTH_BASE_URL = process.env.NEXT_PUBLIC_AUTH_URL || PTK_BASE_URL;
 
 // ============================================
 // CLEAR SESSION EVENT
@@ -140,9 +141,9 @@ function createClient(baseURL: string) {
 // ============================================
 
 /**
- * authClient — shared-service (port 5000)
- * Use for: login, OTP, logout, /auth/me, Google OAuth
- * Response shape is different — no ApiResponse wrapper, no unwrapping applied.
+ * authClient — auth endpoints on the PTK backend (/api/v1/auth/*)
+ * Intentionally has NO auto-unwrap interceptor — auth.service.ts calls unwrap()
+ * manually because auth responses have a different envelope shape.
  */
 export const authClient = createClient(AUTH_BASE_URL);
 

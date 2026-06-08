@@ -1,8 +1,10 @@
 // Path: src/config/api.config.ts
 
+const BASE_URL = process.env.NEXT_PUBLIC_PTK_URL || 'http://localhost:8000';
+
 export const API_CONFIG = {
-    AUTH_URL: process.env.NEXT_PUBLIC_AUTH_URL || 'http://localhost:8000',
-    PTK_URL: process.env.NEXT_PUBLIC_PTK_URL || 'http://localhost:8000',
+    AUTH_URL: BASE_URL,
+    PTK_URL:  BASE_URL,
     TIMEOUT: 30000,
     HEADERS: { 'Content-Type': 'application/json' },
 } as const;
