@@ -322,23 +322,9 @@ function LoginContent() {
     try {
       const res = await authService.getGoogleAuthUrl();
       if (res?.url) {
-        const popup = window.open(res.url, 'google-oauth', 'width=500,height=600,left=400,top=100');
-        const handler = (ev: MessageEvent) => {
-          if (ev.origin !== window.location.origin) return;
-          if (ev.data?.type === 'AUTH_SUCCESS') {
-            window.removeEventListener('message', handler);
-            clearInterval(checkClosed);
-            setGoogleLoading(false);
-            refreshUser().then(() => {
-              const dest = ev.data?.role === 'ADMIN' ? '/dashboard/admin' : '/dashboard';
-              redirectWithPolicyCheck(router.push.bind(router), dest);
-            });
-          }
-        };
-        window.addEventListener('message', handler);
-        const checkClosed = setInterval(() => {
-          if (popup?.closed) { clearInterval(checkClosed); window.removeEventListener('message', handler); setGoogleLoading(false); }
-        }, 500);
+        window.location.href = res.url;
+      } else {
+        setGoogleLoading(false);
       }
     } catch { setGoogleLoading(false); }
   };

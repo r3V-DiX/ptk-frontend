@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { redirectWithPolicyCheck } from '@/lib/auth/policyRedirect';
-import { ptkClient } from '@/lib/api/client';
+import { authClient, ptkClient } from '@/lib/api/client';
 
 function AuthCallbackContent() {
     const { refreshUser, user } = useAuth();
@@ -26,7 +26,6 @@ function AuthCallbackContent() {
             const token = searchParams.get('token');
             if (token) {
                 try {
-                    const { authClient } = await import('@/lib/api/client');
                     await authClient.post('/api/v1/auth/session/set', { token });
                 } catch {
                     router.push('/login?error=SESSION_SET_FAILED');
@@ -47,15 +46,6 @@ function AuthCallbackContent() {
     useEffect(() => {
         if (!user) return;
 
-        if (window.opener && !window.opener.closed) {
-            window.opener.postMessage(
-                { type: 'AUTH_SUCCESS', role: user.role },
-                window.location.origin,
-            );
-            window.close();
-            return;
-        }
-
         // Fire consent silently — idempotent on backend, safe for both new and returning users
         ptkClient.post('/api/v1/privacy/consent', {
             consented: true, source_page: '/auth/callback', form_name: 'google_oauth',
@@ -63,7 +53,7 @@ function AuthCallbackContent() {
 
         const dest = user.role === 'ADMIN' ? '/dashboard/admin' : '/dashboard';
         redirectWithPolicyCheck(router.replace.bind(router), dest);
-    }, [user, router, searchParams]);
+    }, [user, router]);
 
     if (error) {
         return (
