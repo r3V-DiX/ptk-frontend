@@ -356,7 +356,7 @@ export default function DashboardBriefing() {
           fontSize: 9, color: 'var(--text-muted)',
           margin: 0,
         }}>
-          Powered by R-Kavach · Updates daily
+          Powered by Pentoolkit · Updates daily
         </p>
       </div>
     </div>

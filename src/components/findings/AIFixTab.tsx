@@ -200,7 +200,7 @@ function StructuredContent({ data }: { data: RemediationData }) {
                 borderTop:     '1px solid var(--border-default)',
             }}>
                 <p style={{ fontSize: 10, color: 'var(--text-muted)', margin: 0, fontFamily: 'var(--font-mono)' }}>
-                    Powered by R-Kavach ·{' '}
+                    Powered by Pentoolkit ·{' '}
                     {new Date(data.generated_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                 </p>
                 <button
@@ -299,7 +299,7 @@ export default function AIFixTab({ findingId, initialData }: Props) {
                     </span>
                 </div>
                 <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                    Powered by R-Kavach
+                    Powered by Pentoolkit
                 </span>
             </div>
 
@@ -365,7 +365,7 @@ export default function AIFixTab({ findingId, initialData }: Props) {
                         margin:            '0 auto 12px',
                     }} />
                     <p style={{ fontSize: 13, color: 'var(--text-muted)', fontStyle: 'italic', margin: 0, fontFamily: 'var(--font-sans)' }}>
-                        R-Kavach AI is analyzing…
+                        Pentoolkit AI is analyzing…
                     </p>
                 </div>
             )}

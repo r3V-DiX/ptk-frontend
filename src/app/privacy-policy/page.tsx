@@ -5,10 +5,10 @@ import Link from 'next/link';
 const LAST_UPDATED  = '2 June 2026';
 const POLICY_VERSION = '1.0';
 const GRIEVANCE_NAME    = 'Santosh Kamane';
-const GRIEVANCE_EMAIL   = 'privacy@rkavach.com';
-const COMPANY_NAME      = 'R-Kavach Technologies';
+const GRIEVANCE_EMAIL   = 'privacy@pentoolkit.com';
+const COMPANY_NAME      = 'Pentoolkit | Rivedix Technology Solutions';
 const PLATFORM_NAME     = 'Pentoolkit';
-const PLATFORM_URL      = 'https://pentoolkit.rkavach.com';
+const PLATFORM_URL      = 'https://pentoolkit.com';
 
 const mono: React.CSSProperties = { fontFamily: "'JetBrains Mono','Fira Code',monospace" };
 

@@ -727,7 +727,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
             backgroundColor: 'var(--bg-elevated)',
           }}>
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Powered by R-Kavach
+              Powered by Pentoolkit
             </span>
             {insights.generated_at && (
               <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
