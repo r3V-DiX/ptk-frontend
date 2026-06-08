@@ -10,7 +10,7 @@ import { ConfirmDialog } from '@/components/ui/GlobalModals';
 // BASE URLS
 // ============================================
 
-const AUTH_BASE_URL = process.env.NEXT_PUBLIC_AUTH_URL || "http://localhost:5001";
+const AUTH_BASE_URL = process.env.NEXT_PUBLIC_AUTH_URL || "http://localhost:8000";
 const PTK_BASE_URL = process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
 
 // ============================================

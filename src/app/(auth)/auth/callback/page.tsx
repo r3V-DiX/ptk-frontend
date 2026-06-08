@@ -21,6 +21,19 @@ function AuthCallbackContent() {
                 return;
             }
 
+            // Google OAuth passes token in URL — POST it back to set the cookie
+            // (cross-port redirect drops Set-Cookie, so we do it explicitly here)
+            const token = searchParams.get('token');
+            if (token) {
+                try {
+                    const { authClient } = await import('@/lib/api/client');
+                    await authClient.post('/api/v1/auth/session/set', { token });
+                } catch {
+                    router.push('/login?error=SESSION_SET_FAILED');
+                    return;
+                }
+            }
+
             try {
                 await refreshUser();
             } catch {

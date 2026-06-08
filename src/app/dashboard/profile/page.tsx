@@ -2,9 +2,11 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/contexts/auth-context';
 import { authService, getFullName } from '@/features/auth/services/auth.service';
-import { Check, AlertTriangle, Shield, Mail, Link2, Clock, UserCheck } from 'lucide-react';
+import { ptkClient } from '@/lib/api/client';
+import { Check, AlertTriangle, Shield, Mail, ExternalLink } from 'lucide-react';
 
 function formatDate(dateStr?: string | null, short = false): string {
   if (!dateStr) return '—';
@@ -187,6 +189,13 @@ export default function ProfilePage() {
   const [loggingOutAll, setLoggingOutAll] = useState(false);
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
 
+  const [consentStatus, setConsentStatus] = useState<{
+    has_consent: boolean;
+    consent_version: string | null;
+    last_updated: string | null;
+    needs_update: boolean;
+  } | null>(null);
+
   useEffect(() => {
     if (user) {
       setFirstName(user.firstName ?? '');
@@ -194,6 +203,12 @@ export default function ProfilePage() {
       setPhone(user.phone ?? '');
     }
   }, [user]);
+
+  useEffect(() => {
+    ptkClient.get('/api/v1/privacy/consent/status')
+      .then(r => setConsentStatus(r.data))
+      .catch(() => {});
+  }, []);
 
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ msg, type });
@@ -314,7 +329,7 @@ export default function ProfilePage() {
             {/* Meta stats */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '12px 24px', marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border-default)' }}>
               <StatChip label="Member Since" value={formatDate(user.createdAt, true)} />
-              <StatChip label="User ID" value={`...${user.id?.slice(-12)}`} />
+              {/* <StatChip label="User ID" value={`...${user.id?.slice(-12)}`} /> */}
               <StatChip label="Email" value={user.isEmailVerified ? 'Verified' : 'Unverified'} />
               <StatChip label="Verified On" value={user.emailVerifiedAt ? formatDate(user.emailVerifiedAt, true) : '—'} />
             </div>
@@ -403,10 +418,10 @@ export default function ProfilePage() {
                   {user.isGoogleLinked ? 'Linked' : 'Not linked'}
                 </span>
               </div>
-              <div style={{ gridColumn: 'span 2' }}>
+              {/* <div style={{ gridColumn: 'span 2' }}>
                 <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 500, color: 'var(--text-muted)', margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Full User ID</p>
                 <p style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-secondary)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={user.id}>{user.id}</p>
-              </div>
+              </div> */}
               {user.updatedAt && (
                 <div style={{ gridColumn: 'span 2' }}>
                   <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 500, color: 'var(--text-muted)', margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Last Updated</p>
@@ -525,6 +540,77 @@ export default function ProfilePage() {
               </div>
             </div>
           </Card>
+
+          {/* Privacy & Data */}
+          <Card title="Privacy & Data" subtitle="DPDP Act 2023 — your data rights" accent>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+
+              {/* Consent status row */}
+              <div style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                padding: '10px 14px', borderRadius: 'var(--radius-sm)',
+                backgroundColor: consentStatus?.has_consent ? 'var(--accent-subtle)' : 'var(--danger-dim)',
+                border: `1px solid ${consentStatus?.has_consent ? 'var(--accent-border)' : 'var(--danger-border)'}`,
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Shield size={13} style={{ color: consentStatus?.has_consent ? 'var(--accent-primary)' : 'var(--danger)', flexShrink: 0 }} />
+                  <div>
+                    <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, margin: 0, color: consentStatus?.has_consent ? 'var(--accent-primary)' : 'var(--danger)' }}>
+                      {consentStatus === null ? 'Checking consent…' : consentStatus.has_consent ? 'Consent active' : 'No active consent'}
+                    </p>
+                    {consentStatus?.last_updated && (
+                      <p style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)', margin: '2px 0 0' }}>
+                        Policy v{consentStatus.consent_version} · {formatDate(consentStatus.last_updated, true)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {consentStatus?.needs_update && (
+                  <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 7px', borderRadius: 4, backgroundColor: 'var(--warn-bg)', color: 'var(--warn)', border: '1px solid var(--warn-border)', fontFamily: 'var(--font-sans)' }}>
+                    Re-consent needed
+                  </span>
+                )}
+              </div>
+
+              {/* Quick links */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4 }}>
+                <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
+                  Download your data, correct records, withdraw consent or request deletion.
+                </p>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <Link
+                    href="/privacy-center"
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 5,
+                      padding: '7px 14px', borderRadius: 'var(--radius-sm)',
+                      fontSize: 12, fontWeight: 600, textDecoration: 'none',
+                      color: 'var(--accent-primary)', backgroundColor: 'var(--accent-subtle)',
+                      border: '1px solid var(--accent-border)', fontFamily: 'var(--font-sans)',
+                    }}
+                  >
+                    <Shield size={12} />
+                    Privacy Center
+                    <ExternalLink size={10} />
+                  </Link>
+                  <Link
+                    href="/privacy-policy"
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 5,
+                      padding: '7px 14px', borderRadius: 'var(--radius-sm)',
+                      fontSize: 12, fontWeight: 500, textDecoration: 'none',
+                      color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)',
+                      border: '1px solid var(--border-default)', fontFamily: 'var(--font-sans)',
+                    }}
+                  >
+                    Privacy Policy
+                    <ExternalLink size={10} />
+                  </Link>
+                </div>
+              </div>
+
+            </div>
+          </Card>
+
         </div>
       </div>
 

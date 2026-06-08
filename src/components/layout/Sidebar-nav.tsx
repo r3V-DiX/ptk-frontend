@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import {
   LayoutDashboard, Activity, Layers, Calendar, AlertTriangle, Crosshair,
-  FileBarChart, Wrench, Briefcase, Users, ShieldCheck, User, Settings,
+  FileBarChart, Wrench, Briefcase, Users, ShieldCheck, User, Settings, Shield,
 } from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -43,6 +43,7 @@ export const NAV_MANAGE: NavItem[] = [
 export const NAV_SYSTEM: NavItem[] = [
   { href: '/dashboard/profile',  label: 'Profile',  icon: <User size={18} strokeWidth={1.5} />     },
   { href: '/dashboard/settings', label: 'Settings', icon: <Settings size={18} strokeWidth={1.5} /> },
+  { href: '/privacy-center',     label: 'Privacy',  icon: <Shield size={18} strokeWidth={1.5} />   },
 ];
 
 export const NAV_ADMIN: NavItem = {

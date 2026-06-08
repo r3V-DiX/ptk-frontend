@@ -4,7 +4,7 @@ import Link from 'next/link';
 
 const LAST_UPDATED  = '2 June 2026';
 const POLICY_VERSION = '1.0';
-const GRIEVANCE_NAME    = 'Akshay Kondke';
+const GRIEVANCE_NAME    = 'Santosh Kamane';
 const GRIEVANCE_EMAIL   = 'privacy@rkavach.com';
 const COMPANY_NAME      = 'R-Kavach Technologies';
 const PLATFORM_NAME     = 'Pentoolkit';

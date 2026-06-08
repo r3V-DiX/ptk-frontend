@@ -1,7 +1,7 @@
 // Path: src/config/api.config.ts
 
 export const API_CONFIG = {
-    AUTH_URL: process.env.NEXT_PUBLIC_AUTH_URL || 'http://localhost:5000',
+    AUTH_URL: process.env.NEXT_PUBLIC_AUTH_URL || 'http://localhost:8000',
     PTK_URL: process.env.NEXT_PUBLIC_PTK_URL || 'http://localhost:8000',
     TIMEOUT: 30000,
     HEADERS: { 'Content-Type': 'application/json' },
@@ -10,37 +10,37 @@ export const API_CONFIG = {
 export const API_ENDPOINTS = {
 
     AUTH: {
-        ME: '/api/auth/me',
-        VALIDATE: '/api/auth/validate',
-        LOGOUT: '/api/auth/logout',
-        LOGOUT_ALL: '/api/auth/logout-all',
-        SESSIONS: '/api/auth/sessions',
+        ME: '/api/v1/auth/me',
+        VALIDATE: '/api/v1/auth/validate',
+        LOGOUT: '/api/v1/auth/logout',
+        LOGOUT_ALL: '/api/v1/auth/logout-all',
+        SESSIONS: '/api/v1/auth/sessions',
         OTP: {
-            REQUEST: '/api/auth/otp/request',
-            VERIFY: '/api/auth/otp/verify',
+            REQUEST: '/api/v1/auth/otp/request',
+            VERIFY: '/api/v1/auth/otp/verify',
         },
         REGISTER: {
-            OTP_REQUEST: '/api/auth/register/otp/request',
-            OTP_VERIFY: '/api/auth/register/otp/verify',
+            OTP_REQUEST: '/api/v1/auth/register/otp/request',
+            OTP_VERIFY: '/api/v1/auth/register/otp/verify',
         },
         GOOGLE: {
-            AUTHORIZE: '/api/auth/google',
-            CALLBACK: '/api/auth/google/callback',
+            AUTHORIZE: '/api/v1/auth/google',
+            CALLBACK: '/api/v1/auth/google/callback',
         },
         LOGS: {
-            ALL: '/api/auth/logs',       // Admin only
-            ME: '/api/auth/logs/me',     // Own logs
+            ALL: '/api/v1/auth/logs',       // Admin only
+            ME: '/api/v1/auth/logs/me',     // Own logs
         },
     },
 
     USERS: {
-        ME: '/api/users/me',
-        LIST: '/api/users',
-        GET: (id: string) => `/api/users/${id}`,
-        UPDATE_ME: '/api/users/me',
-        UPDATE: (id: string) => `/api/users/${id}`,
-        DELETE: (id: string) => `/api/users/${id}`,
-        UPDATE_STATUS: (id: string) => `/api/users/${id}/status`,
+        ME: '/api/v1/auth/me',
+        LIST: '/api/v1/admin/users',
+        GET: (id: string) => `/api/v1/admin/users/${id}`,
+        UPDATE_ME: '/api/v1/auth/me',
+        UPDATE: (id: string) => `/api/v1/admin/users/${id}`,
+        DELETE: (id: string) => `/api/v1/admin/users/${id}`,
+        UPDATE_STATUS: (id: string) => `/api/v1/admin/users/${id}/status`,
     },
 
     SCANS: {

@@ -9,7 +9,7 @@ export function useSessionGuard() {
   useEffect(() => {
     const check = async () => {
       try {
-        await authClient.get('/api/auth/me');
+        await authClient.get('/api/v1/auth/me');
       } catch (err: any) {
         const status =
           err?.error?.status_code ??

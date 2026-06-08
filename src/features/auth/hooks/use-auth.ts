@@ -3,8 +3,8 @@
 
 
 
-import { useState, useCallback, useEffect } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { authService, UserProfile } from '../services/auth.service';
 import { SESSION_CLEARED_EVENT } from '@/lib/api/client';
 import ptkClient from '@/lib/api/client';
@@ -15,17 +15,6 @@ const WELCOME_FLAG = 'ptk_show_welcome';
 // ============================================
 // PUBLIC ROUTES — no redirect on these paths
 // ============================================
-
-const PUBLIC_PATHS = ['/', '/tools', '/login', '/register', '/google', '/callback', '/policy'];
-
-function isPublicPath(pathname: string): boolean {
-    return (
-        PUBLIC_PATHS.includes(pathname) ||
-        pathname.startsWith('/tools/') ||
-        pathname.startsWith('/login') ||
-        pathname.startsWith('/register')
-    );
-}
 
 // ============================================
 // TYPES
@@ -120,8 +109,7 @@ export function getErrorCode(err: any): string | null {
 // ============================================
 
 export function useAuth(): UseAuthReturn {
-    const router   = useRouter();
-    const pathname = usePathname();
+    const router = useRouter();
 
     const [user, setUser]               = useState<UserProfile | null>(null);
     const [isLoading, setIsLoading]     = useState(true);
@@ -130,6 +118,12 @@ export function useAuth(): UseAuthReturn {
     const [otpSent, setOtpSent]         = useState(false);
     const [otpExpiresIn, setOtpExpiresIn] = useState<number | null>(null);
     const [error, setError]             = useState<string | null>(null);
+
+    // Monotonic counter — each refreshUser() call gets a unique id.
+    // Only the response from the LATEST call updates state; stale
+    // responses (e.g. the initial mount 401 that races with the
+    // post-OAuth cookie call) are silently dropped.
+    const refreshSeq = useRef(0);
 
     // ── Fetch current user on mount ──────────────────────────────────────────
 
@@ -143,13 +137,16 @@ export function useAuth(): UseAuthReturn {
     }, []);
 
     const refreshUser = useCallback(async () => {
+        const seq = ++refreshSeq.current;
         try {
             setIsLoading(true);
             const userData = await authService.getCurrentUser();
+            if (seq !== refreshSeq.current) return; // stale — a newer call is in flight
             setUser(userData);
             setError(null);
             fetchFeatures();
         } catch (err: any) {
+            if (seq !== refreshSeq.current) return; // stale
             setUser(null);
             setFeatures([]);
             const status = getErrorStatus(err);
@@ -157,7 +154,7 @@ export function useAuth(): UseAuthReturn {
                 setError(getErrorMessage(err, 'Failed to fetch user'));
             }
         } finally {
-            setIsLoading(false);
+            if (seq === refreshSeq.current) setIsLoading(false);
         }
     }, [fetchFeatures]);
 
