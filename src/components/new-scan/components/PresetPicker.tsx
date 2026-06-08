@@ -95,6 +95,29 @@ function SpeedBadge({ category }: { category: Preset['tool_category'] }) {
     );
 }
 
+// ── Tool display names ────────────────────────────────────────────────────────
+
+const TOOL_DISPLAY_NAMES: Record<string, string> = {
+    httpx:      'Web Prober',
+    headers:    'Headers Analyzer',
+    cors:       'CORS Checker',
+    dmarc:      'DMARC Checker',
+    subfinder:  'Subdomain Mapper',
+    dns:        'DNS Recon',
+    takeover:   'Subdomain Takeover',
+    nmap:       'Port Scanner',
+    nuclei:     'Vulnerability Scanner',
+    nikto:      'Web Auditor',
+    wpscan:     'CMS Scanner',
+    waf:        'WAF Detector',
+    tlsinfo:    'TLS Analyzer',
+    trivy:      'Container Scanner',
+};
+
+export function toolLabel(key: string): string {
+    return TOOL_DISPLAY_NAMES[key] ?? key;
+}
+
 // ── Tool chip ─────────────────────────────────────────────────────────────────
 
 function ToolChip({ name, inactive }: { name: string; inactive?: boolean }) {
@@ -108,7 +131,7 @@ function ToolChip({ name, inactive }: { name: string; inactive?: boolean }) {
             textDecoration:  inactive ? 'line-through'         : 'none',
             opacity:         inactive ? 0.5                    : 1,
         }}>
-            {name}
+            {toolLabel(name)}
         </span>
     );
 }
@@ -265,7 +288,7 @@ function PresetDetail({ preset, targetCount, activeToolIds, totalActiveTools }: 
                         <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 10, fontFamily: 'var(--font-sans)' }}>How it works</div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                             {[
-                                { num: '1', label: 'Phase 1',   desc: 'httpx · headers · dns · waf (~5 min)',                    color: 'var(--text-primary)' },
+                                { num: '1', label: 'Phase 1',   desc: 'Web Prober · Headers Analyzer · DNS Recon · WAF Detector (~5 min)', color: 'var(--text-primary)' },
                                 { num: '✦', label: 'AI decides', desc: 'reads Phase 1 results, picks targeted tools',             color: 'var(--accent-primary)' },
                                 { num: '2', label: 'Phase 2',   desc: 'runs only relevant tools for this target',                color: 'var(--text-primary)' },
                             ].map(row => (

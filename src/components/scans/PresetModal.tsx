@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { X } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
-import { PRESETS, getPreset, AIPresetSuggestion } from '@/components/new-scan/components/PresetPicker';
+import { PRESETS, getPreset, AIPresetSuggestion, toolLabel } from '@/components/new-scan/components/PresetPicker';
 
 const AVAILABLE_TOOLS = [
     'httpx', 'headers', 'cors', 'dmarc', 'dns',
@@ -211,7 +211,7 @@ export default function PresetModal({
                                             color: active ? 'var(--accent-primary)' : 'var(--text-muted)',
                                             backgroundColor: active ? 'var(--accent-primary-muted)' : 'var(--bg-card)',
                                             outline: `1px solid ${active ? 'var(--accent-primary)' : 'var(--border-default)'}` }}>
-                                        {tool}
+                                        {toolLabel(tool)}
                                     </button>
                                 );
                             })}
