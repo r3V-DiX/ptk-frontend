@@ -21,7 +21,8 @@ export interface UserProfile {
     isEmailVerified: boolean;
     emailVerifiedAt?: string | null;   // FIX: was missing from type
     profileImage?: string | null;
-    isGoogleLinked: boolean;           // FIX: now a real field, not derived from googleId
+    isGoogleLinked: boolean;
+    isMicrosoftLinked: boolean;
     createdAt?: string;
     updatedAt?: string;
 }
@@ -109,7 +110,8 @@ function mapUser(raw: any): UserProfile {
         profileImage: raw.profileImage ?? null,
         // FIX: backend now sends isGoogleLinked directly via formatUserResponse.
         // Fall back to !!raw.googleId for any endpoint that still sends the raw field.
-        isGoogleLinked: raw.isGoogleLinked !== undefined ? Boolean(raw.isGoogleLinked) : Boolean(raw.googleId),
+        isGoogleLinked:    raw.isGoogleLinked    !== undefined ? Boolean(raw.isGoogleLinked)    : Boolean(raw.googleId),
+        isMicrosoftLinked: raw.isMicrosoftLinked !== undefined ? Boolean(raw.isMicrosoftLinked) : Boolean(raw.microsoftId),
         createdAt: raw.createdAt,
         updatedAt: raw.updatedAt,
     };
@@ -170,6 +172,13 @@ class AuthService {
     async getGoogleAuthUrl(): Promise<GoogleAuthUrlResponse> {
         const res = await authClient.get(API_ENDPOINTS.AUTH.GOOGLE.AUTHORIZE);
         return unwrap<GoogleAuthUrlResponse>(res);
+    }
+
+    // ── Microsoft OAuth ───────────────────────────────────────────────────────
+
+    async getMicrosoftAuthUrl(): Promise<{ url: string }> {
+        const res = await authClient.get(API_ENDPOINTS.AUTH.MICROSOFT.AUTHORIZE);
+        return unwrap<{ url: string }>(res);
     }
 
     // ── Session ───────────────────────────────────────────────────────────────

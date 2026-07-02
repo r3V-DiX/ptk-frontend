@@ -23,6 +23,17 @@ function GoogleIcon() {
   );
 }
 
+function MicrosoftIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
+      <path fill="#F25022" d="M1 1h10v10H1z" />
+      <path fill="#00A4EF" d="M13 1h10v10H13z" />
+      <path fill="#7FBA00" d="M1 13h10v10H1z" />
+      <path fill="#FFB900" d="M13 13h10v10H13z" />
+    </svg>
+  );
+}
+
 function OrDivider({ label = 'or continue with' }: { label?: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -267,6 +278,7 @@ function LoginContent() {
   const [otp,                setOtp]               = useState(['', '', '', '', '', '']);
   const [rememberMe,         setRememberMe]         = useState(false);
   const [googleLoading,      setGoogleLoading]      = useState(false);
+  const [microsoftLoading,   setMicrosoftLoading]   = useState(false);
   const [successMsg,         setSuccessMsg]         = useState('');
   const [googleAccountEmail, setGoogleAccountEmail] = useState<string | null>(null);
   const [countdown,          setCountdown]          = useState<number | null>(null);
@@ -321,12 +333,16 @@ function LoginContent() {
     setGoogleLoading(true); clearError();
     try {
       const res = await authService.getGoogleAuthUrl();
-      if (res?.url) {
-        window.location.href = res.url;
-      } else {
-        setGoogleLoading(false);
-      }
+      if (res?.url) { window.location.href = res.url; } else { setGoogleLoading(false); }
     } catch { setGoogleLoading(false); }
+  };
+
+  const handleMicrosoftOAuth = async () => {
+    setMicrosoftLoading(true); clearError();
+    try {
+      const res = await authService.getMicrosoftAuthUrl();
+      if (res?.url) { window.location.href = res.url; } else { setMicrosoftLoading(false); }
+    } catch { setMicrosoftLoading(false); }
   };
 
   const resetOtp = () => setOtp(['', '', '', '', '', '']);
@@ -479,6 +495,17 @@ function LoginContent() {
                 >
                   <GoogleIcon />
                   {googleLoading ? 'Opening Google…' : 'Continue with Google'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleMicrosoftOAuth}
+                  disabled={microsoftLoading || otpLoading}
+                  className="auth-google-btn"
+                  style={googleBtnStyle}
+                >
+                  <MicrosoftIcon />
+                  {microsoftLoading ? 'Opening Microsoft…' : 'Continue with Microsoft'}
                 </button>
 
                 <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', margin: 0 }}>

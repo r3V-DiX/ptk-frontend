@@ -29,6 +29,10 @@ export const API_ENDPOINTS = {
             AUTHORIZE: '/api/v1/auth/google',
             CALLBACK: '/api/v1/auth/google/callback',
         },
+        MICROSOFT: {
+            AUTHORIZE: '/api/v1/auth/microsoft',
+            CALLBACK: '/api/v1/auth/microsoft/callback',
+        },
         LOGS: {
             ALL: '/api/v1/auth/logs',       // Admin only
             ME: '/api/v1/auth/logs/me',     // Own logs
