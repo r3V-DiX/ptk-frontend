@@ -153,22 +153,22 @@ function LeftPanel() {
     }}>
 
       {/* Logo — top */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{
-          width: 36, height: 36, borderRadius: 8,
-          background: 'rgba(255,255,255,0.15)',
-          border: '1px solid rgba(255,255,255,0.25)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          color: '#ffffff', flexShrink: 0,
-        }}>
-          <Shield size={18} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <img
+          src="/icon.svg"
+          alt=""
+          width={40}
+          height={50}
+          style={{ objectFit: 'contain', flexShrink: 0 }}
+        />
+        <div>
+          <p style={{ fontSize: 20, fontWeight: 700, color: '#ffffff', letterSpacing: '-0.02em', margin: 0 }}>
+            Pentoolkit
+          </p>
+          <p style={{ fontSize: 9, fontWeight: 600, color: 'rgba(255,255,255,0.55)', letterSpacing: '0.1em', textTransform: 'uppercase', margin: 0 }}>
+            AI‑Powered Security Platform
+          </p>
         </div>
-        <span style={{
-          fontSize: 13, fontWeight: 700, color: '#ffffff',
-          letterSpacing: '0.06em', fontFamily: 'var(--font-sans)',
-        }}>
-          PENTOOLKIT
-        </span>
       </div>
 
       {/* Center content — headline + bullets + mock card */}
