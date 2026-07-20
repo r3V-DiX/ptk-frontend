@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Shield } from 'lucide-react';
+// import { Shield } from 'lucide-react';
+import Image from 'next/image';
+
 
 const NAV_LINKS = [
   { label: 'Features', hash: 'features' },
@@ -65,22 +67,16 @@ export default function Nav() {
         }}>
 
           {/* Logo */}
-          <Link href="/" style={{
-            display: 'flex', alignItems: 'center', gap: 8,
-            fontFamily: 'var(--mk-font-sans)', fontSize: scrolled ? 14 : 15, fontWeight: 700,
-            color: 'var(--mk-text)', textDecoration: 'none', flexShrink: 0,
-            transition: 'font-size 0.3s ease',
-          }}>
-            <div style={{
-              width: scrolled ? 24 : 28, height: scrolled ? 24 : 28, borderRadius: 6,
-              background: 'var(--mk-accent-dim)',
-              border: '1px solid var(--mk-accent-border)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              transition: 'all 0.3s ease',
-            }}>
-              <Shield size={scrolled ? 12 : 14} color="var(--mk-accent)" />
-            </div>
-            Pentoolkit
+          {/* Logo */}
+          <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }}>
+            <Image
+              src="/logo.svg"
+              alt="Pentoolkit"
+              width={scrolled ? 130 : 150}
+              height={scrolled ? 44 : 51}
+              priority
+              style={{ objectFit: 'contain', objectPosition: 'left center', transition: 'all 0.3s ease' }}
+            />
           </Link>
 
           {/* Desktop links */}

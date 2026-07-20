@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Shield, Plus, ChevronLeft, ChevronRight, X, LogOut } from 'lucide-react';
+// import { Shield, Plus, ChevronLeft, ChevronRight, X, LogOut } from 'lucide-react';
+import { Plus, ChevronLeft, ChevronRight, X, LogOut } from 'lucide-react';
+import Image from 'next/image';
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
 import {
@@ -64,35 +66,27 @@ export function SidebarInner({ isMobile, collapsed, setCollapsed, setMobileOpen 
         borderBottom:   '1px solid var(--border-subtle)',
         flexShrink:     0,
       }}>
-        <div style={{
-          width:          32,
-          height:         32,
-          borderRadius:   'var(--radius-md)',
-          background:     'var(--accent-primary)',
-          display:        'flex',
-          alignItems:     'center',
-          justifyContent: 'center',
-          flexShrink:     0,
-          color:          'var(--text-inverse)',
-        }}>
-          <Shield size={16} strokeWidth={2} />
-        </div>
-
-        {show && (
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{
-              fontSize:      15,
-              fontWeight:    700,
-              color:         'var(--text-primary)',
-              letterSpacing: '-0.02em',
-              margin:        0,
-              lineHeight:    1.2,
-            }}>
-              Pentoolkit
-            </p>
+        {show ? (
+          <Image
+            src="/logo.svg"
+            alt="Pentoolkit"
+            width={160}
+            height={54}
+            priority
+            style={{ objectFit: 'contain', objectPosition: 'left center', flexShrink: 0 }}
+          />
+        ) : (
+          <div style={{ width: 34, height: 34, flexShrink: 0, overflow: 'hidden' }}>
+            <Image
+              src="/logo.svg"
+              alt="Pentoolkit"
+              width={34}
+              height={34}
+              priority
+              style={{ objectFit: 'none', objectPosition: '0 50%', width: 34, height: 34 }}
+            />
           </div>
         )}
-
         {isMobile && (
           <button
             onClick={() => setMobileOpen(false)}
