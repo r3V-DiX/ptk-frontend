@@ -69,13 +69,12 @@ export default function Nav() {
           {/* Logo */}
           {/* Logo */}
           <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }}>
-            <Image
+            <img
               src="/logo.svg"
               alt="Pentoolkit"
               width={scrolled ? 130 : 150}
               height={scrolled ? 44 : 51}
-              priority
-              style={{ objectFit: 'contain', objectPosition: 'left center', transition: 'all 0.3s ease' }}
+              style={{ objectFit: 'contain', transition: 'all 0.3s ease' }}
             />
           </Link>
 

@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 // import { Shield, Plus, ChevronLeft, ChevronRight, X, LogOut } from 'lucide-react';
 import { Plus, ChevronLeft, ChevronRight, X, LogOut } from 'lucide-react';
-import Image from 'next/image';
+// import Image from 'next/image';
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
 import {
@@ -67,22 +67,20 @@ export function SidebarInner({ isMobile, collapsed, setCollapsed, setMobileOpen 
         flexShrink:     0,
       }}>
         {show ? (
-          <Image
+          <img
             src="/logo.svg"
             alt="Pentoolkit"
             width={160}
             height={54}
-            priority
             style={{ objectFit: 'contain', objectPosition: 'left center', flexShrink: 0 }}
           />
         ) : (
           <div style={{ width: 34, height: 34, flexShrink: 0, overflow: 'hidden' }}>
-            <Image
+            <img
               src="/logo.svg"
               alt="Pentoolkit"
               width={34}
               height={34}
-              priority
               style={{ objectFit: 'none', objectPosition: '0 50%', width: 34, height: 34 }}
             />
           </div>
