@@ -5,6 +5,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ptkClient } from '@/lib/api/client';
+import { useAuth } from '@/contexts/auth-context';
 import { BulkScanRow, BulkScanRowComponent, timeAgo } from './bulk-scan-row';
 
 const card: React.CSSProperties = {
@@ -35,6 +36,8 @@ function StatCard({ label, value, color }: { label: string; value: number | stri
 
 export function BulkScansPage() {
   const router = useRouter();
+  const { user, hasFeature } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
 
   const [bulkScans,    setBulkScans]    = useState<BulkScanRow[]>([]);
   const [loading,      setLoading]      = useState(true);
@@ -80,6 +83,15 @@ export function BulkScansPage() {
     }
     return true;
   });
+
+  if (!isAdmin && !hasFeature('bulk_scans')) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 12, fontFamily: 'var(--font-sans)' }}>
+        <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>Bulk Scans not available</p>
+        <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Contact your admin to enable this feature.</p>
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', fontFamily: 'var(--font-sans)' }}>

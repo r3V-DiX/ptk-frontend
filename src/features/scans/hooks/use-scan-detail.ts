@@ -31,6 +31,8 @@ export interface ScanDetail {
     report_path?:      string | null;
     ai_insights?:      any | null;
     target_id?:        string | null;
+    bulk_scan_id?:     string | null;
+    schedule_id?:      string | null;
     scan_mode?:        string | null;
     current_phase?:    number | null;
     phases?:           any[] | null;
@@ -56,6 +58,7 @@ function extractSubdomains(findings: Finding[]): string[] {
 export function useScanDetail(scanId: string) {
     const [scan,            setScan]            = useState<ScanDetail | null>(null);
     const [scanLoading,     setScanLoading]     = useState(true);
+    const [scanFetchError,  setScanFetchError]  = useState<string>('');
     const [findings,        setFindings]        = useState<Finding[]>([]);
     const [findingsError,   setFindingsError]   = useState('');
     const [findingsLoading, setFindingsLoading] = useState(false);
@@ -65,16 +68,25 @@ export function useScanDetail(scanId: string) {
     const nmapBannerDismissed = useRef(false);
 
     const fetchScan = useCallback(async () => {
+        setScanFetchError('');
         try {
             const res = await ptkClient.get(`/api/v1/scans/${scanId}`);
             const raw = res.data;
             setScan({ ...raw, status: (raw.status as string)?.toLowerCase() ?? raw.status });
-        } catch {
-            try {
-                const res = await ptkClient.get(`/api/v1/scans/${scanId}/status`);
-                const raw = res.data;
-                setScan({ ...raw, status: (raw.status as string)?.toLowerCase() ?? raw.status });
-            } catch { /* not found */ }
+        } catch (err: any) {
+            const status = err?.response?.status ?? 0;
+            if (status === 404) {
+                setScanFetchError('not_found');
+            } else {
+                try {
+                    const res = await ptkClient.get(`/api/v1/scans/${scanId}/status`);
+                    const raw = res.data;
+                    setScan({ ...raw, status: (raw.status as string)?.toLowerCase() ?? raw.status });
+                } catch (err2: any) {
+                    const s2 = err2?.response?.status ?? 0;
+                    setScanFetchError(s2 === 404 ? 'not_found' : 'load_error');
+                }
+            }
         } finally { setScanLoading(false); }
     }, [scanId]);
 
@@ -129,6 +141,11 @@ export function useScanDetail(scanId: string) {
         return acc;
     }, {} as Record<string, number>);
 
+    const findingsByTool = findings.reduce((acc, f) => {
+        if (f.tool) acc[f.tool] = (acc[f.tool] || 0) + 1;
+        return acc;
+    }, {} as Record<string, number>);
+
     const filteredFindings = severityFilter === 'all'
         ? findings
         : findings.filter(f => f.severity === severityFilter);
@@ -139,11 +156,11 @@ export function useScanDetail(scanId: string) {
     };
 
     return {
-        scan, scanLoading, findings, setFindings,
-        findingsLoading, findingsError, fetchScan, fetchFindings,
+        scan, scanLoading, scanFetchError, fetchScan, findings, setFindings,
+        findingsLoading, findingsError, fetchFindings,
         currentStatus, currentProgress, currentTool, toolStatuses,
         tools, preset, isCompleted, scanData,
-        severityCounts, filteredFindings, severityFilter, setSeverityFilter,
+        severityCounts, findingsByTool, filteredFindings, severityFilter, setSeverityFilter,
         showNmapBanner, setShowNmapBanner, subfinderSubdomains, dismissNmapBanner,
     };
 }

@@ -1,10 +1,11 @@
 'use client';
 // src/components/findings/FindingsTableRow.tsx
-// Single finding row: dot | title+meta | target | tool | severity | status | CVSS
+// Single finding row: accent | dot | title+meta | target | tool | severity | status | CVSS
 
 import React from 'react';
 import type { Finding } from '@/lib/types/index';
 import { sevCfg, cvssColor } from './findings-shared';
+import { ageLabelCompact } from '@/lib/utils/time';
 
 interface Props {
     finding:    Finding;
@@ -13,44 +14,35 @@ interface Props {
     onClick?:   () => void;
 }
 
-function ageLabel(dateStr?: string | null): string {
-    if (!dateStr) return '';
-    const ms   = Date.now() - new Date(dateStr).getTime();
-    const days = Math.floor(ms / 86_400_000);
-    if (days === 0)  return 'today';
-    if (days === 1)  return '1d';
-    if (days < 30)   return `${days}d`;
-    const months = Math.floor(days / 30);
-    if (months < 12) return `${months}mo`;
-    return `${Math.floor(months / 12)}y`;
-}
-
-// Per-status pill styles (FIX 2)
-const STATUS_PILL: Record<string, { color: string; bg: string; border: string }> = {
-    open:           { color: 'var(--text-muted)',    bg: 'transparent',               border: 'var(--border-default)'    },
-    fixed:          { color: 'var(--status-success)', bg: 'var(--status-success-bg)',  border: 'rgba(34,197,94,0.30)'     },
-    accepted_risk:  { color: 'var(--sev-low-text)',  bg: 'var(--sev-low-bg)',          border: 'var(--sev-low-border)'    },
-    false_positive: { color: 'var(--text-muted)',    bg: 'var(--bg-elevated)',         border: 'var(--border-default)'    },
+const STATUS_PILL: Record<string, { color: string; bg: string; border: string; label: string }> = {
+    open:           { label: 'Open',     color: 'var(--warn)',          bg: 'var(--warn-dim)',           border: 'color-mix(in srgb, var(--warn) 30%, transparent)'  },
+    fixed:          { label: 'Fixed',    color: 'var(--status-success)', bg: 'var(--status-success-bg)', border: 'var(--success-border)'  },
+    accepted_risk:  { label: 'Accepted', color: 'var(--sev-low-text)',  bg: 'var(--sev-low-bg)',         border: 'var(--sev-low-border)' },
+    false_positive: { label: 'False +',  color: 'var(--text-muted)',    bg: 'var(--bg-elevated)',        border: 'var(--border-default)' },
 };
 
 export default function FindingsTableRow({ finding, isSelected, cols, onClick }: Props) {
     const sev    = sevCfg(finding.severity);
     const target = finding.scan_info?.target || finding.target || '—';
     const tool   = finding.tool || '—';
-    const age    = ageLabel(finding.first_seen || finding.created_at);
+    const age    = ageLabelCompact(finding.first_seen || finding.created_at);
     const occ    = finding.occurrence_count ?? 1;
     const pill   = STATUS_PILL[finding.status ?? 'open'] ?? STATUS_PILL.open;
 
-    // FIX 3: hide description if title is long; truncate at 45 chars
-    const titleTooLong  = (finding.title?.length ?? 0) > 60;
-    const descSnippet   = !titleTooLong && finding.description
-        ? finding.description.length > 45
-            ? finding.description.slice(0, 45) + '…'
-            : finding.description
+    const titleTooLong = (finding.title?.length ?? 0) > 60;
+    const descSnippet  = !titleTooLong && finding.description
+        ? finding.description.length > 48 ? finding.description.slice(0, 48) + '…' : finding.description
         : null;
 
-    // FIX 4: show "no fix" if has_fix is false or fix_version is absent
-    const noFix = (finding as any).has_fix === false || (finding as any).fix_version === null;
+    const findingExt = finding as Finding & { has_fix?: boolean; fix_version?: string | null };
+    const noFix = findingExt.has_fix === false || findingExt.fix_version === null;
+
+    // Extra identifier chips — show the most useful one available
+    const owaspShort = finding.owasp_category
+        ? finding.owasp_category.replace(/^OWASP\s+/i, '').replace(/\s*[-–]\s*.+$/, '').trim()
+        : null;
+    const cweShort   = finding.cwe_id ?? null;
+    const cveCount   = (finding.cve_ids?.length ?? 0);
 
     return (
         <div
@@ -60,7 +52,7 @@ export default function FindingsTableRow({ finding, isSelected, cols, onClick }:
                 display:             'grid',
                 gridTemplateColumns: cols,
                 padding:             '0 24px',
-                height:              40,
+                height:              46,
                 alignItems:          'center',
                 borderBottom:        '1px solid var(--border-subtle)',
                 cursor:              'pointer',
@@ -74,14 +66,15 @@ export default function FindingsTableRow({ finding, isSelected, cols, onClick }:
             <div
                 className="findings-row-accent"
                 style={{
-                    position:   'absolute',
-                    left:       0,
-                    top:        0,
-                    height:     '100%',
-                    width:      3,
-                    background: isSelected ? 'var(--accent-primary)' : sev.dot,
-                    opacity:    isSelected || finding.severity === 'critical' || finding.severity === 'high' ? 1 : 0,
-                    transition: 'opacity var(--transition-fast)',
+                    position:     'absolute',
+                    left:         0,
+                    top:          0,
+                    height:       '100%',
+                    width:        3,
+                    background:   isSelected ? 'var(--accent-primary)' : sev.dot,
+                    opacity:      isSelected || ['critical', 'high'].includes(finding.severity ?? '') ? 1 : 0.35,
+                    transition:   'opacity var(--transition-fast)',
+                    borderRadius: '0 2px 2px 0',
                 }}
             />
 
@@ -110,7 +103,7 @@ export default function FindingsTableRow({ finding, isSelected, cols, onClick }:
                 }}>
                     {finding.title}
                 </p>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 2 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2, flexWrap: 'nowrap', overflow: 'hidden' }}>
                     {occ > 1 && (
                         <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', padding: '0px 4px', lineHeight: 1.6, flexShrink: 0 }}>
                             {occ}×
@@ -124,7 +117,22 @@ export default function FindingsTableRow({ finding, isSelected, cols, onClick }:
                             no fix
                         </span>
                     )}
-                    {descSnippet && (
+                    {owaspShort && (
+                        <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--accent-primary-text)', background: 'var(--accent-subtle)', border: '1px solid var(--accent-border)', borderRadius: 3, padding: '0px 5px', lineHeight: 1.6, flexShrink: 0, maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {owaspShort}
+                        </span>
+                    )}
+                    {cweShort && (
+                        <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--status-info)', background: 'var(--status-info-bg)', border: '1px solid var(--status-info-bg)', borderRadius: 3, padding: '0px 5px', lineHeight: 1.6, flexShrink: 0 }}>
+                            {cweShort}
+                        </span>
+                    )}
+                    {cveCount > 0 && (
+                        <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--sev-high-text)', background: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', borderRadius: 3, padding: '0px 5px', lineHeight: 1.6, flexShrink: 0 }}>
+                            {cveCount} CVE{cveCount > 1 ? 's' : ''}
+                        </span>
+                    )}
+                    {descSnippet && !owaspShort && !cweShort && (
                         <span style={{ fontSize: 10, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {descSnippet}
                         </span>
@@ -162,14 +170,24 @@ export default function FindingsTableRow({ finding, isSelected, cols, onClick }:
                 {tool}
             </span>
 
-            {/* Col 5 — severity text-only */}
+            {/* Col 5 — severity chip */}
             <span style={{
-                fontSize:     11,
-                fontWeight:   600,
-                color:        sev.color,
-                whiteSpace:   'nowrap',
-                overflow:     'hidden',
-                textOverflow: 'ellipsis',
+                display:       'inline-flex',
+                alignItems:    'center',
+                gap:           4,
+                fontSize:      10,
+                fontWeight:    700,
+                padding:       '2px 7px',
+                borderRadius:  'var(--radius-sm)',
+                background:    sev.bg,
+                color:         sev.color,
+                border:        `1px solid ${sev.border}`,
+                whiteSpace:    'nowrap',
+                textTransform: 'uppercase',
+                letterSpacing: '0.04em',
+                overflow:      'hidden',
+                textOverflow:  'ellipsis',
+                maxWidth:      '100%',
             }}>
                 {sev.label}
             </span>
@@ -188,7 +206,7 @@ export default function FindingsTableRow({ finding, isSelected, cols, onClick }:
                 overflow:        'hidden',
                 textOverflow:    'ellipsis',
             }}>
-                {finding.status === 'accepted_risk' ? 'Accepted' : finding.status === 'false_positive' ? 'False +' : finding.status === 'fixed' ? 'Fixed' : 'Open'}
+                {pill.label}
             </span>
 
             {/* Col 7 — CVSS score */}

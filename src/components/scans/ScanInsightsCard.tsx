@@ -10,7 +10,7 @@ import React, {
   useEffect,
 } from 'react';
 import axios from 'axios';
-import { ChevronDown, ChevronRight, Sparkles, Copy, Check, Shield, AlertTriangle, Zap } from 'lucide-react';
+import { ChevronDown, ChevronRight, Sparkles, Check, Shield, AlertTriangle, Zap } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -36,6 +36,7 @@ interface Insights {
   findings_count?:   number;
   open_count?:       number;
   _parse_failed?:    boolean;
+  _generating?:      boolean;
 }
 
 interface Props {
@@ -127,7 +128,7 @@ const FindingCard = memo(function FindingCard({ finding, severity, expanded, onT
         style={{
           width: '100%', display: 'flex', alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '12px 16px',
+          padding: '10px 14px',
           background: 'none', border: 'none', cursor: 'pointer',
           textAlign: 'left', gap: 12,
           fontFamily: 'var(--font-sans)',
@@ -155,7 +156,7 @@ const FindingCard = memo(function FindingCard({ finding, severity, expanded, onT
         </div>
         <span style={{
           fontSize: 11, color: 'var(--text-muted)', flexShrink: 0,
-          padding: '2px 8px', borderRadius: 'var(--radius-sm)',
+          padding: '2px 6px', borderRadius: 'var(--radius-sm)',
           backgroundColor: 'var(--bg-elevated)',
           border: '1px solid var(--border-default)',
           fontFamily: 'var(--font-mono)',
@@ -170,7 +171,7 @@ const FindingCard = memo(function FindingCard({ finding, severity, expanded, onT
           display: 'flex', flexDirection: 'column', gap: 0,
         }}>
           {finding.what_it_means && (
-            <div style={{ padding: '14px 16px 14px 42px' }}>
+            <div style={{ padding: '12px 14px 12px 38px' }}>
               <p style={{
                 fontSize: 10, fontWeight: 600, textTransform: 'uppercase',
                 letterSpacing: '0.06em', color: 'var(--text-muted)',
@@ -178,7 +179,7 @@ const FindingCard = memo(function FindingCard({ finding, severity, expanded, onT
               }}>
                 What this means
               </p>
-              <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
+              <p style={{ fontSize: 12, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
                 {finding.what_it_means}
               </p>
             </div>
@@ -186,9 +187,10 @@ const FindingCard = memo(function FindingCard({ finding, severity, expanded, onT
 
           {finding.how_it_can_be_exploited && (
             <div style={{
-              padding: '14px 16px 14px 42px',
+              padding: '12px 14px 12px 38px',
               borderTop: '1px solid var(--border-default)',
-              backgroundColor: r.bg,
+              backgroundColor: 'var(--bg-elevated)',
+              borderLeft: '2px solid ' + r.accent,
             }}>
               <p style={{
                 fontSize: 10, fontWeight: 600, textTransform: 'uppercase',
@@ -199,7 +201,7 @@ const FindingCard = memo(function FindingCard({ finding, severity, expanded, onT
                 <AlertTriangle size={11} />
                 Attack scenario
               </p>
-              <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
+              <p style={{ fontSize: 12, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
                 {finding.how_it_can_be_exploited}
               </p>
             </div>
@@ -207,9 +209,10 @@ const FindingCard = memo(function FindingCard({ finding, severity, expanded, onT
 
           {finding.fix && (
             <div style={{
-              padding: '14px 16px 14px 42px',
+              padding: '12px 14px 12px 38px',
               borderTop: '1px solid var(--border-default)',
-              backgroundColor: 'var(--accent-subtle)',
+              backgroundColor: 'var(--bg-elevated)',
+              borderLeft: '2px solid var(--accent-primary)',
             }}>
               <p style={{
                 fontSize: 10, fontWeight: 600, textTransform: 'uppercase',
@@ -220,7 +223,7 @@ const FindingCard = memo(function FindingCard({ finding, severity, expanded, onT
                 <Shield size={11} />
                 Remediation
               </p>
-              <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
+              <p style={{ fontSize: 12, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
                 {finding.fix}
               </p>
             </div>
@@ -234,7 +237,7 @@ const FindingCard = memo(function FindingCard({ finding, severity, expanded, onT
 // ── Main component ────────────────────────────────────────────────────────────
 
 export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
-  const validInitial = initialInsights && !(initialInsights as any)._generating ? initialInsights : null;
+  const validInitial = initialInsights && !initialInsights._generating ? initialInsights : null;
   const [uiState, setUiState] = useState<UIState>(validInitial ? 'ready' : 'idle');
   const [insights, setInsights] = useState<Insights | null>(validInitial);
   const [collapsed, setCollapsed] = useState(false);
@@ -254,6 +257,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
   const pollCount = useRef(0);
   const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelRef = useRef<ReturnType<typeof axios.CancelToken.source> | null>(null);
+  const fetchInsightsRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     return () => {
@@ -308,12 +312,16 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
         return;
       }
       setUiState('pending');
-      pollTimer.current = setTimeout(fetchInsights, backoffMs(pollCount.current));
+      pollTimer.current = setTimeout(() => fetchInsightsRef.current(), backoffMs(pollCount.current));
     } catch (err: unknown) {
       if (axios.isCancel(err)) return;
       setUiState('error');
     }
   }, [scanId, initExpandedMap]);
+
+  useEffect(() => {
+    fetchInsightsRef.current = fetchInsights;
+  }, [fetchInsights]);
 
   const handleGenerate = useCallback(() => {
     if (pollTimer.current) clearTimeout(pollTimer.current);
@@ -346,7 +354,6 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
         padding: '16px 20px', borderRadius: 'var(--radius-lg)',
         backgroundColor: 'var(--bg-card)',
         border: '1px solid var(--border-default)',
-        boxShadow: 'var(--shadow-card)',
         gap: 16, flexWrap: 'wrap',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -360,10 +367,10 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
             <Sparkles size={16} color="var(--accent-primary)" />
           </div>
           <div>
-            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 2px' }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 2px' }}>
               AI Security Analysis
             </p>
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
+            <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
               Get an AI-powered security briefing for this scan
             </p>
           </div>
@@ -387,7 +394,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
             <Sparkles size={14} />
             Generate Analysis
           </button>
-          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+          <span style={{ fontSize: 10, color: 'var(--text-faint)' }}>
             Powered by Claude AI
           </span>
         </div>
@@ -403,8 +410,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
         padding: '20px 24px', borderRadius: 'var(--radius-lg)',
         backgroundColor: 'var(--bg-card)',
         border: '1px solid var(--border-default)',
-        boxShadow: 'var(--shadow-card)',
-        display: 'flex', alignItems: 'center', gap: 16,
+        display: 'flex', alignItems: 'center', gap: 12,
       }}>
         <div style={{
           width: 20, height: 20, borderRadius: '50%', flexShrink: 0,
@@ -412,7 +418,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
           animation: 'sd-spin 0.75s linear infinite',
         }} />
         <div>
-          <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 2px' }}>
+          <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 2px' }}>
             AI Security Analysis
           </p>
           <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
@@ -497,7 +503,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
         aria-expanded={!collapsed}
         style={{
           width: '100%', display: 'flex', alignItems: 'center',
-          justifyContent: 'space-between', padding: '14px 20px',
+          justifyContent: 'space-between', padding: '12px 16px',
           background: 'none', border: 'none',
           borderBottom: collapsed ? 'none' : '1px solid var(--border-default)',
           cursor: 'pointer', textAlign: 'left', gap: 12,
@@ -506,7 +512,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{
-            width: 28, height: 28, borderRadius: 'var(--radius-sm)',
+            width: 24, height: 24, borderRadius: 'var(--radius-sm)',
             backgroundColor: 'var(--accent-subtle)',
             border: '1px solid var(--accent-border)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -515,7 +521,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
             <Sparkles size={14} color="var(--accent-primary)" />
           </div>
 
-          <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
             AI Security Analysis
           </span>
 
@@ -558,13 +564,13 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
               { label: 'High', value: String(insights.high_findings.length), color: 'var(--sev-high-text)' },
             ].map(({ label, value, color }, i) => (
               <div key={label} style={{
-                padding: '14px 20px', textAlign: 'center',
+                padding: '12px 16px', textAlign: 'center',
                 borderRight: i < 3 ? '1px solid var(--border-default)' : 'none',
               }}>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 500 }}>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 500 }}>
                   {label}
                 </div>
-                <div style={{ fontSize: 20, fontWeight: 700, color, fontFamily: 'var(--font-mono)' }}>
+                <div style={{ fontSize: 18, fontWeight: 700, color, fontFamily: 'var(--font-mono)' }}>
                   {value}
                 </div>
               </div>
@@ -573,15 +579,15 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
 
           {/* 2. EXECUTIVE BRIEF */}
           {insights.summary && (
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-default)' }}>
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)' }}>
               <p style={{
                 fontSize: 11, fontWeight: 600, textTransform: 'uppercase',
                 letterSpacing: '0.06em', color: 'var(--text-muted)',
-                margin: '0 0 10px',
+                margin: '0 0 8px',
               }}>
                 Executive Summary
               </p>
-              <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
+              <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
                 {insights.summary}
               </p>
             </div>
@@ -589,7 +595,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
 
           {/* 3. PRIORITY ACTIONS */}
           {(insights.priority_actions?.length ?? 0) > 0 && (
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-default)' }}>
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)' }}>
               <p style={{
                 fontSize: 11, fontWeight: 600, textTransform: 'uppercase',
                 letterSpacing: '0.06em', color: 'var(--sev-critical-text)',
@@ -603,13 +609,14 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
                 {insights.priority_actions.map((action, idx) => (
                   <div key={idx} style={{
                     display: 'flex', alignItems: 'flex-start', gap: 12,
-                    padding: '12px 16px', borderRadius: 'var(--radius-md)',
-                    backgroundColor: idx === 0 ? 'var(--sev-critical-bg)' : 'var(--bg-elevated)',
-                    border: `1px solid ${idx === 0 ? 'var(--sev-critical-border)' : 'var(--border-default)'}`,
+                    padding: '10px 14px', borderRadius: 'var(--radius-md)',
+                    backgroundColor: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-default)',
+                    ...(idx === 0 ? { borderLeft: '3px solid var(--sev-critical-text)' } : {}),
                   }}>
                     <span style={{
                       width: 22, height: 22, borderRadius: 'var(--radius-sm)',
-                      backgroundColor: idx === 0 ? 'var(--sev-critical-bg)' : 'var(--bg-card)',
+                      backgroundColor: 'var(--bg-card)',
                       border: `1px solid ${idx === 0 ? 'var(--sev-critical-border)' : 'var(--border-default)'}`,
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: 11, fontWeight: 700, color: idx === 0 ? 'var(--sev-critical-text)' : 'var(--text-muted)',
@@ -618,10 +625,10 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
                       {idx + 1}
                     </span>
                     <div style={{ flex: 1 }}>
-                      <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--text-primary)', margin: 0 }}>
+                      <p style={{ fontSize: 12, lineHeight: 1.6, color: 'var(--text-primary)', margin: 0 }}>
                         {action}
                       </p>
-                      <span style={{ fontSize: 11, color: idx === 0 ? 'var(--sev-critical-text)' : 'var(--text-muted)', marginTop: 2, display: 'block' }}>
+                      <span style={{ fontSize: 10, color: idx === 0 ? 'var(--sev-critical-text)' : 'var(--text-muted)', marginTop: 2, display: 'block' }}>
                         {idx === 0 ? 'Fix immediately' : idx < 3 ? 'High priority' : 'Recommended'}
                       </span>
                     </div>
@@ -633,11 +640,11 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
 
           {/* 4. Critical findings */}
           {hasCritical && (
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-default)' }}>
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)' }}>
               <p style={{
                 fontSize: 11, fontWeight: 600, textTransform: 'uppercase',
                 letterSpacing: '0.06em', color: 'var(--sev-critical-text)',
-                margin: '0 0 12px',
+                margin: '0 0 10px',
                 display: 'flex', alignItems: 'center', gap: 6,
               }}>
                 <AlertTriangle size={12} />
@@ -662,11 +669,11 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
 
           {/* 5. High findings */}
           {hasHigh && (
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-default)' }}>
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)' }}>
               <p style={{
                 fontSize: 11, fontWeight: 600, textTransform: 'uppercase',
                 letterSpacing: '0.06em', color: 'var(--sev-high-text)',
-                margin: '0 0 12px',
+                margin: '0 0 10px',
                 display: 'flex', alignItems: 'center', gap: 6,
               }}>
                 <AlertTriangle size={12} />
@@ -691,7 +698,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
 
           {/* 6. Medium summary */}
           {hasMedium && (
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-default)' }}>
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)' }}>
               <p style={{
                 fontSize: 11, fontWeight: 600, textTransform: 'uppercase',
                 letterSpacing: '0.06em', color: 'var(--sev-medium-text)',
@@ -699,7 +706,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
               }}>
                 Medium Findings
               </p>
-              <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
+              <p style={{ fontSize: 12, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
                 {insights.medium_summary}
               </p>
             </div>
@@ -722,15 +729,15 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
 
           {/* Footer */}
           <div style={{
-            padding: '12px 24px',
+            padding: '10px 16px',
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             backgroundColor: 'var(--bg-elevated)',
           }}>
-            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Powered by Pentoolkit
+            <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+              Powered by Claude AI
             </span>
             {insights.generated_at && (
-              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
                 Generated {new Date(insights.generated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </span>
             )}

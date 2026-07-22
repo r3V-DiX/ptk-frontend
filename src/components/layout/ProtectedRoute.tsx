@@ -32,7 +32,7 @@ export default function ProtectedRoute({
     }
 
     if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-      const dest = user.role === 'ADMIN' ? '/dashboard/admin' : '/dashboard';
+      const dest = user.role === 'ADMIN' ? '/admin/dashboard' : '/dashboard';
       redirectWithPolicyCheck(router.push.bind(router), dest);
     }
   }, [isLoading, isAuthenticated, user, allowedRoles, router, redirectTo]);

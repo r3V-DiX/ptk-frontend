@@ -25,7 +25,8 @@ export interface SingleScan {
     is_scheduled?:  boolean;
     task_id?:       string;
     progress?:      { percent: number; current_tool: string | null } | null;
-    ai_insights?:   unknown | null;
+    ai_insights?:          unknown | null;
+    findings_by_severity?: Record<string, number> | null;
 }
 
 export interface BulkScan {
@@ -65,18 +66,7 @@ export function isActiveStatus(status: string) {
     return status === 'running' || status === 'queued';
 }
 
-export function relativeTime(iso: string | null | undefined): string {
-    if (!iso) return '—';
-    const diff  = Date.now() - new Date(iso).getTime();
-    const mins  = Math.floor(diff / 60000);
-    const hours = Math.floor(mins / 60);
-    const days  = Math.floor(hours / 24);
-    if (mins  < 1)  return 'just now';
-    if (mins  < 60) return `${mins}m ago`;
-    if (hours < 24) return `${hours}h ago`;
-    if (days  < 30) return `${days}d ago`;
-    return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-}
+export { relativeTime } from '@/lib/utils/time';
 
 export function calcDuration(started: string | null | undefined, completed: string | null | undefined): string {
     if (!started || !completed) return '—';

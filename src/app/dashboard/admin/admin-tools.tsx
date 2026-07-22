@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw, Wrench } from 'lucide-react';
 import ptkClient from '@/lib/api/client';
+import { relativeTime } from '@/lib/utils/time';
 
 interface AdminTool {
   tool_id: string;
@@ -13,17 +14,6 @@ interface AdminTool {
   last_error: string | null;
   run_count: number;
   updated_at: string;
-}
-
-function relativeTime(iso: string | null): string {
-  if (!iso) return 'Never';
-  const diff = Date.now() - new Date(iso).getTime();
-  const m = Math.floor(diff / 60000);
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
 }
 
 const thStyle: React.CSSProperties = {

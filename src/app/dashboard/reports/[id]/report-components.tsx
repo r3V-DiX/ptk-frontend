@@ -49,7 +49,10 @@ export function RawOutputViewer({ toolRawOutputs }: { toolRawOutputs: Record<str
     const tools = Object.entries(toolRawOutputs).filter(([, raw]) => raw?.trim());
 
     useEffect(() => {
-        if (tools.length > 0 && !activeTool) setActiveTool(tools[0][0]);
+        if (tools.length > 0 && !activeTool) {
+            const first = tools[0][0];
+            queueMicrotask(() => setActiveTool(first));
+        }
     }, [tools, activeTool]);
 
     if (tools.length === 0) return (

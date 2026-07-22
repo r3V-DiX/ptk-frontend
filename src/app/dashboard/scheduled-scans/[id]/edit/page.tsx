@@ -3,11 +3,14 @@
 
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { ptkClient } from '@/lib/api/client';  // ✅ fixed
+import { ptkClient } from '@/lib/api/client';
+import { useAuth } from '@/contexts/auth-context';
 import ScheduledScanForm from '@/components/scheduled-scans/ScheduledScanForm';
 
 export default function EditScheduledScanPage() {
   const { id } = useParams<{ id: string }>();
+  const { user, hasFeature } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -19,6 +22,15 @@ export default function EditScheduledScanPage() {
       .catch(() => setError('Failed to load scheduled scan'))
       .finally(() => setLoading(false));
   }, [id]);
+
+  if (!isAdmin && !hasFeature('scheduled_scans')) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 12, fontFamily: 'var(--font-sans)' }}>
+        <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>Scheduled Scans not available</p>
+        <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Contact your admin to enable this feature.</p>
+      </div>
+    );
+  }
 
   if (loading) return (
     <div className="flex items-center justify-center h-full gap-2"

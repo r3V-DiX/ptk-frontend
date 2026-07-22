@@ -5,6 +5,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { ptkClient } from '@/lib/api/client';
+import { useAuth } from '@/contexts/auth-context';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { Finding, findingsAPI } from '@/features/findings/services/findings.service';
 import FindingDetailModal from '@/components/findings/FindingDetailModal';
@@ -31,8 +32,19 @@ interface BulkScanDetail {
 export default function BulkScanDetailPage() {
   const params = useParams();
   const bulkId = params.id as string;
+  const { user, hasFeature } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
 
   useSetBreadcrumb(bulkId, 'Bulk Scan');
+
+  if (!isAdmin && !hasFeature('bulk_scans')) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 12, fontFamily: 'var(--font-sans)' }}>
+        <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>Bulk Scans not available</p>
+        <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Contact your admin to enable this feature.</p>
+      </div>
+    );
+  }
 
   const [bulk, setBulk]           = useState<BulkScanDetail | null>(null);
   const [loading, setLoading]     = useState(true);
@@ -84,8 +96,9 @@ export default function BulkScanDetailPage() {
       setFindings(prev => prev.map(f => f.id === updated.id ? updated : f));
       if (selectedFinding?.id === id) setSelectedFinding(prev => prev ? { ...prev, status } : null);
       return { success: true };
-    } catch (err: unknown) {
-      return { success: false, error: err instanceof Error ? err.message : 'Failed' };
+    } catch (err: any) {
+      const msg = err?.response?.data?.detail ?? err?.message ?? 'Failed to update status';
+      return { success: false, error: msg };
     }
   };
 

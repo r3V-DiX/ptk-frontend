@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useToast } from "@/contexts/toast-context";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -139,6 +140,7 @@ type FormatState = "idle" | "loading" | "done" | "error";
 export default function ReportBuilderPage() {
   const { id } = useParams<{ id: string }>();
   const router  = useRouter();
+  const { error: toastError, success: toastSuccess } = useToast();
 
   const [engagement, setEngagement]   = useState<Engagement | null>(null);
   const [findings,   setFindings]     = useState<any[]>([]);
@@ -217,7 +219,7 @@ export default function ReportBuilderPage() {
       const draft = (res as any).data?.draft ?? (res as any).data ?? "";
       setExecSummary(draft);
     } catch (e: any) {
-      console.error("Draft failed", e);
+      toastError('Draft failed', e?.response?.data?.detail ?? e?.message ?? 'Could not generate summary.');
     } finally {
       setDraftingExec(false);
     }
@@ -228,9 +230,10 @@ export default function ReportBuilderPage() {
     try {
       await EngagementsService.saveExecSummary(id, execSummary);
       setExecSaved(true);
+      toastSuccess('Saved', 'Executive summary updated.');
       setTimeout(() => setExecSaved(false), 3000);
     } catch (e: any) {
-      console.error("Save failed", e);
+      toastError('Save failed', e?.response?.data?.detail ?? e?.message ?? 'Could not save summary.');
     } finally {
       setSavingExec(false);
     }
@@ -254,7 +257,7 @@ export default function ReportBuilderPage() {
       const url = (res as any).data?.url ?? "";
       if (url) window.open(url, "_blank");
     } catch (e: any) {
-      console.error("Download failed", e);
+      toastError('Download failed', e?.response?.data?.detail ?? e?.message ?? 'Could not download report.');
     }
   }
 

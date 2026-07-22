@@ -7,6 +7,7 @@ import type { ApiTarget } from '@/app/dashboard/targets/shared';
 import SevPills from '@/components/ui/SevPills';
 import PresetModal from '@/components/scans/PresetModal';
 import TypeBadge from '@/components/targets/TypeBadge';
+import { timeAgo } from '@/lib/utils/time';
 
 function scoreColor(s: number) {
     if (s >= 80) return 'var(--accent-primary)';
@@ -19,17 +20,6 @@ function scoreLabel(s: number): { label: string; color: string } {
     if (s >= 70) return { label: 'Moderate',        color: 'var(--sev-medium-text)'   };
     if (s >= 40) return { label: 'Needs Attention', color: 'var(--sev-high-text)'     };
     return              { label: 'High Risk',        color: 'var(--sev-critical-text)' };
-}
-
-function timeAgo(d: string | null): string {
-    if (!d) return '—';
-    const diff = Date.now() - new Date(d).getTime();
-    const m = Math.floor(diff / 60000);
-    if (m < 1)  return 'just now';
-    if (m < 60) return `${m}m ago`;
-    const h = Math.floor(m / 60);
-    if (h < 24) return `${h}h ago`;
-    return `${Math.floor(h / 24)}d ago`;
 }
 
 interface Props {

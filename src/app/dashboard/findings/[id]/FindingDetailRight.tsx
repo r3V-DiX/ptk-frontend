@@ -7,15 +7,14 @@ import { useRouter } from 'next/navigation';
 import { ShieldAlert, Tag, CheckCircle, Activity, ArrowRight } from 'lucide-react';
 import type { Finding } from '@/lib/types/index';
 import { formatDate } from '@/features/findings/services/findings.service';
-import { SEV_CFG, STATUS_CFG, cvssColor, cvssLabel } from '@/components/findings/findings-shared';
+import { STATUS_CFG, cvssColor, cvssLabel } from '@/components/findings/findings-shared';
+import { ageLabelVerbose } from '@/lib/utils/time';
+import { MetadataRow } from '@/components/investigation/primitives';
 
 interface Props {
     finding: Finding;
     status:  Finding['status'];
 }
-
-const cvssKey = (s: number) =>
-    (s >= 9 ? 'critical' : s >= 7 ? 'high' : s >= 4 ? 'medium' : 'low') as keyof typeof SEV_CFG;
 
 const card: React.CSSProperties = {
     background:   'var(--bg-card)',
@@ -30,16 +29,6 @@ const CardHeader = ({ icon, title }: { icon: React.ReactNode; title: string }) =
         <span style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)' }}>{title}</span>
     </div>
 );
-
-function ageLabel(dateStr?: string | null): string {
-    if (!dateStr) return '—';
-    const days = Math.floor((Date.now() - new Date(dateStr).getTime()) / 86_400_000);
-    if (days === 0) return 'Today';
-    if (days === 1) return '1 day';
-    if (days < 30)  return `${days} days`;
-    const mo = Math.floor(days / 30);
-    return mo < 12 ? `${mo} month${mo > 1 ? 's' : ''}` : `${Math.floor(mo / 12)}y`;
-}
 
 export default function FindingDetailRight({ finding, status }: Props) {
     const router = useRouter();
@@ -79,15 +68,15 @@ export default function FindingDetailRight({ finding, status }: Props) {
 
                     {/* Stats 2×2 */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
-                        {[
+                        {([
                             { label: 'Occurrences', value: String(occ),  accent: occ > 1 },
-                            { label: 'First seen',  value: formatDate(finding.first_seen  || finding.created_at, true) },
-                            { label: 'Last seen',   value: formatDate(finding.last_seen   || finding.updated_at  || finding.created_at, true) },
-                            { label: 'Age',         value: ageLabel(finding.first_seen    || finding.created_at) },
-                        ].map(s => (
+                            { label: 'First seen',  value: formatDate(finding.first_seen  || finding.created_at, true), accent: false },
+                            { label: 'Last seen',   value: formatDate(finding.last_seen   || finding.updated_at  || finding.created_at, true), accent: false },
+                            { label: 'Age',         value: ageLabelVerbose(finding.first_seen    || finding.created_at), accent: false },
+                        ] as { label: string; value: string; accent: boolean }[]).map(s => (
                             <div key={s.label} style={{ padding: '10px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)' }}>
                                 <p style={{ fontSize: 10, color: 'var(--text-muted)', margin: '0 0 3px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{s.label}</p>
-                                <p style={{ fontSize: 14, fontWeight: 600, color: (s as any).accent ? 'var(--accent-primary-text)' : 'var(--text-primary)', margin: 0 }}>{s.value}</p>
+                                <p style={{ fontSize: 14, fontWeight: 600, color: s.accent ? 'var(--accent-primary-text)' : 'var(--text-primary)', margin: 0 }}>{s.value}</p>
                             </div>
                         ))}
                     </div>
@@ -126,11 +115,10 @@ export default function FindingDetailRight({ finding, status }: Props) {
                                 label: 'VECTOR',
                                 el: <span title={finding.cvss_vector} style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180, display: 'inline-block' }}>{finding.cvss_vector}</span>,
                             },
-                        ].filter(Boolean).map((row: any, i, arr) => (
-                            <div key={row.label} style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, paddingBottom: i < arr.length - 1 ? 10 : 0, borderBottom: i < arr.length - 1 ? '1px solid var(--border-subtle)' : 'none', marginBottom: i < arr.length - 1 ? 10 : 0 }}>
-                                <span style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', color: 'var(--text-muted)', flexShrink: 0, paddingTop: 3 }}>{row.label}</span>
+                        ].filter((r): r is { label: string; el: React.JSX.Element } => Boolean(r)).map((row, i, arr) => (
+                            <MetadataRow key={row.label} label={row.label} isLast={i === arr.length - 1}>
                                 {row.el}
-                            </div>
+                            </MetadataRow>
                         ))}
                     </div>
                 </div>

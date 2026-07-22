@@ -6,6 +6,7 @@ import { ptkClient } from '@/lib/api/client';
 import FindingDetailModal from '@/components/findings/FindingDetailModal';
 import ToolPill from '@/components/ui/ToolPill';
 import type { Finding } from '@/features/findings/services/findings.service';
+import { timeAgo } from '@/lib/utils/time';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     backgroundColor: 'var(--bg-card)',
@@ -13,17 +14,6 @@ const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     borderRadius: 'var(--radius-md)',
     ...extra,
 });
-
-function timeAgo(d: string | null): string {
-    if (!d) return '—';
-    const diff = Date.now() - new Date(d).getTime();
-    const m = Math.floor(diff / 60000);
-    if (m < 1)  return 'just now';
-    if (m < 60) return `${m}m ago`;
-    const h = Math.floor(m / 60);
-    if (h < 24) return `${h}h ago`;
-    return `${Math.floor(h / 24)}d ago`;
-}
 
 function SeverityBadge({ severity }: { severity: string }) {
     const cfg: Record<string, { color: string; bg: string; border: string }> = {

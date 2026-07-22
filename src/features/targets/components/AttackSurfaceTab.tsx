@@ -5,6 +5,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ptkClient } from '@/lib/api/client';
 import ToolPill from '@/components/ui/ToolPill';
+import { timeAgo } from '@/lib/utils/time';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     backgroundColor: 'var(--bg-card)',
@@ -12,17 +13,6 @@ const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     borderRadius: 'var(--radius-md)',
     ...extra,
 });
-
-function timeAgo(d: string | null | undefined): string {
-    if (!d) return '—';
-    const diff = Date.now() - new Date(d).getTime();
-    const m = Math.floor(diff / 60000);
-    if (m < 1)  return 'just now';
-    if (m < 60) return `${m}m ago`;
-    const h = Math.floor(m / 60);
-    if (h < 24) return `${h}h ago`;
-    return `${Math.floor(h / 24)}d ago`;
-}
 
 interface OpenPort {
     port:       number;
@@ -65,22 +55,24 @@ export function AttackSurfaceTab({ targetId }: AttackSurfaceTabProps) {
                 const all: any[] = [];
                 let offset = 0;
                 const limit = 500;
+                const MAX_PAGES = 10;
 
-                while (true) {
+                for (let page = 0; page < MAX_PAGES; page++) {
+                    if (cancelled) break;
                     const r = await ptkClient.get(`/api/v1/targets/${targetId}/findings`, {
                         params: { limit, offset },
                     });
 
                     const data = r.data;
-                    const page: any[] =
+                    const items: any[] =
                         Array.isArray(data?.items) ? data.items :
                         Array.isArray(data)        ? data :
                         [];
 
-                    all.push(...page);
+                    all.push(...items);
 
                     const hasMore = data?.has_more ?? false;
-                    if (!hasMore || page.length === 0) break;
+                    if (!hasMore || items.length === 0) break;
                     offset += limit;
                 }
 

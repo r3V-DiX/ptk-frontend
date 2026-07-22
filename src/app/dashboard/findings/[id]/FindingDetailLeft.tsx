@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import { FileText, Sparkles, Code, MessageSquare } from 'lucide-react';
 import type { Finding } from '@/lib/types/index';
 import { findingsAPI } from '@/features/findings/services/findings.service';
-import AIFixTab from '@/components/findings/AIFixTab';
+import { AIAnalysisPanel } from '@/components/investigation/AIAnalysisPanel';
 
 interface Props {
     finding:   Finding;
@@ -63,8 +63,7 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
     };
 
     const raw        = finding.ai_remediation as Record<string, unknown> | null;
-    const initialAI  = raw && typeof raw.text === 'string' && !raw.__error__
-        ? (raw as unknown as Parameters<typeof AIFixTab>[0]['initialData']) : null;
+    const initialAI  = raw && !raw.__error__ ? (raw as unknown as Parameters<typeof AIAnalysisPanel>[0]['initialData']) : null;
 
     return (
         <div>
@@ -85,10 +84,10 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
                     <CardHeader
                         icon={<Sparkles size={12} color="var(--accent-primary)" />}
                         title="AI Fix Recommendation"
-                        right={<span style={{ fontSize: 10, color: 'var(--text-muted)', fontStyle: 'italic' }}>Powered by Haiku 4.5</span>}
+                        right={<span style={{ fontSize: 10, color: 'var(--text-muted)', fontStyle: 'italic' }}>Powered by Pentoolkit AI</span>}
                     />
                     <div style={{ padding: 20 }}>
-                        <AIFixTab findingId={findingId} initialData={initialAI} />
+                        <AIAnalysisPanel findingId={findingId} initialData={initialAI} />
                     </div>
                 </div>
             )}

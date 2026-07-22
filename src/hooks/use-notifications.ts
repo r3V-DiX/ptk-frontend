@@ -97,11 +97,23 @@ export function useNotifications() {
     es.onerror = () => {
       es.close();
       esRef.current = null;
-      // Exponential backoff before reconnecting
-      reconnectTimer.current = setTimeout(() => {
-        reconnectDelay.current = Math.min(reconnectDelay.current * 2, MAX_RECONNECT_MS);
-        connect();
-      }, reconnectDelay.current);
+      // readyState 2 = CLOSED after an error — check HTTP status via a quick
+      // REST ping to distinguish 401 (don't reconnect) from network/503 (retry).
+      ptkClient.get('/api/v1/notifications/count').catch((err: any) => {
+        const status = err?.response?.status ?? err?.status ?? 0;
+        if (status === 401) return; // session gone — session guard will fire the modal
+        // Exponential backoff before reconnecting
+        reconnectTimer.current = setTimeout(() => {
+          reconnectDelay.current = Math.min(reconnectDelay.current * 2, MAX_RECONNECT_MS);
+          connect();
+        }, reconnectDelay.current);
+      }).then(() => {
+        // count succeeded — server is up, reconnect immediately
+        reconnectTimer.current = setTimeout(() => {
+          reconnectDelay.current = Math.min(reconnectDelay.current * 2, MAX_RECONNECT_MS);
+          connect();
+        }, reconnectDelay.current);
+      });
     };
   }, []);
 

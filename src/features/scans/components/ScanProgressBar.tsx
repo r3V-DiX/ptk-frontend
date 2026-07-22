@@ -5,6 +5,13 @@ import React from 'react';
 import { Clock, AlertCircle, Timer, CheckCircle2, XCircle, TimerOff } from 'lucide-react';
 import type { ToolStatus } from '@/features/scans/hooks/use-scan-polling';
 
+interface PhaseInfo {
+    status?: string;
+    findings_count?: number;
+    tools?: string[];
+    ai_reasoning?: string;
+}
+
 interface Props {
     currentStatus:   string;
     currentProgress: number | undefined;
@@ -12,13 +19,25 @@ interface Props {
     toolStatuses?:   Record<string, ToolStatus>;
     scanMode?:       string | null;
     currentPhase?:   number | null;
-    phases?:         any[] | null;
+    phases?:         PhaseInfo[] | null;
     tools?:          string[];
     startedAt?:      string | null;
     findingsCount?:  number;
 }
 
 export function ScanProgressBar({ currentStatus, currentProgress, currentTool, toolStatuses, scanMode, currentPhase, phases, tools = [], startedAt, findingsCount = 0 }: Props) {
+    const [nowMs, setNowMs] = React.useState(0);
+    const [secondsSinceUpdate, setSecondsSinceUpdate] = React.useState(0);
+    React.useEffect(() => {
+        setNowMs(Date.now());
+        setSecondsSinceUpdate(0);
+        const id = setInterval(() => {
+            setNowMs(Date.now());
+            setSecondsSinceUpdate(s => s + 1);
+        }, 1000);
+        return () => clearInterval(id);
+    }, [currentProgress, currentTool]);
+
     if (currentStatus !== 'running' && currentStatus !== 'queued') return null;
 
     const isAdaptive = scanMode === 'adaptive';
@@ -26,23 +45,16 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
     const phase2     = phases?.[1];
     const pct        = currentProgress ?? 0;
 
-    const [secondsSinceUpdate, setSecondsSinceUpdate] = React.useState(0);
-    React.useEffect(() => {
-        setSecondsSinceUpdate(0);
-        const id = setInterval(() => setSecondsSinceUpdate(s => s + 1), 1000);
-        return () => clearInterval(id);
-    }, [currentProgress, currentTool]);
-
     let estRemainingMin: number | null = null;
-    if (startedAt && pct > 2) {
-        const elapsedMs  = Date.now() - new Date(startedAt).getTime();
+    if (startedAt && pct > 2 && nowMs > 0) {
+        const elapsedMs  = nowMs - new Date(startedAt).getTime();
         const totalEstMs = elapsedMs / (pct / 100);
         estRemainingMin  = Math.round((totalEstMs - elapsedMs) / 60000);
     }
 
     let startedAgo = '';
-    if (startedAt) {
-        const mins = Math.floor((Date.now() - new Date(startedAt).getTime()) / 60000);
+    if (startedAt && nowMs > 0) {
+        const mins = Math.floor((nowMs - new Date(startedAt).getTime()) / 60000);
         startedAgo = mins < 1 ? 'just now' : `${mins}m ago`;
     }
 
@@ -110,7 +122,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                     </div>
 
                     {phase2?.ai_reasoning && (
-                        <div style={{ padding: '8px 12px', borderRadius: 'var(--radius-sm)', marginBottom: 10, backgroundColor: 'var(--accent-primary-muted)', border: '1px solid var(--accent-primary)', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                        <div style={{ padding: '8px 12px', borderRadius: 'var(--radius-sm)', marginBottom: 10, backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--accent-border)', borderLeft: '2px solid var(--accent-primary)', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                             <span style={{ color: 'var(--accent-primary)', fontSize: 10, flexShrink: 0 }}>◈</span>
                             <span style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5, fontFamily: 'var(--font-sans)' }}>{phase2.ai_reasoning}</span>
                         </div>
@@ -119,17 +131,17 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
             )}
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
+                <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
                     Scan in progress
                 </span>
                 {currentProgress !== undefined && (
-                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent-primary)', fontFamily: 'var(--font-sans)' }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent-primary)', fontFamily: 'var(--font-sans)' }}>
                         {pct}%
                     </span>
                 )}
             </div>
 
-            <div style={{ width: '100%', height: 8, borderRadius: 'var(--radius-pill)', overflow: 'hidden', backgroundColor: 'var(--bg-elevated)', marginBottom: 16 }}>
+            <div style={{ width: '100%', height: 6, borderRadius: 'var(--radius-pill)', overflow: 'hidden', backgroundColor: 'var(--bg-elevated)', marginBottom: 14 }}>
                 <div style={{
                     height: '100%',
                     borderRadius: 'var(--radius-pill)',
@@ -148,7 +160,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
             </div>
 
             {tools.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 12 }}>
                     {tools.map((tool, idx) => {
                         const ts: ToolStatus = toolStatuses?.[tool]
                             ?? (tool === currentTool ? 'running' : (currentToolIdx >= 0 && idx < currentToolIdx ? 'done' : 'pending'));
@@ -156,7 +168,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                         if (ts === 'running') return (
                             <div key={tool} style={{
                                 display: 'inline-flex', alignItems: 'center', gap: 6,
-                                padding: '4px 10px', borderRadius: 'var(--radius-pill)',
+                                padding: '3px 9px', borderRadius: 'var(--radius-pill)',
                                 backgroundColor: 'var(--accent-subtle)',
                                 border: '1px solid var(--accent-border)',
                                 fontSize: 11, fontWeight: 600,
@@ -175,7 +187,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                         if (ts === 'done') return (
                             <div key={tool} style={{
                                 display: 'inline-flex', alignItems: 'center', gap: 5,
-                                padding: '4px 10px', borderRadius: 'var(--radius-pill)',
+                                padding: '3px 9px', borderRadius: 'var(--radius-pill)',
                                 backgroundColor: 'var(--status-success-bg)',
                                 border: '1px solid color-mix(in srgb, var(--status-success) 20%, transparent)',
                                 fontSize: 11, fontWeight: 500,
@@ -190,7 +202,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                         if (ts === 'failed') return (
                             <div key={tool} style={{
                                 display: 'inline-flex', alignItems: 'center', gap: 5,
-                                padding: '4px 10px', borderRadius: 'var(--radius-pill)',
+                                padding: '3px 9px', borderRadius: 'var(--radius-pill)',
                                 backgroundColor: 'var(--sev-critical-bg)',
                                 border: '1px solid var(--sev-critical-border)',
                                 fontSize: 11, fontWeight: 500,
@@ -205,7 +217,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                         if (ts === 'timed_out') return (
                             <div key={tool} title="Tool timed out — partial results may be available" style={{
                                 display: 'inline-flex', alignItems: 'center', gap: 5,
-                                padding: '4px 10px', borderRadius: 'var(--radius-pill)',
+                                padding: '3px 9px', borderRadius: 'var(--radius-pill)',
                                 backgroundColor: 'var(--sev-medium-bg)',
                                 border: '1px solid var(--sev-medium-border)',
                                 fontSize: 11, fontWeight: 500,
@@ -220,14 +232,14 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                         return (
                             <div key={tool} style={{
                                 display: 'inline-flex', alignItems: 'center', gap: 5,
-                                padding: '4px 10px', borderRadius: 'var(--radius-pill)',
+                                padding: '3px 9px', borderRadius: 'var(--radius-pill)',
                                 backgroundColor: 'var(--bg-elevated)',
                                 border: '1px solid var(--border-default)',
-                                fontSize: 11, fontWeight: 400,
+                                fontSize: 11, fontWeight: 500,
                                 color: 'var(--text-muted)',
                                 fontFamily: 'var(--font-sans)',
                             }}>
-                                <span style={{ width: 7, height: 7, borderRadius: '50%', border: '1.5px solid var(--border-strong)', display: 'inline-block', flexShrink: 0 }} />
+                                <span style={{ width: 7, height: 7, borderRadius: '50%', border: '1px solid var(--border-default)', display: 'inline-block', flexShrink: 0 }} />
                                 {tool}
                             </div>
                         );
@@ -235,26 +247,26 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                 </div>
             )}
 
-            <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', marginBottom: 10 }}>
+            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 8 }}>
                 {startedAgo && (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                        <Clock size={13} style={{ flexShrink: 0 }} />
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                        <Clock size={12} style={{ flexShrink: 0 }} />
                         Started {startedAgo}
                     </span>
                 )}
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: findingsCount > 0 ? 'var(--accent-primary)' : 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                    <AlertCircle size={13} style={{ flexShrink: 0 }} />
-                    Findings so far: {findingsCount}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                    <AlertCircle size={12} style={{ flexShrink: 0 }} />
+                    <span style={{ color: 'var(--text-muted)' }}>Findings: </span><span style={{ color: findingsCount > 0 ? 'var(--accent-primary)' : 'var(--text-muted)', fontWeight: findingsCount > 0 ? 700 : 400, fontFamily: 'var(--font-mono)' }}>{findingsCount}</span>
                 </span>
                 {estRemainingMin !== null && estRemainingMin > 0 && (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                        <Timer size={13} style={{ flexShrink: 0 }} />
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                        <Timer size={12} style={{ flexShrink: 0 }} />
                         Est. remaining: ~{estRemainingMin}m
                     </span>
                 )}
             </div>
 
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+            <div style={{ fontSize: 10, color: 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>
                 Last updated {secondsSinceUpdate === 0 ? 'just now' : `${secondsSinceUpdate}s ago`}
             </div>
 

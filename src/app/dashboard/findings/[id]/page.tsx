@@ -2,18 +2,17 @@
 // src/app/dashboard/findings/[id]/page.tsx
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
-    ArrowLeft, Monitor, Wrench, Calendar, Hash, AlertTriangle,
+    ArrowLeft, Monitor, Wrench, Calendar, Hash, AlertTriangle, FileBarChart,
 } from 'lucide-react';
 import type { Finding } from '@/lib/types/index';
 import { findingsAPI, formatDate } from '@/features/findings/services/findings.service';
 import { SEV_CFG, STATUS_CFG, sevCfg, cvssColor, cvssLabel } from '@/components/findings/findings-shared';
+import { cvssToSeverity } from '@/lib/utils/severity';
 import FindingDetailLeft  from './FindingDetailLeft';
 import FindingDetailRight from './FindingDetailRight';
-
-const cvssKey = (s: number) =>
-    (s >= 9 ? 'critical' : s >= 7 ? 'high' : s >= 4 ? 'medium' : 'low') as keyof typeof SEV_CFG;
 
 function SkeletonBlock({ h, w }: { h: number; w: string }) {
     return <div style={{ height: h, width: w, borderRadius: 'var(--radius-sm)', background: 'var(--bg-elevated)', animation: 'ptk-pulse 1.5s ease-in-out infinite' }} />;
@@ -92,6 +91,18 @@ export default function FindingDetailPage() {
                     </span>
                 </div>
 
+                {/* Generate Report — visible when finding has a scan */}
+                {finding?.scan_id && (
+                    <Link
+                        href={`/dashboard/reports/wizard?scan=${finding.scan_id}&target=${encodeURIComponent(target)}`}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 28, padding: '0 12px', fontSize: 11, fontWeight: 600, borderRadius: 'var(--radius-sm)', color: 'white', backgroundColor: 'var(--accent-primary)', border: '1px solid var(--accent-primary)', textDecoration: 'none', flexShrink: 0, whiteSpace: 'nowrap' }}
+                        onMouseEnter={e => (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary-hover)'}
+                        onMouseLeave={e => (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary)'}
+                    >
+                        <FileBarChart size={11} /> Generate Report
+                    </Link>
+                )}
+
                 {/* Status buttons */}
                 <div className="fd-status-row" style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                     {(['open', 'fixed', 'accepted_risk', 'false_positive'] as Finding['status'][]).map(s => {
@@ -132,7 +143,7 @@ export default function FindingDetailPage() {
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
                                 <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '3px 10px', borderRadius: 4, color: sevConfig.color, backgroundColor: sevConfig.bg, border: `1px solid ${sevConfig.border}` }}>{sevConfig.label}</span>
                                 {finding.cvss_score != null && (
-                                    <span style={{ fontSize: 13, fontWeight: 800, fontFamily: 'var(--font-mono)', padding: '3px 12px', borderRadius: 4, color: cvssColor(finding.cvss_score), backgroundColor: SEV_CFG[cvssKey(finding.cvss_score)].bg, border: `1px solid ${SEV_CFG[cvssKey(finding.cvss_score)].border}` }}>
+                                    <span style={{ fontSize: 13, fontWeight: 800, fontFamily: 'var(--font-mono)', padding: '3px 12px', borderRadius: 4, color: cvssColor(finding.cvss_score), backgroundColor: SEV_CFG[cvssToSeverity(finding.cvss_score)].bg, border: `1px solid ${SEV_CFG[cvssToSeverity(finding.cvss_score)].border}` }}>
                                         CVSS {finding.cvss_score.toFixed(1)}
                                     </span>
                                 )}
@@ -168,7 +179,7 @@ export default function FindingDetailPage() {
                         <div className="fd-hero-circle" style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
                             {finding.cvss_score != null ? (
                                 <>
-                                    <div style={{ width: 80, height: 80, borderRadius: '50%', border: `3px solid ${cvssColor(finding.cvss_score)}`, background: SEV_CFG[cvssKey(finding.cvss_score)].bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                                    <div style={{ width: 80, height: 80, borderRadius: '50%', border: `3px solid ${cvssColor(finding.cvss_score)}`, background: SEV_CFG[cvssToSeverity(finding.cvss_score)].bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                                         <span style={{ fontSize: 22, fontWeight: 800, fontFamily: 'var(--font-mono)', color: cvssColor(finding.cvss_score), lineHeight: 1 }}>{finding.cvss_score.toFixed(1)}</span>
                                         <span style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 1 }}>/10</span>
                                     </div>

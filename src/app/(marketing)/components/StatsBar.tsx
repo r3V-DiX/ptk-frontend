@@ -1,15 +1,57 @@
 'use client';
 
+import { useInView, useCounter } from './motion';
+
 const STATS = [
-  { number: '20+',    label: 'Security tools',     sub: 'Professional tools, zero config'    },
-  { number: '4',      label: 'AI layers built-in',  sub: 'Insights · Fix · Suggest · Briefing' },
-  { number: 'Every',  label: 'Scan explained',      sub: 'Plain-language AI analysis'         },
-  { number: 'Free',   label: 'To get started',      sub: 'No subscription, no per-scan limits' },
+  { number: '20+', target: 20,   suffix: '+', label: 'Security tools',     sub: 'Professional tools, zero config'    },
+  { number: '4',   target: 4,    suffix: '',  label: 'AI layers built-in',  sub: 'Insights · Fix · Suggest · Briefing' },
+  { number: null,  target: null, suffix: '',  label: 'Scan explained',      sub: 'Plain-language AI analysis',  display: 'Every' },
+  { number: null,  target: null, suffix: '',  label: 'To get started',      sub: 'No subscription, no per-scan limits', display: 'Free' },
 ];
 
-export default function StatsBar() {
+function StatCell({ stat, index, inView }: { stat: typeof STATS[number]; index: number; inView: boolean }) {
+  const count = useCounter(stat.target ?? 0, 1200 + index * 150, inView);
+  const display = stat.target !== null ? `${count}${stat.suffix}` : stat.display;
+
   return (
     <div style={{
+      padding: '40px 32px',
+      borderRight: index < STATS.length - 1 ? '1px solid var(--mk-border)' : 'none',
+      opacity: inView ? 1 : 0,
+      transform: inView ? 'translateY(0)' : 'translateY(12px)',
+      transition: `opacity 0.5s ease ${index * 100}ms, transform 0.5s ease ${index * 100}ms`,
+    }}>
+      <div style={{
+        fontFamily: 'var(--mk-font-sans)',
+        fontSize: (display ?? '').length > 4 ? 32 : 48,
+        fontWeight: 700,
+        color: 'var(--mk-accent)', lineHeight: 1, marginBottom: 8,
+        letterSpacing: '-0.04em',
+      }}>
+        {display}
+      </div>
+      <div style={{
+        fontFamily: 'var(--mk-font-sans)', fontSize: 14, fontWeight: 500,
+        color: 'var(--mk-text-muted)',
+        marginBottom: 4,
+      }}>
+        {stat.label}
+      </div>
+      <div style={{
+        fontFamily: 'var(--mk-font-sans)', fontSize: 13,
+        color: 'var(--mk-text-sub)',
+      }}>
+        {stat.sub}
+      </div>
+    </div>
+  );
+}
+
+export default function StatsBar() {
+  const { ref, inView } = useInView();
+
+  return (
+    <div ref={ref} style={{
       borderTop:    '1px solid var(--mk-border)',
       borderBottom: '1px solid var(--mk-border)',
       background:   'var(--mk-bg-card)',
@@ -20,33 +62,7 @@ export default function StatsBar() {
           gridTemplateColumns: 'repeat(4, 1fr)',
         }} className="mk-stats-grid">
           {STATS.map((s, i) => (
-            <div key={s.label} style={{
-              padding: '40px 32px',
-              borderRight: i < STATS.length - 1 ? '1px solid var(--mk-border)' : 'none',
-            }}>
-              <div style={{
-                fontFamily: 'var(--mk-font-sans)',
-                fontSize: s.number.length > 4 ? 32 : 48,
-                fontWeight: 700,
-                color: 'var(--mk-accent)', lineHeight: 1, marginBottom: 8,
-                letterSpacing: '-0.04em',
-              }}>
-                {s.number}
-              </div>
-              <div style={{
-                fontFamily: 'var(--mk-font-sans)', fontSize: 14, fontWeight: 500,
-                color: 'var(--mk-text-muted)',
-                marginBottom: 4,
-              }}>
-                {s.label}
-              </div>
-              <div style={{
-                fontFamily: 'var(--mk-font-sans)', fontSize: 13,
-                color: 'var(--mk-text-sub)',
-              }}>
-                {s.sub}
-              </div>
-            </div>
+            <StatCell key={s.label} stat={s} index={i} inView={inView} />
           ))}
         </div>
       </div>

@@ -2,24 +2,28 @@
 
 import { Target, Search, CheckCircle, Play, FolderTree } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { FadeUp, StaggerChildren } from './motion';
 
-const STEPS: { num: string; Icon: LucideIcon; title: string; lines: { color: string; text: string }[] }[] = [
+const STEPS: {
+  num: string; Icon: LucideIcon; title: string;
+  lines: { color: string; text: string }[];
+}[] = [
   {
-    num: 'STEP 01', Icon: Target, title: 'Add target',
+    num: '01', Icon: Target, title: 'Add target',
     lines: [
       { color: 'var(--mk-text-muted)', text: 'example.com' },
-      { color: 'var(--mk-text-sub)',   text: 'Add your root domain' },
+      { color: 'var(--mk-text-sub)',   text: 'Root domain added' },
     ],
   },
   {
-    num: 'STEP 02', Icon: Search, title: 'Run Subdomain Mapper',
+    num: '02', Icon: Search, title: 'Run SubMapper',
     lines: [
       { color: 'var(--mk-accent-text)', text: 'Passive discovery' },
       { color: 'var(--mk-text-sub)',     text: '40+ sources' },
     ],
   },
   {
-    num: 'STEP 03', Icon: CheckCircle, title: 'Subdomains found',
+    num: '03', Icon: CheckCircle, title: 'Subdomains found',
     lines: [
       { color: 'var(--mk-success)', text: 'api.example.com' },
       { color: 'var(--mk-success)', text: 'admin.example.com' },
@@ -28,19 +32,19 @@ const STEPS: { num: string; Icon: LucideIcon; title: string; lines: { color: str
     ],
   },
   {
-    num: 'STEP 04', Icon: Play, title: 'Bulk scan all',
+    num: '04', Icon: Play, title: 'Bulk scan all',
     lines: [
-      { color: 'var(--mk-text-muted)', text: 'Port Scanner · 12 targets' },
+      { color: 'var(--mk-text-muted)',  text: 'PortMapper · 12 targets' },
       { color: 'var(--mk-accent-text)', text: 'Per-target progress' },
       { color: 'var(--mk-text-sub)',    text: 'Smart batching' },
     ],
   },
   {
-    num: 'STEP 05', Icon: FolderTree, title: 'Organized',
+    num: '05', Icon: FolderTree, title: 'Organized results',
     lines: [
-      { color: 'var(--mk-text-muted)', text: 'example.com' },
-      { color: 'var(--mk-accent-text)', text: '  ├─ api. 88' },
-      { color: 'var(--mk-red)',         text: '  ├─ admin. 34' },
+      { color: 'var(--mk-text-muted)',  text: 'example.com (parent)' },
+      { color: 'var(--mk-accent-text)', text: 'api · score 88' },
+      { color: 'var(--mk-red)',         text: 'admin · score 34' },
       { color: 'var(--mk-text-sub)',    text: 'Auto-organized' },
     ],
   },
@@ -48,66 +52,105 @@ const STEPS: { num: string; Icon: LucideIcon; title: string; lines: { color: str
 
 export function SubfinderFlow() {
   return (
-    <section style={{
-      background: 'var(--mk-bg-card)',
-    }} className="mk-section">
+    <section style={{ background: 'var(--mk-bg-card)' }} className="mk-section">
       <div className="mk-container">
-        <div className="mk-label">Subdomain discovery</div>
-        <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 700, fontSize: 'clamp(26px,3.2vw,36px)', color: 'var(--mk-text)', marginBottom: 12 }}>
-          From domain to attack surface<br />in two clicks.
-        </h2>
-        <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', marginBottom: 60 }}>
-          PTK's Subdomain Mapper is its most powerful feature. Discover, organize, and bulk scan
-          your entire subdomain landscape automatically.
-        </p>
 
-        <div style={{ display: 'flex', gap: 0, overflowX: 'auto', paddingBottom: 8 }}
-          className="mk-flow-steps"
-        >
+        <FadeUp style={{ maxWidth: 560, marginBottom: 52 }}>
+          <div className="mk-label">Subdomain discovery</div>
+          <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 700, fontSize: 'clamp(26px,3.2vw,36px)', color: 'var(--mk-text)', marginBottom: 12 }}>
+            From domain to attack surface<br />in two clicks.
+          </h2>
+          <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', lineHeight: 1.7, margin: 0 }}>
+            SubMapper discovers, organizes, and bulk-scans your entire subdomain landscape automatically — passively, with no traffic sent to your target.
+          </p>
+        </FadeUp>
+
+        <StaggerChildren stagger={90} style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(5, 1fr)',
+          gap: 24,
+        }} className="mk-flow-steps">
           {STEPS.map((step, i) => {
             const Icon = step.Icon;
+            const isLast = i === STEPS.length - 1;
             return (
               <div key={step.num} style={{
-                flex: 1, minWidth: 180,
                 background: 'var(--mk-bg)',
                 border: '1px solid var(--mk-border)',
-                borderRadius: 'var(--mk-radius)', padding: '28px 20px',
+                borderRadius: 'var(--mk-radius-lg)',
+                padding: '28px 24px 26px',
                 position: 'relative',
-                marginRight: i < STEPS.length - 1 ? 30 : 0,
-              }}>
-                {i < STEPS.length - 1 && (
+                boxShadow: 'var(--mk-shadow-sm)',
+                transition: 'border-color 0.2s, box-shadow 0.2s, transform 0.2s',
+              }}
+                onMouseEnter={e => {
+                  const el = e.currentTarget as HTMLDivElement;
+                  el.style.borderColor = 'var(--mk-accent-border)';
+                  el.style.boxShadow = 'var(--mk-shadow-md)';
+                  el.style.transform = 'translateY(-2px)';
+                }}
+                onMouseLeave={e => {
+                  const el = e.currentTarget as HTMLDivElement;
+                  el.style.borderColor = 'var(--mk-border)';
+                  el.style.boxShadow = 'var(--mk-shadow-sm)';
+                  el.style.transform = 'translateY(0)';
+                }}
+              >
+                {/* Connector arrow — sits outside the card, centred in the gap */}
+                {!isLast && (
                   <div style={{
-                    position: 'absolute', right: -20, top: '50%',
+                    position: 'absolute', right: -16, top: '50%',
                     transform: 'translateY(-50%)',
-                    color: 'var(--mk-accent)',
-                    fontSize: 14, zIndex: 1,
-                  }}>→</div>
+                    zIndex: 2, pointerEvents: 'none',
+                  }}>
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                      <path d="M3 8h10M9 4l4 4-4 4" stroke="var(--mk-accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  </div>
                 )}
-                <div style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 10, fontWeight: 600, color: 'var(--mk-text-sub)', letterSpacing: '0.12em', marginBottom: 12 }}>
-                  {step.num}
+
+                {/* Step number + icon row */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                  <div style={{
+                    width: 24, height: 24, borderRadius: '50%',
+                    background: 'var(--mk-accent)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontFamily: 'var(--mk-font-sans)', fontSize: 10, fontWeight: 700, color: '#fff',
+                  }}>
+                    {i + 1}
+                  </div>
+                  <Icon size={16} color="var(--mk-accent)" />
                 </div>
-                <div style={{ marginBottom: 12 }}>
-                  <Icon size={20} color="var(--mk-accent)" />
-                </div>
-                <h4 style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--mk-text)', marginBottom: 10 }}>
+
+                <h4 style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 14, fontWeight: 600, color: 'var(--mk-text)', marginBottom: 14, lineHeight: 1.3 }}>
                   {step.title}
                 </h4>
-                <div style={{ fontFamily: 'var(--mk-font-mono)', fontSize: 11, lineHeight: 2 }}>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {step.lines.map((l, j) => (
-                    <div key={j} style={{ color: l.color }}>{l.text}</div>
+                    <div key={j} style={{
+                      fontFamily: 'var(--mk-font-sans)', fontSize: 12,
+                      color: l.color, lineHeight: 1.55,
+                    }}>
+                      {l.text}
+                    </div>
                   ))}
                 </div>
               </div>
             );
           })}
-        </div>
+        </StaggerChildren>
       </div>
 
       <style>{`
-        @media (max-width: 900px) {
-          .mk-flow-steps { flex-direction: column !important; }
-          .mk-flow-steps > div { margin-right: 0 !important; margin-bottom: 16px; }
-          .mk-flow-steps > div > div[style*="position: absolute"] { display: none; }
+        @media (max-width: 1100px) {
+          .mk-flow-steps { grid-template-columns: repeat(3, 1fr) !important; }
+        }
+        @media (max-width: 720px) {
+          .mk-flow-steps { grid-template-columns: repeat(2, 1fr) !important; }
+        }
+        @media (max-width: 480px) {
+          .mk-flow-steps { grid-template-columns: 1fr !important; }
         }
       `}</style>
     </section>

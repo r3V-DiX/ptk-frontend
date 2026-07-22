@@ -7,6 +7,7 @@ import { ScanButton } from '@/app/dashboard/targets/[id]/ScanButton';
 import StatusBadge from '@/components/ui/StatusBadge';
 import TagPill from '@/components/ui/TagPill';
 import TypeBadge from '@/components/targets/TypeBadge';
+import { timeAgo } from '@/lib/utils/time';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     backgroundColor: 'var(--bg-card)',
@@ -23,18 +24,7 @@ function scoreToGrade(score: number): { grade: string; color: string; bg: string
     return { grade: 'F', color: '#DC2626', bg: 'rgba(220,38,38,0.10)' };
 }
 
-function timeAgo(d: string | null): string {
-    if (!d) return '—';
-    const diff = Date.now() - new Date(d).getTime();
-    const m = Math.floor(diff / 60000);
-    if (m < 1)  return 'just now';
-    if (m < 60) return `${m}m ago`;
-    const h = Math.floor(m / 60);
-    if (h < 24) return `${h}h ago`;
-    return `${Math.floor(h / 24)}d ago`;
-}
-
-export type Tab = 'overview' | 'subdomains' | 'findings' | 'scans' | 'surface';
+export type Tab = 'overview' | 'subdomains' | 'findings' | 'scans' | 'surface' | 'intelligence' | 'risk' | 'timeline' | 'ai-summary';
 
 export interface TabDef {
     key: Tab;
@@ -236,7 +226,7 @@ export function TargetHeader({
                     overflowX: 'auto',
                     WebkitOverflowScrolling: 'touch',
                     scrollbarWidth: 'none',
-                    msOverflowStyle: 'none' as any,
+                    msOverflowStyle: 'none' as React.CSSProperties['msOverflowStyle'],
                 }}>
                     {tabs.map(t => (
                         <button

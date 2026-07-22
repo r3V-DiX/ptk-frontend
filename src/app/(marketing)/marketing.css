@@ -42,6 +42,20 @@
   --mk-warning:        #F59E0B;
   --mk-warning-dim:    rgba(245, 158, 11, 0.10);
 
+  /* Tool category colors */
+  --mk-cat-network:     #6366F1;
+  --mk-cat-network-dim: rgba(99, 102, 241, 0.08);
+  --mk-cat-web:         #8B5CF6;
+  --mk-cat-web-dim:     rgba(139, 92, 246, 0.08);
+  --mk-cat-recon:       #10B981;
+  --mk-cat-recon-dim:   rgba(16, 185, 129, 0.08);
+  --mk-cat-email:       #F59E0B;
+  --mk-cat-email-dim:   rgba(245, 158, 11, 0.08);
+  --mk-cat-cms:         #EC4899;
+  --mk-cat-cms-dim:     rgba(236, 72, 153, 0.08);
+  --mk-cat-intel:       #0EA5E9;
+  --mk-cat-intel-dim:   rgba(14, 165, 233, 0.08);
+
   /* Severity */
   --mk-sev-critical:   #DC2626;
   --mk-sev-high:       #EA580C;

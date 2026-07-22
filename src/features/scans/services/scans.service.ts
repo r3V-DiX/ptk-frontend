@@ -5,7 +5,6 @@
 import { ptkClient as apiClient } from '@/lib/api/client';
 // aliased as apiClient so all existing call-sites below stay unchanged
 import {
-    TOOLS,
     getTool,
     getToolDefaults,
 } from '@/lib/config/tools';
@@ -192,14 +191,6 @@ export async function deleteScan(scanId: string): Promise<void> {
     await apiClient.delete(`/api/v1/scans/${scanId}`);
 }
 
-export async function getScanReport(scanId: string): Promise<string> {
-    const response = await apiClient.get<string>(
-        `/api/v1/scans/${scanId}/report`,
-        { responseType: 'text' }
-    );
-    return response.data;
-}
-
 export async function getScanToolsSchema(): Promise<ToolSchema[]> {
     const response = await apiClient.get<ToolSchema[]>('/api/v1/tools');
     return response.data;
@@ -301,4 +292,11 @@ export function flattenFindings(results: ScanResults): Array<ScanFinding & { too
     }
     flat.sort((a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity));
     return flat;
+}
+
+export async function toggleFindingExclusion(
+    findingId: string,
+    excluded:  boolean,
+): Promise<void> {
+    await apiClient.patch(`/api/v1/findings/${findingId}/exclude`, { excluded });
 }

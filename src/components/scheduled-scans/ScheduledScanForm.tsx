@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft, Loader2 } from 'lucide-react';
 import { ptkClient as apiClient } from '@/lib/api/client';
+import { useAuth } from '@/contexts/auth-context';
 import { getTool, getToolDefaults } from '@/lib/config/tools';
 
 import ScheduleStepRail, { type StepId } from './components/ScheduleStepRail';
@@ -35,6 +36,8 @@ export default function ScheduledScanForm({ existing }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isEdit = !!existing;
+  const { user, hasFeature } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
 
   // Pre-fill from URL params when launched from scan detail
   const paramTarget = searchParams.get('target') ?? '';
@@ -152,6 +155,15 @@ export default function ScheduledScanForm({ existing }: Props) {
     (step === 3 && loading);
 
   const STEP_LABELS = ['Target', 'Schedule', 'Tools', 'Review'];
+
+  if (!isAdmin && !hasFeature('scheduled_scans')) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 12, fontFamily: 'var(--font-sans)' }}>
+        <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>Scheduled Scans not available</p>
+        <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Contact your admin to enable this feature.</p>
+      </div>
+    );
+  }
 
   return (
     <div style={{

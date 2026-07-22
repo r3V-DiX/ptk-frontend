@@ -5,6 +5,7 @@ import React from 'react';
 import Link from 'next/link';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ToolPill from '@/components/ui/ToolPill';
+import { timeAgo } from '@/lib/utils/time';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     backgroundColor: 'var(--bg-card)',
@@ -23,17 +24,6 @@ function fmtDuration(started: string | null, completed: string | null): string {
     const s = Math.round((new Date(completed).getTime() - new Date(started).getTime()) / 1000);
     if (s < 60) return `${s}s`;
     return `${Math.floor(s / 60)}m ${s % 60}s`;
-}
-
-function timeAgo(d: string | null): string {
-    if (!d) return '—';
-    const diff = Date.now() - new Date(d).getTime();
-    const m = Math.floor(diff / 60000);
-    if (m < 1)  return 'just now';
-    if (m < 60) return `${m}m ago`;
-    const h = Math.floor(m / 60);
-    if (h < 24) return `${h}h ago`;
-    return `${Math.floor(h / 24)}d ago`;
 }
 
 export interface TargetScan {

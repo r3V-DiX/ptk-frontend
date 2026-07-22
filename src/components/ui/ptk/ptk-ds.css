@@ -1,0 +1,1300 @@
+/* ============================================================
+   PTK Enterprise Design System — Component Stylesheet
+   Used by: src/components/ui/ptk/**
+   Import once in globals.css.
+   All values reference CSS custom properties from themes.css.
+   No hardcoded hex values.
+   ============================================================ */
+
+/* ──────────────────────────────────────────────────────────────
+   LAYOUT — AppPanel
+   .ptk-panel                base panel surface
+   .ptk-panel--elevated      float above page
+   .ptk-panel--flush         no border-radius, runs edge-to-edge
+   .ptk-panel--scroll        overflow-y: auto
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-panel {
+  background:    var(--bg-card);
+  border:        1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  display:       flex;
+  flex-direction: column;
+}
+
+.ptk-panel--elevated {
+  box-shadow: var(--shadow-card);
+}
+
+.ptk-panel--flush {
+  border-radius: 0;
+  border:        none;
+}
+
+.ptk-panel--scroll {
+  overflow-y: auto;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   LAYOUT — SplitLayout
+   .ptk-split                flex row container
+   .ptk-split--reverse       right-to-left
+   .ptk-split__pane          each side
+   .ptk-split__handle        resize drag handle
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-split {
+  display:  flex;
+  flex-flow: row nowrap;
+  overflow: hidden;
+  height:   100%;
+}
+
+.ptk-split--reverse {
+  flex-direction: row-reverse;
+}
+
+.ptk-split__pane {
+  display:  flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.ptk-split__handle {
+  flex-shrink: 0;
+  width: 4px;
+  cursor: col-resize;
+  background: transparent;
+  border: none;
+  padding: 0;
+  transition: background var(--transition-fast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.ptk-split__handle:hover,
+.ptk-split__handle--active {
+  background: var(--accent-border);
+}
+
+.ptk-split__handle::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  inset: 0;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   LAYOUT — ResizablePanel
+   .ptk-resizable             wrapper with CSS variable for width
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-resizable {
+  width: var(--ptk-panel-width, 260px);
+  flex-shrink: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   NAVIGATION — SidebarSection
+   .ptk-sidebar-section       group block
+   .ptk-sidebar-section__label  uppercase overline label
+   .ptk-sidebar-section__body   indent content
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-sidebar-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.ptk-sidebar-section__label {
+  padding:        6px 12px 4px;
+  font-size:      var(--text-xs);
+  font-weight:    var(--font-semibold);
+  color:          var(--text-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height:    1.4;
+  user-select:    none;
+}
+
+.ptk-sidebar-section__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ptk-sidebar-section__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-family: var(--font-sans);
+  transition: background var(--transition-fast), color var(--transition-fast);
+  text-decoration: none;
+}
+
+.ptk-sidebar-section__item:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.ptk-sidebar-section__item--active {
+  background: var(--accent-subtle);
+  color: var(--accent-primary);
+  font-weight: var(--font-semibold);
+}
+
+.ptk-sidebar-section__item--active:hover {
+  background: var(--accent-subtle);
+  color: var(--accent-primary);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   NAVIGATION — SectionTabs
+   .ptk-tabs                  tab bar container
+   .ptk-tabs--compact         smaller tabs
+   .ptk-tabs__tab             individual tab button
+   .ptk-tabs__tab--active     selected state
+   .ptk-tabs__indicator       animated underline (optional)
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-tabs {
+  display:        flex;
+  gap:            2px;
+  padding:        0 4px;
+  border-bottom:  1px solid var(--border-subtle);
+  background:     transparent;
+  flex-shrink:    0;
+}
+
+.ptk-tabs--compact .ptk-tabs__tab {
+  height:    32px;
+  font-size: var(--text-xs);
+  padding:   0 8px;
+}
+
+.ptk-tabs__tab {
+  display:     flex;
+  align-items: center;
+  gap:         6px;
+  height:      38px;
+  padding:     0 12px;
+  font-size:   var(--text-sm);
+  font-weight: var(--font-medium);
+  color:       var(--text-muted);
+  border:      none;
+  background:  transparent;
+  cursor:      pointer;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  font-family:   var(--font-sans);
+  transition:    color var(--transition-fast), border-color var(--transition-fast);
+  white-space: nowrap;
+}
+
+.ptk-tabs__tab:hover {
+  color: var(--text-secondary);
+}
+
+.ptk-tabs__tab--active {
+  color:        var(--accent-primary);
+  border-color: var(--accent-primary);
+  font-weight:  var(--font-semibold);
+}
+
+.ptk-tabs__tab--active:hover {
+  color: var(--accent-primary);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   NAVIGATION — Breadcrumb
+   .ptk-breadcrumb            flex row
+   .ptk-breadcrumb__item      each segment
+   .ptk-breadcrumb__sep       separator
+   .ptk-breadcrumb__item--current  last (non-link)
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-breadcrumb {
+  display:     flex;
+  align-items: center;
+  gap:         4px;
+  flex-wrap:   wrap;
+}
+
+.ptk-breadcrumb__item {
+  font-size:   var(--text-sm);
+  font-weight: var(--font-medium);
+  color:       var(--text-muted);
+  cursor:      pointer;
+  background:  none;
+  border:      none;
+  padding:     0;
+  font-family: var(--font-sans);
+  text-decoration: none;
+  transition:  color var(--transition-fast);
+}
+
+.ptk-breadcrumb__item:hover {
+  color: var(--text-primary);
+}
+
+.ptk-breadcrumb__item--current {
+  color:  var(--text-primary);
+  cursor: default;
+}
+
+.ptk-breadcrumb__sep {
+  font-size: var(--text-xs);
+  color:     var(--text-muted);
+  user-select: none;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   NAVIGATION — ViewSwitcher
+   .ptk-view-switcher         icon-button group
+   .ptk-view-switcher__btn    each button
+   .ptk-view-switcher__btn--active
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-view-switcher {
+  display:       flex;
+  gap:           1px;
+  background:    var(--bg-elevated);
+  border:        1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding:       2px;
+}
+
+.ptk-view-switcher__btn {
+  display:     flex;
+  align-items: center;
+  justify-content: center;
+  width:       30px;
+  height:      26px;
+  background:  transparent;
+  border:      none;
+  border-radius: var(--radius-sm);
+  cursor:      pointer;
+  color:       var(--text-muted);
+  transition:  background var(--transition-fast), color var(--transition-fast);
+}
+
+.ptk-view-switcher__btn:hover {
+  background: var(--bg-hover);
+  color:      var(--text-secondary);
+}
+
+.ptk-view-switcher__btn--active {
+  background: var(--bg-card);
+  color:      var(--accent-primary);
+  box-shadow: var(--shadow-xs);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   PANELS — PropertyGrid
+   .ptk-property-grid         two-col grid
+   .ptk-property-grid__row    label + value pair
+   .ptk-property-grid__label  dim left col
+   .ptk-property-grid__value  right col
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-property-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.ptk-property-grid__row {
+  display:         grid;
+  grid-template-columns: minmax(80px, 40%) 1fr;
+  gap:             8px;
+  align-items:     start;
+  padding:         7px 0;
+  border-bottom:   1px solid var(--border-subtle);
+}
+
+.ptk-property-grid__row:last-child {
+  border-bottom: none;
+}
+
+.ptk-property-grid__label {
+  font-size:   var(--text-xs);
+  font-weight: var(--font-semibold);
+  color:       var(--text-muted);
+  padding-top: 2px;
+  user-select: none;
+}
+
+.ptk-property-grid__value {
+  font-size:  var(--text-sm);
+  color:      var(--text-primary);
+  word-break: break-word;
+  min-width:  0;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   PANELS — MetadataList
+   .ptk-metadata-list         stack of key-value rows
+   .ptk-metadata-list__item   single row
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-metadata-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ptk-metadata-list__item {
+  display:     flex;
+  align-items: baseline;
+  gap:         6px;
+  font-size:   var(--text-sm);
+}
+
+.ptk-metadata-list__key {
+  font-size:      var(--text-xs);
+  font-weight:    var(--font-semibold);
+  color:          var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space:    nowrap;
+  flex-shrink:    0;
+}
+
+.ptk-metadata-list__val {
+  color:      var(--text-secondary);
+  min-width:  0;
+  word-break: break-all;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   CARDS — InfoCard
+   .ptk-info-card             surface
+   .ptk-info-card--hoverable  pointer + hover bg
+   .ptk-info-card__header     top row
+   .ptk-info-card__body       content zone
+   .ptk-info-card__footer     action row
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-info-card {
+  background:    var(--bg-card);
+  border:        1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  display:       flex;
+  flex-direction: column;
+  overflow:      hidden;
+}
+
+.ptk-info-card--hoverable {
+  cursor:     pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.ptk-info-card--hoverable:hover {
+  background:   var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+
+.ptk-info-card__header {
+  display:     flex;
+  align-items: center;
+  gap:         10px;
+  padding:     14px 16px 10px;
+}
+
+.ptk-info-card__body {
+  padding: 0 16px 14px;
+  flex:    1;
+}
+
+.ptk-info-card__footer {
+  display:     flex;
+  align-items: center;
+  gap:         8px;
+  padding:     10px 16px;
+  border-top:  1px solid var(--border-subtle);
+}
+
+.ptk-info-card__icon {
+  width:           34px;
+  height:          34px;
+  border-radius:   var(--radius-md);
+  background:      var(--accent-subtle);
+  border:          1px solid var(--accent-border);
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  flex-shrink:     0;
+}
+
+.ptk-info-card__title {
+  font-size:      var(--text-sm);
+  font-weight:    var(--font-semibold);
+  color:          var(--text-primary);
+  margin:         0;
+  letter-spacing: -0.01em;
+}
+
+.ptk-info-card__subtitle {
+  font-size: var(--text-xs);
+  color:     var(--text-muted);
+  margin:    2px 0 0;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   CARDS — MetricCard
+   .ptk-metric-card           stat display surface
+   .ptk-metric-card__value    large number
+   .ptk-metric-card__label    dim descriptor
+   .ptk-metric-card__delta    trend chip
+   .ptk-metric-card__delta--up / --down / --flat
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-metric-card {
+  background:    var(--bg-card);
+  border:        1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding:       16px;
+}
+
+.ptk-metric-card__label {
+  font-size:      var(--text-xs);
+  font-weight:    var(--font-semibold);
+  color:          var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin:         0 0 8px;
+}
+
+.ptk-metric-card__value {
+  font-size:      var(--text-2xl);
+  font-weight:    var(--font-semibold);
+  color:          var(--text-primary);
+  letter-spacing: -0.03em;
+  line-height:    1.1;
+  margin:         0 0 6px;
+}
+
+.ptk-metric-card__delta {
+  display:         inline-flex;
+  align-items:     center;
+  gap:             3px;
+  font-size:       var(--text-xs);
+  font-weight:     var(--font-semibold);
+  padding:         2px 6px;
+  border-radius:   var(--radius-pill);
+}
+
+.ptk-metric-card__delta--up {
+  color:      var(--score-up);
+  background: var(--success-dim);
+}
+
+.ptk-metric-card__delta--down {
+  color:      var(--score-down);
+  background: var(--danger-dim);
+}
+
+.ptk-metric-card__delta--flat {
+  color:      var(--text-muted);
+  background: var(--bg-elevated);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   FORMS — SearchBar
+   .ptk-search                wrapper (position: relative)
+   .ptk-search__icon          leading icon
+   .ptk-search__input         text field
+   .ptk-search__clear         trailing clear button
+   .ptk-search--sm            small variant
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-search {
+  position: relative;
+  display:  flex;
+  align-items: center;
+}
+
+.ptk-search__icon {
+  position:       absolute;
+  left:           10px;
+  color:          var(--text-muted);
+  pointer-events: none;
+  display:        flex;
+  align-items:    center;
+}
+
+.ptk-search__input {
+  width:        100%;
+  height:       36px;
+  padding:      0 34px 0 34px;
+  font-size:    var(--text-sm);
+  font-family:  var(--font-sans);
+  color:        var(--text-primary);
+  background:   var(--bg-elevated);
+  border:       1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  outline:      none;
+  transition:   border-color var(--transition-fast), box-shadow var(--transition-fast);
+  box-sizing:   border-box;
+}
+
+.ptk-search__input::placeholder {
+  color: var(--text-muted);
+}
+
+.ptk-search__input:focus {
+  border-color: var(--border-focus);
+  box-shadow:   0 0 0 2px var(--accent-subtle);
+}
+
+.ptk-search--sm .ptk-search__input {
+  height:    28px;
+  font-size: var(--text-xs);
+}
+
+.ptk-search__clear {
+  position:   absolute;
+  right:      8px;
+  background: none;
+  border:     none;
+  cursor:     pointer;
+  color:      var(--text-muted);
+  display:    flex;
+  align-items: center;
+  padding:    2px;
+  transition: color var(--transition-fast);
+}
+
+.ptk-search__clear:hover {
+  color: var(--text-secondary);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   FORMS — FilterBar
+   .ptk-filter-bar            flex row, wraps
+   .ptk-filter-bar__chip      active filter chip
+   .ptk-filter-bar__chip-remove
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-filter-bar {
+  display:     flex;
+  align-items: center;
+  gap:         6px;
+  flex-wrap:   wrap;
+}
+
+.ptk-filter-bar__select {
+  height:        32px;
+  padding:       0 28px 0 10px;
+  font-size:     var(--text-xs);
+  font-family:   var(--font-sans);
+  color:         var(--text-primary);
+  background:    var(--bg-elevated);
+  border:        1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  outline:       none;
+  cursor:        pointer;
+  appearance:    none;
+  transition:    border-color var(--transition-fast);
+}
+
+.ptk-filter-bar__select:focus {
+  border-color: var(--border-focus);
+}
+
+.ptk-filter-bar__chip {
+  display:       inline-flex;
+  align-items:   center;
+  gap:           5px;
+  height:        26px;
+  padding:       0 8px;
+  font-size:     var(--text-xs);
+  font-weight:   var(--font-semibold);
+  color:         var(--accent-primary-text);
+  background:    var(--accent-subtle);
+  border:        1px solid var(--accent-border);
+  border-radius: var(--radius-pill);
+  white-space:   nowrap;
+}
+
+.ptk-filter-bar__chip-remove {
+  display:    flex;
+  align-items: center;
+  background: none;
+  border:     none;
+  cursor:     pointer;
+  color:      currentColor;
+  padding:    0;
+  opacity:    0.7;
+  transition: opacity var(--transition-fast);
+}
+
+.ptk-filter-bar__chip-remove:hover {
+  opacity: 1;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   FEEDBACK — EmptyState
+   .ptk-empty                 centered column
+   .ptk-empty__icon           large icon wrapper
+   .ptk-empty__title
+   .ptk-empty__desc
+   .ptk-empty__actions
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-empty {
+  display:         flex;
+  flex-direction:  column;
+  align-items:     center;
+  justify-content: center;
+  padding:         40px 24px;
+  text-align:      center;
+  gap:             12px;
+}
+
+.ptk-empty__icon {
+  width:           52px;
+  height:          52px;
+  border-radius:   var(--radius-md);
+  background:      var(--bg-elevated);
+  border:          1px solid var(--border-default);
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+}
+
+.ptk-empty__title {
+  font-size:      var(--text-base);
+  font-weight:    var(--font-semibold);
+  color:          var(--text-primary);
+  margin:         0;
+  letter-spacing: -0.01em;
+}
+
+.ptk-empty__desc {
+  font-size:  var(--text-sm);
+  color:      var(--text-muted);
+  margin:     0;
+  max-width:  320px;
+  line-height: 1.6;
+}
+
+.ptk-empty__actions {
+  display:     flex;
+  align-items: center;
+  gap:         8px;
+  margin-top:  4px;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   FEEDBACK — LoadingState
+   .ptk-loading               centered spinner + label
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-loading {
+  display:         flex;
+  flex-direction:  column;
+  align-items:     center;
+  justify-content: center;
+  padding:         32px;
+  gap:             10px;
+}
+
+.ptk-loading__spinner {
+  width:         28px;
+  height:        28px;
+  border-radius: 50%;
+  border:        2.5px solid var(--border-strong);
+  border-top-color: var(--accent-primary);
+  animation:     ptk-spin 0.7s linear infinite;
+}
+
+.ptk-loading__label {
+  font-size: var(--text-sm);
+  color:     var(--text-muted);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   FEEDBACK — ErrorState
+   .ptk-error                 alert-style block
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-error {
+  display:         flex;
+  align-items:     flex-start;
+  gap:             10px;
+  padding:         14px 16px;
+  background:      var(--status-error-bg);
+  border:          1px solid var(--danger-border);
+  border-radius:   var(--radius-md);
+}
+
+.ptk-error__icon {
+  color:       var(--status-error);
+  flex-shrink: 0;
+  margin-top:  1px;
+}
+
+.ptk-error__body {
+  display:        flex;
+  flex-direction: column;
+  gap:            3px;
+  min-width:      0;
+}
+
+.ptk-error__title {
+  font-size:   var(--text-sm);
+  font-weight: var(--font-semibold);
+  color:       var(--danger-text);
+  margin:      0;
+}
+
+.ptk-error__desc {
+  font-size: var(--text-xs);
+  color:     var(--text-muted);
+  margin:    0;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   TYPOGRAPHY — PageHeader
+   .ptk-page-header           top of page / section
+   .ptk-page-header__eyebrow  optional small label above title
+   .ptk-page-header__title
+   .ptk-page-header__desc
+   .ptk-page-header__actions  right-side buttons
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-page-header {
+  display:         flex;
+  align-items:     flex-start;
+  justify-content: space-between;
+  gap:             16px;
+  margin-bottom:   var(--space-lg);
+}
+
+.ptk-page-header__left {
+  display:        flex;
+  flex-direction: column;
+  gap:            4px;
+  min-width:      0;
+}
+
+.ptk-page-header__eyebrow {
+  font-size:      var(--text-xs);
+  font-weight:    var(--font-semibold);
+  color:          var(--accent-primary-text);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.ptk-page-header__title {
+  font-size:      var(--text-xl);
+  font-weight:    var(--font-semibold);
+  color:          var(--text-primary);
+  margin:         0;
+  letter-spacing: -0.02em;
+  line-height:    var(--leading-tight);
+}
+
+.ptk-page-header__desc {
+  font-size:  var(--text-sm);
+  color:      var(--text-muted);
+  margin:     0;
+  line-height: var(--leading-normal);
+}
+
+.ptk-page-header__actions {
+  display:     flex;
+  align-items: center;
+  gap:         8px;
+  flex-shrink: 0;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   TYPOGRAPHY — SectionHeader
+   .ptk-section-header        within-page section title
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-section-header {
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  gap:             12px;
+  margin-bottom:   var(--space-sm);
+}
+
+.ptk-section-header__title {
+  font-size:      var(--text-xs);
+  font-weight:    var(--font-semibold);
+  color:          var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin:         0;
+}
+
+.ptk-section-header__actions {
+  display:     flex;
+  align-items: center;
+  gap:         6px;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   TYPOGRAPHY / LAYOUT — Toolbar + ActionBar
+   .ptk-toolbar               horizontal strip of controls
+   .ptk-toolbar--bordered     with bottom border
+   .ptk-toolbar__group        spacer-separated group
+   .ptk-toolbar__sep          vertical separator
+   .ptk-action-bar            bottom action strip (primary/cancel row)
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-toolbar {
+  display:     flex;
+  align-items: center;
+  gap:         6px;
+  height:      44px;
+  padding:     0 12px;
+  flex-shrink: 0;
+  background:  var(--bg-card);
+}
+
+.ptk-toolbar--bordered {
+  border-bottom: 1px solid var(--border-default);
+}
+
+.ptk-toolbar__group {
+  display:     flex;
+  align-items: center;
+  gap:         4px;
+}
+
+.ptk-toolbar__sep {
+  width:      1px;
+  height:     18px;
+  background: var(--border-default);
+  flex-shrink: 0;
+}
+
+.ptk-action-bar {
+  display:         flex;
+  align-items:     center;
+  justify-content: flex-end;
+  gap:             8px;
+  padding:         12px 16px;
+  border-top:      1px solid var(--border-default);
+  background:      var(--bg-card);
+  flex-shrink:     0;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   TYPOGRAPHY — StickyHeader
+   .ptk-sticky-header         position: sticky
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-sticky-header {
+  position:    sticky;
+  top:         0;
+  z-index:     var(--z-sticky);
+  background:  var(--bg-primary);
+  border-bottom: 1px solid var(--border-subtle);
+  padding:     10px 0;
+  display:     flex;
+  align-items: center;
+  gap:         10px;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   BADGES — RiskBadge
+   Severity already covered by design-system.tsx / Badge.tsx.
+   Here we add a RiskBadge for numeric CVSS-style risk scores.
+   .ptk-risk-badge              pill
+   .ptk-risk-badge--critical / --high / --medium / --low / --info
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-risk-badge {
+  display:         inline-flex;
+  align-items:     center;
+  gap:             4px;
+  padding:         2px 8px;
+  border-radius:   var(--radius-pill);
+  font-size:       var(--text-xs);
+  font-weight:     var(--font-semibold);
+  letter-spacing:  0.03em;
+  white-space:     nowrap;
+  border:          1px solid transparent;
+}
+
+.ptk-risk-badge--critical {
+  color:        var(--sev-critical-text);
+  background:   var(--sev-critical-bg);
+  border-color: var(--sev-critical-border);
+}
+
+.ptk-risk-badge--high {
+  color:        var(--sev-high-text);
+  background:   var(--sev-high-bg);
+  border-color: var(--sev-high-border);
+}
+
+.ptk-risk-badge--medium {
+  color:        var(--sev-medium-text);
+  background:   var(--sev-medium-bg);
+  border-color: var(--sev-medium-border);
+}
+
+.ptk-risk-badge--low {
+  color:        var(--sev-low-text);
+  background:   var(--sev-low-bg);
+  border-color: var(--sev-low-border);
+}
+
+.ptk-risk-badge--info {
+  color:        var(--sev-info-text);
+  background:   var(--sev-info-bg);
+  border-color: var(--sev-info-border);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   TIMELINE — TimelineItem
+   .ptk-timeline              vertical list
+   .ptk-timeline__item        single event row
+   .ptk-timeline__dot         circle on the line
+   .ptk-timeline__line        connector between dots
+   .ptk-timeline__body
+   .ptk-timeline__time        right-aligned timestamp
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-timeline {
+  display:        flex;
+  flex-direction: column;
+}
+
+.ptk-timeline__item {
+  display: flex;
+  gap:     12px;
+  position: relative;
+}
+
+.ptk-timeline__left {
+  display:        flex;
+  flex-direction: column;
+  align-items:    center;
+  flex-shrink:    0;
+  padding-top:    2px;
+}
+
+.ptk-timeline__dot {
+  width:         8px;
+  height:        8px;
+  border-radius: 50%;
+  background:    var(--accent-primary);
+  flex-shrink:   0;
+}
+
+.ptk-timeline__dot--muted {
+  background: var(--border-strong);
+}
+
+.ptk-timeline__line {
+  width:      1px;
+  flex:       1;
+  background: var(--border-subtle);
+  margin:     4px 0;
+  min-height: 16px;
+}
+
+.ptk-timeline__body {
+  flex:       1;
+  padding:    0 0 16px;
+  min-width:  0;
+}
+
+.ptk-timeline__title {
+  font-size:   var(--text-sm);
+  font-weight: var(--font-medium);
+  color:       var(--text-primary);
+  margin:      0 0 2px;
+}
+
+.ptk-timeline__desc {
+  font-size: var(--text-xs);
+  color:     var(--text-muted);
+  margin:    0;
+}
+
+.ptk-timeline__time {
+  font-size:  var(--text-xs);
+  color:      var(--text-muted);
+  flex-shrink: 0;
+  padding-top: 2px;
+  white-space: nowrap;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   OVERLAYS — ContextMenu
+   .ptk-context-menu          floating dropdown panel
+   .ptk-context-menu__item    menu action
+   .ptk-context-menu__item--danger
+   .ptk-context-menu__sep     horizontal divider
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-context-menu {
+  position:      fixed;
+  background:    var(--bg-card);
+  border:        1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow:    var(--shadow-dropdown);
+  padding:       4px;
+  min-width:     160px;
+  z-index:       var(--z-overlay);
+  animation:     shell-drop 120ms cubic-bezier(0.16,1,0.3,1);
+}
+
+.ptk-context-menu__item {
+  display:       flex;
+  align-items:   center;
+  gap:           8px;
+  padding:       7px 10px;
+  font-size:     var(--text-sm);
+  font-weight:   var(--font-medium);
+  color:         var(--text-secondary);
+  border-radius: var(--radius-sm);
+  cursor:        pointer;
+  border:        none;
+  background:    transparent;
+  text-align:    left;
+  width:         100%;
+  font-family:   var(--font-sans);
+  transition:    background var(--transition-fast), color var(--transition-fast);
+}
+
+.ptk-context-menu__item:hover {
+  background: var(--bg-elevated);
+  color:      var(--text-primary);
+}
+
+.ptk-context-menu__item--danger {
+  color: var(--status-error);
+}
+
+.ptk-context-menu__item--danger:hover {
+  background: var(--status-error-bg);
+  color:      var(--danger-text);
+}
+
+.ptk-context-menu__sep {
+  height:     1px;
+  background: var(--border-subtle);
+  margin:     4px 0;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   OVERLAYS — FloatingToolbar
+   .ptk-float-toolbar         absolute/fixed toolbar strip
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-float-toolbar {
+  display:       flex;
+  align-items:   center;
+  gap:           2px;
+  padding:       4px 6px;
+  background:    var(--bg-card);
+  border:        1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow:    var(--shadow-md);
+  animation:     ptk-fade-in 100ms ease;
+}
+
+.ptk-float-toolbar__btn {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           28px;
+  height:          26px;
+  background:      transparent;
+  border:          none;
+  border-radius:   var(--radius-sm);
+  cursor:          pointer;
+  color:           var(--text-muted);
+  transition:      background var(--transition-fast), color var(--transition-fast);
+}
+
+.ptk-float-toolbar__btn:hover {
+  background: var(--bg-elevated);
+  color:      var(--text-primary);
+}
+
+.ptk-float-toolbar__btn--active {
+  background: var(--accent-subtle);
+  color:      var(--accent-primary);
+}
+
+.ptk-float-toolbar__sep {
+  width:      1px;
+  height:     16px;
+  background: var(--border-subtle);
+  flex-shrink: 0;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   EDITOR — EditorCanvas
+   .ptk-editor-canvas         scrollable center writing area
+   .ptk-editor-canvas__inner  max-width content column
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-editor-canvas {
+  flex:       1;
+  overflow-y: auto;
+  background: var(--bg-primary);
+  padding:    var(--space-lg) var(--space-xl);
+}
+
+.ptk-editor-canvas__inner {
+  max-width:  720px;
+  margin:     0 auto;
+  display:    flex;
+  flex-direction: column;
+  gap:        var(--space-md);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   EDITOR — OutlinePanel
+   .ptk-outline-panel         left-side overlay
+   .ptk-outline-panel__header
+   .ptk-outline-panel__list
+   .ptk-outline-panel__item
+   .ptk-outline-panel__item--active
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-outline-panel {
+  display:        flex;
+  flex-direction: column;
+  background:     var(--bg-card);
+  border-right:   1px solid var(--border-default);
+  box-shadow:     var(--shadow-md);
+  overflow:       hidden;
+}
+
+.ptk-outline-panel__header {
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  padding:         10px 12px;
+  border-bottom:   1px solid var(--border-subtle);
+  flex-shrink:     0;
+}
+
+.ptk-outline-panel__heading {
+  font-size:      var(--text-xs);
+  font-weight:    var(--font-semibold);
+  color:          var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  user-select:    none;
+}
+
+.ptk-outline-panel__list {
+  flex:       1;
+  overflow-y: auto;
+  padding:    6px 8px;
+}
+
+.ptk-outline-panel__item {
+  display:       flex;
+  align-items:   center;
+  gap:           7px;
+  padding:       6px 8px;
+  border-radius: var(--radius-sm);
+  cursor:        pointer;
+  border:        1px solid transparent;
+  transition:    background var(--transition-fast), border-color var(--transition-fast);
+  font-size:     var(--text-xs);
+  color:         var(--text-secondary);
+}
+
+.ptk-outline-panel__item:hover {
+  background: var(--bg-elevated);
+}
+
+.ptk-outline-panel__item--active {
+  background:   var(--accent-subtle);
+  border-color: var(--accent-border);
+  color:        var(--accent-primary);
+  font-weight:  var(--font-semibold);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   TABLES — generic data table
+   .ptk-table                table element
+   .ptk-table__head          thead
+   .ptk-table__th            header cell
+   .ptk-table__row           tbody tr
+   .ptk-table__row--hoverable
+   .ptk-table__td            data cell
+   .ptk-table__empty         full-width empty row
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-table {
+  width:           100%;
+  border-collapse: collapse;
+  font-size:       var(--text-sm);
+  font-family:     var(--font-sans);
+}
+
+.ptk-table__th {
+  padding:        8px 12px;
+  font-size:      var(--text-xs);
+  font-weight:    var(--font-semibold);
+  color:          var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align:     left;
+  border-bottom:  1px solid var(--border-default);
+  white-space:    nowrap;
+  user-select:    none;
+}
+
+.ptk-table__row {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ptk-table__row:last-child {
+  border-bottom: none;
+}
+
+.ptk-table__row--hoverable {
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.ptk-table__row--hoverable:hover {
+  background: var(--bg-elevated);
+}
+
+.ptk-table__td {
+  padding:    10px 12px;
+  color:      var(--text-secondary);
+  vertical-align: middle;
+}
+
+.ptk-table__empty {
+  padding:    40px 24px;
+  text-align: center;
+  color:      var(--text-muted);
+  font-size:  var(--text-sm);
+}

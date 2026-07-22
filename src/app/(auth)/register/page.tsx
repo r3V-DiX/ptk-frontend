@@ -618,7 +618,7 @@ function RegisterContent() {
 
           {/* Terms — outside card */}
           <p style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', marginTop: 20, fontFamily: 'var(--font-sans)' }}>
-            Your data is protected under India's{' '}
+            Your data is protected under India&apos;s{' '}
             <a href="/privacy-policy" target="_blank" rel="noopener noreferrer"
               style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>
               DPDP Act 2023

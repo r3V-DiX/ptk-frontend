@@ -3,6 +3,7 @@
 
 import axios, { AxiosError, AxiosResponse } from "axios";
 import type { ErrorResponse } from "@/types/api/base-response.types";
+import { orgStore } from "@/lib/store/orgStore";
 
 
 // ============================================
@@ -19,11 +20,27 @@ const AUTH_BASE_URL = PTK_BASE_URL;
 // The cookie is already cleared server-side at this point.
 // ============================================
 
-export const SESSION_CLEARED_EVENT = "auth:session_cleared";
+export const SESSION_CLEARED_EVENT  = "auth:session_cleared";
+export const CONSENT_REQUIRED_EVENT = "consent:required";
+export const CONSENT_OUTDATED_EVENT = "consent:outdated";
+
+// Once the user accepts consent, silence all further CONSENT_REQUIRED events
+// for the rest of this page lifecycle. Resets automatically on page reload.
+// This prevents stale in-flight requests that were queued before the accept
+// from re-triggering the wall after consent/accept returns 200.
+let _consentAccepted = false;
+export function markConsentAccepted() { _consentAccepted = true; }
 
 function dispatchSessionCleared() {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event(SESSION_CLEARED_EVENT));
+  }
+}
+
+function dispatchConsentRequired(code: string) {
+  if (_consentAccepted) return;
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(CONSENT_REQUIRED_EVENT, { detail: { code } }));
   }
 }
 
@@ -160,15 +177,31 @@ export const authClient = createClient(AUTH_BASE_URL);
  */
 export const ptkClient = createClient(PTK_BASE_URL);
 
-// AI endpoints (briefing, insights) need longer timeout — Gemini takes 20-30s
+// AI endpoints (briefing, insights) need longer timeout — Bedrock can take 15-25s
 const AI_PATH_PATTERNS = ['/briefing', '/insights', '/ai'];
 const AI_TIMEOUT = 60000;
 
+// Auth endpoints must NOT carry X-Org-ID — they run before org context exists
+const AUTH_PATH_PREFIX = '/api/v1/auth';
+
 ptkClient.interceptors.request.use((config) => {
   const url = config.url || '';
+
+  // Extend timeout for slow AI calls
   if (AI_PATH_PATTERNS.some(p => url.includes(p))) {
     config.timeout = AI_TIMEOUT;
   }
+
+  // Inject active org header on every non-auth request so the backend
+  // can scope all resource queries to the correct org.
+  if (!url.startsWith(AUTH_PATH_PREFIX)) {
+    const orgId = orgStore.getOrgId();
+    if (orgId) {
+      config.headers = config.headers ?? {};
+      config.headers['X-Org-ID'] = orgId;
+    }
+  }
+
   return config;
 });
 
@@ -201,11 +234,24 @@ ptkClient.interceptors.response.use(
     // By this point createClient's interceptor has already normalized the error
     // into ErrorResponse shape — status lives at error.error.status_code.
     const statusCode = (error as any)?.error?.status_code ?? 0;
+    const errorCode  = (error as any)?.error?.code ?? '';
     const requestUrl = (error as any)?._url || '';
     const isAuthPolling = requestUrl.includes('/auth/me') || requestUrl.includes('/auth/refresh');
+
     if (statusCode === 401 && !isAuthPolling && typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("session-expired"));
     }
+
+    // Consent enforcement — backend returns 403 CONSENT_REQUIRED or CONSENT_OUTDATED
+    // when the user has no active consent or the grace period has expired.
+    if (
+      statusCode === 403 &&
+      (errorCode === "CONSENT_REQUIRED" || errorCode === "CONSENT_OUTDATED") &&
+      typeof window !== "undefined"
+    ) {
+      dispatchConsentRequired(errorCode);
+    }
+
     return Promise.reject(error);
   }
 );

@@ -426,7 +426,7 @@
   --sidebar-width:           248px;
   --sidebar-width-collapsed:  60px;
   --sidebar-width-mobile:    280px;
-  --topnav-height:            52px;
+  --topnav-height:            64px;
   --content-max-width:       1200px;
   --content-max-width-wide:  1440px;
   --page-padding-x:          var(--space-lg);
@@ -498,4 +498,66 @@ code, pre, kbd,
   border-radius: var(--radius-sm);
   color: transparent;
   user-select: none;
+}
+
+
+/* ============================================================
+   ADMIN PORTAL TOKENS
+   Applied via [data-admin] on the admin layout root.
+   Light theme — clean white/slate surfaces, rose accent.
+   Accent: Rose-600 (#e11d48).
+============================================================ */
+[data-admin] {
+
+  /* ── Admin surfaces (light) ──────────────────────────────── */
+  --admin-bg:         #f1f5f9;   /* page background              */
+  --admin-surface:    #ffffff;   /* cards, table rows            */
+  --admin-surface-2:  #f8fafc;   /* hover row, elevated          */
+  --admin-border:     #e2e8f0;   /* subtle row dividers          */
+  --admin-border-ui:  #cbd5e1;   /* card borders, inputs         */
+
+  /* ── Text ────────────────────────────────────────────────── */
+  --admin-text-primary:   #0f172a;
+  --admin-text-secondary: #1e293b;
+  --admin-text-muted:     #475569;
+  --admin-text-faint:     #64748b;
+  --admin-text-disabled:  #94a3b8;
+
+  /* ── Rose accent ─────────────────────────────────────────── */
+  --admin-accent:         #e11d48;
+  --admin-accent-hover:   #be123c;
+  --admin-accent-subtle:  rgba(225, 29, 72, 0.08);
+  --admin-accent-glow:    rgba(225, 29, 72, 0.25);
+  --admin-accent-text:    #be123c;  /* dark rose for text on light  */
+
+  /* ── Semantic status ─────────────────────────────────────── */
+  --admin-success:        #16a34a;
+  --admin-success-subtle: rgba(22, 163, 74, 0.10);
+  --admin-warning:        #d97706;
+  --admin-warning-subtle: rgba(217, 119, 6, 0.10);
+  --admin-error:          #dc2626;
+  --admin-error-subtle:   rgba(220, 38, 38, 0.10);
+  --admin-info:           #4f46e5;
+  --admin-info-subtle:    rgba(79, 70, 229, 0.10);
+
+  /* ── Sidebar (white with slate border) ───────────────────── */
+  --admin-sidebar-bg:      #ffffff;
+  --admin-sidebar-border:  #e2e8f0;
+  --admin-sidebar-hover:   rgba(15, 23, 42, 0.04);
+  --admin-sidebar-active:  rgba(225, 29, 72, 0.08);
+  --admin-sidebar-w:       220px;
+  --admin-sidebar-w-sm:    56px;
+
+  /* ── Topbar ──────────────────────────────────────────────── */
+  --admin-topbar-h:      52px;
+  --admin-topbar-bg:     #ffffff;
+  --admin-topbar-border: #e2e8f0;
+
+  /* ── Shadows ─────────────────────────────────────────────── */
+  --admin-shadow-card:     0 1px 4px rgba(15,23,42,0.08), 0 0 0 1px rgba(15,23,42,0.04);
+  --admin-shadow-dropdown: 0 8px 24px rgba(15,23,42,0.12);
+  --admin-shadow-drawer:   -8px 0 32px rgba(15,23,42,0.10);
+
+  /* ── Overlay (light theme — subtle, not full-dark) ────────── */
+  --admin-overlay: rgba(15, 23, 42, 0.20);
 }

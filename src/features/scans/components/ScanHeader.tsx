@@ -5,7 +5,7 @@ import React from 'react';
 import { Trash2, RefreshCw, Download, FileText } from 'lucide-react';
 import ScanStatusBadge from '@/components/scans/ScanStatusBadge';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
-import { exportScan } from '@/features/reports/services/reports.service';
+import { downloadReport } from '@/features/reports/services/reports.service';
 import Link from 'next/link';
 import { ScanReportButton } from './ScanReportButton';
 
@@ -44,7 +44,7 @@ export default function ScanHeader({
 
     const handleExportCsv = async () => {
         setExportLoading(true); setActionError(null);
-        try { await exportScan(scanId, 'csv'); }
+        try { await downloadReport(scanId, 'csv'); }
         catch { setActionError('Failed to export CSV.'); }
         finally { setExportLoading(false); }
     };
@@ -65,18 +65,18 @@ export default function ScanHeader({
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
                         {targetId ? (
                         <Link href={`/dashboard/targets/${targetId}`}
-                            style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)',
+                            style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)',
                             margin: '0 0 4px 0', textDecoration: 'none', display: 'inline-block', fontFamily: 'var(--font-mono)' }}
                             onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--accent-primary)')}
                             onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'var(--text-primary)')}>
                             {target} <span style={{ fontSize: 12, opacity: 0.5 }}>↗</span>
                         </Link>
                         ) : (
-                        <h1 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 4px 0', fontFamily: 'var(--font-mono)' }}>{target}</h1>
+                        <h1 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 4px 0', fontFamily: 'var(--font-mono)' }}>{target}</h1>
                         )}
                         <ScanStatusBadge status={currentStatus} />
                     </div>
-                    <p style={{ fontSize: 11, color: 'var(--text-faint)', margin: 0, fontFamily: 'var(--font-mono)' }}>{scanId}</p>
+                    <p style={{ fontSize: 10, color: 'var(--text-faint)', margin: 0, fontFamily: 'var(--font-mono)' }}>{scanId}</p>
                 </div>
 
                 {/* Action buttons */}
@@ -84,14 +84,16 @@ export default function ScanHeader({
 
                     {(currentStatus === 'running' || currentStatus === 'queued') && (
                         <button onClick={onCancelClick} disabled={cancelling}
-                            style={{ padding: '7px 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', cursor: cancelling ? 'not-allowed' : 'pointer', color: 'var(--sev-high-text)', backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', opacity: cancelling ? 0.5 : 1, fontFamily: 'var(--font-sans)' }}>
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', cursor: cancelling ? 'not-allowed' : 'pointer', color: 'var(--sev-critical-text)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--sev-critical-border)', opacity: cancelling ? 0.5 : 1, fontFamily: 'var(--font-sans)', transition: 'all var(--transition-fast)' }}
+                            onMouseEnter={e => { if (!cancelling) (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--sev-critical-bg)'; }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-elevated)'; }}>
                             {cancelling ? 'Cancelling...' : '✕ Cancel Scan'}
                         </button>
                     )}
 
                     <button onClick={onDeleteClick}
                         disabled={currentStatus === 'running' || currentStatus === 'queued'}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', cursor: 'pointer', color: 'var(--text-secondary)', backgroundColor: 'transparent', border: '1px solid var(--border-default)', opacity: (currentStatus === 'running' || currentStatus === 'queued') ? 0.5 : 1, fontFamily: 'var(--font-sans)', transition: 'all var(--transition-fast)' }}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', cursor: 'pointer', color: 'var(--text-secondary)', backgroundColor: 'transparent', border: '1px solid var(--border-default)', opacity: (currentStatus === 'running' || currentStatus === 'queued') ? 0.5 : 1, fontFamily: 'var(--font-sans)', transition: 'all var(--transition-fast)' }}
                         onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--sev-high-text)'; el.style.borderColor = 'var(--sev-high-border)'; el.style.backgroundColor = 'var(--sev-high-bg)'; }}
                         onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-secondary)'; el.style.borderColor = 'var(--border-default)'; el.style.backgroundColor = 'transparent'; }}>
                         <Trash2 size={13} /> Delete
@@ -99,7 +101,7 @@ export default function ScanHeader({
 
                     {(isCompleted || isCancelledOrFailed) && target && (
                         <button onClick={onRescan} disabled={rescanning}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', cursor: rescanning ? 'not-allowed' : 'pointer', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', transition: 'all 0.15s', fontFamily: 'var(--font-sans)', opacity: rescanning ? 0.6 : 1 }}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', cursor: rescanning ? 'not-allowed' : 'pointer', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', transition: 'all 0.15s', fontFamily: 'var(--font-sans)', opacity: rescanning ? 0.6 : 1 }}
                             onMouseEnter={e => { if (!rescanning) { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--accent-primary)'; el.style.borderColor = 'var(--accent-primary)'; el.style.backgroundColor = 'var(--accent-primary-muted)'; } }}
                             onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-secondary)'; el.style.borderColor = 'var(--border-default)'; el.style.backgroundColor = 'var(--bg-elevated)'; }}
                             title={preset && preset !== 'custom' ? `Scan again with ${PRESET_LABELS[preset] ?? preset}` : 'Re-scan with same tools'}>
@@ -138,7 +140,7 @@ export default function ScanHeader({
 
                     {isCompleted && (
                         <button onClick={handleExportCsv} disabled={exportLoading}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', cursor: exportLoading ? 'not-allowed' : 'pointer', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', opacity: exportLoading ? 0.6 : 1, fontFamily: 'var(--font-sans)', transition: 'all var(--transition-fast)' }}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', cursor: exportLoading ? 'not-allowed' : 'pointer', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', opacity: exportLoading ? 0.6 : 1, fontFamily: 'var(--font-sans)', transition: 'all var(--transition-fast)' }}
                             onMouseEnter={e => { if (!exportLoading) { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-primary)'; el.style.borderColor = 'var(--border-strong)'; } }}
                             onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-secondary)'; el.style.borderColor = 'var(--border-default)'; }}>
                             {exportLoading
@@ -151,7 +153,7 @@ export default function ScanHeader({
 
             {/* Error banner */}
             {actionError && (
-                <div style={{ marginBottom: 16, padding: '8px 14px', borderRadius: 'var(--radius-sm)', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', color: 'var(--sev-high-text)', fontFamily: 'var(--font-sans)' }}>
+                <div style={{ marginBottom: 16, padding: '8px 14px', borderRadius: 'var(--radius-sm)', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderLeft: '3px solid var(--sev-high-text)', color: 'var(--sev-high-text)', fontFamily: 'var(--font-sans)' }}>
                     <span>{actionError}</span>
                     <button onClick={() => setActionError(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--sev-high-text)', fontSize: 13, marginLeft: 12, fontFamily: 'var(--font-sans)' }}>✕</button>
                 </div>

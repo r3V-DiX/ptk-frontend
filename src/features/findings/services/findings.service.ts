@@ -12,6 +12,8 @@ export type { Finding };
 export interface FindingsFilters {
     severity?:    string;
     status?:      string;
+    tool?:        string;
+    target?:      string;
     scan_id?:     string;
     search?:      string;
     scan_origin?: ScanOrigin;
@@ -29,9 +31,14 @@ export interface UpdateFindingPayload {
 // ── Remediation types ─────────────────────────────────────────────────────────
 
 export interface RemediationResult {
-    text:         string;
-    generated_at: string;
-    model:        string;
+    what_it_means?: string;
+    steps?:         string[];
+    verify?:        string;
+    docker_note?:   string | null;
+    generated_at:   string;
+    model:          string;
+    // legacy flat-text shape (pre-structured; kept for backwards compat with cached results)
+    text?:          string;
 }
 
 export interface RemediationResponse {
@@ -48,6 +55,8 @@ export const findingsAPI = {
         const params = new URLSearchParams();
         if (filters?.severity)    params.append('severity',    filters.severity);
         if (filters?.status)      params.append('status',      filters.status);
+        if (filters?.tool)        params.append('tool',        filters.tool);
+        if (filters?.target)      params.append('target',      filters.target);
         if (filters?.scan_id)     params.append('scan_id',     filters.scan_id);
         if (filters?.search)      params.append('search',      filters.search);
         if (filters?.scan_origin) params.append('scan_origin', filters.scan_origin);

@@ -4,6 +4,8 @@
 
 import type { Metadata } from 'next';
 import './marketing.css';
+import ScrollToTop from './components/ScrollToTop';
+import { CursorSpotlight } from './components/motion';
 
 export const metadata: Metadata = {
   title: 'Pentoolkit — Professional Security Scanning',
@@ -18,7 +20,9 @@ export default function MarketingLayout({
 }) {
   return (
     <div className="mk-root">
+      <CursorSpotlight />
       {children}
+      <ScrollToTop />
     </div>
   );
 }

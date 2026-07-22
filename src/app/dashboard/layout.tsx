@@ -13,6 +13,10 @@ import { ToastProvider } from '@/contexts/toast-context';
 import { NotificationProvider } from '@/contexts/notification-context';
 import { GlobalModals } from '@/components/ui/GlobalModals';
 import { useSessionGuard } from '@/hooks/use-session-guard';
+import { CommandPalette } from '@/components/shell/CommandPalette';
+import { CopilotDrawer } from '@/components/shell/CopilotDrawer';
+import { ConsentProvider } from '@/contexts/consent-context';
+import { ConsentWall } from '@/components/consent/ConsentWall';
 
 export default function DashboardLayout({
   children,
@@ -63,6 +67,7 @@ export default function DashboardLayout({
   return (
     <ProtectedRoute>
       <ToastProvider>
+      <ConsentProvider>
       <NotificationProvider>
       <BreadcrumbProvider>
         <div
@@ -116,8 +121,16 @@ export default function DashboardLayout({
 
         {/* Global modals — session expiry */}
         <GlobalModals />
+
+        {/* Shell-level overlays — float above all layout */}
+        <CommandPalette />
+        <CopilotDrawer />
+
+        {/* Consent wall — rendered above everything; blocks all interaction until accepted */}
+        <ConsentWall />
       </BreadcrumbProvider>
       </NotificationProvider>
+      </ConsentProvider>
       </ToastProvider>
     </ProtectedRoute>
   );

@@ -10,51 +10,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { StatusPill, CategoryBadge, PresetBadge, AiBadge, BulkProgressBar } from './ScanBadges';
 import { mono, relativeTime, calcDuration, TABLE_COLS } from './scans-shared';
 import type { UnifiedScan } from './scans-shared';
-
-const SEV_DOTS = [
-    { key: 'critical', dot: 'var(--sev-critical-dot)', text: 'var(--sev-critical-text)' },
-    { key: 'high',     dot: 'var(--sev-high-dot)',     text: 'var(--sev-high-text)'     },
-    { key: 'medium',   dot: 'var(--sev-medium-dot)',   text: 'var(--sev-medium-text)'   },
-    { key: 'low',      dot: 'var(--sev-low-dot)',      text: 'var(--sev-low-text)'      },
-    { key: 'info',     dot: 'var(--sev-info-dot)',     text: 'var(--sev-info-text)'     },
-] as const;
-
-function ToolPill({ name }: { name: string }) {
-    return (
-        <span style={{
-            padding: '2px 6px', fontSize: 10,
-            color: 'var(--text-secondary)',
-            backgroundColor: 'var(--bg-elevated)',
-            border: '1px solid var(--border-default)',
-            borderRadius: 'var(--radius-xs)',
-            whiteSpace: 'nowrap', ...mono,
-        }}>
-            {name}
-        </span>
-    );
-}
-
-function FindingsPills({ count, bySev }: { count: number; bySev?: Record<string, number> }) {
-    if (count === 0) return <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>—</span>;
-
-    if (bySev) {
-        const nonZero = SEV_DOTS.filter(s => (bySev[s.key] ?? 0) > 0);
-        if (nonZero.length > 0) {
-            return (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-                    {nonZero.map(s => (
-                        <span key={s.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600, color: s.text, ...mono }}>
-                            <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: s.dot, flexShrink: 0 }} />
-                            {bySev[s.key]}
-                        </span>
-                    ))}
-                </div>
-            );
-        }
-    }
-
-    return <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--sev-critical-text)', ...mono }}>{count}</span>;
-}
+import { ToolPill, FindingsPills } from './ScanRowParts';
 
 interface Props {
     item:     UnifiedScan;
@@ -107,8 +63,34 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
         position: 'relative',
     };
 
-    // Running scans get a left accent border
     const isRunning = (item.single?.status ?? item.bulk?.status) === 'running';
+
+    const deleteBtn = () => (
+        <button
+            disabled={deleting}
+            onClick={e => { e.stopPropagation(); setShowConfirm(true); }}
+            style={{
+                padding: 5, background: 'none',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: 'var(--radius-xs)', cursor: 'pointer',
+                color: 'var(--text-muted)', display: 'flex',
+                opacity: deleting ? 0.4 : 1,
+                transition: 'color var(--transition-fast), background-color var(--transition-fast)',
+            }}
+            onMouseEnter={e => {
+                (e.currentTarget as HTMLElement).style.color = 'var(--status-error)';
+                (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--status-error-bg)';
+                (e.currentTarget as HTMLElement).style.borderColor = 'var(--danger-border)';
+            }}
+            onMouseLeave={e => {
+                (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)';
+                (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
+                (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-subtle)';
+            }}
+        >
+            <Trash2 size={13} />
+        </button>
+    );
 
     // ── BULK row ──────────────────────────────────────────────────────────────
     if (item.category === 'bulk' && item.bulk) {
@@ -119,13 +101,9 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
         return (
             <>
                 {isMobile ? (
-                    <div
-                        className="scan-mobile-card"
-                        onClick={() => router.push(href)}
-                        onMouseEnter={() => setHovered(true)}
-                        onMouseLeave={() => setHovered(false)}
-                        style={{ ...rowBase, display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 16px' }}
-                    >
+                    <div className="scan-mobile-card" onClick={() => router.push(href)}
+                        onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+                        style={{ ...rowBase, display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 16px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                             <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0, ...mono }}>
                                 {target}
@@ -148,22 +126,9 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                         </div>
                     </div>
                 ) : (
-                    <div
-                        className="scan-row-grid"
-                        onClick={() => router.push(href)}
-                        onMouseEnter={() => setHovered(true)}
-                        onMouseLeave={() => setHovered(false)}
-                        style={{
-                            ...rowBase,
-                            display: 'grid',
-                            gridTemplateColumns: TABLE_COLS,
-                            alignItems: 'center',
-                            gap: 16,
-                            padding: '14px 20px',
-                            borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent',
-                        }}
-                    >
-                        {/* TARGET */}
+                    <div className="scan-row-grid" onClick={() => router.push(href)}
+                        onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+                        style={{ ...rowBase, display: 'grid', gridTemplateColumns: TABLE_COLS, alignItems: 'center', gap: 16, padding: '14px 20px', borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent' }}>
                         <div style={{ minWidth: 0 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3, flexWrap: 'wrap' }}>
                                 <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...mono }}>
@@ -173,40 +138,21 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                             </div>
                             <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>…{b.id.slice(-8)}</span>
                         </div>
-
-                        {/* TYPE */}
                         <div><CategoryBadge category="bulk" /></div>
-
-                        {/* STATUS */}
                         <div><StatusPill status={b.status} /></div>
-
-                        {/* TOOLS */}
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                             {tools.slice(0, 3).map(t => <ToolPill key={t} name={t} />)}
                             {tools.length > 3 && <span style={{ fontSize: 11, color: 'var(--text-muted)', alignSelf: 'center' }}>+{tools.length - 3}</span>}
                         </div>
-
-                        {/* FINDINGS */}
                         <div><FindingsPills count={findings} /></div>
-
-                        {/* STARTED */}
                         <div>
                             <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{relativeTime(b.started_at ?? b.created_at)}</div>
                             <div style={{ marginTop: 2 }}>
                                 <BulkProgressBar completed={b.completed_targets} total={b.total_targets} status={b.status} />
                             </div>
                         </div>
-
-                        {/* ACTIONS */}
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }} onClick={e => e.stopPropagation()}>
-                            {hovered && (
-                                <button disabled={deleting} onClick={e => { e.stopPropagation(); setShowConfirm(true); }}
-                                    style={{ padding: 5, background: 'none', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xs)', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', opacity: deleting ? 0.4 : 1, transition: 'color var(--transition-fast), background-color var(--transition-fast)' }}
-                                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--status-error)'; (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--status-error-bg)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--danger-border)'; }}
-                                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-subtle)'; }}>
-                                    <Trash2 size={13} />
-                                </button>
-                            )}
+                            {hovered && deleteBtn()}
                             <div style={{ width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent-primary)' }}>
                                 <ArrowRight size={15} />
                             </div>
@@ -215,18 +161,12 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                 )}
 
                 {showConfirm && createPortal(
-                    <ConfirmDialog
-                        open={showConfirm}
-                        title="Delete bulk scan"
+                    <ConfirmDialog open={showConfirm} title="Delete bulk scan"
                         message={`Delete the bulk scan on "${target}" and all ${b.total_targets} child scans?`}
                         detail="All findings from this bulk scan will also be deleted. This cannot be undone."
-                        confirmLabel="Delete"
-                        variant="danger"
-                        loading={deleting}
-                        onConfirm={handleDeleteConfirmed}
-                        onCancel={() => setShowConfirm(false)}
-                    />,
-                    document.body
+                        confirmLabel="Delete" variant="danger" loading={deleting}
+                        onConfirm={handleDeleteConfirmed} onCancel={() => setShowConfirm(false)} />,
+                    document.body,
                 )}
             </>
         );
@@ -236,18 +176,14 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
     const s        = item.single!;
     const tools    = s.tools ?? [];
     const findings = s.findings_count ?? 0;
-    const bySev    = (s as unknown as Record<string, Record<string, number>>).findings_by_severity;
+    const bySev    = s.findings_by_severity ?? undefined;
 
     return (
         <>
             {isMobile ? (
-                <div
-                    className="scan-mobile-card"
-                    onClick={() => router.push(href)}
-                    onMouseEnter={() => setHovered(true)}
-                    onMouseLeave={() => setHovered(false)}
-                    style={{ ...rowBase, display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 16px' }}
-                >
+                <div className="scan-mobile-card" onClick={() => router.push(href)}
+                    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+                    style={{ ...rowBase, display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 16px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                         <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0, ...mono }}>
                             {s.target}
@@ -271,21 +207,10 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                     </div>
                 </div>
             ) : (
-                <div
-                    className="scan-row-grid"
-                    onClick={() => router.push(href)}
-                    onMouseEnter={() => setHovered(true)}
-                    onMouseLeave={() => setHovered(false)}
-                    style={{
-                        ...rowBase,
-                        display: 'grid',
-                        gridTemplateColumns: TABLE_COLS,
-                        alignItems: 'center',
-                        gap: 16,
-                        padding: '14px 20px',
-                        borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent',
-                    }}
-                >
+                <div className="scan-row-grid" onClick={() => router.push(href)}
+                    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+                    style={{ ...rowBase, display: 'grid', gridTemplateColumns: TABLE_COLS, alignItems: 'center', gap: 16, padding: '14px 20px', borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent' }}>
+
                     {/* TARGET */}
                     <div style={{ minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3, flexWrap: 'wrap' }}>
@@ -311,7 +236,7 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                         {tools.length === 0 && <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>—</span>}
                     </div>
 
-                    {/* FINDINGS */}
+                    {/* FINDINGS — proportional mini-bar + dot counts */}
                     <div><FindingsPills count={findings} bySev={bySev} /></div>
 
                     {/* STARTED */}
@@ -326,14 +251,7 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
 
                     {/* ACTIONS */}
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }} onClick={e => e.stopPropagation()}>
-                        {hovered && (
-                            <button disabled={deleting} onClick={e => { e.stopPropagation(); setShowConfirm(true); }}
-                                style={{ padding: 5, background: 'none', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xs)', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', opacity: deleting ? 0.4 : 1, transition: 'color var(--transition-fast), background-color var(--transition-fast)' }}
-                                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--status-error)'; (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--status-error-bg)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--danger-border)'; }}
-                                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-subtle)'; }}>
-                                <Trash2 size={13} />
-                            </button>
-                        )}
+                        {hovered && deleteBtn()}
                         <div style={{ width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent-primary)' }}>
                             <ArrowRight size={15} />
                         </div>
@@ -342,24 +260,16 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
             )}
 
             <style>{`
-                @media (max-width: 399px) {
-                    .scan-mobile-card { padding: 10px 12px !important; }
-                }
+                @media (max-width: 399px) { .scan-mobile-card { padding: 10px 12px !important; } }
             `}</style>
 
             {showConfirm && createPortal(
-                <ConfirmDialog
-                    open={showConfirm}
-                    title="Delete scan"
+                <ConfirmDialog open={showConfirm} title="Delete scan"
                     message={`Delete the scan on "${s.target}"?`}
                     detail="All findings from this scan will also be deleted. This cannot be undone."
-                    confirmLabel="Delete"
-                    variant="danger"
-                    loading={deleting}
-                    onConfirm={handleDeleteConfirmed}
-                    onCancel={() => setShowConfirm(false)}
-                />,
-                document.body
+                    confirmLabel="Delete" variant="danger" loading={deleting}
+                    onConfirm={handleDeleteConfirmed} onCancel={() => setShowConfirm(false)} />,
+                document.body,
             )}
         </>
     );

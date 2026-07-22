@@ -509,7 +509,7 @@ export default function NewScanForm() {
           {step === 0 && (
             <TargetStep
               mode={mode}
-              target={target}        setTarget={setTarget}
+              target={target}        setTarget={v => { setTarget(v); setTargetId(''); }}
               targets={targets}      setTargets={setTargets}
               error={targetError}    clearError={() => setTargetError(null)}
               onTargetSelect={(host, id) => { setTarget(host); setTargetId(id); }}
@@ -601,6 +601,13 @@ export default function NewScanForm() {
             mode={mode}
             selectedTools={toolsState.selectedTools}
           />
+
+          {/* Submit error (preset step launches) */}
+          {submitError && isPresetStep && (
+            <p style={{ fontSize: 12, color: 'var(--sev-high-text)', fontFamily: 'var(--font-sans)', margin: 0 }}>
+              {submitError}
+            </p>
+          )}
 
           {/* Buttons */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>

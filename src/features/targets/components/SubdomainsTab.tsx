@@ -4,6 +4,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import StatusBadge from '@/components/ui/StatusBadge';
+import { timeAgo } from '@/lib/utils/time';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     backgroundColor: 'var(--bg-card)',
@@ -16,17 +17,6 @@ function scoreColor(s: number): string {
     if (s >= 80) return 'var(--accent-primary)';
     if (s >= 60) return 'var(--sev-medium-text)';
     return 'var(--sev-critical-text)';
-}
-
-function timeAgo(d: string | null): string {
-    if (!d) return '—';
-    const diff = Date.now() - new Date(d).getTime();
-    const m = Math.floor(diff / 60000);
-    if (m < 1)  return 'just now';
-    if (m < 60) return `${m}m ago`;
-    const h = Math.floor(m / 60);
-    if (h < 24) return `${h}h ago`;
-    return `${Math.floor(h / 24)}d ago`;
 }
 
 export interface ChildTargetSummary {

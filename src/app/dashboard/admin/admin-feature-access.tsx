@@ -116,7 +116,7 @@ export function FeatureAccessSection({ users }: { users: AdminUser[] }) {
       <div className="px-6 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid var(--border-default)' }}>
         <div>
           <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>Feature Access</span>
-          <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>Control which users can access Clients and Engagements modules</p>
+          <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>Control per-user access to premium modules</p>
         </div>
       </div>
       {error && (
@@ -128,8 +128,10 @@ export function FeatureAccessSection({ users }: { users: AdminUser[] }) {
         <thead>
           <tr>
             <th style={thStyle}>User</th>
-            <th style={{ ...thStyle, textAlign: 'center' }}>Clients Access</th>
-            <th style={{ ...thStyle, textAlign: 'center' }}>Engagements Access</th>
+            <th style={{ ...thStyle, textAlign: 'center' }}>Clients</th>
+            <th style={{ ...thStyle, textAlign: 'center' }}>Engagements</th>
+            <th style={{ ...thStyle, textAlign: 'center' }}>Report Wizard</th>
+            <th style={{ ...thStyle, textAlign: 'center' }}>Report Builder</th>
           </tr>
         </thead>
         <tbody>
@@ -149,6 +151,14 @@ export function FeatureAccessSection({ users }: { users: AdminUser[] }) {
                 <td style={{ ...tdStyle, textAlign: 'center' }}>
                   <FeatureToggle enabled={featuresEnabled.includes('engagements')} loading={toggling === `${u.id}-engagements`}
                     onToggle={() => toggleFeature(u.id, 'engagements', featuresEnabled)} />
+                </td>
+                <td style={{ ...tdStyle, textAlign: 'center' }}>
+                  <FeatureToggle enabled={featuresEnabled.includes('report_wizard')} loading={toggling === `${u.id}-report_wizard`}
+                    onToggle={() => toggleFeature(u.id, 'report_wizard', featuresEnabled)} />
+                </td>
+                <td style={{ ...tdStyle, textAlign: 'center' }}>
+                  <FeatureToggle enabled={featuresEnabled.includes('report_builder')} loading={toggling === `${u.id}-report_builder`}
+                    onToggle={() => toggleFeature(u.id, 'report_builder', featuresEnabled)} />
                 </td>
               </tr>
             );

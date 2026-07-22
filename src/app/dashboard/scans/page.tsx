@@ -35,6 +35,7 @@ export default function ScansPage() {
     const [search,     setSearch]     = useState('');
     const [filter,     setFilter]     = useState<'all' | ScanCategory>('all');
     const [refreshing, setRefreshing] = useState(false);
+    const [scanStats, setScanStats] = useState<{ total: number; completed: number; failed: number; queued: number; running: number } | null>(null);
     const pollRef      = useRef<ReturnType<typeof setInterval> | null>(null);
     const prevStatuses = useRef<Record<string, string>>({});
     const { success, error: toastError } = useToast();
@@ -53,10 +54,21 @@ export default function ScansPage() {
     const fetchInitial = useCallback(async () => {
         setLoading(true); setLoadError('');
         try {
-            const [sRes, bRes] = await Promise.all([
+            const [sRes, bRes, statsRes] = await Promise.all([
                 ptkClient.get('/api/v1/scans',      { params: { limit: PAGE_SIZE, offset: 0 } }),
                 ptkClient.get('/api/v1/bulk-scans', { params: { limit: PAGE_SIZE, offset: 0 } }),
+                ptkClient.get('/api/v1/scans/stats/summary').catch(() => null),
             ]);
+            if (statsRes) {
+                const sd = statsRes.data?.data ?? statsRes.data;
+                if (sd?.scans) setScanStats({
+                    total:     sd.scans.total     ?? 0,
+                    completed: sd.scans.completed ?? 0,
+                    failed:    sd.scans.failed    ?? 0,
+                    queued:    sd.scans.queued     ?? 0,
+                    running:   sd.scans.running    ?? 0,
+                });
+            }
             const sRaw  = sRes.data?.data ?? sRes.data;
             const sItems: SingleScan[] = (Array.isArray(sRaw) ? sRaw : sRaw?.items ?? []).map(normaliseSingle);
             setSingles(sItems.filter((s: SingleScan) => !s.bulk_scan_id));
@@ -300,6 +312,29 @@ export default function ScansPage() {
                 </div>
             </div>
 
+            {/* ── STATS STRIP ─────────────────────────────────────────────────── */}
+            {scanStats && !loading && (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', ...libEnterIn('fade-in', 250, 60) }}>
+                    {[
+                        { label: 'Total',     value: scanStats.total,     color: 'var(--text-primary)' },
+                        { label: 'Completed', value: scanStats.completed, color: 'var(--status-success)' },
+                        { label: 'Running',   value: scanStats.running,   color: 'var(--accent-primary)' },
+                        { label: 'Queued',    value: scanStats.queued,    color: 'var(--text-secondary)' },
+                        { label: 'Failed',    value: scanStats.failed,    color: 'var(--danger)' },
+                    ].map(s => (
+                        <div key={s.label} style={{
+                            display: 'flex', flexDirection: 'column', alignItems: 'center',
+                            padding: '8px 16px', borderRadius: 'var(--radius-sm)',
+                            backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
+                            minWidth: 72,
+                        }}>
+                            <span style={{ fontSize: 18, fontWeight: 700, color: s.color, lineHeight: 1, fontFamily: 'var(--font-sans)' }}>{s.value}</span>
+                            <span style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3, textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'var(--font-sans)' }}>{s.label}</span>
+                        </div>
+                    ))}
+                </div>
+            )}
+
             {/* ── LOAD ERROR ──────────────────────────────────────────────────── */}
             {loadError && (
                 <div style={{ padding: '12px 16px', backgroundColor: 'var(--status-error-bg)', border: '1px solid var(--danger-border)', borderRadius: 'var(--radius-sm)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -433,8 +468,13 @@ export default function ScansPage() {
                 ))}
 
                 {/* Load more */}
-                {!loading && hasMore && !search.trim() && filter === 'all' && (
-                    <div style={{ borderTop: '1px solid var(--border-subtle)', padding: '14px 20px', display: 'flex', justifyContent: 'center' }}>
+                {!loading && hasMore && (
+                    <div style={{ borderTop: '1px solid var(--border-subtle)', padding: '14px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                        {hasFilters && (
+                            <p style={{ margin: 0, fontSize: 11, color: 'var(--text-muted)' }}>
+                                Showing {filtered.length} of {singlesTotal + bulksTotal} total — load more to search all scans
+                            </p>
+                        )}
                         <button
                             onClick={handleLoadMore}
                             disabled={loadingMore}

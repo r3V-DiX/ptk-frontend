@@ -1,6 +1,6 @@
 // src/app/dashboard/reports/shared.ts
 import type React from 'react';
-import type { ExportFormat } from '@/features/reports/services/reports.service';
+import type { ReportFormat } from '@/features/reports/services/reports.service';
 
 export const card: React.CSSProperties = {
     backgroundColor: 'var(--bg-card)',
@@ -22,6 +22,7 @@ export interface Scan {
     created_at?: string;
     has_report?: boolean;
     is_scheduled?: boolean;
+    findings_by_severity?: Record<string, number> | null;
     task_id?: string;
     schedule_id?: string;
     bulk_scan_id?: string;
@@ -107,7 +108,7 @@ export function getPresetInfo(preset: string | undefined, tools: string[] = []):
 // ── Export format configs ─────────────────────────────────────────────────────
 
 export const FORMAT_CFG: {
-    key: ExportFormat;
+    key: ReportFormat;
     label: string;
     desc: string;
     color: string;
@@ -139,7 +140,8 @@ export function useIsMobile(breakpoint = 768): boolean {
     const [isMobile, setIsMobile] = useState(false);
     useEffect(() => {
         const mq = window.matchMedia(`(max-width: ${breakpoint}px)`);
-        setIsMobile(mq.matches);
+        const matches = mq.matches;
+        queueMicrotask(() => setIsMobile(matches));
         const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
         mq.addEventListener('change', handler);
         return () => mq.removeEventListener('change', handler);

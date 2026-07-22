@@ -82,13 +82,13 @@ export const EngagementsService = {
     ptkClient.patch<Engagement>(`/api/v1/engagements/${id}/`, data),
 
   draftSummary: (id: string) =>
-    ptkClient.post(`/api/v1/engagements/${id}/report/draft-summary/`),
+    ptkClient.post(`/api/v1/engagements/${id}/report/draft-summary`),
 
   saveExecSummary: (id: string, text: string) =>
-    ptkClient.patch(`/api/v1/engagements/${id}/report/executive-summary/`, { executive_summary: text }),
+    ptkClient.patch(`/api/v1/engagements/${id}/report/executive-summary`, { executive_summary: text }),
 
   generateReport: (id: string, format: string) =>
-    ptkClient.post(`/api/v1/engagements/${id}/report/generate/`, { format }),
+    ptkClient.post(`/api/v1/engagements/${id}/report/generate`, { format }),
 
   downloadReport: (id: string, format: string) =>
     ptkClient.get(`/api/v1/engagements/${id}/report/download/${format}`),

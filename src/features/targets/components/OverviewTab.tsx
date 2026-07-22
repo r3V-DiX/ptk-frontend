@@ -9,6 +9,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import ToolPill from '@/components/ui/ToolPill';
 import { ptkClient } from '@/lib/api/client';
 import type { Finding } from '@/lib/types';
+import { timeAgo } from '@/lib/utils/time';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     backgroundColor: 'var(--bg-card)',
@@ -41,17 +42,6 @@ function fmtDuration(started: string | null, completed: string | null): string {
     const s = Math.round((new Date(completed).getTime() - new Date(started).getTime()) / 1000);
     if (s < 60) return `${s}s`;
     return `${Math.floor(s / 60)}m ${s % 60}s`;
-}
-
-function timeAgo(d: string | null): string {
-    if (!d) return '—';
-    const diff = Date.now() - new Date(d).getTime();
-    const m = Math.floor(diff / 60000);
-    if (m < 1)  return 'just now';
-    if (m < 60) return `${m}m ago`;
-    const h = Math.floor(m / 60);
-    if (h < 24) return `${h}h ago`;
-    return `${Math.floor(h / 24)}d ago`;
 }
 
 const SEV_CONFIG = [
@@ -101,11 +91,10 @@ const SEV_HEX: Record<string, string> = {
     critical: '#DC2626', high: '#EA580C', medium: '#F59E0B', low: '#3B82F6', info: '#6B7280',
 };
 
-function TopIssuesCard({ targetId }: { targetId: string }) {
+function TopIssuesCard({ targetId, onViewFindings }: { targetId: string; onViewFindings?: () => void }) {
     const [findings, setFindings] = useState<Finding[]>([]);
     const [loading, setLoading] = useState(true);
     const [updating, setUpdating] = useState<string | null>(null);
-    const router = useRouter();
 
     useEffect(() => {
         ptkClient.get(`/api/v1/targets/${targetId}/findings`, {
@@ -144,7 +133,7 @@ function TopIssuesCard({ targetId }: { targetId: string }) {
                     Top Issues
                 </span>
                 <button
-                    onClick={() => router.push(`/dashboard/targets/${targetId}?tab=findings`)}
+                    onClick={() => onViewFindings?.()}
                     style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 11, color: 'var(--accent-primary)', fontFamily: 'var(--font-sans)', fontWeight: 600 }}>
                     View all →
                 </button>
@@ -238,9 +227,10 @@ export interface OverviewTabProps {
     scans: TargetScan[];
     onScanLaunched?: () => void;
     onViewAllScans?: () => void;
+    onViewFindings?: () => void;
 }
 
-export function OverviewTab({ target, scans, onScanLaunched, onViewAllScans }: OverviewTabProps) {
+export function OverviewTab({ target, scans, onScanLaunched, onViewAllScans, onViewFindings }: OverviewTabProps) {
     const stats  = target.stats;
     const score  = Math.round(stats?.score ?? 100);
     const totalV = stats?.total_findings ?? 0;
@@ -330,7 +320,7 @@ export function OverviewTab({ target, scans, onScanLaunched, onViewAllScans }: O
 
             {/* Top Issues — only for real targets with at least one scan */}
             {!target.is_group && scans.length > 0 && (
-                <TopIssuesCard targetId={target.id} />
+                <TopIssuesCard targetId={target.id} onViewFindings={onViewFindings} />
             )}
 
             {/* First-scan empty state (single targets only) */}

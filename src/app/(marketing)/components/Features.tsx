@@ -1,6 +1,7 @@
 'use client';
 
 import { CheckCircle } from 'lucide-react';
+import { FadeUp } from './motion';
 
 function VisualCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -109,7 +110,7 @@ function AIReportVisual() {
 
       {/* Export buttons */}
       <div style={{ display: 'flex', gap: 6 }}>
-        {['PDF', 'CSV', 'JSON'].map(fmt => (
+        {['PDF', 'CSV'].map(fmt => (
           <div key={fmt} style={{
             flex: 1, background: 'var(--mk-bg-elevated)',
             border: '1px solid var(--mk-border)',
@@ -281,21 +282,27 @@ export default function Features() {
   return (
     <section id="features" className="mk-section" style={{ background: 'var(--mk-bg-card)' }}>
       <div className="mk-container">
-        <div className="mk-label" style={{ marginBottom: 64 }}>Features</div>
+        <FadeUp style={{ maxWidth: 520, marginBottom: 64 }}>
+          <div className="mk-label">Features</div>
+          <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 700, fontSize: 'clamp(26px, 3.2vw, 36px)', color: 'var(--mk-text)', marginBottom: 0 }}>
+            Everything you need.<br />Nothing you don&apos;t.
+          </h2>
+        </FadeUp>
 
         {blocks.map((b, i) => (
-          <div key={b.label} style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: 80, alignItems: 'center',
-            marginBottom: i < blocks.length - 1 ? 96 : 0,
-            direction: b.reverse ? 'rtl' : 'ltr',
-          }} className="mk-feature-block">
-            <div style={{ direction: 'ltr' }}>
-              <FeatureText label={b.label} title={b.title} body={b.body} bullets={b.bullets} />
+          <FadeUp key={b.label} delay={0} style={{ marginBottom: i < blocks.length - 1 ? 96 : 0 }}>
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: 80, alignItems: 'center',
+              direction: b.reverse ? 'rtl' : 'ltr',
+            }} className="mk-feature-block">
+              <div style={{ direction: 'ltr' }}>
+                <FeatureText label={b.label} title={b.title} body={b.body} bullets={b.bullets} />
+              </div>
+              <div style={{ direction: 'ltr' }}>{b.visual}</div>
             </div>
-            <div style={{ direction: 'ltr' }}>{b.visual}</div>
-          </div>
+          </FadeUp>
         ))}
       </div>
 

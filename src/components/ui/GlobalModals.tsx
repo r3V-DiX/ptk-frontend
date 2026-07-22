@@ -10,13 +10,17 @@
 // Import it directly wherever you need a delete/cancel confirmation.
 
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { LogOut } from 'lucide-react';
 import { SESSION_CLEARED_EVENT } from '@/lib/api/client';
 
 // ─── Backdrop ─────────────────────────────────────────────────────────────────
 
 function Backdrop({ onClick, zIndex = 1000 }: { onClick?: () => void; zIndex?: number }) {
-    return (
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => { setMounted(true); }, []);
+    if (!mounted) return null;
+    return createPortal(
         <div
             onClick={onClick}
             style={{
@@ -27,7 +31,8 @@ function Backdrop({ onClick, zIndex = 1000 }: { onClick?: () => void; zIndex?: n
                 backdropFilter:  'blur(3px)',
                 animation:       'fadeIn 0.15s ease',
             }}
-        />
+        />,
+        document.body
     );
 }
 
@@ -42,7 +47,10 @@ function ModalShell({
     zIndex?:   number;
     maxWidth?: number;
 }) {
-    return (
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => { setMounted(true); }, []);
+    if (!mounted) return null;
+    return createPortal(
         <div
             style={{
                 position:        'fixed',
@@ -61,16 +69,18 @@ function ModalShell({
                     maxWidth,
                     backgroundColor: 'var(--bg-card)',
                     border:          '1px solid var(--border-default)',
-                    borderRadius:    'var(--radius-md)',
+                    borderRadius:    'var(--radius-lg)',
                     pointerEvents:   'all',
                     animation:       'slideUp 0.18s ease',
                     boxShadow:       'var(--shadow-modal)',
                     fontFamily:      'var(--font-sans)',
+                    overflow:        'hidden',
                 }}
             >
                 {children}
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }
 

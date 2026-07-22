@@ -3,8 +3,25 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import {
-  LayoutDashboard, Activity, Layers, Calendar, AlertTriangle, Crosshair,
-  FileBarChart, Wrench, Briefcase, Users, ShieldCheck, User, Settings,
+  LayoutDashboard,
+  Activity,
+  Layers,
+  Calendar,
+  AlertTriangle,
+  Crosshair,
+  FileBarChart,
+  Wrench,
+  Briefcase,
+  Users,
+  ShieldCheck,
+  User,
+  Settings,
+  Search,
+  Network,
+  PenTool,
+  FlaskConical,
+  Wand2,
+  Building2,
 } from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -16,37 +33,76 @@ export interface NavItem {
   icon:   React.ReactNode;
 }
 
-// ─── Nav groups ───────────────────────────────────────────────────────────────
+export interface NavWorkspace {
+  label: string;
+  items: NavItem[];
+}
 
-export const NAV_MAIN: NavItem[] = [
-  { href: '/dashboard', label: 'Dashboard', exact: true, icon: <LayoutDashboard size={18} strokeWidth={1.5} /> },
+// ─── PEPS 5-workspace navigation structure ───────────────────────────────────
+// Structure: Security Command Center → Exposure Management → Security Operations
+//            → Reporting & Compliance → Administration
+// Routes are unchanged — only grouping/labels follow PEPS spec.
+
+export const NAV_WORKSPACES: NavWorkspace[] = [
+  {
+    label: 'Security Command Center',
+    items: [
+      { href: '/dashboard', label: 'Dashboard', exact: true, icon: <LayoutDashboard size={18} strokeWidth={1.5} /> },
+    ],
+  },
+  {
+    label: 'Exposure Management',
+    items: [
+      { href: '/dashboard/targets',  label: 'Targets',  icon: <Crosshair    size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/findings', label: 'Findings', icon: <AlertTriangle size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/graph',    label: 'Threat Graph', icon: <Network  size={18} strokeWidth={1.5} /> },
+    ],
+  },
+  {
+    label: 'Security Operations',
+    items: [
+      { href: '/dashboard/scans',           label: 'Scans',      icon: <Activity  size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/bulk-scans',      label: 'Bulk Scans', icon: <Layers    size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/scheduled-scans', label: 'Scheduled',  icon: <Calendar  size={18} strokeWidth={1.5} /> },
+    ],
+  },
+  {
+    label: 'Reporting',
+    items: [
+      { href: '/dashboard/reports',             label: 'Reports',        icon: <FileBarChart  size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/reports/wizard',      label: 'Report Wizard',  icon: <Wand2         size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/reports/builder/new', label: 'Report Builder', icon: <PenTool       size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/reports/studio',      label: 'Report Studio',  icon: <FlaskConical  size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/engagements',         label: 'Engagements',    icon: <Briefcase    size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/clients',             label: 'Clients',        icon: <Users        size={18} strokeWidth={1.5} /> },
+    ],
+  },
+  {
+    label: 'Administration',
+    items: [
+      { href: '/dashboard/tools',        label: 'Tools',         icon: <Wrench     size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/org-settings', label: 'Organization',  icon: <Building2  size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/profile',      label: 'Profile',       icon: <User       size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/settings',     label: 'Settings',      icon: <Settings   size={18} strokeWidth={1.5} /> },
+    ],
+  },
 ];
 
-export const NAV_SECURITY: NavItem[] = [
-  { href: '/dashboard/scans',           label: 'Scans',      icon: <Activity size={18} strokeWidth={1.5} />      },
-  { href: '/dashboard/bulk-scans',      label: 'Bulk Scans', icon: <Layers size={18} strokeWidth={1.5} />        },
-  { href: '/dashboard/scheduled-scans', label: 'Scheduled',  icon: <Calendar size={18} strokeWidth={1.5} />      },
-  { href: '/dashboard/findings',        label: 'Findings',   icon: <AlertTriangle size={18} strokeWidth={1.5} /> },
-  { href: '/dashboard/targets',         label: 'Targets',    icon: <Crosshair size={18} strokeWidth={1.5} />     },
-];
-
-export const NAV_REPORTS: NavItem[] = [
-  { href: '/dashboard/reports', label: 'Reports', icon: <FileBarChart size={18} strokeWidth={1.5} /> },
-  { href: '/dashboard/tools',   label: 'Tools',   icon: <Wrench size={18} strokeWidth={1.5} />       },
-];
-
-export const NAV_MANAGE: NavItem[] = [
-  { href: '/dashboard/engagements', label: 'Engagements', icon: <Briefcase size={18} strokeWidth={1.5} /> },
-  { href: '/dashboard/clients',     label: 'Clients',     icon: <Users size={18} strokeWidth={1.5} />     },
-];
-
-export const NAV_SYSTEM: NavItem[] = [
-  { href: '/dashboard/profile',  label: 'Profile',  icon: <User size={18} strokeWidth={1.5} />     },
-  { href: '/dashboard/settings', label: 'Settings', icon: <Settings size={18} strokeWidth={1.5} /> },
-];
-
+// Kept for legacy compatibility — internal consumers that still import named
+// groups can migrate incrementally; NAV_WORKSPACES is the source of truth.
+export const NAV_MAIN      = NAV_WORKSPACES[0].items;
+export const NAV_EXPOSURE  = NAV_WORKSPACES[1].items;  // Targets, Findings, Threat Graph
+export const NAV_SECURITY  = NAV_WORKSPACES[2].items;
+export const NAV_REPORTS   = NAV_WORKSPACES[3].items.filter(i => i.href === '/dashboard/reports');
+export const NAV_MANAGE    = NAV_WORKSPACES[3].items.slice(1); // wizard, builder, studio, engagements, clients
+export const NAV_SYSTEM    = NAV_WORKSPACES[4].items;          // Tools, Organization, Profile, Settings
 export const NAV_ADMIN: NavItem = {
-  href: '/dashboard/admin', label: 'Admin', icon: <ShieldCheck size={18} strokeWidth={1.5} />,
+  href: '/admin/dashboard', label: 'Admin', icon: <ShieldCheck size={18} strokeWidth={1.5} />,
+};
+
+// Search item used in header quick-nav (future command palette)
+export const NAV_SEARCH: NavItem = {
+  href: '/dashboard/search', label: 'Search', icon: <Search size={18} strokeWidth={1.5} />,
 };
 
 // ─── NavLink ──────────────────────────────────────────────────────────────────
@@ -58,21 +114,9 @@ export function NavLink({
 }) {
   const [hovered, setHovered] = useState(false);
 
-  const iconColor = active
-    ? 'var(--accent-primary)'
-    : hovered
-      ? 'var(--text-primary)'
-      : 'var(--text-muted)';
-
-  const bgColor = active
-    ? 'var(--accent-subtle)'
-    : hovered
-      ? 'var(--bg-elevated)'
-      : 'transparent';
-
-  const labelColor = active || hovered
-    ? 'var(--text-primary)'
-    : 'var(--text-secondary)';
+  const iconColor  = active ? 'var(--accent-primary)' : hovered ? 'var(--text-primary)'   : 'var(--text-muted)';
+  const bgColor    = active ? 'var(--accent-subtle)'  : hovered ? 'var(--bg-elevated)'    : 'transparent';
+  const labelColor = active || hovered                ? 'var(--text-primary)'              : 'var(--text-secondary)';
 
   return (
     <Link
@@ -90,7 +134,7 @@ export function NavLink({
         borderRadius:   'var(--radius-md)',
         fontSize:       13,
         fontFamily:     'var(--font-sans)',
-        fontWeight:     active ? 600 : 400,
+        fontWeight:     500,
         lineHeight:     '18px',
         textDecoration: 'none',
         letterSpacing:  '-0.01em',
@@ -117,7 +161,6 @@ export function NavLink({
           boxShadow:    '0 0 6px var(--accent-primary)',
         }} />
       )}
-
       <span style={{
         flexShrink:     0,
         display:        'flex',
@@ -138,9 +181,13 @@ export function NavLink({
   );
 }
 
-// ─── Section label ────────────────────────────────────────────────────────────
+// ─── SectionLabel ─────────────────────────────────────────────────────────────
 
-export function SectionLabel({ label, collapsed, first }: { label: string; collapsed: boolean; first?: boolean }) {
+export function SectionLabel({
+  label, collapsed, first,
+}: {
+  label: string; collapsed: boolean; first?: boolean;
+}) {
   if (collapsed) return <div style={{ height: first ? 4 : 16 }} />;
   return (
     <div style={{

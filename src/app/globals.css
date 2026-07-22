@@ -1,6 +1,7 @@
 @import '../styles/themes.css';
 @import "tailwindcss";
 @import '../styles/animations.css';
+@import '../components/ui/ptk/ptk-ds.css';
 
 :root {
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -39,11 +40,13 @@
 body {
   background:              var(--bg-base);
   color:                   var(--text-primary);
-  font-family:             'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family:             var(--font-inter, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
   font-size:               14px;
   line-height:             1.5;
   -webkit-font-smoothing:  antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering:          optimizeLegibility;
+  font-feature-settings:   "kern" 1, "liga" 1, "calt" 1;
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -185,4 +188,667 @@ aside[aria-hidden="true"] *  { visibility: hidden; }
   .topbar-btn-icon            { display: inline !important; }
   .targets-topbar-quickadd    { display: none; }
   .target-header-delete-label { display: none; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — layout
+───────────────────────────────────────────────────────────── */
+
+/* Sidebar visibility */
+.admin-sidebar-desktop { display: flex; }
+.admin-sidebar-mobile  { display: none; }
+.admin-hamburger       { display: none; }
+
+@media (max-width: 767px) {
+  .admin-sidebar-desktop { display: none; }
+  .admin-sidebar-mobile  { display: flex; flex-direction: column; }
+  .admin-hamburger       { display: flex !important; flex-direction: column; }
+  .admin-main            { padding: var(--space-md) !important; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — dashboard two-column grid
+───────────────────────────────────────────────────────────── */
+
+.admin-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-lg);
+}
+
+@media (max-width: 767px) {
+  .admin-two-col { grid-template-columns: 1fr; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — stat card grid
+───────────────────────────────────────────────────────────── */
+
+.admin-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-sm);
+}
+
+@media (max-width: 479px) {
+  .admin-stat-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — users table columns
+───────────────────────────────────────────────────────────── */
+
+.admin-users-grid {
+  display:     grid;
+  grid-template-columns: 2fr 1.6fr 120px 100px 140px 44px;
+  column-gap:  var(--space-md);
+  align-items: center;
+}
+
+@media (max-width: 960px) {
+  .admin-users-grid {
+    grid-template-columns: 1fr 140px 44px;
+    column-gap: var(--space-sm);
+  }
+  .admin-users-hide-md { display: none !important; }
+}
+
+@media (max-width: 540px) {
+  .admin-users-grid {
+    grid-template-columns: 1fr 44px;
+  }
+  .admin-users-hide-sm { display: none !important; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — logs table columns
+───────────────────────────────────────────────────────────── */
+
+.admin-logs-grid {
+  display:     grid;
+  grid-template-columns: 148px 1fr 160px 88px 100px 28px;
+  column-gap:  var(--space-md);
+  align-items: center;
+}
+
+@media (max-width: 960px) {
+  .admin-logs-grid {
+    grid-template-columns: 1fr 88px 100px 28px;
+    column-gap: var(--space-sm);
+  }
+  .admin-logs-hide-md { display: none !important; }
+}
+
+@media (max-width: 540px) {
+  .admin-logs-grid {
+    grid-template-columns: 1fr 100px 28px;
+  }
+  .admin-logs-hide-sm { display: none !important; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — audit logs table columns
+───────────────────────────────────────────────────────────── */
+
+.admin-audit-grid {
+  display:     grid;
+  grid-template-columns: 140px 84px 1fr 180px 88px 28px;
+  column-gap:  var(--space-md);
+  align-items: center;
+}
+
+@media (max-width: 960px) {
+  .admin-audit-grid {
+    grid-template-columns: 84px 1fr 88px 28px;
+    column-gap: var(--space-sm);
+  }
+  .admin-audit-hide-md { display: none !important; }
+}
+
+@media (max-width: 540px) {
+  .admin-audit-grid {
+    grid-template-columns: 1fr 88px 28px;
+  }
+  .admin-audit-hide-sm { display: none !important; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — filter bar wrapping
+───────────────────────────────────────────────────────────── */
+
+.admin-filter-bar {
+  display:       flex;
+  gap:           var(--space-sm);
+  flex-wrap:     wrap;
+  align-items:   center;
+  background:    var(--admin-surface);
+  border:        1px solid var(--admin-border);
+  border-radius: var(--radius-lg);
+  padding:       12px 16px;
+  box-shadow:    var(--admin-shadow-card);
+}
+
+.admin-filter-bar input,
+.admin-filter-bar select {
+  min-width: 0;
+}
+
+@media (max-width: 540px) {
+  .admin-filter-bar > * { flex: 1 1 100%; }
+  .admin-filter-bar .admin-filter-date-sep { display: none; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — quick-access card grid
+───────────────────────────────────────────────────────────── */
+
+.admin-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-md);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — section heading typography
+───────────────────────────────────────────────────────────── */
+
+.admin-section-title {
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--admin-text-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 0 0 var(--space-sm);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — card base
+───────────────────────────────────────────────────────────── */
+
+.admin-card {
+  background:    var(--admin-surface);
+  border:        1px solid var(--admin-border);
+  border-radius: var(--radius-lg);
+  box-shadow:    var(--admin-shadow-card);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — table header strip
+───────────────────────────────────────────────────────────── */
+
+.admin-table-header {
+  background:    var(--admin-surface-2);
+  border-bottom: 1px solid var(--admin-border-ui);
+  font-size:     11px;
+  font-weight:   600;
+  color:         var(--admin-text-disabled);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding:       11px var(--space-lg);
+  user-select:   none;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — badge variants
+───────────────────────────────────────────────────────────── */
+
+.admin-badge {
+  display:        inline-flex;
+  align-items:    center;
+  gap:            4px;
+  font-size:      11px;
+  font-weight:    600;
+  padding:        3px 9px;
+  border-radius:  var(--radius-pill);
+  letter-spacing: 0.03em;
+  white-space:    nowrap;
+  line-height:    1.4;
+}
+
+.admin-badge-success  { background: var(--admin-success-subtle);  color: var(--admin-success); }
+.admin-badge-error    { background: var(--admin-error-subtle);    color: var(--admin-error); }
+.admin-badge-warning  { background: var(--admin-warning-subtle);  color: var(--admin-warning); }
+.admin-badge-info     { background: var(--admin-info-subtle);     color: var(--admin-info); }
+.admin-badge-accent   { background: var(--admin-accent-subtle);   color: var(--admin-accent-text); }
+.admin-badge-neutral  { background: rgba(100,116,139,0.10);       color: var(--admin-text-muted); }
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — input + select base
+───────────────────────────────────────────────────────────── */
+
+.admin-input,
+.admin-select {
+  background:    var(--admin-surface);
+  border:        1px solid var(--admin-border-ui);
+  border-radius: var(--radius-md);
+  padding:       8px 12px;
+  font-size:     var(--text-sm);
+  color:         var(--admin-text-primary);
+  outline:       none;
+  transition:    border-color var(--transition-fast), box-shadow var(--transition-fast);
+  font-family:   var(--font-sans);
+  line-height:   1.5;
+}
+
+.admin-input:focus,
+.admin-select:focus {
+  border-color: var(--admin-accent);
+  box-shadow:   0 0 0 3px var(--admin-accent-subtle);
+}
+
+.admin-input:hover:not(:focus),
+.admin-select:hover:not(:focus) {
+  border-color: var(--admin-text-muted);
+}
+
+.admin-select {
+  cursor:        pointer;
+  appearance:    none;
+  padding-right: 32px;
+}
+
+.admin-input::placeholder {
+  color: var(--admin-text-disabled);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — button variants
+───────────────────────────────────────────────────────────── */
+
+.admin-btn {
+  display:        inline-flex;
+  align-items:    center;
+  gap:            6px;
+  border:         none;
+  cursor:         pointer;
+  font-size:      var(--text-sm);
+  font-family:    var(--font-sans);
+  font-weight:    var(--font-medium);
+  border-radius:  var(--radius-md);
+  padding:        8px 16px;
+  transition:     background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+  white-space:    nowrap;
+  line-height:    1.4;
+}
+
+.admin-btn-ghost {
+  background: var(--admin-surface);
+  border:     1px solid var(--admin-border-ui);
+  color:      var(--admin-text-muted);
+}
+
+.admin-btn-ghost:hover {
+  background:   var(--admin-surface-2);
+  border-color: var(--admin-text-muted);
+  color:        var(--admin-text-primary);
+}
+
+.admin-btn-accent {
+  background: var(--admin-accent);
+  color:      #fff;
+  box-shadow: 0 1px 3px var(--admin-accent-glow);
+}
+
+.admin-btn-accent:hover {
+  background: var(--admin-accent-hover);
+  box-shadow: 0 2px 8px var(--admin-accent-glow);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — spinner utility
+───────────────────────────────────────────────────────────── */
+
+.admin-spinner {
+  width:            20px;
+  height:           20px;
+  border-radius:    50%;
+  border:           2px solid var(--admin-border-ui);
+  border-top-color: var(--admin-accent);
+  animation:        ptk-spin 0.7s linear infinite;
+  flex-shrink:      0;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — drawer slide-in
+───────────────────────────────────────────────────────────── */
+
+@keyframes admin-drawer-in {
+  from { transform: translateX(32px); opacity: 0; }
+  to   { transform: none;             opacity: 1; }
+}
+
+.admin-drawer {
+  animation: admin-drawer-in 220ms cubic-bezier(.4,0,.2,1);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — fade-in for stat cards + toasts
+───────────────────────────────────────────────────────────── */
+
+@keyframes admin-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.admin-fade-up { animation: admin-fade-up 180ms ease; }
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — divider utility
+───────────────────────────────────────────────────────────── */
+
+.admin-divider {
+  height:     1px;
+  background: var(--admin-border);
+  margin:     0;
+  border:     none;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — all-scans table columns
+───────────────────────────────────────────────────────────── */
+
+.admin-scans-grid {
+  display:     grid;
+  grid-template-columns: 200px 1fr 110px 88px 80px 100px 80px 28px;
+  column-gap:  var(--space-md);
+  align-items: center;
+}
+
+@media (max-width: 1100px) {
+  .admin-scans-grid {
+    grid-template-columns: 160px 1fr 110px 88px 80px 28px;
+  }
+  .admin-scans-hide-lg { display: none !important; }
+}
+
+@media (max-width: 760px) {
+  .admin-scans-grid {
+    grid-template-columns: 1fr 88px 80px 28px;
+  }
+  .admin-scans-hide-md { display: none !important; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — scheduled-scans table columns
+───────────────────────────────────────────────────────────── */
+
+.admin-sched-grid {
+  display:     grid;
+  grid-template-columns: 200px 1fr 130px 80px 80px 100px 56px;
+  column-gap:  var(--space-md);
+  align-items: center;
+}
+
+@media (max-width: 1100px) {
+  .admin-sched-grid {
+    grid-template-columns: 160px 1fr 130px 80px 56px;
+  }
+  .admin-sched-hide-lg { display: none !important; }
+}
+
+@media (max-width: 640px) {
+  .admin-sched-grid {
+    grid-template-columns: 1fr 80px 56px;
+  }
+  .admin-sched-hide-md { display: none !important; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — tools table columns
+───────────────────────────────────────────────────────────── */
+
+.admin-tools-grid {
+  display:     grid;
+  grid-template-columns: 1fr 80px 80px 120px 80px 100px 44px;
+  column-gap:  var(--space-md);
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .admin-tools-grid {
+    grid-template-columns: 1fr 80px 80px 80px 44px;
+  }
+  .admin-tools-hide-md { display: none !important; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ADMIN PORTAL — privacy requests table columns
+───────────────────────────────────────────────────────────── */
+
+.admin-privacy-grid {
+  display:     grid;
+  grid-template-columns: 140px 100px 100px 1fr 120px 44px;
+  column-gap:  var(--space-md);
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .admin-privacy-grid {
+    grid-template-columns: 100px 100px 1fr 120px 44px;
+  }
+  .admin-privacy-hide-md { display: none !important; }
+}
+
+@media (max-width: 600px) {
+  .admin-privacy-grid {
+    grid-template-columns: 100px 1fr 120px 44px;
+  }
+  .admin-privacy-hide-sm { display: none !important; }
+}
+
+/* ─── lib/ui primitives ──────────────────────────────────────────────────── */
+
+/* Skeleton */
+.ptk-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--bg-elevated) 25%,
+    var(--border-subtle) 50%,
+    var(--bg-elevated) 75%
+  );
+  background-size: 400% 100%;
+  animation: ptk-shimmer 1.5s ease-in-out infinite;
+}
+@keyframes ptk-shimmer {
+  0%   { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+/* Spinner */
+.ptk-spinner {
+  animation: ptk-spin 0.7s linear infinite;
+}
+@keyframes ptk-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Card */
+.ptk-card {
+  background:    var(--bg-card);
+  border:        1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow:    var(--shadow-card);
+}
+.ptk-card-hoverable {
+  cursor:     pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+.ptk-card-hoverable:hover {
+  background:   var(--bg-elevated);
+  border-color: var(--border-default);
+}
+
+/* Button */
+.ptk-btn {
+  display:        inline-flex;
+  align-items:    center;
+  gap:            6px;
+  border-radius:  var(--radius-md);
+  font-family:    var(--font-sans);
+  font-weight:    500;
+  cursor:         pointer;
+  border:         1px solid transparent;
+  transition:     background var(--transition-fast), color var(--transition-fast),
+                  border-color var(--transition-fast), box-shadow var(--transition-fast);
+  white-space:    nowrap;
+  text-decoration: none;
+}
+.ptk-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* sizes */
+.ptk-btn-sm { padding: 5px 10px; font-size: var(--text-xs); }
+.ptk-btn-md { padding: 7px 14px; font-size: 13px;            }
+.ptk-btn-lg { padding: 9px 18px; font-size: 14px;            }
+
+/* variants */
+.ptk-btn-primary {
+  background: var(--accent-primary);
+  color:      var(--text-inverse);
+  border-color: var(--accent-primary);
+}
+.ptk-btn-primary:hover:not(:disabled) {
+  background:   var(--accent-primary-hover);
+  border-color: var(--accent-primary-hover);
+}
+
+.ptk-btn-secondary {
+  background:   transparent;
+  color:        var(--text-secondary);
+  border-color: var(--border-default);
+}
+.ptk-btn-secondary:hover:not(:disabled) {
+  background:   var(--bg-elevated);
+  color:        var(--text-primary);
+}
+
+.ptk-btn-ghost {
+  background:   transparent;
+  color:        var(--text-muted);
+  border-color: transparent;
+}
+.ptk-btn-ghost:hover:not(:disabled) {
+  background: var(--bg-elevated);
+  color:      var(--text-secondary);
+}
+
+.ptk-btn-danger {
+  background:   var(--status-error);
+  color:        #fff;
+  border-color: var(--status-error);
+}
+.ptk-btn-danger:hover:not(:disabled) {
+  background:   var(--danger);
+  border-color: var(--danger);
+}
+
+.ptk-btn-danger-ghost {
+  background:   transparent;
+  color:        var(--status-error);
+  border-color: transparent;
+}
+.ptk-btn-danger-ghost:hover:not(:disabled) {
+  background: var(--danger-dim);
+}
+
+/* Spinner inside button */
+.ptk-btn-spinner {
+  display:       inline-block;
+  width:         13px;
+  height:        13px;
+  border:        2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation:     ptk-spin 0.65s linear infinite;
+  flex-shrink:   0;
+}
+
+/* ─── Enterprise Shell Motion System ──────────────────────────────────────── */
+/*
+   Timing philosophy:
+   - Micro interactions (hover, focus): 80–120ms ease
+   - Component entry (dropdowns, popovers): 140ms cubic-bezier(0.16,1,0.3,1)
+   - Panel entry (drawers, palette): 160–200ms cubic-bezier(0.16,1,0.3,1)
+   - Page transitions: 200–280ms ease
+   Spring easing: cubic-bezier(0.16,1,0.3,1) = fast-start, gentle settle
+*/
+
+/* Dropdowns, popovers, notification bell */
+@keyframes shell-drop {
+  from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    }
+}
+
+/* Command palette — center-screen panel (element has translateX(-50%) as base) */
+@keyframes palette-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(-14px) scale(0.95); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0)     scale(1);    }
+}
+
+/* Right drawer — copilot */
+@keyframes drawer-in {
+  from { opacity: 0; transform: translateX(32px); }
+  to   { opacity: 1; transform: translateX(0);    }
+}
+
+/* Org switcher and small dropdowns */
+@keyframes org-drop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    }
+}
+
+/* Loading & status animations */
+@keyframes pulse {
+  0%, 100% { opacity: 1;   }
+  50%       { opacity: 0.4; }
+}
+
+@keyframes loading-bar {
+  0%   { margin-left: -40%; width: 40%; }
+  100% { margin-left: 100%; width: 40%; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Fade up — for cards and list items entering view */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+
+/* Subtle scale-in for badges/chips */
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.8); }
+  to   { opacity: 1; transform: scale(1);   }
+}
+
+/* Accessibility: respect reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ─── Workspace overlay utilities ──────────────────────────────────────────── */
+/* Applied to the <html> root when a major overlay is open.
+   Creates a subtle depth effect without blacking out the app. */
+.workspace-dim main,
+.workspace-dim aside.sidebar-desktop {
+  filter: brightness(0.85) saturate(0.9);
+  transition: filter 180ms ease;
+  pointer-events: none;
+}
+
+/* Frosted glass surface — use on floating panels */
+.glass-surface {
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  background-color: rgba(30, 41, 59, 0.85); /* var(--bg-card) at 85% */
+}
+
+[data-theme="light"] .glass-surface {
+  background-color: rgba(255, 255, 255, 0.88);
 }

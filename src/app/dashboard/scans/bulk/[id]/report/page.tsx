@@ -5,6 +5,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { ptkClient } from '@/lib/api/client';
+import { useAuth } from '@/contexts/auth-context';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { Finding, findingsAPI } from '@/features/findings/services/findings.service';
 import FindingDetailModal from '@/components/findings/FindingDetailModal';
@@ -18,8 +19,19 @@ const SEVERITY_WEIGHT: Record<string, number> = { critical: 5, high: 4, medium: 
 export default function BulkScanReportPage() {
   const params = useParams();
   const bulkId = params.id as string;
+  const { user, hasFeature } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
 
   useSetBreadcrumb(bulkId, 'Bulk Scan');
+
+  if (!isAdmin && !hasFeature('bulk_scans')) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 12, fontFamily: 'var(--font-sans)' }}>
+        <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>Bulk Scans not available</p>
+        <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Contact your admin to enable this feature.</p>
+      </div>
+    );
+  }
 
   const [report, setReport]     = useState<BulkReport | null>(null);
   const [findings, setFindings] = useState<Finding[]>([]);

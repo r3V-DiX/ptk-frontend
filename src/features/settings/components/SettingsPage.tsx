@@ -6,7 +6,10 @@ import { ptkClient } from '@/lib/api/client';
 import { useAuth } from '@/contexts/auth-context';
 import { authService, SessionInfo } from '@/features/auth/services/auth.service';
 import type { UserProfile } from '@/features/auth/services/auth.service';
-import { Bell, User, Shield, Check, AlertTriangle, Pencil, LogOut, Monitor } from 'lucide-react';
+import { Bell, User, Shield, Check, AlertTriangle, Pencil, LogOut, Monitor, Lock } from 'lucide-react';
+import Link from 'next/link';
+import { timeAgo } from '@/lib/utils/time';
+import { useToast } from '@/contexts/toast-context';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -24,7 +27,7 @@ interface PrefsResponse {
     updated_at: string | null;
 }
 
-type Section = 'notifications' | 'profile' | 'security';
+type Section = 'notifications' | 'profile' | 'security' | 'privacy';
 
 const SEVERITY_OPTIONS = [
     { value: null, label: 'All findings', color: 'var(--text-muted)' },
@@ -41,17 +44,6 @@ function fmtDateTime(iso: string) {
         year: 'numeric', month: 'short', day: 'numeric',
         hour: '2-digit', minute: '2-digit',
     });
-}
-
-function timeAgo(iso: string) {
-    const diff = Date.now() - new Date(iso).getTime();
-    const mins = Math.floor(diff / 60_000);
-    const hours = Math.floor(diff / 3_600_000);
-    const days = Math.floor(diff / 86_400_000);
-    if (mins < 1) return 'just now';
-    if (mins < 60) return `${mins}m ago`;
-    if (hours < 24) return `${hours}h ago`;
-    return `${days}d ago`;
 }
 
 // ─── Reusable components ──────────────────────────────────────────────────────
@@ -77,29 +69,6 @@ function Toggle({ checked, onChange, disabled = false }: { checked: boolean; onC
                 transition: 'left var(--transition-fast)',
             }} />
         </button>
-    );
-}
-
-function Toast({ message, type, onDismiss }: { message: string; type: 'success' | 'error'; onDismiss: () => void }) {
-    useEffect(() => {
-        const t = setTimeout(onDismiss, 3000);
-        return () => clearTimeout(t);
-    }, [onDismiss]);
-    return (
-        <div style={{
-            position: 'fixed', bottom: 24, right: 24,
-            display: 'flex', alignItems: 'center', gap: 8,
-            padding: '10px 16px', borderRadius: 'var(--radius-md)',
-            border: '1px solid',
-            borderColor: type === 'success' ? 'var(--accent-border)' : 'var(--danger-border)',
-            background: 'var(--bg-card)',
-            color: type === 'success' ? 'var(--accent-primary)' : 'var(--danger)',
-            fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500,
-            zIndex: 9999, boxShadow: 'var(--shadow-lg)',
-        }}>
-            {type === 'success' ? <Check size={13} /> : <AlertTriangle size={13} />}
-            {message}
-        </div>
     );
 }
 
@@ -231,6 +200,7 @@ function SeverityPicker({ value, onChange }: { value: NotificationPrefs['min_sev
 // ─── Profile Section ──────────────────────────────────────────────────────────
 
 function ProfileSection({ profile, onToast }: { profile: UserProfile | null; onToast: (msg: string, type: 'success' | 'error') => void }) {
+    const { refreshUser } = useAuth();
     const [editing, setEditing] = useState(false);
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
@@ -248,6 +218,7 @@ function ProfileSection({ profile, onToast }: { profile: UserProfile | null; onT
         setSaving(true);
         try {
             await authService.updateProfile({ firstName: firstName.trim(), lastName: lastName.trim() });
+            await refreshUser(); // sync sidebar/topnav name immediately
             onToast('Profile updated', 'success');
             setEditing(false);
         } catch {
@@ -420,22 +391,67 @@ function NotificationsSection({ prefs, loading, saving, profile, onToggle, onSev
     );
 }
 
+// ─── Privacy Section ──────────────────────────────────────────────────────────
+
+function PrivacySection() {
+    return (
+        <>
+            <Card icon={<Lock size={14} />} title="Privacy & Data Rights" subtitle="Manage your personal data under DPDP Act 2023">
+                <div style={{ padding: '6px 0 14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-muted)', margin: 0, lineHeight: 1.6 }}>
+                        Control how your personal data is processed, download a copy of your data, or request account deletion.
+                        Full privacy controls are available on your Profile page.
+                    </p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        {[
+                            { label: 'Manage consent & data rights', href: '/dashboard/profile', desc: 'Download data, request deletion, withdraw consent' },
+                            { label: 'Privacy Center', href: '/privacy-center', desc: 'Full self-service privacy dashboard' },
+                        ].map(item => (
+                            <Link key={item.href} href={item.href}
+                                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', textDecoration: 'none', transition: 'border-color var(--transition-fast)', gap: 12 }}>
+                                <div>
+                                    <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--accent-primary)', marginBottom: 2 }}>{item.label}</div>
+                                    <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>{item.desc}</div>
+                                </div>
+                                <span style={{ color: 'var(--accent-primary)', fontSize: 16, flexShrink: 0 }}>›</span>
+                            </Link>
+                        ))}
+                    </div>
+                </div>
+            </Card>
+            <Card icon={<Shield size={14} />} title="Data Retention" subtitle="How long we keep your data">
+                <div style={{ padding: '6px 0 14px' }}>
+                    {[
+                        { label: 'Active account data', value: 'Retained while account is active' },
+                        { label: 'Deletion request window', value: '45 days after admin approval' },
+                        { label: 'Inactivity deletion', value: '3 years of no login activity' },
+                        { label: 'Post-deletion record', value: 'Minimal legal retention as required by law' },
+                    ].map(({ label, value }, i, arr) => (
+                        <div key={label} style={{ display: 'flex', alignItems: 'baseline', gap: 14, padding: '12px 0', borderBottom: i < arr.length - 1 ? '1px solid var(--border-subtle)' : 'none' }}>
+                            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', minWidth: 160, flexShrink: 0, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 500 }}>{label}</span>
+                            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-primary)' }}>{value}</span>
+                        </div>
+                    ))}
+                </div>
+            </Card>
+        </>
+    );
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 export default function SettingsPage() {
     const { user: authUser } = useAuth();
+    const { success, error: toastError } = useToast();
     const [section, setSection] = useState<Section>('notifications');
     const [prefs, setPrefs] = useState<NotificationPrefs | null>(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-
-    const showToast = (message: string, type: 'success' | 'error') => setToast({ message, type });
 
     useEffect(() => {
         ptkClient.get<PrefsResponse>('/api/v1/preferences')
             .then(r => setPrefs(r.data.notifications))
-            .catch(() => showToast('Failed to load preferences', 'error'))
+            .catch(() => toastError('Failed to load preferences'))
             .finally(() => setLoading(false));
     }, []);
 
@@ -444,9 +460,9 @@ export default function SettingsPage() {
         setPrefs(updated);
         try {
             await ptkClient.patch('/api/v1/preferences', { notifications: updated });
-            showToast('Saved', 'success');
+            success('Saved');
         } catch {
-            showToast('Failed to save', 'error');
+            toastError('Failed to save');
         } finally {
             setSaving(false);
         }
@@ -468,9 +484,9 @@ export default function SettingsPage() {
             await ptkClient.delete('/api/v1/preferences');
             const res = await ptkClient.get<PrefsResponse>('/api/v1/preferences');
             setPrefs(res.data.notifications);
-            showToast('Reset to defaults', 'success');
+            success('Reset to defaults');
         } catch {
-            showToast('Reset failed', 'error');
+            toastError('Reset failed');
         } finally {
             setSaving(false);
         }
@@ -491,16 +507,16 @@ export default function SettingsPage() {
                     <NavItem label="Notifications" icon={<Bell size={14} />} active={section === 'notifications'} onClick={() => setSection('notifications')} />
                     <NavItem label="Profile" icon={<User size={14} />} active={section === 'profile'} onClick={() => setSection('profile')} />
                     <NavItem label="Security" icon={<Shield size={14} />} active={section === 'security'} onClick={() => setSection('security')} />
+                    <NavItem label="Privacy" icon={<Lock size={14} />} active={section === 'privacy'} onClick={() => setSection('privacy')} />
                 </nav>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                     {section === 'notifications' && <NotificationsSection prefs={prefs} loading={loading} saving={saving} profile={authUser} onToggle={togglePref} onSeverity={setSeverity} onReset={resetPrefs} />}
-                    {section === 'profile' && <ProfileSection profile={authUser} onToast={showToast} />}
-                    {section === 'security' && <SecuritySection onToast={showToast} />}
+                    {section === 'profile' && <ProfileSection profile={authUser} onToast={(msg, type) => type === 'success' ? success(msg) : toastError(msg)} />}
+                    {section === 'security' && <SecuritySection onToast={(msg, type) => type === 'success' ? success(msg) : toastError(msg)} />}
+                    {section === 'privacy' && <PrivacySection />}
                 </div>
             </div>
-
-            {toast && <Toast message={toast.message} type={toast.type} onDismiss={() => setToast(null)} />}
 
             <style>{`
                 @media (max-width: 639px) {

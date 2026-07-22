@@ -7,6 +7,7 @@ import {
   Play, Pencil, Clock, Target, Wrench, CalendarClock, Loader2,
 } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { useAuth } from '@/contexts/auth-context';
 import ScheduledScanHistory from '@/components/scheduled-scans/ScheduledScanHistory';
 import { describeLocal } from '@/components/scheduled-scans/CronPreview';
 
@@ -74,6 +75,8 @@ function InfoCard({ scan, cronLabel }: { scan: ScheduledScan; cronLabel: string 
 export default function ScheduledScanDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const { user, hasFeature } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
 
   const [scan, setScan] = useState<ScheduledScan | null>(null);
   const [loading, setLoading] = useState(true);
@@ -117,6 +120,15 @@ export default function ScheduledScanDetailPage() {
     } finally {
       setTriggering(false);
     }
+  }
+
+  if (!isAdmin && !hasFeature('scheduled_scans')) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 12, fontFamily: 'var(--font-sans)' }}>
+        <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>Scheduled Scans not available</p>
+        <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Contact your admin to enable this feature.</p>
+      </div>
+    );
   }
 
   if (loading) {

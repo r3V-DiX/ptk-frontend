@@ -1,0 +1,313 @@
+'use client';
+
+// ─── Copilot Message Components ───────────────────────────────────────────────
+// AIMessage   — streaming AI text with inline InsightCards + SuggestedActions
+// UserMessage — right-aligned user bubble
+// InsightCard — severity-barred attention item with action link
+// SuggestedActions — end-of-message action chips
+
+import { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
+import { ArrowRight, ExternalLink, Zap } from 'lucide-react';
+import { CopilotAvatar } from './CopilotHeader';
+import type { Message, SuggestedAction, BriefingData } from './copilot-types';
+import { sevColor, sevBg, sevBorder, sevDot } from './copilot-types';
+
+// ─── User bubble ──────────────────────────────────────────────────────────────
+
+export function UserMessage({ text }: { text: string }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'flex-end', animation: 'ptk-slide-up 0.18s ease' }}>
+      <div style={{
+        maxWidth: '80%', padding: '9px 13px',
+        background: 'var(--accent-subtle)', border: '1px solid var(--accent-border)',
+        borderRadius: 'var(--radius-lg)', borderBottomRightRadius: 'var(--radius-xs)',
+        fontSize: 'var(--text-sm)', color: 'var(--text-primary)',
+        lineHeight: 'var(--leading-normal)',
+      }}>
+        {text}
+      </div>
+    </div>
+  );
+}
+
+// ─── Streaming text hook ──────────────────────────────────────────────────────
+// Reveals text character-by-character, then calls onDone when complete.
+// If streaming = false the full text is shown immediately.
+
+function useStreamText(full: string, streaming: boolean, onDone?: () => void) {
+  const [shown, setShown] = useState(streaming ? '' : full);
+  const doneRef = useRef(false);
+
+  useEffect(() => {
+    if (!streaming) { setShown(full); return; }
+    setShown('');
+    doneRef.current = false;
+    let i = 0;
+    // Adaptive speed: ~18ms per char gives natural feel ~55 wpm equivalent
+    const tick = () => {
+      i += Math.ceil(full.length / 300) || 1; // chunk size scales with length
+      if (i >= full.length) {
+        setShown(full);
+        if (!doneRef.current) { doneRef.current = true; onDone?.(); }
+        return;
+      }
+      setShown(full.slice(0, i));
+      timer = window.setTimeout(tick, 12);
+    };
+    let timer = window.setTimeout(tick, 60); // small initial pause feels human
+    return () => window.clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [full, streaming]);
+
+  const isDone = shown === full;
+  return { shown, isDone };
+}
+
+// ─── AI Message ───────────────────────────────────────────────────────────────
+
+interface AIMessageProps {
+  message:   Message;
+  onClose:   () => void;               // close drawer when navigating
+  onAction:  (prompt: string) => void; // send a follow-up chat question
+  onStreamDone?: () => void;           // scroll trigger when streaming ends
+}
+
+export function AIMessage({ message, onClose, onAction, onStreamDone }: AIMessageProps) {
+  const { shown, isDone } = useStreamText(
+    message.text,
+    message.streaming ?? false,
+    onStreamDone,
+  );
+
+  return (
+    <div style={{
+      display: 'flex', gap: 10, alignItems: 'flex-start',
+      animation: 'ptk-slide-up 0.22s ease',
+    }}>
+      <CopilotAvatar size={28} status="live" />
+
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 3 }}>
+
+        {/* Narrative text with streaming cursor */}
+        <p style={{
+          margin: 0,
+          fontSize: 'var(--text-sm)',
+          color: 'var(--text-primary)',
+          lineHeight: 'var(--leading-relaxed)',
+        }}>
+          {shown}
+          {!isDone && (
+            <span style={{
+              display: 'inline-block', width: 2, height: 14,
+              background: 'var(--accent-primary)', marginLeft: 2,
+              verticalAlign: 'text-bottom',
+              animation: 'ptk-pulse 0.8s ease infinite',
+            }} />
+          )}
+        </p>
+
+        {/* InsightCards — only show once streaming is done */}
+        {isDone && message.briefing && message.briefing.needs_attention?.length > 0 && (
+          <AttentionList briefing={message.briefing} onClose={onClose} />
+        )}
+
+        {/* Suggested actions — only show once streaming is done */}
+        {isDone && message.actions && message.actions.length > 0 && (
+          <SuggestedActions actions={message.actions} onClose={onClose} onAction={onAction} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Attention list ───────────────────────────────────────────────────────────
+
+function AttentionList({ briefing, onClose }: { briefing: BriefingData; onClose: () => void }) {
+  const items = briefing.needs_attention.slice(0, 4);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <p style={{
+        margin: '0 0 2px',
+        fontSize: 'var(--text-xs)', fontWeight: 'var(--font-medium)',
+        color: 'var(--text-secondary)', textTransform: 'uppercase',
+        letterSpacing: '0.06em',
+      }}>
+        Requires attention
+      </p>
+      {items.map((item, i) => (
+        <InsightCard key={i} target={item.target} reason={item.reason} severity={item.severity} onClose={onClose} />
+      ))}
+      {briefing.needs_attention.length > 4 && (
+        <Link
+          href="/dashboard/findings"
+          onClick={onClose}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 5,
+            fontSize: 'var(--text-xs)', color: 'var(--accent-primary)',
+            textDecoration: 'none', padding: '4px 0',
+            transition: 'opacity var(--transition-fast)',
+          }}
+        >
+          <ArrowRight size={11} strokeWidth={2} />
+          View all {briefing.needs_attention.length} items in Findings
+        </Link>
+      )}
+    </div>
+  );
+}
+
+// ─── InsightCard ──────────────────────────────────────────────────────────────
+// Each card: severity left bar · target name (mono) · reason text · action link
+
+interface InsightCardProps {
+  target:   string;
+  reason:   string;
+  severity: string;
+  href?:    string;
+  onClose:  () => void;
+}
+
+export function InsightCard({ target, reason, severity, href, onClose }: InsightCardProps) {
+  const [hov, setHov] = useState(false);
+  const dest = href ?? `/dashboard/findings?q=${encodeURIComponent(target)}`;
+
+  return (
+    <Link
+      href={dest}
+      onClick={onClose}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        display: 'flex', gap: 0, textDecoration: 'none',
+        borderRadius: 'var(--radius-md)', overflow: 'hidden',
+        background: hov ? 'var(--bg-hover)' : 'var(--bg-elevated)',
+        border: `1px solid ${hov ? 'var(--accent-border)' : 'var(--border-default)'}`,
+        transition: 'all var(--transition-fast)',
+      }}
+    >
+      {/* Severity left bar */}
+      <div style={{
+        width: 3, flexShrink: 0,
+        background: sevDot(severity),
+      }} />
+
+      {/* Content */}
+      <div style={{ flex: 1, padding: '8px 10px', minWidth: 0 }}>
+        <div style={{
+          display: 'flex', alignItems: 'center',
+          justifyContent: 'space-between', gap: 8, marginBottom: 3,
+        }}>
+          <span style={{
+            fontSize: 12, fontWeight: 'var(--font-semibold)',
+            color: 'var(--text-primary)',
+            fontFamily: 'var(--font-mono)',
+            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            flex: 1,
+          }}>
+            {target}
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+            <span style={{
+              fontSize: 9, fontWeight: 700,
+              color: sevColor(severity),
+              background: sevBg(severity),
+              border: `1px solid ${sevBorder(severity)}`,
+              borderRadius: 'var(--radius-xs)',
+              padding: '1px 5px', letterSpacing: '0.06em', textTransform: 'uppercase',
+              lineHeight: 1.6,
+            }}>
+              {severity}
+            </span>
+            <ExternalLink
+              size={9} color="var(--text-muted)"
+              style={{ opacity: hov ? 1 : 0, transition: 'opacity var(--transition-fast)' }}
+            />
+          </div>
+        </div>
+        <p style={{
+          margin: 0, fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.55,
+        }}>
+          {reason}
+        </p>
+      </div>
+    </Link>
+  );
+}
+
+// ─── SuggestedActions ─────────────────────────────────────────────────────────
+// Appears at the end of each AI message. Navigation actions use Link.
+// Prompt actions call onAction which fires a follow-up chat question.
+
+interface SuggestedActionsProps {
+  actions:  SuggestedAction[];
+  onClose:  () => void;
+  onAction: (prompt: string) => void;
+}
+
+export function SuggestedActions({ actions, onClose, onAction }: SuggestedActionsProps) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 3, animation: 'ptk-fade-in 0.3s ease' }}>
+      <p style={{
+        margin: '0 0 4px',
+        fontSize: 'var(--text-xs)', fontWeight: 'var(--font-medium)',
+        color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em',
+      }}>
+        Continue investigating
+      </p>
+      {actions.map((a, i) => (
+        a.href
+          ? <NavAction   key={i} action={a} onClose={onClose} />
+          : <PromptAction key={i} action={a} onAction={onAction} />
+      ))}
+    </div>
+  );
+}
+
+function NavAction({ action, onClose }: { action: SuggestedAction; onClose: () => void }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <Link
+      href={action.href!}
+      onClick={onClose}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 8,
+        padding: '8px 11px', borderRadius: 'var(--radius-md)',
+        background: hov ? 'var(--accent-subtle)' : 'var(--bg-elevated)',
+        border: `1px solid ${hov ? 'var(--accent-border)' : 'var(--border-default)'}`,
+        color: hov ? 'var(--accent-primary)' : 'var(--text-secondary)',
+        fontSize: 'var(--text-xs)', fontWeight: 'var(--font-normal)',
+        textDecoration: 'none', transition: 'all var(--transition-fast)',
+      }}
+    >
+      <ArrowRight size={11} strokeWidth={2} style={{ flexShrink: 0, opacity: hov ? 1 : 0.45 }} />
+      {action.label}
+    </Link>
+  );
+}
+
+function PromptAction({ action, onAction }: { action: SuggestedAction; onAction: (p: string) => void }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button
+      onClick={() => onAction(action.prompt!)}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 8,
+        padding: '8px 11px', borderRadius: 'var(--radius-md)', width: '100%',
+        background: hov ? 'var(--accent-subtle)' : 'var(--bg-elevated)',
+        border: `1px solid ${hov ? 'var(--accent-border)' : 'var(--border-default)'}`,
+        color: hov ? 'var(--accent-primary)' : 'var(--text-secondary)',
+        fontSize: 'var(--text-xs)', fontWeight: 'var(--font-normal)',
+        cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-sans)',
+        transition: 'all var(--transition-fast)',
+      }}
+    >
+      <Zap size={11} strokeWidth={2} style={{ flexShrink: 0, opacity: hov ? 1 : 0.45 }} />
+      {action.label}
+    </button>
+  );
+}

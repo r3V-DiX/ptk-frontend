@@ -11,6 +11,7 @@ import TypeBadge from '@/components/targets/TypeBadge';
 import BulkImportModal from '@/components/targets/BulkImportModal';
 import AddInventoryModal from '@/components/targets/AddInventoryModal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import { useToast } from '@/contexts/toast-context';
 
 type TabKey = 'all' | 'groups';
 type SortKey = 'host' | 'risk' | 'findings' | 'lastScanned';
@@ -207,9 +208,9 @@ function SeverityBar({ crit, high, med, low }: { crit: number; high: number; med
 }
 
 function TargetRow({
-    target, selected, onSelect, onClick,
+    target, selected, onSelect, onClick, onDelete,
 }: {
-    target: ApiTarget; selected: boolean; onSelect: (id: string) => void; onClick: (id: string) => void;
+    target: ApiTarget; selected: boolean; onSelect: (id: string) => void; onClick: (id: string) => void; onDelete: (id: string) => void;
 }) {
     const [hover, setHover] = useState(false);
     const score = Math.round(target.stats?.score ?? 100);
@@ -288,10 +289,24 @@ function TargetRow({
                 {timeAgo(target.last_scanned_at)}
             </span>
 
-            {/* Scans count */}
-            <span className="tgt-col-scans" style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', textAlign: 'right' }}>
-                {target.stats?.total_scans ?? 0} scan{(target.stats?.total_scans ?? 0) !== 1 ? 's' : ''}
-            </span>
+            {/* Scans count / delete action */}
+            <div className="tgt-col-scans" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
+                {hover ? (
+                    <button
+                        onClick={e => { e.stopPropagation(); onDelete(target.id); }}
+                        title={`Delete ${target.host}`}
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 'var(--radius-sm)', background: 'none', border: '1px solid var(--border-default)', cursor: 'pointer', color: 'var(--danger)', transition: 'all 0.1s' }}
+                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--danger-dim)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--danger-border)'; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; }}
+                    >
+                        <Trash2 size={12} />
+                    </button>
+                ) : (
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                        {target.stats?.total_scans ?? 0} scan{(target.stats?.total_scans ?? 0) !== 1 ? 's' : ''}
+                    </span>
+                )}
+            </div>
         </div>
     );
 }
@@ -405,6 +420,7 @@ function GroupRow({
                         selected={selectedIds.has(child.id)}
                         onSelect={onSelectChild}
                         onClick={onClick}
+                        onDelete={() => {}}
                     />
                 </div>
             ))}
@@ -452,6 +468,7 @@ function ZeroState({ onAdd, onImport }: { onAdd: () => void; onImport: () => voi
 
 export default function TargetsPage() {
     const router = useRouter();
+    const { success: toastSuccess } = useToast();
 
     const [apiTargets, setApiTargets] = useState<ApiTarget[]>([]);
     const [loading, setLoading] = useState(true);
@@ -466,12 +483,17 @@ export default function TargetsPage() {
 
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
-    const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
     const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+    const [singleDeleteId, setSingleDeleteId] = useState<string | null>(null);
+    const [singleDeleting, setSingleDeleting] = useState(false);
 
     const [showInventory, setShowInventory] = useState(false);
     const [showBulk, setShowBulk] = useState(false);
     const [bulkInitialText, setBulkInitialText] = useState('');
+
+    const [quickAddHost, setQuickAddHost] = useState('');
+    const [quickAdding, setQuickAdding] = useState(false);
+    const [quickAddError, setQuickAddError] = useState('');
 
     const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -607,20 +629,53 @@ export default function TargetsPage() {
 
     const handleBulkDelete = async () => {
         const ids = Array.from(selectedIds);
-        try {
-            await Promise.all(ids.map(id => ptkClient.delete(`/api/v1/targets/${id}`)));
-            handleDeleted(ids);
-        } catch {
-            // partial success — refetch
-            fetchAll(true);
-        }
+        const results = await Promise.allSettled(ids.map(id => ptkClient.delete(`/api/v1/targets/${id}`)));
+        const succeeded = ids.filter((_, i) => results[i].status === 'fulfilled');
+        const failCount = ids.length - succeeded.length;
+        if (succeeded.length > 0) handleDeleted(succeeded);
+        if (failCount > 0) fetchAll(true);
         setBulkDeleteConfirm(false);
+    };
+
+    const handleSingleDelete = async () => {
+        if (!singleDeleteId || singleDeleting) return;
+        setSingleDeleting(true);
+        try {
+            await ptkClient.delete(`/api/v1/targets/${singleDeleteId}`);
+            handleDeleted([singleDeleteId]);
+        } catch {
+            fetchAll(true);
+        } finally {
+            setSingleDeleting(false);
+            setSingleDeleteId(null);
+        }
     };
 
     const handleBulkPaste = useCallback((text: string) => {
         setBulkInitialText(text);
         setShowBulk(true);
     }, []);
+
+    const handleQuickAdd = useCallback(async () => {
+        const host = quickAddHost.trim();
+        if (!host) return;
+        setQuickAdding(true);
+        setQuickAddError('');
+        try {
+            const res = await ptkClient.post('/api/v1/targets/quick-add', { host });
+            const data = res.data?.data ?? res.data;
+            if (data?.target) {
+                setApiTargets(prev => [data.target, ...prev]);
+                setQuickAddHost('');
+                toastSuccess('Target added', `${data.target.host} added to your inventory.`);
+            }
+        } catch (err: any) {
+            setQuickAddError(err?.response?.data?.detail ?? 'Failed to add target');
+            setTimeout(() => setQuickAddError(''), 3000);
+        } finally {
+            setQuickAdding(false);
+        }
+    }, [quickAddHost, toastSuccess]);
 
     const handleRowClick = useCallback((id: string) => {
         router.push(`/dashboard/targets/${id}`);
@@ -691,6 +746,46 @@ export default function TargetsPage() {
                             <Play size={12} /> <span className="tgt-btn-label">Scan</span>
                         </button>
                     </div>
+                </div>
+
+                {/* Quick-add bar */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                    <div style={{ position: 'relative', flex: 1, maxWidth: 360 }}>
+                        <input
+                            value={quickAddHost}
+                            onChange={e => setQuickAddHost(e.target.value)}
+                            onKeyDown={e => { if (e.key === 'Enter') handleQuickAdd(); }}
+                            placeholder="Quick-add: example.com or 192.168.1.1"
+                            style={{
+                                width: '100%', height: 32, padding: '0 12px',
+                                fontSize: 12, fontFamily: 'var(--font-mono)',
+                                backgroundColor: 'var(--bg-elevated)',
+                                border: `1px solid ${quickAddError ? 'var(--danger)' : 'var(--border-default)'}`,
+                                borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)',
+                                outline: 'none', transition: 'border-color 0.15s',
+                                boxSizing: 'border-box',
+                            }}
+                            onFocus={e => { if (!quickAddError) e.currentTarget.style.borderColor = 'var(--accent-primary)'; }}
+                            onBlur={e => { e.currentTarget.style.borderColor = quickAddError ? 'var(--danger)' : 'var(--border-default)'; }}
+                        />
+                    </div>
+                    <button
+                        onClick={handleQuickAdd}
+                        disabled={quickAdding || !quickAddHost.trim()}
+                        style={{
+                            height: 32, padding: '0 14px', fontSize: 12, fontWeight: 500,
+                            color: 'var(--text-inverse)', backgroundColor: 'var(--accent-primary)',
+                            border: '1px solid var(--accent-primary)', borderRadius: 'var(--radius-sm)',
+                            cursor: quickAdding || !quickAddHost.trim() ? 'not-allowed' : 'pointer',
+                            opacity: quickAdding || !quickAddHost.trim() ? 0.5 : 1,
+                            fontFamily: 'var(--font-sans)', transition: 'opacity 0.12s', whiteSpace: 'nowrap',
+                        }}
+                    >
+                        {quickAdding ? 'Adding…' : '+ Add'}
+                    </button>
+                    {quickAddError && (
+                        <span style={{ fontSize: 11, color: 'var(--danger)', fontFamily: 'var(--font-sans)' }}>{quickAddError}</span>
+                    )}
                 </div>
 
                 {/* Tab bar */}
@@ -841,6 +936,7 @@ export default function TargetsPage() {
                                             selected={selectedIds.has(target.id)}
                                             onSelect={toggleSelect}
                                             onClick={handleRowClick}
+                                            onDelete={id => setSingleDeleteId(id)}
                                         />
                                     ))}
                                 </>
@@ -897,6 +993,16 @@ export default function TargetsPage() {
                 variant="danger"
                 onConfirm={handleBulkDelete}
                 onCancel={() => setBulkDeleteConfirm(false)}
+            />
+
+            <ConfirmDialog
+                open={!!singleDeleteId}
+                title="Delete target"
+                message={`Remove "${apiTargets.find(t => t.id === singleDeleteId)?.host ?? singleDeleteId}" from your inventory? Scans and findings are preserved.`}
+                confirmLabel={singleDeleting ? 'Deleting…' : 'Delete'}
+                variant="danger"
+                onConfirm={handleSingleDelete}
+                onCancel={() => setSingleDeleteId(null)}
             />
 
             <style>{`

@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { Shield, Keyboard, ClipboardList, Users, Target, Play, Sparkles, FileText, ArrowRight } from 'lucide-react';
+import Image from 'next/image';
+import { Keyboard, ClipboardList, Users, Target, Play, Sparkles, ArrowRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { FadeUp, StaggerChildren, useTilt } from './motion';
 
 const PERSONAS: { Icon: LucideIcon; title: string; body: string; features: string[] }[] = [
   {
@@ -40,67 +42,63 @@ const PERSONAS: { Icon: LucideIcon; title: string; body: string; features: strin
   },
 ];
 
+function PersonaCard({ p }: { p: typeof PERSONAS[number] }) {
+  const Icon = p.Icon;
+  const { ref, onMouseMove, onMouseLeave } = useTilt(5);
+  return (
+    <div
+      ref={ref}
+      onMouseMove={onMouseMove}
+      onMouseLeave={onMouseLeave}
+      style={{
+        background: 'var(--mk-bg-card)', border: '1px solid var(--mk-border)',
+        borderRadius: 'var(--mk-radius-lg)', padding: '32px 28px',
+        boxShadow: 'var(--mk-shadow-sm)',
+        transition: 'box-shadow 0.15s, border-color 0.15s, transform 0.15s',
+        willChange: 'transform',
+      }}
+    >
+      <div style={{ marginBottom: 18 }}>
+        <Icon size={24} color="var(--mk-accent)" />
+      </div>
+      <div style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text)', marginBottom: 12, fontWeight: 600 }}>
+        {p.title}
+      </div>
+      <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 14, color: 'var(--mk-text-muted)', lineHeight: 1.75, marginBottom: 22 }}>
+        {p.body}
+      </p>
+      <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+        {p.features.map(f => (
+          <li key={f} style={{
+            fontFamily: 'var(--mk-font-sans)', fontSize: 12, color: 'var(--mk-text-muted)',
+            padding: '6px 0', borderBottom: '1px solid var(--mk-border-dim)',
+            display: 'flex', alignItems: 'center', gap: 8,
+          }}>
+            <ArrowRight size={11} color="var(--mk-accent)" /> {f}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function Personas() {
   return (
     <section id="personas" className="mk-section" style={{ background: 'var(--mk-bg-card)' }}>
       <div className="mk-container">
-        <div className="mk-label">Who it&apos;s for</div>
-        <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 700, fontSize: 'clamp(24px, 3vw, 34px)', color: 'var(--mk-text)', marginBottom: 12 }}>
-          Built for people who<br />actually run scans.
-        </h2>
-        <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', marginBottom: 48 }}>
-          Not a compliance checkbox. A working tool for working security professionals.
-        </p>
+        <FadeUp>
+          <div className="mk-label">Who it&apos;s for</div>
+          <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 700, fontSize: 'clamp(24px, 3vw, 34px)', color: 'var(--mk-text)', marginBottom: 12 }}>
+            Built for people who<br />actually run scans.
+          </h2>
+          <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', marginBottom: 48 }}>
+            Not a compliance checkbox. A working tool for working security professionals.
+          </p>
+        </FadeUp>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14 }} className="mk-personas-grid">
-          {PERSONAS.map(p => {
-            const Icon = p.Icon;
-            return (
-              <div key={p.title} style={{
-                background: 'var(--mk-bg-card)',
-                border: '1px solid var(--mk-border)',
-                borderRadius: 'var(--mk-radius-lg)', padding: '32px 28px',
-                position: 'relative', overflow: 'hidden',
-                boxShadow: 'var(--mk-shadow-sm)',
-                transition: 'border-color 0.2s, transform 0.2s, box-shadow 0.2s',
-              }}
-                onMouseEnter={e => {
-                  const el = e.currentTarget as HTMLDivElement;
-                  el.style.borderColor = 'var(--mk-accent-border)';
-                  el.style.transform = 'translateY(-2px)';
-                  el.style.boxShadow = 'var(--mk-shadow-md)';
-                }}
-                onMouseLeave={e => {
-                  const el = e.currentTarget as HTMLDivElement;
-                  el.style.borderColor = 'var(--mk-border)';
-                  el.style.transform = 'translateY(0)';
-                  el.style.boxShadow = 'var(--mk-shadow-sm)';
-                }}
-              >
-                <div style={{ marginBottom: 18 }}>
-                  <Icon size={24} color="var(--mk-accent)" />
-                </div>
-                <div style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text)', marginBottom: 12, fontWeight: 600 }}>
-                  {p.title}
-                </div>
-                <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 14, color: 'var(--mk-text-muted)', lineHeight: 1.75, marginBottom: 22 }}>
-                  {p.body}
-                </p>
-                <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                  {p.features.map(f => (
-                    <li key={f} style={{
-                      fontFamily: 'var(--mk-font-sans)', fontSize: 12, color: 'var(--mk-text-muted)',
-                      padding: '6px 0', borderBottom: '1px solid var(--mk-border-dim)',
-                      display: 'flex', alignItems: 'center', gap: 8,
-                    }}>
-                      <ArrowRight size={11} color="var(--mk-accent)" /> {f}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-        </div>
+        <StaggerChildren stagger={120} style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14 }} className="mk-personas-grid">
+          {PERSONAS.map(p => <PersonaCard key={p.title} p={p} />)}
+        </StaggerChildren>
       </div>
 
       <style>{`
@@ -127,35 +125,55 @@ export function SelfHosted() {
       borderBottom: '1px solid var(--mk-border)',
     }} className="mk-section">
       <div className="mk-container">
-        <div className="mk-label">Get started</div>
-        <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 700, fontSize: 'clamp(24px, 3vw, 34px)', color: 'var(--mk-text)', marginBottom: 12 }}>
-          Up and scanning<br />in minutes.
-        </h2>
-        <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', marginBottom: 52 }}>
-          No installation. No configuration. Open your browser, start scanning, get AI insights.
-        </p>
+        <FadeUp>
+          <div className="mk-label">Get started</div>
+          <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 700, fontSize: 'clamp(24px, 3vw, 34px)', color: 'var(--mk-text)', marginBottom: 12 }}>
+            Up and scanning<br />in minutes.
+          </h2>
+          <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', marginBottom: 52 }}>
+            No installation. No configuration. Open your browser, start scanning, get AI insights.
+          </p>
+        </FadeUp>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10 }} className="mk-getstarted-grid">
+        <StaggerChildren stagger={100} style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10 }} className="mk-getstarted-grid">
           {steps.map((s, i) => {
             const Icon = s.Icon;
             return (
               <div key={s.num} style={{
-                background: 'var(--mk-bg-card)', border: '1px solid var(--mk-border)',
-                borderRadius: 'var(--mk-radius)', padding: '26px 22px', position: 'relative',
-                borderColor: s.accent ? 'var(--mk-accent-border)' : 'var(--mk-border)',
-                boxShadow: 'var(--mk-shadow-sm)',
-              }}>
+                background: s.accent
+                  ? 'linear-gradient(160deg, rgba(99,102,241,0.07) 0%, rgba(99,102,241,0.02) 100%)'
+                  : 'var(--mk-bg-card)',
+                border: s.accent ? '1px solid var(--mk-accent-border)' : '1px solid var(--mk-border)',
+                borderRadius: 'var(--mk-radius-lg)', padding: '26px 22px', position: 'relative',
+                boxShadow: s.accent ? '0 0 0 1px rgba(99,102,241,0.1), var(--mk-shadow-sm)' : 'var(--mk-shadow-sm)',
+                transition: 'transform 0.2s, box-shadow 0.2s',
+              }}
+                onMouseEnter={e => { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'translateY(-2px)'; el.style.boxShadow = 'var(--mk-shadow-md)'; }}
+                onMouseLeave={e => { const el = e.currentTarget as HTMLDivElement; el.style.transform = ''; el.style.boxShadow = s.accent ? '0 0 0 1px rgba(99,102,241,0.1), var(--mk-shadow-sm)' : 'var(--mk-shadow-sm)'; }}
+              >
                 {i < steps.length - 1 && (
                   <div style={{
-                    position: 'absolute', right: -10, top: '40%',
-                    color: 'var(--mk-accent)', fontSize: 14, zIndex: 1,
-                  }}>→</div>
+                    position: 'absolute', right: -14, top: '50%',
+                    transform: 'translateY(-50%)', zIndex: 2,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                      <path d="M3 8h10M9 4l4 4-4 4" stroke="var(--mk-accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  </div>
                 )}
-                <div style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 10, fontWeight: 600, color: 'var(--mk-text-sub)', letterSpacing: '0.12em', marginBottom: 12 }}>
-                  {s.num}
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <Icon size={20} color={s.accent ? 'var(--mk-accent)' : 'var(--mk-text-muted)'} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
+                  <div style={{
+                    width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    background: s.accent ? 'var(--mk-accent)' : 'var(--mk-bg-elevated)',
+                    border: s.accent ? 'none' : '1px solid var(--mk-border-strong)',
+                    fontFamily: 'var(--mk-font-sans)', fontSize: 11, fontWeight: 700,
+                    color: s.accent ? '#fff' : 'var(--mk-text-sub)',
+                  }}>
+                    {i + 1}
+                  </div>
+                  <Icon size={16} color={s.accent ? 'var(--mk-accent)' : 'var(--mk-text-muted)'} />
                 </div>
                 <div style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 13, color: 'var(--mk-text)', fontWeight: 600, marginBottom: 8 }}>
                   {s.title}
@@ -164,7 +182,7 @@ export function SelfHosted() {
               </div>
             );
           })}
-        </div>
+        </StaggerChildren>
 
         <div style={{ marginTop: 44, textAlign: 'center' }}>
           <Link href="/register" style={{
@@ -192,6 +210,7 @@ export function FinalCTA() {
   return (
     <section className="mk-section" style={{ background: 'var(--mk-bg-card)', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
       <div className="mk-container" style={{ position: 'relative', zIndex: 1 }}>
+        <FadeUp>
         <div style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', color: 'var(--mk-accent-text)', textTransform: 'uppercase', marginBottom: 20 }}>
           Get started today
         </div>
@@ -246,13 +265,14 @@ export function FinalCTA() {
           display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12,
           fontFamily: 'var(--mk-font-sans)', fontSize: 11, color: 'var(--mk-text-sub)',
         }}>
-          {['No credit card', 'No setup', 'Powered by Gemini AI'].map((t, i) => (
+          {['No credit card', 'No setup', 'Free to start'].map((t, i) => (
             <span key={t} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               {i > 0 && <span style={{ width: 1, height: 12, background: 'var(--mk-border)', display: 'inline-block' }} />}
               {t}
             </span>
           ))}
         </div>
+        </FadeUp>
       </div>
     </section>
   );
@@ -289,19 +309,24 @@ export function Footer() {
   return (
     <footer style={{ background: '#0F172A', padding: '56px 0 28px' }}>
       <div className="mk-container">
+        <FadeUp>
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 48, marginBottom: 44 }} className="mk-footer-grid">
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-              <Shield size={18} color="var(--mk-accent)" />
-              <span style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, fontWeight: 700, color: '#F1F5F9' }}>
-                Pentoolkit
-              </span>
+            {/* Logo */}
+            <div style={{ marginBottom: 16 }}>
+              <Image
+                src="/logo-white.svg"
+                alt="Pentoolkit"
+                width={160}
+                height={48}
+                style={{ objectFit: 'contain', objectPosition: 'left center' }}
+              />
             </div>
             <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 13, color: '#94A3B8', lineHeight: 1.75, marginBottom: 12 }}>
               Professional security scanning platform.
             </p>
             <div style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 11, color: '#64748B', marginBottom: 6 }}>
-              Powered by Gemini AI
+              AI-Powered Security Platform
             </div>
             <div style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 11, color: '#64748B' }}>
               A product by{' '}
@@ -338,6 +363,7 @@ export function Footer() {
             <a href="https://rivedix.com" target="_blank" rel="noopener noreferrer" style={{ color: '#475569', textDecoration: 'none' }}>rivedix.com</a>
           </span>
         </div>
+        </FadeUp>
       </div>
 
       <style>{`

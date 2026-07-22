@@ -1,0 +1,168 @@
+'use client';
+
+// AppShell — shared layout foundation for Dashboard, Admin, and future modules.
+//
+// Owns: responsive sidebar transitions, mobile overlay/backdrop (single instance).
+// Does NOT own: which sidebar/topnav to render, which providers to wrap.
+//
+// Usage:
+//   <AppShell
+//     sidebar={(mobileOpen, setMobileOpen) => <Sidebar ... />}
+//     topnav={(onMenuClick) => <TopNav ... />}
+//     rootProps={{ 'data-admin': '' }}   // optional root element attributes
+//     sessionGuard={true}               // default true; admin can pass false
+//   >
+//     {children}
+//   </AppShell>
+
+import { useState, useEffect, useCallback } from 'react';
+import { useSidebarStore } from '@/lib/store/sideBarStore';
+import { GlobalModals } from '@/components/ui/GlobalModals';
+import { useSessionGuard } from '@/hooks/use-session-guard';
+import { CommandPalette } from '@/components/shell/CommandPalette';
+import { CopilotDrawer } from '@/components/shell/CopilotDrawer';
+
+// ─── Breakpoints ─────────────────────────────────────────────────────────────
+
+const BP_MOBILE = 768;   // < this: hide sidebar, use mobile drawer
+const BP_TABLET = 1024;  // < this: auto-collapse to icon-only mode
+
+// ─── SessionGuardRunner ───────────────────────────────────────────────────────
+// Isolated so AppShell doesn't call hooks conditionally (Rules of Hooks).
+
+function SessionGuardRunner() {
+  useSessionGuard();
+  return null;
+}
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface AppShellProps {
+  children:       React.ReactNode;
+  sidebar:        (mobileOpen: boolean, setMobileOpen: (v: boolean) => void) => React.ReactNode;
+  topnav:         (onMenuClick: () => void) => React.ReactNode;
+  /** Extra props on the root div — use Record<string, unknown> for data-* attrs */
+  rootProps?:     React.HTMLAttributes<HTMLDivElement> & Record<string, unknown>;
+  sessionGuard?:  boolean;
+}
+
+// ─── AppShell ─────────────────────────────────────────────────────────────────
+
+export function AppShell({
+  children,
+  sidebar,
+  topnav,
+  rootProps,
+  sessionGuard = true,
+}: AppShellProps) {
+  const [mobileOpen, setMobileOpen]       = useState(false);
+  const { setCollapsed, setAdminCollapsed } = useSidebarStore();
+
+  // Drive responsive collapse from window width.
+  // The persisted collapsed value in the store is the user's *preference* on desktop;
+  // here we override it only when the viewport forces a behaviour change.
+  const applyBreakpoint = useCallback(() => {
+    const w = window.innerWidth;
+    if (w < BP_MOBILE) {
+      setMobileOpen(false);
+    } else if (w < BP_TABLET) {
+      setCollapsed(true);
+      setAdminCollapsed(true);
+    } else {
+      // On full desktop, restore to whatever was persisted — don't force expand.
+      // Only force-collapse when entering tablet zone.
+    }
+  }, [setCollapsed, setAdminCollapsed]);
+
+  useEffect(() => {
+    // Deferred initial call avoids synchronous setState in effect body
+    const init = setTimeout(() => applyBreakpoint(), 0);
+
+    let timer: ReturnType<typeof setTimeout>;
+    const onResize = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const w = window.innerWidth;
+        if (w >= BP_MOBILE)                    setMobileOpen(false);
+        if (w >= BP_MOBILE && w < BP_TABLET) { setCollapsed(true); setAdminCollapsed(true); }
+      }, 100);
+    };
+
+    window.addEventListener('resize', onResize);
+    return () => { window.removeEventListener('resize', onResize); clearTimeout(timer); clearTimeout(init); };
+  }, [applyBreakpoint, setCollapsed, setAdminCollapsed]);
+
+  const { style: rootStyle, ...restRootProps } = rootProps ?? {};
+
+  return (
+    <div
+      {...restRootProps}
+      style={{
+        display:         'flex',
+        height:          '100vh',
+        overflow:        'hidden',
+        backgroundColor: 'var(--bg-primary)',
+        ...rootStyle,
+      }}
+    >
+      {/* ── Mobile backdrop — single canonical instance ───────────────────
+          Eliminates the duplicate that previously lived in both
+          dashboard/layout.tsx and Sidebar.tsx simultaneously.              */}
+      {mobileOpen && (
+        <div
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+          style={{
+            position:        'fixed',
+            inset:           0,
+            zIndex:          40,
+            backgroundColor: 'rgba(0,0,0,0.55)',
+          }}
+        />
+      )}
+
+      {/* ── Sidebar slot ──────────────────────────────────────────────── */}
+      {sidebar(mobileOpen, setMobileOpen)}
+
+      {/* ── Main area ─────────────────────────────────────────────────── */}
+      <div style={{
+        flex:          1,
+        display:       'flex',
+        flexDirection: 'column',
+        minWidth:      0,
+        maxWidth:      '100%',
+        overflow:      'hidden',
+      }}>
+        {topnav(() => setMobileOpen(prev => !prev))}
+
+        <main
+          className="app-shell-main"
+          style={{
+            flex:            1,
+            overflowY:       'auto',
+            overflowX:       'hidden',
+            backgroundColor: 'var(--bg-primary)',
+            padding:         'var(--page-padding-x)',
+            maxWidth:        '100%',
+            boxSizing:       'border-box',
+          }}
+        >
+          <style>{`
+            @media (max-width: 599px) { .app-shell-main { padding: 12px !important; } }
+          `}</style>
+          {children}
+        </main>
+      </div>
+
+      {/* Session guard — isolated to avoid conditional hook call */}
+      {sessionGuard && <SessionGuardRunner />}
+
+      {/* Global modals — session expiry fires here for both layouts */}
+      <GlobalModals />
+
+      {/* Shell-level overlays — mounted here so they float above all layout */}
+      <CommandPalette />
+      <CopilotDrawer />
+    </div>
+  );
+}

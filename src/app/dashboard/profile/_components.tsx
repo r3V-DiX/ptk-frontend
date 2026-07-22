@@ -49,17 +49,17 @@ export function FormInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   );
 }
 
-export function Card({ title, subtitle, accent = false, danger = false, children }: {
-  title: string; subtitle: string; accent?: boolean; danger?: boolean; children: React.ReactNode;
+export function Card({ title, subtitle, accent = false, danger = false, style, bodyStyle, children }: {
+  title: string; subtitle: string; accent?: boolean; danger?: boolean; style?: React.CSSProperties; bodyStyle?: React.CSSProperties; children: React.ReactNode;
 }) {
   const borderColor = danger ? 'var(--danger-border)' : accent ? 'var(--accent-border)' : 'var(--border-default)';
   return (
-    <div style={{ backgroundColor: 'var(--bg-card)', border: `1px solid ${borderColor}`, borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
+    <div style={{ backgroundColor: 'var(--bg-card)', border: `1px solid ${borderColor}`, borderRadius: 'var(--radius-md)', overflow: 'hidden', ...style }}>
       <div style={{ padding: '14px 20px', borderBottom: `1px solid ${borderColor}`, background: 'var(--bg-elevated)' }}>
         <h3 style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: danger ? 'var(--danger)' : accent ? 'var(--accent-primary)' : 'var(--text-primary)', margin: 0 }}>{title}</h3>
         <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', margin: '2px 0 0' }}>{subtitle}</p>
       </div>
-      <div style={{ padding: 20 }}>{children}</div>
+      <div style={{ padding: 16, ...bodyStyle }}>{children}</div>
     </div>
   );
 }
@@ -156,10 +156,10 @@ export function DeleteConfirmModal({ onConfirm, onCancel, loading }: {
         </p>
         <div style={{ backgroundColor: 'var(--danger-dim)', border: '1px solid var(--danger-border)', borderRadius: 'var(--radius-sm)', padding: '10px 14px', marginBottom: 20 }}>
           <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--danger)', margin: 0, fontWeight: 600 }}>
-            Your account will be scheduled for deletion and fully erased within 30 days.
+            Your account will be scheduled for deletion and fully erased within 45 days.
           </p>
           <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', margin: '6px 0 0' }}>
-            You can cancel this request from your profile within 30 days. After that, it cannot be undone.
+            You can cancel this request from your profile within 45 days. You will receive an email with a cancel link. After that, it cannot be undone.
           </p>
         </div>
         <label style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', display: 'block', marginBottom: 6 }}>

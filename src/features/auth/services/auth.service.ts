@@ -2,6 +2,7 @@
 
 import { authClient } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/config/api.config';
+import { orgStore } from '@/lib/store/orgStore';
 
 // ============================================
 // TYPES
@@ -184,8 +185,16 @@ class AuthService {
     // ── Session ───────────────────────────────────────────────────────────────
 
     async getCurrentUser(): Promise<UserProfile> {
-        const res = await authClient.get(API_ENDPOINTS.AUTH.ME);
-        return mapUser(unwrap<any>(res));
+        const res  = await authClient.get(API_ENDPOINTS.AUTH.ME);
+        const raw  = unwrap<any>(res);
+        // Seed orgStore from /me only if nothing is persisted yet (e.g. first login).
+        // If the user already switched to a different org it lives in localStorage
+        // and must not be stomped on reload.
+        if (!orgStore.getOrgId()) {
+            const orgId = raw?.active_org?.org_id ?? null;
+            if (orgId) orgStore.setOrgId(orgId);
+        }
+        return mapUser(raw);
     }
 
     async getSessions(): Promise<SessionInfo[]> {
@@ -195,10 +204,12 @@ class AuthService {
 
     async logout(): Promise<void> {
         await authClient.post(API_ENDPOINTS.AUTH.LOGOUT);
+        orgStore.clear();
     }
 
     async logoutFromAllDevices(): Promise<void> {
         await authClient.post(API_ENDPOINTS.AUTH.LOGOUT_ALL);
+        orgStore.clear();
     }
 
     // ── Profile ───────────────────────────────────────────────────────────────

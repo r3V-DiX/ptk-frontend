@@ -5,6 +5,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ptkClient } from '@/lib/api/client';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
 import { AlertTriangle, Zap, CheckCircle } from 'lucide-react';
+import { relativeTime } from '@/lib/utils/time';
 
 // ── Preset definitions (mirrors backend scan_presets.py) ──────────────────────
 
@@ -551,17 +552,6 @@ export function TargetInputWithDropdown({ value, onChange, error, onClear, onTar
         ? 'CIDR'
         : /^\d{1,3}(\.\d{1,3}){3}$/.test(value.trim()) ? 'IP'
         : value.trim() ? 'HOST' : null;
-
-    function relativeTime(iso: string | null | undefined): string {
-        if (!iso) return 'never';
-        const diff  = Date.now() - new Date(iso).getTime();
-        const hours = Math.floor(diff / 3600000);
-        const days  = Math.floor(hours / 24);
-        if (hours < 1)  return 'just now';
-        if (hours < 24) return `${hours}h ago`;
-        if (days  < 30) return `${days}d ago`;
-        return `${Math.floor(days / 30)}mo ago`;
-    }
 
     const [focused, setFocused] = useState(false);
 

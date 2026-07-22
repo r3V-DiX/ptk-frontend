@@ -4,15 +4,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import { useToast } from '@/contexts/toast-context';
 import ScanInsightsCard from '@/components/scans/ScanInsightsCard';
 import {
     getScanReport,
-    exportScan,
-    viewHtmlReport,
+    downloadReport,
     type ScanReportData,
 } from '@/features/reports/services/reports.service';
 import ReportsExportButtons from '../ReportsExportButtons';
-import type { ExportFormat } from '@/features/reports/services/reports.service';
 import {
     card, SEVERITY_ORDER, SEVERITY_CFG, type Severity,
     SeverityBadge, RawOutputViewer, fmtDate,
@@ -22,6 +21,7 @@ export default function ReportDetailPage() {
     const params = useParams();
     const router = useRouter();
     const scanId = params.id as string;
+    const { success, error: toastError } = useToast();
 
     const [report, setReport] = useState<ScanReportData | null>(null);
     const [loading, setLoading] = useState(true);
@@ -30,46 +30,26 @@ export default function ReportDetailPage() {
     const [activeTab, setActiveTab] = useState<'overview' | 'findings' | 'by-tool' | 'raw' | 'ai'>('overview');
     const [severityFilter, setSeverityFilter] = useState<string>('all');
     const [expandedFinding, setExpandedFinding] = useState<string | null>(null);
-    const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
-
-    const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
-        setToast({ msg, type });
-        setTimeout(() => setToast(null), 3000);
-    };
 
     const fetchReport = useCallback(async () => {
         setLoading(true); setError(null);
         try {
             setReport(await getScanReport(scanId, true));
-        } catch (err: any) {
-            const status = err?.error?.statusCode || err?.response?.status;
+        } catch (err: unknown) {
+            const e = err as { error?: { statusCode?: number }; response?: { status?: number } };
+            const status = e?.error?.statusCode || e?.response?.status;
             setError(status === 404 ? 'Scan not found.' : status === 400 ? 'Scan is not completed yet.' : status === 403 ? 'Not authorized.' : 'Failed to load report.');
         } finally { setLoading(false); }
     }, [scanId]);
 
     useEffect(() => { fetchReport(); }, [fetchReport]);
 
-    const handleExport = async (e: React.MouseEvent, sid: string, format: ExportFormat) => {
+    const handleDownload = async (e: React.MouseEvent, sid: string, format: 'html' | 'pdf' | 'csv') => {
         e.stopPropagation();
         const key = `${sid}-${format}`;
         setDownloading(prev => ({ ...prev, [key]: true }));
-        try { await exportScan(sid, format); showToast(`${format.toUpperCase()} ready`); }
-        catch { showToast(`Failed to export ${format.toUpperCase()}`, 'error'); }
-        finally { setDownloading(prev => ({ ...prev, [key]: false })); }
-    };
-
-    const handleViewHTML = async (e: React.MouseEvent, sid: string) => {
-        e.stopPropagation();
-        const key = `${sid}-html`;
-        setDownloading(prev => ({ ...prev, [key]: true }));
-        try {
-            const opened = await viewHtmlReport(sid);
-            if (opened) {
-                showToast('HTML report opened');
-            } else {
-                showToast('No report yet — generate one from the scan detail page', 'error');
-            }
-        } catch { showToast('HTML report not available yet', 'error'); }
+        try { await downloadReport(sid, format); success(`${format.toUpperCase()} downloaded`); }
+        catch { toastError(`Failed to download ${format.toUpperCase()}`); }
         finally { setDownloading(prev => ({ ...prev, [key]: false })); }
     };
 
@@ -157,7 +137,7 @@ export default function ReportDetailPage() {
                             <div style={{ fontSize: 24, fontWeight: 700, color: totalFindings > 0 ? 'var(--text-primary)' : 'var(--text-muted)' }}>{totalFindings}</div>
                             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>findings</div>
                         </div>
-                        <ReportsExportButtons scanId={scanId} downloading={downloading} onExport={handleExport} onViewHTML={handleViewHTML} />
+                        <ReportsExportButtons scanId={scanId} downloading={downloading} onDownload={handleDownload} />
                     </div>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 16, marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--border-default)' }}>
@@ -468,27 +448,8 @@ export default function ReportDetailPage() {
 
             {/* Tab: AI Analysis */}
             {activeTab === 'ai' && (
-                <ScanInsightsCard
-                    scanId={scanId}
-                    initialInsights={(report.ai_insights as any) ?? null}
-                />
-            )}
-
-            {/* Toast */}
-            {toast && (
-                <div style={{
-                    position: 'fixed', bottom: 24, right: 24, zIndex: 50,
-                    display: 'flex', alignItems: 'center', gap: 8,
-                    padding: '10px 18px',
-                    backgroundColor: toast.type === 'success' ? 'var(--accent-subtle)' : 'var(--sev-critical-bg)',
-                    border: `1px solid ${toast.type === 'success' ? 'var(--accent-border)' : 'var(--sev-critical-border)'}`,
-                    color: toast.type === 'success' ? 'var(--accent-primary)' : 'var(--sev-critical-text)',
-                    borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 500,
-                    boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
-                    fontFamily: 'var(--font-sans)',
-                }}>
-                    {toast.msg}
-                </div>
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                <ScanInsightsCard scanId={scanId} initialInsights={(report.ai_insights as any) ?? null} />
             )}
 
             <style>{`@keyframes spin { to { transform: rotate(360deg); } } input::placeholder { color: var(--text-muted); }`}</style>

@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { authService, UserProfile } from '../services/auth.service';
 import { SESSION_CLEARED_EVENT } from '@/lib/api/client';
 import ptkClient from '@/lib/api/client';
-import { POLICY_FLAG, REDIRECT_KEY } from '@/lib/auth/policyRedirect';
+import { POLICY_FLAG } from '@/lib/auth/policyRedirect';
 
 const WELCOME_FLAG = 'ptk_show_welcome';
 
@@ -144,7 +144,7 @@ export function useAuth(): UseAuthReturn {
             if (seq !== refreshSeq.current) return; // stale — a newer call is in flight
             setUser(userData);
             setError(null);
-            fetchFeatures();
+            await fetchFeatures(); // await so features are set before isLoading clears
         } catch (err: any) {
             if (seq !== refreshSeq.current) return; // stale
             setUser(null);
@@ -186,14 +186,12 @@ export function useAuth(): UseAuthReturn {
     // ── Role-based redirect ───────────────────────────────────────────────────
 
     const redirectAfterLogin = useCallback((role: UserProfile['role']) => {
-        const accepted = localStorage.getItem(POLICY_FLAG);
-        const dest = role === 'ADMIN' ? '/dashboard/admin' : '/dashboard';
-        if (accepted) {
-            router.push(dest);
-        } else {
-            sessionStorage.setItem(REDIRECT_KEY, dest);
-            router.push('/policy');
+        // Consent is enforced by ConsentWall (DB-backed) — go straight to dashboard.
+        if (typeof window !== 'undefined' && !localStorage.getItem(POLICY_FLAG)) {
+            localStorage.setItem(POLICY_FLAG, '1');
         }
+        const dest = role === 'ADMIN' ? '/admin/dashboard' : '/dashboard';
+        router.push(dest);
     }, [router]);
 
     // ── OTP Login ─────────────────────────────────────────────────────────────

@@ -1,22 +1,14 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Shield, FileText, Scale, ExternalLink, CheckSquare, Square } from 'lucide-react';
 import { POLICY_FLAG, REDIRECT_KEY } from '@/lib/auth/policyRedirect';
 
 export default function PolicyPage() {
   const router = useRouter();
-  const [accepted, setAccepted] = useState(false);
-  const [alreadyAccepted, setAlreadyAccepted] = useState(false);
-
-  useEffect(() => {
-    const flag = localStorage.getItem(POLICY_FLAG);
-    if (flag === '1') {
-      setAlreadyAccepted(true);
-      setAccepted(true);
-    }
-  }, []);
+  const [alreadyAccepted] = useState(() => typeof window !== 'undefined' && localStorage.getItem(POLICY_FLAG) === '1');
+  const [accepted, setAccepted] = useState(() => typeof window !== 'undefined' && localStorage.getItem(POLICY_FLAG) === '1');
 
   const handleAccept = () => {
     localStorage.setItem(POLICY_FLAG, '1');

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Trash2, ShieldCheck } from 'lucide-react';
 import ptkClient from '@/lib/api/client';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 
 interface SeverityRule {
   id: string;
@@ -95,6 +96,7 @@ export function SeverityRulesSection() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<SeverityRule | null>(null);
 
   const fetchRules = useCallback(async () => {
     setLoading(true); setError('');
@@ -123,12 +125,13 @@ export function SeverityRulesSection() {
     }
   };
 
-  const deleteRule = async (rule: SeverityRule) => {
-    if (!window.confirm(`Delete rule "${rule.name}"? This cannot be undone.`)) return;
-    setDeleting(rule.id);
+  const deleteRule = async () => {
+    if (!deleteTarget) return;
+    setDeleting(deleteTarget.id);
+    setDeleteTarget(null);
     try {
-      await ptkClient.delete(`/api/v1/admin/severity-rules/${rule.id}`);
-      setRules(prev => prev.filter(r => r.id !== rule.id));
+      await ptkClient.delete(`/api/v1/admin/severity-rules/${deleteTarget.id}`);
+      setRules(prev => prev.filter(r => r.id !== deleteTarget.id));
     } catch {
       // no-op
     } finally {
@@ -234,7 +237,7 @@ export function SeverityRulesSection() {
                     onToggle={() => toggleActive(rule)} />
                 </td>
                 <td style={{ ...tdStyle, textAlign: 'right', borderBottom: i < rules.length - 1 ? '1px solid var(--border-subtle)' : 'none' }}>
-                  <button onClick={() => deleteRule(rule)} disabled={deleting === rule.id}
+                  <button onClick={() => setDeleteTarget(rule)} disabled={deleting === rule.id}
                     className="w-7 h-7 rounded-md flex items-center justify-center ml-auto"
                     style={{ color: 'var(--danger)', border: '1px solid var(--danger-border)', backgroundColor: 'transparent', cursor: deleting === rule.id ? 'not-allowed' : 'pointer', opacity: deleting === rule.id ? 0.5 : 1, transition: 'all 0.15s' }}
                     onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'var(--status-error-bg)'; }}
@@ -320,6 +323,18 @@ export function SeverityRulesSection() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete severity rule"
+        message={`Delete rule "${deleteTarget?.name}"?`}
+        detail="This cannot be undone."
+        confirmLabel="Delete"
+        variant="danger"
+        loading={deleting === deleteTarget?.id}
+        onConfirm={deleteRule}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

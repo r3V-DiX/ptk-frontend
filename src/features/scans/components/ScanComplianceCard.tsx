@@ -335,11 +335,11 @@ export function ScanComplianceCard({ scanId, findings = [] }: Props) {
                         ))}
                     </div>
                     {fixFirst && (
-                        <div style={{ marginTop: 14, padding: '10px 14px', borderRadius: 8, backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', display: 'flex', gap: 10, alignItems: 'center' }}>
+                        <div style={{ marginTop: 14, padding: '10px 14px', borderRadius: 8, backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderLeft: '3px solid var(--accent-primary)', display: 'flex', gap: 10, alignItems: 'center' }}>
                             <span style={{ fontSize: 14, flexShrink: 0 }}>🎯</span>
                             <div>
-                                <p style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sev-high-text)', margin: '0 0 2px', opacity: 0.7 }}>Fix First</p>
-                                <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--sev-high-text)', margin: 0 }}>{fixFirst}</p>
+                                <p style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', margin: '0 0 2px' }}>Fix First</p>
+                                <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>{fixFirst}</p>
                             </div>
                         </div>
                     )}

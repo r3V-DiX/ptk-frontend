@@ -6,13 +6,16 @@ import { authService, getFullName } from '@/features/auth/services/auth.service'
 import { ptkClient } from '@/lib/api/client';
 import { AlertTriangle, Shield, Mail, Download, Trash2, FileEdit, XCircle, CalendarDays, BadgeCheck, Link2 } from 'lucide-react';
 import {
-  formatDate, Field, FormInput, Card, ActionBtn, Toast,
+  formatDate, Field, FormInput, Card, ActionBtn,
   Avatar, StatusBadge, DeleteConfirmModal, AuthMethodRow, GoogleIcon, MicrosoftIcon,
 } from './_components';
+import { useToast } from '@/contexts/toast-context';
+import { LogoutConfirmModal } from '@/components/ui/GlobalModals';
 
 interface ConsentStatus {
   has_consent: boolean;
   consent_version: string | null;
+  current_version: string;
   last_updated: string | null;
   needs_update: boolean;
 }
@@ -29,22 +32,25 @@ interface PrivacyRequest {
 
 export default function ProfilePage() {
   const { user, refreshUser, logoutFromAllDevices } = useAuth();
+  const { success, error: toastError } = useToast();
 
   const [firstName,     setFirstName]     = useState('');
   const [lastName,      setLastName]      = useState('');
   const [phone,         setPhone]         = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
-  const [loggingOutAll, setLoggingOutAll] = useState(false);
-  const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
+  const [loggingOutAll,   setLoggingOutAll]   = useState(false);
+  const [logoutAllOpen,   setLogoutAllOpen]   = useState(false);
 
   const [consentStatus,  setConsentStatus]  = useState<ConsentStatus | null>(null);
   const [privacyReqs,    setPrivacyReqs]    = useState<PrivacyRequest[]>([]);
   const [privacyLoading, setPrivacyLoading] = useState(true);
   const [submitting,     setSubmitting]     = useState('');
   const [exportLoading,  setExportLoading]  = useState(false);
-  const [showDeleteModal,  setShowDeleteModal]  = useState(false);
-  const [correctionNotes,  setCorrectionNotes]  = useState('');
-  const [showCorrectForm,  setShowCorrectForm]  = useState(false);
+  const [showDeleteModal,    setShowDeleteModal]    = useState(false);
+  const [showDeactivateModal, setShowDeactivateModal] = useState(false);
+  const [deactivating,       setDeactivating]       = useState(false);
+  const [correctionNotes,    setCorrectionNotes]    = useState('');
+  const [showCorrectForm,    setShowCorrectForm]    = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -69,11 +75,6 @@ export default function ProfilePage() {
 
   useEffect(() => { loadPrivacy(); }, [loadPrivacy]);
 
-  const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 4000);
-  };
-
   if (!user) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '160px 0', gap: 12 }}>
@@ -96,19 +97,18 @@ export default function ProfilePage() {
     try {
       await authService.updateProfile({ firstName: firstName.trim(), lastName: lastName.trim(), ...(phone.trim() ? { phone: phone.trim() } : {}) });
       await refreshUser();
-      showToast('Profile updated successfully');
+      success('Profile updated successfully');
     } catch (err: any) {
-      showToast(err?.response?.data?.message || err?.error?.message || 'Failed to update profile', 'error');
+      toastError(err?.response?.data?.message || err?.error?.message || 'Failed to update profile');
     } finally { setSavingProfile(false); }
   };
 
   const handleLogoutAll = async () => {
-    if (!confirm('Log out from all devices? You will need to sign in again.')) return;
     setLoggingOutAll(true);
     try {
       await logoutFromAllDevices();
     } catch {
-      showToast('Failed to logout from all devices', 'error');
+      toastError('Failed to logout from all devices');
       setLoggingOutAll(false);
     }
   };
@@ -117,14 +117,14 @@ export default function ProfilePage() {
     setSubmitting(type);
     try {
       await ptkClient.post('/api/v1/privacy/request', { request_type: type, notes: notes ?? '' });
-      showToast(
+      success(
         type === 'delete'
-          ? 'Account deletion scheduled. Your data will be erased within 30 days.'
+          ? 'Account deletion request submitted. Your data will be erased within 45 days after admin approval. Check your email for details.'
           : 'Request submitted. We will process it within 30 days.',
       );
       await loadPrivacy();
     } catch (e: any) {
-      showToast(e?.response?.data?.detail ?? e?.error?.detail ?? 'Failed to submit request.', 'error');
+      toastError(e?.response?.data?.detail ?? e?.error?.detail ?? 'Failed to submit request.');
     } finally { setSubmitting(''); }
   };
 
@@ -132,10 +132,10 @@ export default function ProfilePage() {
     setSubmitting('withdraw_consent');
     try {
       await ptkClient.post('/api/v1/privacy/consent/withdraw', {});
-      showToast('Consent withdrawn successfully.');
+      success('Consent withdrawn successfully.');
       await loadPrivacy();
     } catch (e: any) {
-      showToast(e?.response?.data?.detail ?? 'Failed to withdraw consent.', 'error');
+      toastError(e?.response?.data?.detail ?? 'Failed to withdraw consent.');
     } finally { setSubmitting(''); }
   };
 
@@ -148,20 +148,32 @@ export default function ProfilePage() {
       const a    = document.createElement('a');
       a.href = url; a.download = 'my-pentoolkit-data.json'; a.click();
       URL.revokeObjectURL(url);
-      showToast('Data export downloaded.');
+      success('Data export downloaded.');
     } catch (e: any) {
-      showToast(e?.response?.data?.detail ?? 'Failed to export data.', 'error');
+      toastError(e?.response?.data?.detail ?? 'Failed to export data.');
     } finally { setExportLoading(false); }
+  };
+
+  const handleDeactivate = async () => {
+    setDeactivating(true);
+    try {
+      await ptkClient.post('/api/v1/privacy/deactivate', {});
+      success('Account deactivated. You will be logged out now.');
+      await logoutFromAllDevices();
+    } catch (e: any) {
+      toastError(e?.response?.data?.detail ?? e?.error?.detail ?? 'Failed to deactivate account.');
+      setDeactivating(false);
+    }
   };
 
   const handleCancelDelete = async () => {
     setSubmitting('cancel_delete');
     try {
       await ptkClient.post('/api/v1/privacy/request/cancel-delete', {});
-      showToast('Account deletion request cancelled.');
+      success('Account deletion request cancelled.');
       await loadPrivacy();
     } catch (e: any) {
-      showToast(e?.response?.data?.detail ?? 'Failed to cancel deletion.', 'error');
+      toastError(e?.response?.data?.detail ?? 'Failed to cancel deletion.');
     } finally { setSubmitting(''); }
   };
 
@@ -182,7 +194,7 @@ export default function ProfilePage() {
   ].filter(Boolean) as string[];
 
   return (
-    <div className="prof-root" style={{ padding: '28px 32px', fontFamily: 'var(--font-sans)', width: '100%', boxSizing: 'border-box' }}>
+    <div className="prof-root" style={{ padding: '20px 28px', fontFamily: 'var(--font-sans)', width: '100%', boxSizing: 'border-box' }}>
 
       {showDeleteModal && (
         <DeleteConfirmModal
@@ -192,8 +204,33 @@ export default function ProfilePage() {
         />
       )}
 
+      {showDeactivateModal && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 200, backgroundColor: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--danger-border)', borderRadius: 'var(--radius-md)', padding: 28, maxWidth: 400, width: '100%', boxShadow: 'var(--shadow-lg)' }}>
+            <h3 style={{ fontFamily: 'var(--font-sans)', fontSize: 15, fontWeight: 700, color: 'var(--danger)', margin: '0 0 12px' }}>Deactivate Account</h3>
+            <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-secondary)', margin: '0 0 16px', lineHeight: 1.6 }}>
+              Your account will be deactivated and you will be logged out of all devices immediately.
+            </p>
+            <div style={{ backgroundColor: 'var(--danger-dim)', border: '1px solid var(--danger-border)', borderRadius: 'var(--radius-sm)', padding: '10px 14px', marginBottom: 20 }}>
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--danger)', margin: 0 }}>
+                Your data is <strong>not deleted</strong>. Contact support to reactivate your account.
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button onClick={() => setShowDeactivateModal(false)} disabled={deactivating} style={{ padding: '8px 16px', fontSize: 12, fontWeight: 600, borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', color: 'var(--text-muted)', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>
+                Cancel
+              </button>
+              <button onClick={async () => { setShowDeactivateModal(false); await handleDeactivate(); }} disabled={deactivating} style={{ padding: '8px 20px', fontSize: 12, fontWeight: 700, borderRadius: 'var(--radius-sm)', border: '1px solid var(--danger-border)', backgroundColor: 'var(--danger-dim)', color: 'var(--danger)', cursor: deactivating ? 'not-allowed' : 'pointer', opacity: deactivating ? 0.5 : 1, fontFamily: 'var(--font-sans)', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                {deactivating && <span style={{ width: 12, height: 12, borderRadius: '50%', border: '1.5px solid var(--danger)', borderTopColor: 'transparent', display: 'inline-block', animation: 'spin 0.7s linear infinite' }} />}
+                {deactivating ? 'Deactivating…' : 'Deactivate Account'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── HERO ──────────────────────────────────────────────────── */}
-      <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', overflow: 'hidden', marginBottom: 28 }}>
+      <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', overflow: 'hidden', marginBottom: 16 }}>
         {/* accent bar */}
         <div style={{ height: 3, background: 'var(--accent-primary)' }} />
 
@@ -242,10 +279,10 @@ export default function ProfilePage() {
       </div>
 
       {/* ── TWO-COLUMN CONTENT ──────────────────────────────────────── */}
-      <div className="prof-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+      <div className="prof-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, alignItems: 'start' }}>
 
-        {/* LEFT */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+        {/* LEFT — identity, auth, sessions */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, flex: 1 }}>
 
           <Card title="Edit Profile" subtitle="Update your display name and contact details" accent>
             <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -292,17 +329,17 @@ export default function ProfilePage() {
 
         </div>
 
-        {/* RIGHT */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+        {/* RIGHT — data & privacy */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, flex: 1 }}>
 
-          <Card title="Privacy & Data" subtitle="Your data rights under DPDP Act 2023" accent>
+          <Card title="Privacy & Data" subtitle="Your data rights under DPDP Act 2023" accent bodyStyle={{ padding: 14 }}>
             {privacyLoading ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0' }}>
                 <div style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid var(--border-default)', borderTopColor: 'var(--accent-primary)', animation: 'spin 0.7s linear infinite', flexShrink: 0 }} />
                 <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>Loading privacy data…</span>
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
 
                 {/* Consent status row */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 14px', borderRadius: 'var(--radius-sm)', backgroundColor: consentStatus?.has_consent ? 'var(--accent-subtle)' : 'var(--danger-dim)', border: `1px solid ${consentStatus?.has_consent ? 'var(--accent-border)' : 'var(--danger-border)'}` }}>
@@ -350,9 +387,9 @@ export default function ProfilePage() {
                 )}
 
                 {/* Section label */}
-                <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '4px 0 0' }}>Data Rights Actions</p>
+                <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: 0 }}>Data Rights Actions</p>
 
-                {/* Action rows */}
+                {/* Action rows — download, correct, withdraw only */}
                 <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
 
                   {/* Download */}
@@ -407,7 +444,7 @@ export default function ProfilePage() {
                   </div>
 
                   {/* Withdraw consent */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', gap: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', backgroundColor: 'var(--bg-elevated)', gap: 12 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
                       <div style={{ width: 32, height: 32, borderRadius: 'var(--radius-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', flexShrink: 0 }}>
                         <XCircle size={13} style={{ color: 'var(--danger)' }} />
@@ -420,25 +457,11 @@ export default function ProfilePage() {
                     <ActionBtn type="button" loading={submitting === 'withdraw_consent'} disabled={!consentStatus?.has_consent} label="Withdraw" loadingLabel="Withdrawing…" variant="danger" onClick={handleWithdrawConsent} />
                   </div>
 
-                  {/* Delete account */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', backgroundColor: deletePending ? 'var(--bg-elevated)' : 'var(--danger-dim)', gap: 12 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
-                      <div style={{ width: 32, height: 32, borderRadius: 'var(--radius-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-card)', border: '1px solid var(--danger-border)', flexShrink: 0 }}>
-                        <Trash2 size={13} style={{ color: 'var(--danger)' }} />
-                      </div>
-                      <div style={{ minWidth: 0 }}>
-                        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--danger)', margin: 0 }}>Delete Account</p>
-                        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', margin: '1px 0 0' }}>Permanently erase all data within 30 days</p>
-                      </div>
-                    </div>
-                    <ActionBtn type="button" loading={false} disabled={deletePending} label={deletePending ? 'Requested' : 'Delete'} loadingLabel="" variant="danger" onClick={() => setShowDeleteModal(true)} />
-                  </div>
-
                 </div>
 
                 {/* Request history */}
                 {privacyReqs.length > 0 && (
-                  <div style={{ marginTop: 4 }}>
+                  <div>
                     <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 8px' }}>Request History</p>
                     <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
                       {privacyReqs.slice(0, 5).map((r, i) => (
@@ -458,17 +481,29 @@ export default function ProfilePage() {
             )}
           </Card>
 
-          <Card title="Session Management" subtitle="Control your active sessions" danger>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12, lineHeight: 1.6, color: 'var(--text-muted)', margin: 0 }}>
-                Signing out from all devices will immediately invalidate all active sessions, including this one.
-              </p>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12, borderTop: '1px solid var(--border-default)' }}>
+          <Card title="Session Management" subtitle="Control your active sessions" bodyStyle={{ padding: '0 16px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', gap: 16 }}>
                 <div>
-                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', margin: 0 }}>Logout all devices</p>
-                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', margin: '2px 0 0' }}>Ends all active sessions</p>
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>Logout all devices</p>
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', margin: '3px 0 0', lineHeight: 1.5 }}>Immediately invalidates every active session, including this one.</p>
                 </div>
-                <ActionBtn type="button" loading={loggingOutAll} disabled={false} label="Logout All" loadingLabel="Logging out..." variant="danger" onClick={handleLogoutAll} />
+                <ActionBtn type="button" loading={loggingOutAll} disabled={false} label="Logout All" loadingLabel="Signing out…" variant="neutral" onClick={() => setLogoutAllOpen(true)} />
+                <LogoutConfirmModal open={logoutAllOpen} onCancel={() => setLogoutAllOpen(false)} onLogout={handleLogoutAll} />
+              </div>
+              <div style={{ borderTop: '1px solid var(--border-default)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', gap: 16 }}>
+                <div>
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--danger)', margin: 0 }}>Deactivate Account</p>
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', margin: '3px 0 0', lineHeight: 1.5 }}>Suspends your account and logs out all devices. Data is not deleted. Contact support to reactivate.</p>
+                </div>
+                <ActionBtn type="button" loading={deactivating} disabled={deletePending} label="Deactivate" loadingLabel="Deactivating…" variant="danger" onClick={() => setShowDeactivateModal(true)} />
+              </div>
+              <div style={{ borderTop: '1px solid var(--border-default)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', gap: 16 }}>
+                <div>
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--danger)', margin: 0 }}>Delete Account</p>
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', margin: '3px 0 0', lineHeight: 1.5 }}>Permanently erase all your data within 45 days. This cannot be undone.</p>
+                </div>
+                <ActionBtn type="button" loading={false} disabled={deletePending} label={deletePending ? 'Requested' : 'Delete'} loadingLabel="" variant="danger" onClick={() => setShowDeleteModal(true)} />
               </div>
             </div>
           </Card>
@@ -476,21 +511,19 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {toast && <Toast msg={toast.msg} type={toast.type} />}
-
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
         @media (max-width: 1024px) {
-          .prof-root      { padding: 24px 20px !important; }
+          .prof-root        { padding: 24px 20px !important; }
         }
         @media (max-width: 767px) {
-          .prof-root      { padding: 16px !important; }
-          .prof-grid      { grid-template-columns: 1fr !important; }
-          .prof-hero-body { padding: 20px 18px !important; gap: 16px !important; align-items: flex-start !important; }
+          .prof-root        { padding: 16px !important; }
+          .prof-grid        { grid-template-columns: 1fr !important; }
+          .prof-hero-body   { padding: 20px 18px !important; gap: 16px !important; align-items: flex-start !important; }
         }
         @media (max-width: 479px) {
-          .prof-root      { padding: 12px !important; }
-          .prof-name-grid { grid-template-columns: 1fr !important; }
+          .prof-root        { padding: 12px !important; }
+          .prof-name-grid   { grid-template-columns: 1fr !important; }
         }
       `}</style>
     </div>

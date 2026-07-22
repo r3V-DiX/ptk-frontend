@@ -3,9 +3,42 @@
 
 import React, { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { relativeTime } from '@/lib/utils/time';
+export { relativeTime } from '@/lib/utils/time';
+
+const SEV: { key: string; dot: string }[] = [
+    { key: 'critical', dot: 'var(--sev-critical-dot)' },
+    { key: 'high',     dot: 'var(--sev-high-dot)'     },
+    { key: 'medium',   dot: 'var(--sev-medium-dot)'   },
+    { key: 'low',      dot: 'var(--sev-low-dot)'      },
+    { key: 'info',     dot: 'var(--sev-info-dot)'     },
+];
+
+function SeverityMiniBar({ bySev }: { bySev: Record<string, number> | null | undefined }) {
+    if (!bySev) return null;
+    const nonZero = SEV.filter(s => (bySev[s.key] ?? 0) > 0);
+    if (nonZero.length === 0) return null;
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 5 }}>
+            <div style={{ display: 'flex', height: 2, borderRadius: 2, overflow: 'hidden', gap: 1 }}>
+                {nonZero.map(s => (
+                    <div key={s.key} style={{ flex: bySev[s.key], backgroundColor: s.dot, opacity: 0.75 }} />
+                ))}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                {nonZero.map(s => (
+                    <span key={s.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 500, color: 'var(--text-muted)' }}>
+                        <span style={{ width: 5, height: 5, borderRadius: '50%', backgroundColor: s.dot, opacity: 0.75 }} />
+                        {bySev[s.key]}
+                    </span>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 import ReportsExportButtons from './ReportsExportButtons';
 import { getScanId, TYPE_BADGE, type Scan, type BulkScan } from './shared';
-import type { ExportFormat } from '@/features/reports/services/reports.service';
 
 export type ReportType = 'single' | 'scheduled' | 'bulk';
 
@@ -15,19 +48,6 @@ export interface UnifiedReport {
     sortDate: string;
     scan?: Scan;
     bulk?: BulkScan;
-}
-
-export function relativeTime(iso: string | undefined): string {
-    if (!iso) return '—';
-    const diff = Date.now() - new Date(iso).getTime();
-    const mins = Math.floor(diff / 60000);
-    const hours = Math.floor(mins / 60);
-    const days = Math.floor(hours / 24);
-    if (mins < 1) return 'just now';
-    if (mins < 60) return `${mins}m ago`;
-    if (hours < 24) return `${hours}h ago`;
-    if (days < 30) return `${days}d ago`;
-    return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 export function formatDate(iso: string | undefined): string {
@@ -43,11 +63,11 @@ export function TypeBadge({ type }: { type: ReportType }) {
     return (
         <span style={{
             display: 'inline-flex', alignItems: 'center',
-            padding: '2px 6px', fontSize: 9, fontWeight: 700,
-            letterSpacing: '0.07em',
+            padding: '2px 8px', fontSize: 9, fontWeight: 600,
+            letterSpacing: '0.06em', textTransform: 'uppercase',
             color: cfg.color, backgroundColor: cfg.bg,
             border: `1px solid ${cfg.border}`,
-            borderRadius: 'var(--radius-sm)', flexShrink: 0,
+            borderRadius: 20, flexShrink: 0,
             fontFamily: 'var(--font-sans)',
         }}>
             {cfg.label}
@@ -64,8 +84,8 @@ export function Toast({ msg, type }: { msg: string; type: 'success' | 'error' })
             backgroundColor: type === 'success' ? 'var(--accent-subtle)' : 'var(--sev-critical-bg)',
             border: `1px solid ${type === 'success' ? 'var(--accent-border)' : 'var(--sev-critical-border)'}`,
             color: type === 'success' ? 'var(--accent-primary)' : 'var(--sev-critical-text)',
-            borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 500,
-            boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
+            borderRadius: 10, fontSize: 12, fontWeight: 500,
+            boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
             fontFamily: 'var(--font-sans)',
         }}>
             {msg}
@@ -77,22 +97,22 @@ export function SkeletonRow({ idx }: { idx: number }) {
     return (
         <div style={{
             display: 'grid',
-            gridTemplateColumns: '1.5fr 80px 120px 100px 180px 100px',
+            gridTemplateColumns: '2fr 72px 100px 90px 160px 88px',
             alignItems: 'center',
-            gap: 16,
-            padding: '12px 16px',
+            gap: 12,
+            padding: '13px 16px',
             borderBottom: '1px solid var(--border-subtle)',
-            opacity: 1 - idx * 0.15,
+            opacity: 1 - idx * 0.13,
         }}>
             <div>
-                <div className="ptk-skeleton" style={{ height: 14, width: '60%', borderRadius: 'var(--radius-sm)', marginBottom: 6 }} />
-                <div className="ptk-skeleton" style={{ height: 11, width: '35%', borderRadius: 'var(--radius-sm)' }} />
+                <div className="ptk-skeleton" style={{ height: 13, width: '55%', borderRadius: 6, marginBottom: 6 }} />
+                <div className="ptk-skeleton" style={{ height: 10, width: '30%', borderRadius: 6 }} />
             </div>
-            <div className="ptk-skeleton" style={{ height: 20, width: 60, borderRadius: 'var(--radius-sm)' }} />
-            <div className="ptk-skeleton" style={{ height: 16, width: 80, borderRadius: 'var(--radius-sm)' }} />
-            <div className="ptk-skeleton" style={{ height: 14, width: 60, borderRadius: 'var(--radius-sm)' }} />
-            <div className="ptk-skeleton" style={{ height: 24, borderRadius: 'var(--radius-sm)' }} />
-            <div className="ptk-skeleton" style={{ height: 28, width: 90, borderRadius: 'var(--radius-sm)' }} />
+            <div className="ptk-skeleton" style={{ height: 18, width: 52, borderRadius: 20 }} />
+            <div className="ptk-skeleton" style={{ height: 13, width: 56, borderRadius: 6 }} />
+            <div className="ptk-skeleton" style={{ height: 12, width: 52, borderRadius: 6 }} />
+            <div className="ptk-skeleton" style={{ height: 22, borderRadius: 6 }} />
+            <div className="ptk-skeleton" style={{ height: 28, width: 72, borderRadius: 8 }} />
         </div>
     );
 }
@@ -100,19 +120,22 @@ export function SkeletonRow({ idx }: { idx: number }) {
 interface RowProps {
     report: UnifiedReport;
     downloading: Record<string, boolean>;
-    onExport: (e: React.MouseEvent, scanId: string, format: ExportFormat) => void;
-    onViewHTML: (e: React.MouseEvent, scanId: string) => void;
+    generating: Record<string, boolean>;
+    onDownload: (e: React.MouseEvent, scanId: string, format: 'html' | 'pdf' | 'csv') => void;
     onClick: () => void;
     isLast: boolean;
     isMobile: boolean;
 }
 
-export function ReportRow({ report, downloading, onExport, onViewHTML, onClick, isLast, isMobile }: RowProps) {
+// Shared grid so desktop row + header stay in sync
+const GRID = '2fr 72px 100px 90px 160px 88px';
+
+export function ReportRow({ report, downloading, generating, onDownload, onClick, isLast, isMobile }: RowProps) {
     const [hovered, setHovered] = useState(false);
 
-    const isBulk = report.type === 'bulk' && report.bulk;
-    const target = isBulk ? (report.bulk!.parent_target ?? `${report.bulk!.total_targets} targets`) : report.scan!.target;
-    const id = isBulk ? report.bulk!.id : getScanId(report.scan!);
+    const isBulk  = report.type === 'bulk' && report.bulk;
+    const target  = isBulk ? (report.bulk!.parent_target ?? `${report.bulk!.total_targets} targets`) : report.scan!.target;
+    const id      = isBulk ? report.bulk!.id : getScanId(report.scan!);
     const dateIso = isBulk
         ? (report.bulk!.completed_at ?? report.bulk!.created_at)
         : (report.scan!.completed_at ?? report.scan!.started_at);
@@ -122,37 +145,34 @@ export function ReportRow({ report, downloading, onExport, onViewHTML, onClick, 
             <div
                 onClick={onClick}
                 style={{
-                    padding: '14px 16px',
+                    padding: '13px 16px',
                     borderBottom: isLast ? 'none' : '1px solid var(--border-subtle)',
                     cursor: 'pointer',
-                    display: 'flex', flexDirection: 'column', gap: 10,
+                    display: 'flex', flexDirection: 'column', gap: 9,
                     backgroundColor: hovered ? 'var(--bg-elevated)' : 'transparent',
-                    transition: 'background-color 0.12s',
+                    transition: 'background-color 0.2s ease',
                 }}
                 onMouseEnter={() => setHovered(true)}
                 onMouseLeave={() => setHovered(false)}
             >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>{target}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                    <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', lineHeight: 1.3 }}>{target}</span>
                     <TypeBadge type={report.type} />
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>…{id.slice(-10)}</span>
                     <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>·</span>
-                    <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: 'var(--font-sans)' }}>{relativeTime(dateIso)}</span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{relativeTime(dateIso)}</span>
                 </div>
-                {!isBulk ? (
-                    <div onClick={e => e.stopPropagation()}>
-                        <ReportsExportButtons
-                            scanId={getScanId(report.scan!)}
-                            downloading={downloading}
-                            onExport={onExport}
-                            onViewHTML={onViewHTML}
-                            vertical
-                        />
-                    </div>
-                ) : (
-                    <span style={{ color: 'var(--accent-primary)', fontSize: 12, fontFamily: 'var(--font-sans)', fontWeight: 500 }}>View bulk report</span>
+                {!isBulk ? (() => {
+                    const scanId = getScanId(report.scan!);
+                    return (
+                        <div onClick={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            <ReportsExportButtons scanId={scanId} downloading={downloading} onDownload={onDownload} vertical />
+                        </div>
+                    );
+                })() : (
+                    <span style={{ color: 'var(--accent-primary)', fontSize: 12, fontWeight: 500 }}>View bulk report</span>
                 )}
             </div>
         );
@@ -165,24 +185,26 @@ export function ReportRow({ report, downloading, onExport, onViewHTML, onClick, 
             onMouseLeave={() => setHovered(false)}
             style={{
                 display: 'grid',
-                gridTemplateColumns: '1.5fr 80px 120px 100px 180px 100px',
+                gridTemplateColumns: GRID,
                 alignItems: 'center',
-                gap: 16,
-                padding: '12px 16px',
+                gap: 12,
+                padding: '13px 16px',
                 borderBottom: isLast ? 'none' : '1px solid var(--border-subtle)',
                 cursor: 'pointer',
-                backgroundColor: hovered ? 'var(--bg-elevated)' : 'transparent',
-                transition: 'background-color 0.12s',
-            }}>
+                // Very faint indigo tint — barely visible, but intentional
+                backgroundColor: hovered ? 'rgba(99,102,241,0.03)' : 'transparent',
+                transition: 'background-color 0.2s ease',
+            }}
+        >
             {/* TARGET */}
             <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.4 }}>
                     {target}
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', marginTop: 2 }}>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', marginTop: 2, lineHeight: 1.45 }}>
                     {isBulk
                         ? `${report.bulk!.total_targets} targets · ${relativeTime(dateIso)}`
-                        : `Scan from ${relativeTime(dateIso)}`
+                        : `Scan · ${relativeTime(dateIso)}`
                     }
                 </div>
             </div>
@@ -192,51 +214,60 @@ export function ReportRow({ report, downloading, onExport, onViewHTML, onClick, 
 
             {/* FINDINGS */}
             {isBulk ? (
-                <span style={{ fontSize: 13, fontWeight: 600, color: report.bulk!.total_findings ? 'var(--text-primary)' : 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                    {report.bulk!.total_findings ?? 0}
-                </span>
+                <div>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: report.bulk!.total_findings ? 'var(--text-primary)' : 'var(--text-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1 }}>
+                        {report.bulk!.total_findings ?? 0}
+                    </span>
+                    <p style={{ margin: '2px 0 0', fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                        across {report.bulk!.total_targets} targets
+                    </p>
+                </div>
             ) : (
-                <span style={{ fontSize: 13, fontWeight: 600, color: report.scan!.findings_count ? 'var(--text-primary)' : 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                    {report.scan!.findings_count ?? 0}
-                </span>
+                <div>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: report.scan!.findings_count ? 'var(--text-primary)' : 'var(--text-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1 }}>
+                        {report.scan!.findings_count ?? 0}
+                    </span>
+                    <SeverityMiniBar bySev={report.scan!.findings_by_severity} />
+                </div>
             )}
 
             {/* GENERATED */}
             <div title={formatDate(dateIso)}>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1 }}>
                     {relativeTime(dateIso)}
                 </span>
             </div>
 
-            {/* FORMATS / EXPORT */}
-            {!isBulk ? (
-                <div onClick={e => e.stopPropagation()}>
-                    <ReportsExportButtons scanId={getScanId(report.scan!)} downloading={downloading} onExport={onExport} onViewHTML={onViewHTML} />
-                </div>
-            ) : (
+            {/* EXPORT */}
+            {!isBulk ? (() => {
+                const scanId = getScanId(report.scan!);
+                return (
+                    <div onClick={e => e.stopPropagation()}>
+                        <ReportsExportButtons scanId={scanId} downloading={downloading} onDownload={onDownload} />
+                    </div>
+                );
+            })() : (
                 <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>—</span>
             )}
 
-            {/* ACTIONS */}
+            {/* VIEW BUTTON */}
             <button
-                onClick={onClick}
+                onClick={e => { e.stopPropagation(); onClick(); }}
                 style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 4,
-                    padding: '6px 12px', height: 28,
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+                    width: 72, height: 30,
                     fontSize: 12, fontWeight: 500,
-                    color: 'var(--text-muted)',
+                    color: hovered ? 'var(--accent-primary)' : 'var(--text-muted)',
                     backgroundColor: 'transparent',
-                    border: '1px solid var(--border-default)',
-                    borderRadius: 'var(--radius-sm)',
+                    border: `1px solid ${hovered ? 'var(--accent-border)' : 'rgba(var(--border-default-rgb,200,200,210),0.8)'}`,
+                    borderRadius: 8,
                     cursor: 'pointer',
                     fontFamily: 'var(--font-sans)',
-                    transition: 'all 0.12s',
-                    opacity: hovered ? 1 : 0.7,
+                    transition: 'all 0.2s ease',
+                    flexShrink: 0,
                 }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-primary)'; e.currentTarget.style.color = 'var(--accent-primary)'; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-default)'; e.currentTarget.style.color = 'var(--text-muted)'; }}
             >
-                View <ArrowRight size={12} />
+                View <ArrowRight size={11} />
             </button>
         </div>
     );

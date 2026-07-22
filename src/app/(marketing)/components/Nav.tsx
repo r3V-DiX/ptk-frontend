@@ -3,9 +3,13 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+<<<<<<< Updated upstream
 // import { Shield } from 'lucide-react';
 import Image from 'next/image';
 
+=======
+import Image from 'next/image';
+>>>>>>> Stashed changes
 
 const NAV_LINKS = [
   { label: 'Features', hash: 'features' },
@@ -39,27 +43,27 @@ export default function Nav() {
     <>
       <nav style={{
         position: 'fixed',
-        top: scrolled ? 8 : 12,
+        top: scrolled ? 10 : 12,
         left: '50%',
         transform: 'translateX(-50%)',
         zIndex: 50,
-        width: 'calc(100% - 32px)',
-        maxWidth: scrolled ? 960 : 1080,
-        height: scrolled ? 44 : 52,
+        width: scrolled ? 'calc(100% - 48px)' : 'calc(100% - 32px)',
+        maxWidth: scrolled ? 1280 : 1100,
+        height: 64,
         display: 'flex',
         alignItems: 'center',
-        borderRadius: scrolled ? 10 : 12,
+        borderRadius: 12,
         border: '1px solid var(--mk-border)',
         background: scrolled || menuOpen
-          ? 'rgba(255, 255, 255, 0.92)'
+          ? 'rgba(255, 255, 255, 0.96)'
           : 'rgba(255, 255, 255, 0.6)',
         backdropFilter: 'blur(16px) saturate(1.8)',
         WebkitBackdropFilter: 'blur(16px) saturate(1.8)',
         boxShadow: scrolled
-          ? '0 4px 20px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.06)'
+          ? '0 4px 24px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.06)'
           : '0 2px 8px rgba(15, 23, 42, 0.04)',
         transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-        padding: scrolled ? '0 16px' : '0 20px',
+        padding: '0 24px',
       }}>
         <div style={{
           display: 'flex', alignItems: 'center',
@@ -67,6 +71,7 @@ export default function Nav() {
         }}>
 
           {/* Logo */}
+<<<<<<< Updated upstream
           {/* Logo */}
           <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }}>
             <img
@@ -75,6 +80,16 @@ export default function Nav() {
               width={scrolled ? 130 : 150}
               height={scrolled ? 44 : 51}
               style={{ objectFit: 'contain', transition: 'all 0.3s ease' }}
+=======
+          <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }}>
+            <Image
+              src="/logo.svg"
+              alt="Pentoolkit"
+              width={164}
+              height={52}
+              priority
+              style={{ objectFit: 'contain', objectPosition: 'left center', transition: 'all 0.3s ease' }}
+>>>>>>> Stashed changes
             />
           </Link>
 
@@ -86,9 +101,9 @@ export default function Nav() {
             {NAV_LINKS.map(({ label, hash }) => (
               <li key={label}>
                 <a href={getHref(hash)} className="mk-nav-link" style={{
-                  fontFamily: 'var(--mk-font-sans)', fontSize: 13, fontWeight: 500,
+                  fontFamily: 'var(--mk-font-sans)', fontSize: 14, fontWeight: 500,
                   color: 'var(--mk-text-muted)', textDecoration: 'none',
-                  padding: '6px 12px', borderRadius: 6,
+                  padding: '7px 14px', borderRadius: 6,
                   transition: 'color 0.15s, background 0.15s',
                 }}>
                   {label}
@@ -101,17 +116,17 @@ export default function Nav() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}
             className="mk-nav-actions">
             <Link href="/login" className="mk-nav-link" style={{
-              fontFamily: 'var(--mk-font-sans)', fontSize: 13, fontWeight: 500,
-              color: 'var(--mk-text-muted)', padding: '6px 14px',
+              fontFamily: 'var(--mk-font-sans)', fontSize: 14, fontWeight: 500,
+              color: 'var(--mk-text-muted)', padding: '7px 16px',
               textDecoration: 'none', borderRadius: 6,
               transition: 'color 0.15s, background 0.15s',
             }}>
               Log in
             </Link>
             <Link href="/register" style={{
-              fontFamily: 'var(--mk-font-sans)', fontSize: 12, fontWeight: 600,
+              fontFamily: 'var(--mk-font-sans)', fontSize: 13, fontWeight: 600,
               background: 'var(--mk-accent)', color: '#fff',
-              padding: scrolled ? '5px 14px' : '7px 16px',
+              padding: '9px 20px',
               borderRadius: 6,
               textDecoration: 'none',
               transition: 'all 0.2s ease',

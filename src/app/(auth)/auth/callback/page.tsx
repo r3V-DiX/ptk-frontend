@@ -47,11 +47,14 @@ function AuthCallbackContent() {
         if (!user) return;
 
         // Fire consent silently — idempotent on backend, safe for both new and returning users
+        const provider = typeof window !== 'undefined' && window.location.href.includes('microsoft')
+            ? 'microsoft_oauth'
+            : 'google_oauth';
         ptkClient.post('/api/v1/privacy/consent', {
-            consented: true, source_page: '/auth/callback', form_name: 'google_oauth',
+            consented: true, source_page: '/auth/callback', form_name: provider,
         }).catch(() => { /* non-fatal */ });
 
-        const dest = user.role === 'ADMIN' ? '/dashboard/admin' : '/dashboard';
+        const dest = user.role === 'ADMIN' ? '/admin/dashboard' : '/dashboard';
         redirectWithPolicyCheck(router.replace.bind(router), dest);
     }, [user, router]);
 

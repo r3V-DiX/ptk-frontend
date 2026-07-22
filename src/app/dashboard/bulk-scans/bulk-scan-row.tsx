@@ -3,6 +3,8 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { timeAgo } from '@/lib/utils/time';
+export { timeAgo } from '@/lib/utils/time';
 
 export interface BulkScanRow {
   id:                string;
@@ -25,17 +27,6 @@ const STATUS_CFG: Record<string, { color: string; bg: string; border: string }> 
   failed:    { color: 'var(--sev-critical-text)', bg: 'var(--sev-critical-bg)',    border: 'var(--sev-critical-border)'},
   cancelled: { color: 'var(--text-muted)',         bg: 'var(--bg-elevated)',        border: 'var(--border-default)'     },
 };
-
-export function timeAgo(d?: string): string {
-  if (!d) return '—';
-  const diff = Date.now() - new Date(d).getTime();
-  const m = Math.floor(diff / 60000);
-  if (m < 1)  return 'just now';
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
-}
 
 function findingsColor(n: number) {
   if (n === 0) return 'var(--text-muted)';

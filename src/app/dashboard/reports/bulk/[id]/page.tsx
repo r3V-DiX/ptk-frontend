@@ -4,8 +4,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { getBulkReport, exportBulkScan } from '@/features/reports/services/reports.service';
-import type { BulkScanReport, Finding, FindingSeverity } from '@/lib/types';
+import { getBulkReport, downloadBulkReport } from '@/features/reports/services/reports.service';
+import type { BulkScanReport, FindingSeverity } from '@/lib/types';
+import { useToast } from '@/contexts/toast-context';
 
 const card: React.CSSProperties = {
     backgroundColor: 'var(--bg-card)',
@@ -57,6 +58,7 @@ export default function BulkReportPage() {
     const params = useParams();
     const router = useRouter();
     const bulkId = params.id as string;
+    const { success, error: toastError } = useToast();
 
     const [report, setReport] = useState<BulkScanReport | null>(null);
     const [loading, setLoading] = useState(true);
@@ -66,20 +68,15 @@ export default function BulkReportPage() {
     const [targetFilter, setTargetFilter] = useState<string>('all');
     const [expandedFind, setExpandedFind] = useState<string | null>(null);
     const [exportLoading, setExportLoading] = useState<string | null>(null);
-    const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
-
-    const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
-        setToast({ msg, type });
-        setTimeout(() => setToast(null), 3000);
-    };
 
     const fetchReport = useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
             setReport(await getBulkReport(bulkId));
-        } catch (err: any) {
-            const status = err?.error?.statusCode || err?.response?.status;
+        } catch (err: unknown) {
+            const e = err as { error?: { statusCode?: number }; response?: { status?: number } };
+            const status = e?.error?.statusCode || e?.response?.status;
             setError(
                 status === 404 ? 'Bulk scan not found.' :
                 status === 409 ? 'Report not available yet — scan may still be running.' :
@@ -96,10 +93,10 @@ export default function BulkReportPage() {
     const handleExport = async (format: 'csv' | 'html') => {
         setExportLoading(format);
         try {
-            await exportBulkScan(bulkId, format);
-            showToast(`${format.toUpperCase()} export ready`);
+            await downloadBulkReport(bulkId, format);
+            success(`${format.toUpperCase()} export ready`);
         } catch {
-            showToast(`Failed to export ${format.toUpperCase()}`, 'error');
+            toastError(`Failed to export ${format.toUpperCase()}`);
         } finally {
             setExportLoading(null);
         }
@@ -575,23 +572,6 @@ export default function BulkReportPage() {
                             })
                         )}
                     </div>
-                </div>
-            )}
-
-            {/* Toast */}
-            {toast && (
-                <div style={{
-                    position: 'fixed', bottom: 24, right: 24, zIndex: 50,
-                    display: 'flex', alignItems: 'center', gap: 8,
-                    padding: '10px 18px',
-                    backgroundColor: toast.type === 'success' ? 'var(--accent-subtle)' : 'var(--sev-critical-bg)',
-                    border: `1px solid ${toast.type === 'success' ? 'var(--accent-border)' : 'var(--sev-critical-border)'}`,
-                    color: toast.type === 'success' ? 'var(--accent-primary)' : 'var(--sev-critical-text)',
-                    borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 500,
-                    boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
-                    fontFamily: 'var(--font-sans)',
-                }}>
-                    {toast.msg}
                 </div>
             )}
 

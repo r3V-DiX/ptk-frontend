@@ -22,7 +22,7 @@ export default function FindingsGroupHeader({ severity, count, totalCount }: Pro
             display:      'flex',
             alignItems:   'center',
             gap:          10,
-            height:       32,
+            height:       34,
             padding:      '0 24px',
             background:   'var(--bg-elevated)',
             borderTop:    '1px solid var(--border-subtle)',

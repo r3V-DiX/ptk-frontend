@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ptkClient } from '@/lib/api/client';
+import { useToast } from '@/contexts/toast-context';
 
 const mono: React.CSSProperties = { fontFamily: "'JetBrains Mono','Fira Code',monospace" };
 
@@ -33,6 +34,8 @@ interface PrivacyRequest {
     notes: string | null;
     created_at: string;
     completed_at: string | null;
+    deletion_scheduled_at: string | null;
+    warning_sent_at: string | null;
 }
 
 // ─── Small components ─────────────────────────────────────────────────────────
@@ -90,22 +93,20 @@ function fmt(iso: string | null) {
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
-export default function PrivacyCenterPage() {
+function PrivacyCenterContent() {
+    const { success, error: toastError } = useToast();
     const [consentStatus,  setConsentStatus]  = useState<ConsentStatus | null>(null);
     const [consentHistory, setConsentHistory] = useState<ConsentRecord[]>([]);
     const [requests,       setRequests]       = useState<PrivacyRequest[]>([]);
     const [loading,        setLoading]        = useState(true);
     const [unauthenticated, setUnauthenticated] = useState(false);
-    const [toast,          setToast]          = useState('');
     const [submitting,     setSubmitting]     = useState('');
     const [notes,          setNotes]          = useState('');
     const [exportLoading,  setExportLoading]  = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [deleteTyped,    setDeleteTyped]    = useState('');
     const router = useRouter();
-
-    const showToast = (msg: string) => {
-        setToast(msg);
-        setTimeout(() => setToast(''), 4000);
-    };
+    const searchParams = useSearchParams();
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -121,7 +122,11 @@ export default function PrivacyCenterPage() {
         } catch (e: any) {
             if (e?.error?.status_code === 401) {
                 setUnauthenticated(true);
-                router.replace('/login?redirect=/privacy-center');
+                const cancelToken = searchParams.get('cancel_token');
+                const redirectTarget = cancelToken
+                    ? `/privacy-center?cancel_token=${encodeURIComponent(cancelToken)}`
+                    : '/privacy-center';
+                router.replace(`/login?redirect=${encodeURIComponent(redirectTarget)}`);
                 return;
             }
         } finally { setLoading(false); }
@@ -129,14 +134,48 @@ export default function PrivacyCenterPage() {
 
     useEffect(() => { load(); }, [load]);
 
+    // Process cancel_token from email link — fires once after initial load
+    useEffect(() => {
+        const token = searchParams.get('cancel_token');
+        if (!token || loading) return;
+        (async () => {
+            try {
+                await ptkClient.post(`/api/v1/privacy/request/cancel-delete/token/${encodeURIComponent(token)}`, {});
+                success('Account deletion cancelled successfully. Your account is safe.');
+                // Remove the token from the URL so a refresh doesn't re-fire
+                router.replace('/privacy-center');
+                await load();
+            } catch (e: any) {
+                toastError(e?.response?.data?.detail ?? e?.error?.detail ?? 'Cancellation link is invalid or has expired.');
+                router.replace('/privacy-center');
+            }
+        })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [loading]);
+
+    const cancelDelete = async () => {
+        setSubmitting('cancel_delete');
+        try {
+            await ptkClient.post('/api/v1/privacy/request/cancel-delete', {});
+            success('Account deletion request cancelled.');
+            await load();
+        } catch (e: any) {
+            toastError(e?.response?.data?.detail ?? e?.error?.detail ?? 'Failed to cancel deletion.');
+        } finally { setSubmitting(''); }
+    };
+
     const submitRequest = async (type: PrivacyRequest['request_type'], customNotes?: string) => {
         setSubmitting(type);
         try {
             await ptkClient.post('/api/v1/privacy/request', { request_type: type, notes: customNotes ?? '' });
-            showToast('Request submitted. We will process it within 30 days.');
+            success(
+                type === 'delete'
+                    ? 'Deletion request submitted. Your data will be erased within 45 days after admin approval.'
+                    : 'Request submitted. We will process it within 30 days.'
+            );
             await load();
         } catch (e: any) {
-            showToast(e?.error?.detail ?? 'Failed to submit request.');
+            toastError(e?.error?.detail ?? 'Failed to submit request.');
         } finally { setSubmitting(''); }
     };
 
@@ -144,10 +183,10 @@ export default function PrivacyCenterPage() {
         setSubmitting('withdraw_consent');
         try {
             await ptkClient.post('/api/v1/privacy/consent/withdraw', {});
-            showToast('Consent withdrawn. Your data will not be processed going forward.');
+            success('Consent withdrawn. Your data will not be processed going forward.');
             await load();
         } catch (e: any) {
-            showToast(e?.error?.detail ?? 'Failed to withdraw consent.');
+            toastError(e?.error?.detail ?? 'Failed to withdraw consent.');
         } finally { setSubmitting(''); }
     };
 
@@ -160,9 +199,9 @@ export default function PrivacyCenterPage() {
             const a = document.createElement('a');
             a.href = url; a.download = 'my-pentoolkit-data.json'; a.click();
             URL.revokeObjectURL(url);
-            showToast('Data export downloaded.');
+            success('Data export downloaded.');
         } catch (e: any) {
-            showToast(e?.error?.detail ?? 'Failed to export data.');
+            toastError(e?.error?.detail ?? 'Failed to export data.');
         } finally { setExportLoading(false); }
     };
 
@@ -195,13 +234,6 @@ export default function PrivacyCenterPage() {
 
     return (
         <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-elevated)' }}>
-
-            {/* Toast */}
-            {toast && (
-                <div style={{ position: 'fixed', top: 20, right: 20, zIndex: 100, backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 8, padding: '12px 16px', boxShadow: 'var(--shadow-md)', fontSize: 13, color: 'var(--text-primary)', maxWidth: 340 }}>
-                    {toast}
-                </div>
-            )}
 
             {/* Header */}
             <div style={{ backgroundColor: 'var(--bg-card)', borderBottom: '1px solid var(--border-default)', padding: '20px 0' }}>
@@ -245,6 +277,34 @@ export default function PrivacyCenterPage() {
 
                 {/* ── Data rights actions ───────────────────────────────────── */}
                 <Card title="Your Data Rights" subtitle="DPDP Act 2023 — Articles 11–13">
+
+                    {/* Delete pending / approved banner */}
+                    {(() => {
+                        const deleteReq = requests.find(r => r.request_type === 'delete' && ['pending', 'processing'].includes(r.status));
+                        if (!deleteReq) return null;
+                        const scheduledDate = deleteReq.deletion_scheduled_at ? new Date(deleteReq.deletion_scheduled_at) : null;
+                        const canCancel = deleteReq.status === 'pending' || (deleteReq.status === 'processing' && !!scheduledDate && scheduledDate > new Date());
+                        return (
+                            <div style={{ marginBottom: 16, padding: '14px 16px', borderRadius: 8, backgroundColor: 'var(--status-error-bg)', border: '1px solid var(--danger-border)' }}>
+                                <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--danger)', margin: '0 0 4px' }}>
+                                    {deleteReq.status === 'pending' ? 'Deletion request pending review' : 'Account deletion approved'}
+                                </p>
+                                <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 10px', lineHeight: 1.5 }}>
+                                    {deleteReq.status === 'pending'
+                                        ? 'Your request is awaiting admin approval.'
+                                        : scheduledDate
+                                            ? `Your account and all data will be permanently erased on ${scheduledDate.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}.${deleteReq.warning_sent_at ? ' A 48-hour warning email has been sent.' : ''}`
+                                            : 'Your account is being processed for deletion.'}
+                                </p>
+                                {canCancel && (
+                                    <ActionBtn onClick={cancelDelete} disabled={submitting === 'cancel_delete'} variant="danger">
+                                        {submitting === 'cancel_delete' ? 'Cancelling…' : 'Cancel Deletion'}
+                                    </ActionBtn>
+                                )}
+                            </div>
+                        );
+                    })()}
+
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
 
                         {/* Download data */}
@@ -273,9 +333,9 @@ export default function PrivacyCenterPage() {
                         <div style={{ padding: '16px', border: '1px solid var(--danger-border)', borderRadius: 8, backgroundColor: 'var(--status-error-bg)' }}>
                             <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--danger)', margin: '0 0 4px' }}>Delete My Account</p>
                             <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '0 0 12px', lineHeight: 1.5 }}>
-                                Permanently delete all your data. Processed within 30 days. This cannot be undone.
+                                Permanently delete all your data within 45 days after admin approval. This cannot be undone.
                             </p>
-                            <ActionBtn onClick={() => submitRequest('delete')} disabled={!!submitting || pendingOf('delete')} variant="danger">
+                            <ActionBtn onClick={() => { setDeleteTyped(''); setShowDeleteModal(true); }} disabled={!!submitting || pendingOf('delete')} variant="danger">
                                 {pendingOf('delete') ? '⏳ Pending' : 'Request Deletion'}
                             </ActionBtn>
                         </div>
@@ -307,6 +367,46 @@ export default function PrivacyCenterPage() {
                         />
                     </div>
                 </Card>
+
+                {/* ── Delete confirmation modal ─────────────────────────────── */}
+                {showDeleteModal && (
+                    <div style={{ position: 'fixed', inset: 0, zIndex: 200, backgroundColor: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+                        <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--danger-border)', borderRadius: 10, padding: 28, maxWidth: 420, width: '100%', boxShadow: '0 24px 64px rgba(0,0,0,0.4)' }}>
+                            <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--danger)', margin: '0 0 12px' }}>Delete Account</h3>
+                            <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '0 0 12px', lineHeight: 1.6 }}>
+                                This will permanently delete your account and all associated data — scans, findings, targets, and reports.
+                            </p>
+                            <div style={{ backgroundColor: 'var(--status-error-bg)', border: '1px solid var(--danger-border)', borderRadius: 6, padding: '10px 14px', marginBottom: 20 }}>
+                                <p style={{ fontSize: 12, color: 'var(--danger)', margin: '0 0 4px', fontWeight: 600 }}>
+                                    Your account will be fully erased within 45 days after admin approval.
+                                </p>
+                                <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
+                                    You will receive an email with a cancel link. You can also cancel from your profile or this page within the 45-day window.
+                                </p>
+                            </div>
+                            <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', display: 'block', marginBottom: 6 }}>
+                                Type <strong style={{ color: 'var(--text-primary)', ...mono }}>DELETE</strong> to confirm
+                            </label>
+                            <input
+                                value={deleteTyped}
+                                onChange={e => setDeleteTyped(e.target.value)}
+                                placeholder="DELETE"
+                                style={{ width: '100%', padding: '9px 12px', fontSize: 13, backgroundColor: 'var(--bg-input)', border: `1px solid ${deleteTyped === 'DELETE' ? 'var(--danger)' : 'var(--border-default)'}`, color: 'var(--text-primary)', borderRadius: 6, outline: 'none', ...mono, boxSizing: 'border-box', marginBottom: 20 }}
+                            />
+                            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+                                <button onClick={() => setShowDeleteModal(false)} style={{ padding: '8px 16px', fontSize: 12, fontWeight: 600, borderRadius: 6, border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', color: 'var(--text-muted)', cursor: 'pointer' }}>
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={async () => { setShowDeleteModal(false); await submitRequest('delete'); }}
+                                    disabled={deleteTyped !== 'DELETE' || !!submitting}
+                                    style={{ padding: '8px 20px', fontSize: 12, fontWeight: 700, borderRadius: 6, border: '1px solid var(--danger-border)', backgroundColor: 'var(--status-error-bg)', color: 'var(--danger)', cursor: deleteTyped !== 'DELETE' ? 'not-allowed' : 'pointer', opacity: deleteTyped !== 'DELETE' ? 0.4 : 1 }}>
+                                    {submitting === 'delete' ? 'Submitting…' : 'Delete My Account'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 {/* ── Request history ───────────────────────────────────────── */}
                 <Card title="Request History" subtitle="Track the status of your submitted data rights requests">
@@ -362,5 +462,17 @@ export default function PrivacyCenterPage() {
 
             </div>
         </div>
+    );
+}
+
+export default function PrivacyCenterPage() {
+    return (
+        <Suspense fallback={
+            <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-elevated)' }}>
+                <div style={{ width: 24, height: 24, borderRadius: '50%', border: '2px solid var(--border-default)', borderTopColor: 'var(--accent-primary)' }} />
+            </div>
+        }>
+            <PrivacyCenterContent />
+        </Suspense>
     );
 }

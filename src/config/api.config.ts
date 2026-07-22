@@ -13,7 +13,6 @@ export const API_ENDPOINTS = {
 
     AUTH: {
         ME: '/api/v1/auth/me',
-        VALIDATE: '/api/v1/auth/validate',
         LOGOUT: '/api/v1/auth/logout',
         LOGOUT_ALL: '/api/v1/auth/logout-all',
         SESSIONS: '/api/v1/auth/sessions',
@@ -33,10 +32,6 @@ export const API_ENDPOINTS = {
             AUTHORIZE: '/api/v1/auth/microsoft',
             CALLBACK: '/api/v1/auth/microsoft/callback',
         },
-        LOGS: {
-            ALL: '/api/v1/auth/logs',       // Admin only
-            ME: '/api/v1/auth/logs/me',     // Own logs
-        },
     },
 
     USERS: {
@@ -47,6 +42,7 @@ export const API_ENDPOINTS = {
         UPDATE: (id: string) => `/api/v1/admin/users/${id}`,
         DELETE: (id: string) => `/api/v1/admin/users/${id}`,
         UPDATE_STATUS: (id: string) => `/api/v1/admin/users/${id}/status`,
+        UPDATE_ROLE:   (id: string) => `/api/v1/admin/users/${id}/role`,
     },
 
     SCANS: {
@@ -59,13 +55,10 @@ export const API_ENDPOINTS = {
         CANCEL: (id: string) => `/api/v1/scans/${id}/cancel`,
         FINDINGS: (id: string) => `/api/v1/scans/${id}/findings`,
         REPORT: (id: string) => `/api/v1/reports/${id}`,
-        EXPORT: (id: string) => `/api/v1/reports/${id}/export`,
     },
 
     REPORTS: {
         GET: (id: string) => `/api/v1/reports/${id}`,
-        URL: (id: string) => `/api/v1/scans/${id}/report-status`,
-        EXPORT: (id: string) => `/api/v1/reports/${id}/export`,
     },
 
     BULK_SCANS: {
@@ -91,8 +84,9 @@ export const API_ENDPOINTS = {
     },
 
     DASHBOARD: {
-        STATS: '/api/v1/dashboard/stats',
+        BASE:     '/api/v1/dashboard',
         INSIGHTS: '/api/v1/dashboard/insights',
+        BRIEFING: '/api/v1/dashboard/briefing',
     },
 
     SCHEDULED_SCANS: {
@@ -105,21 +99,43 @@ export const API_ENDPOINTS = {
         PRESETS: '/api/v1/scheduled-scans/presets',
     },
 
+    TARGETS: {
+        LIST:       '/api/v1/targets',
+        QUICK_ADD:  '/api/v1/targets/quick-add',
+        STATS:      '/api/v1/scans/stats/summary',
+    },
+
     TOOLS: { LIST: '/api/v1/tools' },
 
     ADMIN_LOGS: {
         LIST: '/api/v1/admin/logs',
         STATS: '/api/v1/admin/logs/stats',
-        PURGE: '/api/v1/admin/logs/purge',
+        PURGE: '/api/v1/admin/logs',
     },
 
     NOTIFICATIONS: {
-        LIST: '/api/notifications',
-        MARK_READ: (id: string) => `/api/notifications/${id}/read`,
-        MARK_ALL_READ: '/api/notifications/mark-all-read',
-        DELETE: (id: string) => `/api/notifications/${id}`,
-        DELETE_BULK: '/api/notifications/bulk',
-        DELETE_ALL: '/api/notifications/all',
+        LIST:         '/api/v1/notifications/',
+        COUNT:        '/api/v1/notifications/count',
+        MARK_READ:    '/api/v1/notifications/mark-read',
+        STREAM:       '/api/v1/notifications/stream',
+    },
+
+    ORGS: {
+        LIST:              '/api/v1/organizations',
+        CREATE:            '/api/v1/organizations',
+        GET:               (id: string) => `/api/v1/organizations/${id}`,
+        UPDATE:            (id: string) => `/api/v1/organizations/${id}`,
+        DELETE:            (id: string) => `/api/v1/organizations/${id}`,
+        BY_SLUG:           (slug: string) => `/api/v1/organizations/by-slug/${slug}`,
+        TRANSFER:          (id: string) => `/api/v1/organizations/${id}/transfer-ownership`,
+        MEMBERS:           (id: string) => `/api/v1/organizations/${id}/members`,
+        MEMBER_ROLE:       (id: string, userId: string) => `/api/v1/organizations/${id}/members/${userId}/role`,
+        REMOVE_MEMBER:     (id: string, userId: string) => `/api/v1/organizations/${id}/members/${userId}`,
+        LEAVE:             (id: string) => `/api/v1/organizations/${id}/leave`,
+        INVITE:            (id: string) => `/api/v1/organizations/${id}/invite`,
+        INVITATIONS:       (id: string) => `/api/v1/organizations/${id}/invitations`,
+        REVOKE_INVITATION: (id: string, invId: string) => `/api/v1/organizations/${id}/invitations/${invId}`,
+        ACCEPT_INVITATION: '/api/v1/organizations/invitations/accept',
     },
 
 } as const;
