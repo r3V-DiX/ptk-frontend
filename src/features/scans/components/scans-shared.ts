@@ -25,6 +25,7 @@ export interface SingleScan {
     is_scheduled?:  boolean;
     task_id?:       string;
     progress?:      { percent: number; current_tool: string | null } | null;
+    tool_statuses?:        Record<string, string> | null;
     ai_insights?:          unknown | null;
     findings_by_severity?: Record<string, number> | null;
 }
@@ -63,7 +64,7 @@ export function getScanCategory(s: SingleScan): ScanCategory {
 }
 
 export function isActiveStatus(status: string) {
-    return status === 'running' || status === 'queued';
+    return status === 'running' || status === 'queued' || status === 'initializing' || status === 'cancelling';
 }
 
 export { relativeTime } from '@/lib/utils/time';
@@ -77,18 +78,18 @@ export function calcDuration(started: string | null | undefined, completed: stri
 
 export function findingsColor(n: number): string {
     if (n === 0)  return 'var(--text-faint)';
-    if (n >= 15)  return 'var(--severity-critical)';
-    if (n >= 5)   return 'var(--severity-high)';
-    return 'var(--severity-medium)';
+    if (n >= 15)  return 'var(--sev-critical-text)';
+    if (n >= 5)   return 'var(--sev-high-text)';
+    return 'var(--sev-medium-text)';
 }
 
 // ── Preset config ─────────────────────────────────────────────────────────────
 
 export const PRESET_CFG: Record<string, { icon: string; label: string; color: string }> = {
-    quick:  { icon: '⚡', label: 'Quick',  color: 'var(--severity-info)'   },
+    quick:  { icon: '⚡', label: 'Quick',  color: 'var(--sev-info-text)'   },
     recon:  { icon: '🔍', label: 'Recon',  color: '#a78bfa'                },
-    vuln:   { icon: '⚑',  label: 'Vuln',   color: 'var(--severity-high)'  },
-    deep:   { icon: '◎',  label: 'Deep',   color: 'var(--severity-medium)' },
+    vuln:   { icon: '⚑',  label: 'Vuln',   color: 'var(--sev-high-text)'  },
+    deep:   { icon: '◎',  label: 'Deep',   color: 'var(--sev-medium-text)' },
     custom: { icon: '⚙',  label: 'Custom', color: 'var(--text-muted)'     },
 };
 
@@ -112,9 +113,12 @@ export function inferPreset(tools: string[]): string | null {
 // ── Status config ─────────────────────────────────────────────────────────────
 
 export const STATUS_CFG: Record<string, { color: string; bg: string; border: string; dot: string }> = {
-    completed: { color: 'var(--status-success)',  bg: 'var(--status-success-bg)',  border: 'var(--success-border)',  dot: 'var(--status-success)'  },
-    running:   { color: 'var(--accent-primary)',  bg: 'var(--accent-dim)',         border: 'var(--accent-border)',   dot: 'var(--accent-primary)'  },
-    queued:    { color: 'var(--text-muted)',       bg: 'var(--bg-hover)',           border: 'var(--border-default)',  dot: 'var(--text-muted)'      },
-    failed:    { color: 'var(--status-error)',     bg: 'var(--status-error-bg)',    border: 'var(--danger-border)',   dot: 'var(--status-error)'    },
-    cancelled: { color: 'var(--text-muted)',       bg: 'var(--bg-hover)',           border: 'var(--border-subtle)',   dot: 'var(--text-muted)'      },
+    completed:   { color: 'var(--status-success)',  bg: 'var(--status-success-bg)',  border: 'var(--success-border)',  dot: 'var(--status-success)'  },
+    running:     { color: 'var(--status-success)',  bg: 'var(--status-success-bg)',  border: 'var(--success-border)',  dot: 'var(--status-success)'  },
+    initializing:{ color: 'var(--status-success)',  bg: 'var(--status-success-bg)',  border: 'var(--success-border)',  dot: 'var(--status-success)'  },
+    queued:      { color: 'var(--text-muted)',       bg: 'var(--bg-hover)',           border: 'var(--border-default)',  dot: 'var(--text-muted)'      },
+    cancelling:  { color: 'var(--warn)',             bg: 'var(--warn-dim)',           border: 'var(--warn-border)',     dot: 'var(--warn)'            },
+    failed:      { color: 'var(--status-error)',     bg: 'var(--status-error-bg)',    border: 'var(--danger-border)',   dot: 'var(--status-error)'    },
+    cancelled:   { color: 'var(--text-muted)',       bg: 'var(--bg-hover)',           border: 'var(--border-subtle)',   dot: 'var(--text-muted)'      },
+    timeout:     { color: 'var(--warn)',             bg: 'var(--warn-dim)',           border: 'var(--warn-border)',     dot: 'var(--warn)'            },
 };

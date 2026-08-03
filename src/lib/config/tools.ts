@@ -58,6 +58,7 @@ export type ToolOptionField = SelectField | ToggleField | NumberField;
 export interface ToolDefinition {
   id: string;
   label: string;
+  displayName: string;  // friendly name shown in UI (no raw tool names visible to users)
   desc: string;
   color: string;   // CSS variable or hex, used for checkbox + badge
   configurable: boolean;  // true = show ⚙ Options button in ScanForm
@@ -74,6 +75,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'nmap',
     label: 'Nmap',
+    displayName: 'Port Scanner',
     desc: 'Port scanning & service detection',
     color: 'var(--severity-info)',
     configurable: true,
@@ -182,6 +184,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'httpx',
     label: 'HTTPX',
+    displayName: 'Web Prober',
     desc: 'HTTP probe & technology fingerprinting',
     color: 'var(--severity-medium)',
     configurable: false,   // no user options yet
@@ -192,6 +195,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'subfinder',
     label: 'Subfinder',
+    displayName: 'Subdomain Mapper',
     desc: 'Passive subdomain discovery & enumeration',
     color: 'var(--info)',
     configurable: true,
@@ -210,6 +214,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'tlsinfo',
     label: 'TLS Info',
+    displayName: 'TLS Analyzer',
     desc: 'SSL/TLS certificate & cipher suite analysis',
     color: 'var(--accent)',
     configurable: true,
@@ -228,6 +233,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'nuclei',
     label: 'Nuclei',
+    displayName: 'Vuln Scanner',
     desc: 'Template-based vulnerability scanner',
     color: 'var(--severity-critical)',
     configurable: true,
@@ -260,6 +266,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'wpscan',
     label: 'WPScan',
+    displayName: 'CMS Scanner',
     desc: 'WordPress vulnerability scanner',
     color: 'var(--severity-high)',
     configurable: true,
@@ -282,6 +289,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'nikto',
     label: 'Nikto',
+    displayName: 'Web Auditor',
     desc: 'Web server misconfiguration scanner',
     color: 'var(--warn)',
     configurable: true,
@@ -304,6 +312,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'waf',
     label: 'WAF Detector',
+    displayName: 'WAF Detector',
     desc: 'Web Application Firewall detection via wafw00f',
     color: '#ea580c',
     configurable: false,
@@ -315,6 +324,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'dmarc',
     label: 'DMARC Checker',
+    displayName: 'Email Security',
     desc: 'Email security: DMARC, SPF, DKIM & MX record analysis',
     color: '#0284c7',
     configurable: false,
@@ -326,6 +336,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'headers',
     label: 'Headers',
+    displayName: 'Header Analyzer',
     desc: 'HTTP security headers analysis & grading (A-F)',
     color: '#7c3aed',
     configurable: false,
@@ -335,6 +346,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'cors',
     label: 'CORS Checker',
+    displayName: 'CORS Checker',
     desc: 'CORS misconfiguration detection (wildcard, reflection, credentials)',
     color: '#0891b2',
     configurable: false,
@@ -344,6 +356,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'dns',
     label: 'DNS Recon',
+    displayName: 'DNS Analyzer',
     desc: 'DNS enumeration, zone transfer, wildcard & dangling CNAME detection',
     color: '#0f766e',
     configurable: false,
@@ -353,6 +366,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'takeover',
     label: 'Subdomain Takeover',
+    displayName: 'Takeover Check',
     desc: 'Detects dangling DNS records pointing to unclaimed cloud services',
     color: '#dc2626',
     configurable: false,
@@ -382,6 +396,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'virustotal',
     label: 'VirusTotal',
+    displayName: 'Reputation Check',
     desc: 'Malware & domain reputation scan via VirusTotal API',
     color: '#1d4ed8',
     configurable: false,
@@ -409,17 +424,75 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'xon',
     label: 'XposedOrNot',
+    displayName: 'Breach Check',
     desc: 'Data breach exposure check — free, no API key needed',
     color: '#7c3aed',
     configurable: false,
     fields: [],
   },
 
-  // // ═══════════════════════════════════════════ INJECTION & FUZZING ════
+  // ══════════════════════════════ RECON — parameter & URL discovery ════
+
+  {
+    id: 'arjun',
+    label: 'Arjun',
+    displayName: 'Param Discovery',
+    desc: 'HTTP parameter discovery — finds hidden GET/POST params before active scans',
+    color: '#7c3aed',
+    configurable: true,
+    fields: [
+      {
+        type: 'select' as const,
+        key: 'scan_mode',
+        label: 'Scan Mode',
+        default: 'standard',
+        choices: [
+          { value: 'fast',     label: 'Fast',     desc: '10 threads, stable mode',          time: '~30s'    },
+          { value: 'standard', label: 'Standard', desc: '5 threads, stable mode (default)', time: '~1-2m'   },
+          { value: 'deep',     label: 'Deep',     desc: 'Full wordlist, 3 threads',         time: '~5-10m'  },
+        ],
+      },
+    ],
+  },
+
+  {
+    id: 'gau',
+    label: 'GAU',
+    displayName: 'URL History',
+    desc: 'Fetch historical URLs from Wayback Machine, Common Crawl & URLScan',
+    color: '#0891b2',
+    configurable: false,
+    fields: [],
+  },
+
+  {
+    id: 'theharvester',
+    label: 'theHarvester',
+    displayName: 'OSINT Recon',
+    desc: 'OSINT gathering — emails, subdomains & IPs from public sources',
+    color: '#b45309',
+    configurable: true,
+    fields: [
+      {
+        type: 'select' as const,
+        key: 'scan_mode',
+        label: 'Scan Mode',
+        default: 'standard',
+        choices: [
+          { value: 'fast',     label: 'Fast',     desc: '3 sources — crtsh, dnsdumpster, duckduckgo', time: '~1m'    },
+          { value: 'standard', label: 'Standard', desc: '6 sources including Google & Bing',          time: '~3-5m'  },
+          { value: 'deep',     label: 'Deep',     desc: 'All sources including URLScan & OTX',        time: '~5-10m' },
+        ],
+      },
+    ],
+  },
+
+  // ══════════════════════════════════════ INJECTION & FUZZING ════
 
   {
     id: 'sqlmap',
     label: 'SQLMap',
+    displayName: 'SQLi Scanner',
     desc: 'Automated SQL injection detection',
     color: '#b45309',
     configurable: true,
@@ -433,6 +506,28 @@ export const TOOLS: ToolDefinition[] = [
           { value: 'detection', label: 'Detection', desc: 'Safe — no exploitation, no data extraction', time: '~2-5m' },
           { value: 'standard', label: 'Standard', desc: 'Standard detection with form crawling', time: '~5-10m' },
           { value: 'thorough', label: 'Thorough', desc: 'Deep — enumerate databases (owned targets)', time: '~15-30m' },
+        ],
+      },
+    ],
+  },
+
+  {
+    id: 'commix',
+    label: 'Commix',
+    displayName: 'Cmd Injection',
+    desc: 'Automated OS command injection detection',
+    color: '#dc2626',
+    configurable: true,
+    fields: [
+      {
+        type: 'select' as const,
+        key: 'scan_mode',
+        label: 'Scan Mode',
+        default: 'standard',
+        choices: [
+          { value: 'fast',     label: 'Fast',     desc: 'Level 1 — classic technique only',    time: '~1-2m'   },
+          { value: 'standard', label: 'Standard', desc: 'Level 2 — multiple techniques',       time: '~3-5m'   },
+          { value: 'deep',     label: 'Deep',     desc: 'Level 3 — all techniques exhaustive', time: '~10-20m' },
         ],
       },
     ],
@@ -545,9 +640,21 @@ export const TOOLS: ToolDefinition[] = [
   // },
 
   // ══════════════════════════════════════════ CLOUD & DEVSECOPS ════
+
+  {
+    id: 's3scanner',
+    label: 'S3Scanner',
+    displayName: 'Cloud Storage',
+    desc: 'Discover exposed cloud storage buckets (S3, Azure Blob, GCP, DO Spaces)',
+    color: '#f97316',
+    configurable: false,
+    fields: [],
+  },
+
   {
     id:           'trivy',
     label:        'Trivy',
+    displayName:  'Container CVE',
     desc:         'Container image & dependency CVE scanner',
     color:        '#0ea5e9',
     configurable: true,
@@ -640,6 +747,15 @@ export function requiresRoot(toolId: string, fieldKey: string, value: string, to
   if (!field || field.type !== 'select') return false;
   return !!(field as SelectField).choices.find(c => c.value === value)?.requiresNote;
 }
+/**
+ * Get the user-facing display name for a tool ID.
+ * Falls back to the raw ID if the tool is not in the registry.
+ * Use this everywhere tool names appear in the UI.
+ */
+export function getToolDisplayName(id: string, tools: ToolDefinition[] = TOOLS): string {
+  return getTool(id, tools)?.displayName ?? id;
+}
+
 /** IDs of all registered tools */
 export const TOOL_IDS = TOOLS.map(t => t.id);
 

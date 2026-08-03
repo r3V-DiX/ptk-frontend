@@ -14,6 +14,12 @@ export interface OrgMember {
   joined_at:  string;
 }
 
+export interface OrgLimits {
+  max_members:         number | null;
+  max_targets:         number | null;
+  max_scans_per_month: number | null;
+}
+
 export interface Org {
   id:           string;
   name:         string;
@@ -28,6 +34,7 @@ export interface Org {
   created_at:   string;
   member_count?: number;
   my_role?:     string;
+  limits?:      OrgLimits;
 }
 
 export interface CreateOrgPayload {
@@ -51,6 +58,35 @@ export interface UpdateOrgPayload {
 export interface InvitePayload {
   email: string;
   role:  'admin' | 'analyst' | 'viewer';
+}
+
+export interface OrgStats {
+  // core counts
+  targets:         number;
+  scans:           number;
+  findings:        number;
+  reports:         number;
+  engagements:     number;
+  clients:         number;
+  members:         number;
+  pending_invites: number;
+  // context fields
+  findings_by_severity: Record<string, number>;
+  last_scan_at:         string | null;
+  last_scan_tool:       string | null;
+  members_by_role:      Record<string, number>;
+}
+
+export interface OrgActivityEvent {
+  id:          number;
+  user_id:     string | null;
+  user_email:  string | null;
+  category:    string;
+  action:      string;
+  level:       string;
+  message:     string | null;
+  detail:      Record<string, unknown> | null;
+  created_at:  string;
 }
 
 // ─── Service ─────────────────────────────────────────────────────────────────
@@ -112,6 +148,15 @@ export const orgService = {
     await ptkClient.delete(API_ENDPOINTS.ORGS.REVOKE_INVITATION(orgId, invId));
   },
 
+  async resendInvitation(orgId: string, invId: string): Promise<void> {
+    await ptkClient.post(API_ENDPOINTS.ORGS.RESEND_INVITATION(orgId, invId), {});
+  },
+
+  async previewInvitation(token: string): Promise<{ org_id: string; org_name: string; org_slug: string; role: string; expires_at: string }> {
+    const res = await ptkClient.get(API_ENDPOINTS.ORGS.PREVIEW_INVITATION(token));
+    return res.data as { org_id: string; org_name: string; org_slug: string; role: string; expires_at: string };
+  },
+
   async acceptInvitation(token: string): Promise<{ org_id: string; role: string }> {
     const res = await ptkClient.post<{ org_id: string; role: string }>(
       API_ENDPOINTS.ORGS.ACCEPT_INVITATION,
@@ -122,6 +167,16 @@ export const orgService = {
 
   async transferOwnership(orgId: string, newOwnerUserId: string): Promise<void> {
     await ptkClient.post(API_ENDPOINTS.ORGS.TRANSFER(orgId), { new_owner_user_id: newOwnerUserId });
+  },
+
+  async getStats(id: string): Promise<OrgStats> {
+    const res = await ptkClient.get<OrgStats>(API_ENDPOINTS.ORGS.STATS(id));
+    return res.data;
+  },
+
+  async getActivity(id: string, limit = 10): Promise<OrgActivityEvent[]> {
+    const res = await ptkClient.get<OrgActivityEvent[]>(API_ENDPOINTS.ORGS.ACTIVITY(id, limit));
+    return Array.isArray(res.data) ? res.data : [];
   },
 };
 

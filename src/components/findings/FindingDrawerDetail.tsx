@@ -3,7 +3,7 @@
 // Lower investigation sections: evidence, technical metadata, AI fix, timeline, compliance.
 
 import React, { useState } from 'react';
-import { Code, Copy, Check, ChevronDown, ChevronRight, ExternalLink, Clock, Shield } from 'lucide-react';
+import { Code, Copy, Check, ChevronDown, ChevronRight, ExternalLink, Clock, Shield, Layers, Wrench } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import type { Finding } from '@/lib/types/index';
 import { sevCfg } from './findings-shared';
@@ -11,6 +11,8 @@ import { AIAnalysisPanel } from '@/components/investigation/AIAnalysisPanel';
 import { ActivityTimeline } from '@/components/investigation/ActivityTimeline';
 import { MetadataRow } from '@/components/investigation/primitives';
 import { useInvestigation } from '@/contexts/investigation-context';
+import { getToolDisplayName } from '@/lib/config/tools';
+import FindingCommentsPanel from './FindingCommentsPanel';
 
 interface Props {
     finding: Finding;
@@ -182,6 +184,113 @@ function TechMetadata({ finding }: { finding: Finding }) {
     );
 }
 
+// ── Structured finding detail — headers, params, merged tools ─────────────────
+
+function StructuredInsights({ finding }: { finding: Finding }) {
+    const meta = (finding.meta_info ?? {}) as Record<string, unknown>;
+    const sections: React.ReactNode[] = [];
+
+    // Security headers: missing / present breakdown
+    const missing = meta.headers_missing as string[] | undefined;
+    const present = meta.headers_present as string[] | undefined;
+    const grade   = meta.grade as string | undefined;
+
+    if ((missing && missing.length > 0) || (present && present.length > 0)) {
+        sections.push(
+            <Section key="headers" title="Header Analysis" icon={<Shield size={13} />} defaultOpen accent="var(--accent-primary-text)">
+                {grade && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                        <span style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Grade</span>
+                        <span style={{
+                            fontSize: 13, fontWeight: 800, fontFamily: 'var(--font-mono)',
+                            padding: '1px 10px', borderRadius: 4,
+                            color: grade === 'A' ? 'var(--status-success)' : grade === 'B' ? 'var(--sev-medium-text)' : grade === 'C' ? 'var(--warn)' : 'var(--sev-critical-text)',
+                            background: grade === 'A' ? 'var(--status-success-bg)' : grade === 'B' ? 'var(--sev-medium-bg)' : grade === 'C' ? 'var(--warn-dim)' : 'var(--sev-critical-bg)',
+                            border: `1px solid ${grade === 'A' ? 'var(--status-success)' : grade === 'B' ? 'var(--sev-medium-border)' : grade === 'C' ? 'var(--warn)' : 'var(--sev-critical-border)'}`,
+                        }}>{grade}</span>
+                    </div>
+                )}
+                {missing && missing.length > 0 && (
+                    <div style={{ marginBottom: 10 }}>
+                        <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--sev-high-text)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 6px' }}>
+                            Missing ({missing.length})
+                        </p>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                            {missing.map(h => (
+                                <span key={h} style={{ fontSize: 10, fontFamily: 'var(--font-mono)', fontWeight: 600, padding: '3px 8px', borderRadius: 4, background: 'var(--sev-high-bg)', color: 'var(--sev-high-text)', border: '1px solid var(--sev-high-border)' }}>{h}</span>
+                            ))}
+                        </div>
+                    </div>
+                )}
+                {present && present.length > 0 && (
+                    <div>
+                        <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--status-success)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 6px' }}>
+                            Present ({present.length})
+                        </p>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                            {present.map(h => (
+                                <span key={h} style={{ fontSize: 10, fontFamily: 'var(--font-mono)', fontWeight: 600, padding: '3px 8px', borderRadius: 4, background: 'var(--status-success-bg)', color: 'var(--status-success)', border: '1px solid color-mix(in srgb, var(--status-success) 25%, transparent)' }}>{h}</span>
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </Section>
+        );
+    }
+
+    // HTTP parameter discovery
+    const paramMap = meta.parameter_map as Record<string, string[]> | undefined;
+    if (paramMap && Object.keys(paramMap).length > 0) {
+        sections.push(
+            <Section key="params" title="Discovered Parameters" icon={<Code size={13} />} defaultOpen accent="var(--sev-medium-text)">
+                {Object.entries(paramMap).map(([method, params]) => (
+                    <div key={method} style={{ marginBottom: 10 }}>
+                        <p style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', margin: '0 0 5px' }}>{method}</p>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                            {(params as string[]).map(p => (
+                                <span key={p} style={{ fontSize: 10, fontFamily: 'var(--font-mono)', fontWeight: 600, padding: '3px 8px', borderRadius: 4, background: 'var(--sev-medium-bg)', color: 'var(--sev-medium-text)', border: '1px solid var(--sev-medium-border)' }}>{p}</span>
+                            ))}
+                        </div>
+                    </div>
+                ))}
+            </Section>
+        );
+    }
+
+    // Merged tools provenance
+    const mergedTools = meta.merged_tools as string[] | undefined;
+    if (mergedTools && mergedTools.length > 1) {
+        sections.push(
+            <Section key="provenance" title="Detection Sources" icon={<Layers size={13} />} defaultOpen={false} accent="var(--text-muted)">
+                <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '0 0 8px' }}>
+                    This finding was confirmed by {mergedTools.length} independent tools:
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                    {mergedTools.map(t => (
+                        <span key={t} style={{ fontSize: 10, fontFamily: 'var(--font-mono)', fontWeight: 600, padding: '3px 8px', borderRadius: 4, background: 'var(--bg-elevated)', color: 'var(--text-secondary)', border: '1px solid var(--border-default)' }}>{getToolDisplayName(t)}</span>
+                    ))}
+                </div>
+            </Section>
+        );
+    }
+
+    if (sections.length === 0) return null;
+    return <>{sections}</>;
+}
+
+// ── Quick remediation hint (from AI merger) ───────────────────────────────────
+
+function QuickFix({ finding }: { finding: Finding }) {
+    const meta = (finding.meta_info ?? {}) as Record<string, unknown>;
+    const hint = meta.ai_remediation_hint as string | undefined;
+    if (!hint) return null;
+    return (
+        <Section title="Quick Fix" icon={<Wrench size={13} />} defaultOpen accent="var(--status-success)">
+            <p style={{ fontSize: 12, color: 'var(--text-primary)', lineHeight: 1.6, margin: 0 }}>{hint}</p>
+        </Section>
+    );
+}
+
 // ── AI Fix / Remediation ──────────────────────────────────────────────────────
 
 function RemediationSection({ finding }: { finding: Finding }) {
@@ -235,11 +344,17 @@ export default function FindingDrawerDetail({ finding }: Props) {
     const canRemediate = user?.role === 'ADMIN' || hasFeature('ai_remediation');
     return (
         <div style={{ display: 'flex', flexDirection: 'column', paddingBottom: 24 }}>
+            <StructuredInsights finding={finding} />
             <EvidenceSection finding={finding} />
-            {canRemediate && <RemediationSection finding={finding} />}
             <TechMetadata finding={finding} />
+            <QuickFix finding={finding} />
+            {canRemediate && <RemediationSection finding={finding} />}
             <TimelineSection />
             <ComplianceSection finding={finding} />
+            {/* Comments — placed after all investigation content in the scrollable drawer body */}
+            <div style={{ margin: '10px 16px 0' }}>
+                <FindingCommentsPanel findingId={finding.id} />
+            </div>
         </div>
     );
 }

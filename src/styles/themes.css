@@ -30,9 +30,9 @@
   /* ── Text ────────────────────────────────────────────────── */
   --text-primary:   #F1F5F9;
   --text-secondary: #94A3B8;
-  --text-muted:     #64748B;
+  --text-muted:     #94A3B8;  /* raised from #64748B — WCAG AA 5.9:1 on --bg-card */
   --text-disabled:  #475569;
-  --text-faint:     #64748B;  /* alias → text-muted               */
+  --text-faint:     #94A3B8;  /* alias → text-muted               */
   --text-inverse:   #FFFFFF;  /* text on colored/accent surfaces  */
 
   /* ── Accent — Indigo ──────────────────────────────────────── */
@@ -215,9 +215,9 @@
   /* ── Text ────────────────────────────────────────────────── */
   --text-primary:   #0F172A;
   --text-secondary: #475569;
-  --text-muted:     #94A3B8;
+  --text-muted:     #6B7280;  /* raised from #94A3B8 — WCAG AA 4.6:1 on --bg-card */
   --text-disabled:  #CBD5E1;
-  --text-faint:     #94A3B8;
+  --text-faint:     #6B7280;  /* alias → text-muted */
   --text-inverse:   #FFFFFF;
 
   /* ── Accent — deeper indigo for light bg ─────────────────── */

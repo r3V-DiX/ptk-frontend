@@ -41,6 +41,7 @@ export function BulkScansPage() {
 
   const [bulkScans,    setBulkScans]    = useState<BulkScanRow[]>([]);
   const [loading,      setLoading]      = useState(true);
+  const [fetchError,   setFetchError]   = useState('');
   const [total,        setTotal]        = useState(0);
   const [statusFilter, setStatusFilter] = useState('all');
   const [search,       setSearch]       = useState('');
@@ -53,9 +54,10 @@ export function BulkScansPage() {
         ? data
         : data?.items ?? data?.bulk_scans ?? [];
       setBulkScans(list);
+      setFetchError('');
       setTotal(data?.total ?? list.length);
     } catch {
-      setBulkScans([]);
+      setFetchError('Failed to load bulk scans.');
     } finally {
       setLoading(false);
     }
@@ -206,8 +208,16 @@ export function BulkScansPage() {
             </div>
           )}
 
+          {/* Fetch error */}
+          {!loading && fetchError && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '16px 20px', backgroundColor: 'var(--status-error-bg)', border: '1px solid var(--danger-border)', borderRadius: 4, margin: '16px 24px' }}>
+              <span style={{ fontSize: 12, color: 'var(--danger)', fontFamily: 'var(--font-sans)' }}>⚠ {fetchError}</span>
+              <button onClick={fetchBulkScans} style={{ fontSize: 11, fontWeight: 600, color: 'var(--danger)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>Retry →</button>
+            </div>
+          )}
+
           {/* Empty state */}
-          {!loading && bulkScans.length === 0 && (
+          {!loading && !fetchError && bulkScans.length === 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '64px 24px', gap: 8 }}>
               <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', marginBottom: 4 }}>No bulk scans yet</p>
               <p style={{ fontSize: 13, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', marginBottom: 16 }}>

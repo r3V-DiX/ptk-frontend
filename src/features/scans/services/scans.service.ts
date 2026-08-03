@@ -178,10 +178,12 @@ export async function getScan(scanId: string): Promise<Scan> {
 }
 
 export async function listScans(params?: {
-    offset?: number;
-    limit?:  number;
-    status?: Scan['status'];
-    target?: string;
+    offset?:        number;
+    limit?:         number;
+    status?:        Scan['status'];
+    target?:        string;
+    engagement_id?: string;
+    unlinked?:      boolean;
 }): Promise<PaginatedScans> {
     const response = await apiClient.get<PaginatedScans>('/api/v1/scans', { params });
     return response.data;
@@ -230,11 +232,11 @@ export type Severity = ScanFinding['severity'];
 export const SEVERITY_ORDER: Severity[] = ['critical', 'high', 'medium', 'low', 'info'];
 
 export const SEVERITY_COLORS: Record<Severity, string> = {
-    critical: 'var(--severity-critical)',
-    high: 'var(--severity-high)',
-    medium: 'var(--severity-medium)',
-    low: 'var(--severity-low)',
-    info: 'var(--severity-info)',
+    critical: 'var(--sev-critical)',
+    high: 'var(--sev-high)',
+    medium: 'var(--sev-medium)',
+    low: 'var(--sev-low)',
+    info: 'var(--sev-info)',
 };
 
 export const SEVERITY_LABELS: Record<Severity, string> = {

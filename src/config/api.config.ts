@@ -135,7 +135,11 @@ export const API_ENDPOINTS = {
         INVITE:            (id: string) => `/api/v1/organizations/${id}/invite`,
         INVITATIONS:       (id: string) => `/api/v1/organizations/${id}/invitations`,
         REVOKE_INVITATION: (id: string, invId: string) => `/api/v1/organizations/${id}/invitations/${invId}`,
-        ACCEPT_INVITATION: '/api/v1/organizations/invitations/accept',
+        ACCEPT_INVITATION:  '/api/v1/organizations/invitations/accept',
+        PREVIEW_INVITATION: (token: string) => `/api/v1/organizations/invitations/preview?token=${encodeURIComponent(token)}`,
+        STATS:              (id: string) => `/api/v1/organizations/${id}/stats`,
+        ACTIVITY:           (id: string, limit = 10) => `/api/v1/organizations/${id}/activity?limit=${limit}`,
+        RESEND_INVITATION:  (id: string, invId: string) => `/api/v1/organizations/${id}/invitations/${invId}/resend`,
     },
 
 } as const;

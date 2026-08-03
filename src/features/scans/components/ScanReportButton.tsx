@@ -31,8 +31,9 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
         setError(null);
         try {
             await downloadReport(scanId, format);
-        } catch (err: any) {
-            setError(err?.response?.data?.detail || `Failed to download ${format.toUpperCase()} report`);
+        } catch (err: unknown) {
+            const e = err as { error?: { detail?: string }; message?: string };
+            setError(e?.error?.detail ?? e?.message ?? `Failed to download ${format.toUpperCase()} report`);
         } finally {
             setDownloading(null);
         }

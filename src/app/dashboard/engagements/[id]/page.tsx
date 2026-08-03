@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
   FileText,
   X,
+  Trash2,
   Building2,
   Sparkles,
   ShieldAlert,
@@ -15,6 +16,10 @@ import {
   Calendar,
   Tag,
   Lock,
+  Layers,
+  Link2,
+  Unlink,
+  Search,
 } from "lucide-react";
 import {
   EngagementsService,
@@ -22,8 +27,11 @@ import {
   type Engagement,
   type EngagementSummary,
 } from "@/features/engagements/services/engagements.service";
+import { listScans } from "@/features/scans/services/scans.service";
 import { ClientsService, type Client } from "@/features/client/services/clients.service";
 import { useSetBreadcrumb } from "@/contexts/breadcrumb-context";
+import { useToast } from "@/contexts/toast-context";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 // ─── Severity config (CSS variable references) ───────────────────────────────
 const SEV = {
@@ -575,25 +583,53 @@ const TYPE_LABELS: Record<string, string> = {
 
 export default function EngagementDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
 
   const [engagement, setEngagement] = useState<Engagement | null>(null);
   const [summary, setSummary] = useState<EngagementSummary | null>(null);
   const [client, setClient] = useState<Client | null>(null);
   const [findings, setFindings] = useState<ManualFinding[]>([]);
+  const [findingsError, setFindingsError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState("");
   const [showComposer, setShowComposer] = useState(false);
   const [editingStatus, setEditingStatus] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  // Linked scans state
+  const [linkedScans, setLinkedScans] = useState<any[]>([]);
+  const [loadingLinkedScans, setLoadingLinkedScans] = useState(false);
+  const [linkedScansError, setLinkedScansError] = useState(false);
+  const [showLinkModal, setShowLinkModal] = useState(false);
+  const [confirmUnlink, setConfirmUnlink] = useState<string | null>(null);
+  const [unlinking, setUnlinking] = useState(false);
 
   useSetBreadcrumb(id, engagement?.name);
+  const { error: toastError } = useToast();
 
   const loadFindings = useCallback(async () => {
+    setFindingsError(false);
     try {
       const res = await ManualFindingsService.listAll(id);
       const raw = (res as any).data;
       const items = Array.isArray(raw) ? raw : (raw?.items ?? []);
       setFindings(items);
-    } catch { setFindings([]); }
+    } catch { setFindingsError(true); }
+  }, [id]);
+
+  const loadLinkedScans = useCallback(async () => {
+    setLoadingLinkedScans(true);
+    setLinkedScansError(false);
+    try {
+      const res = await EngagementsService.listLinkedScans(id);
+      const raw = (res as any).data;
+      setLinkedScans(Array.isArray(raw) ? raw : (raw?.items ?? []));
+    } catch {
+      setLinkedScansError(true);
+    }
+    finally { setLoadingLinkedScans(false); }
   }, [id]);
 
   useEffect(() => {
@@ -611,18 +647,49 @@ export default function EngagementDetailPage() {
         if (engData?.client_id) {
           try { const c = await ClientsService.get(engData.client_id); setClient((c as any).data); } catch {}
         }
-        await loadFindings();
+        await Promise.all([loadFindings(), loadLinkedScans()]);
       } catch { setPageError("Could not load engagement."); }
       finally { setLoading(false); }
     })();
-  }, [id, loadFindings]);
+  }, [id, loadFindings, loadLinkedScans]);
 
   async function updateStatus(status: string) {
+    const previous = engagement?.status;
+    setEngagement(p => p ? { ...p, status: status as any } : p);
     try {
       await EngagementsService.update(id, { status });
-      setEngagement(p => p ? { ...p, status: status as any } : p);
-    } catch {}
+    } catch (e: any) {
+      setEngagement(p => p ? { ...p, status: previous as any } : p);
+      toastError(e?.error?.detail ?? e?.message ?? "Couldn't update engagement status.");
+    }
     setEditingStatus(false);
+  }
+
+  async function handleDelete() {
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await EngagementsService.delete(id);
+      setConfirmDelete(false);
+      router.replace("/dashboard/engagements");
+    } catch (e: any) {
+      setDeleteError(e?.error?.detail ?? e?.message ?? "Delete failed. Please try again.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function handleUnlink(scanId: string) {
+    setUnlinking(true);
+    try {
+      await EngagementsService.unlinkScan(id, scanId);
+      setConfirmUnlink(null);
+      await loadLinkedScans();
+    } catch (e: any) {
+      toastError(e?.error?.detail ?? e?.message ?? "Couldn't unlink this scan from the engagement.");
+    } finally {
+      setUnlinking(false);
+    }
   }
 
   const findingsBySev = (["critical","high","medium","low","info"] as const).reduce<Record<string, ManualFinding[]>>(
@@ -688,15 +755,27 @@ export default function EngagementDetailPage() {
               <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "var(--text-primary)", letterSpacing: "-0.025em", lineHeight: 1.2 }}>
                 {engagement.name}
               </h1>
-              <Link
-                href={`/dashboard/engagements/${id}/report`}
-                style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "var(--bg-elevated)", border: "1px solid var(--border-default)", borderRadius: 6, color: "var(--text-secondary)", fontSize: 12, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap", transition: "all 0.12s", flexShrink: 0 }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border-strong)"; (e.currentTarget as HTMLElement).style.color = "var(--text-primary)"; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border-default)"; (e.currentTarget as HTMLElement).style.color = "var(--text-secondary)"; }}
-              >
-                <FileText size={13} />
-                Report Builder
-              </Link>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                <Link
+                  href={`/dashboard/engagements/${id}/report`}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "var(--bg-elevated)", border: "1px solid var(--border-default)", borderRadius: 6, color: "var(--text-secondary)", fontSize: 12, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap", transition: "all 0.12s" }}
+                  onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border-strong)"; (e.currentTarget as HTMLElement).style.color = "var(--text-primary)"; }}
+                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border-default)"; (e.currentTarget as HTMLElement).style.color = "var(--text-secondary)"; }}
+                >
+                  <FileText size={13} />
+                  Report Builder
+                </Link>
+                <button
+                  onClick={() => { setDeleteError(""); setConfirmDelete(true); }}
+                  title="Delete engagement"
+                  style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "8px 12px", background: "transparent", border: "1px solid var(--border-default)", borderRadius: 6, color: "var(--text-muted)", fontSize: 12, fontWeight: 600, cursor: "pointer", transition: "all 0.12s" }}
+                  onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--sev-high-border)"; (e.currentTarget as HTMLElement).style.color = "var(--sev-high-text)"; (e.currentTarget as HTMLElement).style.background = "var(--sev-high-bg)"; }}
+                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border-default)"; (e.currentTarget as HTMLElement).style.color = "var(--text-muted)"; (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+                >
+                  <Trash2 size={13} />
+                  Delete
+                </button>
+              </div>
             </div>
 
             {/* Row 2 — Status + meta chips */}
@@ -772,17 +851,17 @@ export default function EngagementDetailPage() {
           );
         })()}
 
-        {/* Description */}
-        {(engagement as any).description && (
+        {/* Scope description */}
+        {engagement.scope_description && (
           <div style={{
             backgroundColor: "var(--bg-card)", border: "1px solid var(--border-default)",
             borderRadius: 8, padding: "16px 18px", marginBottom: 20,
           }}>
             <p style={{ margin: "0 0 6px", fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
-              Description
+              Scope Description
             </p>
             <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.7 }}>
-              {(engagement as any).description}
+              {engagement.scope_description}
             </p>
           </div>
         )}
@@ -815,7 +894,11 @@ export default function EngagementDetailPage() {
             </button>
           </div>
 
-          {findings.length === 0 ? (
+          {findingsError ? (
+            <div style={{ border: "1px solid var(--danger-border)", borderRadius: 8, padding: "32px 24px", textAlign: "center", background: "var(--status-error-bg)" }}>
+              <p style={{ margin: 0, fontSize: 13, color: "var(--danger)" }}>Could not load findings. Check your connection and try again.</p>
+            </div>
+          ) : findings.length === 0 ? (
             <div style={{
               border: "1px dashed var(--border-default)", borderRadius: 8,
               padding: "52px 24px", textAlign: "center",
@@ -840,6 +923,142 @@ export default function EngagementDetailPage() {
                 <SeveritySection key={sev} sev={sev} findings={findingsBySev[sev] ?? []} onRefresh={loadFindings} />
               ))}
             </>
+          )}
+        </div>
+
+        {/* Linked Scans */}
+        <div style={{ height: 1, background: "var(--border-default)", marginBottom: 22 }} />
+        <div style={{ marginBottom: 32 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "var(--text-primary)" }}>Linked Scans</h2>
+              <p style={{ margin: "4px 0 0", fontSize: 11, color: "var(--text-muted)" }}>
+                {linkedScans.length} {linkedScans.length === 1 ? "scan" : "scans"} · automated findings pulled from linked scans
+              </p>
+            </div>
+            <button
+              onClick={() => setShowLinkModal(true)}
+              style={{
+                display: "inline-flex", alignItems: "center", gap: 6,
+                padding: "8px 15px", background: "var(--bg-card)",
+                border: "1px solid var(--border-default)",
+                borderRadius: 6, color: "var(--text-primary)", fontSize: 12, fontWeight: 600,
+                cursor: "pointer", transition: "border-color 0.12s",
+              }}
+              onMouseEnter={e => ((e.currentTarget as HTMLElement).style.borderColor = "var(--accent-primary)")}
+              onMouseLeave={e => ((e.currentTarget as HTMLElement).style.borderColor = "var(--border-default)")}
+            >
+              <Link2 size={13} />
+              Link Scan
+            </button>
+          </div>
+
+          {loadingLinkedScans ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-muted)", fontSize: 12 }}>
+              <Spinner size={14} /> Loading scans…
+            </div>
+          ) : linkedScansError ? (
+            <div style={{ border: "1px solid var(--danger-border)", borderRadius: 8, padding: "16px 18px", background: "var(--status-error-bg)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <span style={{ fontSize: 12, color: "var(--danger)" }}>Failed to load linked scans.</span>
+              <button onClick={loadLinkedScans} style={{ fontSize: 11, fontWeight: 600, color: "var(--danger)", background: "none", border: "none", cursor: "pointer" }}>Retry →</button>
+            </div>
+          ) : linkedScans.length === 0 ? (
+            <div style={{
+              border: "1px dashed var(--border-default)", borderRadius: 8,
+              padding: "40px 24px", textAlign: "center",
+            }}>
+              <div style={{ width: 40, height: 40, borderRadius: 8, background: "var(--bg-elevated)", border: "1px solid var(--border-default)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 12px" }}>
+                <Layers size={18} color="var(--text-muted)" />
+              </div>
+              <p style={{ margin: "0 0 4px", fontSize: 14, fontWeight: 700, color: "var(--text-primary)" }}>No scans linked</p>
+              <p style={{ margin: "0 0 16px", fontSize: 12, color: "var(--text-muted)" }}>
+                Link a completed scan to include its automated findings in the report
+              </p>
+              <button
+                onClick={() => setShowLinkModal(true)}
+                style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 18px", background: "var(--accent-primary)", border: "none", borderRadius: 6, color: "var(--text-inverse)", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
+              >
+                <Link2 size={13} /> Link Scan
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {linkedScans.map(scan => (
+                <div key={scan.id} style={{
+                  display: "flex", alignItems: "center", gap: 12,
+                  padding: "12px 14px", borderRadius: 8,
+                  border: "1px solid var(--border-default)", background: "var(--bg-card)",
+                }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {scan.target}
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
+                      <span style={{
+                        fontSize: 10, fontWeight: 700, padding: "2px 6px", borderRadius: 3,
+                        background: scan.status === "completed" ? "var(--status-success-bg)" : "var(--bg-elevated)",
+                        color: scan.status === "completed" ? "var(--status-success)" : "var(--text-muted)",
+                        border: `1px solid ${scan.status === "completed" ? "var(--success-border)" : "var(--border-default)"}`,
+                        textTransform: "uppercase", letterSpacing: "0.05em",
+                      }}>
+                        {scan.status}
+                      </span>
+                      {scan.findings_count != null && (
+                        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                          {scan.findings_count} findings
+                        </span>
+                      )}
+                      {scan.tools?.length > 0 && (
+                        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                          {scan.tools.length} tool{scan.tools.length !== 1 ? "s" : ""}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <Link
+                    href={`/dashboard/scans/${scan.id}`}
+                    style={{
+                      display: "flex", alignItems: "center", gap: 4,
+                      padding: "5px 10px", borderRadius: 5,
+                      border: "1px solid var(--border-default)", background: "transparent",
+                      color: "var(--text-muted)", fontSize: 11,
+                      textDecoration: "none", transition: "all 0.12s",
+                    }}
+                    onMouseEnter={e => {
+                      (e.currentTarget as HTMLElement).style.borderColor = "var(--accent-border)";
+                      (e.currentTarget as HTMLElement).style.color = "var(--accent-primary)";
+                    }}
+                    onMouseLeave={e => {
+                      (e.currentTarget as HTMLElement).style.borderColor = "var(--border-default)";
+                      (e.currentTarget as HTMLElement).style.color = "var(--text-muted)";
+                    }}
+                  >
+                    View ↗
+                  </Link>
+                  <button
+                    onClick={() => setConfirmUnlink(scan.id)}
+                    title="Unlink scan"
+                    style={{
+                      display: "flex", alignItems: "center", gap: 4,
+                      padding: "5px 10px", borderRadius: 5,
+                      border: "1px solid var(--border-default)", background: "transparent",
+                      color: "var(--text-muted)", fontSize: 11, cursor: "pointer",
+                      transition: "all 0.12s",
+                    }}
+                    onMouseEnter={e => {
+                      (e.currentTarget as HTMLElement).style.borderColor = "var(--sev-high-border)";
+                      (e.currentTarget as HTMLElement).style.color = "var(--sev-high)";
+                    }}
+                    onMouseLeave={e => {
+                      (e.currentTarget as HTMLElement).style.borderColor = "var(--border-default)";
+                      (e.currentTarget as HTMLElement).style.color = "var(--text-muted)";
+                    }}
+                  >
+                    <Unlink size={11} /> Unlink
+                  </button>
+                </div>
+              ))}
+            </div>
           )}
         </div>
 
@@ -888,6 +1107,235 @@ export default function EngagementDetailPage() {
           onSaved={() => { setShowComposer(false); loadFindings(); }}
         />
       )}
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Delete engagement?"
+        message={`"${engagement.name}" and all its manual findings will be permanently deleted. Automated findings will be unlinked but not removed.`}
+        confirmLabel="Delete"
+        danger
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => { if (!deleting) setConfirmDelete(false); }}
+      />
+      {deleteError && confirmDelete && (
+        <div style={{
+          position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)",
+          background: "var(--sev-critical-bg)", border: "1px solid var(--sev-critical-border)",
+          borderRadius: 6, padding: "10px 16px", fontSize: 12, color: "var(--sev-critical)",
+          zIndex: 1100, maxWidth: 400, textAlign: "center",
+        }}>
+          {deleteError}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={!!confirmUnlink}
+        title="Unlink scan?"
+        message="The scan and its findings will be preserved. Automated findings from this scan will no longer appear in the engagement report."
+        confirmLabel="Unlink"
+        variant="warning"
+        loading={unlinking}
+        onConfirm={() => confirmUnlink && handleUnlink(confirmUnlink)}
+        onCancel={() => { if (!unlinking) setConfirmUnlink(null); }}
+      />
+
+      {showLinkModal && (
+        <LinkScanModal
+          engagementId={id}
+          onClose={() => setShowLinkModal(false)}
+          onLinked={() => { setShowLinkModal(false); loadLinkedScans(); }}
+        />
+      )}
+    </div>
+  );
+}
+
+// ─── Link Scan Modal ──────────────────────────────────────────────────────────
+
+function LinkScanModal({
+  engagementId, onClose, onLinked,
+}: {
+  engagementId: string;
+  onClose: () => void;
+  onLinked: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [scans, setScans] = useState<any[]>([]);
+  const [loadingScans, setLoadingScans] = useState(true);
+  const [scanFetchError, setScanFetchError] = useState(false);
+  const [linking, setLinking] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      setLoadingScans(true);
+      setScanFetchError(false);
+      try {
+        const res = await listScans({ limit: 200, unlinked: true });
+        const raw = (res as any);
+        const items = Array.isArray(raw) ? raw : (raw?.data ?? raw?.items ?? []);
+        setScans(Array.isArray(items) ? items : []);
+      } catch { setScanFetchError(true); }
+      finally { setLoadingScans(false); }
+    })();
+  }, []);
+
+  const filtered = query.trim()
+    ? scans.filter(s =>
+        s.target?.toLowerCase().includes(query.toLowerCase()) ||
+        s.id?.toLowerCase().includes(query.toLowerCase())
+      )
+    : scans;
+
+  async function doLink(scanId: string) {
+    setLinking(scanId);
+    setLinkError("");
+    try {
+      await EngagementsService.linkScan(engagementId, scanId);
+      onLinked();
+    } catch (e: any) {
+      setLinkError(e?.error?.detail ?? e?.message ?? "Failed to link scan.");
+      setLinking(null);
+    }
+  }
+
+  return (
+    <div style={{
+      position: "fixed", inset: 0, zIndex: 50,
+      background: "var(--bg-overlay)",
+      display: "flex", alignItems: "center", justifyContent: "center",
+      padding: 24,
+    }}>
+      <div style={{
+        width: "100%", maxWidth: 560,
+        maxHeight: "calc(100vh - 48px)",
+        background: "var(--bg-card)",
+        border: "1px solid var(--border-default)",
+        borderRadius: 14,
+        boxShadow: "var(--shadow-xl)",
+        display: "flex", flexDirection: "column",
+        overflow: "hidden",
+      }}>
+        {/* Header */}
+        <div style={{
+          padding: "16px 20px", flexShrink: 0,
+          borderBottom: "1px solid var(--border-default)",
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{
+              width: 28, height: 28, borderRadius: 7,
+              background: "var(--accent-subtle)", border: "1px solid var(--accent-border)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+            }}>
+              <Link2 size={14} color="var(--accent-primary)" />
+            </div>
+            <div>
+              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>Link Scan</p>
+              <p style={{ margin: 0, fontSize: 11, color: "var(--text-muted)" }}>Select an unlinked scan to attach</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            style={{ width: 28, height: 28, borderRadius: 6, border: "1px solid var(--border-default)", background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-muted)" }}
+          >
+            <X size={14} />
+          </button>
+        </div>
+
+        {/* Search */}
+        <div style={{ padding: "12px 20px", borderBottom: "1px solid var(--border-default)", flexShrink: 0 }}>
+          <div style={{ position: "relative" }}>
+            <Search size={13} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", pointerEvents: "none" }} />
+            <input
+              type="text"
+              placeholder="Filter by target or scan ID…"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              style={{
+                width: "100%", padding: "7px 11px 7px 30px",
+                border: "1px solid var(--border-default)", borderRadius: 6,
+                fontSize: 12, color: "var(--text-primary)", background: "var(--bg-elevated)",
+                outline: "none", boxSizing: "border-box",
+              }}
+              onFocus={e => (e.target.style.borderColor = "var(--accent-primary)")}
+              onBlur={e => (e.target.style.borderColor = "var(--border-default)")}
+            />
+          </div>
+        </div>
+
+        {/* Scan list */}
+        <div style={{ flex: 1, overflowY: "auto", padding: "12px 20px" }}>
+          {linkError && (
+            <div style={{ padding: "8px 12px", marginBottom: 10, background: "var(--sev-critical-bg)", border: "1px solid var(--sev-critical-border)", borderRadius: 6, color: "var(--sev-critical)", fontSize: 12 }}>
+              {linkError}
+            </div>
+          )}
+
+          {loadingScans ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-muted)", fontSize: 12, padding: "20px 0" }}>
+              <Spinner size={14} /> Loading scans…
+            </div>
+          ) : scanFetchError ? (
+            <div style={{ padding: "24px 0", textAlign: "center" }}>
+              <p style={{ fontSize: 13, color: "var(--danger)" }}>Could not load scans. Check your connection and try again.</p>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div style={{ padding: "24px 0", textAlign: "center" }}>
+              <p style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                {query ? "No scans match your filter." : "No unlinked scans available."}
+              </p>
+            </div>
+          ) : (
+            filtered.map(scan => (
+              <div key={scan.id} style={{
+                display: "flex", alignItems: "center", gap: 12,
+                padding: "10px 12px", marginBottom: 6, borderRadius: 7,
+                border: "1px solid var(--border-default)", background: "transparent",
+                transition: "border-color 0.12s",
+              }}
+                onMouseEnter={e => ((e.currentTarget as HTMLElement).style.borderColor = "var(--accent-border)")}
+                onMouseLeave={e => ((e.currentTarget as HTMLElement).style.borderColor = "var(--border-default)")}
+              >
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {scan.target}
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 3 }}>
+                    <span style={{
+                      fontSize: 10, fontWeight: 700, padding: "1px 6px", borderRadius: 3,
+                      background: scan.status === "completed" ? "var(--status-success-bg)" : "var(--bg-elevated)",
+                      color: scan.status === "completed" ? "var(--status-success)" : "var(--text-muted)",
+                      border: `1px solid ${scan.status === "completed" ? "var(--success-border)" : "var(--border-default)"}`,
+                      textTransform: "uppercase" as const, letterSpacing: "0.05em",
+                    }}>
+                      {scan.status}
+                    </span>
+                    {scan.findings_count != null && (
+                      <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{scan.findings_count} findings</span>
+                    )}
+                  </div>
+                </div>
+                <button
+                  onClick={() => doLink(scan.id)}
+                  disabled={linking === scan.id}
+                  style={{
+                    display: "inline-flex", alignItems: "center", gap: 5,
+                    padding: "6px 12px", borderRadius: 5, cursor: "pointer",
+                    border: "1px solid var(--accent-border)", background: "var(--accent-subtle)",
+                    color: "var(--accent-primary)", fontSize: 11, fontWeight: 700,
+                    opacity: linking === scan.id ? 0.6 : 1, flexShrink: 0,
+                  }}
+                >
+                  {linking === scan.id ? <Spinner size={11} /> : <Link2 size={11} />}
+                  {linking === scan.id ? "Linking…" : "Link"}
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
     </div>
   );
 }

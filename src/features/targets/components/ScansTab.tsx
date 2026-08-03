@@ -6,6 +6,7 @@ import Link from 'next/link';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ToolPill from '@/components/ui/ToolPill';
 import { timeAgo } from '@/lib/utils/time';
+import { deriveExecutionSummary, coverageCompactLabel } from '@/lib/utils/execution-coverage';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     backgroundColor: 'var(--bg-card)',
@@ -35,17 +36,33 @@ export interface TargetScan {
     started_at: string;
     completed_at: string | null;
     progress: { percent: number };
+    tool_statuses?: Record<string, string> | null;
 }
 
 export interface ScansTabProps {
     scans: TargetScan[];
     loading: boolean;
+    error?: boolean;
+    onRetry?: () => void;
 }
 
-export function ScansTab({ scans, loading }: ScansTabProps) {
+export function ScansTab({ scans, loading, error, onRetry }: ScansTabProps) {
     if (loading) return (
         <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-faint)', fontSize: 12, fontFamily: 'var(--font-sans)' }}>
             Loading scan history…
+        </div>
+    );
+
+    if (error) return (
+        <div style={card({ padding: '32px', textAlign: 'center' })}>
+            <p style={{ color: 'var(--sev-high-text)', fontSize: 12, fontFamily: 'var(--font-sans)', marginBottom: 8 }}>
+                Failed to load scan history.
+            </p>
+            {onRetry && (
+                <button onClick={onRetry} style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-primary)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>
+                    Retry →
+                </button>
+            )}
         </div>
     );
 
@@ -84,7 +101,19 @@ export function ScansTab({ scans, loading }: ScansTabProps) {
                                         cancelled: 'var(--text-faint)',
                                     } as Record<string, string>)[scan.status] ?? 'var(--border-strong)',
                                 }} />
-                                <StatusBadge status={scan.status} />
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                                    <StatusBadge status={scan.status} />
+                                    {(() => {
+                                        const execSummary = deriveExecutionSummary(scan.status, scan.tool_statuses, scan.tools ?? []);
+                                        const label = coverageCompactLabel(execSummary);
+                                        if (!label) return null;
+                                        return (
+                                            <span title={`${execSummary.successful} of ${execSummary.total} modules completed`} style={{ fontSize: 10, padding: '2px 6px', borderRadius: 'var(--radius-sm)', fontWeight: 600, fontFamily: 'var(--font-sans)', backgroundColor: execSummary.coverage === 'no_success' ? 'var(--status-error-bg)' : 'var(--warning-dim)', color: execSummary.coverage === 'no_success' ? 'var(--danger)' : 'var(--status-warning)', border: `1px solid ${execSummary.coverage === 'no_success' ? 'var(--danger-border)' : 'var(--warning-border)'}`, whiteSpace: 'nowrap' }}>
+                                                {label}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </td>
                             <td style={{ padding: '12px 16px' }}>
                                 <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>

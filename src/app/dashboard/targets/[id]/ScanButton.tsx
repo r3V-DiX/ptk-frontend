@@ -23,12 +23,15 @@ export function ScanButton({
 }: ScanButtonProps) {
     const router = useRouter();
     const [showModal, setShowModal] = useState(false);
+    const [scanning,  setScanning]  = useState(false);
 
     const hasPreset = !!defaultPreset && defaultPreset !== 'custom';
     const presetLabel = hasPreset ? (getPreset(defaultPreset!)?.label ?? defaultPreset) : null;
 
     const handleOneClick = useCallback(async () => {
         if (!hasPreset || isGroup) { setShowModal(true); return; }
+        if (scanning) return;
+        setScanning(true);
         try {
             const res = await ptkClient.post(`/api/v1/targets/${targetId}/scan`, {
                 preset: defaultPreset,
@@ -49,9 +52,10 @@ export function ScanButton({
             }
             onPresetSaved(defaultPreset!);
         } catch {
+            setScanning(false);
             setShowModal(true);
         }
-    }, [hasPreset, isGroup, targetId, defaultPreset, router, onPresetSaved]);
+    }, [hasPreset, isGroup, targetId, defaultPreset, router, onPresetSaved, scanning]);
 
     if (isGroup) {
         return (
@@ -103,21 +107,27 @@ export function ScanButton({
             }}>
                 <button
                     onClick={handleOneClick}
+                    disabled={scanning}
+                    aria-label={scanning ? 'Launching scan…' : undefined}
                     style={{
                         display: 'inline-flex', alignItems: 'center', gap: 5,
                         padding: '7px 12px',
                         fontSize: 11, fontWeight: 600,
                         color: 'var(--text-inverse)',
                         backgroundColor: 'var(--accent-primary)',
-                        border: 'none', cursor: 'pointer',
+                        border: 'none', cursor: scanning ? 'not-allowed' : 'pointer',
                         transition: 'opacity 0.15s',
                         whiteSpace: 'nowrap',
                         fontFamily: 'var(--font-sans)',
+                        opacity: scanning ? 0.65 : 1,
                     }}
-                    onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '0.85')}
-                    onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}>
-                    <Play size={11} />
-                    {hasPreset ? presetLabel : 'Scan Now'}
+                    onMouseEnter={e => { if (!scanning) (e.currentTarget as HTMLElement).style.opacity = '0.85'; }}
+                    onMouseLeave={e => { if (!scanning) (e.currentTarget as HTMLElement).style.opacity = '1'; }}>
+                    {scanning
+                        ? <span style={{ width: 10, height: 10, borderRadius: '50%', border: '1.5px solid currentColor', borderTopColor: 'transparent', animation: 'spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }} />
+                        : <Play size={11} />
+                    }
+                    {scanning ? 'Launching…' : (hasPreset ? presetLabel : 'Scan Now')}
                 </button>
 
                 <button

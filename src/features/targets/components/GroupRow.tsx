@@ -23,7 +23,8 @@ interface Props {
 
 export default function GroupRow({ group, children, expanded, onToggle, onDelete, onAddAsset }: Props) {
     const router = useRouter();
-    const score  = Math.round(group.stats?.score ?? 100);
+    const rawScore = group.stats?.score;
+    const score    = rawScore != null ? Math.round(rawScore) : null;
 
     return (
         <>
@@ -62,8 +63,14 @@ export default function GroupRow({ group, children, expanded, onToggle, onDelete
                 <span className="trow-sevpills"><SevPills bySeverity={group.stats?.by_severity ?? {}} /></span>
 
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: scoreColor(score), fontFamily: 'var(--font-sans)' }}>{score}</div>
-                    <div style={{ fontSize: 9, color: 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>avg</div>
+                    {score != null ? (
+                        <>
+                            <div style={{ fontSize: 16, fontWeight: 800, color: scoreColor(score), fontFamily: 'var(--font-sans)' }}>{score}</div>
+                            <div style={{ fontSize: 9, color: 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>avg</div>
+                        </>
+                    ) : (
+                        <div style={{ fontSize: 9, color: 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>Not scanned</div>
+                    )}
                 </div>
 
                 <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>

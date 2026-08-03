@@ -1,8 +1,10 @@
 'use client';
 
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
+import { LayoutDashboard, ChevronLeft, ChevronRight, LogOut, X } from 'lucide-react';
+import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { useAuth } from '@/contexts/auth-context';
 import { useSidebarStore } from '@/lib/store/sideBarStore';
 import { NAV_SECTIONS } from './_admin-nav';
@@ -67,7 +69,7 @@ function SectionLabel({ label, collapsed }: { label: string; collapsed: boolean 
   );
 }
 
-function SidebarContent({ onToggleCollapse }: { onToggleCollapse?: () => void }) {
+function SidebarContent({ onToggleCollapse, onClose }: { onToggleCollapse?: () => void; onClose?: () => void }) {
   const pathname = usePathname();
   const { logout } = useAuth();
   const { adminCollapsed: collapsed } = useSidebarStore();
@@ -88,8 +90,19 @@ function SidebarContent({ onToggleCollapse }: { onToggleCollapse?: () => void })
           alt="Pentoolkit"
           width={collapsed ? 28 : 120}
           height={collapsed ? 28 : 41}
-          style={{ objectFit: 'contain', objectPosition: 'left center', filter: 'brightness(0) invert(1)' }}
+          style={{ objectFit: 'contain', objectPosition: 'left center' }}
         />
+        {onClose && (
+          <button onClick={onClose} aria-label="Close navigation menu" style={{
+            marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer',
+            color: 'var(--admin-text-faint)', display: 'flex', alignItems: 'center', padding: 4,
+          }}
+            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--admin-text-muted)'; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--admin-text-faint)'; }}
+          >
+            <X size={16} strokeWidth={1.5} />
+          </button>
+        )}
       </div>
 
       {/* Nav */}
@@ -161,9 +174,19 @@ const sidebarBase: React.CSSProperties = {
   overflowX: 'hidden', overflowY: 'auto',
 };
 
-export default function AdminSidebar({ mobileOpen }: { mobileOpen: boolean }) {
+export default function AdminSidebar({ mobileOpen, setMobileOpen }: { mobileOpen: boolean; setMobileOpen?: (v: boolean) => void }) {
   const { adminCollapsed, setAdminCollapsed } = useSidebarStore();
   const W = adminCollapsed ? 'var(--admin-sidebar-w-sm)' : 'var(--admin-sidebar-w)';
+  const mobileTrapRef = useFocusTrap(mobileOpen);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen?.(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileOpen, setMobileOpen]);
 
   return (
     <>
@@ -175,13 +198,20 @@ export default function AdminSidebar({ mobileOpen }: { mobileOpen: boolean }) {
         <SidebarContent onToggleCollapse={() => setAdminCollapsed(!adminCollapsed)} />
       </aside>
 
-      <aside className="admin-sidebar-mobile" aria-hidden={!mobileOpen} style={{
-        ...sidebarBase, position: 'fixed', top: 0,
-        left: mobileOpen ? 0 : -240, width: 'var(--admin-sidebar-w)',
-        zIndex: 'var(--z-modal)', transition: 'left 250ms cubic-bezier(.4,0,.2,1)',
-        boxShadow: mobileOpen ? 'var(--admin-shadow-drawer)' : 'none',
-      }}>
-        <SidebarContent />
+      <aside
+        ref={mobileTrapRef as React.Ref<HTMLElement>}
+        className="admin-sidebar-mobile"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Admin navigation menu"
+        aria-hidden={!mobileOpen}
+        style={{
+          ...sidebarBase, position: 'fixed', top: 0,
+          left: mobileOpen ? 0 : -220, width: 'var(--admin-sidebar-w)',
+          zIndex: 'var(--z-modal)', transition: 'left 250ms cubic-bezier(.4,0,.2,1)',
+          boxShadow: mobileOpen ? 'var(--admin-shadow-drawer)' : 'none',
+        }}>
+        <SidebarContent onClose={setMobileOpen ? () => setMobileOpen(false) : undefined} />
       </aside>
     </>
   );

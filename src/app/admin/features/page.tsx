@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { RefreshCw, Zap, Search, Plus, X, ChevronRight } from 'lucide-react';
 import { adminService, AdminUserFeatures, AdminUser } from '@/features/admin/services/admin.service';
 import { useToast } from '@/contexts/toast-context';
@@ -8,22 +9,20 @@ import { useToast } from '@/contexts/toast-context';
 type FeatureDef = { key: string; label: string; description: string; category: string };
 
 const FEATURE_CATALOG: FeatureDef[] = [
-  { key: 'ai_remediation',     label: 'AI Remediation',      description: 'AI-powered fix suggestions for findings',           category: 'AI' },
-  { key: 'threat_graph',       label: 'Threat Graph',        description: 'Visual network threat mapper and asset graph',      category: 'Security' },
-  { key: 'tools',              label: 'Tools',               description: 'Scan tool library browser and configuration',       category: 'Security' },
-  { key: 'report_wizard',      label: 'Report Wizard',       description: 'Step-by-step guided report generation workflow',    category: 'Reports' },
-  { key: 'report_builder',     label: 'Report Builder / Studio', description: 'Full-featured report editing workspace',       category: 'Reports' },
-  { key: 'pdf_reports',        label: 'PDF Reports',         description: 'Export scan reports as PDF documents',             category: 'Reports' },
-  { key: 'docx_reports',       label: 'DOCX Reports',        description: 'Export scan reports as Word documents',            category: 'Reports' },
-  { key: 'csv_export',         label: 'CSV Export',          description: 'Export findings as CSV spreadsheets',              category: 'Reports' },
-  { key: 'bulk_scans',         label: 'Bulk Scans',          description: 'Run scans against multiple targets at once',       category: 'Scanning' },
-  { key: 'scheduled_scans',    label: 'Scheduled Scans',     description: 'Schedule recurring scans on a cron-like schedule', category: 'Scanning' },
-  { key: 'engagement_reports', label: 'Engagement Reports',  description: 'Multi-scan engagement-level reporting',            category: 'Reports' },
-  { key: 'advanced_findings',  label: 'Advanced Findings',   description: 'Extended finding metadata and dedup controls',     category: 'Findings' },
-  { key: 'clients',            label: 'Clients',             description: 'Client management and multi-client workflows',     category: 'Platform' },
-  { key: 'engagements',        label: 'Engagements',         description: 'Engagement-based project management',              category: 'Platform' },
-  { key: 'custom_tools',       label: 'Custom Tools',        description: 'Add and configure custom scan tool integrations',  category: 'Platform' },
-  { key: 'api_access',         label: 'API Access',          description: 'Programmatic access via API keys',                 category: 'Platform' },
+  { key: 'ai_remediation',     label: 'AI Remediation',     description: 'AI-powered fix suggestions for findings',           category: 'AI' },
+  { key: 'threat_graph',       label: 'Threat Graph',       description: 'Visual network threat mapper and asset graph',      category: 'Security' },
+  { key: 'tools',              label: 'Tools',              description: 'Scan tool library browser and configuration',       category: 'Security' },
+  { key: 'pdf_reports',        label: 'PDF Reports',        description: 'Export scan reports as PDF documents',              category: 'Reports' },
+  { key: 'docx_reports',       label: 'DOCX Reports',       description: 'Export scan reports as Word documents',             category: 'Reports' },
+  { key: 'csv_export',         label: 'CSV Export',         description: 'Export findings as CSV spreadsheets',              category: 'Reports' },
+  { key: 'engagement_reports', label: 'Engagement Reports', description: 'Multi-scan engagement-level reporting',            category: 'Reports' },
+  { key: 'bulk_scans',         label: 'Bulk Scans',         description: 'Run scans against multiple targets at once',       category: 'Scanning' },
+  { key: 'scheduled_scans',    label: 'Scheduled Scans',    description: 'Schedule recurring scans on a cron-like schedule', category: 'Scanning' },
+  { key: 'advanced_findings',  label: 'Advanced Findings',  description: 'Extended finding metadata and dedup controls',     category: 'Findings' },
+  { key: 'clients',            label: 'Clients',            description: 'Client management and multi-client workflows',     category: 'Platform' },
+  { key: 'engagements',        label: 'Engagements',        description: 'Engagement-based project management',              category: 'Platform' },
+  { key: 'custom_tools',       label: 'Custom Tools',       description: 'Add and configure custom scan tool integrations',  category: 'Platform' },
+  { key: 'api_access',         label: 'API Access',         description: 'Programmatic access via API keys',                 category: 'Platform' },
 ];
 
 const KNOWN_FEATURES = FEATURE_CATALOG.map(f => f.key);
@@ -210,6 +209,7 @@ export default function AdminFeaturesPage() {
   const [search, setSearch]     = useState('');
   const [selected, setSelected] = useState<FeaturesRow | null>(null);
   const { success } = useToast();
+  const searchParams = useSearchParams();
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
@@ -226,6 +226,14 @@ export default function AdminFeaturesPage() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  // Auto-open drawer when linked from users page with ?user=<id>
+  useEffect(() => {
+    const userId = searchParams?.get('user');
+    if (!userId || rows.length === 0) return;
+    const row = rows.find(r => r.user_id === userId);
+    if (row) setSelected(row);
+  }, [searchParams, rows]);
 
   const handleSave = async (userId: string, features: string[]) => {
     const updated = await adminService.setUserFeatures(userId, features);

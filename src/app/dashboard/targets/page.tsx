@@ -12,6 +12,7 @@ import BulkImportModal from '@/components/targets/BulkImportModal';
 import AddInventoryModal from '@/components/targets/AddInventoryModal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 
 type TabKey = 'all' | 'groups';
 type SortKey = 'host' | 'risk' | 'findings' | 'lastScanned';
@@ -28,19 +29,20 @@ function scoreToGrade(score: number): { grade: string; color: string; bg: string
 function StatsStrip({ targets }: { targets: ApiTarget[] }) {
     const real = targets.filter(t => !t.is_group);
     const totalAssets = real.length;
-    const atRisk = real.filter(t => (t.stats?.score ?? 100) < 65).length;
+    const atRisk = real.filter(t => t.stats?.score != null && t.stats.score < 65).length;
     const critHigh = real.reduce((s, t) =>
         s + (t.stats?.open_by_severity?.critical ?? 0) + (t.stats?.open_by_severity?.high ?? 0), 0);
-    const avgScore = real.length > 0
-        ? Math.round(real.reduce((s, t) => s + (t.stats?.score ?? 100), 0) / real.length)
-        : 100;
-    const { grade: avgGrade, color: avgGradeColor } = scoreToGrade(avgScore);
+    const scanned = real.filter(t => t.stats?.score != null);
+    const avgScore = scanned.length > 0
+        ? Math.round(scanned.reduce((s, t) => s + t.stats!.score!, 0) / scanned.length)
+        : null;
+    const gradeInfo = avgScore != null ? scoreToGrade(avgScore) : null;
 
     const cards = [
         { label: 'Total Assets', value: String(totalAssets), color: 'var(--text-primary)', sub: `${targets.filter(t => t.is_group).length} groups` },
-        { label: 'At Risk', value: String(atRisk), color: atRisk > 0 ? '#EA580C' : 'var(--text-muted)', sub: 'grade C or below' },
-        { label: 'Critical + High', value: String(critHigh), color: critHigh > 0 ? '#DC2626' : 'var(--text-muted)', sub: 'open findings' },
-        { label: 'Portfolio Grade', value: avgGrade, color: avgGradeColor, sub: `avg score ${avgScore}` },
+        { label: 'At Risk', value: String(atRisk), color: atRisk > 0 ? 'var(--sev-high)' : 'var(--text-muted)', sub: 'grade C or below' },
+        { label: 'Critical + High', value: String(critHigh), color: critHigh > 0 ? 'var(--sev-critical)' : 'var(--text-muted)', sub: 'open findings' },
+        { label: 'Portfolio Grade', value: gradeInfo?.grade ?? '—', color: gradeInfo?.color ?? 'var(--text-muted)', sub: avgScore != null ? `avg score ${avgScore}` : 'no scans yet' },
     ];
 
     return (
@@ -76,6 +78,7 @@ function FilterBar({
                     value={search}
                     onChange={e => onSearch(e.target.value)}
                     placeholder="Search targets..."
+                    aria-label="Search targets"
                     onFocus={() => setFocused(true)}
                     onBlur={() => setFocused(false)}
                     style={{
@@ -88,7 +91,7 @@ function FilterBar({
                     }}
                 />
                 {search && (
-                    <button onClick={() => onSearch('')} style={{
+                    <button onClick={() => onSearch('')} aria-label="Clear search" style={{
                         position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)',
                         background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 2, display: 'flex',
                     }}>
@@ -97,7 +100,8 @@ function FilterBar({
                 )}
             </div>
 
-            <select value={typeFilter} onChange={e => onTypeFilter(e.target.value)} style={{
+            <label htmlFor="tgt-filter-type" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap' }}>Filter by type</label>
+            <select id="tgt-filter-type" value={typeFilter} onChange={e => onTypeFilter(e.target.value)} style={{
                 height: 34, padding: '0 10px', fontSize: 12, fontFamily: 'var(--font-sans)',
                 backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)', cursor: 'pointer', outline: 'none',
@@ -110,7 +114,8 @@ function FilterBar({
                 <option value="cidr">CIDR</option>
             </select>
 
-            <select value={riskFilter} onChange={e => onRiskFilter(e.target.value)} style={{
+            <label htmlFor="tgt-filter-risk" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap' }}>Filter by risk</label>
+            <select id="tgt-filter-risk" value={riskFilter} onChange={e => onRiskFilter(e.target.value)} style={{
                 height: 34, padding: '0 10px', fontSize: 12, fontFamily: 'var(--font-sans)',
                 backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)', cursor: 'pointer', outline: 'none',
@@ -190,10 +195,10 @@ function SeverityBar({ crit, high, med, low }: { crit: number; high: number; med
     const total = crit + high + med + low;
     if (total === 0) return <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>—</span>;
     const segs = [
-        { val: crit, color: '#DC2626' },
-        { val: high, color: '#EA580C' },
-        { val: med, color: '#F59E0B' },
-        { val: low, color: '#3B82F6' },
+        { val: crit, color: 'var(--sev-critical)' },
+        { val: high, color: 'var(--sev-high)' },
+        { val: med,  color: 'var(--sev-medium)' },
+        { val: low,  color: 'var(--sev-low)' },
     ].filter(s => s.val > 0);
     return (
         <div title={`C${crit} H${high} M${med} L${low}`} style={{ display: 'flex', flexDirection: 'column', gap: 3, width: '100%' }}>
@@ -213,9 +218,11 @@ function TargetRow({
     target: ApiTarget; selected: boolean; onSelect: (id: string) => void; onClick: (id: string) => void; onDelete: (id: string) => void;
 }) {
     const [hover, setHover] = useState(false);
-    const score = Math.round(target.stats?.score ?? 100);
-    const { grade, color: gradeColor, bg: gradeBg } = scoreToGrade(score);
-    const { color: accentColor } = riskMeta(score);
+    const rawScore = target.stats?.score;
+    const score = rawScore != null ? Math.round(rawScore) : null;
+    const gradeInfo = score != null ? scoreToGrade(score) : null;
+    const { grade, color: gradeColor, bg: gradeBg } = gradeInfo ?? { grade: '?', color: 'var(--text-muted)', bg: 'var(--bg-elevated)' };
+    const { color: accentColor } = score != null ? riskMeta(score) : { color: 'transparent' };
     const crit = target.stats?.open_by_severity?.critical ?? 0;
     const high = target.stats?.open_by_severity?.high ?? 0;
     const med  = target.stats?.open_by_severity?.medium ?? 0;
@@ -278,7 +285,7 @@ function TargetRow({
                 width: 46, height: 40, borderRadius: 'var(--radius-sm)',
                 backgroundColor: gradeBg, border: `1px solid ${gradeColor}40` }}>
                 <span style={{ fontSize: 20, fontWeight: 800, color: gradeColor, lineHeight: 1, fontFamily: 'var(--font-sans)' }}>{grade}</span>
-                <span style={{ fontSize: 9, color: gradeColor, opacity: 0.7, fontFamily: 'var(--font-sans)' }}>{score}</span>
+                <span style={{ fontSize: 9, color: gradeColor, opacity: 0.7, fontFamily: 'var(--font-sans)' }}>{score ?? '—'}</span>
             </div>
 
             {/* Severity bar */}
@@ -312,16 +319,19 @@ function TargetRow({
 }
 
 function GroupRow({
-    group, children, expanded, onToggle, selected, onSelect, onClick, onSelectChild, selectedIds,
+    group, children, expanded, onToggle, selected, onSelect, onClick, onSelectChild, selectedIds, onDeleteChild,
 }: {
     group: ApiTarget; children: ApiTarget[]; expanded: boolean;
     onToggle: () => void; selected: boolean; onSelect: (id: string) => void;
     onClick: (id: string) => void; onSelectChild: (id: string) => void; selectedIds: Set<string>;
+    onDeleteChild?: (id: string) => void;
 }) {
     const [hover, setHover] = useState(false);
-    const score = Math.round(group.stats?.score ?? 100);
-    const { grade, color: gradeColor, bg: gradeBg } = scoreToGrade(score);
-    const { color: accentColor } = riskMeta(score);
+    const rawScore = group.stats?.score;
+    const score = rawScore != null ? Math.round(rawScore) : null;
+    const gradeInfo = score != null ? scoreToGrade(score) : null;
+    const { grade, color: gradeColor, bg: gradeBg } = gradeInfo ?? { grade: '?', color: 'var(--text-muted)', bg: 'var(--bg-elevated)' };
+    const { color: accentColor } = score != null ? riskMeta(score) : { color: 'transparent' };
     const childCount = children.length || group.stats?.child_count || 0;
     const crit = group.stats?.open_by_severity?.critical ?? 0;
     const high = group.stats?.open_by_severity?.high ?? 0;
@@ -395,7 +405,7 @@ function GroupRow({
                     width: 46, height: 40, borderRadius: 'var(--radius-sm)',
                     backgroundColor: gradeBg, border: `1px solid ${gradeColor}40` }}>
                     <span style={{ fontSize: 20, fontWeight: 800, color: gradeColor, lineHeight: 1, fontFamily: 'var(--font-sans)' }}>{grade}</span>
-                    <span style={{ fontSize: 9, color: gradeColor, opacity: 0.7, fontFamily: 'var(--font-sans)' }}>{score}</span>
+                    <span style={{ fontSize: 9, color: gradeColor, opacity: 0.7, fontFamily: 'var(--font-sans)' }}>{score ?? '—'}</span>
                 </div>
 
                 {/* Severity bar */}
@@ -420,7 +430,7 @@ function GroupRow({
                         selected={selectedIds.has(child.id)}
                         onSelect={onSelectChild}
                         onClick={onClick}
-                        onDelete={() => {}}
+                        onDelete={onDeleteChild ?? (() => {})}
                     />
                 </div>
             ))}
@@ -468,7 +478,7 @@ function ZeroState({ onAdd, onImport }: { onAdd: () => void; onImport: () => voi
 
 export default function TargetsPage() {
     const router = useRouter();
-    const { success: toastSuccess } = useToast();
+    const { success: toastSuccess, warning: toastWarning, error: toastError } = useToast();
 
     const [apiTargets, setApiTargets] = useState<ApiTarget[]>([]);
     const [loading, setLoading] = useState(true);
@@ -484,8 +494,10 @@ export default function TargetsPage() {
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
     const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+    const [bulkDeleting, setBulkDeleting] = useState(false);
     const [singleDeleteId, setSingleDeleteId] = useState<string | null>(null);
     const [singleDeleting, setSingleDeleting] = useState(false);
+    const [singleDeleteError, setSingleDeleteError] = useState<string | null>(null);
 
     const [showInventory, setShowInventory] = useState(false);
     const [showBulk, setShowBulk] = useState(false);
@@ -563,8 +575,8 @@ export default function TargetsPage() {
 
         if (riskFilter) {
             list = list.filter(t => {
-                const score = t.stats?.score ?? 100;
-                const { label } = riskMeta(score);
+                if (t.stats?.score == null) return false;
+                const { label } = riskMeta(t.stats.score);
                 return label.toLowerCase() === riskFilter;
             });
         }
@@ -578,7 +590,7 @@ export default function TargetsPage() {
             let cmp = 0;
             switch (sortKey) {
                 case 'host': cmp = a.host.localeCompare(b.host); break;
-                case 'risk': cmp = (a.stats?.score ?? 100) - (b.stats?.score ?? 100); break;
+                case 'risk': cmp = (a.stats?.score ?? -1) - (b.stats?.score ?? -1); break;
                 case 'findings': cmp = (b.stats?.open_findings ?? 0) - (a.stats?.open_findings ?? 0); break;
                 case 'lastScanned': {
                     const aTime = a.last_scanned_at ? new Date(a.last_scanned_at).getTime() : 0;
@@ -620,7 +632,12 @@ export default function TargetsPage() {
     const handleCreated = useCallback((t: ApiTarget | ApiTarget[]) => {
         const targets = Array.isArray(t) ? t : [t];
         setApiTargets(prev => [...targets, ...prev]);
-    }, []);
+        if (targets.length === 1) {
+            toastSuccess('Target added', `${targets[0].host} added to your inventory.`);
+        } else {
+            toastSuccess('Targets added', `${targets.length} targets added to your inventory.`);
+        }
+    }, [toastSuccess]);
 
     const handleDeleted = useCallback((ids: string[]) => {
         setApiTargets(prev => prev.filter(t => !ids.includes(t.id)));
@@ -628,26 +645,41 @@ export default function TargetsPage() {
     }, []);
 
     const handleBulkDelete = async () => {
-        const ids = Array.from(selectedIds);
-        const results = await Promise.allSettled(ids.map(id => ptkClient.delete(`/api/v1/targets/${id}`)));
-        const succeeded = ids.filter((_, i) => results[i].status === 'fulfilled');
-        const failCount = ids.length - succeeded.length;
-        if (succeeded.length > 0) handleDeleted(succeeded);
-        if (failCount > 0) fetchAll(true);
-        setBulkDeleteConfirm(false);
+        setBulkDeleting(true);
+        try {
+            const ids = Array.from(selectedIds);
+            const results = await Promise.allSettled(ids.map(id => ptkClient.delete(`/api/v1/targets/${id}`)));
+            const succeeded = ids.filter((_, i) => results[i].status === 'fulfilled');
+            const failCount = ids.length - succeeded.length;
+            if (succeeded.length > 0) handleDeleted(succeeded);
+            if (failCount > 0) {
+                fetchAll(true);
+                if (succeeded.length === 0) {
+                    toastError('Delete failed', `Failed to delete ${failCount} target${failCount !== 1 ? 's' : ''}.`);
+                } else {
+                    toastWarning('Partial delete', `${succeeded.length} deleted, ${failCount} failed to delete.`);
+                }
+            } else if (succeeded.length > 0) {
+                toastSuccess('Targets deleted', `${succeeded.length} target${succeeded.length !== 1 ? 's' : ''} removed.`);
+            }
+        } finally {
+            setBulkDeleting(false);
+            setBulkDeleteConfirm(false);
+        }
     };
 
     const handleSingleDelete = async () => {
         if (!singleDeleteId || singleDeleting) return;
+        setSingleDeleteError(null);
         setSingleDeleting(true);
         try {
             await ptkClient.delete(`/api/v1/targets/${singleDeleteId}`);
             handleDeleted([singleDeleteId]);
-        } catch {
-            fetchAll(true);
+            setSingleDeleteId(null);
+        } catch (err: unknown) {
+            setSingleDeleteError(extractApiError(err, 'Failed to delete target.'));
         } finally {
             setSingleDeleting(false);
-            setSingleDeleteId(null);
         }
     };
 
@@ -663,14 +695,14 @@ export default function TargetsPage() {
         setQuickAddError('');
         try {
             const res = await ptkClient.post('/api/v1/targets/quick-add', { host });
-            const data = res.data?.data ?? res.data;
+            const data = res.data;
             if (data?.target) {
                 setApiTargets(prev => [data.target, ...prev]);
                 setQuickAddHost('');
                 toastSuccess('Target added', `${data.target.host} added to your inventory.`);
             }
-        } catch (err: any) {
-            setQuickAddError(err?.response?.data?.detail ?? 'Failed to add target');
+        } catch (err: unknown) {
+            setQuickAddError(extractApiError(err, 'Failed to add target'));
             setTimeout(() => setQuickAddError(''), 3000);
         } finally {
             setQuickAdding(false);
@@ -755,6 +787,7 @@ export default function TargetsPage() {
                             value={quickAddHost}
                             onChange={e => setQuickAddHost(e.target.value)}
                             onKeyDown={e => { if (e.key === 'Enter') handleQuickAdd(); }}
+                            aria-label="Quick-add target host"
                             placeholder="Quick-add: example.com or 192.168.1.1"
                             style={{
                                 width: '100%', height: 32, padding: '0 12px',
@@ -909,6 +942,7 @@ export default function TargetsPage() {
                                         onClick={handleRowClick}
                                         onSelectChild={toggleSelect}
                                         selectedIds={selectedIds}
+                                        onDeleteChild={id => setSingleDeleteId(id)}
                                     />
                                 ))
                             ) : (
@@ -926,6 +960,7 @@ export default function TargetsPage() {
                                             onClick={handleRowClick}
                                             onSelectChild={toggleSelect}
                                             selectedIds={selectedIds}
+                                            onDeleteChild={id => setSingleDeleteId(id)}
                                         />
                                     ))}
                                     {/* Standalone targets */}
@@ -991,6 +1026,7 @@ export default function TargetsPage() {
                 message={`Delete ${selectedIds.size} selected target${selectedIds.size !== 1 ? 's' : ''}? This will remove them and all associated data.`}
                 confirmLabel="Delete"
                 variant="danger"
+                loading={bulkDeleting}
                 onConfirm={handleBulkDelete}
                 onCancel={() => setBulkDeleteConfirm(false)}
             />
@@ -999,10 +1035,11 @@ export default function TargetsPage() {
                 open={!!singleDeleteId}
                 title="Delete target"
                 message={`Remove "${apiTargets.find(t => t.id === singleDeleteId)?.host ?? singleDeleteId}" from your inventory? Scans and findings are preserved.`}
+                detail={singleDeleteError ?? undefined}
                 confirmLabel={singleDeleting ? 'Deleting…' : 'Delete'}
                 variant="danger"
                 onConfirm={handleSingleDelete}
-                onCancel={() => setSingleDeleteId(null)}
+                onCancel={() => { setSingleDeleteId(null); setSingleDeleteError(null); }}
             />
 
             <style>{`

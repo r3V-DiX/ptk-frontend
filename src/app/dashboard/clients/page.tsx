@@ -5,6 +5,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import { ClientsService, type Client, type CreateClientDto } from '@/features/client/services/clients.service';
+import { useToast } from '@/contexts/toast-context';
 
 const INDUSTRIES = [
   'Technology', 'Finance', 'Healthcare', 'Retail', 'Manufacturing',
@@ -303,6 +304,7 @@ function ConfirmDelete({ client, onConfirm, onCancel }: { client: Client; onConf
 export default function ClientsPage() {
   const router = useRouter();
   const { user, hasFeature } = useAuth();
+  const { error: toastError, success: toastSuccess } = useToast();
   const isAdmin = user?.role === 'ADMIN';
 
   useEffect(() => {
@@ -355,7 +357,10 @@ export default function ClientsPage() {
     try {
       await ClientsService.delete(deleteTarget.id);
       setClients(prev => prev.filter(c => c.id !== deleteTarget.id));
-    } catch {}
+      toastSuccess('Client deleted', `${deleteTarget.name} has been removed.`);
+    } catch {
+      toastError('Delete failed', 'Could not delete client. Please try again.');
+    }
     setDeleteTarget(null);
   };
 
@@ -391,9 +396,9 @@ export default function ClientsPage() {
       }}>
         <div style={{ height: 2, backgroundColor: 'var(--accent-primary)' }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px' }}>
-          <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em', flexShrink: 0 }}>
+          <h1 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em', flexShrink: 0, margin: 0 }}>
             Clients
-          </span>
+          </h1>
           {!loading && (
             <span style={{
               fontSize: 11, fontWeight: 600, padding: '2px 8px',

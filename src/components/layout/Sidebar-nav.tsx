@@ -18,9 +18,6 @@ import {
   Settings,
   Search,
   Network,
-  PenTool,
-  FlaskConical,
-  Wand2,
   Building2,
 } from 'lucide-react';
 
@@ -38,64 +35,63 @@ export interface NavWorkspace {
   items: NavItem[];
 }
 
-// ─── PEPS 5-workspace navigation structure ───────────────────────────────────
-// Structure: Security Command Center → Exposure Management → Security Operations
-//            → Reporting & Compliance → Administration
-// Routes are unchanged — only grouping/labels follow PEPS spec.
+// ─── Product IA navigation structure ─────────────────────────────────────────
+// Groups: Overview → Assets → Vulnerabilities → Reporting → Administration
+// Routes are unchanged — only grouping/labels reflect product IA.
 
 export const NAV_WORKSPACES: NavWorkspace[] = [
   {
-    label: 'Security Command Center',
+    label: 'Overview',
     items: [
       { href: '/dashboard', label: 'Dashboard', exact: true, icon: <LayoutDashboard size={18} strokeWidth={1.5} /> },
     ],
   },
   {
-    label: 'Exposure Management',
+    label: 'Assets',
     items: [
-      { href: '/dashboard/targets',  label: 'Targets',  icon: <Crosshair    size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/findings', label: 'Findings', icon: <AlertTriangle size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/graph',    label: 'Threat Graph', icon: <Network  size={18} strokeWidth={1.5} /> },
-    ],
-  },
-  {
-    label: 'Security Operations',
-    items: [
+      { href: '/dashboard/targets',         label: 'Targets',    icon: <Crosshair size={18} strokeWidth={1.5} /> },
       { href: '/dashboard/scans',           label: 'Scans',      icon: <Activity  size={18} strokeWidth={1.5} /> },
       { href: '/dashboard/bulk-scans',      label: 'Bulk Scans', icon: <Layers    size={18} strokeWidth={1.5} /> },
       { href: '/dashboard/scheduled-scans', label: 'Scheduled',  icon: <Calendar  size={18} strokeWidth={1.5} /> },
     ],
   },
   {
+    label: 'Vulnerabilities',
+    items: [
+      { href: '/dashboard/findings', label: 'Findings',     icon: <AlertTriangle size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/graph',    label: 'Threat Graph', icon: <Network       size={18} strokeWidth={1.5} /> },
+    ],
+  },
+  {
     label: 'Reporting',
     items: [
-      { href: '/dashboard/reports',             label: 'Reports',        icon: <FileBarChart  size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/reports/wizard',      label: 'Report Wizard',  icon: <Wand2         size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/reports/builder/new', label: 'Report Builder', icon: <PenTool       size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/reports/studio',      label: 'Report Studio',  icon: <FlaskConical  size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/engagements',         label: 'Engagements',    icon: <Briefcase    size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/clients',             label: 'Clients',        icon: <Users        size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/reports',     label: 'Reports',     icon: <FileBarChart size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/engagements', label: 'Engagements', icon: <Briefcase    size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/clients',     label: 'Clients',     icon: <Users        size={18} strokeWidth={1.5} /> },
     ],
   },
   {
     label: 'Administration',
     items: [
-      { href: '/dashboard/tools',        label: 'Tools',         icon: <Wrench     size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/org-settings', label: 'Organization',  icon: <Building2  size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/profile',      label: 'Profile',       icon: <User       size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/settings',     label: 'Settings',      icon: <Settings   size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/tools',        label: 'Tools',        icon: <Wrench    size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/org-settings', label: 'Organization', icon: <Building2 size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/profile',      label: 'Profile',      icon: <User      size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/settings',     label: 'Settings',     icon: <Settings  size={18} strokeWidth={1.5} /> },
     ],
   },
 ];
 
-// Kept for legacy compatibility — internal consumers that still import named
-// groups can migrate incrementally; NAV_WORKSPACES is the source of truth.
-export const NAV_MAIN      = NAV_WORKSPACES[0].items;
-export const NAV_EXPOSURE  = NAV_WORKSPACES[1].items;  // Targets, Findings, Threat Graph
-export const NAV_SECURITY  = NAV_WORKSPACES[2].items;
-export const NAV_REPORTS   = NAV_WORKSPACES[3].items.filter(i => i.href === '/dashboard/reports');
-export const NAV_MANAGE    = NAV_WORKSPACES[3].items.slice(1); // wizard, builder, studio, engagements, clients
-export const NAV_SYSTEM    = NAV_WORKSPACES[4].items;          // Tools, Organization, Profile, Settings
+export const NAV_MAIN    = NAV_WORKSPACES[0].items;
+export const NAV_ASSETS  = NAV_WORKSPACES[1].items;  // Targets, Scans, Bulk, Scheduled
+export const NAV_VULNS   = NAV_WORKSPACES[2].items;  // Findings, Threat Graph
+export const NAV_REPORTS = NAV_WORKSPACES[3].items.filter(i => i.href === '/dashboard/reports');
+export const NAV_MANAGE  = NAV_WORKSPACES[3].items.slice(1); // Engagements, Clients
+export const NAV_SYSTEM  = NAV_WORKSPACES[4].items;          // Tools, Organization, Profile, Settings
+
+// Legacy aliases — kept so any external imports don't break
+export const NAV_EXPOSURE = NAV_ASSETS;
+export const NAV_SECURITY = NAV_ASSETS;
+
 export const NAV_ADMIN: NavItem = {
   href: '/admin/dashboard', label: 'Admin', icon: <ShieldCheck size={18} strokeWidth={1.5} />,
 };

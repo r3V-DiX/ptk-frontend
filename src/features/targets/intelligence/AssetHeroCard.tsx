@@ -62,10 +62,15 @@ export function AssetHeroCardSkeleton() {
 
 // ── Health status badge ───────────────────────────────────────────────────────
 
-function HealthBadge({ score, isActive }: { score: number; isActive: boolean }) {
+function HealthBadge({ score, isActive }: { score: number | null; isActive: boolean }) {
     if (!isActive) return (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px', borderRadius: 'var(--radius-pill)', fontSize: 10, fontWeight: 600, backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-muted)' }}>
             <ShieldOff size={9} /> Inactive
+        </span>
+    );
+    if (score === null) return (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px', borderRadius: 'var(--radius-pill)', fontSize: 10, fontWeight: 600, backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-muted)' }}>
+            <ShieldOff size={9} /> Unassessed
         </span>
     );
     if (score >= 65) return (
@@ -150,8 +155,10 @@ interface Props {
 
 export function AssetHeroCard({ intel }: Props) {
     const { target, risk, intelligence, total_scans } = intel;
-    const score = Math.round(risk.current_score);
-    const { grade, color: gradeColor, bg: gradeBg } = scoreToGrade(score);
+    const score = risk.current_score !== null ? Math.round(risk.current_score) : null;
+    const { grade, color: gradeColor, bg: gradeBg } = score !== null
+        ? scoreToGrade(score)
+        : { grade: '—', color: 'var(--text-muted)', bg: 'var(--bg-elevated)' };
 
     const highRiskPortCount = intelligence.high_risk_ports.length;
     const techCount         = intelligence.tech_stack.length;
@@ -166,12 +173,12 @@ export function AssetHeroCard({ intel }: Props) {
                 {/* Grade badge + score arc */}
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                     <div style={{ width: 64, height: 64, borderRadius: 'var(--radius-sm)', backgroundColor: gradeBg, border: `2px solid ${gradeColor}50`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-                        <ScoreArc score={score} radius={28} />
+                        <ScoreArc score={score ?? 0} radius={28} />
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
                         <span style={{ fontSize: 18, fontWeight: 800, color: gradeColor, lineHeight: 1 }}>{grade}</span>
-                        <span style={{ fontSize: 9, color: gradeColor, opacity: 0.8 }}>{score}/100</span>
-                        <span style={{ fontSize: 9, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>{scoreLabel(score)}</span>
+                        <span style={{ fontSize: 9, color: gradeColor, opacity: 0.8 }}>{score !== null ? `${score}/100` : '—'}</span>
+                        <span style={{ fontSize: 9, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>{score !== null ? scoreLabel(score) : 'Not assessed'}</span>
                     </div>
                 </div>
 

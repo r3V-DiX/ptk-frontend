@@ -29,7 +29,7 @@ export function ScanErrorBanners({ currentStatus, scanError, toolErrors, actionE
                 </div>
             )}
 
-            {(currentStatus === 'failed' || currentStatus === 'cancelled') && scanError && (
+            {(currentStatus === 'failed' || currentStatus === 'cancelled' || currentStatus === 'timeout') && scanError && (
                 <div style={{ padding: '10px 14px', borderRadius: 'var(--radius-sm)', fontSize: 12, backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderLeft: '3px solid var(--sev-high-text)', color: 'var(--sev-high-text)', fontFamily: 'var(--font-sans)' }}>
                     <p style={{ fontWeight: 700, marginBottom: 4 }}>Scan {currentStatus}</p>
                     <p style={{ color: 'var(--text-secondary)', margin: 0 }}>{scanError}</p>
@@ -61,6 +61,7 @@ function formatDuration(seconds: number): string {
 }
 
 import type { ToolStatus } from '@/features/scans/hooks/use-scan-polling';
+import { deriveExecutionSummary } from '@/lib/utils/execution-coverage';
 
 const TOOL_META_STYLES: Partial<Record<ToolStatus, { bg: string; color: string; border: string; label?: string }>> = {
     failed:    { bg: 'var(--sev-critical-bg)', color: 'var(--sev-critical-text)', border: 'var(--sev-critical-border)', label: 'failed' },
@@ -76,14 +77,41 @@ interface MetaGridProps {
     findingsLoading:     boolean;
     findingsByTool?:     Record<string, number>;
     reportGeneratedAt?:  string | null;
+    currentStatus?:      string;
 }
 
-export function ScanMetaGrid({ tools, toolStatuses, startedAt, durationSeconds, findingsCount, findingsLoading, findingsByTool, reportGeneratedAt }: MetaGridProps) {
+export function ScanMetaGrid({ tools, toolStatuses, startedAt, durationSeconds, findingsCount, findingsLoading, findingsByTool, reportGeneratedAt, currentStatus }: MetaGridProps) {
     const label = (txt: string) => (
         <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-muted)', marginBottom: 8, fontFamily: 'var(--font-sans)' }}>{txt}</p>
     );
+    const coverageSummary = currentStatus
+        ? deriveExecutionSummary(currentStatus, toolStatuses as Record<string, string> | undefined, tools)
+        : null;
+    const showCoverageRow = coverageSummary &&
+        (coverageSummary.coverage === 'partial' || coverageSummary.coverage === 'no_success');
+
     return (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 16, paddingTop: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 16 }}>
+
+            {/* Execution coverage warning — only shown for partial/no_success */}
+            {showCoverageRow && (
+                <div role="status" style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 14px', borderRadius: 'var(--radius-sm)', backgroundColor: coverageSummary.coverage === 'no_success' ? 'var(--status-error-bg)' : 'var(--warning-dim)', border: `1px solid ${coverageSummary.coverage === 'no_success' ? 'var(--danger-border)' : 'var(--warning-border)'}` }}>
+                    <span aria-hidden="true" style={{ fontSize: 14, marginTop: 1 }}>{coverageSummary.coverage === 'no_success' ? '✗' : '⚠'}</span>
+                    <div style={{ flex: 1 }}>
+                        <p style={{ fontSize: 12, fontWeight: 600, color: coverageSummary.coverage === 'no_success' ? 'var(--danger)' : 'var(--status-warning)', fontFamily: 'var(--font-sans)', margin: 0, marginBottom: 3 }}>
+                            {coverageSummary.coverage === 'no_success' ? 'No modules completed successfully' : `Partial coverage — ${coverageSummary.successful} of ${coverageSummary.total} modules completed`}
+                        </p>
+                        <p style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', margin: 0 }}>
+                            {coverageSummary.coverage === 'no_success'
+                                ? 'This scan result cannot be interpreted as a clean security assessment.'
+                                : `${[coverageSummary.failed > 0 && `${coverageSummary.failed} failed`, coverageSummary.timedOut > 0 && `${coverageSummary.timedOut} timed out`].filter(Boolean).join(', ')}. Findings from incomplete modules are unavailable.`
+                            }
+                        </p>
+                    </div>
+                </div>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 16 }}>
 
             {/* Tools with per-tool finding counts */}
             <div>
@@ -139,6 +167,7 @@ export function ScanMetaGrid({ tools, toolStatuses, startedAt, durationSeconds, 
                     <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '2px 0 0', fontFamily: 'var(--font-sans)' }}>{formatDate(reportGeneratedAt, true)}</p>
                 </div>
             )}
+            </div>
         </div>
     );
 }
@@ -149,7 +178,7 @@ const SEVERITY_ORDER = ['critical', 'high', 'medium', 'low', 'info'] as const;
 const SEVERITY_CFG: Record<string, { color: string; bg: string }> = {
     critical: { color: 'var(--sev-critical-text)', bg: 'var(--sev-critical-bg)'  },
     high:     { color: 'var(--sev-high-text)',     bg: 'var(--sev-high-bg)'      },
-    medium:   { color: 'var(--accent-primary)',    bg: 'var(--sev-medium-bg)'    },
+    medium:   { color: 'var(--sev-medium-text)',    bg: 'var(--sev-medium-bg)'    },
     low:      { color: 'var(--sev-low-text)',      bg: 'var(--sev-low-bg)'       },
     info:     { color: 'var(--sev-info-text)',     bg: 'var(--sev-info-bg)'      },
 };

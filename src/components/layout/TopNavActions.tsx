@@ -91,11 +91,18 @@ export function TopNavActions() {
   const role     = user?.role === 'ADMIN' ? 'Admin' : 'Member';
 
   useEffect(() => {
-    const h = (e: MouseEvent) => {
+    const onMouse = (e: MouseEvent) => {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) setUserMenuOpen(false);
     };
-    if (userMenuOpen) document.addEventListener('mousedown', h);
-    return () => document.removeEventListener('mousedown', h);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setUserMenuOpen(false); };
+    if (userMenuOpen) {
+      document.addEventListener('mousedown', onMouse);
+      document.addEventListener('keydown', onKey);
+    }
+    return () => {
+      document.removeEventListener('mousedown', onMouse);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [userMenuOpen]);
 
   const handleLogoutConfirm = async () => {

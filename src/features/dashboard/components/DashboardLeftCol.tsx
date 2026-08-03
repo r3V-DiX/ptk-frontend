@@ -9,6 +9,7 @@ import { ActivityChart } from './ActivityChart';
 import { FindingsPills } from '@/features/scans/components/ScanRowParts';
 import { staggerIn } from '@/lib/animations';
 import { timeAgo } from '@/lib/utils/time';
+import { deriveExecutionSummary, coverageCompactLabel } from '@/lib/utils/execution-coverage';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
   backgroundColor: 'var(--bg-card)',
@@ -26,6 +27,9 @@ interface RecentScanItem {
   started_at:            string;
   vulnerabilities_found: number;
   findings_by_severity?: Record<string, number> | null;
+  tool_statuses?:        Record<string, string> | null;
+  total_tools?:          number | null;
+  completed_tools?:      number | null;
 }
 
 interface ActivityPoint { date: string; scans: number; vulnerabilities: number }
@@ -36,7 +40,8 @@ interface Props {
 }
 
 export function DashboardLeftCol({ recentScans, activityTrend }: Props) {
-  const nonRunning = recentScans.filter(s => s.status !== 'running');
+  const ACTIVE = new Set(['queued', 'initializing', 'running', 'cancelling']);
+  const nonRunning = recentScans.filter(s => !ACTIVE.has(s.status));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -53,23 +58,39 @@ export function DashboardLeftCol({ recentScans, activityTrend }: Props) {
         {nonRunning.length > 0 ? (
           <div>
             {nonRunning.slice(0, 8).map((scan, i) => {
-              const isFailed = scan.status === 'failed';
               return (
                 <Link key={scan.id} href={`/dashboard/scans/${scan.id}`} style={{
                   display: 'flex', alignItems: 'center', gap: 12,
                   padding: '9px 16px 9px 13px', textDecoration: 'none',
                   borderBottom: i < Math.min(nonRunning.length, 8) - 1 ? '1px solid var(--border-subtle)' : 'none',
-                  borderLeft: `3px solid ${
-                    isFailed               ? 'var(--status-error)' :
-                    scan.status === 'completed' ? 'var(--status-success)' :
-                    'transparent'
-                  }`,
+                  borderLeft: `3px solid ${(() => {
+                    if (scan.status === 'failed' || scan.status === 'timeout') return 'var(--status-error)';
+                    if (scan.status === 'completed') {
+                      const es = deriveExecutionSummary(scan.status, scan.tool_statuses, scan.tools_used ?? []);
+                      if (es.coverage === 'no_success') return 'var(--status-error)';
+                      if (es.coverage === 'partial')    return 'var(--status-warning)';
+                      return 'var(--status-success)';
+                    }
+                    return 'transparent';
+                  })()}`,
                   transition: 'background 0.1s',
                   ...staggerIn(i, 'slide-up', 25),
                 }}
                   onMouseEnter={e => ((e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-elevated)')}
                   onMouseLeave={e => ((e.currentTarget as HTMLElement).style.backgroundColor = 'transparent')}>
-                  <StatusBadge status={scan.status} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flexShrink: 0 }}>
+                    <StatusBadge status={scan.status} />
+                    {(() => {
+                      const execSummary = deriveExecutionSummary(scan.status, scan.tool_statuses, scan.tools_used ?? []);
+                      const label = coverageCompactLabel(execSummary);
+                      if (!label) return null;
+                      return (
+                        <span title={`${execSummary.successful} of ${execSummary.total} modules completed`} style={{ fontSize: 9, padding: '1px 5px', borderRadius: 'var(--radius-sm)', fontWeight: 600, fontFamily: 'var(--font-sans)', backgroundColor: execSummary.coverage === 'no_success' ? 'var(--status-error-bg)' : 'var(--warning-dim)', color: execSummary.coverage === 'no_success' ? 'var(--danger)' : 'var(--status-warning)', border: `1px solid ${execSummary.coverage === 'no_success' ? 'var(--danger-border)' : 'var(--warning-border)'}`, whiteSpace: 'nowrap' }}>
+                          {label}
+                        </span>
+                      );
+                    })()}
+                  </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-primary)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-mono)' }}>
                       {scan.target}

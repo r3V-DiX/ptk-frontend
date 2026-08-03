@@ -49,14 +49,18 @@ export function FormInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   );
 }
 
-export function Card({ title, subtitle, accent = false, danger = false, style, bodyStyle, children }: {
-  title: string; subtitle: string; accent?: boolean; danger?: boolean; style?: React.CSSProperties; bodyStyle?: React.CSSProperties; children: React.ReactNode;
+export function Card({ title, subtitle, accent = false, danger = false, style, bodyStyle, headingLevel = 'h3', children }: {
+  title: string; subtitle: string; accent?: boolean; danger?: boolean; style?: React.CSSProperties; bodyStyle?: React.CSSProperties; headingLevel?: 'h2' | 'h3'; children: React.ReactNode;
 }) {
   const borderColor = danger ? 'var(--danger-border)' : accent ? 'var(--accent-border)' : 'var(--border-default)';
+  const headingStyle: React.CSSProperties = { fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: danger ? 'var(--danger)' : accent ? 'var(--accent-primary)' : 'var(--text-primary)', margin: 0 };
   return (
     <div style={{ backgroundColor: 'var(--bg-card)', border: `1px solid ${borderColor}`, borderRadius: 'var(--radius-md)', overflow: 'hidden', ...style }}>
       <div style={{ padding: '14px 20px', borderBottom: `1px solid ${borderColor}`, background: 'var(--bg-elevated)' }}>
-        <h3 style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: danger ? 'var(--danger)' : accent ? 'var(--accent-primary)' : 'var(--text-primary)', margin: 0 }}>{title}</h3>
+        {headingLevel === 'h2'
+          ? <h2 style={headingStyle}>{title}</h2>
+          : <h3 style={headingStyle}>{title}</h3>
+        }
         <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', margin: '2px 0 0' }}>{subtitle}</p>
       </div>
       <div style={{ padding: 16, ...bodyStyle }}>{children}</div>

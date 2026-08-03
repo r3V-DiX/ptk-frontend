@@ -39,6 +39,7 @@ function mapApiTool(t: ApiToolFull): ToolDefinition {
   return {
     id:           t.name,
     label:        t.label,
+    displayName:  t.label,
     desc:         t.description,
     color:        COLOR_OVERRIDES[t.name] ?? t.color,
     configurable: t.configurable,

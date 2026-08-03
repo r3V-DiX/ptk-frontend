@@ -23,6 +23,7 @@ const STATUS_STYLE: Record<string, { color: string; bg: string; border: string }
 };
 
 interface Props {
+  titleId:        string;
   finding:        Finding;
   currentStatus:  Finding['status'];
   updating:       boolean;
@@ -30,7 +31,7 @@ interface Props {
   onStatusChange: (status: Finding['status']) => void;
 }
 
-export function FindingDetailModalHeader({ finding, currentStatus, updating, onClose, onStatusChange }: Props) {
+export function FindingDetailModalHeader({ titleId, finding, currentStatus, updating, onClose, onStatusChange }: Props) {
   const cve  = extractCVE(finding.evidence);
   const host = finding.scan_info?.target || null;
 
@@ -58,6 +59,7 @@ export function FindingDetailModalHeader({ finding, currentStatus, updating, onC
         </div>
         <button
           onClick={onClose}
+          aria-label="Close finding details"
           style={{ width: 30, height: 30, borderRadius: 'var(--radius-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', backgroundColor: 'transparent', border: '1px solid var(--border-default)', cursor: 'pointer', flexShrink: 0, transition: 'all 0.12s' }}
           onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-elevated)'; }}
           onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
@@ -67,7 +69,7 @@ export function FindingDetailModalHeader({ finding, currentStatus, updating, onC
       </div>
 
       {/* Title */}
-      <h2 style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.4, color: 'var(--text-primary)', margin: '0 0 14px' }}>
+      <h2 id={titleId} style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.4, color: 'var(--text-primary)', margin: '0 0 14px' }}>
         {finding.title}
       </h2>
 

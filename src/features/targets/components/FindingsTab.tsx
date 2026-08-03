@@ -47,6 +47,7 @@ export interface FindingsTabProps {
 export function FindingsTab({ targetId }: FindingsTabProps) {
     const [findings,  setFindings]  = useState<Finding[]>([]);
     const [loading,   setLoading]   = useState(true);
+    const [error,     setError]     = useState(false);
     const [total,     setTotal]     = useState(0);
     const [page,      setPage]      = useState(0);
     const [severityF, setSeverityF] = useState('');
@@ -59,6 +60,7 @@ export function FindingsTab({ targetId }: FindingsTabProps) {
     const fetchFindings = useCallback(async (pg = 0, sev = severityF, stat = statusF, q = search) => {
         const reqId = ++reqIdRef.current;
         setLoading(true);
+        setError(false);
         try {
             const params: Record<string, string | number> = { limit: PAGE_SIZE, offset: pg * PAGE_SIZE };
             if (sev)  params.severity = sev;
@@ -69,8 +71,9 @@ export function FindingsTab({ targetId }: FindingsTabProps) {
             setFindings(res.data?.items ?? res.data?.findings ?? []);
             setTotal(res.data?.total ?? 0);
             setPage(pg);
-        } catch { /* silent */ }
-        finally {
+        } catch {
+            if (reqId === reqIdRef.current) setError(true);
+        } finally {
             if (reqId === reqIdRef.current) setLoading(false);
         }
     }, [targetId, severityF, statusF, search]);
@@ -154,6 +157,8 @@ export function FindingsTab({ targetId }: FindingsTabProps) {
             <div style={card({ overflow: 'auto' })}>
                 {loading ? (
                     <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-faint)', fontSize: 12, fontFamily: 'var(--font-sans)' }}>Loading findings…</div>
+                ) : error ? (
+                    <div style={{ padding: '40px', textAlign: 'center', color: 'var(--status-warning)', fontSize: 12, fontFamily: 'var(--font-sans)' }}>Failed to load findings — check connection</div>
                 ) : findings.length === 0 ? (
                     <div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-faint)', fontSize: 12, fontFamily: 'var(--font-sans)' }}>No findings match these filters</div>
                 ) : (

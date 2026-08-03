@@ -4,7 +4,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import { ChevronLeft, ChevronRight as ChevRight, Shield } from 'lucide-react';
+import { ChevronLeft, ChevronRight as ChevRight, Shield, AlertCircle } from 'lucide-react';
 import { useToast } from '@/contexts/toast-context';
 import { useFindings } from '@/features/findings/hooks/use-findings';
 import { ptkClient } from '@/lib/api/client';
@@ -18,13 +18,14 @@ import FindingsGroupHeader from './FindingsGroupHeader';
 import FindingsTableRow from './FindingsTableRow';
 import FindingInvestigation from './FindingInvestigation';
 
-const LIST_COLS     = '20px 1fr 120px 70px 90px 58px';
+const LIST_COLS     = '20px 1fr 120px 70px 90px 72px 58px';
 const LIST_HEADERS: { label: string; cls?: string }[] = [
     { label: '' },
     { label: 'TITLE' },
     { label: 'TARGET',   cls: 'ftbl-col-target' },
     { label: 'TOOL',     cls: 'ftbl-col-tool'   },
     { label: 'SEVERITY' },
+    { label: 'STATUS',   cls: 'ftbl-col-status' },
     { label: 'CVSS',     cls: 'ftbl-col-cvss'   },
 ];
 
@@ -37,9 +38,10 @@ export default function FindingsPage() {
     // ── URL → initial state ──────────────────────────────────────────────────
     const initTab    = (searchParams.get('status')   ?? 'open') as StatusTab;
     const initSev    = (searchParams.get('severity') ?? 'all')  as SeverityFilter;
-    const initTool   = searchParams.get('tool')   ?? '';
-    const initTarget = searchParams.get('target') ?? '';
-    const initSearch = searchParams.get('search') ?? '';
+    const initTool   = searchParams.get('tool')    ?? '';
+    const initTarget = searchParams.get('target')  ?? '';
+    const initSearch = searchParams.get('search')  ?? '';
+    const initScanId = searchParams.get('scan_id') ?? '';
 
     const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
     const [activeTab,       setActiveTab]       = useState<StatusTab>(initTab);
@@ -59,8 +61,9 @@ export default function FindingsPage() {
     if (initTool)          initFilters.tool     = initTool;
     if (initTarget)        initFilters.target   = initTarget;
     if (initSearch)        initFilters.search   = initSearch;
+    if (initScanId)        initFilters.scan_id  = initScanId;
 
-    const { findings, loading, total, totalPages, page, goToPage, updateFinding, applyFilters, clearFilters } =
+    const { findings, loading, error: findingsError, total, totalPages, page, goToPage, updateFinding, patchLocalFinding, applyFilters, clearFilters, fetchFindings } =
         useFindings(Object.keys(initFilters).length ? initFilters : { status: 'open' });
 
     useEffect(() => {
@@ -115,6 +118,11 @@ export default function FindingsPage() {
         return result;
     }, [updateFinding, selectedFinding, toastError]);
 
+    const handleFindingUpdate = useCallback((updated: Finding) => {
+        patchLocalFinding(updated.id, updated);
+        setSelectedFinding(prev => prev?.id === updated.id ? updated : prev);
+    }, [patchLocalFinding]);
+
     const hasActiveFilters = severity !== 'all' || toolFilter !== '' || targetFilter !== '' || search.trim() !== '';
 
     const clearAll = () => {
@@ -139,6 +147,7 @@ export default function FindingsPage() {
 
     return (
         <div style={{ height: 'calc(100vh - var(--topnav-height, 64px))', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: 'var(--bg-primary)', fontFamily: 'var(--font-sans)', margin: 'calc(-1 * var(--page-padding-x))' }}>
+            <h1 style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}>Findings</h1>
 
             <FindingsStatsBar
                 findings={findings}
@@ -171,7 +180,7 @@ export default function FindingsPage() {
             <div style={{ flex: 1, display: 'flex', overflow: 'hidden', minHeight: 0 }}>
 
                 {/* ── Left: Findings list ── */}
-                <div style={{ flex: showInvestigation ? '0 0 420px' : '1 1 auto', minWidth: 0, overflowY: 'auto', background: 'var(--bg-primary)', borderRight: showInvestigation ? '1px solid var(--border-default)' : 'none', transition: 'flex 0.18s ease' }}>
+                <div className={showInvestigation ? 'findings-list-pane findings-list-pane--split' : 'findings-list-pane'} style={{ flex: showInvestigation ? '0 0 420px' : '1 1 auto', minWidth: 0, overflowY: 'auto', background: 'var(--bg-primary)', borderRight: showInvestigation ? '1px solid var(--border-default)' : 'none', transition: 'flex 0.18s ease' }}>
 
                     {/* Column header */}
                     <div className="findings-tbl-hdr" style={{ display: 'grid', gridTemplateColumns: LIST_COLS, padding: '0 16px', height: 34, alignItems: 'center', background: 'var(--bg-elevated)', borderBottom: '1px solid var(--border-default)', position: 'sticky', top: 0, zIndex: 10, gap: 8 }}>
@@ -190,12 +199,29 @@ export default function FindingsPage() {
                                 <div className="ptk-skeleton" style={{ height: 11, width: '55%', borderRadius: 3 }} />
                                 <div className="ptk-skeleton" style={{ height: 9, width: '25%', borderRadius: 3 }} />
                             </div>
-                            {[100, 55, 55, 35].map((w, j) => <div key={j} className="ptk-skeleton" style={{ height: 10, width: w, borderRadius: 3 }} />)}
+                            {[100, 55, 55, 48, 35].map((w, j) => <div key={j} className="ptk-skeleton" style={{ height: 10, width: w, borderRadius: 3 }} />)}
                         </div>
                     ))}
 
+                    {/* Error state — distinct from empty state */}
+                    {!loading && findingsError && (
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '64px 24px', gap: 10, textAlign: 'center' }}>
+                            <div style={{ width: 48, height: 48, borderRadius: 'var(--radius-md)', border: '1px solid var(--sev-critical-border)', backgroundColor: 'var(--sev-critical-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <AlertCircle size={22} color="var(--sev-critical)" strokeWidth={1.5} />
+                            </div>
+                            <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>Findings couldn't be loaded</p>
+                            <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>Check your connection or try again.</p>
+                            <button
+                                onClick={() => fetchFindings()}
+                                style={{ marginTop: 4, padding: '7px 16px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--accent-primary)', fontSize: 12, cursor: 'pointer', fontFamily: 'var(--font-sans)' }}
+                            >
+                                Retry
+                            </button>
+                        </div>
+                    )}
+
                     {/* Empty states */}
-                    {!loading && findings.length === 0 && (
+                    {!loading && !findingsError && findings.length === 0 && (
                         !hasActiveFilters ? (
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '64px 24px', gap: 10, textAlign: 'center' }}>
                                 <div style={{ width: 48, height: 48, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -258,6 +284,7 @@ export default function FindingsPage() {
                             finding={selectedFinding!}
                             onClose={() => setSelectedFinding(null)}
                             onStatusChange={handleStatusChange}
+                            onFindingUpdate={handleFindingUpdate}
                         />
                     </div>
                 )}
@@ -273,10 +300,11 @@ export default function FindingsPage() {
 
                 @media (max-width: 1199px) { .finv-right-panel { display: none !important; } }
                 @media (max-width: 767px) {
-                    .findings-tbl-hdr { grid-template-columns: 20px 1fr 80px 58px !important; padding: 0 12px !important; }
-                    .findings-tbl-row { grid-template-columns: 20px 1fr 80px 58px !important; padding: 0 12px !important; }
+                    .findings-tbl-hdr { grid-template-columns: 20px 1fr 80px 72px 58px !important; padding: 0 12px !important; }
+                    .findings-tbl-row { grid-template-columns: 20px 1fr 80px 72px 58px !important; padding: 0 12px !important; }
                     .ftbl-col-target  { display: none !important; }
                     .ftbl-col-tool    { display: none !important; }
+                    .findings-list-pane--split { flex: 0 0 260px !important; }
                 }
                 @media (max-width: 479px) {
                     .ftbl-col-cvss    { display: none !important; }

@@ -7,6 +7,7 @@ import {
   X, ExternalLink, Clock, Bell, BellOff, Target, Wrench,
   Calendar, Hash, PlayCircle, Globe, Layers, Settings2,
 } from 'lucide-react';
+import { deriveExecutionSummary } from '@/lib/utils/execution-coverage';
 import { ptkClient } from '@/lib/api/client';
 import { ScanStatusBadge } from '@/components/scans/ScanStatusBadge';
 import { describeLocal } from './CronPreview';
@@ -29,6 +30,8 @@ interface HistoryItem {
   duration_seconds: number | null;
   findings_count:   number;
   severity_summary: SeveritySummary;
+  tool_statuses?:   Record<string, string> | null;
+  tools?:           string[];
 }
 
 const SEV_COLORS: Record<string, string> = {
@@ -99,14 +102,19 @@ function NotifyPill({ on, labelOn, labelOff }: { on: boolean; labelOn: string; l
 function DrawerHistory({ scheduledScanId }: { scheduledScanId: string }) {
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(false);
 
-  useEffect(() => {
+  const load = () => {
+    setLoading(true);
+    setFetchError(false);
     ptkClient
       .get(`/api/v1/scheduled-scans/${scheduledScanId}/history`, { params: { limit: 10, offset: 0 } })
       .then(r => setItems(r.data.items ?? r.data))
-      .catch(() => {})
+      .catch(() => setFetchError(true))
       .finally(() => setLoading(false));
-  }, [scheduledScanId]);
+  };
+
+  useEffect(() => { load(); }, [scheduledScanId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) {
     return (
@@ -114,6 +122,19 @@ function DrawerHistory({ scheduledScanId }: { scheduledScanId: string }) {
         {[...Array(4)].map((_, i) => (
           <div key={i} className="ptk-skeleton" style={{ height: 32, borderRadius: 'var(--radius-sm)', opacity: 1 - i * 0.2 }} />
         ))}
+      </div>
+    );
+  }
+
+  if (fetchError) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--danger)', margin: 0 }}>
+          Failed to load run history.
+        </p>
+        <button onClick={load} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 11, fontWeight: 600, color: 'var(--accent-primary)', fontFamily: 'var(--font-sans)', padding: 0 }}>
+          Retry →
+        </button>
       </div>
     );
   }
@@ -171,7 +192,16 @@ function DrawerHistory({ scheduledScanId }: { scheduledScanId: string }) {
               </div>
             ) : (
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', marginLeft: 'auto' }}>
-                {item.findings_count > 0 ? `${item.findings_count} findings` : 'Clean'}
+                {item.findings_count > 0
+                  ? `${item.findings_count} findings`
+                  : (() => {
+                      if (item.status !== 'completed') return '—';
+                      const execSummary = deriveExecutionSummary(item.status, item.tool_statuses, item.tools ?? []);
+                      if (execSummary.coverage === 'no_success') return 'No coverage';
+                      if (execSummary.coverage === 'partial') return 'Partial coverage';
+                      if (execSummary.coverage === 'unknown') return '—';
+                      return 'No findings';
+                    })()}
               </span>
             )}
           </Link>

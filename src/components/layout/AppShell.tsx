@@ -141,7 +141,7 @@ export function AppShell({
             flex:            1,
             overflowY:       'auto',
             overflowX:       'hidden',
-            backgroundColor: 'var(--bg-primary)',
+            backgroundColor: 'inherit',
             padding:         'var(--page-padding-x)',
             maxWidth:        '100%',
             boxSizing:       'border-box',

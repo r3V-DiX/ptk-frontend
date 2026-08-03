@@ -6,11 +6,13 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Trash2 } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { extractApiError } from '@/lib/utils/api-error';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { StatusPill, CategoryBadge, PresetBadge, AiBadge, BulkProgressBar } from './ScanBadges';
 import { mono, relativeTime, calcDuration, TABLE_COLS } from './scans-shared';
 import type { UnifiedScan } from './scans-shared';
 import { ToolPill, FindingsPills } from './ScanRowParts';
+import { deriveExecutionSummary, coverageCompactLabel } from '@/lib/utils/execution-coverage';
 
 interface Props {
     item:     UnifiedScan;
@@ -22,6 +24,7 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
     const router = useRouter();
     const [hovered,     setHovered]     = useState(false);
     const [deleting,    setDeleting]    = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
     const [showConfirm, setShowConfirm] = useState(false);
 
     const [isMobile, setIsMobile] = useState(false);
@@ -42,7 +45,7 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
         : item.single?.target ?? '—';
 
     const handleDeleteConfirmed = async () => {
-        setShowConfirm(false);
+        setDeleteError(null);
         setDeleting(true);
         try {
             if (isBulk && item.bulk) {
@@ -50,8 +53,11 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
             } else if (item.single) {
                 await ptkClient.delete(`/api/v1/scans/${item.single.id}`);
             }
+            setShowConfirm(false);
             onDelete(item.key, isBulk);
-        } catch { /* silent */ }
+        } catch (err: unknown) {
+            setDeleteError(extractApiError(err, 'Failed to delete scan.'));
+        }
         setDeleting(false);
     };
 
@@ -63,7 +69,8 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
         position: 'relative',
     };
 
-    const isRunning = (item.single?.status ?? item.bulk?.status) === 'running';
+    const rowStatus = item.single?.status ?? item.bulk?.status ?? '';
+    const isRunning = rowStatus === 'running' || rowStatus === 'queued' || rowStatus === 'initializing' || rowStatus === 'cancelling';
 
     const deleteBtn = () => (
         <button
@@ -163,9 +170,9 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                 {showConfirm && createPortal(
                     <ConfirmDialog open={showConfirm} title="Delete bulk scan"
                         message={`Delete the bulk scan on "${target}" and all ${b.total_targets} child scans?`}
-                        detail="All findings from this bulk scan will also be deleted. This cannot be undone."
+                        detail={deleteError ?? "All findings from this bulk scan will also be deleted. This cannot be undone."}
                         confirmLabel="Delete" variant="danger" loading={deleting}
-                        onConfirm={handleDeleteConfirmed} onCancel={() => setShowConfirm(false)} />,
+                        onConfirm={handleDeleteConfirmed} onCancel={() => { setShowConfirm(false); setDeleteError(null); }} />,
                     document.body,
                 )}
             </>
@@ -177,6 +184,26 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
     const tools    = s.tools ?? [];
     const findings = s.findings_count ?? 0;
     const bySev    = s.findings_by_severity ?? undefined;
+    const execSummary  = deriveExecutionSummary(s.status, s.tool_statuses, tools);
+    const coverageLabel = coverageCompactLabel(execSummary);
+    const coverageBadge = coverageLabel ? (
+        <span
+            title={`Execution coverage: ${execSummary.successful} of ${execSummary.total} modules completed`}
+            style={{
+                display:         'inline-block',
+                fontSize:        10,
+                padding:         '2px 6px',
+                borderRadius:    'var(--radius-sm)',
+                fontWeight:      600,
+                fontFamily:      'var(--font-sans)',
+                backgroundColor: execSummary.coverage === 'no_success' ? 'var(--status-error-bg)' : 'var(--warning-dim)',
+                color:           execSummary.coverage === 'no_success' ? 'var(--danger)'          : 'var(--status-warning)',
+                border:          `1px solid ${execSummary.coverage === 'no_success' ? 'var(--danger-border)' : 'var(--warning-border)'}`,
+                whiteSpace:      'nowrap',
+            }}>
+            {coverageLabel}
+        </span>
+    ) : null;
 
     return (
         <>
@@ -198,6 +225,7 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                         <FindingsPills count={findings} bySev={bySev} />
+                        {coverageBadge}
                         <span style={{ color: 'var(--border-strong)', fontSize: 10 }}>·</span>
                         <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>{calcDuration(s.started_at, s.completed_at)}</span>
                         <span style={{ color: 'var(--border-strong)', fontSize: 10 }}>·</span>
@@ -226,8 +254,11 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                     {/* TYPE */}
                     <div><CategoryBadge category={item.category} /></div>
 
-                    {/* STATUS */}
-                    <div><StatusPill status={s.status} /></div>
+                    {/* STATUS + optional execution coverage */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                        <StatusPill status={s.status} />
+                        {coverageBadge}
+                    </div>
 
                     {/* TOOLS */}
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
@@ -266,9 +297,9 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
             {showConfirm && createPortal(
                 <ConfirmDialog open={showConfirm} title="Delete scan"
                     message={`Delete the scan on "${s.target}"?`}
-                    detail="All findings from this scan will also be deleted. This cannot be undone."
+                    detail={deleteError ?? "All findings from this scan will also be deleted. This cannot be undone."}
                     confirmLabel="Delete" variant="danger" loading={deleting}
-                    onConfirm={handleDeleteConfirmed} onCancel={() => setShowConfirm(false)} />,
+                    onConfirm={handleDeleteConfirmed} onCancel={() => { setShowConfirm(false); setDeleteError(null); }} />,
                 document.body,
             )}
         </>

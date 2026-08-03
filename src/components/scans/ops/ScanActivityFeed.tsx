@@ -9,6 +9,7 @@ import type { TimelineEvent } from '@/contexts/investigation-context';
 import type { Finding } from '@/features/findings/services/findings.service';
 import type { ScanDetail } from '@/features/scans/hooks/use-scan-detail';
 import type { ToolStatus } from '@/features/scans/hooks/use-scan-polling';
+import { deriveExecutionSummary } from '@/lib/utils/execution-coverage';
 
 interface Props {
     scan:         ScanDetail;
@@ -114,12 +115,27 @@ function buildScanTimeline(
     // Scan completed / failed / cancelled
     if (scan.completed_at) {
         if (scanStatus === 'completed') {
+            const execSummary = deriveExecutionSummary(
+                scanStatus,
+                toolStatuses as Record<string, string> | undefined,
+                scan.tools ?? scan.tools_used ?? [],
+            );
+            const completedColor = execSummary.coverage === 'no_success'
+                ? 'var(--sev-high-text)'
+                : execSummary.coverage === 'partial'
+                ? 'var(--status-warning)'
+                : 'var(--status-success)';
+            const coverageNote = execSummary.coverage === 'no_success'
+                ? ' — no modules succeeded'
+                : execSummary.coverage === 'partial'
+                ? ` — ${execSummary.successful}/${execSummary.total} modules completed`
+                : '';
             events.push({
                 id:        'scan-completed',
                 type:      'scan_completed',
-                label:     `Scan completed — ${findings.length} total finding${findings.length !== 1 ? 's' : ''}`,
+                label:     `Scan completed — ${findings.length} total finding${findings.length !== 1 ? 's' : ''}${coverageNote}`,
                 timestamp: scan.completed_at,
-                color:     'var(--status-success)',
+                color:     completedColor,
             });
         } else if (scanStatus === 'failed') {
             events.push({

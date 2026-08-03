@@ -1,6 +1,8 @@
 'use client';
 
+import React from 'react';
 import { SidebarInner } from './Sidebar-inner';
+import { useFocusTrap } from '@/hooks/use-focus-trap';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -16,6 +18,7 @@ interface SidebarProps {
 export default function Sidebar({
   collapsed, setCollapsed, mobileOpen, setMobileOpen,
 }: SidebarProps) {
+  const mobileTrapRef = useFocusTrap(mobileOpen);
   return (
     <>
       {/* ── Desktop sidebar ───────────────────────────────────── */}
@@ -66,6 +69,10 @@ export default function Sidebar({
 
       {/* ── Mobile sidebar ────────────────────────────────────── */}
       <aside
+        ref={mobileTrapRef as React.Ref<HTMLElement>}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Navigation menu"
         style={{
           position:        'fixed',
           top:             0,

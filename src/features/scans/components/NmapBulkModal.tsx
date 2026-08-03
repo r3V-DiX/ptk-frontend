@@ -41,17 +41,13 @@ interface Props {
 }
 
 function extractErrorMessage(err: unknown): string {
-  const e = err as any;
-
-  const detail = e?.response?.data?.detail ?? e?.error?.details?.detail;
+  const e = err as { error?: { detail?: unknown }; message?: string };
+  const detail = e?.error?.detail;
   if (Array.isArray(detail)) {
-    return detail.map((d: any) => d?.msg || JSON.stringify(d)).join(', ');
+    return (detail as Array<{ msg?: string }>).map(d => d?.msg ?? JSON.stringify(d)).join(', ');
   }
   if (typeof detail === 'string') return detail;
-
-  if (e?.error?.message) return e.error.message;
-  if (err instanceof Error) return err.message;
-  return 'Failed to launch bulk scan';
+  return e?.message ?? (err instanceof Error ? err.message : 'Failed to launch bulk scan');
 }
 
 export default function NmapBulkModal({ subdomains, parentTarget, onClose, onLaunched }: Props) {

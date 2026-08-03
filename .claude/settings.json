@@ -10,7 +10,8 @@
       "Bash(chromium-cli --session findings)",
       "Read(//usr/local/bin/**)",
       "Read(//home/akshay/bin/**)",
-      "Read(//usr/**)"
+      "Read(//usr/**)",
+      "Bash(grep -rn \"#[0-9a-fA-F]\\\\{3,8\\\\}\" /home/akshay/Documents/ptk-v2-prod/ptk-frontend/src/app/admin/ /home/akshay/Documents/ptk-v2-prod/ptk-frontend/src/components/layout/AdminSidebar.tsx /home/akshay/Documents/ptk-v2-prod/ptk-frontend/src/components/layout/_admin-nav.tsx)"
     ],
     "additionalDirectories": [
       "/home/akshay/Documents/ptk-v2-prod/ptk-backend/app/api/v1/findings"

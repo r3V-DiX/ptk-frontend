@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { ArrowLeft, Target, Layers, Clock } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { extractError } from './shared';
+import { useToast } from '@/contexts/toast-context';
 import { type ScanMode } from './components/ModeSwitcher';
 import { ToolsPanel, useToolsState } from './components/ToolsPanel';
 import { SchedulePanel, getActiveCron } from './components/SchedulePanel';
@@ -155,6 +156,7 @@ function ContextStrip({ target, targets, mode, selectedTools }: {
 export default function NewScanForm() {
   const router       = useRouter();
   const searchParams = useSearchParams();
+  const { warning: toastWarning } = useToast();
 
   // ── Active tools ───────────────────────────────────────────────────────
   const { tools: activeTools, loading: toolsLoading } = useActiveTools();
@@ -315,9 +317,13 @@ export default function NewScanForm() {
           const tags = targetTag.trim()
             ? targetTag.split(',').map(t => t.trim()).filter(Boolean)
             : [];
-          await Promise.allSettled(
-            targetList.map(host => ptkClient.post('/api/v1/targets', { host, tags }).catch(() => {}))
+          const saveResults = await Promise.allSettled(
+            targetList.map(host => ptkClient.post('/api/v1/targets', { host, tags }))
           );
+          const failedCount = saveResults.filter(r => r.status === 'rejected').length;
+          if (failedCount > 0) {
+            toastWarning('Targets partially saved', `${failedCount} of ${targetList.length} targets could not be saved.`);
+          }
         }
         router.push(bid ? `/dashboard/scans/bulk/${bid}` : '/dashboard/scans');
         return;
@@ -483,6 +489,7 @@ export default function NewScanForm() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
             <Link
               href="/dashboard/scans"
+              aria-label="Back to scans"
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 4,
                 color: 'var(--text-muted)', textDecoration: 'none', flexShrink: 0,
@@ -490,7 +497,7 @@ export default function NewScanForm() {
               onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--text-primary)')}
               onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'var(--text-muted)')}
             >
-              <ArrowLeft size={13} />
+              <ArrowLeft size={13} aria-hidden="true" />
             </Link>
             <span className="ns-title" style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', flexShrink: 0, fontFamily: 'var(--font-sans)' }}>
               New Scan

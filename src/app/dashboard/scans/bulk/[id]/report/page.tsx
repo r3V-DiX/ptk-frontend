@@ -71,7 +71,7 @@ export default function BulkScanReportPage() {
     for (const f of findings) {
       const t = (f as any).target ?? '';
       if (!t) continue;
-      if (!byTarget[t]) byTarget[t] = { target: t, scanId: '', status: 'completed', findingsCount: 0, bySeverity: {} };
+      if (!byTarget[t]) byTarget[t] = { target: t, scanId: '', status: 'unknown', findingsCount: 0, bySeverity: {} };
       byTarget[t].findingsCount++;
       byTarget[t].bySeverity[f.severity] = (byTarget[t].bySeverity[f.severity] ?? 0) + 1;
     }

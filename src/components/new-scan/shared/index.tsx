@@ -128,10 +128,10 @@ export function FieldView({ field, value, onChange }: {
 
 // ─── Error extractor ──────────────────────────────────────────────────────────
 export function extractError(e: unknown): string {
-  const x = e as any;
-  if (x?.response?.data?.detail) {
-    const d = x.response.data.detail;
-    return Array.isArray(d) ? d.map((m: any) => m.msg).join(', ') : String(d);
+  const x = e as { error?: { detail?: unknown }; message?: string };
+  if (x?.error?.detail) {
+    const d = x.error.detail;
+    return Array.isArray(d) ? (d as Array<{ msg?: string }>).map(m => m.msg).join(', ') : String(d);
   }
-  return e instanceof Error ? e.message : 'Something went wrong';
+  return x?.message ?? (e instanceof Error ? e.message : 'Something went wrong');
 }

@@ -2,14 +2,18 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ptkClient } from '@/lib/api/client';
+import { orgStore } from '@/lib/store/orgStore';
 
 export interface AppNotification {
   id: string;
-  type: 'scan_completed' | 'scan_failed' | 'critical_finding';
+  org_id?: string | null;
+  type: 'scan_completed' | 'scan_failed' | 'critical_finding'
+      | 'org_invite_sent' | 'org_invite_accepted' | 'org_member_joined'
+      | 'org_member_removed';
   title: string;
   body: string | null;
   scan_id: string | null;
-  meta: Record<string, any>;
+  meta: Record<string, unknown>;
   read: boolean;
   created_at: string | null;
 }
@@ -74,8 +78,31 @@ export function useNotifications() {
     es.addEventListener('notification', (e: MessageEvent) => {
       try {
         const notif: AppNotification = JSON.parse(e.data);
+
+        // Workspace filter: drop operational notifications that belong to a
+        // different org than the one currently active.
+        // org_id == null means account/global — always allow through.
+        if (notif.org_id != null && notif.org_id !== orgStore.getOrgId()) {
+          return;
+        }
+
         const isNew = !seenIdsRef.current.has(notif.id);
         seenIdsRef.current.add(notif.id);
+
+        // If the user was removed from the org they're currently viewing,
+        // clear the active org so ptkClient stops sending X-Org-ID for that org,
+        // then dispatch a custom event so the shell can show the removal banner.
+        if (notif.type === 'org_member_removed') {
+          const removedOrgId = notif.meta?.org_id as string | undefined;
+          if (removedOrgId && typeof window !== 'undefined') {
+            if (orgStore.getOrgId() === removedOrgId) {
+              orgStore.setOrgId(null);
+            }
+            window.dispatchEvent(new CustomEvent('org-access-revoked', {
+              detail: { org_id: removedOrgId, org_name: notif.meta?.org_name ?? 'the organization' },
+            }));
+          }
+        }
 
         setState(prev => {
           const exists = prev.notifications.some(n => n.id === notif.id);
@@ -100,7 +127,8 @@ export function useNotifications() {
       // readyState 2 = CLOSED after an error — check HTTP status via a quick
       // REST ping to distinguish 401 (don't reconnect) from network/503 (retry).
       ptkClient.get('/api/v1/notifications/count').catch((err: any) => {
-        const status = err?.response?.status ?? err?.status ?? 0;
+        // ptkClient normalizes errors: status lives at err.error.status_code
+        const status = err?.error?.status_code ?? err?.response?.status ?? 0;
         if (status === 401) return; // session gone — session guard will fire the modal
         // Exponential backoff before reconnecting
         reconnectTimer.current = setTimeout(() => {
@@ -145,5 +173,31 @@ export function useNotifications() {
     }
   }, []);
 
-  return { ...state, dismissToast, markRead, refresh: fetchHistory };
+  const deleteNotification = useCallback(async (id: string) => {
+    try {
+      await ptkClient.delete(`/api/v1/notifications/${id}`);
+      setState(prev => {
+        const next = prev.notifications.filter(n => n.id !== id);
+        const removed = prev.notifications.find(n => n.id === id);
+        return {
+          ...prev,
+          notifications: next,
+          unread_count: removed && !removed.read ? Math.max(0, prev.unread_count - 1) : prev.unread_count,
+        };
+      });
+    } catch {
+      // non-fatal
+    }
+  }, []);
+
+  const deleteAll = useCallback(async () => {
+    try {
+      await ptkClient.delete('/api/v1/notifications/');
+      setState(prev => ({ ...prev, notifications: [], unread_count: 0 }));
+    } catch {
+      // non-fatal
+    }
+  }, []);
+
+  return { ...state, dismissToast, markRead, deleteNotification, deleteAll, refresh: fetchHistory };
 }

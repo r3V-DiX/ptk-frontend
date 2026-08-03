@@ -15,6 +15,8 @@ const card = (extra?: React.CSSProperties): React.CSSProperties => ({
   ...extra,
 });
 
+type FetchState = 'loading' | 'error' | 'done';
+
 const SEV_CONFIG = [
   { key: 'critical' as const, label: 'Critical', dot: 'var(--sev-critical-dot)', color: 'var(--sev-critical)', text: 'var(--sev-critical-text)', bg: 'var(--sev-critical-bg)', border: 'var(--sev-critical-border)' },
   { key: 'high'     as const, label: 'High',     dot: 'var(--sev-high-dot)',     color: 'var(--sev-high)',     text: 'var(--sev-high-text)',     bg: 'var(--sev-high-bg)',     border: 'var(--sev-high-border)'     },
@@ -35,8 +37,8 @@ interface Props {
 }
 
 function CriticalFindingsFeed() {
-  const [findings, setFindings] = useState<CritFinding[]>([]);
-  const [loading,  setLoading]  = useState(true);
+  const [findings,  setFindings]  = useState<CritFinding[]>([]);
+  const [fetchState, setFetchState] = useState<FetchState>('loading');
 
   useEffect(() => {
     // Backend accepts a single severity value only — fetch critical and high separately
@@ -44,22 +46,30 @@ function CriticalFindingsFeed() {
       ptkClient.get('/api/v1/findings/', {
         params: { severity: sev, status: 'open', limit: 6, offset: 0 }
       }).then(res => {
-        const raw = res.data?.data ?? res.data;
+        const raw = res.data;
         return (Array.isArray(raw) ? raw : (raw?.items ?? raw?.findings ?? [])) as CritFinding[];
-      }).catch(() => [] as CritFinding[]);
+      });
 
     Promise.all([fetchSev('critical'), fetchSev('high')]).then(([crits, highs]) => {
       const merged = [...crits, ...highs];
       // stable sort: critical first, then high
       merged.sort((a, b) => (a.severity === 'critical' ? -1 : 1) - (b.severity === 'critical' ? -1 : 1));
       setFindings(merged.slice(0, 6));
-    }).finally(() => setLoading(false));
+      setFetchState('done');
+    }).catch(() => setFetchState('error'));
   }, []);
 
-  if (loading) return (
+  if (fetchState === 'loading') return (
     <div style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)' }}>
       <div style={{ width: 12, height: 12, borderRadius: '50%', border: '1.5px solid var(--accent-primary)', borderTopColor: 'transparent', animation: 'dash-spin 0.7s linear infinite' }} />
       <span style={{ fontSize: 12 }}>Loading…</span>
+    </div>
+  );
+
+  if (fetchState === 'error') return (
+    <div style={{ padding: '20px 16px', display: 'flex', alignItems: 'center', gap: 8 }}>
+      <AlertTriangle size={14} color="var(--status-warning)" />
+      <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Could not load findings — check connection</span>
     </div>
   );
 

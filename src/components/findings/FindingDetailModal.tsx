@@ -1,11 +1,12 @@
 // src/components/findings/FindingDetailModal.tsx
 'use client';
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Finding, formatDate } from '@/features/findings/services/findings.service';
 import { useRouter } from 'next/navigation';
 import { AIAnalysisPanel } from '@/components/investigation/AIAnalysisPanel';
 import { FindingDetailModalHeader } from './FindingDetailModalHeader';
 import { useAuth } from '@/contexts/auth-context';
+import { useFocusTrap } from '@/hooks/use-focus-trap';
 
 interface Props {
   finding: Finding;
@@ -21,6 +22,8 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
   const [currentStatus, setCurrentStatus] = useState(finding.status);
   const [statusError,   setStatusError]   = useState<string | null>(null);
   const [saveOk,        setSaveOk]        = useState(false);
+  const trapRef = useFocusTrap(true);
+  const titleId = 'finding-modal-title';
 
   const raw = finding.ai_remediation as Record<string, unknown> | null;
   const existingRemediation =
@@ -56,10 +59,15 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
       style={{ position: 'fixed', inset: 0, zIndex: 1000, backgroundColor: 'var(--bg-overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)', padding: 20 }}
     >
       <div
+        ref={trapRef as React.RefObject<HTMLDivElement>}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         onClick={e => e.stopPropagation()}
         style={{ width: '100%', maxWidth: 720, maxHeight: '88vh', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: 'var(--shadow-modal)', fontFamily: 'var(--font-sans)' }}
       >
         <FindingDetailModalHeader
+          titleId={titleId}
           finding={finding}
           currentStatus={currentStatus}
           updating={updating}

@@ -75,8 +75,8 @@ export default function BulkReportPage() {
         try {
             setReport(await getBulkReport(bulkId));
         } catch (err: unknown) {
-            const e = err as { error?: { statusCode?: number }; response?: { status?: number } };
-            const status = e?.error?.statusCode || e?.response?.status;
+            const e = err as { error?: { status_code?: number } };
+            const status = e?.error?.status_code;
             setError(
                 status === 404 ? 'Bulk scan not found.' :
                 status === 409 ? 'Report not available yet — scan may still be running.' :

@@ -74,19 +74,6 @@ export default function DashboardLayout({
           className="flex h-screen overflow-hidden"
           style={{ backgroundColor: 'var(--bg-primary)' }}
         >
-          {/* ── Mobile backdrop ─────────────────────────────────────────── */}
-          {mobileOpen && (
-            <div
-              onClick={handleBackdropClick}
-              style={{
-                position:        'fixed',
-                inset:           0,
-                zIndex:          40,
-                backgroundColor: 'rgba(0, 0, 0, 0.55)',
-              }}
-            />
-          )}
-
           {/* ── Sidebar ─────────────────────────────────────────────────── */}
           <Sidebar
             collapsed={collapsed}

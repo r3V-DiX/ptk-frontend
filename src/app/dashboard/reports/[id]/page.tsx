@@ -36,8 +36,8 @@ export default function ReportDetailPage() {
         try {
             setReport(await getScanReport(scanId, true));
         } catch (err: unknown) {
-            const e = err as { error?: { statusCode?: number }; response?: { status?: number } };
-            const status = e?.error?.statusCode || e?.response?.status;
+            const e = err as { error?: { status_code?: number; detail?: string } };
+            const status = e?.error?.status_code;
             setError(status === 404 ? 'Scan not found.' : status === 400 ? 'Scan is not completed yet.' : status === 403 ? 'Not authorized.' : 'Failed to load report.');
         } finally { setLoading(false); }
     }, [scanId]);

@@ -215,6 +215,7 @@ export function SchedulePanel({
             </p>
             <input
               type="text"
+              aria-label="Cron expression — min · hour · dom · month · dow"
               value={customCron}
               onChange={e => setCustomCron(e.target.value)}
               placeholder="0 9 * * 1-5"

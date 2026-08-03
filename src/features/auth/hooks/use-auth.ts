@@ -48,6 +48,7 @@ export interface UseAuthReturn {
         firstName: string,
         lastName: string,
         phone?: string,
+        redirectOverride?: string,
     ) => Promise<void>;
 
     // OTP shared state
@@ -186,9 +187,12 @@ export function useAuth(): UseAuthReturn {
     // ── Role-based redirect ───────────────────────────────────────────────────
 
     const redirectAfterLogin = useCallback((role: UserProfile['role']) => {
-        // Consent is enforced by ConsentWall (DB-backed) — go straight to dashboard.
         if (typeof window !== 'undefined' && !localStorage.getItem(POLICY_FLAG)) {
             localStorage.setItem(POLICY_FLAG, '1');
+        }
+        if (role !== 'ADMIN' && typeof window !== 'undefined' && sessionStorage.getItem(WELCOME_FLAG)) {
+            router.push('/onboarding');
+            return;
         }
         const dest = role === 'ADMIN' ? '/admin/dashboard' : '/dashboard';
         router.push(dest);
@@ -227,7 +231,6 @@ export function useAuth(): UseAuthReturn {
             setUser(userData);
             setOtpSent(false);
             setOtpExpiresIn(null);
-            sessionStorage.setItem(WELCOME_FLAG, '1'); // ← triggers welcome modal
             redirectAfterLogin(userData.role);
         } catch (err: any) {
             const msg = getErrorMessage(err, 'Invalid OTP code');
@@ -262,6 +265,7 @@ export function useAuth(): UseAuthReturn {
         firstName: string,
         lastName: string,
         phone?: string,
+        redirectOverride?: string,
     ) => {
         try {
             setOtpLoading(true);
@@ -272,8 +276,13 @@ export function useAuth(): UseAuthReturn {
             setUser(userData);
             setOtpSent(false);
             setOtpExpiresIn(null);
-            sessionStorage.setItem(WELCOME_FLAG, '1'); // ← triggers welcome modal
-            redirectAfterLogin(userData.role);
+            if (redirectOverride) {
+                // Invite flow — go directly to the redirect target, skip onboarding
+                router.push(redirectOverride);
+            } else {
+                sessionStorage.setItem(WELCOME_FLAG, '1');
+                redirectAfterLogin(userData.role);
+            }
         } catch (err: any) {
             const msg = getErrorMessage(err, 'Registration failed');
             setError(msg);
@@ -281,7 +290,7 @@ export function useAuth(): UseAuthReturn {
         } finally {
             setOtpLoading(false);
         }
-    }, [redirectAfterLogin]);
+    }, [redirectAfterLogin, router]);
 
     // ── Reset OTP state ───────────────────────────────────────────────────────
 

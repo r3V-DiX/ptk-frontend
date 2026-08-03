@@ -3,13 +3,6 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-<<<<<<< Updated upstream
-// import { Shield } from 'lucide-react';
-import Image from 'next/image';
-
-=======
-import Image from 'next/image';
->>>>>>> Stashed changes
 
 const NAV_LINKS = [
   { label: 'Features', hash: 'features' },
@@ -71,8 +64,6 @@ export default function Nav() {
         }}>
 
           {/* Logo */}
-<<<<<<< Updated upstream
-          {/* Logo */}
           <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }}>
             <img
               src="/logo.svg"
@@ -80,16 +71,6 @@ export default function Nav() {
               width={scrolled ? 130 : 150}
               height={scrolled ? 44 : 51}
               style={{ objectFit: 'contain', transition: 'all 0.3s ease' }}
-=======
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }}>
-            <Image
-              src="/logo.svg"
-              alt="Pentoolkit"
-              width={164}
-              height={52}
-              priority
-              style={{ objectFit: 'contain', objectPosition: 'left center', transition: 'all 0.3s ease' }}
->>>>>>> Stashed changes
             />
           </Link>
 

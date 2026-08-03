@@ -5,13 +5,16 @@
 import React from "react";
 
 export type ScanStatus =
-  | "running"
   | "queued"
-  | "done"
+  | "initializing"
+  | "running"
+  | "cancelling"
   | "completed"
+  | "done"
   | "failed"
   | "error"
   | "cancelled"
+  | "timeout"
   | "pending"
   | "paused";
 
@@ -26,6 +29,21 @@ const STATUS_CONFIG: Record<
   string,
   { label: string; bg: string; border: string; text: string; dot: string; pulse?: boolean }
 > = {
+  queued: {
+    label:  "Queued",
+    bg:     "var(--status-neutral-bg)",
+    border: "var(--border-default)",
+    text:   "var(--status-neutral)",
+    dot:    "var(--status-neutral)",
+  },
+  initializing: {
+    label:  "Initializing",
+    bg:     "var(--status-neutral-bg)",
+    border: "var(--border-default)",
+    text:   "var(--status-neutral)",
+    dot:    "var(--status-neutral)",
+    pulse:  true,
+  },
   running: {
     label:  "Running",
     bg:     "var(--status-success-bg)",
@@ -34,12 +52,12 @@ const STATUS_CONFIG: Record<
     dot:    "var(--status-success)",
     pulse:  true,
   },
-  queued: {
-    label:  "Queued",
+  cancelling: {
+    label:  "Cancelling",
     bg:     "var(--status-neutral-bg)",
     border: "var(--border-default)",
-    text:   "var(--status-neutral)",
-    dot:    "var(--status-neutral)",
+    text:   "var(--text-secondary)",
+    dot:    "var(--text-secondary)",
   },
   pending: {
     label:  "Pending",
@@ -49,14 +67,14 @@ const STATUS_CONFIG: Record<
     dot:    "var(--status-neutral)",
   },
   done: {
-    label:  "Done",
+    label:  "Completed",
     bg:     "var(--status-success-bg)",
     border: "var(--success-border)",
     text:   "var(--status-success)",
     dot:    "var(--status-success)",
   },
   completed: {
-    label:  "Done",
+    label:  "Completed",
     bg:     "var(--status-success-bg)",
     border: "var(--success-border)",
     text:   "var(--status-success)",
@@ -82,6 +100,13 @@ const STATUS_CONFIG: Record<
     border: "var(--border-default)",
     text:   "var(--text-muted)",
     dot:    "var(--text-muted)",
+  },
+  timeout: {
+    label:  "Timeout",
+    bg:     "var(--status-warning-bg)",
+    border: "var(--warning-border)",
+    text:   "var(--status-warning)",
+    dot:    "var(--status-warning)",
   },
   paused: {
     label:  "Paused",

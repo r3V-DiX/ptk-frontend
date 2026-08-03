@@ -81,6 +81,7 @@ export default function BulkTargetsInput({ value, onChange, error, onClear }: Bu
       {/* Paste tab */}
       {tab === 'paste' && (
         <textarea
+          aria-label="Bulk targets — one per line"
           value={value}
           onChange={e => { onChange(e.target.value); onClear(); setUploadName(null); }}
           placeholder={'example.com\nOther Domain or \n subdomains'}

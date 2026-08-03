@@ -73,7 +73,7 @@ export interface AssetMeta {
     host:           string;
     type:           string;
     is_group:       boolean;
-    score:          number;
+    score:          number | null;
     open_findings:  number;
     last_scanned_at: string | null;
     internet_exposed: boolean;
@@ -180,7 +180,7 @@ export interface GraphFilter {
 }
 
 export const DEFAULT_FILTER: GraphFilter = {
-    showTypes:          ['asset', 'subdomain', 'ip', 'port', 'technology', 'finding'],
+    showTypes:          ['asset', 'subdomain', 'ip', 'port', 'technology', 'finding', 'cve'],
     riskLevels:         ['critical', 'high', 'medium', 'low', 'info', 'none'],
     searchQuery:        '',
     highlightRiskPaths: false,
@@ -211,15 +211,38 @@ export interface RiskPath {
 export const NODE_CONFIG: Record<NodeType, {
     color: string; bg: string; border: string; radius: number; icon: string;
 }> = {
-    asset:       { color: '#6366F1', bg: 'rgba(99,102,241,0.15)',  border: 'rgba(99,102,241,0.50)',  radius: 32, icon: '⬡' },
-    subdomain:   { color: '#3B82F6', bg: 'rgba(59,130,246,0.12)',  border: 'rgba(59,130,246,0.40)',  radius: 24, icon: '◈' },
-    ip:          { color: '#8B5CF6', bg: 'rgba(139,92,246,0.12)',  border: 'rgba(139,92,246,0.40)',  radius: 20, icon: '⬢' },
-    port:        { color: '#EA580C', bg: 'rgba(234,88,12,0.12)',   border: 'rgba(234,88,12,0.40)',   radius: 18, icon: '◌' },
-    technology:  { color: '#06B6D4', bg: 'rgba(6,182,212,0.12)',   border: 'rgba(6,182,212,0.40)',   radius: 20, icon: '◎' },
-    finding:     { color: '#F59E0B', bg: 'rgba(245,158,11,0.14)',  border: 'rgba(245,158,11,0.45)',  radius: 18, icon: '◆' },
-    cve:         { color: '#DC2626', bg: 'rgba(220,38,38,0.14)',   border: 'rgba(220,38,38,0.45)',   radius: 16, icon: '⚠' },
-    service:     { color: '#10B981', bg: 'rgba(16,185,129,0.12)',  border: 'rgba(16,185,129,0.40)',  radius: 18, icon: '▣' },
-    scan:        { color: '#6B7280', bg: 'rgba(107,114,128,0.10)', border: 'rgba(107,114,128,0.30)', radius: 16, icon: '◉' },
+    asset:       { color: '#6366F1', bg: 'rgba(99,102,241,0.15)',  border: 'rgba(99,102,241,0.50)',  radius: 32, icon: 'server'      },
+    subdomain:   { color: '#3B82F6', bg: 'rgba(59,130,246,0.12)',  border: 'rgba(59,130,246,0.40)',  radius: 24, icon: 'globe'       },
+    ip:          { color: '#8B5CF6', bg: 'rgba(139,92,246,0.12)',  border: 'rgba(139,92,246,0.40)',  radius: 20, icon: 'network'     },
+    port:        { color: '#EA580C', bg: 'rgba(234,88,12,0.12)',   border: 'rgba(234,88,12,0.40)',   radius: 18, icon: 'plug'        },
+    technology:  { color: '#06B6D4', bg: 'rgba(6,182,212,0.12)',   border: 'rgba(6,182,212,0.40)',   radius: 20, icon: 'layers'      },
+    finding:     { color: '#F59E0B', bg: 'rgba(245,158,11,0.14)',  border: 'rgba(245,158,11,0.45)',  radius: 18, icon: 'bug'         },
+    cve:         { color: '#DC2626', bg: 'rgba(220,38,38,0.14)',   border: 'rgba(220,38,38,0.45)',   radius: 16, icon: 'shield-alert' },
+    service:     { color: '#10B981', bg: 'rgba(16,185,129,0.12)',  border: 'rgba(16,185,129,0.40)',  radius: 18, icon: 'box'         },
+    scan:        { color: '#6B7280', bg: 'rgba(107,114,128,0.10)', border: 'rgba(107,114,128,0.30)', radius: 16, icon: 'scan-line'   },
+};
+
+// Lucide SVG path data — viewBox 0 0 24 24, strokeWidth 2, stroke currentColor, fill none
+// Hardcoded so they render correctly inside SVG without foreignObject
+export const NODE_ICON_PATHS: Record<string, string> = {
+    // Server (asset)
+    'server': 'M2 9a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9zm0 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1zm14-8.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1zm0 8a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z',
+    // Globe (subdomain)
+    'globe': 'M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
+    // Network (ip)
+    'network': 'M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18',
+    // Plug (port)
+    'plug': 'M12 22v-5m-4-7V4m8 6V4M5 12h14M9 22h6',
+    // Layers (technology)
+    'layers': 'M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5',
+    // Bug (finding)
+    'bug': 'M8 2l1.88 1.88M14.12 3.88 16 2M9 7.13v-1a3.003 3.003 0 1 1 6 0v1M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6zM6 13H2m4 4H2m16-4h4m-4 4h4',
+    // ShieldAlert (cve)
+    'shield-alert': 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM12 8v4m0 4h.01',
+    // Box (service)
+    'box': 'M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96 12 12.01l8.73-5.05M12 22.08V12',
+    // ScanLine (scan)
+    'scan-line': 'M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10',
 };
 
 export const RISK_COLORS: Record<RiskLevel, string> = {

@@ -1,7 +1,8 @@
 'use client';
 // src/app/dashboard/engagements/page.tsx
 
-import { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
+import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import {
@@ -150,6 +151,13 @@ function CreateModal({
   });
   const [saving, setSaving] = useState(false);
   const [error,  setError]  = useState('');
+  const trapRef = useFocusTrap(true);
+
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [onClose]);
 
   const set = (k: keyof CreateEngagementDto, v: string) =>
     setForm(prev => ({ ...prev, [k]: v }));
@@ -189,7 +197,12 @@ function CreateModal({
       backgroundColor: 'var(--bg-overlay)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
     }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div style={{
+      <div
+        ref={trapRef as React.Ref<HTMLDivElement>}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-engagement-title"
+        style={{
         backgroundColor: 'var(--bg-card)',
         border: '1px solid var(--border-default)',
         borderRadius: 'var(--radius-md)', width: '100%', maxWidth: 480,
@@ -201,17 +214,18 @@ function CreateModal({
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ width: 3, height: 16, backgroundColor: 'var(--accent-primary)', borderRadius: 2 }} />
-            <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
+            <span id="create-engagement-title" style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
               New Engagement
             </span>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: 18, lineHeight: 1 }}>×</button>
+          <button onClick={onClose} aria-label="Close new engagement" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: 18, lineHeight: 1 }}>×</button>
         </div>
 
         <div style={{ padding: '20px 20px 10px', display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
-            <label style={labelStyle}>Engagement Name <span style={{ color: 'var(--sev-critical)' }}>*</span></label>
+            <label htmlFor="eng-name" style={labelStyle}>Engagement Name <span style={{ color: 'var(--sev-critical)' }}>*</span></label>
             <input
+              id="eng-name"
               value={form.name} onChange={e => set('name', e.target.value)}
               placeholder="Q2 2026 External Pentest" style={inputStyle}
               onFocus={e => (e.currentTarget.style.borderColor = 'var(--accent-primary)')}
@@ -221,8 +235,8 @@ function CreateModal({
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
             <div>
-              <label style={labelStyle}>Type</label>
-              <select value={form.type} onChange={e => set('type', e.target.value)}
+              <label htmlFor="eng-type" style={labelStyle}>Type</label>
+              <select id="eng-type" value={form.type} onChange={e => set('type', e.target.value)}
                 style={{ ...inputStyle, appearance: 'none' }}>
                 {Object.entries(TYPE_LABELS).map(([k, v]) => (
                   <option key={k} value={k}>{v}</option>
@@ -230,8 +244,8 @@ function CreateModal({
               </select>
             </div>
             <div>
-              <label style={labelStyle}>Client</label>
-              <select value={form.client_id} onChange={e => set('client_id', e.target.value)}
+              <label htmlFor="eng-client" style={labelStyle}>Client</label>
+              <select id="eng-client" value={form.client_id} onChange={e => set('client_id', e.target.value)}
                 style={{ ...inputStyle, appearance: 'none' }}>
                 <option value="">No client (internal)</option>
                 {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -241,16 +255,16 @@ function CreateModal({
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
             <div>
-              <label style={labelStyle}>Start Date</label>
-              <input type="date" value={form.start_date} onChange={e => set('start_date', e.target.value)}
+              <label htmlFor="eng-start" style={labelStyle}>Start Date</label>
+              <input id="eng-start" type="date" value={form.start_date} onChange={e => set('start_date', e.target.value)}
                 style={inputStyle}
                 onFocus={e => (e.currentTarget.style.borderColor = 'var(--accent-primary)')}
                 onBlur={e => (e.currentTarget.style.borderColor = 'var(--border-default)')}
               />
             </div>
             <div>
-              <label style={labelStyle}>End Date</label>
-              <input type="date" value={form.end_date} onChange={e => set('end_date', e.target.value)}
+              <label htmlFor="eng-end" style={labelStyle}>End Date</label>
+              <input id="eng-end" type="date" value={form.end_date} onChange={e => set('end_date', e.target.value)}
                 style={inputStyle}
                 onFocus={e => (e.currentTarget.style.borderColor = 'var(--accent-primary)')}
                 onBlur={e => (e.currentTarget.style.borderColor = 'var(--border-default)')}
@@ -297,7 +311,7 @@ function EngagementCard({
 }: {
   engagement: Engagement;
   client?: Client;
-  summary?: EngagementSummary;
+  summary?: EngagementSummary | null;
   onClick: () => void;
 }) {
   const statusCfg = STATUS_CONFIG[engagement.status] ?? STATUS_CONFIG.scoping;
@@ -369,7 +383,11 @@ function EngagementCard({
       </div>
 
       {/* Severity pills */}
-      {summary ? (
+      {summary === null ? (
+        <div style={{ height: 20, display: 'flex', alignItems: 'center' }}>
+          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Summary unavailable</span>
+        </div>
+      ) : summary ? (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <SeverityPills counts={summary.open_by_severity} />
           <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
@@ -418,7 +436,7 @@ export default function EngagementsPage() {
 
   const [engagements, setEngagements] = useState<Engagement[]>([]);
   const [clients,     setClients]     = useState<Client[]>([]);
-  const [summaries,   setSummaries]   = useState<Record<string, EngagementSummary>>({});
+  const [summaries,   setSummaries]   = useState<Record<string, EngagementSummary | null>>({});
   const [loading,     setLoading]     = useState(true);
   const [error,       setError]       = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('');
@@ -442,7 +460,9 @@ export default function EngagementsPage() {
         try {
           const sumRes = await EngagementsService.getSummary(eng.id);
           setSummaries(prev => ({ ...prev, [eng.id]: sumRes.data }));
-        } catch {}
+        } catch {
+          setSummaries(prev => ({ ...prev, [eng.id]: null }));
+        }
       });
     } catch {
       setError('Failed to load engagements.');
@@ -461,7 +481,10 @@ export default function EngagementsPage() {
     return true;
   });
 
-  const STATUS_ORDER = ['scoping', 'active', 'review', 'delivered'];
+  const isArchiveFilter = filterStatus === 'archived';
+  const STATUS_ORDER = isArchiveFilter
+    ? ['archived']
+    : ['scoping', 'active', 'review', 'delivered'];
   const grouped = STATUS_ORDER.reduce<Record<string, Engagement[]>>((acc, s) => {
     acc[s] = filtered.filter(e => e.status === s);
     return acc;
@@ -495,9 +518,9 @@ export default function EngagementsPage() {
       }}>
         <div style={{ height: 2, backgroundColor: 'var(--accent-primary)' }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em', flexShrink: 0 }}>
+          <h1 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em', flexShrink: 0, margin: 0 }}>
             Engagements
-          </span>
+          </h1>
           {!loading && (
             <span style={{
               fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 'var(--radius-sm)',
@@ -568,7 +591,7 @@ export default function EngagementsPage() {
       {/* Content */}
       <div style={{ flex: 1, overflow: 'auto', padding: '16px 16px' }}>
         {loading ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14 }}>
             {STATUS_ORDER.map(s => (
               <div key={s}>
                 <div style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -588,7 +611,7 @@ export default function EngagementsPage() {
         ) : engagements.length === 0 && !error ? (
           <EmptyState onAdd={() => setShowModal(true)} />
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, alignItems: 'start' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14, alignItems: 'start' }}>
             {STATUS_ORDER.map(status => {
               const col = grouped[status];
               const cfg = STATUS_CONFIG[status];

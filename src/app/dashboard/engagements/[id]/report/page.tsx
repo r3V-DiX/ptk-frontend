@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import {
   EngagementsService,
-  ManualFindingsService,
   type Engagement,
 } from "@/features/engagements/services/engagements.service";
 
@@ -142,11 +141,13 @@ export default function ReportBuilderPage() {
   const router  = useRouter();
   const { error: toastError, success: toastSuccess } = useToast();
 
-  const [engagement, setEngagement]   = useState<Engagement | null>(null);
-  const [findings,   setFindings]     = useState<any[]>([]);
-  const [included,   setIncluded]     = useState<Set<string>>(new Set());
-  const [loading,    setLoading]      = useState(true);
-  const [pageError,  setPageError]    = useState("");
+  const [engagement,     setEngagement]     = useState<Engagement | null>(null);
+  const [autoFindings,   setAutoFindings]   = useState<any[]>([]);
+  const [manualFindings, setManualFindings] = useState<any[]>([]);
+  const [includedAuto,   setIncludedAuto]   = useState<Set<string>>(new Set());
+  const [includedManual, setIncludedManual] = useState<Set<string>>(new Set());
+  const [loading,        setLoading]        = useState(true);
+  const [pageError,      setPageError]      = useState("");
 
   // Exec summary
   const [execSummary, setExecSummary]         = useState("");
@@ -171,16 +172,19 @@ export default function ReportBuilderPage() {
     (async () => {
       setLoading(true);
       try {
-        const [engRes, findRes] = await Promise.all([
+        const [engRes, findingsRes] = await Promise.all([
           EngagementsService.get(id),
-          ManualFindingsService.listAll(id),
+          EngagementsService.getFindingsForReport(id),
         ]);
-        const eng  = (engRes  as any).data;
-        const findRaw = (findRes as any).data;
-        const arr  = Array.isArray(findRaw) ? findRaw : (findRaw?.items ?? []);
+        const eng = (engRes as any).data;
+        const findData = (findingsRes as any).data ?? {};
+        const auto   = Array.isArray(findData.automated) ? findData.automated : [];
+        const manual = Array.isArray(findData.manual)    ? findData.manual    : [];
         setEngagement(eng);
-        setFindings(arr);
-        setIncluded(new Set(arr.map((f: any) => f.id)));
+        setAutoFindings(auto);
+        setManualFindings(manual);
+        setIncludedAuto(new Set(auto.map((f: any) => f.id)));
+        setIncludedManual(new Set(manual.map((f: any) => f.id)));
         setExecSummary(eng.executive_summary || "");
       } catch {
         setPageError("Could not load engagement.");
@@ -243,7 +247,11 @@ export default function ReportBuilderPage() {
     setFmtState(p => ({ ...p, [fmt]: "loading" }));
     setFmtError(p => ({ ...p, [fmt]: "" }));
     try {
-      await EngagementsService.generateReport(id, fmt);
+      await EngagementsService.generateReport(
+        id, fmt,
+        Array.from(includedAuto),
+        Array.from(includedManual),
+      );
       setFmtState(p => ({ ...p, [fmt]: "done" }));
     } catch (e: any) {
       setFmtState(p => ({ ...p, [fmt]: "error" }));
@@ -254,15 +262,27 @@ export default function ReportBuilderPage() {
   async function downloadFormat(fmt: string) {
     try {
       const res = await EngagementsService.downloadReport(id, fmt);
-      const url = (res as any).data?.url ?? "";
-      if (url) window.open(url, "_blank");
+      const url = (res as any).data?.url ?? null;
+      if (url) {
+        window.open(url, "_blank");
+      } else {
+        toastError('Download failed', 'Report file not found. Please generate the report first.');
+      }
     } catch (e: any) {
       toastError('Download failed', e?.response?.data?.detail ?? e?.message ?? 'Could not download report.');
     }
   }
 
-  function toggleFinding(fid: string) {
-    setIncluded(prev => {
+  function toggleAuto(fid: string) {
+    setIncludedAuto(prev => {
+      const next = new Set(prev);
+      next.has(fid) ? next.delete(fid) : next.add(fid);
+      return next;
+    });
+  }
+
+  function toggleManual(fid: string) {
+    setIncludedManual(prev => {
       const next = new Set(prev);
       next.has(fid) ? next.delete(fid) : next.add(fid);
       return next;
@@ -270,14 +290,23 @@ export default function ReportBuilderPage() {
   }
 
   const sevOrder = ["critical", "high", "medium", "low", "info"];
-  const sortedFindings = [...findings].sort(
+  const allFindings = [...autoFindings, ...manualFindings];
+  const sortedAutoFindings = [...autoFindings].sort(
+    (a, b) => sevOrder.indexOf(a.severity) - sevOrder.indexOf(b.severity)
+  );
+  const sortedManualFindings = [...manualFindings].sort(
     (a, b) => sevOrder.indexOf(a.severity) - sevOrder.indexOf(b.severity)
   );
   const counts = sevOrder.reduce<Record<string, number>>((acc, s) => {
-    acc[s] = findings.filter(f => f.severity === s).length;
+    acc[s] = allFindings.filter(f => f.severity === s).length;
     return acc;
   }, {});
-  const includedCount = findings.filter(f => included.has(f.id)).length;
+  const includedCount = allFindings.filter(f =>
+    includedAuto.has(f.id) || includedManual.has(f.id)
+  ).length;
+  // For ReportStructurePreview — merged list of included findings
+  const allSorted = [...sortedAutoFindings, ...sortedManualFindings];
+  const allIncluded = new Set([...includedAuto, ...includedManual]);
 
   // ── Loading ───────────────────────────────────────────────────────────────
   if (loading) return (
@@ -339,7 +368,7 @@ export default function ReportBuilderPage() {
             </span>
           ))}
           <div style={{ width: 1, height: 20, background: "var(--border-default)" }} />
-          <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{includedCount} / {findings.length} findings included</span>
+          <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{includedCount} / {allFindings.length} findings included</span>
         </div>
       </div>
 
@@ -416,7 +445,7 @@ export default function ReportBuilderPage() {
               ) : (
                 /* Static structured preview when no HTML available */
                 <div style={{ height: "100%", overflow: "auto", padding: 32 }}>
-                  <ReportStructurePreview engagement={engagement} findings={sortedFindings} included={included} counts={counts} />
+                  <ReportStructurePreview engagement={engagement} findings={allSorted} included={allIncluded} counts={counts} />
                 </div>
               )
             ) : (
@@ -452,10 +481,8 @@ export default function ReportBuilderPage() {
 
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {[
-                  { fmt: "pdf",  label: "Download PDF",  icon: <Download size={13} />, variant: "primary" as const },
-                  { fmt: "docx", label: "Download DOCX", icon: <Download size={13} /> },
+                  { fmt: "docx", label: "Download DOCX", icon: <Download size={13} />, variant: "primary" as const },
                   { fmt: "html", label: "Download HTML", icon: <Code size={13} /> },
-                  { fmt: "json", label: "Export JSON",   icon: <Code size={13} /> },
                 ].map(({ fmt, label, icon, variant }) => (
                   <div key={fmt}>
                     <FormatBtn
@@ -464,6 +491,7 @@ export default function ReportBuilderPage() {
                       variant={variant}
                       loading={fmtState[fmt] === "loading"}
                       done={fmtState[fmt] === "done"}
+                      disabled={fmtState[fmt] !== "done" && includedAuto.size + includedManual.size === 0}
                       onClick={() =>
                         fmtState[fmt] === "done"
                           ? downloadFormat(fmt)
@@ -478,6 +506,11 @@ export default function ReportBuilderPage() {
                   </div>
                 ))}
               </div>
+              {includedAuto.size + includedManual.size === 0 && (
+                <p style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 8 }}>
+                  Select at least one finding to generate a report.
+                </p>
+              )}
             </div>
 
             <div style={{ height: 1, background: "var(--border-default)", marginBottom: 20 }} />
@@ -546,24 +579,24 @@ export default function ReportBuilderPage() {
 
             <div style={{ height: 1, background: "var(--border-default)", marginBottom: 20 }} />
 
-            {/* Findings checklist */}
-            <div>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+            {/* Automated findings checklist */}
+            <div style={{ marginBottom: 20 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
                 <p style={{
                   fontSize: 9, fontWeight: 800, color: "var(--text-muted)",
                   textTransform: "uppercase", letterSpacing: "0.1em",
                 }}>
-                  Findings ({includedCount} / {findings.length})
+                  Automated ({includedAuto.size} / {autoFindings.length})
                 </p>
                 <div style={{ display: "flex", gap: 6 }}>
                   <button
-                    onClick={() => setIncluded(new Set(findings.map((f: any) => f.id)))}
+                    onClick={() => setIncludedAuto(new Set(autoFindings.map((f: any) => f.id)))}
                     style={{ fontSize: 10, color: "var(--accent-primary)", background: "none", border: "none", cursor: "pointer", padding: "2px 4px" }}
                   >
                     All
                   </button>
                   <button
-                    onClick={() => setIncluded(new Set())}
+                    onClick={() => setIncludedAuto(new Set())}
                     style={{ fontSize: 10, color: "var(--text-muted)", background: "none", border: "none", cursor: "pointer", padding: "2px 4px" }}
                   >
                     None
@@ -571,21 +604,68 @@ export default function ReportBuilderPage() {
                 </div>
               </div>
 
-              {sortedFindings.length === 0 ? (
+              {sortedAutoFindings.length === 0 ? (
                 <div style={{
-                  padding: "20px 12px", textAlign: "center",
+                  padding: "14px 12px", textAlign: "center",
                   border: "1px dashed var(--border-default)", borderRadius: 6,
                 }}>
-                  <span style={{ fontSize: 11, color: "var(--text-muted)" }}>No findings yet</span>
+                  <span style={{ fontSize: 11, color: "var(--text-muted)" }}>No automated findings — link a scan first</span>
                 </div>
               ) : (
-                sortedFindings.map((f, i) => (
+                sortedAutoFindings.map((f, i) => (
                   <FindingRow
                     key={f.id}
                     finding={f}
                     index={i + 1}
-                    included={included.has(f.id)}
-                    onToggle={() => toggleFinding(f.id)}
+                    included={includedAuto.has(f.id)}
+                    onToggle={() => toggleAuto(f.id)}
+                  />
+                ))
+              )}
+            </div>
+
+            <div style={{ height: 1, background: "var(--border-default)", marginBottom: 20 }} />
+
+            {/* Manual findings checklist */}
+            <div>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+                <p style={{
+                  fontSize: 9, fontWeight: 800, color: "var(--text-muted)",
+                  textTransform: "uppercase", letterSpacing: "0.1em",
+                }}>
+                  Manual ({includedManual.size} / {manualFindings.length})
+                </p>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <button
+                    onClick={() => setIncludedManual(new Set(manualFindings.map((f: any) => f.id)))}
+                    style={{ fontSize: 10, color: "var(--accent-primary)", background: "none", border: "none", cursor: "pointer", padding: "2px 4px" }}
+                  >
+                    All
+                  </button>
+                  <button
+                    onClick={() => setIncludedManual(new Set())}
+                    style={{ fontSize: 10, color: "var(--text-muted)", background: "none", border: "none", cursor: "pointer", padding: "2px 4px" }}
+                  >
+                    None
+                  </button>
+                </div>
+              </div>
+
+              {sortedManualFindings.length === 0 ? (
+                <div style={{
+                  padding: "14px 12px", textAlign: "center",
+                  border: "1px dashed var(--border-default)", borderRadius: 6,
+                }}>
+                  <span style={{ fontSize: 11, color: "var(--text-muted)" }}>No manual findings yet</span>
+                </div>
+              ) : (
+                sortedManualFindings.map((f, i) => (
+                  <FindingRow
+                    key={f.id}
+                    finding={f}
+                    index={i + 1}
+                    included={includedManual.has(f.id)}
+                    onToggle={() => toggleManual(f.id)}
                   />
                 ))
               )}

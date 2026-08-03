@@ -4,8 +4,9 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Play, Pencil, Clock, Target, Wrench, CalendarClock, Loader2,
+  Play, Pencil, Clock, Target, Wrench, CalendarClock, Loader2, ArrowLeft,
 } from 'lucide-react';
+import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { ptkClient } from '@/lib/api/client';
 import { useAuth } from '@/contexts/auth-context';
 import ScheduledScanHistory from '@/components/scheduled-scans/ScheduledScanHistory';
@@ -81,9 +82,10 @@ export default function ScheduledScanDetailPage() {
   const [scan, setScan] = useState<ScheduledScan | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
   const [triggering, setTriggering] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  useSetBreadcrumb(id, scan?.label ?? scan?.target);
 
   useEffect(() => {
     ptkClient
@@ -194,7 +196,17 @@ export default function ScheduledScanDetailPage() {
           gap: 12,
         }}
       >
-        <div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <Link
+            href="/dashboard/scheduled-scans"
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 5,
+              fontSize: 12, color: 'var(--text-muted)', textDecoration: 'none',
+              fontFamily: 'var(--font-sans)',
+            }}
+          >
+            <ArrowLeft size={13} /> Scheduled Scans
+          </Link>
           <h1
             style={{
               fontSize: 20,

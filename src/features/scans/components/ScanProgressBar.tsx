@@ -38,7 +38,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
         return () => clearInterval(id);
     }, [currentProgress, currentTool]);
 
-    if (currentStatus !== 'running' && currentStatus !== 'queued') return null;
+    if (currentStatus !== 'running' && currentStatus !== 'queued' && currentStatus !== 'initializing' && currentStatus !== 'cancelling') return null;
 
     const isAdaptive = scanMode === 'adaptive';
     const phase1     = phases?.[0];
@@ -141,7 +141,13 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                 )}
             </div>
 
-            <div style={{ width: '100%', height: 6, borderRadius: 'var(--radius-pill)', overflow: 'hidden', backgroundColor: 'var(--bg-elevated)', marginBottom: 14 }}>
+            <div
+                role="progressbar"
+                aria-valuenow={pct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`Scan progress: ${pct}%`}
+                style={{ width: '100%', height: 6, borderRadius: 'var(--radius-pill)', overflow: 'hidden', backgroundColor: 'var(--bg-elevated)', marginBottom: 14 }}>
                 <div style={{
                     height: '100%',
                     borderRadius: 'var(--radius-pill)',

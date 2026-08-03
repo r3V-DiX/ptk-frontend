@@ -14,6 +14,7 @@ import {
     CreateScanRequest,
     PaginatedScans,
 } from '@/features/scans/services/scans.service';
+import { extractApiError } from '@/lib/utils/api-error';
 
 export function useScans() {
     const [scans, setScans] = useState<Scan[]>([]);
@@ -37,8 +38,8 @@ export function useScans() {
             setScans(Array.isArray(items) ? items : []);
             setTotal((data as any).total ?? 0);
             return data;
-        } catch (err: any) {
-            const msg = err?.response?.data?.detail || 'Failed to fetch scans';
+        } catch (err: unknown) {
+            const msg = extractApiError(err, 'Failed to fetch scans');
             setError(msg);
             throw err;
         } finally {
@@ -53,8 +54,8 @@ export function useScans() {
             const scan = await getScan(scanId);
             setSelectedScan(scan);
             return scan;
-        } catch (err: any) {
-            setError(err?.response?.data?.detail || 'Failed to fetch scan');
+        } catch (err: unknown) {
+            setError(extractApiError(err, 'Failed to fetch scan'));
             throw err;
         } finally {
             setIsLoading(false);
@@ -68,8 +69,8 @@ export function useScans() {
             const scan = await createScan(data);
             setScans(prev => [scan, ...prev]);
             return scan;
-        } catch (err: any) {
-            setError(err?.response?.data?.detail || 'Failed to create scan');
+        } catch (err: unknown) {
+            setError(extractApiError(err, 'Failed to create scan'));
             throw err;
         } finally {
             setIsLoading(false);
@@ -84,8 +85,8 @@ export function useScans() {
             // FIX: remove scan_id fallback
             setScans(prev => prev.filter(s => s.id !== scanId));
             setTotal(prev => prev - 1);
-        } catch (err: any) {
-            setError(err?.response?.data?.detail || 'Failed to delete scan');
+        } catch (err: unknown) {
+            setError(extractApiError(err, 'Failed to delete scan'));
             throw err;
         } finally {
             setIsLoading(false);

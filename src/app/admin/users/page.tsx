@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Search, ChevronDown, MoreHorizontal, RefreshCw, CheckCircle2, Clock, XCircle, AlertTriangle } from 'lucide-react';
+import { Search, ChevronDown, MoreHorizontal, RefreshCw, CheckCircle2, Clock, XCircle, AlertTriangle, Zap, ShieldCheck, User as UserIcon } from 'lucide-react';
+import Link from 'next/link';
 import { adminService, AdminUser, getAdminUserFullName } from '@/features/admin/services/admin.service';
 import { useToast } from '@/contexts/toast-context';
 
@@ -45,13 +46,14 @@ function RoleBadge({ role }: { role: string }) {
 
 // ─── Action dropdown ──────────────────────────────────────────────────────────
 
-function ActionMenu({ user, onStatusChange }: {
+function ActionMenu({ user, onStatusChange, onRoleChange }: {
   user: AdminUser;
   onStatusChange: (id: string, status: AdminUser['status']) => Promise<void>;
+  onRoleChange:   (id: string, role: AdminUser['role'])     => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
 
-  const actions = (
+  const statusActions = (
     [
       { label: 'Set Active',   status: 'ACTIVE'    as AdminUser['status'], icon: <CheckCircle2 size={13} /> },
       { label: 'Set Inactive', status: 'INACTIVE'  as AdminUser['status'], icon: <Clock size={13} /> },
@@ -59,6 +61,13 @@ function ActionMenu({ user, onStatusChange }: {
       { label: 'Suspend',      status: 'SUSPENDED' as AdminUser['status'], icon: <XCircle size={13} /> },
     ] as { label: string; status: AdminUser['status']; icon: React.ReactNode }[]
   ).filter(a => a.status !== user.status);
+
+  const menuItemStyle: React.CSSProperties = {
+    display: 'flex', alignItems: 'center', gap: 'var(--space-sm)',
+    width: '100%', padding: '9px 14px', background: 'none', border: 'none',
+    cursor: 'pointer', fontSize: 'var(--text-sm)', color: 'var(--admin-text-secondary)',
+    fontFamily: 'var(--font-sans)', textAlign: 'left', transition: 'background var(--transition-fast)',
+  };
 
   return (
     <div style={{ position: 'relative' }}>
@@ -76,39 +85,17 @@ function ActionMenu({ user, onStatusChange }: {
         <>
           <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-raised)' }} />
           <div style={{
-            position:   'absolute',
-            right:      0,
-            top:        '100%',
-            marginTop:  4,
-            zIndex:     'var(--z-overlay)',
-            background: 'var(--admin-surface)',
-            border:     '1px solid var(--admin-border-ui)',
-            borderRadius: 'var(--radius-md)',
-            boxShadow:  'var(--admin-shadow-dropdown)',
-            minWidth:   160,
-            overflow:   'hidden',
+            position: 'absolute', right: 0, top: '100%', marginTop: 4,
+            zIndex: 'var(--z-overlay)', background: 'var(--admin-surface)',
+            border: '1px solid var(--admin-border-ui)', borderRadius: 'var(--radius-md)',
+            boxShadow: 'var(--admin-shadow-dropdown)', minWidth: 180, overflow: 'hidden',
           }}>
-            {actions.map(a => {
+            {/* Status actions */}
+            {statusActions.map(a => {
               const colorVar = STATUS_CONFIG[a.status]?.colorVar ?? 'var(--admin-text-secondary)';
               return (
-                <button
-                  key={a.status}
+                <button key={a.status} style={menuItemStyle}
                   onClick={async () => { setOpen(false); await onStatusChange(user.id, a.status); }}
-                  style={{
-                    display:    'flex',
-                    alignItems: 'center',
-                    gap:        'var(--space-sm)',
-                    width:      '100%',
-                    padding:    '9px 14px',
-                    background: 'none',
-                    border:     'none',
-                    cursor:     'pointer',
-                    fontSize:   'var(--text-sm)',
-                    color:      'var(--admin-text-secondary)',
-                    fontFamily: 'var(--font-sans)',
-                    textAlign:  'left',
-                    transition: 'background var(--transition-fast)',
-                  }}
                   onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--admin-surface-2)'; }}
                   onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'none'; }}
                 >
@@ -117,6 +104,43 @@ function ActionMenu({ user, onStatusChange }: {
                 </button>
               );
             })}
+
+            {/* Divider */}
+            <div style={{ height: 1, background: 'var(--admin-border)', margin: '4px 0' }} />
+
+            {/* Role toggle */}
+            {user.role === 'USER' ? (
+              <button style={menuItemStyle}
+                onClick={async () => { setOpen(false); await onRoleChange(user.id, 'ADMIN'); }}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--admin-surface-2)'; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'none'; }}
+              >
+                <span style={{ color: 'var(--admin-accent)' }}><ShieldCheck size={13} /></span>
+                Promote to Admin
+              </button>
+            ) : (
+              <button style={menuItemStyle}
+                onClick={async () => { setOpen(false); await onRoleChange(user.id, 'USER'); }}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--admin-surface-2)'; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'none'; }}
+              >
+                <span style={{ color: 'var(--admin-text-muted)' }}><UserIcon size={13} /></span>
+                Demote to User
+              </button>
+            )}
+
+            {/* Divider */}
+            <div style={{ height: 1, background: 'var(--admin-border)', margin: '4px 0' }} />
+
+            {/* Features link */}
+            <Link href={`/admin/features?user=${user.id}`} onClick={() => setOpen(false)}
+              style={{ ...menuItemStyle, textDecoration: 'none', display: 'flex' }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--admin-surface-2)'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'none'; }}
+            >
+              <span style={{ color: 'var(--admin-accent)' }}><Zap size={13} /></span>
+              Manage Features
+            </Link>
           </div>
         </>
       )}
@@ -158,6 +182,17 @@ export default function AdminUsersPage() {
     } catch (err: unknown) {
       const e = err as { error?: { detail?: string } };
       showError(e?.error?.detail ?? 'Failed to update status');
+    }
+  };
+
+  const handleRoleChange = async (userId: string, role: AdminUser['role']) => {
+    try {
+      await adminService.updateRole(userId, role);
+      setUsers(prev => prev.map(u => u.id === userId ? { ...u, role } : u));
+      success(`Role updated to ${role}`);
+    } catch (err: unknown) {
+      const e = err as { error?: { detail?: string } };
+      showError(e?.error?.detail ?? 'Failed to update role');
     }
   };
 
@@ -291,7 +326,7 @@ export default function AdminUsersPage() {
                   <div><StatusBadge status={user.status} /></div>
                   <div className="admin-users-hide-md"><RoleBadge role={user.role} /></div>
                   <span className="admin-users-hide-md" style={{ color: 'var(--admin-text-faint)', fontSize: 'var(--text-sm)' }}>{formatDate(user.createdAt)}</span>
-                  <ActionMenu user={user} onStatusChange={handleStatusChange} />
+                  <ActionMenu user={user} onStatusChange={handleStatusChange} onRoleChange={handleRoleChange} />
                 </div>
               );
             })

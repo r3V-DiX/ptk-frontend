@@ -3,6 +3,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { Pencil } from 'lucide-react';
 import { ScanButton } from '@/app/dashboard/targets/[id]/ScanButton';
 import StatusBadge from '@/components/ui/StatusBadge';
 import TagPill from '@/components/ui/TagPill';
@@ -57,6 +58,7 @@ export interface TargetHeaderProps {
     activeTab: Tab;
     onTabChange: (tab: Tab) => void;
     onDeleteClick: () => void;
+    onEditClick?: () => void;
     onPresetSaved: (preset: string) => void;
 }
 
@@ -108,11 +110,14 @@ export function TargetHeader({
     activeTab,
     onTabChange,
     onDeleteClick,
+    onEditClick,
     onPresetSaved,
 }: TargetHeaderProps) {
-    const score   = Math.round(target.stats?.score ?? 100);
+    const rawScore = target.stats?.score;
+    const score    = rawScore != null ? Math.round(rawScore) : null;
     const isGroup = target.is_group;
-    const { grade, color: gradeColor, bg: gradeBg } = scoreToGrade(score);
+    const gradeInfo = score != null ? scoreToGrade(score) : null;
+    const { grade, color: gradeColor, bg: gradeBg } = gradeInfo ?? { grade: '?', color: 'var(--text-muted)', bg: 'var(--bg-elevated)' };
 
     return (
         <div style={card({ position: 'relative' })}>
@@ -129,7 +134,7 @@ export function TargetHeader({
                             backgroundColor: gradeBg, border: `1.5px solid ${gradeColor}50`,
                         }}>
                             <span style={{ fontSize: 22, fontWeight: 800, color: gradeColor, lineHeight: 1, fontFamily: 'var(--font-sans)' }}>{grade}</span>
-                            <span style={{ fontSize: 9, color: gradeColor, opacity: 0.75, fontFamily: 'var(--font-sans)' }}>{score}</span>
+                            <span style={{ fontSize: 9, color: gradeColor, opacity: 0.75, fontFamily: 'var(--font-sans)' }}>{score ?? '—'}</span>
                         </div>
                         {target.score_history && target.score_history.length >= 2 && (
                             <ScoreSparkline data={target.score_history} color={gradeColor} />
@@ -166,6 +171,22 @@ export function TargetHeader({
                             defaultPreset={target.default_preset ?? null}
                             onPresetSaved={onPresetSaved}
                         />
+                        {onEditClick && (
+                            <button
+                                onClick={onEditClick}
+                                title="Edit"
+                                style={{
+                                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                    width: 28, height: 28, fontSize: 12,
+                                    color: 'var(--text-faint)', backgroundColor: 'transparent',
+                                    border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)',
+                                    cursor: 'pointer', transition: 'all 0.15s', flexShrink: 0,
+                                }}
+                                onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--accent-primary)'; el.style.borderColor = 'var(--accent-primary)'; el.style.backgroundColor = 'var(--accent-primary-muted)'; }}
+                                onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-faint)'; el.style.borderColor = 'var(--border-default)'; el.style.backgroundColor = 'transparent'; }}>
+                                <Pencil size={12} />
+                            </button>
+                        )}
                         <button
                             onClick={onDeleteClick}
                             title="Delete"

@@ -29,6 +29,7 @@ export default function FindingDetailPage() {
     const [status,       setStatus]       = useState<Finding['status']>('open');
     const [updating,     setUpdating]     = useState(false);
     const [justUpdated,  setJustUpdated]  = useState<string | null>(null);
+    const [statusError,  setStatusError]  = useState<string | null>(null);
 
     useEffect(() => {
         findingsAPI.getById(findingId)
@@ -43,12 +44,15 @@ export default function FindingDetailPage() {
     const handleStatusUpdate = async (newStatus: Finding['status']) => {
         if (updating || status === newStatus) return;
         setUpdating(true);
+        setStatusError(null);
         try {
             await findingsAPI.update(findingId, { status: newStatus });
             setStatus(newStatus);
             setJustUpdated(newStatus);
             setTimeout(() => setJustUpdated(null), 1200);
             setFinding(prev => prev ? { ...prev, status: newStatus } : prev);
+        } catch {
+            setStatusError('Failed to update status. Please try again.');
         } finally {
             setUpdating(false);
         }
@@ -84,23 +88,27 @@ export default function FindingDetailPage() {
 
                 {/* Breadcrumb */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
-                    <span style={{ fontSize: 12, color: 'var(--text-muted)', flexShrink: 0 }}>Findings</span>
+                    <Link href="/dashboard/findings" style={{ fontSize: 12, color: 'var(--text-muted)', flexShrink: 0, textDecoration: 'none' }}>Findings</Link>
                     <span style={{ fontSize: 12, color: 'var(--text-muted)', flexShrink: 0 }}>/</span>
                     <span style={{ fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 300 }}>
                         {loading ? '…' : (finding?.title ?? '—')}
                     </span>
                 </div>
 
-                {/* Generate Report — visible when finding has a scan */}
+                {/* View scan — visible when finding has a scan */}
                 {finding?.scan_id && (
                     <Link
-                        href={`/dashboard/reports/wizard?scan=${finding.scan_id}&target=${encodeURIComponent(target)}`}
+                        href={`/dashboard/scans/${finding.scan_id}`}
                         style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 28, padding: '0 12px', fontSize: 11, fontWeight: 600, borderRadius: 'var(--radius-sm)', color: 'white', backgroundColor: 'var(--accent-primary)', border: '1px solid var(--accent-primary)', textDecoration: 'none', flexShrink: 0, whiteSpace: 'nowrap' }}
                         onMouseEnter={e => (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary-hover)'}
                         onMouseLeave={e => (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary)'}
                     >
-                        <FileBarChart size={11} /> Generate Report
+                        <FileBarChart size={11} /> View Scan
                     </Link>
+                )}
+
+                {statusError && (
+                    <span style={{ fontSize: 11, color: 'var(--sev-high-text)', fontFamily: 'var(--font-sans)', flexShrink: 0 }}>{statusError}</span>
                 )}
 
                 {/* Status buttons */}
@@ -222,7 +230,11 @@ export default function FindingDetailPage() {
                 ) : finding ? (
                     <>
                         <FindingDetailLeft  finding={finding} findingId={findingId} status={status} />
-                        <FindingDetailRight finding={finding} status={status} />
+                        <FindingDetailRight
+                            finding={finding}
+                            status={status}
+                            onFindingUpdate={setFinding}
+                        />
                     </>
                 ) : null}
             </div>
@@ -237,7 +249,8 @@ export default function FindingDetailPage() {
                     .fd-hero-circle { display: none !important; }
                 }
                 @media (max-width: 479px) {
-                    .fd-status-row { display: none !important; }
+                    .fd-status-row { flex-wrap: wrap; gap: 4px !important; }
+                    .fd-status-row button { font-size: 10px !important; padding: 0 8px !important; height: 26px !important; }
                     .fd-hero { padding: 16px !important; }
                 }
             `}</style>

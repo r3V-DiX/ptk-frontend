@@ -32,8 +32,8 @@ export interface IntelligenceData {
 }
 
 export interface AssetRisk {
-    current_score:      number;
-    score_trend:        number;
+    current_score:      number | null;
+    score_trend:        number | null;
     score_history:      { score: number; recorded_at: string }[];
     open_findings:      number;
     total_findings:     number;
@@ -66,6 +66,7 @@ export interface AssetRecentScan {
     started_at:       string | null;
     completed_at:     string | null;
     duration_seconds: number | null;
+    tool_statuses?:   Record<string, string> | null;
 }
 
 export interface AssetIntelligenceProfile {

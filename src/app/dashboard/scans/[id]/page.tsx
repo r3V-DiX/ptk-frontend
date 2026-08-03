@@ -5,8 +5,10 @@
 
 import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import Link from 'next/link';
 import { ArrowLeft, CalendarClock, Layers, Clock, FileBarChart, Download } from 'lucide-react';
+import { useToast } from '@/contexts/toast-context';
 import { enterIn } from '@/lib/animations';
 import { useAuth } from '@/contexts/auth-context';
 import { downloadReport } from '@/features/reports/services/reports.service';
@@ -48,17 +50,24 @@ export default function ScanDetailPage() {
         setShowNmapBanner, subfinderSubdomains, dismissNmapBanner,
     } = detail;
 
+    useSetBreadcrumb(scanId, scan?.target ?? undefined);
+
     const { user, hasFeature } = useAuth();
     const isAdmin = user?.role === 'ADMIN';
-    const canUseWizard = isAdmin || hasFeature('report_wizard') || hasFeature('report_builder');
+    const { error: toastError } = useToast();
 
-    const [csvDownloading, setCsvDownloading] = useState(false);
-    const handleCsvDownload = async () => {
-        if (csvDownloading || !scan) return;
-        setCsvDownloading(true);
-        try { await downloadReport(scanId, 'csv'); }
-        catch { /* ScanHeader already handles this pattern — silent fail is acceptable */ }
-        finally { setCsvDownloading(false); }
+    const [downloading, setDownloading] = useState<Record<string, boolean>>({});
+    const handleDownload = async (fmt: 'html' | 'pdf' | 'csv') => {
+        if (downloading[fmt] || !scan) return;
+        setDownloading(prev => ({ ...prev, [fmt]: true }));
+        try {
+            await downloadReport(scanId, fmt);
+        } catch (err: unknown) {
+            const e = err as { error?: { detail?: string }; message?: string };
+            toastError(e?.error?.detail ?? e?.message ?? 'Report download failed. Please retry.');
+        } finally {
+            setDownloading(prev => ({ ...prev, [fmt]: false }));
+        }
     };
 
     type ScanExt = typeof scan & { report_generated_at?: string | null };
@@ -227,6 +236,8 @@ export default function ScanDetailPage() {
                                 findings={findings} filteredFindings={filteredFindings}
                                 findingsLoading={findingsLoading} findingsError={findingsError}
                                 severityFilter={severityFilter} currentStatus={currentStatus}
+                                toolStatuses={toolStatuses as Record<string, string> | undefined}
+                                tools={tools}
                                 onClearFilter={() => setSeverityFilter('all')}
                                 onRefresh={detail.fetchFindings}
                                 onSelectFinding={setSelectedFinding}
@@ -267,6 +278,7 @@ export default function ScanDetailPage() {
                             findingsCount={findings.length} findingsLoading={findingsLoading}
                             findingsByTool={findingsByTool}
                             reportGeneratedAt={scanExt.report_generated_at ?? null}
+                            currentStatus={currentStatus}
                         />
                     </div>
                 </div>
@@ -284,7 +296,7 @@ export default function ScanDetailPage() {
                         </Link>
                     )}
                     {findings.length > 0 && (
-                        <Link href="/dashboard/findings"
+                        <Link href={`/dashboard/findings?scan_id=${scanId}`}
                             style={{ padding: '7px 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
                             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-strong)'; }}
                             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; }}>
@@ -297,22 +309,26 @@ export default function ScanDetailPage() {
                         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; }}>
                         <CalendarClock size={12} /> Schedule recurring →
                     </Link>
-                    {canUseWizard ? (
-                        <Link
-                            href={`/dashboard/reports/wizard?scan=${scan.id}&target=${encodeURIComponent(scan.target)}`}
-                            style={{ padding: '7px 14px', fontSize: 12, fontWeight: 600, borderRadius: 'var(--radius-sm)', color: 'white', backgroundColor: 'var(--accent-primary)', border: '1px solid var(--accent-primary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary-hover)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--accent-primary-hover)'; }}
-                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--accent-primary)'; }}>
-                            <FileBarChart size={12} /> Generate Report
-                        </Link>
-                    ) : (
-                        <button
-                            onClick={handleCsvDownload}
-                            disabled={csvDownloading}
-                            style={{ padding: '7px 14px', fontSize: 12, fontWeight: 600, borderRadius: 'var(--radius-sm)', color: 'white', backgroundColor: 'var(--accent-primary)', border: '1px solid var(--accent-primary)', cursor: csvDownloading ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-sans)', opacity: csvDownloading ? 0.7 : 1 }}
-                            onMouseEnter={e => { if (!csvDownloading) (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary-hover)'; }}
-                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary)'; }}>
-                            <Download size={12} /> {csvDownloading ? 'Downloading…' : 'Export CSV'}
+                    <button onClick={() => handleDownload('html')} disabled={downloading['html']}
+                        style={{ padding: '7px 14px', fontSize: 12, fontWeight: 600, borderRadius: 'var(--radius-sm)', color: 'white', backgroundColor: 'var(--accent-primary)', border: '1px solid var(--accent-primary)', cursor: downloading['html'] ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-sans)', opacity: downloading['html'] ? 0.7 : 1 }}
+                        onMouseEnter={e => { if (!downloading['html']) (e.currentTarget as HTMLElement).style.opacity = '0.86'; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.opacity = '1'; }}>
+                        <FileBarChart size={12} /> {downloading['html'] ? 'Downloading…' : 'HTML Report'}
+                    </button>
+                    {(isAdmin || hasFeature('pdf_reports')) && (
+                        <button onClick={() => handleDownload('pdf')} disabled={downloading['pdf']}
+                            style={{ padding: '7px 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', cursor: downloading['pdf'] ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-sans)', opacity: downloading['pdf'] ? 0.7 : 1 }}
+                            onMouseEnter={e => { if (!downloading['pdf']) { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-strong)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; } }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}>
+                            <Download size={12} /> {downloading['pdf'] ? 'Downloading…' : 'PDF'}
+                        </button>
+                    )}
+                    {(isAdmin || hasFeature('csv_export')) && (
+                        <button onClick={() => handleDownload('csv')} disabled={downloading['csv']}
+                            style={{ padding: '7px 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', cursor: downloading['csv'] ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-sans)', opacity: downloading['csv'] ? 0.7 : 1 }}
+                            onMouseEnter={e => { if (!downloading['csv']) { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-strong)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; } }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}>
+                            <Download size={12} /> {downloading['csv'] ? 'Downloading…' : 'CSV'}
                         </button>
                     )}
                 </div>

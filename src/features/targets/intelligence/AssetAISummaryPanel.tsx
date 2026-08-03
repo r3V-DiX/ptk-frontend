@@ -92,9 +92,11 @@ function SummaryContent({ data }: { data: AssetAISummary }) {
 // ── Error mapper ──────────────────────────────────────────────────────────────
 
 function mapError(e: unknown): string {
-    const ax = e as { response?: { status?: number; data?: { detail?: string } } };
-    const status = ax?.response?.status;
-    const detail = ax?.response?.data?.detail;
+    // ptkClient normalizes errors: status at err.error.status_code, detail at err.error.detail
+    const ax = e as any;
+    const status = ax?.error?.status_code ?? ax?.response?.status ?? 0;
+    const detail = ax?.error?.detail ?? ax?.response?.data?.detail ?? '';
+    if (status === 403) return 'AI summary is not available on your plan. Contact your admin to enable it.';
     if (status === 429 || detail?.toLowerCase().includes('quota')) return 'Daily AI quota reached. Try again tomorrow.';
     if (status === 503) return 'AI service timed out. Please try again.';
     if (detail) return detail;

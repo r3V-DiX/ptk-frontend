@@ -10,12 +10,7 @@ import { useRouter } from 'next/navigation';
 import { X } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { PRESETS, getPreset, AIPresetSuggestion, toolLabel } from '@/components/new-scan/components/PresetPicker';
-
-const AVAILABLE_TOOLS = [
-    'httpx', 'headers', 'cors', 'dmarc', 'dns',
-    'subfinder', 'takeover', 'nmap',
-    'nikto', 'wpscan', 'waf', 'tlsinfo',
-];
+import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
 
 export interface PresetModalProps {
     targetHost:  string;
@@ -36,6 +31,7 @@ export default function PresetModal({
     const [error,     setError]     = useState('');
     const [customTools, setCustomTools] = useState<string[]>([]);
     const [warnings, setWarnings] = useState<string[]>([]);
+    const { tools: activeTools } = useActiveTools();
 
     const targetCount = isGroup ? childCount : 1;
 
@@ -198,7 +194,7 @@ export default function PresetModal({
                             Select tools
                         </div>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                            {AVAILABLE_TOOLS.map(tool => {
+                            {(activeTools.length > 0 ? activeTools.map(t => t.id) : ['httpx', 'headers', 'cors', 'dmarc', 'dns', 'subfinder', 'takeover', 'nmap', 'nikto', 'wpscan', 'waf', 'tlsinfo']).map(tool => {
                                 const active = customTools.includes(tool);
                                 return (
                                     <button key={tool}

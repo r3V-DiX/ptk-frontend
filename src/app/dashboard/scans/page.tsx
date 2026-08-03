@@ -233,7 +233,7 @@ export default function ScansPage() {
                 }}
             >
                 <div>
-                    <h1 style={{ fontSize: 22, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 4px', lineHeight: 1.2 }}>
+                    <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 4px', lineHeight: 1.2 }}>
                         Scans
                     </h1>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -403,8 +403,8 @@ export default function ScansPage() {
                     </div>
                 ))}
 
-                {/* Empty state */}
-                {!loading && filtered.length === 0 && (
+                {/* Empty state — only show when no error */}
+                {!loading && !loadError && filtered.length === 0 && (
                     <div style={{
                         display: 'flex', flexDirection: 'column', alignItems: 'center',
                         justifyContent: 'center', padding: '64px 24px', gap: 12,

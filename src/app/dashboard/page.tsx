@@ -10,6 +10,8 @@ import { ptkClient } from '@/lib/api/client';
 import { DashboardSkeleton, DashboardEmpty } from '@/features/dashboard/components/DashboardSkeleton';
 import { DashboardLeftCol }  from '@/features/dashboard/components/DashboardLeftCol';
 import { DashboardRightCol } from '@/features/dashboard/components/DashboardRightCol';
+import { TeamWelcomeBanner } from '@/features/dashboard/components/TeamWelcomeBanner';
+import DashboardBriefing     from '@/components/dashboard/DashboardBriefing';
 import { timeAgo } from '@/lib/utils/time';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -269,8 +271,10 @@ export default function DashboardPage() {
   const fixedTotal    = vuln?.fixed_vulnerabilities ?? 0;
   const scansThisWeek = scans?.this_week            ?? 0;
 
-  const runningScans = recentScans.filter((s: any) => s.status === 'running');
-  const failedScans  = recentScans.filter((s: any) => s.status === 'failed');
+  const ACTIVE_STATUSES = new Set(['queued', 'initializing', 'running', 'cancelling']);
+  const FAILED_STATUSES = new Set(['failed', 'timeout']);
+  const runningScans = recentScans.filter((s: any) => ACTIVE_STATUSES.has(s.status));
+  const failedScans  = recentScans.filter((s: any) => FAILED_STATUSES.has(s.status));
 
   const needsAttention: { target: string; id?: string; critical: number; high: number; total: number }[] = [];
   for (const t of targets) {
@@ -286,6 +290,7 @@ export default function DashboardPage() {
 
   return (
     <div style={{ backgroundColor: 'var(--bg-primary)', display: 'flex', flexDirection: 'column', gap: 'var(--space-md)', maxWidth: 'var(--content-max-width)', margin: '0 auto', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+      <h1 style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}>Dashboard</h1>
       <style>{`
         @keyframes dash-scan-progress { 0% { transform: translateX(-100%); width: 45%; } 100% { transform: translateX(260%); width: 45%; } }
         @keyframes dash-spin { 100% { transform: rotate(360deg); } }
@@ -300,6 +305,9 @@ export default function DashboardPage() {
           {error}
         </div>
       )}
+
+      <TeamWelcomeBanner />
+      <DashboardBriefing />
 
       <PostureHero
         score={score} trend={insights?.trend}

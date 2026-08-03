@@ -29,19 +29,23 @@ interface DiffData {
 }
 
 const SEV_DOT: Record<string, string> = {
-    critical: 'var(--severity-critical)',
-    high:     'var(--severity-high)',
-    medium:   'var(--severity-medium)',
-    low:      'var(--severity-low)',
+    critical: 'var(--sev-critical)',
+    high:     'var(--sev-high)',
+    medium:   'var(--sev-medium)',
+    low:      'var(--sev-low)',
     info:     'var(--border-strong)',
 };
 
 function SeverityDot({ severity }: { severity: string }) {
     return (
-        <span style={{
-            width: 7, height: 7, borderRadius: '50%', flexShrink: 0,
-            backgroundColor: SEV_DOT[severity] ?? 'var(--border-strong)',
-        }} />
+        <span
+            role="img"
+            aria-label={severity}
+            style={{
+                width: 7, height: 7, borderRadius: '50%', flexShrink: 0,
+                backgroundColor: SEV_DOT[severity] ?? 'var(--border-strong)',
+            }}
+        />
     );
 }
 

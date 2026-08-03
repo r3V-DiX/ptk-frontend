@@ -34,6 +34,30 @@ const STATUS_CONFIG: Record<string, { color: string; bg: string; border: string;
     border: 'var(--border-default)',
     label:  'Queued',
   },
+  timeout: {
+    color:  'var(--status-error)',
+    bg:     'var(--status-error-bg)',
+    border: 'var(--danger-border)',
+    label:  'Timeout',
+  },
+  cancelled: {
+    color:  'var(--status-neutral)',
+    bg:     'var(--status-neutral-bg)',
+    border: 'var(--border-default)',
+    label:  'Cancelled',
+  },
+  initializing: {
+    color:  'var(--status-neutral)',
+    bg:     'var(--status-neutral-bg)',
+    border: 'var(--border-default)',
+    label:  'Initializing',
+  },
+  cancelling: {
+    color:  'var(--status-neutral)',
+    bg:     'var(--status-neutral-bg)',
+    border: 'var(--border-default)',
+    label:  'Cancelling',
+  },
 };
 
 export default function StatusBadge({ status }: StatusBadgeProps) {

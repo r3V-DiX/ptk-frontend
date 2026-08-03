@@ -87,11 +87,36 @@ export const EngagementsService = {
   saveExecSummary: (id: string, text: string) =>
     ptkClient.patch(`/api/v1/engagements/${id}/report/executive-summary`, { executive_summary: text }),
 
-  generateReport: (id: string, format: string) =>
-    ptkClient.post(`/api/v1/engagements/${id}/report/generate`, { format }),
+  generateReport: (
+    id: string,
+    format: string,
+    includedAutoFindingIds?: string[],
+    includedManualFindingIds?: string[],
+  ) =>
+    ptkClient.post(`/api/v1/engagements/${id}/report/generate`, {
+      format,
+      ...(includedAutoFindingIds   !== undefined && { included_finding_ids:        includedAutoFindingIds }),
+      ...(includedManualFindingIds !== undefined && { included_manual_finding_ids: includedManualFindingIds }),
+    }),
+
+  delete: (id: string) =>
+    ptkClient.delete(`/api/v1/engagements/${id}/`),
 
   downloadReport: (id: string, format: string) =>
     ptkClient.get(`/api/v1/engagements/${id}/report/download/${format}`),
+
+  // ── Linked scans ─────────────────────────────────────────────────────────────
+  listLinkedScans: (id: string, params?: { limit?: number; offset?: number }) =>
+    ptkClient.get(`/api/v1/engagements/${id}/scans`, { params }),
+
+  linkScan: (id: string, scanId: string) =>
+    ptkClient.post(`/api/v1/engagements/${id}/scans`, { scan_id: scanId }),
+
+  unlinkScan: (id: string, scanId: string) =>
+    ptkClient.delete(`/api/v1/engagements/${id}/scans/${scanId}`),
+
+  getFindingsForReport: (id: string) =>
+    ptkClient.get(`/api/v1/engagements/${id}/findings-for-report`),
 };
 
 export const ManualFindingsService = {

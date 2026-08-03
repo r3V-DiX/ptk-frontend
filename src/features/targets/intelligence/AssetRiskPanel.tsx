@@ -83,16 +83,18 @@ interface Props {
 }
 
 export function AssetRiskPanel({ risk, severityFilter, onSeverityFilter }: Props) {
-    const score = Math.round(risk.current_score);
-    const { grade, color: gradeColor } = scoreToGrade(score);
+    const score = risk.current_score !== null ? Math.round(risk.current_score) : null;
+    const { grade, color: gradeColor } = score !== null
+        ? scoreToGrade(score)
+        : { grade: '—', color: 'var(--text-muted)' };
     const trend = risk.score_trend;
 
     const fixRate = risk.total_findings > 0
         ? Math.round((risk.fixed_findings / risk.total_findings) * 100)
         : 0;
 
-    const TrendIcon = trend > 2 ? TrendingUp : trend < -2 ? TrendingDown : Minus;
-    const trendColor = trend > 2 ? 'var(--status-success)' : trend < -2 ? 'var(--sev-critical-text)' : 'var(--text-muted)';
+    const TrendIcon = trend === null ? Minus : trend > 2 ? TrendingUp : trend < -2 ? TrendingDown : Minus;
+    const trendColor = trend === null ? 'var(--text-muted)' : trend > 2 ? 'var(--status-success)' : trend < -2 ? 'var(--sev-critical-text)' : 'var(--text-muted)';
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -104,12 +106,12 @@ export function AssetRiskPanel({ risk, severityFilter, onSeverityFilter }: Props
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '16px 20px', borderRight: '1px solid var(--border-subtle)', gap: 4 }}>
                         <div style={{ width: 56, height: 56, borderRadius: 'var(--radius-sm)', backgroundColor: `${gradeColor}18`, border: `2px solid ${gradeColor}50`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                             <span style={{ fontSize: 26, fontWeight: 800, color: gradeColor, lineHeight: 1 }}>{grade}</span>
-                            <span style={{ fontSize: 9, color: gradeColor, opacity: 0.8 }}>{score}/100</span>
+                            <span style={{ fontSize: 9, color: gradeColor, opacity: 0.8 }}>{score !== null ? `${score}/100` : '—'}</span>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
                             <TrendIcon size={11} color={trendColor} />
                             <span style={{ fontSize: 10, fontWeight: 600, color: trendColor }}>
-                                {Math.abs(trend) > 0 ? `${trend > 0 ? '+' : ''}${trend.toFixed(1)}` : 'Stable'}
+                                {trend === null ? '—' : Math.abs(trend) > 0 ? `${trend > 0 ? '+' : ''}${trend.toFixed(1)}` : 'Stable'}
                             </span>
                         </div>
                     </div>

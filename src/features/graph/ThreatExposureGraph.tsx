@@ -1,20 +1,19 @@
 'use client';
-// ThreatExposureGraph.tsx — Main orchestrator for Sprint 7.0
+// ThreatExposureGraph.tsx — Main orchestrator for Threat Exposure Graph
 // Composes: GraphCanvas + GraphControls + GraphDetailPanel + GraphLegend
-// Fetches intelligence data per selected target and builds the relationship graph.
 
-import React, { useState, useCallback, useMemo, useEffect } from 'react';
-import { Network, RefreshCw, AlertTriangle } from 'lucide-react';
+import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { Network, RefreshCw, AlertTriangle, ShieldAlert } from 'lucide-react';
 import { GraphCanvas }      from './GraphCanvas';
 import { GraphControls }    from './GraphControls';
 import { GraphDetailPanel } from './GraphDetailPanel';
 import { GraphLegend }      from './GraphLegend';
-import { useGraphData, useAllTargetsGraph } from './useGraphData';
-import type { GraphNode, Viewport, GraphFilter, GraphData } from './types';
-import { DEFAULT_FILTER, DEFAULT_VIEWPORT } from './types';
+import { useGraphData, useAllTargetsGraph, fitViewport } from './useGraphData';
+import type { GraphNode, Viewport, GraphFilter, GraphData, RiskLevel } from './types';
+import { DEFAULT_FILTER, DEFAULT_VIEWPORT, RISK_COLORS } from './types';
 import { enterIn } from '@/lib/animations';
 
-// ── Loading state ─────────────────────────────────────────────────────────────
+// ── Loading / Error / Empty states ────────────────────────────────────────────
 
 function GraphLoading() {
     return (
@@ -25,29 +24,23 @@ function GraphLoading() {
             </div>
             <div style={{ textAlign: 'center' }}>
                 <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', margin: '0 0 4px' }}>Building Threat Exposure Graph</p>
-                <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>Analyzing relationships…</p>
+                <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>Analyzing asset relationships…</p>
             </div>
         </div>
     );
 }
-
-// ── Error state ───────────────────────────────────────────────────────────────
 
 function GraphError({ message, onRetry }: { message: string; onRetry: () => void }) {
     return (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: 'var(--bg-primary)' }}>
             <AlertTriangle size={32} color="var(--sev-high-text)" />
             <p style={{ fontSize: 12, color: 'var(--sev-high-text)', margin: 0 }}>{message}</p>
-            <button
-                onClick={onRetry}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 14px', backgroundColor: 'var(--accent-primary)', color: 'white', border: 'none', borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>
+            <button onClick={onRetry} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 14px', backgroundColor: 'var(--accent-primary)', color: 'white', border: 'none', borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>
                 <RefreshCw size={12} /> Retry
             </button>
         </div>
     );
 }
-
-// ── Empty state ───────────────────────────────────────────────────────────────
 
 function GraphEmpty({ onScanClick }: { onScanClick: () => void }) {
     return (
@@ -58,9 +51,7 @@ function GraphEmpty({ onScanClick }: { onScanClick: () => void }) {
                 <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 16px', maxWidth: 300, lineHeight: 1.6 }}>
                     Run a scan to populate the graph. Use nmap, httpx, and subfinder for the richest view.
                 </p>
-                <button
-                    onClick={onScanClick}
-                    style={{ height: 32, padding: '0 20px', backgroundColor: 'var(--accent-primary)', color: 'white', border: 'none', borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>
+                <button onClick={onScanClick} style={{ height: 32, padding: '0 20px', backgroundColor: 'var(--accent-primary)', color: 'white', border: 'none', borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>
                     Launch Scan
                 </button>
             </div>
@@ -68,102 +59,108 @@ function GraphEmpty({ onScanClick }: { onScanClick: () => void }) {
     );
 }
 
-// ── Risk paths panel ──────────────────────────────────────────────────────────
+// ── Severity summary bar ──────────────────────────────────────────────────────
 
-function RiskPathsPanel({
-    graphData,
-    onHighlight,
-}: {
-    graphData: GraphData;
-    onHighlight: (ids: Set<string>) => void;
-}) {
-    const paths = useMemo(() => {
-        const riskyPortNodes = graphData.nodes.filter(n => n.type === 'port' && n.risk === 'high');
-        const assetNodes = graphData.nodes.filter(n => n.type === 'asset');
+const SEV_ORDER: RiskLevel[] = ['critical', 'high', 'medium', 'low', 'info'];
+const SEV_LABELS: Record<string, string> = {
+    critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', info: 'Info',
+};
 
-        return riskyPortNodes.slice(0, 5).map(portNode => {
-            const asset = assetNodes[0];
-            if (!asset) return null;
-            const portEdge = graphData.edges.find(e =>
-                (e.source === asset.id && e.target === portNode.id) ||
-                (e.target === asset.id && e.source === portNode.id)
-            );
-            return {
-                label: `${asset.label} → ${portNode.label}`,
-                nodeIds: [asset.id, portNode.id],
-                edgeIds: portEdge ? [portEdge.id] : [],
-                risk: portNode.risk,
-            };
-        }).filter(Boolean);
+function SeverityBar({ graphData }: { graphData: GraphData }) {
+    const counts = useMemo(() => {
+        const c: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+        graphData.nodes.forEach(n => { if (n.type === 'finding' && c[n.risk] !== undefined) c[n.risk]++; });
+        return c;
     }, [graphData]);
 
-    if (!paths.length) return null;
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    if (total === 0) return null;
 
     return (
-        <div style={{
-            backgroundColor: 'var(--bg-card)', borderTop: '1px solid var(--border-default)',
-            padding: '10px 14px',
-        }}>
-            <p style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)', margin: '0 0 6px' }}>
-                Risk Paths ({paths.length})
-            </p>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {paths.map((path, i) => {
-                    if (!path) return null;
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 20px', backgroundColor: 'var(--bg-elevated)', borderBottom: '1px solid var(--border-default)', flexShrink: 0 }}>
+            <ShieldAlert size={12} color="var(--text-muted)" />
+            <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Open Findings</span>
+            <div style={{ display: 'flex', gap: 6 }}>
+                {SEV_ORDER.map(sev => {
+                    const count = counts[sev] ?? 0;
+                    if (!count) return null;
                     return (
-                        <button
-                            key={i}
-                            onClick={() => onHighlight(new Set([...path.nodeIds, ...path.edgeIds]))}
-                            onMouseLeave={() => onHighlight(new Set())}
-                            style={{
-                                display: 'inline-flex', alignItems: 'center', gap: 4,
-                                padding: '3px 8px', height: 24,
-                                borderRadius: 'var(--radius-pill)', fontSize: 10,
-                                border: '1px solid rgba(234,88,12,0.35)',
-                                backgroundColor: 'rgba(234,88,12,0.08)',
-                                color: '#EA580C', cursor: 'pointer',
-                                fontFamily: 'var(--font-sans)', fontWeight: 600,
-                            }}>
-                            ⚡ {path.label}
-                        </button>
+                        <span key={sev} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: '2px 7px', borderRadius: 4, fontSize: 10, fontWeight: 700, backgroundColor: `${RISK_COLORS[sev]}18`, border: `1px solid ${RISK_COLORS[sev]}40`, color: RISK_COLORS[sev] }}>
+                            {count} {SEV_LABELS[sev]}
+                        </span>
                     );
                 })}
             </div>
+            <span style={{ marginLeft: 'auto', fontSize: 10, color: 'var(--text-muted)' }}>{total} total</span>
         </div>
     );
+}
+
+// ── SVG export helper ─────────────────────────────────────────────────────────
+
+function exportSvg(container: HTMLElement | null, targetId: string) {
+    const svgEl = container?.querySelector('svg');
+    if (!svgEl) return;
+    // Inline the CSS variables that SVG renderers won't resolve
+    const clone = svgEl.cloneNode(true) as SVGSVGElement;
+    const serializer = new XMLSerializer();
+    const blob = new Blob([serializer.serializeToString(clone)], { type: 'image/svg+xml' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `threat-graph-${targetId}.svg`;
+    a.click();
+    URL.revokeObjectURL(url);
 }
 
 // ── Inner graph (per-target) ──────────────────────────────────────────────────
 
 function TargetGraph({ targetId, onScanClick }: { targetId: string; onScanClick: () => void }) {
-    const { data, loading, error, refetch, intel } = useGraphData(targetId);
+    const { data, loading, error, refetch } = useGraphData(targetId);
     const [nodes,        setNodes]        = useState<GraphNode[]>([]);
     const [filter,       setFilter]       = useState<GraphFilter>(DEFAULT_FILTER);
     const [viewport,     setViewport]     = useState<Viewport>(DEFAULT_VIEWPORT);
     const [selectedId,   setSelectedId]   = useState<string | null>(null);
     const [highlightIds, setHighlightIds] = useState<Set<string>>(new Set());
+    const [fittedOnce,   setFittedOnce]   = useState(false);
 
-    // Sync nodes from data — use queueMicrotask to avoid sync setState-in-effect
+    const containerRef = useRef<HTMLDivElement>(null);
+
+    // Sync nodes from data
     useEffect(() => {
         if (!data) return;
-        const nodes = data.nodes;
-        queueMicrotask(() => setNodes(nodes));
+        queueMicrotask(() => setNodes(data.nodes));
     }, [data]);
+
+    // Auto-fit viewport once nodes are available
+    useEffect(() => {
+        if (!nodes.length || fittedOnce) return;
+        const el = containerRef.current;
+        if (!el) return;
+        const { width, height } = el.getBoundingClientRect();
+        if (width > 50 && height > 50) {
+            setViewport(fitViewport(nodes, width, height, 100));
+            setFittedOnce(true);
+        }
+    }, [nodes, fittedOnce]);
 
     const handleFit = useCallback(() => {
         if (!nodes.length) return;
-        setViewport({ x: 0, y: 0, scale: 1 });
+        const el = containerRef.current;
+        const { width, height } = el?.getBoundingClientRect() ?? { width: 960, height: 600 };
+        setViewport(fitViewport(nodes, width || 960, height || 600, 100));
     }, [nodes]);
+
+    const handleExport = useCallback(() => {
+        exportSvg(containerRef.current, targetId);
+    }, [targetId]);
 
     const liveData = useMemo((): typeof data => {
         if (!data) return data;
         return { ...data, nodes };
     }, [data, nodes]);
 
-    const selectedNode = useMemo(() =>
-        nodes.find(n => n.id === selectedId) ?? null,
-        [nodes, selectedId]
-    );
+    const selectedNode = useMemo(() => nodes.find(n => n.id === selectedId) ?? null, [nodes, selectedId]);
 
     const neighbors = useMemo(() => {
         if (!selectedId || !liveData) return [];
@@ -177,14 +174,12 @@ function TargetGraph({ targetId, onScanClick }: { targetId: string; onScanClick:
 
     if (loading) return <GraphLoading />;
     if (error || !liveData) return <GraphError message={error ?? 'Failed to load graph'} onRetry={refetch} />;
-
-    const hasData = liveData.nodes.length > 1;
-    if (!hasData) return <GraphEmpty onScanClick={onScanClick} />;
+    if (liveData.nodes.length <= 1) return <GraphEmpty onScanClick={onScanClick} />;
 
     return (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, position: 'relative' }}>
-            {/* Canvas area */}
-            <div style={{ flex: 1, position: 'relative', minHeight: 0, overflow: 'hidden' }}>
+            <SeverityBar graphData={liveData} />
+            <div ref={containerRef} style={{ flex: 1, position: 'relative', minHeight: 0, overflow: 'hidden' }}>
                 <GraphCanvas
                     data={liveData}
                     filter={filter}
@@ -203,6 +198,7 @@ function TargetGraph({ targetId, onScanClick }: { targetId: string; onScanClick:
                     nodeCount={liveData.nodes.length}
                     edgeCount={liveData.edges.length}
                     onFit={handleFit}
+                    onExport={handleExport}
                     targets={[]}
                     selectedTarget={targetId}
                     onTargetChange={() => {}}
@@ -216,14 +212,6 @@ function TargetGraph({ targetId, onScanClick }: { targetId: string; onScanClick:
                     />
                 )}
             </div>
-
-            {/* Risk paths bar */}
-            {intel && (
-                <RiskPathsPanel
-                    graphData={liveData}
-                    onHighlight={setHighlightIds}
-                />
-            )}
         </div>
     );
 }
@@ -239,50 +227,38 @@ export function ThreatExposureGraph({ initialTargetId }: Props) {
     const [selectedTarget, setSelectedTarget] = useState<string>(initialTargetId ?? '');
     const [graphKey, setGraphKey] = useState(0);
 
-    // Set first target once loaded — use queueMicrotask to avoid sync setState-in-effect
     useEffect(() => {
         if (!selectedTarget && targets.length > 0) {
-            const id = targets[0].id;
-            queueMicrotask(() => setSelectedTarget(id));
+            queueMicrotask(() => setSelectedTarget(targets[0].id));
         }
     }, [targets, selectedTarget]);
 
     const handleTargetChange = (id: string) => {
         setSelectedTarget(id);
-        setGraphKey(k => k + 1); // remount TargetGraph to reset state
+        setGraphKey(k => k + 1);
     };
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%', ...enterIn('fade-in', 200) }}>
             {/* Header */}
-            <div style={{
-                display: 'flex', alignItems: 'center', gap: 10, padding: '12px 20px',
-                backgroundColor: 'var(--bg-card)', borderBottom: '1px solid var(--border-default)', flexShrink: 0,
-            }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 20px', backgroundColor: 'var(--bg-card)', borderBottom: '1px solid var(--border-default)', flexShrink: 0 }}>
                 <Network size={18} color="var(--accent-primary)" />
                 <div>
                     <h1 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
                         Threat Exposure Graph
                     </h1>
                     <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
-                        Interactive relationship map of assets, ports, technologies, and findings
+                        Interactive relationship map of assets, ports, technologies, findings, and CVEs
                     </p>
                 </div>
 
-                {/* Target picker in header when many targets */}
                 {!targetsLoading && targets.length > 1 && (
                     <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>Asset:</span>
                         <select
                             value={selectedTarget}
                             onChange={e => handleTargetChange(e.target.value)}
-                            style={{
-                                height: 30, padding: '0 28px 0 10px', fontSize: 12,
-                                fontFamily: 'var(--font-mono)',
-                                backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
-                                borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)', cursor: 'pointer', outline: 'none',
-                                maxWidth: 280,
-                            }}>
+                            style={{ height: 30, padding: '0 28px 0 10px', fontSize: 12, fontFamily: 'var(--font-mono)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)', cursor: 'pointer', outline: 'none', maxWidth: 280 }}>
                             {targets.map(t => (
                                 <option key={t.id} value={t.id}>{t.host}</option>
                             ))}
@@ -291,7 +267,6 @@ export function ThreatExposureGraph({ initialTargetId }: Props) {
                 )}
             </div>
 
-            {/* Graph canvas area */}
             {targetsLoading ? (
                 <GraphLoading />
             ) : !selectedTarget ? (

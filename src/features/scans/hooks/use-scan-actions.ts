@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { ptkClient } from '@/lib/api/client';
 import { findingsAPI } from '@/features/findings/services/findings.service';
 import type { Finding } from '@/features/findings/services/findings.service';
+import { extractApiError } from '@/lib/utils/api-error';
 
 export function useScanActions(
     scanId: string,
@@ -30,8 +31,8 @@ export function useScanActions(
         try {
             await ptkClient.post(`/api/v1/scans/${scanId}/cancel`);
             fetchScan();
-        } catch (err: any) {
-            setActionError(err?.response?.data?.detail || 'Failed to cancel scan.');
+        } catch (err: unknown) {
+            setActionError(extractApiError(err, 'Failed to cancel scan.'));
         } finally { setCancelling(false); }
     };
 
@@ -39,8 +40,8 @@ export function useScanActions(
         try {
             await ptkClient.delete(`/api/v1/scans/${scanId}`);
             router.push('/dashboard/scans');
-        } catch (err: any) {
-            setActionError(err?.response?.data?.detail || 'Failed to delete scan.');
+        } catch (err: unknown) {
+            setActionError(extractApiError(err, 'Failed to delete scan.'));
         }
     };
 
@@ -56,9 +57,8 @@ export function useScanActions(
             });
             const newScanId = res.data?.scan_id ?? res.data?.id;
             router.push(`/dashboard/scans/${newScanId}`);
-        } catch (err: any) {
-            const msg = err?.response?.data?.detail || err?.message || 'Failed to start rescan';
-            setRescanError(msg);
+        } catch (err: unknown) {
+            setRescanError(extractApiError(err, 'Failed to start rescan'));
             setTimeout(() => setRescanError(null), 3000);
         } finally { setRescanning(false); }
     };

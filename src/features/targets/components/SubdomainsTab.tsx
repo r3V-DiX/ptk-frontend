@@ -112,8 +112,9 @@ export function SubdomainsTab({ target }: SubdomainsTabProps) {
                     </thead>
                     <tbody>
                         {visibleChildren.map((child, i) => {
-                            const score = Math.round(child.stats?.score ?? 100);
-                            const sc    = scoreColor(score);
+                            const rawScore = child.stats?.score;
+                            const score    = rawScore != null ? Math.round(rawScore) : null;
+                            const sc       = score != null ? scoreColor(score) : 'var(--text-faint)';
                             return (
                                 <tr key={child.id}
                                     style={{ borderBottom: i < children.length - 1 ? '1px solid var(--border-subtle)' : 'none', cursor: 'pointer', transition: 'background 0.1s' }}
@@ -125,7 +126,11 @@ export function SubdomainsTab({ target }: SubdomainsTabProps) {
                                         {child.name && <div style={{ fontSize: 10, color: 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>{child.name}</div>}
                                     </td>
                                     <td style={{ padding: '12px 16px' }}>
-                                        <span style={{ fontSize: 14, fontWeight: 800, color: sc, fontFamily: 'var(--font-sans)' }}>{score}</span>
+                                        {score != null ? (
+                                            <span style={{ fontSize: 14, fontWeight: 800, color: sc, fontFamily: 'var(--font-sans)' }}>{score}</span>
+                                        ) : (
+                                            <span style={{ fontSize: 11, color: 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>—</span>
+                                        )}
                                     </td>
                                     <td style={{ padding: '12px 16px' }}>
                                         <span style={{ fontSize: 13, fontWeight: 700, color: child.stats?.open_findings > 0 ? 'var(--sev-high-text)' : 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>

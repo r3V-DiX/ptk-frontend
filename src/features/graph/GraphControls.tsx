@@ -3,7 +3,7 @@
 
 import React from 'react';
 import {
-    ZoomIn, ZoomOut, Maximize2, Search, X, SlidersHorizontal,
+    ZoomIn, ZoomOut, Maximize2, Search, X, SlidersHorizontal, Download,
 } from 'lucide-react';
 import type { Viewport, GraphFilter, NodeType, RiskLevel } from './types';
 import { NODE_CONFIG, RISK_COLORS } from './types';
@@ -16,13 +16,14 @@ interface Props {
     nodeCount:    number;
     edgeCount:    number;
     onFit:        () => void;
+    onExport:     () => void;
     // Target selector
     targets:      { id: string; host: string }[];
     selectedTarget: string;
     onTargetChange: (id: string) => void;
 }
 
-const NODE_TYPES: NodeType[] = ['asset', 'subdomain', 'port', 'technology', 'finding', 'scan'];
+const NODE_TYPES: NodeType[] = ['asset', 'subdomain', 'ip', 'port', 'technology', 'finding', 'cve', 'scan'];
 
 const RISK_LEVELS: { level: RiskLevel; label: string }[] = [
     { level: 'critical', label: 'Crit' },
@@ -67,7 +68,7 @@ function IconBtn({
 
 export function GraphControls({
     viewport, onViewport, filter, onFilter,
-    nodeCount, edgeCount, onFit,
+    nodeCount, edgeCount, onFit, onExport,
     targets, selectedTarget, onTargetChange,
 }: Props) {
     const [showFilters, setShowFilters] = React.useState(false);
@@ -146,6 +147,9 @@ export function GraphControls({
                 </IconBtn>
                 <IconBtn onClick={onFit} title="Fit to screen (F)">
                     <Maximize2 size={13} />
+                </IconBtn>
+                <IconBtn onClick={onExport} title="Export as SVG">
+                    <Download size={13} />
                 </IconBtn>
 
                 {/* Zoom level indicator */}

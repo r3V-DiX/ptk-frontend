@@ -28,9 +28,10 @@ interface Props {
 
 export default function AttentionRow({ target, isLast, onDelete }: Props) {
     const router = useRouter();
-    const score  = Math.round(target.stats?.score ?? 100);
+    const rawScore = target.stats?.score;
+    const score    = rawScore != null ? Math.round(rawScore) : null;
     const [scanModalOpen, setScanModalOpen] = useState(false);
-    const sl = scoreLabel(score);
+    const sl = score != null ? scoreLabel(score) : null;
 
     return (
         <div
@@ -66,12 +67,20 @@ export default function AttentionRow({ target, isLast, onDelete }: Props) {
             <span className="trow-sevpills"><SevPills bySeverity={target.stats?.by_severity ?? {}} /></span>
 
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 5, flexShrink: 0 }}>
-                <span style={{ fontSize: 13, fontWeight: 800, color: scoreColor(score), width: 28, textAlign: 'right', fontFamily: 'var(--font-sans)' }}>
-                    {score}
-                </span>
-                <span className="trow-score-label" style={{ fontSize: 9, fontWeight: 600, color: sl.color, fontFamily: 'var(--font-sans)', whiteSpace: 'nowrap' }}>
-                    {sl.label}
-                </span>
+                {score != null && sl ? (
+                    <>
+                        <span style={{ fontSize: 13, fontWeight: 800, color: scoreColor(score), width: 28, textAlign: 'right', fontFamily: 'var(--font-sans)' }}>
+                            {score}
+                        </span>
+                        <span className="trow-score-label" style={{ fontSize: 9, fontWeight: 600, color: sl.color, fontFamily: 'var(--font-sans)', whiteSpace: 'nowrap' }}>
+                            {sl.label}
+                        </span>
+                    </>
+                ) : (
+                    <span className="trow-score-label" style={{ fontSize: 9, fontWeight: 600, color: 'var(--text-faint)', fontFamily: 'var(--font-sans)', whiteSpace: 'nowrap' }}>
+                        Not scanned
+                    </span>
+                )}
             </div>
 
             <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>

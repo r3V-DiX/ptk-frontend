@@ -2,6 +2,7 @@
 // src/components/ui/ConfirmDialog.tsx
 
 import React, { useEffect } from 'react';
+import { useFocusTrap } from '@/hooks/use-focus-trap';
 
 interface Props {
   open: boolean;
@@ -27,6 +28,8 @@ export default function ConfirmDialog({
   onConfirm, onCancel,
 }: Props) {
   const resolvedVariant = variant ?? (danger ? 'danger' : 'info');
+  const trapRef = useFocusTrap(open);
+  const titleId = 'confirm-dialog-title';
 
   const CFG = {
     danger: {
@@ -76,6 +79,10 @@ export default function ConfirmDialog({
         backdropFilter: 'blur(3px)',
       }}>
       <div
+        ref={trapRef as React.Ref<HTMLDivElement>}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         onClick={e => e.stopPropagation()}
         style={{
           width: '100%', maxWidth: 420,
@@ -120,7 +127,7 @@ export default function ConfirmDialog({
             )}
           </div>
           <div>
-            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: 3, fontFamily: 'var(--font-sans)' }}>
+            <span id={titleId} style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: 3, fontFamily: 'var(--font-sans)' }}>
               {title}
             </span>
             <span style={{ fontSize: 10, fontWeight: 600, color: cfg.iconColor, textTransform: 'uppercase', letterSpacing: '0.1em', fontFamily: 'var(--font-sans)' }}>

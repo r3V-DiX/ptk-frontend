@@ -11,23 +11,36 @@ const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     ...extra,
 });
 
+const bone = (h: number, extra?: React.CSSProperties): React.CSSProperties => ({
+    height:          h,
+    borderRadius:    'var(--radius-md)',
+    backgroundColor: 'var(--bg-elevated)',
+    border:          '1px solid var(--border-subtle)',
+    animation:       'skel-pulse 1.5s ease-in-out infinite',
+    ...extra,
+});
+
 export function DashboardSkeleton() {
     return (
-        <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16, fontFamily: 'var(--font-sans)' }}>
-            <div style={{ height: 100, borderRadius: 2, backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', animation: 'pulse 1.5s infinite' }} />
-            <div className="dash-skel-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
-                {[...Array(4)].map((_, i) => (
-                    <div key={i} style={{ height: 110, borderRadius: 2, backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', animation: 'pulse 1.5s infinite' }} />
-                ))}
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                {[...Array(2)].map((_, i) => (
-                    <div key={i} style={{ height: 220, borderRadius: 2, backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', animation: 'pulse 1.5s infinite' }} />
-                ))}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, fontFamily: 'var(--font-sans)' }}>
+            {/* Posture hero */}
+            <div style={bone(88)} />
+            {/* soc-grid — left col + right col */}
+            <div className="skel-soc-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.38fr) minmax(0,1fr)', gap: 16, alignItems: 'start' }}>
+                {/* Left: scan list */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div style={bone(260)} />
+                    <div style={bone(180)} />
+                </div>
+                {/* Right: severity dist + attention */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div style={bone(160)} />
+                    <div style={bone(200)} />
+                </div>
             </div>
             <style>{`
-                @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
-                @media (max-width: 640px) { .dash-skel-grid { grid-template-columns: repeat(2, 1fr) !important; } }
+                @keyframes skel-pulse { 0%,100%{opacity:1} 50%{opacity:0.45} }
+                @media (max-width: 900px) { .skel-soc-grid { grid-template-columns: 1fr !important; } }
             `}</style>
         </div>
     );

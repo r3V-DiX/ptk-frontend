@@ -284,6 +284,7 @@ function LoginContent() {
   const [countdown,          setCountdown]          = useState<number | null>(null);
   const [sessionExpired,     setSessionExpired]      = useState(false);
   const [expiredModalOpen,   setExpiredModalOpen]    = useState(false);
+  const [oauthError,         setOauthError]          = useState('');
 
   useEffect(() => {
     if (searchParams.get('expired') === 'true') {
@@ -291,6 +292,8 @@ function LoginContent() {
       setExpiredModalOpen(true);
     }
     if (searchParams.get('registered') === 'true') setSuccessMsg('Account created. Sign in to continue.');
+    const oauthErr = searchParams.get('error');
+    if (oauthErr) setOauthError('Sign-in failed. Please try again.');
   }, [searchParams]);
 
   useEffect(() => {
@@ -306,7 +309,7 @@ function LoginContent() {
     // immediately re-trigger the middleware, creating a ~20ms infinite loop.
     if (!isLoading && isAuthenticated && user && searchParams.get('expired') !== 'true') {
       const redirect = searchParams.get('redirect');
-      const dest = redirect ?? (user.role === 'ADMIN' ? '/dashboard/admin' : '/dashboard');
+      const dest = redirect ?? (user.role === 'ADMIN' ? '/admin/dashboard' : '/dashboard');
       redirectWithPolicyCheck(router.replace.bind(router), dest);
     }
   }, [isLoading, isAuthenticated, user, router, searchParams]);
@@ -331,6 +334,8 @@ function LoginContent() {
 
   const handleGoogleOAuth = async () => {
     setGoogleLoading(true); clearError();
+    const redirect = searchParams.get('redirect');
+    if (redirect) sessionStorage.setItem('ptk_oauth_redirect', redirect);
     try {
       const res = await authService.getGoogleAuthUrl();
       if (res?.url) { window.location.href = res.url; } else { setGoogleLoading(false); }
@@ -339,6 +344,8 @@ function LoginContent() {
 
   const handleMicrosoftOAuth = async () => {
     setMicrosoftLoading(true); clearError();
+    const redirect = searchParams.get('redirect');
+    if (redirect) sessionStorage.setItem('ptk_oauth_redirect', redirect);
     try {
       const res = await authService.getMicrosoftAuthUrl();
       if (res?.url) { window.location.href = res.url; } else { setMicrosoftLoading(false); }
@@ -394,6 +401,11 @@ function LoginContent() {
           {error && !googleAccountEmail && (
             <div style={{ marginBottom: 16 }}>
               <Alert variant="error" onDismiss={clearError}>{error}</Alert>
+            </div>
+          )}
+          {oauthError && (
+            <div style={{ marginBottom: 16 }}>
+              <Alert variant="error" onDismiss={() => setOauthError('')}>{oauthError}</Alert>
             </div>
           )}
           {googleAccountEmail && (

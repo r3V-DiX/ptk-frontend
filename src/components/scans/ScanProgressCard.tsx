@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ptkClient } from '@/lib/api/client';
+import { extractApiError } from '@/lib/utils/api-error';
 import {
   useScanPolling,
   resolveProgress,
@@ -11,6 +12,7 @@ import {
   ScanStatusResponse,
   ToolStatus,
 } from '@/features/scans/hooks/use-scan-polling';
+import { getToolDisplayName } from '@/lib/config/tools';
 import ScanStatusBadge from './ScanStatusBadge';
 import ConfirmDialog from '../ui/ConfirmDialog';
 
@@ -29,6 +31,7 @@ const TOOL_STATUS_STYLES: Record<ToolStatus, { bg: string; color: string; border
   pending:   { bg: 'var(--bg-elevated)',       color: 'var(--text-muted)',        border: 'var(--border-default)' },
   failed:    { bg: 'var(--sev-critical-bg)',   color: 'var(--sev-critical-text)', border: 'var(--sev-critical-border)' },
   timed_out: { bg: 'var(--sev-medium-bg)',     color: 'var(--sev-medium-text)',   border: 'var(--sev-medium-border)' },
+  cancelled: { bg: 'var(--bg-elevated)',       color: 'var(--text-muted)',        border: 'var(--border-default)' },
 };
 
 function ToolStatusPill({ tool, status }: { tool: string; status: ToolStatus }) {
@@ -66,7 +69,7 @@ function ToolStatusPill({ tool, status }: { tool: string; status: ToolStatus }) 
           <path d="M6.5 6.5L7 7" stroke={s.color} strokeWidth="1.2" strokeLinecap="round" />
         </svg>
       )}
-      {tool}
+      {getToolDisplayName(tool)}
     </span>
   );
 }
@@ -74,7 +77,7 @@ function ToolStatusPill({ tool, status }: { tool: string; status: ToolStatus }) 
 export default function ScanProgressCard({ scanId, initialStatus, onComplete, onDeleted }: Props) {
   const { status, scanData, error, isActive } = useScanPolling({
     scanId,
-    intervalMs: 5000,
+    intervalMs: 2000,
     onComplete,
   });
 
@@ -89,6 +92,10 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
   const toolStatuses   = getToolStatuses(scanData?.progress);
   const tools          = scanData?.tools_used ?? [];
 
+  // Show AI animation when the backend sentinel is set — independent of isActive
+  // so a slow poll cycle doesn't miss the window.
+  const isAiMerging = currentTool === '__ai_merging__';
+
   const handleCancel = async () => {
     if (cancelling) return;
     setCancelling(true);
@@ -96,9 +103,8 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
     try {
       await ptkClient.post(`/api/v1/scans/${scanId}/cancel`);
       // Polling will pick up the new status automatically
-    } catch (err: any) {
-      const msg = err?.response?.data?.detail || err?.message || 'Failed to cancel scan';
-      setActionError(msg);
+    } catch (err: unknown) {
+      setActionError(extractApiError(err, 'Failed to cancel scan'));
     } finally {
       setCancelling(false);
     }
@@ -112,15 +118,14 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
     try {
       await ptkClient.delete(`/api/v1/scans/${scanId}`);
       onDeleted?.(scanId);
-    } catch (err: any) {
-      const msg = err?.response?.data?.detail || err?.message || 'Failed to delete scan';
-      setActionError(msg);
+    } catch (err: unknown) {
+      setActionError(extractApiError(err, 'Failed to delete scan'));
       setDeleting(false);
     }
   };
 
-  const canCancel = currentStatus === 'running' || currentStatus === 'queued';
-  const canDelete = currentStatus === 'queued' || currentStatus === 'cancelled' || currentStatus === 'failed';
+  const canCancel = currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing';
+  const canDelete = currentStatus === 'queued' || currentStatus === 'cancelled' || currentStatus === 'failed' || currentStatus === 'timeout';
 
   return (
     <div
@@ -234,14 +239,105 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
         </div>
       </div>
 
+      {/* AI Merging phase — full-card overlay */}
+      {isAiMerging && (
+        <div
+          className="mb-3 rounded-sm overflow-hidden"
+          style={{
+            border: '1px solid rgba(139,92,246,0.35)',
+            background: 'radial-gradient(ellipse at 0% 0%, rgba(139,92,246,0.13) 0%, rgba(17,17,27,0) 70%), var(--bg-card)',
+          }}
+        >
+          {/* Scanning line */}
+          <div style={{ height: 2, width: '100%', overflow: 'hidden', background: 'rgba(139,92,246,0.12)' }}>
+            <div style={{
+              height: '100%',
+              background: 'linear-gradient(90deg, transparent 0%, rgba(167,139,250,0.9) 50%, transparent 100%)',
+              animation: 'spcard-scan 1.8s ease-in-out infinite',
+            }} />
+          </div>
+
+          <div className="px-3 pt-3 pb-3">
+            {/* Header row */}
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div className="flex items-center gap-2">
+                {/* AI icon */}
+                <div style={{
+                  width: 28, height: 28, borderRadius: 6, flexShrink: 0,
+                  background: 'linear-gradient(135deg, rgba(139,92,246,0.3) 0%, rgba(59,130,246,0.2) 100%)',
+                  border: '1px solid rgba(139,92,246,0.4)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="rgba(167,139,250,1)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </div>
+                <div>
+                  <p className="text-xs font-bold" style={{ color: 'rgba(167,139,250,1)', lineHeight: 1 }}>
+                    AI Analysis
+                  </p>
+                  <p className="text-xs" style={{ color: 'rgba(139,92,246,0.65)', lineHeight: 1.4, marginTop: 1 }}>
+                    Consolidating findings
+                  </p>
+                </div>
+              </div>
+              {/* Pulsing status badge */}
+              <span style={{
+                display: 'inline-flex', alignItems: 'center', gap: 5,
+                padding: '2px 8px', borderRadius: 20,
+                fontSize: 10, fontWeight: 600, letterSpacing: '0.04em',
+                background: 'rgba(139,92,246,0.15)',
+                border: '1px solid rgba(139,92,246,0.35)',
+                color: 'rgba(167,139,250,0.9)',
+                textTransform: 'uppercase',
+              }}>
+                <span style={{
+                  width: 5, height: 5, borderRadius: '50%',
+                  background: 'rgba(167,139,250,1)',
+                  animation: 'spcard-ping 1.2s ease-out infinite',
+                  display: 'inline-block',
+                }} />
+                Processing
+              </span>
+            </div>
+
+            {/* Steps */}
+            <div className="flex flex-col gap-1.5">
+              {[
+                { label: 'Deduplicating findings across tools', delay: '0s' },
+                { label: 'Enriching with CVSS scores & CWE IDs', delay: '0.4s' },
+                { label: 'Writing professional descriptions', delay: '0.8s' },
+              ].map(({ label, delay }) => (
+                <div key={label} className="flex items-center gap-2">
+                  <span style={{
+                    width: 14, height: 14, flexShrink: 0,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    {/* Rotating ring */}
+                    <svg width="14" height="14" viewBox="0 0 14 14" style={{ animation: `spcard-spin 1.2s linear ${delay} infinite` }}>
+                      <circle cx="7" cy="7" r="5.5" stroke="rgba(139,92,246,0.2)" strokeWidth="1.5" fill="none" />
+                      <path d="M7 1.5 A5.5 5.5 0 0 1 12.5 7" stroke="rgba(167,139,250,0.9)" strokeWidth="1.5" fill="none" strokeLinecap="round"/>
+                    </svg>
+                  </span>
+                  <p className="text-xs" style={{ color: 'rgba(148,163,184,0.75)' }}>{label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Progress bar */}
-      {isActive && (
+      {(isActive || isAiMerging) && (
         <div className="mb-3">
           <div
             className="w-full rounded-full overflow-hidden"
             style={{ height: 3, backgroundColor: 'var(--border-default)' }}
           >
-            {progressPct !== undefined ? (
+            {isAiMerging ? (
+              /* Indeterminate shimmer during AI phase */
+              <div className="h-full rounded-full" style={{ animation: 'spcard-shimmer 1.6s ease-in-out infinite', background: 'linear-gradient(90deg, rgba(139,92,246,0.3) 0%, rgba(139,92,246,0.9) 50%, rgba(139,92,246,0.3) 100%)', backgroundSize: '200% 100%' }} />
+            ) : progressPct !== undefined ? (
               <div
                 className="h-full rounded-full transition-all duration-500"
                 style={{ width: `${progressPct}%`, backgroundColor: 'var(--warn)' }}
@@ -253,20 +349,22 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
               />
             )}
           </div>
-          <div className="flex items-center justify-between mt-1.5">
-            {currentTool ? (
-              <p className="text-xs" style={{ color: 'var(--warn)' }}>
-                Running: <span className="font-bold">{currentTool}</span>
-              </p>
-            ) : (
-              <p className="text-xs" style={{ color: 'var(--text-faint)' }}>
-                {currentStatus === 'queued' ? 'Waiting to start...' : 'Initialising...'}
-              </p>
-            )}
-            {progressPct !== undefined && (
-              <p className="text-xs" style={{ color: 'var(--warn)' }}>{progressPct}%</p>
-            )}
-          </div>
+          {!isAiMerging && (
+            <div className="flex items-center justify-between mt-1.5">
+              {currentTool ? (
+                <p className="text-xs" style={{ color: 'var(--warn)' }}>
+                  Running: <span className="font-bold">{getToolDisplayName(currentTool)}</span>
+                </p>
+              ) : (
+                <p className="text-xs" style={{ color: 'var(--text-faint)' }}>
+                  {currentStatus === 'queued' ? 'Waiting to start...' : 'Initialising...'}
+                </p>
+              )}
+              {progressPct !== undefined && (
+                <p className="text-xs" style={{ color: 'var(--warn)' }}>{progressPct}%</p>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -347,8 +445,21 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
 
       <style>{`
         @keyframes spcard-ping {
-          0%   { transform: scale(1);   opacity: 0.5; }
+          0%   { transform: scale(1);   opacity: 0.9; }
+          70%  { transform: scale(2.2); opacity: 0; }
           100% { transform: scale(2.2); opacity: 0; }
+        }
+        @keyframes spcard-scan {
+          0%   { transform: translateX(-100%); }
+          100% { transform: translateX(200%); }
+        }
+        @keyframes spcard-spin {
+          from { transform: rotate(0deg); }
+          to   { transform: rotate(360deg); }
+        }
+        @keyframes spcard-shimmer {
+          0%   { background-position: 200% 0; }
+          100% { background-position: -200% 0; }
         }
       `}</style>
     </div>

@@ -30,7 +30,8 @@ interface Props {
 
 export default function StandaloneRow({ target, isLast, onDelete }: Props) {
     const router = useRouter();
-    const score  = Math.round(target.stats?.score ?? 100);
+    const rawScore = target.stats?.score;
+    const score    = rawScore != null ? Math.round(rawScore) : null;
     const [scanModalOpen, setScanModalOpen] = useState(false);
 
     return (
@@ -66,12 +67,20 @@ export default function StandaloneRow({ target, isLast, onDelete }: Props) {
             <span className="trow-sevpills"><SevPills bySeverity={target.stats?.by_severity ?? {}} /></span>
 
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 5, flexShrink: 0 }}>
-                <span style={{ fontSize: 13, fontWeight: 800, color: scoreColor(score), width: 28, textAlign: 'right', fontFamily: 'var(--font-sans)' }}>
-                    {score}
-                </span>
-                <span className="trow-score-label" style={{ fontSize: 9, fontWeight: 600, color: scoreLabel(score).color, fontFamily: 'var(--font-sans)', whiteSpace: 'nowrap' }}>
-                    {scoreLabel(score).label}
-                </span>
+                {score != null ? (
+                    <>
+                        <span style={{ fontSize: 13, fontWeight: 800, color: scoreColor(score), width: 28, textAlign: 'right', fontFamily: 'var(--font-sans)' }}>
+                            {score}
+                        </span>
+                        <span className="trow-score-label" style={{ fontSize: 9, fontWeight: 600, color: scoreLabel(score).color, fontFamily: 'var(--font-sans)', whiteSpace: 'nowrap' }}>
+                            {scoreLabel(score).label}
+                        </span>
+                    </>
+                ) : (
+                    <span className="trow-score-label" style={{ fontSize: 9, fontWeight: 600, color: 'var(--text-faint)', fontFamily: 'var(--font-sans)', whiteSpace: 'nowrap' }}>
+                        Not scanned
+                    </span>
+                )}
             </div>
 
             <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>

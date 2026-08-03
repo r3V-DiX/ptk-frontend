@@ -11,13 +11,16 @@ import FindingDrawerIntel  from './FindingDrawerIntel';
 import FindingDrawerDetail from './FindingDrawerDetail';
 
 interface Props {
-    finding:        Finding;
-    onClose:        () => void;
-    onStatusChange: (id: string, status: Finding['status']) => Promise<{ success: boolean; error?: string }>;
+    finding:          Finding;
+    onClose:          () => void;
+    onStatusChange:   (id: string, status: Finding['status']) => Promise<{ success: boolean; error?: string }>;
+    onFindingUpdate?: (updated: Finding) => void;
 }
 
 // Inner panel reads from context — no local status state needed.
-function InvestigationPanel({ finding, onClose }: { finding: Finding; onClose: () => void }) {
+function InvestigationPanel({
+    finding, onClose, onFindingUpdate,
+}: { finding: Finding; onClose: () => void; onFindingUpdate?: (updated: Finding) => void }) {
     const { currentStatus, updating, justUpdated, statusError, updateStatus, openFinding } = useInvestigation();
 
     // Sync context when user clicks a different finding row.
@@ -42,6 +45,7 @@ function InvestigationPanel({ finding, onClose }: { finding: Finding; onClose: (
                 statusError={statusError}
                 onClose={onClose}
                 onStatusChange={updateStatus}
+                onFindingUpdate={onFindingUpdate}
             />
             <div style={{ flex: 1, overflowY: 'auto', background: 'var(--bg-primary)' }}>
                 <FindingDrawerIntel finding={finding} />
@@ -51,10 +55,10 @@ function InvestigationPanel({ finding, onClose }: { finding: Finding; onClose: (
     );
 }
 
-export default function FindingInvestigation({ finding, onClose, onStatusChange }: Props) {
+export default function FindingInvestigation({ finding, onClose, onStatusChange, onFindingUpdate }: Props) {
     return (
         <InvestigationProvider onStatusChange={onStatusChange} initialFinding={finding}>
-            <InvestigationPanel finding={finding} onClose={onClose} />
+            <InvestigationPanel finding={finding} onClose={onClose} onFindingUpdate={onFindingUpdate} />
         </InvestigationProvider>
     );
 }

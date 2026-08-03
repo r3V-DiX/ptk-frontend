@@ -8,21 +8,23 @@ import type { Finding } from '@/lib/types/index';
 import { sevCfg, STATUS_CFG } from './findings-shared';
 import type { StatusKey } from './findings-shared';
 import { ageLabelVerbose } from '@/lib/utils/time';
+import FindingAssigneeControl from './FindingAssigneeControl';
 
 interface Props {
-    finding:        Finding;
-    currentStatus:  Finding['status'];
-    updating:       boolean;
-    justUpdated:    string | null;
-    statusError:    string | null;
-    onClose:        () => void;
-    onStatusChange: (s: Finding['status']) => void;
+    finding:          Finding;
+    currentStatus:    Finding['status'];
+    updating:         boolean;
+    justUpdated:      string | null;
+    statusError:      string | null;
+    onClose:          () => void;
+    onStatusChange:   (s: Finding['status']) => void;
+    onFindingUpdate?: (updated: Finding) => void;
 }
 
 const STATUS_ORDER: Finding['status'][] = ['open', 'fixed', 'accepted_risk', 'false_positive'];
 
 export default function FindingDrawerHeader({
-    finding, currentStatus, updating, justUpdated, statusError, onClose, onStatusChange,
+    finding, currentStatus, updating, justUpdated, statusError, onClose, onStatusChange, onFindingUpdate,
 }: Props) {
     const [copied,         setCopied]         = useState(false);
     const [statusMenuOpen, setStatusMenuOpen] = useState(false);
@@ -180,6 +182,18 @@ export default function FindingDrawerHeader({
                         );
                     })}
                 </div>
+            </div>
+
+            {/* Assignment row */}
+            <div style={{ padding: '5px 16px', display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--border-default)', background: 'var(--bg-primary)' }}>
+                <span style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                    Assignee
+                </span>
+                <FindingAssigneeControl
+                    finding={finding}
+                    onUpdated={onFindingUpdate ?? (() => {})}
+                    disabled={!onFindingUpdate}
+                />
             </div>
         </div>
     );

@@ -138,7 +138,7 @@ function buildAssetTimeline(intel: AssetIntelligenceProfile): TimelineEvent[] {
                 type:      'scan_completed',
                 label:     `Scan completed — ${s.findings_count} finding${s.findings_count !== 1 ? 's' : ''} (${s.tools.length} tool${s.tools.length !== 1 ? 's' : ''})`,
                 timestamp: s.completed_at ?? s.started_at,
-                color:     s.findings_count > 0 ? 'var(--sev-medium-text)' : 'var(--status-success)',
+                color:     s.findings_count > 0 ? 'var(--sev-medium-text)' : 'var(--text-muted)',
                 meta:      { scan_id: s.id },
             });
         } else if (s.status === 'failed') {

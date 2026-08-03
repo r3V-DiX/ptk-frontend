@@ -19,6 +19,7 @@ const PUBLIC_ROUTES = [
   '/policy',
   '/privacy-policy',
   '/privacy-center',
+  '/join',
 ];
 
 /**
@@ -98,7 +99,10 @@ export async function middleware(request: NextRequest) {
         : '/login';
 
     const loginUrl = new URL(loginPage, request.url);
-    loginUrl.searchParams.set('redirect', pathname);
+    const fullPath = request.nextUrl.search
+      ? `${pathname}${request.nextUrl.search}`
+      : pathname;
+    loginUrl.searchParams.set('redirect', fullPath);
     if (loginPage === '/login') {
       loginUrl.searchParams.set('expired', 'true');
     }

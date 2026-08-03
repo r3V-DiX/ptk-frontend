@@ -68,6 +68,14 @@ const STATUS_CFG: Record<ToolStatus, {
         label:   'Waiting',
         animate: false,
     },
+    cancelled: {
+        icon:    <Clock size={11} />,
+        color:   'var(--text-muted)',
+        bg:      'var(--bg-elevated)',
+        border:  'var(--border-default)',
+        label:   'Cancelled',
+        animate: false,
+    },
 };
 
 function deriveStages(

@@ -5,9 +5,17 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { ptkClient as apiClient } from '@/lib/api/client';
 
-export type ScanStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+export type ScanStatus =
+    | 'queued'
+    | 'initializing'
+    | 'running'
+    | 'cancelling'
+    | 'completed'
+    | 'failed'
+    | 'cancelled'
+    | 'timeout';
 
-export type ToolStatus = 'done' | 'running' | 'pending' | 'failed' | 'timed_out';
+export type ToolStatus = 'done' | 'running' | 'pending' | 'failed' | 'timed_out' | 'cancelled';
 
 export interface ScanProgress {
     current_tool?: string;
@@ -17,19 +25,41 @@ export interface ScanProgress {
     tool_statuses?: Record<string, ToolStatus>;
 }
 
+export interface ScanCapabilities {
+    can_cancel:  boolean;
+    can_retry:   boolean;
+    is_terminal: boolean;
+}
+
+export interface ScanLinks {
+    engagement_id?: string | null;
+    bulk_scan_id?:  string | null;
+    schedule_id?:   string | null;
+    target_id?:     string | null;
+}
+
 export interface ScanStatusResponse {
-    scan_id: string;
-    status: ScanStatus;
-    target: string;
-    tools_used: string[];
-    started_at: string;
-    completed_at?: string;
+    /** Canonical ID — prefer over scan_id */
+    id?:               string;
+    /** Backward-compat alias for id */
+    scan_id?:          string;
+    status:            ScanStatus;
+    target:            string;
+    tools?:            string[];
+    tools_used?:       string[];
+    started_at:        string;
+    completed_at?:     string;
     duration_seconds?: number;
-    findings_count?: number;
-    progress?: number | ScanProgress | null;
-    scan_mode?: string | null;
-    current_phase?: number | null;
-    phases?: any[] | null;
+    findings_count?:   number;
+    progress?:         number | ScanProgress | null;
+    /** Top-level tool_statuses — prefer over progress.tool_statuses */
+    tool_statuses?:    Record<string, ToolStatus>;
+    /** Server-authoritative capability flags */
+    capabilities?:     ScanCapabilities;
+    links?:            ScanLinks;
+    scan_mode?:        string | null;
+    current_phase?:    number | null;
+    phases?:           any[] | null;
 }
 
 export function resolveProgress(progress: ScanStatusResponse['progress']): number | undefined {
@@ -55,12 +85,27 @@ export function getCurrentTool(progress: ScanStatusResponse['progress']): string
     return undefined;
 }
 
-export function getToolStatuses(progress: ScanStatusResponse['progress']): Record<string, ToolStatus> | undefined {
+/**
+ * Resolve tool statuses. Prefers top-level tool_statuses (Sprint 4.6B contract),
+ * falls back to progress.tool_statuses for backward compat.
+ */
+export function getToolStatuses(
+    progress: ScanStatusResponse['progress'],
+    topLevel?: Record<string, ToolStatus>,
+): Record<string, ToolStatus> | undefined {
+    if (topLevel) return topLevel;
     if (progress && typeof progress === 'object') {
         return (progress as ScanProgress).tool_statuses ?? undefined;
     }
     return undefined;
 }
+
+/** States where polling should continue — scan is not yet terminal. */
+const ACTIVE_STATUSES = new Set<ScanStatus>(['queued', 'initializing', 'running', 'cancelling']);
+/** States that terminate polling as successful completion. */
+const COMPLETE_STATUSES = new Set<ScanStatus>(['completed']);
+/** States that terminate polling as non-success. */
+const FAILED_STATUSES = new Set<ScanStatus>(['failed', 'cancelled', 'timeout']);
 
 interface UseScanPollingOptions {
     scanId: string | null;
@@ -100,8 +145,8 @@ export function useScanPolling({
         try {
             const res = await apiClient.get(`/api/v1/scans/${scanId}/status`);
             const raw: ScanStatusResponse = res.data;
-            // Normalize — backend returns uppercase COMPLETED/RUNNING/QUEUED
-            const data = {
+            // Normalize — backend returns uppercase (COMPLETED/RUNNING/QUEUED/…)
+            const data: ScanStatusResponse = {
                 ...raw,
                 status: (raw.status as string).toLowerCase() as ScanStatus,
             };
@@ -109,10 +154,10 @@ export function useScanPolling({
             setScanData(data);
             setError(null);
 
-            if (data.status === 'completed') {
+            if (COMPLETE_STATUSES.has(data.status)) {
                 stopPolling();
                 setTimeout(() => onCompleteRef.current?.(data), 800);
-            } else if (data.status === 'failed' || data.status === 'cancelled') {
+            } else if (FAILED_STATUSES.has(data.status)) {
                 stopPolling();
                 setTimeout(() => onFailedRef.current?.(data), 200);
             }
@@ -138,7 +183,7 @@ export function useScanPolling({
         scanData,
         error,
         isPolling: activeRef.current,
-        isActive: status === 'queued' || status === 'running',
+        isActive: status !== null && ACTIVE_STATUSES.has(status),
         startPolling,
         stopPolling,
         fetchStatus,

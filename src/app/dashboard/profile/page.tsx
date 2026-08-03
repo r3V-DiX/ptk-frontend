@@ -99,7 +99,8 @@ export default function ProfilePage() {
       await refreshUser();
       success('Profile updated successfully');
     } catch (err: any) {
-      toastError(err?.response?.data?.message || err?.error?.message || 'Failed to update profile');
+      const ex = err as { error?: { detail?: string; message?: string }; message?: string };
+      toastError(ex?.error?.detail ?? ex?.error?.message ?? ex?.message ?? 'Failed to update profile');
     } finally { setSavingProfile(false); }
   };
 
@@ -124,7 +125,7 @@ export default function ProfilePage() {
       );
       await loadPrivacy();
     } catch (e: any) {
-      toastError(e?.response?.data?.detail ?? e?.error?.detail ?? 'Failed to submit request.');
+      toastError((e as { error?: { detail?: string }; message?: string })?.error?.detail ?? (e as { message?: string })?.message ?? 'Failed to submit request.');
     } finally { setSubmitting(''); }
   };
 
@@ -135,7 +136,7 @@ export default function ProfilePage() {
       success('Consent withdrawn successfully.');
       await loadPrivacy();
     } catch (e: any) {
-      toastError(e?.response?.data?.detail ?? 'Failed to withdraw consent.');
+      toastError((e as { error?: { detail?: string }; message?: string })?.error?.detail ?? (e as { message?: string })?.message ?? 'Failed to withdraw consent.');
     } finally { setSubmitting(''); }
   };
 
@@ -150,7 +151,7 @@ export default function ProfilePage() {
       URL.revokeObjectURL(url);
       success('Data export downloaded.');
     } catch (e: any) {
-      toastError(e?.response?.data?.detail ?? 'Failed to export data.');
+      toastError((e as { error?: { detail?: string }; message?: string })?.error?.detail ?? (e as { message?: string })?.message ?? 'Failed to export data.');
     } finally { setExportLoading(false); }
   };
 
@@ -161,7 +162,7 @@ export default function ProfilePage() {
       success('Account deactivated. You will be logged out now.');
       await logoutFromAllDevices();
     } catch (e: any) {
-      toastError(e?.response?.data?.detail ?? e?.error?.detail ?? 'Failed to deactivate account.');
+      toastError((e as { error?: { detail?: string }; message?: string })?.error?.detail ?? (e as { message?: string })?.message ?? 'Failed to deactivate account.');
       setDeactivating(false);
     }
   };
@@ -173,7 +174,7 @@ export default function ProfilePage() {
       success('Account deletion request cancelled.');
       await loadPrivacy();
     } catch (e: any) {
-      toastError(e?.response?.data?.detail ?? 'Failed to cancel deletion.');
+      toastError((e as { error?: { detail?: string }; message?: string })?.error?.detail ?? (e as { message?: string })?.message ?? 'Failed to cancel deletion.');
     } finally { setSubmitting(''); }
   };
 
@@ -194,7 +195,7 @@ export default function ProfilePage() {
   ].filter(Boolean) as string[];
 
   return (
-    <div className="prof-root" style={{ padding: '20px 28px', fontFamily: 'var(--font-sans)', width: '100%', boxSizing: 'border-box' }}>
+    <div className="prof-root" style={{ fontFamily: 'var(--font-sans)', width: '100%', boxSizing: 'border-box' }}>
 
       {showDeleteModal && (
         <DeleteConfirmModal
@@ -284,7 +285,7 @@ export default function ProfilePage() {
         {/* LEFT — identity, auth, sessions */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, flex: 1 }}>
 
-          <Card title="Edit Profile" subtitle="Update your display name and contact details" accent>
+          <Card title="Edit Profile" subtitle="Update your display name and contact details" accent headingLevel="h2">
             <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div className="prof-name-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <Field label="First Name">
@@ -304,7 +305,7 @@ export default function ProfilePage() {
             </form>
           </Card>
 
-          <Card title="Authentication" subtitle="Sign-in methods linked to your account">
+          <Card title="Authentication" subtitle="Sign-in methods linked to your account" headingLevel="h2">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <AuthMethodRow
                 icon={<Mail size={13} style={{ color: 'var(--accent-primary)' }} />}
@@ -332,7 +333,7 @@ export default function ProfilePage() {
         {/* RIGHT — data & privacy */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, flex: 1 }}>
 
-          <Card title="Privacy & Data" subtitle="Your data rights under DPDP Act 2023" accent bodyStyle={{ padding: 14 }}>
+          <Card title="Privacy & Data" subtitle="Your data rights under DPDP Act 2023" accent headingLevel="h2" bodyStyle={{ padding: 14 }}>
             {privacyLoading ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0' }}>
                 <div style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid var(--border-default)', borderTopColor: 'var(--accent-primary)', animation: 'spin 0.7s linear infinite', flexShrink: 0 }} />
@@ -481,7 +482,7 @@ export default function ProfilePage() {
             )}
           </Card>
 
-          <Card title="Session Management" subtitle="Control your active sessions" bodyStyle={{ padding: '0 16px' }}>
+          <Card title="Session Management" subtitle="Control your active sessions" headingLevel="h2" bodyStyle={{ padding: '0 16px' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', gap: 16 }}>
                 <div>

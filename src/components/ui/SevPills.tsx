@@ -21,11 +21,11 @@ interface SevPillsProps {
 }
 
 const SEV_CONFIG = [
-  { key: 'critical' as const, label: 'C', color: 'var(--severity-critical)' },
-  { key: 'high'     as const, label: 'H', color: 'var(--severity-high)'     },
-  { key: 'medium'   as const, label: 'M', color: 'var(--severity-medium)'   },
-  { key: 'low'      as const, label: 'L', color: 'var(--severity-low)'      },
-  { key: 'info'     as const, label: 'I', color: 'var(--severity-info)'     },
+  { key: 'critical' as const, label: 'C', color: 'var(--sev-critical)' },
+  { key: 'high'     as const, label: 'H', color: 'var(--sev-high)'     },
+  { key: 'medium'   as const, label: 'M', color: 'var(--sev-medium)'   },
+  { key: 'low'      as const, label: 'L', color: 'var(--sev-low)'      },
+  { key: 'info'     as const, label: 'I', color: 'var(--sev-info)'     },
 ];
 
 export default function SevPills({ bySeverity, hideZero = true }: SevPillsProps) {

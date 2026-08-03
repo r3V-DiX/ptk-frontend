@@ -66,7 +66,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <ToastProvider>
         <AppShell
           sidebar={(mobileOpen, setMobileOpen) => (
-            <AdminSidebar mobileOpen={mobileOpen} />
+            <AdminSidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
           )}
           topnav={(onMenuClick) => (
             <AdminTopNav onMenuClick={onMenuClick} />

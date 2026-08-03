@@ -5,25 +5,8 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { Search, RefreshCw, ExternalLink, ChevronLeft, ChevronRight } from 'lucide-react';
 import { adminService, AdminScan } from '@/features/admin/services/admin.service';
+import StatusBadge from '@/components/ui/StatusBadge';
 
-const STATUS_STYLES: Record<string, { color: string; bg: string; border: string; dot: string }> = {
-    completed:  { color: 'var(--status-success)',  bg: 'var(--status-success-bg)',  border: 'var(--success-border)',  dot: 'var(--status-success)' },
-    running:    { color: 'var(--accent-primary)',   bg: 'var(--accent-subtle)',       border: 'var(--accent-border)',   dot: 'var(--accent-primary)' },
-    queued:     { color: 'var(--text-muted)',       bg: 'var(--bg-elevated)',         border: 'var(--border-default)',  dot: 'var(--border-strong)' },
-    failed:     { color: 'var(--danger)',           bg: 'var(--status-error-bg)',     border: 'var(--danger-border)',   dot: 'var(--danger)' },
-    cancelled:  { color: 'var(--text-muted)',       bg: 'var(--bg-elevated)',         border: 'var(--border-default)',  dot: 'var(--text-muted)' },
-};
-
-function StatusBadge({ status }: { status: string }) {
-    const s = STATUS_STYLES[status] ?? STATUS_STYLES.queued;
-    return (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 9px', borderRadius: 'var(--radius-pill)', fontSize: 11, fontWeight: 600, color: s.color, backgroundColor: s.bg, border: `1px solid ${s.border}` }}>
-            <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: s.dot, flexShrink: 0,
-                ...(status === 'running' ? { animation: 'adm-pulse 1.5s ease-in-out infinite' } : {}) }} />
-            {status}
-        </span>
-    );
-}
 
 function formatDur(secs: number | null): string {
     if (!secs) return '—';

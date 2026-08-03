@@ -14,6 +14,7 @@ export interface UseReportsReturn {
     loadingMore: boolean;
     refreshing: boolean;
     hasMore: boolean;
+    error: boolean;
     refresh: () => Promise<void>;
     loadMore: () => Promise<void>;
     toastMsg: { msg: string; type: 'success' | 'error' } | null;
@@ -30,6 +31,7 @@ export function useReports(): UseReportsReturn {
     const [bulkOffset, setBulkOffset] = useState(0);
     const [hasMoreScans, setHasMoreScans] = useState(false);
     const [hasMoreBulk, setHasMoreBulk]   = useState(false);
+    const [error, setError] = useState(false);
     const [toastMsg, setToastMsg] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
 
     const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
@@ -58,6 +60,7 @@ export function useReports(): UseReportsReturn {
             setBulkOffset(BULK_LIMIT);
             setHasMoreBulk(bulkTotal > BULK_LIMIT);
         } catch {
+            setError(true);
             showToast('Failed to load reports', 'error');
         } finally {
             setLoading(false);
@@ -69,6 +72,7 @@ export function useReports(): UseReportsReturn {
     const refresh = async () => {
         setRefreshing(true);
         setLoading(true);
+        setError(false);
         await fetchAll();
         setRefreshing(false);
     };
@@ -109,6 +113,7 @@ export function useReports(): UseReportsReturn {
     return {
         scans, bulkScans, loading, loadingMore, refreshing,
         hasMore: hasMoreScans || hasMoreBulk,
+        error,
         refresh, loadMore,
         toastMsg, clearToast: () => setToastMsg(null),
     };

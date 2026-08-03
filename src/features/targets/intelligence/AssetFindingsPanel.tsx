@@ -126,6 +126,7 @@ const SEV_FILTERS = ['all', 'critical', 'high', 'medium', 'low', 'info'] as cons
 export function AssetFindingsPanel({ targetId }: Props) {
     const [findings,       setFindings]       = useState<Finding[]>([]);
     const [loading,        setLoading]        = useState(true);
+    const [fetchError,     setFetchError]     = useState(false);
     const [sevFilter,      setSevFilter]      = useState<string>('all');
     const [statusFilter,   setStatusFilter]   = useState<string>('open');
     const [selected,       setSelected]       = useState<Finding | null>(null);
@@ -133,6 +134,7 @@ export function AssetFindingsPanel({ targetId }: Props) {
 
     useEffect(() => {
         let cancelled = false;
+        setFetchError(false);
         ptkClient.get(`/api/v1/targets/${targetId}/findings`, {
             params: { limit: 100, ordering: '-severity' },
         })
@@ -144,7 +146,7 @@ export function AssetFindingsPanel({ targetId }: Props) {
                 setLoading(false);
             })
             .catch(() => {
-                if (!cancelled) setLoading(false);
+                if (!cancelled) { setFetchError(true); setLoading(false); }
             });
         return () => { cancelled = true; };
     }, [targetId]);
@@ -227,7 +229,14 @@ export function AssetFindingsPanel({ targetId }: Props) {
                 </div>
 
                 {/* Content */}
-                {loading ? <FindingsSkeleton /> : filtered.length === 0 ? (
+                {loading ? <FindingsSkeleton /> : fetchError ? (
+                    <div style={{ padding: '32px', textAlign: 'center' }}>
+                        <ShieldAlert size={24} color="var(--status-error)" style={{ display: 'block', margin: '0 auto 8px' }} />
+                        <p style={{ fontSize: 12, color: 'var(--status-error)', margin: 0 }}>
+                            Could not load findings. Check your connection and try again.
+                        </p>
+                    </div>
+                ) : filtered.length === 0 ? (
                     <div style={{ padding: '32px', textAlign: 'center' }}>
                         <ShieldAlert size={24} color="var(--border-strong)" style={{ display: 'block', margin: '0 auto 8px' }} />
                         <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>

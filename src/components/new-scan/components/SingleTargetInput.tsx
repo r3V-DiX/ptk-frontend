@@ -47,6 +47,7 @@ export default function SingleTargetInput({ value, onChange, error, onClear, pla
         <input
           ref={ref}
           type="text"
+          aria-label={placeholder ?? "Target — e.g. example.com"}
           value={value}
           onChange={e => { onChange(e.target.value); onClear(); }}
           placeholder={placeholder ?? "example.com · Domain/Subdomains"}

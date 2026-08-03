@@ -11,7 +11,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { LogOut } from 'lucide-react';
+import { LogOut, UserX } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { SESSION_CLEARED_EVENT } from '@/lib/api/client';
 
 // ─── Backdrop ─────────────────────────────────────────────────────────────────
@@ -630,14 +631,171 @@ export function LogoutConfirmModal({ open, onCancel, onLogout }: LogoutConfirmMo
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 6. GLOBAL MODALS WRAPPER
-// Drop this inside DashboardLayout — handles session expiry and privacy policy.
+// 6. ORG ACCESS REVOKED MODAL
+// Listens for 'org-access-revoked' CustomEvent (fired by use-notifications.ts
+// when an org_member_removed SSE arrives). Shows a centered modal with a 15s
+// countdown, then auto-switches to personal workspace.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const REVOKED_COUNTDOWN = 15;
+
+export function OrgAccessRevokedBanner() {
+    const router = useRouter();
+    const [info, setInfo] = useState<{ org_name: string } | null>(null);
+    const [countdown, setCountdown] = useState(REVOKED_COUNTDOWN);
+    const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+    // Listen for the custom event from use-notifications.ts
+    useEffect(() => {
+        const handler = (e: Event) => {
+            const detail = (e as CustomEvent).detail as { org_id: string; org_name: string };
+            setInfo({ org_name: detail?.org_name ?? 'the organization' });
+            setCountdown(REVOKED_COUNTDOWN);
+        };
+        window.addEventListener('org-access-revoked', handler);
+        return () => window.removeEventListener('org-access-revoked', handler);
+    }, []);
+
+    // Countdown tick — runs whenever modal becomes visible
+    useEffect(() => {
+        if (!info) return;
+        if (intervalRef.current) clearInterval(intervalRef.current);
+        intervalRef.current = setInterval(() => {
+            setCountdown(c => {
+                if (c <= 1) { clearInterval(intervalRef.current!); return 0; }
+                return c - 1;
+            });
+        }, 1000);
+        return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+    }, [info]);
+
+    // Auto-execute when countdown hits 0
+    useEffect(() => {
+        if (info && countdown === 0) handleDashboard();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [countdown, info]);
+
+    const handleDashboard = () => {
+        if (intervalRef.current) clearInterval(intervalRef.current);
+        setInfo(null);
+        router.replace('/dashboard');
+        setTimeout(() => window.location.reload(), 100);
+    };
+
+    if (!info) return null;
+
+    const progress = ((REVOKED_COUNTDOWN - countdown) / REVOKED_COUNTDOWN) * 100;
+
+    return (
+        <>
+            <Backdrop zIndex={3000} />
+            <ModalShell zIndex={3001} maxWidth={420}>
+                {/* Header */}
+                <div style={{
+                    padding:         '20px 24px 16px',
+                    borderBottom:    '1px solid var(--border-default)',
+                    display:         'flex',
+                    alignItems:      'center',
+                    gap:             12,
+                }}>
+                    <div style={{
+                        width:           40,
+                        height:          40,
+                        borderRadius:    'var(--radius-md)',
+                        backgroundColor: 'rgba(249,115,22,0.12)',
+                        border:          '1px solid rgba(249,115,22,0.3)',
+                        display:         'flex',
+                        alignItems:      'center',
+                        justifyContent:  'center',
+                        flexShrink:      0,
+                    }}>
+                        <UserX size={18} color="#f97316" strokeWidth={1.5} />
+                    </div>
+                    <div>
+                        <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 2px' }}>
+                            Removed from organization
+                        </p>
+                        <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
+                            Your access has been revoked
+                        </p>
+                    </div>
+                </div>
+
+                {/* Body */}
+                <div style={{ padding: '20px 24px' }}>
+                    <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.65, marginBottom: 16 }}>
+                        You have been removed from{' '}
+                        <strong style={{ color: 'var(--text-primary)' }}>{info.org_name}</strong>.
+                        You no longer have access to this organization's scans, findings, or targets.
+                    </p>
+                    <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 20 }}>
+                        You will be automatically switched to your personal workspace. Any data you
+                        created under this organization is still accessible to its members.
+                    </p>
+
+                    {/* Countdown progress bar */}
+                    <div style={{
+                        padding:         '10px 14px',
+                        backgroundColor: 'var(--bg-elevated)',
+                        border:          '1px solid var(--border-default)',
+                        borderRadius:    'var(--radius-sm)',
+                        marginBottom:    20,
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                                Switching to personal workspace in
+                            </span>
+                            <span style={{ fontSize: 12, fontWeight: 700, color: '#f97316', fontVariantNumeric: 'tabular-nums' }}>
+                                {countdown}s
+                            </span>
+                        </div>
+                        <div style={{ height: 4, borderRadius: 99, backgroundColor: 'var(--border-default)', overflow: 'hidden' }}>
+                            <div style={{
+                                height:     '100%',
+                                width:      `${progress}%`,
+                                background: 'linear-gradient(90deg, #f97316, #ea580c)',
+                                borderRadius: 99,
+                                transition:  'width 1s linear',
+                            }} />
+                        </div>
+                    </div>
+
+                    <button
+                        onClick={handleDashboard}
+                        style={{
+                            width:           '100%',
+                            padding:         '11px',
+                            fontSize:        13,
+                            fontWeight:      700,
+                            borderRadius:    'var(--radius-sm)',
+                            cursor:          'pointer',
+                            color:           '#fff',
+                            backgroundColor: '#f97316',
+                            border:          '1px solid #f97316',
+                            transition:      'opacity 0.15s',
+                            fontFamily:      'var(--font-sans)',
+                        }}
+                        onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '0.85')}
+                        onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}
+                    >
+                        Go to dashboard now
+                    </button>
+                </div>
+            </ModalShell>
+        </>
+    );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 7. GLOBAL MODALS WRAPPER
+// Drop this inside DashboardLayout — handles session expiry and removal banner.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function GlobalModals() {
     return (
         <>
             <SessionExpiredModal />
+            <OrgAccessRevokedBanner />
             <style>{`
                 @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
                 @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }

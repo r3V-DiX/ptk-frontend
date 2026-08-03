@@ -5,6 +5,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { ptkClient } from '@/lib/api/client';
 import type { ApiTarget } from '@/app/dashboard/targets/shared';
 import TypeBadge from './TypeBadge';
+import { useFocusTrap } from '@/hooks/use-focus-trap';
 
 function detectType(raw: string): string | null {
     const h = raw.trim().toLowerCase()
@@ -38,8 +39,10 @@ interface Props {
 export default function BulkImportModal({ groups, onClose, onCreated, initialText }: Props) {
     const [text, setText] = useState(initialText ?? '');
     const [parentId, setParentId] = useState('');
-    const [saving,   setSaving]   = useState(false);
-    const [result,   setResult]   = useState<{ created: number; duplicates: number; errors: number } | null>(null);
+    const [saving,        setSaving]        = useState(false);
+    const [result,        setResult]        = useState<{ created: number; duplicates: number; errors: number } | null>(null);
+    const [importFailed,  setImportFailed]  = useState(false);
+    const trapRef = useFocusTrap(true);
 
     useEffect(() => {
         const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -89,13 +92,9 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
                 errors:     data.summary.errors,
             });
             if (data.created.length > 0) onCreated(data.created);
-        } catch (e: any) {
-            setResult({
-                created: 0,
-                duplicates: 0,
-                errors: validCount,
-            });
-            console.error('Bulk import failed:', e);
+        } catch {
+            setImportFailed(true);
+            setResult({ created: 0, duplicates: 0, errors: validCount });
         } finally {
             setSaving(false);
         }
@@ -116,12 +115,17 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
         <div
             onClick={e => { if (e.target === e.currentTarget) onClose(); }}
             style={{ position: 'fixed', inset: 0, zIndex: 1000, backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(2px)' }}>
-            <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', width: '100%', maxWidth: 520, maxHeight: '85vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 24px 48px rgba(0,0,0,0.4)' }}>
+            <div
+                ref={trapRef as React.Ref<HTMLDivElement>}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="bulk-import-title"
+                style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', width: '100%', maxWidth: 520, maxHeight: '85vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 24px 48px rgba(0,0,0,0.4)' }}>
 
                 {/* Header */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', flexShrink: 0 }}>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>Bulk Import</span>
-                    <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-faint)', fontSize: 16 }}>×</button>
+                    <span id="bulk-import-title" style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>Bulk Import</span>
+                    <button onClick={onClose} aria-label="Close bulk import" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-faint)', fontSize: 16 }}>×</button>
                 </div>
 
                 {/* Body */}
@@ -129,8 +133,19 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
 
                     {result ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', padding: '24px 0' }}>
-                            <span style={{ fontSize: 24, color: 'var(--status-success)' }}>✓</span>
-                            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>Import complete</div>
+                            {importFailed ? (
+                                <span style={{ fontSize: 24, color: 'var(--sev-high-text)' }}>✗</span>
+                            ) : (
+                                <span style={{ fontSize: 24, color: 'var(--status-success)' }}>✓</span>
+                            )}
+                            <div style={{ fontSize: 14, fontWeight: 600, color: importFailed ? 'var(--sev-high-text)' : 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
+                                {importFailed ? 'Import failed' : 'Import complete'}
+                            </div>
+                            {importFailed && (
+                                <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', textAlign: 'center' }}>
+                                    Could not reach the server. Check your connection and try again.
+                                </div>
+                            )}
                             <div style={{ display: 'flex', gap: 16 }}>
                                 {[
                                     { label: 'Added',      val: result.created,    color: 'var(--accent-primary)' },
@@ -150,8 +165,9 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
                     ) : (
                         <>
                             <div>
-                                <label style={lbl}>Paste targets — one per line</label>
+                                <label htmlFor="bulk-import-text" style={lbl}>Paste targets — one per line</label>
                                 <textarea
+                                    id="bulk-import-text"
                                     autoFocus
                                     placeholder={'example.com\napi.example.com\nhttps://app.test.com/login'}
                                     value={text}
@@ -192,8 +208,9 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
 
                             {groups.length > 0 && (
                                 <div>
-                                    <label style={lbl}>Add to group <span style={{ color: 'var(--text-faint)' }}>(optional)</span></label>
+                                    <label htmlFor="bulk-import-group" style={lbl}>Add to group <span style={{ color: 'var(--text-faint)' }}>(optional)</span></label>
                                     <select
+                                        id="bulk-import-group"
                                         value={parentId}
                                         onChange={e => setParentId(e.target.value)}
                                         style={{ ...inputStyle, cursor: 'pointer' }}

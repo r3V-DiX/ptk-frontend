@@ -39,7 +39,7 @@ function AssetContent({ meta }: { meta: AssetMeta }) {
         <>
             <PanelRow label="Host" value={meta.host} mono />
             <PanelRow label="Type" value={meta.type || 'host'} />
-            <PanelRow label="Risk Score" value={`${Math.round(meta.score)}/100`} />
+            <PanelRow label="Risk Score" value={meta.score !== null ? `${Math.round(meta.score)}/100` : '—'} />
             <PanelRow label="Open Findings" value={meta.open_findings} />
             <PanelRow label="Last Scanned" value={meta.last_scanned_at ? timeAgo(meta.last_scanned_at) : 'Never'} />
             <PanelRow label="Internet Exposed" value={meta.internet_exposed ? '⚠ Yes' : 'No'} />

@@ -1,41 +1,103 @@
 'use client';
-// src/features/orgs/components/OrgGeneralTab.tsx
 
 import { useState, useCallback } from 'react';
-import { Building2 } from 'lucide-react';
-import {
-  Button, Input, FormSection, FormGrid, Alert, MonoBadge,
-} from '@/components/ui/design-system';
+import { Save, Globe, Tag, FileText, Building2, Lock } from 'lucide-react';
 import { orgService, type Org } from '../services/org.service';
 import { useToast } from '@/contexts/toast-context';
 
-// ─── Read-only field row ──────────────────────────────────────────────────────
+// ─── Shared primitives ────────────────────────────────────────────────────────
 
-function InfoRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+function Card({ children }: { children: React.ReactNode }) {
   return (
     <div style={{
-      display: 'flex', alignItems: 'baseline', gap: 16,
-      padding: '11px 0',
-      borderBottom: '1px solid var(--border-subtle)',
+      background: 'var(--bg-card)', border: '1px solid var(--border-default)',
+      borderRadius: 'var(--radius-lg)', overflow: 'hidden',
+      marginBottom: 16,
     }}>
-      <span style={{
-        fontSize: 11, fontWeight: 500, textTransform: 'uppercase',
-        letterSpacing: '0.06em', color: 'var(--text-muted)',
-        width: 88, flexShrink: 0,
-      }}>
-        {label}
-      </span>
-      {mono
-        ? <MonoBadge color="muted">{value || '—'}</MonoBadge>
-        : <span style={{ fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.4 }}>{value || '—'}</span>
-      }
+      {children}
     </div>
   );
 }
 
-// ─── Edit form (owner / admin) ────────────────────────────────────────────────
+function CardHeader({ title, description }: { title: string; description?: string }) {
+  return (
+    <div style={{
+      padding: '16px 20px 14px',
+      borderBottom: '1px solid var(--border-subtle)',
+      background: 'var(--bg-elevated)',
+    }}>
+      <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>{title}</p>
+      {description && <p style={{ margin: '3px 0 0', fontSize: 11, color: 'var(--text-muted)' }}>{description}</p>}
+    </div>
+  );
+}
 
-function EditForm({ org, onUpdated }: { org: Org; onUpdated: (updated: Org) => void }) {
+function FieldGroup({ children }: { children: React.ReactNode }) {
+  return <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>{children}</div>;
+}
+
+function FieldRow({ children }: { children: React.ReactNode }) {
+  return <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>{children}</div>;
+}
+
+interface FieldProps {
+  label: string;
+  hint?: string;
+  icon?: React.ReactNode;
+  children: React.ReactNode;
+}
+function Field({ label, hint, icon, children }: FieldProps) {
+  return (
+    <div>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        {icon && <span style={{ color: 'var(--text-muted)', opacity: 0.7 }}>{icon}</span>}
+        {label}
+      </label>
+      {children}
+      {hint && <p style={{ margin: '5px 0 0', fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5 }}>{hint}</p>}
+    </div>
+  );
+}
+
+function TextInput({ value, onChange, placeholder, disabled, type = 'text' }: {
+  value: string; onChange: (v: string) => void; placeholder?: string; disabled?: boolean; type?: string;
+}) {
+  return (
+    <input
+      type={type}
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      placeholder={placeholder}
+      disabled={disabled}
+      style={{
+        width: '100%', boxSizing: 'border-box',
+        padding: '8px 11px', borderRadius: 'var(--radius-sm)',
+        border: '1px solid var(--border-default)',
+        background: disabled ? 'var(--bg-elevated)' : 'var(--bg-card)',
+        color: disabled ? 'var(--text-muted)' : 'var(--text-primary)',
+        fontSize: 13, fontFamily: 'var(--font-sans)',
+        outline: 'none', transition: 'border-color 0.12s',
+      }}
+      onFocus={e => { (e.target as HTMLInputElement).style.borderColor = 'var(--accent-primary)'; }}
+      onBlur={e  => { (e.target as HTMLInputElement).style.borderColor = 'var(--border-default)'; }}
+    />
+  );
+}
+
+function ReadRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 16, padding: '10px 0', borderBottom: '1px solid var(--border-subtle)' }}>
+      <span style={{ width: 96, flexShrink: 0, fontSize: 11, fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>{label}</span>
+      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontFamily: mono ? 'var(--font-mono)' : 'var(--font-sans)' }}>
+        {value || '—'}
+      </span>
+    </div>
+  );
+}
+
+// ─── Edit form ────────────────────────────────────────────────────────────────
+
+function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void }) {
   const toast = useToast();
   const [name,        setName]        = useState(org.name);
   const [description, setDescription] = useState(org.description ?? '');
@@ -44,122 +106,111 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (updated: Org) => v
   const [saving,      setSaving]      = useState(false);
   const [err,         setErr]         = useState<string | null>(null);
 
-  const dirty =
-    name        !== org.name              ||
-    description !== (org.description ?? '') ||
-    website     !== (org.website     ?? '') ||
-    industry    !== (org.industry    ?? '');
+  const dirty = name !== org.name || description !== (org.description ?? '') ||
+                website !== (org.website ?? '') || industry !== (org.industry ?? '');
 
   const save = useCallback(async () => {
     if (!name.trim()) return;
-    setSaving(true);
-    setErr(null);
+    setSaving(true); setErr(null);
     try {
-      const updated = await orgService.updateOrg(org.id, {
-        name: name.trim(), description, website, industry,
-      });
+      const updated = await orgService.updateOrg(org.id, { name: name.trim(), description, website, industry });
       onUpdated(updated);
       toast.success('Organization updated');
     } catch (e: unknown) {
-      const msg = (e as { detail?: string })?.detail ?? 'Failed to update organization';
-      setErr(msg);
-    } finally {
-      setSaving(false);
-    }
-  }, [org.id, name, description, website, industry, onUpdated, toast]);
+      const ee = e as { error?: { detail?: string }; message?: string };
+      setErr(ee?.error?.detail ?? ee?.message ?? 'Failed to update organization');
+    } finally { setSaving(false); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [org.id, name, description, website, industry, onUpdated]);
 
   return (
     <>
-      {err && <div style={{ marginBottom: 16 }}><Alert variant="error">{err}</Alert></div>}
-
-      <FormSection title="Basic information">
-        <FormGrid cols={2}>
-          <Input
-            label="Organization name"
-            required
-            value={name}
-            onChange={e => setName(e.target.value)}
-            placeholder="Acme Security"
-            disabled={saving}
-          />
-          <Input
-            label="Industry"
-            value={industry}
-            onChange={e => setIndustry(e.target.value)}
-            placeholder="Security, Finance, Healthcare…"
-            disabled={saving}
-          />
-        </FormGrid>
-        <Input
-          label="Description"
-          value={description}
-          onChange={e => setDescription(e.target.value)}
-          placeholder="What does this organization do?"
-          disabled={saving}
-        />
-        <Input
-          label="Website"
-          type="url"
-          value={website}
-          onChange={e => setWebsite(e.target.value)}
-          placeholder="https://example.com"
-          disabled={saving}
-        />
-      </FormSection>
-
-      <FormSection title="Read-only">
-        <div style={{ padding: '0 0 4px' }}>
-          <InfoRow label="Slug"  value={org.slug} mono />
-          <InfoRow label="Plan"  value={org.plan} />
-          <div style={{ padding: '11px 0', display: 'flex', alignItems: 'baseline', gap: 16 }}>
-            <span style={{ fontSize: 11, fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', width: 88, flexShrink: 0 }}>
-              Members
-            </span>
-            <span style={{ fontSize: 13, color: 'var(--text-primary)' }}>
-              {org.member_count ?? 1}
-            </span>
-          </div>
+      {err && (
+        <div style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 'var(--radius-sm)', background: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', color: 'var(--sev-high-text)', fontSize: 12 }}>
+          {err}
         </div>
-      </FormSection>
+      )}
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
-        <Button
-          variant="primary"
+      <Card>
+        <CardHeader title="Basic information" description="Name, industry, and a short description" />
+        <FieldGroup>
+          <FieldRow>
+            <Field label="Organization name" icon={<Building2 size={11} />}>
+              <TextInput value={name} onChange={setName} placeholder="Acme Security" disabled={saving} />
+            </Field>
+            <Field label="Industry" icon={<Tag size={11} />}>
+              <TextInput value={industry} onChange={setIndustry} placeholder="Security, Finance, Healthcare…" disabled={saving} />
+            </Field>
+          </FieldRow>
+          <Field label="Description" icon={<FileText size={11} />}>
+            <TextInput value={description} onChange={setDescription} placeholder="What does this organization do?" disabled={saving} />
+          </Field>
+          <Field label="Website" icon={<Globe size={11} />} hint="Used in reports and client-facing materials">
+            <TextInput type="url" value={website} onChange={setWebsite} placeholder="https://example.com" disabled={saving} />
+          </Field>
+        </FieldGroup>
+      </Card>
+
+      <Card>
+        <CardHeader title="Read-only fields" description="Managed by the platform — contact support to change" />
+        <div style={{ padding: '4px 20px 8px' }}>
+          <ReadRow label="Slug"    value={org.slug}            mono />
+          <ReadRow label="Plan"    value={org.plan.toUpperCase()} />
+          <ReadRow label="Members" value={String(org.member_count ?? 1)} />
+          <ReadRow label="ID"      value={org.id}              mono />
+        </div>
+      </Card>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <button
           onClick={save}
           disabled={saving || !dirty || !name.trim()}
-          loading={saving}
-          icon={<Building2 size={13} strokeWidth={1.5} />}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 7,
+            padding: '9px 20px', borderRadius: 'var(--radius-sm)',
+            border: '1px solid var(--accent-primary)',
+            background: saving || !dirty || !name.trim() ? 'var(--bg-elevated)' : 'var(--accent-primary)',
+            color: saving || !dirty || !name.trim() ? 'var(--text-muted)' : 'var(--text-inverse)',
+            fontSize: 13, fontWeight: 600, cursor: saving || !dirty ? 'not-allowed' : 'pointer',
+            fontFamily: 'var(--font-sans)', transition: 'opacity 0.12s',
+            opacity: saving || !dirty ? 0.6 : 1,
+          }}
+          onMouseEnter={e => { if (!saving && dirty) (e.currentTarget as HTMLElement).style.opacity = '0.85'; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.opacity = saving || !dirty ? '0.6' : '1'; }}
         >
-          Save changes
-        </Button>
+          {saving
+            ? <><span style={{ width: 11, height: 11, borderRadius: '50%', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', animation: 'ptk-spin 0.7s linear infinite', display: 'inline-block' }} /> Saving…</>
+            : <><Save size={13} strokeWidth={1.5} /> Save changes</>
+          }
+        </button>
       </div>
     </>
   );
 }
 
-// ─── Read-only view (analyst / viewer) ───────────────────────────────────────
+// ─── Read-only view ───────────────────────────────────────────────────────────
 
 function ReadView({ org }: { org: Org }) {
   return (
-    <FormSection title="Organization details">
-      <div>
-        <InfoRow label="Name"        value={org.name} />
-        <InfoRow label="Slug"        value={org.slug}        mono />
-        <InfoRow label="Plan"        value={org.plan} />
-        <InfoRow label="Industry"    value={org.industry    ?? ''} />
-        <InfoRow label="Website"     value={org.website     ?? ''} />
-        <InfoRow label="Description" value={org.description ?? ''} />
-        <InfoRow label="Members"     value={String(org.member_count ?? 1)} />
+    <Card>
+      <CardHeader title="Organization details" />
+      <div style={{ padding: '4px 20px 12px' }}>
+        <ReadRow label="Name"        value={org.name} />
+        <ReadRow label="Slug"        value={org.slug}            mono />
+        <ReadRow label="Plan"        value={org.plan.toUpperCase()} />
+        <ReadRow label="Industry"    value={org.industry    ?? ''} />
+        <ReadRow label="Website"     value={org.website     ?? ''} />
+        <ReadRow label="Description" value={org.description ?? ''} />
+        <ReadRow label="Members"     value={String(org.member_count ?? 1)} />
       </div>
-    </FormSection>
+    </Card>
   );
 }
 
 // ─── Export ───────────────────────────────────────────────────────────────────
 
-export function OrgGeneralTab({
-  org, myRole, onUpdated,
-}: { org: Org; myRole: string; onUpdated: (updated: Org) => void }) {
-  const canEdit = myRole === 'owner' || myRole === 'admin';
-  return canEdit ? <EditForm org={org} onUpdated={onUpdated} /> : <ReadView org={org} />;
+export function OrgGeneralTab({ org, myRole, onUpdated }: { org: Org; myRole: string; onUpdated: (u: Org) => void }) {
+  return (myRole === 'owner' || myRole === 'admin')
+    ? <EditForm org={org} onUpdated={onUpdated} />
+    : <ReadView org={org} />;
 }

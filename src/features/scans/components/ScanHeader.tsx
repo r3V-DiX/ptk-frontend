@@ -40,7 +40,7 @@ export default function ScanHeader({
     const [actionError,   setActionError]   = React.useState<string | null>(null);
 
     const isCompleted         = currentStatus === 'completed';
-    const isCancelledOrFailed = currentStatus === 'cancelled' || currentStatus === 'failed';
+    const isCancelledOrFailed = currentStatus === 'cancelled' || currentStatus === 'failed' || currentStatus === 'timeout';
 
     const handleExportCsv = async () => {
         setExportLoading(true); setActionError(null);
@@ -82,7 +82,7 @@ export default function ScanHeader({
                 {/* Action buttons */}
                 <div className="scan-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
 
-                    {(currentStatus === 'running' || currentStatus === 'queued') && (
+                    {(currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing') && (
                         <button onClick={onCancelClick} disabled={cancelling}
                             style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', cursor: cancelling ? 'not-allowed' : 'pointer', color: 'var(--sev-critical-text)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--sev-critical-border)', opacity: cancelling ? 0.5 : 1, fontFamily: 'var(--font-sans)', transition: 'all var(--transition-fast)' }}
                             onMouseEnter={e => { if (!cancelling) (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--sev-critical-bg)'; }}
@@ -92,8 +92,8 @@ export default function ScanHeader({
                     )}
 
                     <button onClick={onDeleteClick}
-                        disabled={currentStatus === 'running' || currentStatus === 'queued'}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', cursor: 'pointer', color: 'var(--text-secondary)', backgroundColor: 'transparent', border: '1px solid var(--border-default)', opacity: (currentStatus === 'running' || currentStatus === 'queued') ? 0.5 : 1, fontFamily: 'var(--font-sans)', transition: 'all var(--transition-fast)' }}
+                        disabled={currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing' || currentStatus === 'cancelling'}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', cursor: 'pointer', color: 'var(--text-secondary)', backgroundColor: 'transparent', border: '1px solid var(--border-default)', opacity: (currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing' || currentStatus === 'cancelling') ? 0.5 : 1, fontFamily: 'var(--font-sans)', transition: 'all var(--transition-fast)' }}
                         onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--sev-high-text)'; el.style.borderColor = 'var(--sev-high-border)'; el.style.backgroundColor = 'var(--sev-high-bg)'; }}
                         onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-secondary)'; el.style.borderColor = 'var(--border-default)'; el.style.backgroundColor = 'transparent'; }}>
                         <Trash2 size={13} /> Delete

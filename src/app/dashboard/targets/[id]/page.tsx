@@ -8,8 +8,10 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { extractApiError } from '@/lib/utils/api-error';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import EditTargetModal from '@/components/targets/EditTargetModal';
 import { enterIn } from '@/lib/animations';
 import PresetModal from '@/components/scans/PresetModal';
 import { TargetHeader, TargetBreadcrumb } from '@/features/targets/components/TargetHeader';
@@ -106,11 +108,13 @@ export default function TargetDetailPage() {
     const [scans,        setScans]        = useState<TargetScan[]>([]);
     const [loading,      setLoading]      = useState(true);
     const [scansLoading, setScansLoading] = useState(true);
+    const [scansError,   setScansError]   = useState(false);
     const [error,        setError]        = useState('');
     const [tab,          setTab]          = useState<Tab>((searchParams.get('tab') as Tab) || 'overview');
     const [deleteConfirm, setDeleteConfirm] = useState(false);
     const [deleting,     setDeleting]    = useState(false);
     const [deleteError,  setDeleteError] = useState('');
+    const [editOpen,     setEditOpen]    = useState(false);
     const [scanModalOpen, setScanModalOpen] = useState(false);
 
     useSetBreadcrumb(targetId, target?.host);
@@ -130,15 +134,16 @@ export default function TargetDetailPage() {
             .finally(() => { if (!cancelled) setLoading(false); });
         ptkClient.get(`/api/v1/targets/${targetId}/scans`, { params: { limit: 50 } })
             .then(r => { if (!cancelled) setScans(r.data?.items ?? []); })
-            .catch(() => {})
+            .catch(() => { if (!cancelled) setScansError(true); })
             .finally(() => { if (!cancelled) setScansLoading(false); });
         return () => { cancelled = true; };
     }, [targetId]);
 
     const refreshScans = () => {
+        setScansError(false);
         ptkClient.get(`/api/v1/targets/${targetId}/scans`, { params: { limit: 50 } })
             .then(r => setScans(r.data?.items ?? []))
-            .catch(() => {});
+            .catch(() => setScansError(true));
     };
 
     const handleDelete = async () => {
@@ -148,9 +153,9 @@ export default function TargetDetailPage() {
         try {
             await ptkClient.delete(`/api/v1/targets/${targetId}`);
             router.push('/dashboard/targets');
-        } catch (err: any) {
+        } catch (err: unknown) {
             setDeleting(false);
-            setDeleteError(err?.response?.data?.detail ?? 'Failed to delete target.');
+            setDeleteError(extractApiError(err, 'Failed to delete target.'));
         }
     };
 
@@ -221,6 +226,7 @@ export default function TargetDetailPage() {
                     activeTab={tab}
                     onTabChange={setTab}
                     onDeleteClick={() => setDeleteConfirm(true)}
+                    onEditClick={() => setEditOpen(true)}
                     onPresetSaved={(preset) => setTarget(prev => prev ? { ...prev, default_preset: preset } : prev)}
                 />
             </div>
@@ -238,13 +244,23 @@ export default function TargetDetailPage() {
                 )}
                 {tab === 'subdomains'  && <SubdomainsTab target={target} />}
                 {tab === 'findings'    && <FindingsTab targetId={targetId} />}
-                {tab === 'scans'       && <ScansTab scans={scans} loading={scansLoading} />}
+                {tab === 'scans'       && <ScansTab scans={scans} loading={scansLoading} error={scansError} onRetry={refreshScans} />}
                 {tab === 'surface'     && <AttackSurfaceTab targetId={targetId} />}
                 {tab === 'intelligence' && <AssetIntelligenceTab targetId={targetId} />}
                 {tab === 'risk'        && <IntelRiskTabWrapper targetId={targetId} />}
                 {tab === 'timeline'    && <IntelTimelineTabWrapper targetId={targetId} />}
                 {tab === 'ai-summary'  && <AssetAISummaryPanel targetId={targetId} />}
             </div>
+
+            {/* Edit modal */}
+            {editOpen && target && (
+                <EditTargetModal
+                    targetId={targetId}
+                    initial={{ name: target.name, tags: target.tags, notes: target.notes }}
+                    onClose={() => setEditOpen(false)}
+                    onUpdated={(patch) => setTarget(prev => prev ? { ...prev, ...patch } : prev)}
+                />
+            )}
 
             {/* Delete confirm */}
             {deleteConfirm && (

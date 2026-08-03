@@ -1,19 +1,21 @@
 'use client';
 // src/app/dashboard/findings/[id]/FindingDetailRight.tsx
-// Right column: risk summary, identifiers, compliance, scan ref.
+// Right column: ownership, risk summary, identifiers, compliance, scan ref.
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldAlert, Tag, CheckCircle, Activity, ArrowRight } from 'lucide-react';
+import { ShieldAlert, Tag, CheckCircle, Activity, ArrowRight, Users } from 'lucide-react';
 import type { Finding } from '@/lib/types/index';
 import { formatDate } from '@/features/findings/services/findings.service';
 import { STATUS_CFG, cvssColor, cvssLabel } from '@/components/findings/findings-shared';
 import { ageLabelVerbose } from '@/lib/utils/time';
 import { MetadataRow } from '@/components/investigation/primitives';
+import FindingAssigneeControl from '@/components/findings/FindingAssigneeControl';
 
 interface Props {
-    finding: Finding;
-    status:  Finding['status'];
+    finding:          Finding;
+    status:           Finding['status'];
+    onFindingUpdate?: (updated: Finding) => void;
 }
 
 const card: React.CSSProperties = {
@@ -30,7 +32,7 @@ const CardHeader = ({ icon, title }: { icon: React.ReactNode; title: string }) =
     </div>
 );
 
-export default function FindingDetailRight({ finding, status }: Props) {
+export default function FindingDetailRight({ finding, status, onFindingUpdate }: Props) {
     const router = useRouter();
     const occ    = finding.occurrence_count ?? 1;
     const hasRiskIds = !!(finding.owasp_category || finding.cwe_id || finding.cve_ids?.length || finding.cvss_vector);
@@ -38,6 +40,42 @@ export default function FindingDetailRight({ finding, status }: Props) {
 
     return (
         <div style={{ position: 'sticky', top: 64, display: 'flex', flexDirection: 'column', gap: 16 }}>
+
+            {/* Card 0 — Ownership */}
+            <div style={card}>
+                <CardHeader icon={<Users size={12} color="var(--text-muted)" />} title="Ownership" />
+                <div style={{ padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 }}>Assignee</span>
+                        <FindingAssigneeControl
+                            finding={finding}
+                            onUpdated={onFindingUpdate ?? (() => {})}
+                            disabled={!onFindingUpdate}
+                        />
+                    </div>
+                    {finding.assigned_by && (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 }}>Assigned by</span>
+                            <span style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 500 }}>
+                                {finding.assigned_by.name || '—'}
+                            </span>
+                        </div>
+                    )}
+                    {finding.assigned_at && (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 }}>Assigned at</span>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                                {formatDate(finding.assigned_at, true)}
+                            </span>
+                        </div>
+                    )}
+                    {!finding.assigned_to && !finding.assigned_at && (
+                        <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0, fontStyle: 'italic' }}>
+                            No assignee yet
+                        </p>
+                    )}
+                </div>
+            </div>
 
             {/* Card A — Risk Summary */}
             <div style={card}>

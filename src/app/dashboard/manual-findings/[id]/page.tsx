@@ -60,7 +60,7 @@ function Spinner({ size = 14 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 16 16" style={{ animation: "spin 0.8s linear infinite", flexShrink: 0 }}>
       <circle cx="8" cy="8" r="6" fill="none" stroke="var(--border-default)" strokeWidth="2" />
       <path d="M8 2a6 6 0 016 6" fill="none" stroke="var(--accent-primary)" strokeWidth="2" strokeLinecap="round" />
-      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+      <style>{`@keyframes spin{to{transform:rotate(360deg)}} @media(max-width:599px){.mf-save-bar{padding:10px 16px !important;}}`}</style>
     </svg>
   );
 }
@@ -192,7 +192,9 @@ export default function FindingEditPage() {
           try {
             const eng = await EngagementsService.get(data.engagement_id);
             setEngagement((eng as any).data);
-          } catch {}
+          } catch {
+            // engagement context unavailable — OWASP dropdown will default to web_pentest
+          }
         }
       } catch {
         setPageError("Could not load finding.");
@@ -215,7 +217,9 @@ export default function FindingEditPage() {
         references: form.references
           ? form.references.split("\n").map((s: string) => s.trim()).filter(Boolean)
           : [],
-        steps_to_reproduce: form.steps_to_reproduce ?? "",
+        steps_to_reproduce: form.steps_to_reproduce
+          ? form.steps_to_reproduce.split("\n").map((s: string) => s.trim()).filter(Boolean)
+          : [],
         cvss_score: form.cvss_score ? parseFloat(form.cvss_score) : undefined,
       });
       setSaved(true);
@@ -302,7 +306,7 @@ export default function FindingEditPage() {
               )}
             </div>
             <h1 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--text-primary)", letterSpacing: "-0.01em", lineHeight: 1.3 }}>
-              {form.title || finding.title}
+              {form.title ?? finding.title}
             </h1>
             {engagement && (
               <p style={{ margin: "4px 0 0", fontSize: 11, color: "var(--text-muted)" }}>
@@ -521,7 +525,7 @@ export default function FindingEditPage() {
         </Section>
 
         {/* Sticky save bar at bottom */}
-        <div style={{
+        <div className="mf-save-bar" style={{
           position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 20,
           background: "var(--bg-card)", backdropFilter: "blur(8px)",
           borderTop: "1px solid var(--border-default)", padding: "12px 32px",

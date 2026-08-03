@@ -46,13 +46,35 @@ function AuthCallbackContent() {
     useEffect(() => {
         if (!user) return;
 
-        // Fire consent silently — idempotent on backend, safe for both new and returning users
         const provider = typeof window !== 'undefined' && window.location.href.includes('microsoft')
             ? 'microsoft_oauth'
             : 'google_oauth';
         ptkClient.post('/api/v1/privacy/consent', {
             consented: true, source_page: '/auth/callback', form_name: provider,
         }).catch(() => { /* non-fatal */ });
+
+        // Consume the redirect saved before the OAuth bounce (e.g. /join?token=xxx)
+        const pendingRedirect = typeof window !== 'undefined'
+            ? sessionStorage.getItem('ptk_oauth_redirect')
+            : null;
+        if (pendingRedirect) {
+            sessionStorage.removeItem('ptk_oauth_redirect');
+            router.replace(pendingRedirect);
+            return;
+        }
+
+        // New OAuth user: createdAt within last 60 seconds → send to onboarding
+        const isNewUser = (() => {
+            if (user.role === 'ADMIN') return false;
+            if (!user.createdAt) return false;
+            return (Date.now() - new Date(user.createdAt).getTime()) < 60_000;
+        })();
+
+        if (isNewUser) {
+            sessionStorage.setItem('ptk_show_welcome', '1');
+            router.replace('/onboarding');
+            return;
+        }
 
         const dest = user.role === 'ADMIN' ? '/admin/dashboard' : '/dashboard';
         redirectWithPolicyCheck(router.replace.bind(router), dest);

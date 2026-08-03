@@ -1,69 +1,204 @@
 'use client';
-// src/features/orgs/components/OrgSettingsPage.tsx
-// Orchestrator — fetches the active org and renders the correct tab.
 
 import { useState, useEffect, useCallback } from 'react';
-import { Building2, Users, AlertTriangle } from 'lucide-react';
-import { PageHeader, Spinner, Alert, MonoBadge } from '@/components/ui/design-system';
+import {
+  LayoutDashboard, Settings, Users, AlertTriangle, CreditCard,
+  Crown, Shield, Globe, Calendar, Building2, ArrowRight,
+} from 'lucide-react';
+import { Spinner } from '@/components/ui/design-system';
 import { orgService, type Org } from '../services/org.service';
 import { orgStore } from '@/lib/store/orgStore';
-import { OrgGeneralTab } from './OrgGeneralTab';
-import { OrgMembersTab } from './OrgMembersTab';
-import { OrgDangerTab  } from './OrgDangerTab';
+import { useOrgs } from '../hooks/useOrgs';
+import { OrgOverviewTab } from './OrgOverviewTab';
+import { OrgGeneralTab  } from './OrgGeneralTab';
+import { OrgMembersTab  } from './OrgMembersTab';
+import { OrgDangerTab   } from './OrgDangerTab';
+import { OrgBillingTab  } from './OrgBillingTab';
 
-// ─── Tab bar ──────────────────────────────────────────────────────────────────
+type Tab = 'overview' | 'general' | 'members' | 'billing' | 'danger';
 
-type Tab = 'general' | 'members' | 'danger';
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const TAB_CONFIG: { id: Tab; label: string; icon: React.ReactNode }[] = [
-  { id: 'general', label: 'General',      icon: <Building2    size={14} strokeWidth={1.5} /> },
-  { id: 'members', label: 'Members',      icon: <Users        size={14} strokeWidth={1.5} /> },
-  { id: 'danger',  label: 'Danger zone',  icon: <AlertTriangle size={14} strokeWidth={1.5} /> },
+function orgHue(name: string) {
+  return [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
+}
+
+function OrgAvatar({ name, size = 44 }: { name: string; size?: number }) {
+  const h = orgHue(name);
+  return (
+    <div style={{ width: size, height: size, borderRadius: 'var(--radius-md)', background: `linear-gradient(135deg, hsl(${h},55%,13%), hsl(${h},48%,21%))`, border: `1.5px solid hsl(${h},42%,27%)`, boxShadow: `0 0 0 3px hsl(${h},40%,9%)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <span style={{ fontSize: size * 0.4, fontWeight: 800, color: `hsl(${h},70%,68%)`, fontFamily: 'var(--font-sans)', letterSpacing: '-0.02em' }}>
+        {(name || '?')[0].toUpperCase()}
+      </span>
+    </div>
+  );
+}
+
+function RoleBadge({ role }: { role: string }) {
+  const CFG: Record<string, { color: string; bg: string; border: string; Icon?: React.ElementType }> = {
+    owner:   { color: '#f59e0b', bg: 'rgba(245,158,11,0.11)', border: 'rgba(245,158,11,0.28)', Icon: Crown  },
+    admin:   { color: 'var(--accent-primary-text)', bg: 'var(--accent-subtle)', border: 'var(--accent-border)', Icon: Shield },
+    analyst: { color: 'var(--text-secondary)', bg: 'var(--bg-elevated)', border: 'var(--border-strong)' },
+    viewer:  { color: 'var(--text-muted)',     bg: 'var(--bg-elevated)', border: 'var(--border-default)' },
+  };
+  const c = CFG[role] ?? CFG.viewer;
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 9px', borderRadius: 99, fontSize: 10, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'capitalize', color: c.color, background: c.bg, border: `1px solid ${c.border}` }}>
+      {c.Icon && <c.Icon size={8} strokeWidth={2.5} />}{role}
+    </span>
+  );
+}
+
+function PlanBadge({ plan }: { plan: string }) {
+  const paid = plan !== 'free';
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', padding: '3px 8px', borderRadius: 4, fontSize: 9, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: paid ? 'var(--accent-primary-text)' : 'var(--text-muted)', background: paid ? 'var(--accent-subtle)' : 'var(--bg-elevated)', border: `1px solid ${paid ? 'var(--accent-border)' : 'var(--border-default)'}` }}>
+      {plan}
+    </span>
+  );
+}
+
+// ─── Nav groups ───────────────────────────────────────────────────────────────
+
+interface NavItem { id: Tab; label: string; Icon: React.ElementType; desc: string; danger?: boolean }
+
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+  {
+    label: 'WORKSPACE',
+    items: [
+      { id: 'overview', label: 'Overview', Icon: LayoutDashboard, desc: 'Health, activity and actions' },
+      { id: 'general',  label: 'General',  Icon: Settings,        desc: 'Identity and settings'        },
+    ],
+  },
+  {
+    label: 'TEAM',
+    items: [
+      { id: 'members', label: 'Members', Icon: Users, desc: 'Team and invitations' },
+    ],
+  },
+  {
+    label: 'SUBSCRIPTION',
+    items: [
+      { id: 'billing', label: 'Billing', Icon: CreditCard, desc: 'Plan, usage and upgrades' },
+    ],
+  },
+  {
+    label: 'DANGER',
+    items: [
+      { id: 'danger', label: 'Danger zone', Icon: AlertTriangle, desc: 'Transfer, leave or delete', danger: true },
+    ],
+  },
 ];
 
-function TabBar({
-  active, onChange, myRole,
-}: { active: Tab; onChange: (t: Tab) => void; myRole: string }) {
-  const isPrivileged = myRole === 'owner' || myRole === 'admin';
-  const tabs = TAB_CONFIG.filter(t => t.id !== 'danger' || isPrivileged);
+function SidebarNav({ active, onChange, myRole, org }: { active: Tab; onChange: (t: Tab) => void; myRole: string; org: Org }) {
+  const h       = orgHue(org.name);
+  const created = org.created_at ? new Date(org.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : null;
+
+  // Filter out members tab for viewers
+  const filteredGroups = NAV_GROUPS.map(g => ({
+    ...g,
+    items: g.items.filter(n => !(n.id === 'members' && myRole === 'viewer')),
+  })).filter(g => g.items.length > 0);
 
   return (
-    <div style={{
-      display: 'flex', gap: 0,
-      borderBottom: '1px solid var(--border-default)',
-      marginBottom: 24,
-    }}>
-      {tabs.map(t => {
-        const isActive = t.id === active;
+    <aside style={{ width: 240, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+
+      {/* Workspace identity card */}
+      <div style={{ padding: '20px 18px 16px', background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-xl)', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: `linear-gradient(90deg, hsl(${h},65%,46%), hsl(${(h + 45) % 360},58%,50%))` }} />
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+          <OrgAvatar name={org.name} size={44} />
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <p style={{ margin: 0, fontSize: 14, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.2 }}>{org.name}</p>
+            <p style={{ margin: '3px 0 0', fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>/{org.slug}</p>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, paddingBottom: 12, borderBottom: '1px solid var(--border-subtle)', marginBottom: 12 }}>
+          <RoleBadge role={myRole} />
+          <PlanBadge plan={org.plan} />
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {created      && <Meta Icon={Calendar}  label={`Since ${created}`} />}
+          {org.website  && <Meta Icon={Globe}     label={org.website.replace(/^https?:\/\//, '')} />}
+          {org.industry && <Meta Icon={Building2} label={org.industry} />}
+        </div>
+      </div>
+
+      {/* Grouped navigation */}
+      <nav style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-xl)', overflow: 'hidden' }}>
+        {filteredGroups.map((group, gi) => (
+          <div key={group.label}>
+            {/* Group label */}
+            <div style={{ padding: '8px 16px 4px', fontSize: 9, fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', borderTop: gi > 0 ? '1px solid var(--border-subtle)' : 'none', marginTop: gi > 0 ? 4 : 0 }}>
+              {group.label}
+            </div>
+            {group.items.map((item) => {
+              const isActive    = item.id === active;
+              const accentColor = item.danger ? '#f87171' : 'var(--accent-primary)';
+              const textColor   = item.danger
+                ? (isActive ? '#f87171' : 'var(--text-muted)')
+                : (isActive ? 'var(--accent-primary-text)' : 'var(--text-secondary)');
+              return (
+                <button key={item.id} onClick={() => onChange(item.id)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 11, width: '100%', padding: '9px 16px 9px 13px', background: isActive ? (item.danger ? 'rgba(248,113,113,0.06)' : 'var(--accent-subtle)') : 'none', border: 'none', borderLeft: `3px solid ${isActive ? accentColor : 'transparent'}`, cursor: 'pointer', textAlign: 'left', color: textColor, fontFamily: 'var(--font-sans)', transition: 'background 0.1s, border-color 0.1s' }}
+                  onMouseEnter={e => { if (!isActive) { const el = e.currentTarget as HTMLElement; el.style.background = 'var(--bg-elevated)'; el.style.borderLeftColor = 'var(--border-strong)'; } }}
+                  onMouseLeave={e => { if (!isActive) { const el = e.currentTarget as HTMLElement; el.style.background = 'none'; el.style.borderLeftColor = 'transparent'; } }}
+                >
+                  <div style={{ width: 26, height: 26, borderRadius: 'var(--radius-sm)', background: isActive ? (item.danger ? 'rgba(248,113,113,0.1)' : 'var(--accent-subtle)') : 'var(--bg-elevated)', border: `1px solid ${isActive ? (item.danger ? 'rgba(248,113,113,0.22)' : 'var(--accent-border)') : 'var(--border-default)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 0.1s' }}>
+                    <item.Icon size={12} strokeWidth={1.6} style={{ color: textColor }} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 12, fontWeight: isActive ? 600 : 400, lineHeight: 1.25, color: textColor }}>{item.label}</div>
+                    <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 1, lineHeight: 1 }}>{item.desc}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+
+      <OtherOrgsSwitcher currentOrgId={org.id} />
+    </aside>
+  );
+}
+
+function Meta({ Icon, label }: { Icon: React.ElementType; label: string }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <Icon size={10} strokeWidth={1.6} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+      <span style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+    </div>
+  );
+}
+
+function OtherOrgsSwitcher({ currentOrgId }: { currentOrgId: string }) {
+  const { orgs, switchOrg } = useOrgs();
+  const others = orgs.filter(o => o.id !== currentOrgId);
+  if (!others.length) return null;
+  return (
+    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-xl)', overflow: 'hidden' }}>
+      <p style={{ margin: 0, padding: '9px 14px 7px', fontSize: 9, fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.1em', borderBottom: '1px solid var(--border-subtle)' }}>Switch workspace</p>
+      {others.map(o => {
+        const h = orgHue(o.name);
         return (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => onChange(t.id)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 7,
-              padding: '10px 16px',
-              fontSize: 13, fontWeight: isActive ? 600 : 400,
-              fontFamily: 'var(--font-sans)',
-              background: 'none', border: 'none',
-              borderBottom: isActive
-                ? '2px solid var(--accent-primary)'
-                : '2px solid transparent',
-              color: isActive ? 'var(--accent-primary)' : 'var(--text-secondary)',
-              cursor: 'pointer',
-              marginBottom: -1,
-              transition: 'color 0.15s ease',
-            }}
-            onMouseEnter={e => { if (!isActive) (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
-            onMouseLeave={e => { if (!isActive) (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}
-          >
-            <span style={{
-              display: 'flex',
-              color: isActive ? 'var(--accent-primary)' : 'var(--text-muted)',
-            }}>
-              {t.icon}
-            </span>
-            {t.label}
+          <button key={o.id} onClick={() => switchOrg(o.id)}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: '9px 14px', background: 'none', border: 'none', borderTop: '1px solid var(--border-subtle)', cursor: 'pointer', textAlign: 'left', transition: 'background 0.1s' }}
+            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-elevated)'; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'none'; }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+              <div style={{ width: 24, height: 24, borderRadius: 'var(--radius-sm)', flexShrink: 0, background: `hsl(${h},50%,15%)`, border: `1.5px solid hsl(${h},42%,24%)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ fontSize: 9, fontWeight: 800, color: `hsl(${h},65%,65%)` }}>{o.name[0].toUpperCase()}</span>
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.25 }}>{o.name}</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'capitalize', lineHeight: 1 }}>{o.my_role ?? 'member'}</div>
+              </div>
+            </div>
+            <ArrowRight size={10} strokeWidth={2} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
           </button>
         );
       })}
@@ -71,157 +206,73 @@ function TabBar({
   );
 }
 
-// ─── Role badge (header display) ─────────────────────────────────────────────
+// ─── Tab page headers ─────────────────────────────────────────────────────────
 
-function HeaderRoleBadge({ role }: { role: string }) {
-  const colorMap: Record<string, string> = {
-    owner:   'var(--warning-text)',
-    admin:   'var(--accent-primary-text)',
-    analyst: 'var(--text-secondary)',
-    viewer:  'var(--text-muted)',
-  };
-  const bgMap: Record<string, string> = {
-    owner:   'var(--warning-dim)',
-    admin:   'var(--accent-subtle)',
-    analyst: 'var(--bg-elevated)',
-    viewer:  'var(--bg-elevated)',
-  };
-  const borderMap: Record<string, string> = {
-    owner:   'var(--warning-border)',
-    admin:   'var(--accent-border)',
-    analyst: 'var(--border-default)',
-    viewer:  'var(--border-default)',
-  };
+const TAB_META: Record<Tab, { label: string; desc: string }> = {
+  overview: { label: 'Overview',    desc: 'Workspace health, resource counts, and recent activity'                                     },
+  general:  { label: 'General',     desc: 'Organization name, branding, and public identity'                                           },
+  members:  { label: 'Members',     desc: 'Active team members, roles, and pending invitations'                                        },
+  billing:  { label: 'Billing',     desc: 'Current plan, usage limits, and upgrade options'                                            },
+  danger:   { label: 'Danger zone', desc: 'Irreversible actions — transfer ownership, leave, or delete this organization'              },
+};
+
+function PageHeader({ tab }: { tab: Tab }) {
+  const { label, desc } = TAB_META[tab];
+  if (tab === 'overview') return null; // Overview renders its own hero
   return (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center',
-      padding: '3px 9px', borderRadius: 4, fontSize: 11, fontWeight: 600,
-      color: colorMap[role] ?? colorMap.viewer,
-      background: bgMap[role] ?? bgMap.viewer,
-      border: `1px solid ${borderMap[role] ?? borderMap.viewer}`,
-      textTransform: 'capitalize',
-    }}>
-      {role}
-    </span>
+    <div style={{ marginBottom: 26 }}>
+      <h1 style={{ margin: '0 0 5px', fontSize: 24, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.04em', fontFamily: 'var(--font-sans)', lineHeight: 1.1 }}>{label}</h1>
+      <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>{desc}</p>
+    </div>
   );
 }
 
-// ─── Main page ────────────────────────────────────────────────────────────────
+// ─── Main ─────────────────────────────────────────────────────────────────────
 
 export function OrgSettingsPage() {
   const [org,     setOrg]     = useState<Org | null>(null);
   const [myRole,  setMyRole]  = useState<string>('viewer');
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState<string | null>(null);
-  const [tab,     setTab]     = useState<Tab>('general');
-
+  const [tab,     setTab]     = useState<Tab>('overview');
   const orgId = orgStore.getOrgId();
 
   const load = useCallback(async () => {
     if (!orgId) { setError('No active organization selected.'); setLoading(false); return; }
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await orgService.getOrg(orgId);
-      setOrg(data);
-      setMyRole(data.my_role ?? 'viewer');
-    } catch {
-      setError('Failed to load organization details. Please refresh.');
-    } finally {
-      setLoading(false);
-    }
+    setLoading(true); setError(null);
+    try { const d = await orgService.getOrg(orgId); setOrg(d); setMyRole(d.my_role ?? 'viewer'); }
+    catch { setError('Failed to load organization details. Please refresh.'); }
+    finally { setLoading(false); }
   }, [orgId]);
 
   useEffect(() => { load(); }, [load]);
+  const handleOrgGone = useCallback(() => { window.location.href = '/dashboard'; }, []);
 
-  const handleOrgGone = useCallback(() => {
-    window.location.href = '/dashboard';
-  }, []);
+  if (loading) return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 320, gap: 12, color: 'var(--text-muted)', fontSize: 13 }}>
+      <Spinner size={18} /> Loading organization…
+    </div>
+  );
 
-  // ── Loading state ──────────────────────────────────────────────────────────
-
-  if (loading) {
-    return (
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        height: 320, gap: 12, color: 'var(--text-muted)', fontSize: 13,
-      }}>
-        <Spinner size={18} />
-        Loading organization…
+  if (error || !org) return (
+    <div style={{ maxWidth: 520, margin: '48px auto', padding: '0 16px' }}>
+      <div style={{ padding: '20px 24px', borderRadius: 'var(--radius-lg)', background: 'var(--bg-card)', border: '1px solid var(--sev-high-border)', color: 'var(--sev-high-text)', fontSize: 13 }}>
+        {error ?? 'Organization not found.'}
       </div>
-    );
-  }
-
-  // ── Error state ────────────────────────────────────────────────────────────
-
-  if (error || !org) {
-    return (
-      <div style={{ maxWidth: 560, margin: '40px auto', padding: '0 16px' }}>
-        <Alert variant="error">{error ?? 'Organization not found.'}</Alert>
-      </div>
-    );
-  }
-
-  // ── Page ───────────────────────────────────────────────────────────────────
+    </div>
+  );
 
   return (
-    <div style={{ maxWidth: 800, margin: '0 auto', padding: '0 0 56px' }}>
-
-      {/* Page header */}
-      <div style={{
-        display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
-        gap: 16, marginBottom: 28,
-        paddingBottom: 20, borderBottom: '1px solid var(--border-subtle)',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div style={{
-            width: 44, height: 44,
-            borderRadius: 'var(--radius-md)',
-            background: 'var(--accent-subtle)',
-            border: '1px solid var(--accent-border)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            flexShrink: 0,
-          }}>
-            <Building2 size={20} strokeWidth={1.5} color="var(--accent-primary)" />
-          </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-              <h1 style={{
-                margin: 0, fontSize: 18, fontWeight: 700,
-                color: 'var(--text-primary)', letterSpacing: '-0.025em',
-                fontFamily: 'var(--font-sans)',
-              }}>
-                {org.name}
-              </h1>
-              <HeaderRoleBadge role={myRole} />
-            </div>
-            <p style={{
-              margin: 0, fontSize: 12, color: 'var(--text-muted)',
-              display: 'flex', alignItems: 'center', gap: 10,
-            }}>
-              {org.description || 'No description set'}
-              <span style={{ color: 'var(--border-strong)' }}>·</span>
-              <MonoBadge color="muted">{org.slug}</MonoBadge>
-              <span style={{ color: 'var(--border-strong)' }}>·</span>
-              <span>{org.member_count ?? 1} member{(org.member_count ?? 1) !== 1 ? 's' : ''}</span>
-            </p>
-          </div>
-        </div>
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 28, padding: '0 0 72px' }}>
+      <SidebarNav active={tab} onChange={setTab} myRole={myRole} org={org} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <PageHeader tab={tab} />
+        {tab === 'overview' && <OrgOverviewTab org={org} myRole={myRole} onTabChange={(t) => setTab(t as Tab)} />}
+        {tab === 'general'  && <OrgGeneralTab  org={org} myRole={myRole} onUpdated={setOrg} />}
+        {tab === 'members'  && <OrgMembersTab  org={org} myRole={myRole} />}
+        {tab === 'billing'  && <OrgBillingTab  org={org} myRole={myRole} />}
+        {tab === 'danger'   && <OrgDangerTab   org={org} myRole={myRole} onOrgGone={handleOrgGone} />}
       </div>
-
-      {/* Tab navigation */}
-      <TabBar active={tab} onChange={setTab} myRole={myRole} />
-
-      {/* Tab content */}
-      {tab === 'general' && (
-        <OrgGeneralTab org={org} myRole={myRole} onUpdated={setOrg} />
-      )}
-      {tab === 'members' && (
-        <OrgMembersTab org={org} myRole={myRole} />
-      )}
-      {tab === 'danger' && (myRole === 'owner' || myRole === 'admin') && (
-        <OrgDangerTab org={org} myRole={myRole} onOrgGone={handleOrgGone} />
-      )}
     </div>
   );
 }

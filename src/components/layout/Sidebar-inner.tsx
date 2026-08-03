@@ -4,18 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-<<<<<<< Updated upstream
-// import { Shield, Plus, ChevronLeft, ChevronRight, X, LogOut } from 'lucide-react';
 import { Plus, ChevronLeft, ChevronRight, X, LogOut } from 'lucide-react';
-// import Image from 'next/image';
-=======
-import { Plus, ChevronLeft, ChevronRight, X, LogOut } from 'lucide-react';
-import Image from 'next/image';
->>>>>>> Stashed changes
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
 import {
-  NAV_MAIN, NAV_EXPOSURE, NAV_SECURITY, NAV_REPORTS, NAV_MANAGE, NAV_SYSTEM, NAV_ADMIN,
+  NAV_MAIN, NAV_ASSETS, NAV_VULNS, NAV_REPORTS, NAV_MANAGE, NAV_SYSTEM, NAV_ADMIN,
   NavLink, SectionLabel,
 } from './Sidebar-nav';
 
@@ -34,7 +27,7 @@ export function SidebarInner({ isMobile, collapsed, setCollapsed, setMobileOpen 
 
   const pathname = usePathname();
   const isActive = (href: string, exact?: boolean) =>
-    exact ? pathname === href : pathname.startsWith(href);
+    exact ? pathname === href : (pathname === href || pathname.startsWith(href + '/'));
 
   const fullName = getFullName(user);
   const initials = fullName.trim().split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '??';
@@ -72,36 +65,20 @@ export function SidebarInner({ isMobile, collapsed, setCollapsed, setMobileOpen 
         flexShrink:     0,
       }}>
         {show ? (
-<<<<<<< Updated upstream
           <img
-=======
-          <Image
->>>>>>> Stashed changes
             src="/logo.svg"
             alt="Pentoolkit"
             width={160}
             height={54}
-<<<<<<< Updated upstream
-=======
-            priority
->>>>>>> Stashed changes
             style={{ objectFit: 'contain', objectPosition: 'left center', flexShrink: 0 }}
           />
         ) : (
           <div style={{ width: 34, height: 34, flexShrink: 0, overflow: 'hidden' }}>
-<<<<<<< Updated upstream
             <img
-=======
-            <Image
->>>>>>> Stashed changes
               src="/logo.svg"
               alt="Pentoolkit"
               width={34}
               height={34}
-<<<<<<< Updated upstream
-=======
-              priority
->>>>>>> Stashed changes
               style={{ objectFit: 'none', objectPosition: '0 50%', width: 34, height: 34 }}
             />
           </div>
@@ -170,51 +147,46 @@ export function SidebarInner({ isMobile, collapsed, setCollapsed, setMobileOpen 
         scrollbarWidth: 'thin',
         scrollbarColor: 'var(--border-default) transparent',
       }}>
-        <SectionLabel label="Main" collapsed={!show} first />
+        {/* Overview */}
+        <SectionLabel label="Overview" collapsed={!show} first />
         {NAV_MAIN.map(item => (
           <NavLink key={item.href} item={item} active={isActive(item.href, item.exact)} collapsed={!show} onNavigate={handleNavigate} />
         ))}
 
-        {/* Exposure Management — Threat Graph gated behind feature flag */}
-        <SectionLabel label="Exposure" collapsed={!show} />
-        {NAV_EXPOSURE.filter(item => {
+        {/* Assets — Targets + Scans + Bulk (gated) + Scheduled (gated) */}
+        <SectionLabel label="Assets" collapsed={!show} />
+        {NAV_ASSETS.filter(item => {
+          if (item.href.includes('bulk-scans'))      return isAdmin || hasFeature('bulk_scans');
+          if (item.href.includes('scheduled-scans')) return isAdmin || hasFeature('scheduled_scans');
+          return true;
+        }).map(item => (
+          <NavLink key={item.href} item={item} active={isActive(item.href)} collapsed={!show} onNavigate={handleNavigate} />
+        ))}
+
+        {/* Vulnerabilities — Findings + Threat Graph (gated) */}
+        <SectionLabel label="Vulnerabilities" collapsed={!show} />
+        {NAV_VULNS.filter(item => {
           if (item.href.includes('graph')) return isAdmin || hasFeature('threat_graph');
           return true;
         }).map(item => (
           <NavLink key={item.href} item={item} active={isActive(item.href)} collapsed={!show} onNavigate={handleNavigate} />
         ))}
 
-        <SectionLabel label="Security" collapsed={!show} />
-        {NAV_SECURITY.map(item => (
-          <NavLink key={item.href} item={item} active={isActive(item.href)} collapsed={!show} onNavigate={handleNavigate} />
-        ))}
-
-        <SectionLabel label="Reports" collapsed={!show} />
+        {/* Reporting — Reports + Engagements/Clients (gated) */}
+        <SectionLabel label="Reporting" collapsed={!show} />
         {NAV_REPORTS.map(item => (
           <NavLink key={item.href} item={item} active={isActive(item.href)} collapsed={!show} onNavigate={handleNavigate} />
         ))}
+        {NAV_MANAGE.filter(item => {
+          if (item.href.includes('engagements')) return isAdmin || hasFeature('engagements');
+          if (item.href.includes('clients'))     return isAdmin || hasFeature('clients');
+          return true;
+        }).map(item => (
+          <NavLink key={item.href} item={item} active={isActive(item.href)} collapsed={!show} onNavigate={handleNavigate} />
+        ))}
 
-        {(() => {
-          const visibleManageItems = NAV_MANAGE.filter(item => {
-            if (item.href.includes('wizard'))      return isAdmin || hasFeature('report_wizard');
-            if (item.href.includes('builder'))     return isAdmin || hasFeature('report_builder');
-            if (item.href.includes('studio'))      return isAdmin || hasFeature('report_builder');
-            if (item.href.includes('engagements')) return isAdmin || hasFeature('engagements');
-            if (item.href.includes('clients'))     return isAdmin || hasFeature('clients');
-            return true;
-          });
-          return visibleManageItems.length > 0 ? (
-            <>
-              <SectionLabel label="Manage" collapsed={!show} />
-              {visibleManageItems.map(item => (
-                <NavLink key={item.href} item={item} active={isActive(item.href)} collapsed={!show} onNavigate={handleNavigate} />
-              ))}
-            </>
-          ) : null;
-        })()}
-
-        {/* System — Tools gated behind feature flag */}
-        <SectionLabel label="System" collapsed={!show} />
+        {/* Administration — Tools (gated) + Org + Profile + Settings */}
+        <SectionLabel label="Administration" collapsed={!show} />
         {NAV_SYSTEM.filter(item => {
           if (item.href.includes('tools')) return isAdmin || hasFeature('tools');
           return true;
@@ -222,7 +194,7 @@ export function SidebarInner({ isMobile, collapsed, setCollapsed, setMobileOpen 
           <NavLink key={item.href} item={item} active={isActive(item.href)} collapsed={!show} onNavigate={handleNavigate} />
         ))}
         {isAdmin && (
-          <NavLink item={NAV_ADMIN} active={isActive('/dashboard/admin')} collapsed={!show} onNavigate={handleNavigate} />
+          <NavLink item={NAV_ADMIN} active={isActive('/admin')} collapsed={!show} onNavigate={handleNavigate} />
         )}
 
         {/* Spacer to prevent content from touching bottom */}
@@ -242,7 +214,7 @@ export function SidebarInner({ isMobile, collapsed, setCollapsed, setMobileOpen 
         {!isMobile && (
           <button
             onClick={() => setCollapsed(!collapsed)}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             style={{
               display:        'flex',
               alignItems:     'center',

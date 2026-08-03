@@ -10,10 +10,13 @@ import {
     getCurrentTool,
     getToolStatuses,
 } from '@/features/scans/hooks/use-scan-polling';
+import type { ScanCapabilities, ScanLinks, ToolStatus } from '@/features/scans/hooks/use-scan-polling';
 import type { Finding } from '@/features/findings/services/findings.service';
 
 export interface ScanDetail {
+    /** Canonical id — prefer over scan_id */
     id?:               string;
+    /** Backward-compat alias */
     scan_id?:          string;
     target:            string;
     status:            string;
@@ -25,14 +28,20 @@ export interface ScanDetail {
     completed_at?:     string;
     duration_seconds?: number;
     progress?:         any;
+    /** Top-level tool_statuses — prefer over progress.tool_statuses */
+    tool_statuses?:    Record<string, ToolStatus>;
+    /** Server-authoritative capability flags */
+    capabilities?:     ScanCapabilities;
+    links?:            ScanLinks;
     error?:            string | null;
-    tool_errors?:      any;
+    tool_errors?:      Record<string, string> | null;
     has_report?:       boolean;
     report_path?:      string | null;
     ai_insights?:      any | null;
     target_id?:        string | null;
     bulk_scan_id?:     string | null;
     schedule_id?:      string | null;
+    engagement_id?:    string | null;
     scan_mode?:        string | null;
     current_phase?:    number | null;
     phases?:           any[] | null;
@@ -108,7 +117,8 @@ export function useScanDetail(scanId: string) {
 
     useEffect(() => { fetchScan(); fetchFindings(); }, [fetchScan, fetchFindings]);
 
-    const isActive = scan?.status === 'running' || scan?.status === 'queued';
+    const isActive = scan?.status === 'running' || scan?.status === 'queued' ||
+                     scan?.status === 'initializing' || scan?.status === 'cancelling';
     const { status: liveStatus, scanData } = useScanPolling({
         scanId:     isActive ? scanId : null,
         intervalMs: 3000,
@@ -118,10 +128,25 @@ export function useScanDetail(scanId: string) {
     const currentStatus   = liveStatus ?? scan?.status ?? 'queued';
     const currentProgress = resolveProgress(scanData?.progress ?? scan?.progress);
     const currentTool     = getCurrentTool(scanData?.progress ?? scan?.progress) ?? null;
-    const toolStatuses    = getToolStatuses(scanData?.progress ?? scan?.progress);
+    // Prefer top-level tool_statuses (Sprint 4.6B contract), fall back to progress.tool_statuses
+    const toolStatuses    = getToolStatuses(
+        scanData?.progress ?? scan?.progress,
+        scanData?.tool_statuses ?? scan?.tool_statuses,
+    );
     const tools           = scan?.tools ?? scan?.tools_used ?? [];
     const preset          = scan?.preset ?? null;
     const isCompleted     = currentStatus === 'completed';
+
+    // Canonical scan id — prefer id, fallback to scan_id for backward compat
+    const resolvedScanId  = scan?.id ?? scan?.scan_id ?? scanId;
+
+    // Server-authoritative capabilities (Sprint 4.6B). Fall back to status-derived logic
+    // while deploying, so old backend responses still work.
+    const capabilities: ScanCapabilities = scan?.capabilities ?? {
+        can_cancel:  isActive,
+        can_retry:   currentStatus === 'failed',
+        is_terminal: !isActive && currentStatus !== 'queued',
+    };
 
     useEffect(() => {
         if (
@@ -160,6 +185,7 @@ export function useScanDetail(scanId: string) {
         findingsLoading, findingsError, fetchFindings,
         currentStatus, currentProgress, currentTool, toolStatuses,
         tools, preset, isCompleted, scanData,
+        resolvedScanId, capabilities,
         severityCounts, findingsByTool, filteredFindings, severityFilter, setSeverityFilter,
         showNmapBanner, setShowNmapBanner, subfinderSubdomains, dismissNmapBanner,
     };

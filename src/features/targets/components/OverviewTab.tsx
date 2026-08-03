@@ -8,6 +8,7 @@ import ScoreArc from '@/components/ui/ScoreArc';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ToolPill from '@/components/ui/ToolPill';
 import { ptkClient } from '@/lib/api/client';
+import { useToast } from '@/contexts/toast-context';
 import type { Finding } from '@/lib/types';
 import { timeAgo } from '@/lib/utils/time';
 
@@ -88,13 +89,14 @@ export interface TargetScan {
 }
 
 const SEV_HEX: Record<string, string> = {
-    critical: '#DC2626', high: '#EA580C', medium: '#F59E0B', low: '#3B82F6', info: '#6B7280',
+    critical: 'var(--sev-critical)', high: 'var(--sev-high)', medium: 'var(--sev-medium)', low: 'var(--sev-low)', info: 'var(--sev-info)',
 };
 
 function TopIssuesCard({ targetId, onViewFindings }: { targetId: string; onViewFindings?: () => void }) {
     const [findings, setFindings] = useState<Finding[]>([]);
     const [loading, setLoading] = useState(true);
     const [updating, setUpdating] = useState<string | null>(null);
+    const { error: toastError } = useToast();
 
     useEffect(() => {
         ptkClient.get(`/api/v1/targets/${targetId}/findings`, {
@@ -115,7 +117,7 @@ function TopIssuesCard({ targetId, onViewFindings }: { targetId: string; onViewF
             await ptkClient.patch(`/api/v1/findings/${id}`, { status });
             setFindings(prev => prev.filter(f => f.id !== id));
         } catch {
-            // silent — action failed
+            toastError('Action failed', 'Could not update finding status. Please try again.');
         } finally {
             setUpdating(null);
         }
@@ -231,9 +233,10 @@ export interface OverviewTabProps {
 }
 
 export function OverviewTab({ target, scans, onScanLaunched, onViewAllScans, onViewFindings }: OverviewTabProps) {
-    const stats  = target.stats;
-    const score  = Math.round(stats?.score ?? 100);
-    const totalV = stats?.total_findings ?? 0;
+    const stats    = target.stats;
+    const rawScore = stats?.score;
+    const score    = rawScore != null ? Math.round(rawScore) : null;
+    const totalV   = stats?.total_findings ?? 0;
     const router = useRouter();
 
     return (
@@ -247,12 +250,18 @@ export function OverviewTab({ target, scans, onScanLaunched, onViewAllScans, onV
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-                            <ScoreArc score={score} />
+                            <ScoreArc score={score ?? 0} />
                         </div>
                         <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: 13, fontWeight: 700, color: scoreColor(score), marginBottom: 4, fontFamily: 'var(--font-sans)' }}>
-                                {scoreLabel(score)}
-                            </div>
+                            {score != null ? (
+                                <div style={{ fontSize: 13, fontWeight: 700, color: scoreColor(score), marginBottom: 4, fontFamily: 'var(--font-sans)' }}>
+                                    {scoreLabel(score)}
+                                </div>
+                            ) : (
+                                <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-muted)', marginBottom: 4, fontFamily: 'var(--font-sans)' }}>
+                                    Not scanned
+                                </div>
+                            )}
                             <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
                                 {stats?.open_findings ?? 0} open · {stats?.fixed_findings ?? 0} fixed
                             </div>

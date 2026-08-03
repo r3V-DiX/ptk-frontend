@@ -40,7 +40,7 @@ export const STATUS_CFG: Record<StatusKey, {
         border: 'var(--success-border)',
     },
     accepted_risk: {
-        label:  'Accepted',
+        label:  'Accepted Risk',
         color:  'var(--sev-low-text)',
         bg:     'var(--sev-low-bg)',
         border: 'var(--sev-low-border)',

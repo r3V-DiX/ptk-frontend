@@ -7,6 +7,7 @@ import { FileText, Sparkles, Code, MessageSquare } from 'lucide-react';
 import type { Finding } from '@/lib/types/index';
 import { findingsAPI } from '@/features/findings/services/findings.service';
 import { AIAnalysisPanel } from '@/components/investigation/AIAnalysisPanel';
+import FindingCommentsPanel from '@/components/findings/FindingCommentsPanel';
 
 interface Props {
     finding:   Finding;
@@ -108,9 +109,6 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
             <div style={card}>
                 <CardHeader icon={<MessageSquare size={12} color="var(--text-muted)" />} title="Notes" />
                 <div style={{ padding: 20 }}>
-                    {finding.notes && (
-                        <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.7, margin: '0 0 12px' }}>{finding.notes}</p>
-                    )}
                     <textarea
                         value={notes}
                         onChange={e => setNotes(e.target.value)}
@@ -126,6 +124,9 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
                     </button>
                 </div>
             </div>
+
+            {/* Card 5 — Comments */}
+            <FindingCommentsPanel findingId={findingId} />
         </div>
     );
 }

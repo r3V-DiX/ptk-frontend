@@ -140,14 +140,16 @@ const FindingDrawerIntel = React.memo(function FindingDrawerIntel({ finding }: P
     const [attackExpanded, setAttackExpanded] = useState(false);
 
     const loadInsight = useCallback(async () => {
-        if (insight || insightLoading) return;
         setInsightLoading(true);
         try { setInsight(await findingsAPI.getInsight(finding.id)); }
-        catch { /* non-critical */ }
+        catch { setInsight(null); }
         finally { setInsightLoading(false); }
-    }, [finding.id, insight, insightLoading]);
+    }, [finding.id]);
 
-    useEffect(() => { loadInsight(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => {
+        setInsight(null);
+        loadInsight();
+    }, [finding.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const sevConfig   = useMemo(() => sevCfg(finding.severity),  [finding.severity]);
     const priority    = useMemo(() => priorityLabel(finding),    [finding.severity]); // eslint-disable-line react-hooks/exhaustive-deps

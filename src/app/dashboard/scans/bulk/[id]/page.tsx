@@ -57,16 +57,27 @@ export default function BulkScanDetailPage() {
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
 
+  const [bulkFetchError, setBulkFetchError] = useState(false);
+  const [findingsError, setFindingsError]   = useState(false);
+
   const fetchBulk = useCallback(async () => {
+    setBulkFetchError(false);
     try {
       const res = await ptkClient.get(`/api/v1/bulk-scans/${bulkId}`);
       setBulk(res.data);
-    } catch { /* not found */ }
+    } catch (e: any) {
+      if (e?.response?.status === 404) {
+        setBulk(null);
+      } else {
+        setBulkFetchError(true);
+      }
+    }
     finally { setLoading(false); }
   }, [bulkId]);
 
   const fetchFindings = useCallback(async () => {
     setFindLoading(true);
+    setFindingsError(false);
     try {
       const res = await ptkClient.get(`/api/v1/bulk-scans/${bulkId}/findings`);
       const data = res.data;
@@ -75,7 +86,7 @@ export default function BulkScanDetailPage() {
         : Array.isArray(data?.findings) ? data.findings
         : [];
       setFindings(list);
-    } catch { setFindings([]); }
+    } catch { setFindingsError(true); }
     finally { setFindLoading(false); }
   }, [bulkId]);
 
@@ -120,6 +131,17 @@ export default function BulkScanDetailPage() {
     );
   }
 
+  if (bulkFetchError) {
+    return (
+      <div className="flex flex-col items-center justify-center py-32 gap-3" style={sans}>
+        <p className="font-bold mb-2" style={{ color: 'var(--sev-high-text)' }}>Failed to load bulk scan</p>
+        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Check your connection and try again.</p>
+        <button onClick={fetchBulk} style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent-primary)', background: 'none', border: 'none', cursor: 'pointer' }}>Retry →</button>
+        <Link href="/dashboard/scans" className="text-xs" style={{ color:'var(--text-muted)' }}>← Back to scans</Link>
+      </div>
+    );
+  }
+
   if (!bulk) {
     return (
       <div className="flex flex-col items-center justify-center py-32" style={sans}>
@@ -159,6 +181,12 @@ export default function BulkScanDetailPage() {
 
       <BulkScanTargets childScans={childScans} />
 
+      {findingsError && (
+        <div style={{ margin: '0 24px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 16px', backgroundColor: 'var(--status-error-bg)', border: '1px solid var(--danger-border)', borderRadius: 6 }}>
+          <span style={{ fontSize: 12, color: 'var(--danger)' }}>Failed to load findings.</span>
+          <button onClick={fetchFindings} style={{ fontSize: 11, fontWeight: 600, color: 'var(--danger)', background: 'none', border: 'none', cursor: 'pointer' }}>Retry →</button>
+        </div>
+      )}
       <BulkScanFindings
         findings={findings} filteredFindings={filteredFindings}
         severityFilter={severityFilter} targetFilter={targetFilter} targets={targets}

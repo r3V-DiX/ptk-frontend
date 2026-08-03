@@ -7,6 +7,7 @@ import FindingSeverityBadge from '@/components/findings/FindingSeverityBadge';
 import FindingStatusBadge   from '@/components/findings/FindingStatusBadge';
 import { type Finding } from '@/features/findings/services/findings.service';
 import { toggleFindingExclusion } from '@/features/scans/services/scans.service';
+import { deriveExecutionSummary, coverageZeroFindingsText } from '@/lib/utils/execution-coverage';
 
 function hasAIRemediation(f: Finding): boolean {
     const raw = f.ai_remediation as Record<string, unknown> | null;
@@ -20,6 +21,8 @@ interface Props {
     findingsError?:   string;
     severityFilter:   string;
     currentStatus:    string;
+    toolStatuses?:    Record<string, string> | null;
+    tools?:           string[];
     onClearFilter:    () => void;
     onRefresh:        () => void;
     onSelectFinding:  (f: Finding) => void;
@@ -95,7 +98,7 @@ function ExclusionToggle({ finding, onExclusionChange }: {
 
 export function ScanFindingsTable({
     findings, filteredFindings, findingsLoading, findingsError,
-    severityFilter, currentStatus,
+    severityFilter, currentStatus, toolStatuses, tools,
     onClearFilter, onRefresh, onSelectFinding, onExclusionChange,
 }: Props) {
     const excludedCount = findings.filter(f => f.excluded).length;
@@ -150,11 +153,33 @@ export function ScanFindingsTable({
                     </div>
                 ) : filteredFindings.length === 0 ? (
                     <div style={{ padding: '48px 20px', textAlign: 'center' }}>
-                        <p style={{ fontSize: 13, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                            {currentStatus === 'completed'
-                                ? (severityFilter !== 'all' ? `No ${severityFilter} findings` : 'No findings for this scan')
-                                : 'Findings will appear when scan completes'}
-                        </p>
+                        {currentStatus === 'completed' ? (() => {
+                            if (severityFilter !== 'all') {
+                                return (
+                                    <p style={{ fontSize: 13, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                                        No {severityFilter} findings
+                                    </p>
+                                );
+                            }
+                            const summary = deriveExecutionSummary(currentStatus, toolStatuses, tools ?? []);
+                            const txt = coverageZeroFindingsText(summary);
+                            return (
+                                <>
+                                    <p style={{ fontSize: 13, color: summary.coverage === 'no_success' ? 'var(--sev-high-text)' : summary.coverage === 'partial' ? 'var(--status-warning)' : 'var(--text-muted)', fontFamily: 'var(--font-sans)', marginBottom: txt.secondary ? 6 : 0 }}>
+                                        {txt.primary}
+                                    </p>
+                                    {txt.secondary && (
+                                        <p style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', margin: 0, maxWidth: 420, marginLeft: 'auto', marginRight: 'auto' }}>
+                                            {txt.secondary}
+                                        </p>
+                                    )}
+                                </>
+                            );
+                        })() : (
+                            <p style={{ fontSize: 13, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
+                                Findings will appear when scan completes
+                            </p>
+                        )}
                     </div>
                 ) : (
                     <div style={{ overflowX: 'auto' }}>

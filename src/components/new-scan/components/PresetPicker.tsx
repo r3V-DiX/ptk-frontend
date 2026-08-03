@@ -575,6 +575,7 @@ export function TargetInputWithDropdown({ value, onChange, error, onClear, onTar
                     onFocus={() => { setFocused(true); setOpen(true); }}
                     onBlur={() => setFocused(false)}
                     onKeyDown={e => { if (e.key === 'Escape') { setOpen(false); inputRef.current?.blur(); } }}
+                    aria-label="Target host or IP address"
                     placeholder={placeholder ?? "example.com"}
                     style={{
                         flex:            1,
@@ -595,6 +596,8 @@ export function TargetInputWithDropdown({ value, onChange, error, onClear, onTar
                     )}
                     {targets.length > 0 && (
                         <button type="button" onClick={() => setOpen(o => !o)}
+                            aria-label={open ? 'Hide saved targets' : 'Show saved targets'}
+                            aria-expanded={open}
                             style={{ fontSize: 12, color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }}
                             onMouseEnter={e => (e.currentTarget.style.color = 'var(--accent-primary)')}
                             onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-muted)')}>

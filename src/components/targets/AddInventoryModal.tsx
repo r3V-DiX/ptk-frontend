@@ -4,6 +4,8 @@
 import React, { useState, useEffect } from 'react';
 import { ptkClient } from '@/lib/api/client';
 import type { ApiTarget } from '@/app/dashboard/targets/shared';
+import { extractApiError } from '@/lib/utils/api-error';
+import { useFocusTrap } from '@/hooks/use-focus-trap';
 
 const inputStyle: React.CSSProperties = {
     width: '100%', padding: '9px 12px', boxSizing: 'border-box',
@@ -61,6 +63,7 @@ export default function AddInventoryModal({
     const [saving,   setSaving]   = useState(false);
     const [error,    setError]    = useState('');
     const [showMore, setShowMore] = useState(false);
+    const trapRef = useFocusTrap(true);
 
     const [gHost, setGHost] = useState('');
     const [gName, setGName] = useState('');
@@ -96,8 +99,8 @@ export default function AddInventoryModal({
             });
             onCreated(res.data as ApiTarget);
             onClose();
-        } catch (e: any) {
-            setError(e?.response?.data?.detail ?? 'Failed to create group');
+        } catch (e: unknown) {
+            setError(extractApiError(e, 'Failed to create group'));
         } finally { setSaving(false); }
     };
 
@@ -116,8 +119,8 @@ export default function AddInventoryModal({
             });
             onCreated(res.data as ApiTarget);
             onClose();
-        } catch (e: any) {
-            setError(e?.response?.data?.detail ?? 'Failed to add asset');
+        } catch (e: unknown) {
+            setError(extractApiError(e, 'Failed to add asset'));
         } finally { setSaving(false); }
     };
 
@@ -132,13 +135,18 @@ export default function AddInventoryModal({
             onClick={e => { if (e.target === e.currentTarget) onClose(); }}
             style={{ position: 'fixed', inset: 0, zIndex: 1000, backgroundColor: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(3px)' }}>
 
-            <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', width: '100%', maxWidth: 480, overflow: 'hidden', boxShadow: '0 24px 48px rgba(0,0,0,0.4)' }}>
+            <div
+                ref={trapRef as React.Ref<HTMLDivElement>}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="add-inventory-title"
+                style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', width: '100%', maxWidth: 480, overflow: 'hidden', boxShadow: '0 24px 48px rgba(0,0,0,0.4)' }}>
 
                 {/* Header with mode toggle */}
                 <div style={{ borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px 0' }}>
-                        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>Add to Inventory</span>
-                        <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-faint)', fontSize: 18, lineHeight: 1 }}>×</button>
+                        <span id="add-inventory-title" style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>Add to Inventory</span>
+                        <button onClick={onClose} aria-label="Close add inventory" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-faint)', fontSize: 18, lineHeight: 1 }}>×</button>
                     </div>
 
                     <div style={{ display: 'flex', padding: '10px 20px 0', gap: 2 }}>
@@ -167,16 +175,16 @@ export default function AddInventoryModal({
                             </div>
 
                             <div>
-                                <label style={lbl}>Root Domain *</label>
-                                <input autoFocus type="text" placeholder="example.com"
+                                <label htmlFor="inv-group-host" style={lbl}>Root Domain *</label>
+                                <input id="inv-group-host" autoFocus type="text" placeholder="example.com"
                                     value={gHost} onChange={e => setGHost(e.target.value)}
                                     onKeyDown={handleEnter} style={inputStyle}
                                     onFocus={onFocus} onBlur={onBlur} />
                             </div>
 
                             <div>
-                                <label style={lbl}>Group Name <span style={{ color: 'var(--text-faint)' }}>(optional)</span></label>
-                                <input type="text" placeholder="Acme Corp Infrastructure"
+                                <label htmlFor="inv-group-name" style={lbl}>Group Name <span style={{ color: 'var(--text-faint)' }}>(optional)</span></label>
+                                <input id="inv-group-name" type="text" placeholder="Acme Corp Infrastructure"
                                     value={gName} onChange={e => setGName(e.target.value)}
                                     onKeyDown={handleEnter} style={inputStyle}
                                     onFocus={onFocus} onBlur={onBlur} />
@@ -187,7 +195,7 @@ export default function AddInventoryModal({
                     {mode === 'asset' && (
                         <>
                             <div>
-                                <label style={lbl}>Asset Type</label>
+                                <label id="inv-asset-type-label" style={lbl}>Asset Type</label>
                                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                                     {ASSET_TYPES.map(t => {
                                         const active = assetType === t.key;
@@ -212,9 +220,10 @@ export default function AddInventoryModal({
                             </div>
 
                             <div>
-                                <label style={lbl}>Host *</label>
+                                <label htmlFor="inv-asset-host" style={lbl}>Host *</label>
                                 <div style={{ position: 'relative' }}>
                                     <input
+                                        id="inv-asset-host"
                                         autoFocus={!preselectedGroup} type="text"
                                         placeholder={currentType.placeholder}
                                         value={aHost}
@@ -234,8 +243,8 @@ export default function AddInventoryModal({
                             </div>
 
                             <div>
-                                <label style={lbl}>Add to Group <span style={{ color: 'var(--text-faint)' }}>(optional)</span></label>
-                                <select value={aGroupId} onChange={e => setAGroupId(e.target.value)}
+                                <label htmlFor="inv-asset-group" style={lbl}>Add to Group <span style={{ color: 'var(--text-faint)' }}>(optional)</span></label>
+                                <select id="inv-asset-group" value={aGroupId} onChange={e => setAGroupId(e.target.value)}
                                     style={{ ...inputStyle, cursor: 'pointer' }}
                                     onFocus={onFocus} onBlur={onBlur}>
                                     <option value="">— Standalone (no group) —</option>
@@ -260,14 +269,14 @@ export default function AddInventoryModal({
                             {showMore && (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '12px', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)' }}>
                                     <div>
-                                        <label style={lbl}>Label <span style={{ color: 'var(--text-faint)' }}>(optional)</span></label>
-                                        <input type="text" placeholder="Production API"
+                                        <label htmlFor="inv-asset-label" style={lbl}>Label <span style={{ color: 'var(--text-faint)' }}>(optional)</span></label>
+                                        <input id="inv-asset-label" type="text" placeholder="Production API"
                                             value={aLabel} onChange={e => setALabel(e.target.value)}
                                             style={inputStyle} onFocus={onFocus} onBlur={onBlur} />
                                     </div>
                                     <div>
-                                        <label style={lbl}>Tags <span style={{ color: 'var(--text-faint)' }}>(comma separated)</span></label>
-                                        <input type="text" placeholder="production, critical"
+                                        <label htmlFor="inv-asset-tags" style={lbl}>Tags <span style={{ color: 'var(--text-faint)' }}>(comma separated)</span></label>
+                                        <input id="inv-asset-tags" type="text" placeholder="production, critical"
                                             value={aTags} onChange={e => setATags(e.target.value)}
                                             style={inputStyle} onFocus={onFocus} onBlur={onBlur} />
                                         {aTags.trim() && (
