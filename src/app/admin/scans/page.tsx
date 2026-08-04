@@ -2,7 +2,11 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Search, RefreshCw, ScanLine, ChevronDown, ChevronRight } from 'lucide-react';
-import { adminService, AdminScan, AdminUser } from '@/features/admin/services/admin.service';
+import { adminService, AdminScan, AdminUser, getAdminUserFullName } from '@/features/admin/services/admin.service';
+import { FSelect } from '@/components/admin/FSelect';
+import { PagBtn } from '@/components/admin/PagBtn';
+import { UserCell, getAdminUserInfo } from '@/components/admin/UserCell';
+import { DetailDrawer, DetailField } from '@/components/admin/DetailDrawer';
 
 const STATUS_CONFIG: Record<string, { label: string; colorVar: string }> = {
   pending:   { label: 'Pending',   colorVar: 'var(--admin-text-muted)' },
@@ -14,22 +18,6 @@ const STATUS_CONFIG: Record<string, { label: string; colorVar: string }> = {
 
 const STATUS_OPTS = ['ALL', 'pending', 'running', 'completed', 'failed', 'cancelled'];
 const PAGE_SIZE   = 50;
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function userInfo(userId: string, map: Map<string, AdminUser>) {
-  const u = map.get(userId);
-  const firstName = u?.firstName ?? '';
-  const lastName  = u?.lastName  ?? '';
-  const fullName  = [firstName, lastName].filter(Boolean).join(' ');
-  return {
-    displayName: fullName || u?.email || userId.slice(0, 16) + '…',
-    email:       u?.email ?? '',
-    initials:    fullName
-      ? `${firstName[0] ?? ''}${lastName[0] ?? ''}`.toUpperCase()
-      : (u?.email?.[0] ?? '?').toUpperCase(),
-  };
-}
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -46,81 +34,28 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-function UserCell({ userId, map }: { userId: string; map: Map<string, AdminUser> }) {
-  const { displayName, email, initials } = userInfo(userId, map);
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-      <div style={{ width: 26, height: 26, borderRadius: '50%', flexShrink: 0, background: 'var(--admin-accent-subtle)', border: '1px solid color-mix(in srgb, var(--admin-accent) 18%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, color: 'var(--admin-accent-text)' }}>
-        {initials}
-      </div>
-      <div style={{ minWidth: 0 }}>
-        <div style={{ color: 'var(--admin-text-primary)', fontWeight: 'var(--font-medium)', fontSize: 'var(--text-xs)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayName}</div>
-        {email && <div style={{ color: 'var(--admin-text-faint)', fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email}</div>}
-      </div>
-    </div>
-  );
-}
-
 function ScanDetailDrawer({ scan, map, onClose }: { scan: AdminScan; map: Map<string, AdminUser>; onClose: () => void }) {
-  const { displayName, email } = userInfo(scan.user_id, map);
+  const { displayName, email } = getAdminUserInfo(scan.user_id, map);
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end' }}>
-      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'var(--admin-overlay)' }} />
-      <div className="admin-drawer" style={{ position: 'relative', zIndex: 'var(--z-modal)', width: 420, maxWidth: '100vw', height: '100vh', background: 'var(--admin-bg)', borderLeft: '1px solid var(--admin-border-ui)', display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
-        <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--admin-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-          <div>
-            <div style={{ fontSize: 'var(--text-base)', fontWeight: 'var(--font-semibold)', color: 'var(--admin-text-primary)' }}>Scan Detail</div>
-            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--admin-text-faint)', marginTop: 3, fontFamily: 'var(--font-mono)' }}>{scan.id}</div>
+    <DetailDrawer title="Scan Detail" subtitle={scan.id} onClose={onClose}>
+      <DetailField label="Target"    value={scan.target} />
+      <DetailField label="User"      value={displayName + (email ? ` · ${email}` : '')} />
+      <DetailField label="Status"    value={scan.status} />
+      <DetailField label="Preset"    value={scan.preset ?? '—'} />
+      <DetailField label="Findings"  value={String(scan.findings_count)} />
+      <DetailField label="Created"   value={scan.created_at  ? new Date(scan.created_at).toLocaleString()  : '—'} />
+      <DetailField label="Started"   value={scan.started_at  ? new Date(scan.started_at).toLocaleString()  : '—'} />
+      <DetailField label="Completed" value={scan.completed_at ? new Date(scan.completed_at).toLocaleString() : '—'} />
+      <DetailField label="Duration"  value={scan.duration_seconds != null ? `${scan.duration_seconds}s` : '—'} />
+      {scan.tools?.length > 0 && (
+        <div style={{ padding: '13px 24px' }}>
+          <span style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 'var(--font-semibold)', color: 'var(--admin-text-disabled)', letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 8 }}>Tools</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {scan.tools.map(t => <span key={t} className="admin-badge admin-badge-info">{t}</span>)}
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--admin-text-faint)', padding: 4, borderRadius: 'var(--radius-sm)', fontSize: 18, fontFamily: 'var(--font-sans)' }}>✕</button>
         </div>
-        <div style={{ padding: '0 24px', flex: 1 }}>
-          {[
-            { label: 'Target',    value: scan.target },
-            { label: 'User',      value: displayName + (email ? ` · ${email}` : '') },
-            { label: 'Status',    value: scan.status },
-            { label: 'Preset',    value: scan.preset ?? '—' },
-            { label: 'Findings',  value: String(scan.findings_count) },
-            { label: 'Created',   value: scan.created_at  ? new Date(scan.created_at).toLocaleString()  : '—' },
-            { label: 'Started',   value: scan.started_at  ? new Date(scan.started_at).toLocaleString()  : '—' },
-            { label: 'Completed', value: scan.completed_at ? new Date(scan.completed_at).toLocaleString() : '—' },
-            { label: 'Duration',  value: scan.duration_seconds != null ? `${scan.duration_seconds}s` : '—' },
-          ].map(f => (
-            <div key={f.label} style={{ padding: '13px 0', borderBottom: '1px solid var(--admin-border)', display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--font-semibold)', color: 'var(--admin-text-disabled)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>{f.label}</span>
-              <span style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-secondary)', wordBreak: 'break-all' }}>{f.value}</span>
-            </div>
-          ))}
-          {scan.tools?.length > 0 && (
-            <div style={{ padding: '13px 0' }}>
-              <span style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 'var(--font-semibold)', color: 'var(--admin-text-disabled)', letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 8 }}>Tools</span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {scan.tools.map(t => <span key={t} className="admin-badge admin-badge-info">{t}</span>)}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function FSelect({ value, onChange, opts, label }: { value: string; onChange: (v: string) => void; opts: string[]; label: string }) {
-  return (
-    <div style={{ position: 'relative' }}>
-      <select value={value} onChange={e => onChange(e.target.value)} className="admin-select" style={{ minWidth: 130 }}>
-        {opts.map(o => <option key={o} value={o}>{o === 'ALL' ? label : o}</option>)}
-      </select>
-      <ChevronDown size={12} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--admin-text-faint)', pointerEvents: 'none' }} />
-    </div>
-  );
-}
-
-function PagBtn({ disabled, onClick, children }: { disabled: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button disabled={disabled} onClick={onClick} style={{ padding: '7px 12px', fontSize: 'var(--text-sm)', background: disabled ? 'transparent' : 'var(--admin-surface)', border: '1px solid var(--admin-border-ui)', borderRadius: 'var(--radius-md)', color: disabled ? 'var(--admin-text-disabled)' : 'var(--admin-text-muted)', cursor: disabled ? 'not-allowed' : 'pointer', fontFamily: 'var(--font-sans)' }}>
-      {children}
-    </button>
+      )}
+    </DetailDrawer>
   );
 }
 
@@ -184,11 +119,11 @@ export default function AdminScansPage() {
   const hasFilters  = !!(search || status !== 'ALL' || userId);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)', maxWidth: 'var(--content-max-width)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
         <div>
-          <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.02em' }}>All Scans</h1>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '5px 0 0' }}>
+          <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.025em' }}>All Scans</h1>
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '8px 0 0' }}>
             Every scan across all users · {total.toLocaleString()} total
           </p>
         </div>
@@ -201,8 +136,15 @@ export default function AdminScansPage() {
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by target…"
             className="admin-input" style={{ width: '100%', paddingLeft: 32, boxSizing: 'border-box' }} />
         </div>
-        <input value={userId} onChange={e => setUserId(e.target.value)} placeholder="Filter by user ID…"
-          className="admin-input" style={{ minWidth: 180 }} />
+        <div style={{ position: 'relative' }}>
+          <select value={userId} onChange={e => setUserId(e.target.value)} className="admin-select" style={{ minWidth: 160 }}>
+            <option value="">All Users</option>
+            {Array.from(userMap.values()).map(u => (
+              <option key={u.id} value={u.id}>{getAdminUserFullName(u)}</option>
+            ))}
+          </select>
+          <ChevronDown size={12} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--admin-text-faint)', pointerEvents: 'none' }} />
+        </div>
         <FSelect value={status} onChange={setStatus} opts={STATUS_OPTS} label="Status" />
         {hasFilters && (
           <button onClick={() => { setSearch(''); setStatus('ALL'); setUserId(''); }}
@@ -210,7 +152,7 @@ export default function AdminScansPage() {
         )}
       </div>
 
-      <div className="admin-card" style={{ overflow: 'hidden' }}>
+      <div className="admin-card admin-table-card" style={{ overflow: 'hidden' }}>
         <div className="admin-scans-grid admin-table-header">
           <span className="admin-scans-hide-md">Target</span>
           <span className="admin-scans-hide-md">User</span>

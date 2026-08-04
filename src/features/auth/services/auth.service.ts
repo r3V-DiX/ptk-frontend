@@ -141,7 +141,10 @@ class AuthService {
             code,
             rememberMe,
         });
-        return mapUser(unwrap<any>(res));
+        // Backend wraps the user inside data: { user, workspaces, active_workspace_id }
+        // — extract the user before mapping.
+        const data = unwrap<any>(res);
+        return mapUser(data?.user ?? data);
     }
 
     // ── OTP Register ──────────────────────────────────────────────────────────
@@ -165,7 +168,10 @@ class AuthService {
             lastName,
             ...(phone ? { phone } : {}),
         });
-        return mapUser(unwrap<any>(res));
+        // Backend wraps the user inside data: { user, workspace }
+        // — extract the user before mapping.
+        const data = unwrap<any>(res);
+        return mapUser(data?.user ?? data);
     }
 
     // ── Google OAuth ──────────────────────────────────────────────────────────

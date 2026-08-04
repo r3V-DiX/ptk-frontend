@@ -96,16 +96,6 @@ export interface AdminScheduledScan {
 
 // ─── Stats types ──────────────────────────────────────────────────────────────
 
-export interface AdminStats {
-    total_scans: number;
-    running_scans: number;
-    completed_scans: number;
-    failed_scans: number;
-    total_scheduled: number;
-    active_scheduled: number;
-    unique_users: number;
-}
-
 export interface DashboardStats {
     users: {
         total: number;
@@ -224,6 +214,24 @@ export const adminService = {
         return normaliseUsers(res.data?.data ?? res.data);
     },
 
+    async listUsersPaginated(params: { skip?: number; limit?: number; search?: string; status?: string; role?: string } = {}): Promise<{ items: AdminUser[]; total: number; limit: number; offset: number }> {
+        const { skip = 0, limit = 50, search, status, role } = params;
+        const queryParams: Record<string, string | number> = { skip, limit };
+        if (search)  queryParams.search = search;
+        if (status)  queryParams.status = status;
+        if (role)    queryParams.role   = role;
+        const res = await authClient.get(API_ENDPOINTS.USERS.LIST, { params: queryParams });
+        const envelope = res.data;
+        const items = normaliseUsers(envelope?.data ?? envelope);
+        const meta  = envelope?.meta?.pagination ?? {};
+        return {
+            items,
+            total:  meta.total  ?? items.length,
+            limit:  meta.limit  ?? limit,
+            offset: meta.offset ?? skip,
+        };
+    },
+
     async updateRole(userId: string, newRole: 'USER' | 'ADMIN'): Promise<AdminUser> {
         const res = await authClient.patch(API_ENDPOINTS.USERS.UPDATE_ROLE(userId), { role: newRole });
         return res.data?.data ?? res.data;
@@ -234,19 +242,10 @@ export const adminService = {
         return res.data?.data ?? res.data;
     },
 
-    async deleteUser(userId: string): Promise<void> {
-        await authClient.delete(API_ENDPOINTS.USERS.DELETE(userId));
-    },
-
     // ── Dashboard stats ──────────────────────────────────────────────────────
 
     async getDashboardStats(): Promise<DashboardStats> {
         const res = await ptkClient.get('/api/v1/admin/dashboard/stats');
-        return res.data;
-    },
-
-    async getStats(): Promise<AdminStats> {
-        const res = await ptkClient.get('/api/v1/admin/stats/');
         return res.data;
     },
 
@@ -329,12 +328,8 @@ export const adminService = {
         };
     },
 
-    async getAuditLogStats(sinceHours = 24): Promise<{
-        total: number;
-        by_category: Record<string, number>;
-        by_level: Record<string, number>;
-    }> {
-        const res = await ptkClient.get('/api/v1/admin/logs/stats', { params: { since_hours: sinceHours } });
+    async purgeAuditLogs(olderThanDays: number): Promise<{ deleted_count: number; older_than_days: number; cutoff: string }> {
+        const res = await ptkClient.delete('/api/v1/admin/logs', { params: { older_than_days: olderThanDays } });
         return res.data;
     },
 
@@ -383,11 +378,6 @@ export const adminService = {
 
     async setUserFeatures(userId: string, features: string[]): Promise<AdminUserFeatures> {
         const res = await ptkClient.post(`/api/v1/admin/users/${userId}/features`, { features });
-        return res.data?.data ?? res.data;
-    },
-
-    async removeUserFeature(userId: string, feature: string): Promise<AdminUserFeatures> {
-        const res = await ptkClient.delete(`/api/v1/admin/users/${userId}/features/${feature}`);
         return res.data?.data ?? res.data;
     },
 };

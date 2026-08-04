@@ -8,6 +8,7 @@ import ProtectedRoute from '@/components/layout/ProtectedRoute';
 import { AppShell } from '@/components/layout/AppShell';
 import AdminSidebar from '@/components/layout/AdminSidebar';
 import { ToastProvider } from '@/contexts/toast-context';
+import { Menu } from 'lucide-react';
 
 function AdminTopNav({ onMenuClick }: { onMenuClick: () => void }) {
   return (
@@ -23,6 +24,7 @@ function AdminTopNav({ onMenuClick }: { onMenuClick: () => void }) {
         background:   'var(--admin-topbar-bg)',
       }}
     >
+      {/* Mobile hamburger — only visible when sidebar is hidden */}
       <button
         onClick={onMenuClick}
         className="admin-hamburger"
@@ -31,23 +33,46 @@ function AdminTopNav({ onMenuClick }: { onMenuClick: () => void }) {
           background: 'none',
           border:     'none',
           cursor:     'pointer',
-          padding:    4,
+          padding:    6,
           color:      'var(--admin-text-faint)',
           flexShrink: 0,
+          display:    'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: 'var(--radius-sm)',
+        }}
+        onMouseEnter={e => {
+          (e.currentTarget as HTMLElement).style.background = 'var(--admin-sidebar-hover)';
+          (e.currentTarget as HTMLElement).style.color      = 'var(--admin-text-primary)';
+        }}
+        onMouseLeave={e => {
+          (e.currentTarget as HTMLElement).style.background = 'none';
+          (e.currentTarget as HTMLElement).style.color      = 'var(--admin-text-faint)';
         }}
       >
-        <span style={{ display: 'block', width: 18, height: 1.5, background: 'currentColor', marginBottom: 4 }} />
-        <span style={{ display: 'block', width: 18, height: 1.5, background: 'currentColor', marginBottom: 4 }} />
-        <span style={{ display: 'block', width: 18, height: 1.5, background: 'currentColor' }} />
+        <Menu size={18} strokeWidth={1.5} />
       </button>
+
+      {/* Logo — visible only on mobile (sidebar hidden) */}
+      <img
+        className="admin-hamburger"
+        src="/logo.svg"
+        alt="Pentoolkit"
+        width={120}
+        height={41}
+        style={{
+          objectFit: 'contain',
+          objectPosition: 'left center',
+        }}
+      />
 
       <div style={{ flex: 1 }} />
 
+      {/* Admin Portal badge — rose accent background, white text */}
       <span style={{
         fontSize:      'var(--text-xs)',
-        color:         'var(--admin-text-faint)',
-        background:    'var(--admin-surface)',
-        border:        '1px solid var(--admin-border-ui)',
+        color:         'var(--admin-surface)',
+        background:    'var(--admin-accent)',
         padding:       '3px 10px',
         borderRadius:  'var(--radius-pill)',
         fontWeight:    'var(--font-semibold)',

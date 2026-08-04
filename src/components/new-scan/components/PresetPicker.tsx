@@ -382,7 +382,7 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
 
                 {/* Heading */}
                 <h2 style={{ fontSize: 20, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 6px 0', fontFamily: 'var(--font-sans)' }}>
-                    Choose a scan preset
+                    Choose a scan profile
                 </h2>
                 <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '0 0 20px 0', fontFamily: 'var(--font-sans)' }}>
                     Pick a preset — it selects the right tools automatically.

@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { RefreshCw, Lock, ChevronDown, ChevronRight } from 'lucide-react';
 import { adminService, AdminPrivacyRequest, AdminConsentStats } from '@/features/admin/services/admin.service';
 import { useToast } from '@/contexts/toast-context';
+import { FSelect } from '@/components/admin/FSelect';
+import { PagBtn } from '@/components/admin/PagBtn';
 
 const STATUS_CONFIG: Record<string, { label: string; colorVar: string }> = {
   pending:    { label: 'Pending',    colorVar: 'var(--admin-warning)' },
@@ -33,26 +35,7 @@ function Badge({ value, cfg }: { value: string; cfg: { label: string; colorVar: 
   );
 }
 
-function FSelect({ value, onChange, opts, label }: { value: string; onChange: (v: string) => void; opts: string[]; label: string }) {
-  return (
-    <div style={{ position: 'relative' }}>
-      <select value={value} onChange={e => onChange(e.target.value)} className="admin-select" style={{ minWidth: 120 }}>
-        {opts.map(o => <option key={o} value={o}>{o === 'ALL' ? label : o.charAt(0).toUpperCase() + o.slice(1)}</option>)}
-      </select>
-      <ChevronDown size={12} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--admin-text-faint)', pointerEvents: 'none' }} />
-    </div>
-  );
-}
-
-function PagBtn({ disabled, onClick, children }: { disabled: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button disabled={disabled} onClick={onClick} style={{ padding: '7px 12px', fontSize: 'var(--text-sm)', background: disabled ? 'transparent' : 'var(--admin-surface)', border: '1px solid var(--admin-border-ui)', borderRadius: 'var(--radius-md)', color: disabled ? 'var(--admin-text-disabled)' : 'var(--admin-text-muted)', cursor: disabled ? 'not-allowed' : 'pointer', fontFamily: 'var(--font-sans)' }}>
-      {children}
-    </button>
-  );
-}
-
-function DetailDrawer({ req, onClose, onStatusChange }: {
+function PrivacyDetailDrawer({ req, onClose, onStatusChange }: {
   req: AdminPrivacyRequest;
   onClose: () => void;
   onStatusChange: (id: string, status: string, notes?: string) => Promise<void>;
@@ -196,11 +179,11 @@ export default function AdminPrivacyPage() {
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)', maxWidth: 'var(--content-max-width)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
         <div>
-          <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.02em' }}>Privacy / GDPR</h1>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '5px 0 0' }}>Data subject requests and consent management</p>
+          <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.025em' }}>Privacy / GDPR</h1>
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '8px 0 0' }}>Data subject requests and consent management</p>
         </div>
         <button onClick={() => load(offset)} className="admin-btn admin-btn-ghost"><RefreshCw size={13} /> Refresh</button>
       </div>
@@ -232,7 +215,7 @@ export default function AdminPrivacyPage() {
       </div>
 
       {/* Table */}
-      <div className="admin-card" style={{ overflow: 'hidden' }}>
+      <div className="admin-card admin-table-card" style={{ overflow: 'hidden' }}>
         <div className="admin-privacy-grid admin-table-header">
           <span className="admin-privacy-hide-md">Date</span>
           <span>Type</span>
@@ -288,7 +271,7 @@ export default function AdminPrivacyPage() {
         </div>
       )}
 
-      {selected && <DetailDrawer req={selected} onClose={() => setSelected(null)} onStatusChange={handleStatusChange} />}
+      {selected && <PrivacyDetailDrawer req={selected} onClose={() => setSelected(null)} onStatusChange={handleStatusChange} />}
 
     </div>
   );

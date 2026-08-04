@@ -1,7 +1,9 @@
 'use client';
 
-import { ChevronRight, ChevronDown } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { AuditLog } from '@/features/admin/services/admin.service';
+import { FSelect } from '@/components/admin/FSelect';
+import { PagBtn } from '@/components/admin/PagBtn';
 
 const LEVEL_VARS: Record<string, string> = {
   info:     'var(--admin-info)',
@@ -80,23 +82,8 @@ export function AuditRow({ log, onClick }: { log: AuditLog; onClick: () => void 
   );
 }
 
-// ─── Small helpers ────────────────────────────────────────────────────────────
-
-export function FSelect({ value, onChange, opts, label }: { value: string; onChange: (v: string) => void; opts: string[]; label: string }) {
-  return (
-    <div style={{ position: 'relative' }}>
-      <select value={value} onChange={e => onChange(e.target.value)} className="admin-select" style={{ minWidth: 110 }}>
-        {opts.map(o => <option key={o} value={o}>{o === 'ALL' ? label : o}</option>)}
-      </select>
-      <ChevronDown size={12} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--admin-text-faint)', pointerEvents: 'none' }} />
-    </div>
-  );
-}
-
-export function PagBtn({ disabled, onClick, children }: { disabled: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button disabled={disabled} onClick={onClick} style={{ padding: '7px 12px', fontSize: 'var(--text-sm)', background: disabled ? 'transparent' : 'var(--admin-surface)', border: '1px solid var(--admin-border-ui)', borderRadius: 'var(--radius-md)', color: disabled ? 'var(--admin-text-disabled)' : 'var(--admin-text-muted)', cursor: disabled ? 'not-allowed' : 'pointer', fontFamily: 'var(--font-sans)' }}>
-      {children}
-    </button>
-  );
-}
+// ─── Re-exports from shared admin components ──────────────────────────────────
+// FSelect and PagBtn are now imported from @/components/admin and re-exported
+// so existing imports from this file still work.
+export { FSelect } from '@/components/admin/FSelect';
+export { PagBtn } from '@/components/admin/PagBtn';

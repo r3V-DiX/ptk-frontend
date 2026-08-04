@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Search, RefreshCw, ClipboardList } from 'lucide-react';
+import { Search, RefreshCw, ClipboardList, Trash2 } from 'lucide-react';
 import { adminService, AuditLog } from '@/features/admin/services/admin.service';
 import { DetailPanel, AuditRow, FSelect, PagBtn } from './_components';
+import { useToast } from '@/contexts/toast-context';
 
 const CATEGORIES = ['ALL', 'auth', 'scan', 'finding', 'target', 'report', 'admin', 'system'];
 const LEVELS     = ['ALL', 'info', 'warning', 'error', 'critical'];
@@ -16,6 +17,9 @@ export default function AuditLogsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState<string | null>(null);
   const [selected, setSelected] = useState<AuditLog | null>(null);
+  const [purging, setPurging]   = useState(false);
+  const [confirmPurge, setConfirmPurge] = useState(false);
+  const { success, error: showError } = useToast();
 
   const [search, setSearch]     = useState('');
   const [category, setCategory] = useState('ALL');
@@ -59,21 +63,50 @@ export default function AuditLogsPage() {
   const currentPage  = Math.floor(offset / PAGE_SIZE) + 1;
   const hasFilters   = !!(search || category !== 'ALL' || level !== 'ALL' || dateFrom || dateTo);
 
+  const handlePurge = async () => {
+    setPurging(true);
+    try {
+      const res = await adminService.purgeAuditLogs(90);
+      success(`Purged ${res.deleted_count} logs older than 90 days`);
+      setConfirmPurge(false);
+      load(0);
+    } catch (err: unknown) {
+      const e = err as { error?: { detail?: string } };
+      showError(e?.error?.detail ?? 'Purge failed');
+    } finally {
+      setPurging(false);
+    }
+  };
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)', maxWidth: 'var(--content-max-width)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
         <div>
-          <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.025em' }}>
             Audit Logs
           </h1>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '5px 0 0' }}>
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '8px 0 0' }}>
             Platform actions, API calls, admin operations
           </p>
         </div>
-        <button onClick={() => load(offset)} className="admin-btn admin-btn-ghost">
-          <RefreshCw size={13} /> Refresh
-        </button>
+        <div style={{ display: 'flex', gap: 'var(--space-xs)' }}>
+          <button onClick={() => load(offset)} className="admin-btn admin-btn-ghost">
+            <RefreshCw size={13} /> Refresh
+          </button>
+          {confirmPurge ? (
+            <button onClick={handlePurge} disabled={purging} className="admin-btn"
+              style={{ background: 'var(--admin-error)', color: '#fff', fontSize: 'var(--text-sm)' }}>
+              {purging ? <div className="admin-spinner" style={{ width: 13, height: 13 }} /> : <Trash2 size={13} />}
+              Confirm Purge (90 days)
+            </button>
+          ) : (
+            <button onClick={() => setConfirmPurge(true)} className="admin-btn admin-btn-ghost"
+              style={{ color: 'var(--admin-error)' }}>
+              <Trash2 size={13} /> Purge Old Logs
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Filters */}
@@ -97,7 +130,7 @@ export default function AuditLogsPage() {
       </div>
 
       {/* Table */}
-      <div className="admin-card" style={{ overflow: 'hidden' }}>
+      <div className="admin-card admin-table-card" style={{ overflow: 'hidden' }}>
         <div className="admin-audit-grid admin-table-header">
           <span className="admin-audit-hide-md">Time</span>
           <span className="admin-audit-hide-sm">Level</span>

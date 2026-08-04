@@ -252,11 +252,11 @@ export default function AdminFeaturesPage() {
   const withFeatures = rows.filter(r => (r.features_enabled ?? []).length > 0).length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)', maxWidth: 'var(--content-max-width)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
         <div>
-          <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.02em' }}>Feature Access</h1>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '5px 0 0' }}>
+          <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.025em' }}>Feature Access</h1>
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '8px 0 0' }}>
             Per-user feature flags · {withFeatures} users with custom access
           </p>
         </div>
@@ -272,7 +272,7 @@ export default function AdminFeaturesPage() {
         {search && <button onClick={() => setSearch('')} className="admin-btn admin-btn-ghost" style={{ color: 'var(--admin-text-faint)' }}>Clear</button>}
       </div>
 
-      <div className="admin-card" style={{ overflow: 'hidden' }}>
+      <div className="admin-card admin-table-card" style={{ overflow: 'hidden' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.8fr 44px', columnGap: 'var(--space-md)', alignItems: 'center', padding: 'var(--space-sm) var(--space-lg)' }} className="admin-table-header">
           <span>User</span>
           <span>Features</span>

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { ptkClient } from '@/lib/api/client';
+import { useAuth } from '@/contexts/auth-context';
 import type { Scan, BulkScan } from './shared';
 
 const SCAN_LIMIT = 100;
@@ -34,6 +35,10 @@ export function useReports(): UseReportsReturn {
     const [error, setError] = useState(false);
     const [toastMsg, setToastMsg] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
 
+    const { user, hasFeature } = useAuth();
+    // bulk_scans is a gated feature — only fetch/merge bulk reports when enabled.
+    const canBulk = user?.role === 'ADMIN' || hasFeature('bulk_scans');
+
     const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
         setToastMsg({ msg, type });
         setTimeout(() => setToastMsg(null), 3200);
@@ -41,9 +46,15 @@ export function useReports(): UseReportsReturn {
 
     const fetchAll = useCallback(async () => {
         try {
+            // bulk-scans 403s when the feature is disabled — catch it so it
+            // never takes down the whole reports list, and skip the call entirely
+            // when the user doesn't have the feature.
+            const bulkReq = canBulk
+                ? ptkClient.get('/api/v1/bulk-scans', { params: { limit: BULK_LIMIT, offset: 0 } }).catch(() => null)
+                : Promise.resolve(null);
             const [scansRes, bulkRes] = await Promise.all([
                 ptkClient.get('/api/v1/scans', { params: { limit: SCAN_LIMIT, offset: 0 } }),
-                ptkClient.get('/api/v1/bulk-scans', { params: { limit: BULK_LIMIT, offset: 0 } }),
+                bulkReq,
             ]);
 
             const scanData = scansRes.data;
@@ -53,19 +64,25 @@ export function useReports(): UseReportsReturn {
             setScanOffset(SCAN_LIMIT);
             setHasMoreScans(scanTotal > SCAN_LIMIT);
 
-            const bulkData = bulkRes.data;
-            const bulkList: BulkScan[] = Array.isArray(bulkData) ? bulkData : bulkData?.items ?? bulkData?.bulk_scans ?? [];
-            const bulkTotal: number = bulkData?.total ?? bulkList.length;
-            setBulkScans(bulkList.filter((b: BulkScan) => b.status?.toLowerCase() === 'completed'));
-            setBulkOffset(BULK_LIMIT);
-            setHasMoreBulk(bulkTotal > BULK_LIMIT);
+            if (bulkRes) {
+                const bulkData = bulkRes.data;
+                const bulkList: BulkScan[] = Array.isArray(bulkData) ? bulkData : bulkData?.items ?? bulkData?.bulk_scans ?? [];
+                const bulkTotal: number = bulkData?.total ?? bulkList.length;
+                setBulkScans(bulkList.filter((b: BulkScan) => b.status?.toLowerCase() === 'completed'));
+                setBulkOffset(BULK_LIMIT);
+                setHasMoreBulk(bulkTotal > BULK_LIMIT);
+            } else {
+                setBulkScans([]);
+                setBulkOffset(BULK_LIMIT);
+                setHasMoreBulk(false);
+            }
         } catch {
             setError(true);
             showToast('Failed to load reports', 'error');
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [canBulk]);
 
     useEffect(() => { fetchAll(); }, [fetchAll]);
 
@@ -82,7 +99,7 @@ export function useReports(): UseReportsReturn {
         try {
             const reqs: Promise<unknown>[] = [];
             if (hasMoreScans) reqs.push(ptkClient.get('/api/v1/scans', { params: { limit: SCAN_LIMIT, offset: scanOffset } }));
-            if (hasMoreBulk)  reqs.push(ptkClient.get('/api/v1/bulk-scans', { params: { limit: BULK_LIMIT, offset: bulkOffset } }));
+            if (canBulk && hasMoreBulk) reqs.push(ptkClient.get('/api/v1/bulk-scans', { params: { limit: BULK_LIMIT, offset: bulkOffset } }));
             const results = await Promise.all(reqs);
             let ri = 0;
             if (hasMoreScans) {
@@ -94,7 +111,7 @@ export function useReports(): UseReportsReturn {
                 setScanOffset(o => o + SCAN_LIMIT);
                 setHasMoreScans(scanOffset + SCAN_LIMIT < total);
             }
-            if (hasMoreBulk) {
+            if (canBulk && hasMoreBulk) {
                 const r = results[ri++] as { data: Record<string, unknown> };
                 const d = r.data;
                 const list: BulkScan[] = Array.isArray(d) ? d as BulkScan[] : (d?.items ?? d?.bulk_scans ?? []) as BulkScan[];

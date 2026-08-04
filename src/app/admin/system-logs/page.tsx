@@ -92,14 +92,14 @@ export default function SystemLogsPage() {
   const hasFilters  = !!(search || eventType !== 'ALL' || status !== 'ALL' || dateFrom || dateTo);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)', maxWidth: 'var(--content-max-width)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
         <div>
-          <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.025em' }}>
             System Logs
           </h1>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '5px 0 0' }}>
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '8px 0 0' }}>
             Authentication events — logins, logouts, OAuth, OTP
           </p>
         </div>
@@ -134,7 +134,7 @@ export default function SystemLogsPage() {
       </div>
 
       {/* Table */}
-      <div className="admin-card" style={{ overflow: 'hidden' }}>
+      <div className="admin-card admin-table-card" style={{ overflow: 'hidden' }}>
         <div className="admin-logs-grid admin-table-header">
           <span className="admin-logs-hide-md">Time</span>
           <span>Description</span>

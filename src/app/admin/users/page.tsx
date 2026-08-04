@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { Search, ChevronDown, MoreHorizontal, RefreshCw, CheckCircle2, Clock, XCircle, AlertTriangle, Zap, ShieldCheck, User as UserIcon } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Search, MoreHorizontal, RefreshCw, CheckCircle2, Clock, XCircle, AlertTriangle, Zap, ShieldCheck, User as UserIcon } from 'lucide-react';
 import Link from 'next/link';
 import { adminService, AdminUser, getAdminUserFullName } from '@/features/admin/services/admin.service';
 import { useToast } from '@/contexts/toast-context';
+import { FSelect } from '@/components/admin/FSelect';
+import { PagBtn } from '@/components/admin/PagBtn';
 
 // ─── Status / role config ─────────────────────────────────────────────────────
 
@@ -150,29 +152,48 @@ function ActionMenu({ user, onStatusChange, onRoleChange }: {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
+const PAGE_SIZE = 50;
+
 export default function AdminUsersPage() {
   const [users, setUsers]             = useState<AdminUser[]>([]);
+  const [total, setTotal]             = useState(0);
+  const [offset, setOffset]           = useState(0);
   const [loading, setLoading]         = useState(true);
   const [error, setError]             = useState<string | null>(null);
   const [search, setSearch]           = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [roleFilter, setRoleFilter]   = useState('');
   const { success, error: showError } = useToast();
+  const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (off = 0) => {
     setLoading(true);
     setError(null);
     try {
-      setUsers(await adminService.listUsers(0, 200));
+      const res = await adminService.listUsersPaginated({
+        skip:   off,
+        limit:  PAGE_SIZE,
+        search: search  || undefined,
+        status: statusFilter || undefined,
+        role:   roleFilter   || undefined,
+      });
+      setUsers(res.items);
+      setTotal(res.total);
+      setOffset(off);
     } catch (err: unknown) {
       const e = err as { error?: { detail?: string }; message?: string };
       setError(e?.error?.detail ?? e?.message ?? 'Failed to load users');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [search, statusFilter, roleFilter]);
 
-  useEffect(() => { load(); }, [load]);
+  // Debounce on filter changes
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => load(0), search ? 400 : 0);
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [search, statusFilter, roleFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleStatusChange = async (userId: string, status: AdminUser['status']) => {
     try {
@@ -196,41 +217,34 @@ export default function AdminUsersPage() {
     }
   };
 
-  const filtered = users.filter(u => {
-    const q = search.toLowerCase();
-    const matchSearch = !q
-      || u.email.toLowerCase().includes(q)
-      || `${u.firstName} ${u.lastName}`.toLowerCase().includes(q);
-    return matchSearch
-      && (!statusFilter || u.status === statusFilter)
-      && (!roleFilter   || u.role   === roleFilter);
-  });
-
   const formatDate = (d: string) => {
     try { return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
     catch { return d; }
   };
 
+  const totalPages  = Math.ceil(total / PAGE_SIZE);
+  const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
+  const hasFilters  = !!(search || statusFilter || roleFilter);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)', maxWidth: 'var(--content-max-width)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
         <div>
-          <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.025em' }}>
             Users
           </h1>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '5px 0 0' }}>
-            {filtered.length} of {users.length}
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '8px 0 0' }}>
+            {total.toLocaleString()} total users
           </p>
         </div>
-        <button className="admin-btn admin-btn-ghost" onClick={load}>
+        <button className="admin-btn admin-btn-ghost" onClick={() => load(offset)}>
           <RefreshCw size={13} /> Refresh
         </button>
       </div>
 
       {/* Filters */}
       <div className="admin-filter-bar">
-        {/* Search */}
         <div style={{ position: 'relative', flex: '1 1 240px' }}>
           <Search size={13} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: 'var(--admin-text-faint)', pointerEvents: 'none' }} />
           <input
@@ -241,25 +255,12 @@ export default function AdminUsersPage() {
             style={{ width: '100%', paddingLeft: 32, boxSizing: 'border-box' }}
           />
         </div>
-
-        {/* Status */}
-        <div style={{ position: 'relative' }}>
-          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="admin-select" style={{ minWidth: 120 }}>
-            <option value="">All Status</option>
-            {Object.entries(STATUS_CONFIG).map(([v, c]) => <option key={v} value={v}>{c.label}</option>)}
-          </select>
-          <ChevronDown size={12} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--admin-text-faint)', pointerEvents: 'none' }} />
-        </div>
-
-        {/* Role */}
-        <div style={{ position: 'relative' }}>
-          <select value={roleFilter} onChange={e => setRoleFilter(e.target.value)} className="admin-select" style={{ minWidth: 110 }}>
-            <option value="">All Roles</option>
-            <option value="USER">User</option>
-            <option value="ADMIN">Admin</option>
-          </select>
-          <ChevronDown size={12} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--admin-text-faint)', pointerEvents: 'none' }} />
-        </div>
+        <FSelect value={statusFilter} onChange={setStatusFilter} opts={['', ...Object.keys(STATUS_CONFIG)]} label="All Status" minWidth={120} />
+        <FSelect value={roleFilter} onChange={setRoleFilter} opts={['', 'USER', 'ADMIN']} label="All Roles" minWidth={110} />
+        {hasFilters && (
+          <button onClick={() => { setSearch(''); setStatusFilter(''); setRoleFilter(''); }}
+            className="admin-btn admin-btn-ghost" style={{ color: 'var(--admin-text-faint)' }}>Clear</button>
+        )}
       </div>
 
       {/* Table */}
@@ -273,8 +274,7 @@ export default function AdminUsersPage() {
           {error}
         </div>
       ) : (
-        <div className="admin-card" style={{ overflow: 'hidden' }}>
-          {/* Header row */}
+        <div className="admin-card admin-table-card" style={{ overflow: 'hidden' }}>
           <div className="admin-users-grid admin-table-header">
             <span>User</span>
             <span className="admin-users-hide-md">Email</span>
@@ -284,12 +284,12 @@ export default function AdminUsersPage() {
             <span />
           </div>
 
-          {filtered.length === 0 ? (
+          {users.length === 0 ? (
             <div style={{ padding: 'var(--space-xl) var(--space-lg)', textAlign: 'center', color: 'var(--admin-text-disabled)', fontSize: 'var(--text-sm)' }}>
               No users found
             </div>
           ) : (
-            filtered.map(user => {
+            users.map(user => {
               const initials = `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase() || '?';
               return (
                 <div
@@ -331,6 +331,23 @@ export default function AdminUsersPage() {
               );
             })
           )}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {!loading && total > PAGE_SIZE && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
+          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)' }}>
+            {offset + 1}–{Math.min(offset + PAGE_SIZE, total)} of {total.toLocaleString()}
+          </span>
+          <div style={{ display: 'flex', gap: 'var(--space-xs)' }}>
+            {[
+              { label: 'First',  off: 0,                            dis: currentPage === 1 },
+              { label: '‹ Prev', off: offset - PAGE_SIZE,           dis: currentPage === 1 },
+              { label: 'Next ›', off: offset + PAGE_SIZE,           dis: currentPage === totalPages },
+              { label: 'Last',   off: (totalPages - 1) * PAGE_SIZE, dis: currentPage === totalPages },
+            ].map(b => <PagBtn key={b.label} disabled={b.dis} onClick={() => load(b.off)}>{b.label}</PagBtn>)}
+          </div>
         </div>
       )}
 

@@ -3,28 +3,12 @@
 import { useState } from 'react';
 import { Download, ChevronDown, ChevronRight, CheckCircle2, XCircle, Activity } from 'lucide-react';
 import { SystemLog, SystemLogStats } from '@/features/admin/services/admin.service';
+import { PagBtn } from '@/components/admin/PagBtn';
+import { StatCard } from '@/components/admin/StatCard';
 
 // ─── Stat card ────────────────────────────────────────────────────────────────
-
-export function StatCard({ label, value, icon, accentVar }: {
-  label: string; value: number; icon: React.ReactNode; accentVar: string;
-}) {
-  return (
-    <div className="admin-card" style={{ padding: '18px 22px', flex: 1, minWidth: 140 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--admin-text-faint)', fontWeight: 'var(--font-semibold)', letterSpacing: '0.03em', textTransform: 'uppercase' }}>
-          {label}
-        </span>
-        <span style={{ color: accentVar, width: 32, height: 32, background: `color-mix(in srgb, ${accentVar} 14%, transparent)`, borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          {icon}
-        </span>
-      </div>
-      <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--admin-text-primary)', lineHeight: 1 }}>
-        {value.toLocaleString()}
-      </div>
-    </div>
-  );
-}
+// Re-exports shared StatCard for backward compatibility.
+export { StatCard } from '@/components/admin/StatCard';
 
 export function StatCards({ stats }: { stats: SystemLogStats }) {
   return (
@@ -159,10 +143,5 @@ export function ExportButton({ onExport }: { onExport: (f: 'csv' | 'json') => vo
   );
 }
 
-export function PagBtn({ disabled, onClick, children }: { disabled: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button disabled={disabled} onClick={onClick} style={{ padding: '7px 12px', fontSize: 'var(--text-sm)', background: disabled ? 'transparent' : 'var(--admin-surface)', border: '1px solid var(--admin-border-ui)', borderRadius: 'var(--radius-md)', color: disabled ? 'var(--admin-text-disabled)' : 'var(--admin-text-muted)', cursor: disabled ? 'not-allowed' : 'pointer', fontFamily: 'var(--font-sans)' }}>
-      {children}
-    </button>
-  );
-}
+// ─── Re-exports from shared admin components ──────────────────────────────────
+export { PagBtn } from '@/components/admin/PagBtn';

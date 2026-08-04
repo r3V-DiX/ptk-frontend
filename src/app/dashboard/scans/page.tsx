@@ -6,6 +6,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { Play, RefreshCw, Shield } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
 import ScanRow from '@/features/scans/components/ScanRow';
 import ActiveScansSection from '@/features/scans/components/ActiveScansSection';
@@ -40,6 +41,11 @@ export default function ScansPage() {
     const prevStatuses = useRef<Record<string, string>>({});
     const { success, error: toastError } = useToast();
 
+    const { user, hasFeature } = useAuth();
+    const isAdmin  = user?.role === 'ADMIN';
+    // bulk_scans is a gated feature — only fetch/merge bulk scans when it's enabled.
+    const canBulk  = isAdmin || hasFeature('bulk_scans');
+
     // Merge polled items into existing list (upsert by id, prepend new ones)
     function mergeInto<T extends { id: string }>(existing: T[], fresh: T[]): T[] {
         const map = new Map(existing.map(x => [x.id, x]));
@@ -54,9 +60,15 @@ export default function ScansPage() {
     const fetchInitial = useCallback(async () => {
         setLoading(true); setLoadError('');
         try {
+            // Individual .catch(() => null) so a failure on one sub-resource
+            // (e.g. bulk-scans 403 when the feature is disabled) never kills
+            // the whole page load. bulk-scans is only fetched when enabled.
+            const bulkReq = canBulk
+                ? ptkClient.get('/api/v1/bulk-scans', { params: { limit: PAGE_SIZE, offset: 0 } }).catch(() => null)
+                : Promise.resolve(null);
             const [sRes, bRes, statsRes] = await Promise.all([
                 ptkClient.get('/api/v1/scans',      { params: { limit: PAGE_SIZE, offset: 0 } }),
-                ptkClient.get('/api/v1/bulk-scans', { params: { limit: PAGE_SIZE, offset: 0 } }),
+                bulkReq,
                 ptkClient.get('/api/v1/scans/stats/summary').catch(() => null),
             ]);
             if (statsRes) {
@@ -74,10 +86,16 @@ export default function ScansPage() {
             setSingles(sItems.filter((s: SingleScan) => !s.bulk_scan_id));
             setSinglesTotal(sRaw?.total ?? sItems.length);
 
-            const bRaw  = bRes.data?.data ?? bRes.data;
-            const bItems: BulkScan[] = (Array.isArray(bRaw) ? bRaw : bRaw?.items ?? []).map(normaliseBulk);
-            setBulks(bItems);
-            setBulksTotal(bRaw?.total ?? bItems.length);
+            let bItems: BulkScan[] = [];
+            if (bRes) {
+                const bRaw  = bRes.data?.data ?? bRes.data;
+                bItems = (Array.isArray(bRaw) ? bRaw : bRaw?.items ?? []).map(normaliseBulk);
+                setBulks(bItems);
+                setBulksTotal(bRaw?.total ?? bItems.length);
+            } else {
+                setBulks([]);
+                setBulksTotal(0);
+            }
 
             const snapshot: Record<string, string> = {};
             for (const s of sItems) snapshot[s.id] = s.status;
@@ -86,7 +104,7 @@ export default function ScansPage() {
         } catch {
             setLoadError('Failed to load scans. Check your connection and try again.');
         } finally { setLoading(false); }
-    }, []);
+    }, [canBulk]);
 
     useEffect(() => { fetchInitial(); }, [fetchInitial]);
 
@@ -94,29 +112,37 @@ export default function ScansPage() {
     const handleLoadMore = useCallback(async () => {
         setLoadingMore(true);
         try {
+            const bulkReq = canBulk
+                ? ptkClient.get('/api/v1/bulk-scans', { params: { limit: PAGE_SIZE, offset: bulks.length } }).catch(() => null)
+                : Promise.resolve(null);
             const [sRes, bRes] = await Promise.all([
                 ptkClient.get('/api/v1/scans',      { params: { limit: PAGE_SIZE, offset: singles.length } }),
-                ptkClient.get('/api/v1/bulk-scans', { params: { limit: PAGE_SIZE, offset: bulks.length } }),
+                bulkReq,
             ]);
             const sRaw  = sRes.data?.data ?? sRes.data;
             const sMore: SingleScan[] = (Array.isArray(sRaw) ? sRaw : sRaw?.items ?? []).map(normaliseSingle);
             setSingles(prev => [...prev, ...sMore.filter((s: SingleScan) => !s.bulk_scan_id && !prev.find(p => p.id === s.id))]);
             setSinglesTotal(sRaw?.total ?? singlesTotal);
 
-            const bRaw  = bRes.data?.data ?? bRes.data;
-            const bMore: BulkScan[] = (Array.isArray(bRaw) ? bRaw : bRaw?.items ?? []).map(normaliseBulk);
-            setBulks(prev => [...prev, ...bMore.filter((b: BulkScan) => !prev.find(p => p.id === b.id))]);
-            setBulksTotal(bRaw?.total ?? bulksTotal);
+            if (bRes) {
+                const bRaw  = bRes.data?.data ?? bRes.data;
+                const bMore: BulkScan[] = (Array.isArray(bRaw) ? bRaw : bRaw?.items ?? []).map(normaliseBulk);
+                setBulks(prev => [...prev, ...bMore.filter((b: BulkScan) => !prev.find(p => p.id === b.id))]);
+                setBulksTotal(bRaw?.total ?? bulksTotal);
+            }
         } catch { /* load more failure is non-critical — user can retry */ }
         finally { setLoadingMore(false); }
-    }, [singles.length, bulks.length, singlesTotal, bulksTotal]);
+    }, [singles.length, bulks.length, singlesTotal, bulksTotal, canBulk]);
 
     // Lightweight poll — only fetches most recent POLL_LIMIT records to detect status changes
     const pollLatest = useCallback(async () => {
         try {
+            const bulkReq = canBulk
+                ? ptkClient.get('/api/v1/bulk-scans', { params: { limit: POLL_LIMIT, offset: 0 } }).catch(() => null)
+                : Promise.resolve(null);
             const [sRes, bRes] = await Promise.all([
                 ptkClient.get('/api/v1/scans',      { params: { limit: POLL_LIMIT, offset: 0 } }),
-                ptkClient.get('/api/v1/bulk-scans', { params: { limit: POLL_LIMIT, offset: 0 } }),
+                bulkReq,
             ]);
             const sRaw  = sRes.data?.data ?? sRes.data;
             const fresh: SingleScan[] = (Array.isArray(sRaw) ? sRaw : sRaw?.items ?? []).map(normaliseSingle);
@@ -130,13 +156,16 @@ export default function ScansPage() {
                 }
             }
 
-            const bRaw  = bRes.data?.data ?? bRes.data;
-            const freshBulks: BulkScan[] = (Array.isArray(bRaw) ? bRaw : bRaw?.items ?? []).map(normaliseBulk);
-            for (const b of freshBulks) {
-                const prev = prevStatuses.current[b.id];
-                if (prev && isActiveStatus(prev) && !isActiveStatus(b.status)) {
-                    if (b.status === 'completed') success('Bulk scan completed', b.parent_target ?? b.id);
-                    else if (b.status === 'failed') toastError('Bulk scan failed', b.parent_target ?? b.id);
+            let freshBulks: BulkScan[] = [];
+            if (bRes) {
+                const bRaw  = bRes.data?.data ?? bRes.data;
+                freshBulks = (Array.isArray(bRaw) ? bRaw : bRaw?.items ?? []).map(normaliseBulk);
+                for (const b of freshBulks) {
+                    const prev = prevStatuses.current[b.id];
+                    if (prev && isActiveStatus(prev) && !isActiveStatus(b.status)) {
+                        if (b.status === 'completed') success('Bulk scan completed', b.parent_target ?? b.id);
+                        else if (b.status === 'failed') toastError('Bulk scan failed', b.parent_target ?? b.id);
+                    }
                 }
             }
 
@@ -149,7 +178,7 @@ export default function ScansPage() {
             setSingles(prev => mergeInto(prev, fresh.filter((s: SingleScan) => !s.bulk_scan_id)));
             setBulks(prev => mergeInto(prev, freshBulks));
         } catch { /* silent — poll failure shouldn't disrupt the page */ }
-    }, [success, toastError]);
+    }, [success, toastError, canBulk]);
 
     // Poll faster when active scans exist
     useEffect(() => {

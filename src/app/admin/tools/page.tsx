@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { RefreshCw, Wrench, CheckCircle2, XCircle, ChevronRight, Play, Minus } from 'lucide-react';
 import { adminService, AdminToolConfig } from '@/features/admin/services/admin.service';
 import { useToast } from '@/contexts/toast-context';
+import { StatCard } from '@/components/admin/StatCard';
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -196,32 +197,25 @@ export default function AdminToolsPage() {
   const binaryMiss = needBinary.filter(t => t.binary_present === false).length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)', maxWidth: 'var(--content-max-width)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
         <div>
-          <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.02em' }}>Tools</h1>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '5px 0 0' }}>Scan tool health and binary status</p>
+          <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.025em' }}>Tools</h1>
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '8px 0 0' }}>Scan tool health and binary status</p>
         </div>
         <button onClick={load} className="admin-btn admin-btn-ghost"><RefreshCw size={13} /> Refresh</button>
       </div>
 
       {!loading && tools.length > 0 && (
         <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
-          {[
-            { label: 'Total',          value: tools.length,  color: 'var(--admin-info)' },
-            { label: 'Enabled',        value: enabled,       color: 'var(--admin-success)' },
-            { label: 'Binaries OK',    value: binaryOk,      color: 'var(--admin-success)' },
-            { label: 'Binaries Missing', value: binaryMiss,  color: binaryMiss > 0 ? 'var(--admin-error)' : 'var(--admin-text-muted)' },
-          ].map(s => (
-            <div key={s.label} className="admin-card" style={{ padding: '14px 18px', flex: 1, minWidth: 110 }}>
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--admin-text-faint)', fontWeight: 'var(--font-semibold)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>{s.label}</div>
-              <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: s.color, lineHeight: 1 }}>{s.value}</div>
-            </div>
-          ))}
+          <StatCard label="Total"            value={tools.length} accentVar="var(--admin-info)" />
+          <StatCard label="Enabled"          value={enabled}      accentVar="var(--admin-success)" />
+          <StatCard label="Binaries OK"      value={binaryOk}     accentVar="var(--admin-success)" />
+          <StatCard label="Binaries Missing" value={binaryMiss}   accentVar={binaryMiss > 0 ? 'var(--admin-error)' : 'var(--admin-text-muted)'} />
         </div>
       )}
 
-      <div className="admin-card" style={{ overflow: 'hidden' }}>
+      <div className="admin-card admin-table-card" style={{ overflow: 'hidden' }}>
         {/* Grid: tool | enabled | binary | last run | runs | chevron */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 64px 110px 90px 50px 28px', columnGap: 'var(--space-md)', padding: 'var(--space-sm) var(--space-lg)', alignItems: 'center' }} className="admin-table-header">
           <span>Tool</span>
