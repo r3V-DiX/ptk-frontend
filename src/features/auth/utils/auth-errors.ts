@@ -29,18 +29,27 @@ export interface ApiErrorLike {
   response?: { status?: number; data?: ApiErrorLike };
   error?: ApiErrorLike;
   statusCode?: number;
+  status_code?: number;
   code?: string;
   message?: string;
   detail?: string;
   errors?: string[];
+  meta?: { request_id?: string | null };
 }
 
 export function getErrorStatus(err: unknown): number {
   const e = err as ApiErrorLike;
   if (e?.response?.status) return e.response.status;
   if (e?.response?.data?.statusCode) return e.response.data.statusCode;
+  if (e?.response?.data?.status_code) return e.response.data.status_code;
+  // Real runtime shape (see client.ts's ErrorResponse/ErrorDetail): the
+  // client's own interceptor already normalizes on `error.status_code`
+  // (snake_case) — `error.statusCode` never actually exists at runtime, so it
+  // must be checked too, not instead of, the snake_case field below.
   if (e?.error?.statusCode) return e.error.statusCode;
+  if (e?.error?.status_code) return e.error.status_code;
   if (e?.statusCode) return e.statusCode;
+  if (e?.status_code) return e.status_code;
   return 0;
 }
 
@@ -80,6 +89,19 @@ export function getErrorCode(err: unknown): string | null {
     e?.error?.code ||
     null
   );
+}
+
+/**
+ * The backend's `meta.request_id` for this error, or `null` when unavailable
+ * — e.g. client.ts's own NETWORK_ERROR fallback (client.ts:104-121) always
+ * sets `meta.request_id: null` because no response was ever received to
+ * carry one. Never fabricate an id here — `null` means "no request ever
+ * reached/returned from the backend for this attempt," which is itself
+ * meaningful signal, not a gap to paper over.
+ */
+export function getErrorRequestId(err: unknown): string | null {
+  const e = err as ApiErrorLike;
+  return e?.meta?.request_id ?? e?.response?.data?.meta?.request_id ?? null;
 }
 
 /**

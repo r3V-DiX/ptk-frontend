@@ -22,10 +22,11 @@ import Link from 'next/link';
 
 import { useAuth } from '@/contexts/auth-context';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
-import { getErrorCode, getErrorMessage, getErrorStatus } from '@/features/auth/utils/auth-errors';
+import { getErrorCode, getErrorMessage, getErrorRequestId, getErrorStatus } from '@/features/auth/utils/auth-errors';
 import { V2ErrorCodes } from '@/types/api/base-response.types';
 import { redirectWithPolicyCheck } from '@/lib/auth/policyRedirect';
 import { resolvePostAuthDestination } from '@/lib/auth/postAuthDestination';
+import { logAuthEvent } from '@/lib/utils/auth-logging';
 
 import {
   AuthenticationShell,
@@ -98,18 +99,38 @@ export function BusinessSignupContent() {
     } catch (err) {
       const code = getErrorCode(err);
       const status = getErrorStatus(err);
+      const requestId = getErrorRequestId(err);
+
       if (code === V2ErrorCodes.PUBLIC_EMAIL_REJECTED || code === V2ErrorCodes.INVALID_EMAIL) {
         // Field-level — "use your work email address." Curated copy via
         // getErrorMessage → CODE_MESSAGES; no internal backend detail surfaced.
         setFieldErrors({ email: getErrorMessage(err, 'Use your work email address.') });
         setSubmitError(null);
+      } else if (code === 'NETWORK_ERROR' || status === 0) {
+        // No HTTP response ever reached the browser — connectivity, CORS, or
+        // a backend/upstream timeout (e.g. a slow OTP-email send) can all
+        // land here indistinguishably on the client. Never imply the email
+        // was sent, and don't reuse the shared curated NETWORK_ERROR copy
+        // (api-error.ts) here — this flow's honest failure mode is "we don't
+        // know whether this went through," which is worth its own wording.
+        setSubmitError("We couldn't complete registration right now. Please try again in a moment.");
       } else if (status >= 500) {
         // Server error — generic, safe; never reveal internal backend detail.
         setSubmitError('We could not start your workspace setup. Please try again in a moment.');
       } else {
-        // RATE_LIMITED / NETWORK_ERROR / other flow errors → centralised copy.
+        // RATE_LIMITED / other flow errors with an actual backend response →
+        // centralised copy, preserving the backend's own error code/message.
         setSubmitError(getErrorMessage(err, 'We could not start your workspace setup. Please try again.'));
       }
+
+      logAuthEvent({
+        event: 'AUTH_REGISTER_BEGIN_FAILED',
+        endpoint: '/api/v2/auth/register/begin',
+        status,
+        error_code: code,
+        request_id: requestId,
+        stage: 'register_begin',
+      });
     } finally {
       setIsSubmitting(false);
     }

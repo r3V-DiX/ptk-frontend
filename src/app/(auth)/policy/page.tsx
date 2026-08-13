@@ -131,13 +131,13 @@ export default function PolicyPage() {
           {/* Policy link cards */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}>
             <PolicyCard
-              href="https://rivedix.com/privacy-policy-2/"
+              href="https://www.rivedix.com/privacy-policy"
               icon={<FileText size={14} strokeWidth={1.5} color="var(--accent-primary)" />}
               title="Privacy Policy"
               desc="How we handle your data and scan results"
             />
             <PolicyCard
-              href="https://rivedix.com/terms-service/"
+              href="https://www.rivedix.com/terms-and-conditions"
               icon={<Scale size={14} strokeWidth={1.5} color="var(--accent-primary)" />}
               title="Terms of Service"
               desc="Authorized use, responsibilities and restrictions"

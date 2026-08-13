@@ -300,8 +300,8 @@ export function Footer() {
     {
       title: 'Legal',
       links: [
-        { label: 'Privacy Policy', href: 'https://rivedix.com/privacy-policy-2/' },
-        { label: 'Terms of Use', href: 'https://rivedix.com/terms-service/' },
+        { label: 'Privacy Policy', href: 'https://www.rivedix.com/privacy-policy' },
+        { label: 'Terms of Use', href: 'https://www.rivedix.com/terms-and-conditions' },
       ],
     },
   ];

@@ -1,16 +1,13 @@
 'use client';
 // src/app/(auth)/register/business/SignupSteps.tsx
-// FI-A5.1B Part3 (Task 15) — subtle 3-step progress indicator for the business
+// FI-A5.1B Part3 (Task 15) — 3-step progress indicator for the business
 // signup flow: 1. Work email → 2. Verify → 3. Organization.
 //
-// Design intent: orient the user without feeling like a checkout wizard.
-// Compact 24px markers, thin connectors, small labels; accent is reserved for
-// the active step, completed steps get a quiet filled check. Theme-aware
-// (tokens only) and reduced-motion safe (static — no animation).
-//
-// A11y: <nav aria-label> wrapping an <ol>; the active <li> carries
-// aria-current="step"; every step carries a visually-hidden "Step N of 3"
-// ordinal so screen readers announce position, not just the label.
+// Revision: same "not a checkout wizard" intent as before (compact,
+// no animation, accent reserved for the active step) — but grouped into
+// its own subtle chip region so it reads as a distinct orientation strip
+// instead of floating loosely at the top of the card, with larger markers
+// so it doesn't get lost next to the headline below it.
 
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -20,7 +17,11 @@ export type SignupStepIndex = 1 | 2 | 3;
 
 export function SignupSteps({ current }: { current: SignupStepIndex }) {
   return (
-    <nav aria-label="Signup progress" className="flex w-full items-center">
+    <nav
+      aria-label="Signup progress"
+      className="flex w-full items-center rounded-lg px-3 py-3"
+      style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)' }}
+    >
       <ol className="flex w-full items-start">
         {SIGNUP_STEPS.map((label, i) => {
           const step = (i + 1) as SignupStepIndex;
@@ -34,24 +35,23 @@ export function SignupSteps({ current }: { current: SignupStepIndex }) {
               className="flex flex-1 flex-col items-center"
               aria-current={isCurrent ? 'step' : undefined}
             >
-              {/* Marker row — connectors sit on the marker's vertical level */}
               <span className="flex w-full items-center">
                 {hasLeft ? (
                   <span
                     aria-hidden="true"
-                    className={cn('h-px flex-1', step <= current ? 'bg-[var(--accent-border)]' : 'bg-[var(--border-default)]')}
+                    className={cn('h-0.5 flex-1 rounded-full', step <= current ? 'bg-[var(--accent-primary)]' : 'bg-[var(--border-default)]')}
                   />
                 ) : null}
                 <span
                   className={cn(
-                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
-                    isCurrent && 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-foreground',
+                    'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold transition-colors',
+                    isCurrent && 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] shadow-[0_0_0_3px_var(--accent-subtle)]',
                     isComplete && 'border-transparent bg-[var(--accent-primary)] text-primary-foreground',
                     !isCurrent && !isComplete && 'border-[var(--border-strong)] text-muted-foreground',
                   )}
                 >
                   {isComplete ? (
-                    <Check aria-hidden="true" size={12} strokeWidth={3} />
+                    <Check aria-hidden="true" size={13} strokeWidth={3} />
                   ) : (
                     <span aria-hidden="true">{step}</span>
                   )}
@@ -59,11 +59,11 @@ export function SignupSteps({ current }: { current: SignupStepIndex }) {
                 {hasRight ? (
                   <span
                     aria-hidden="true"
-                    className={cn('h-px flex-1', step < current ? 'bg-[var(--accent-border)]' : 'bg-[var(--border-default)]')}
+                    className={cn('h-0.5 flex-1 rounded-full', step < current ? 'bg-[var(--accent-primary)]' : 'bg-[var(--border-default)]')}
                   />
                 ) : null}
               </span>
-              <span className={cn('mt-1.5 text-xs', isCurrent ? 'font-medium text-foreground' : 'text-muted-foreground')}>
+              <span className={cn('mt-2 text-xs', isCurrent ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
                 <span className="sr-only">
                   Step {step} of {SIGNUP_STEPS.length},{' '}
                 </span>

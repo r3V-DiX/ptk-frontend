@@ -36,7 +36,7 @@ export const TERMS_FOOTER = (
   <span className="flex flex-wrap items-center justify-center gap-1">
     By creating an account you agree to our{' '}
     <a
-      href="https://rivedix.com/terms-service/"
+      href="https://www.rivedix.com/privacy-policy"
       target="_blank"
       rel="noopener noreferrer"
       className="text-secondary-foreground underline"
@@ -45,7 +45,7 @@ export const TERMS_FOOTER = (
     </a>{' '}
     and{' '}
     <a
-      href="https://rivedix.com/privacy-policy-2/"
+      href="https://www.rivedix.com/terms-and-conditions"
       target="_blank"
       rel="noopener noreferrer"
       className="text-secondary-foreground underline"

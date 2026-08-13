@@ -3,12 +3,13 @@
 // legacy V1 cookie path retained for existing production sessions.
 
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { authService, UserProfile } from '../services/auth.service';
 import { authServiceV2 } from '../services/auth.service.v2';
 import { SESSION_CLEARED_EVENT } from '@/lib/api/client';
 import ptkClient from '@/lib/api/client';
 import { POLICY_FLAG } from '@/lib/auth/policyRedirect';
+import { isSessionFreeRoute } from '@/lib/auth/sessionFreeRoutes';
 import { sessionStore } from '@/lib/store/sessionStore';
 import { createIdempotencyKey } from '../utils/idempotency';
 import { authError, getErrorCode, getErrorMessage, getErrorStatus } from '../utils/auth-errors';
@@ -76,6 +77,7 @@ export interface UseAuthReturn {
 
 export function useAuth(): UseAuthReturn {
     const router = useRouter();
+    const pathname = usePathname();
 
     const [user, setUser]               = useState<UserProfile | null>(null);
     const [isLoading, setIsLoading]     = useState(true);
@@ -100,6 +102,16 @@ export function useAuth(): UseAuthReturn {
     // responses (e.g. the initial mount 401 that races with the
     // post-OAuth cookie call) are silently dropped.
     const refreshSeq = useRef(0);
+
+    // Always-current pathname for refreshUser's session-free-route check
+    // (chunk 6) without making pathname a dependency of refreshUser itself —
+    // AuthProvider wraps the whole app and never remounts on navigation, so
+    // refreshUser must keep its original "run once on mount" identity
+    // (deps: [fetchFeatures, syncSession]); re-deriving it per pathname would
+    // re-fire the mount effect on every client-side route change instead of
+    // once per page load.
+    const pathnameRef = useRef(pathname);
+    pathnameRef.current = pathname;
 
     const syncSession = useCallback(() => {
         setSessionIds({
@@ -137,6 +149,20 @@ export function useAuth(): UseAuthReturn {
 
     const refreshUser = useCallback(async () => {
         const seq = ++refreshSeq.current;
+        // AUTH HARDENING chunk 6: no V2 session, and middleware.ts's own
+        // redirect logic already guarantees no V1 session cookie can exist on
+        // this route either (see sessionFreeRoutes.ts) — getCurrentUser()
+        // would do nothing but a guaranteed-401 V1 /api/v1/auth/me probe, so
+        // skip the call entirely instead of making it just to discard a 401.
+        // A V2 session (sessionStore identityId) always takes the normal
+        // getCurrentUser() V2-first path below, on every route, unchanged.
+        if (!sessionStore.getIdentityId() && isSessionFreeRoute(pathnameRef.current)) {
+            setUser(null);
+            setFeatures([]);
+            setError(null);
+            setIsLoading(false);
+            return;
+        }
         try {
             setIsLoading(true);
             const userData = await authService.getCurrentUser();
