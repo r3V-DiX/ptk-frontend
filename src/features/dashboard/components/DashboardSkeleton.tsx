@@ -47,6 +47,39 @@ export function DashboardSkeleton() {
   );
 }
 
+/**
+ * V2-CONTEXT-BOOTSTRAP — shown instead of the normal dashboard when the
+ * identity has no active V2 organization/workspace context (GET /auth/session
+ * resolved organization/workspace to null — e.g. a personal user who hasn't
+ * created or joined an organization). Distinct from DashboardEmpty (which
+ * means "you have a workspace, just no scans yet") — this means workspace-
+ * scoped data (targets, scans, findings) isn't reachable at all until an
+ * organization exists, so GET /api/v2/targets is never fired for this state
+ * (see DashboardShell) rather than being allowed to 404 WORKSPACE_NOT_FOUND.
+ */
+export function DashboardNoWorkspace({ fullName }: { fullName: string }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="rounded-lg border border-border bg-card p-6 shadow-card">
+        <h1 className="text-xl font-bold tracking-[-0.01em] text-foreground">
+          Welcome, <span className="text-[var(--accent-primary)]">{fullName || 'operator'}</span>
+        </h1>
+        <p className="mt-1 text-xs text-muted-foreground">
+          You don&apos;t have an active organization workspace yet, so there&apos;s nothing to scan against.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-2 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-subtle)] p-6 shadow-card">
+        <h2 className="text-sm font-semibold text-foreground">No active workspace</h2>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Targets, scans, and findings are scoped to an organization workspace. Create or join an
+          organization to start tracking assets.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function DashboardEmpty({ fullName }: { fullName: string }) {
   return (
     <div className="flex flex-col gap-4">

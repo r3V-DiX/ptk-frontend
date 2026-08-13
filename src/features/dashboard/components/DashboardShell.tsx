@@ -6,11 +6,15 @@
 // empty states. Pure data wiring — no business logic lives here.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
+import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 import { dashboardService } from '@/features/dashboard/services/dashboard.service';
+import { ONBOARDING_SESSION_KEY } from '@/features/onboarding/onboardingTypes';
+import { sessionStore } from '@/lib/store/sessionStore';
 import { ptkClient } from '@/lib/api/client';
-import { DashboardSkeleton, DashboardEmpty } from './DashboardSkeleton';
+import { DashboardSkeleton, DashboardEmpty, DashboardNoWorkspace } from './DashboardSkeleton';
 import { DashboardHero } from './DashboardHero';
 import { QuickActions } from './QuickActions';
 import { SecurityKpis } from './SecurityKpis';
@@ -35,12 +39,36 @@ export function DashboardShell() {
   const [status, setStatus]     = useState<FetchStatus>('loading');
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // V2-CONTEXT-BOOTSTRAP — GET /api/v2/targets 404s WORKSPACE_NOT_FOUND
+  // whenever the identity has no active org+workspace (e.g. a personal user
+  // who hasn't created/joined an organization — by design, see
+  // ContextResolutionService). GET /auth/session resolves the exact same
+  // context and is what decides whether targets is even worth calling.
+  // Reuses ONBOARDING_SESSION_KEY — the SAME react-query cache entry
+  // OnboardingGate already populated moments earlier (staleTime 60s), so this
+  // is normally a cache read, not a second network round trip. V1-only
+  // sessions (no V2 bearer) are unaffected — this concept is V2-only.
+  const hasV2Session = sessionStore.hasSession();
+  const sessionQuery = useQuery({
+    queryKey: ONBOARDING_SESSION_KEY,
+    queryFn: () => authServiceV2.getV2Session(),
+    enabled: hasV2Session,
+  });
+  const workspaceContextResolving = hasV2Session && sessionQuery.isLoading;
+  // Fail OPEN on a read error (attempt targets as before — never turn a
+  // transient session-read hiccup into a false "no workspace" message) and
+  // for V1-only sessions (preserve their existing unconditional behavior).
+  const hasWorkspace =
+    !hasV2Session || sessionQuery.isError || !!sessionQuery.data?.workspace?.id;
+
   // Pure fetch — returns results, never sets state. All setState happens in
   // promise callbacks below so the initial effect stays side-effect-free.
-  const loadDashboard = useCallback(async () => {
+  const loadDashboard = useCallback(async (withTargets: boolean) => {
     const [dash, targetsRes, scoreRes] = await Promise.all([
       dashboardService.getDashboard(),
-      ptkClient.get('/api/v2/targets', { params: { limit: 200 } }),
+      withTargets
+        ? ptkClient.get('/api/v2/targets', { params: { limit: 200 } })
+        : Promise.resolve({ data: [] as DashboardTarget[] }),
       ptkClient.get('/api/v2/dashboard/score-history', { params: { days: 30 } }).catch(() => ({ data: [] })),
     ]);
     // V2 /targets has no is_group param yet — filter client-side to preserve
@@ -63,30 +91,46 @@ export function DashboardShell() {
     setStatus('done');
   }, []);
 
-  const failLoad = useCallback(() => {
+  const failLoad = useCallback((err?: unknown) => {
+    // Preserve the technical detail (status/code) for debugging even though
+    // the card below stays generic — never silently drop it.
+    if (err) {
+      const e = err as { error?: { code?: string; status_code?: number }; meta?: { request_id?: string | null } };
+      console.error('[dashboard] load failed', {
+        code: e?.error?.code ?? null,
+        status: e?.error?.status_code ?? null,
+        request_id: e?.meta?.request_id ?? null,
+      });
+    }
     // Never drop a dashboard we already rendered — keep last-known data.
     setStatus((prev) => (prev === 'loading' ? 'error' : prev));
   }, []);
 
   useEffect(() => {
+    // Explicit dependency, not a timer — wait for the live workspace-context
+    // read to resolve one way or another before firing anything.
+    if (workspaceContextResolving) return;
     let cancelled = false;
-    loadDashboard()
+    loadDashboard(hasWorkspace)
       .then((r) => { if (!cancelled) applyResults(r); })
-      .catch(() => { if (!cancelled) failLoad(); });
+      .catch((err) => { if (!cancelled) failLoad(err); });
     return () => { cancelled = true; };
-  }, [loadDashboard, applyResults, failLoad]);
+  }, [workspaceContextResolving, hasWorkspace, loadDashboard, applyResults, failLoad]);
 
   // Poll — fast while scans are active, slow otherwise.
   const activeScans = data?.scan_stats?.active_scans ?? 0;
   useEffect(() => {
+    if (workspaceContextResolving) return;
     if (pollRef.current) clearInterval(pollRef.current);
     pollRef.current = setInterval(() => {
-      loadDashboard().then(applyResults).catch(failLoad);
+      loadDashboard(hasWorkspace).then(applyResults).catch(failLoad);
     }, activeScans > 0 ? 10_000 : 30_000);
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
-  }, [activeScans, loadDashboard, applyResults, failLoad]);
+  }, [activeScans, workspaceContextResolving, hasWorkspace, loadDashboard, applyResults, failLoad]);
 
-  if (status === 'loading') return <DashboardSkeleton />;
+  if (workspaceContextResolving || status === 'loading') return <DashboardSkeleton />;
+
+  if (!hasWorkspace) return <DashboardNoWorkspace fullName={fullName} />;
 
   if (status === 'error' && !data) {
     return (
@@ -94,7 +138,7 @@ export function DashboardShell() {
         <p className="m-0 text-sm text-[var(--danger-text)]">Failed to load dashboard data</p>
         <button
           type="button"
-          onClick={() => { setStatus('loading'); loadDashboard().then(applyResults).catch(failLoad); }}
+          onClick={() => { setStatus('loading'); loadDashboard(hasWorkspace).then(applyResults).catch(failLoad); }}
           className="rounded-md border border-border bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-medium text-secondary-foreground transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
         >
           Retry
