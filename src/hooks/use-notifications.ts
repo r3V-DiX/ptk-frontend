@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ptkClient } from '@/lib/api/client';
 import { orgStore } from '@/lib/store/orgStore';
+import { sessionStore } from '@/lib/store/sessionStore';
 
 export interface AppNotification {
   id: string;
@@ -69,7 +70,12 @@ export function useNotifications() {
       esRef.current = null;
     }
 
-    const es = new EventSource(`${PTK_BASE}/api/v1/notifications/stream`, {
+    const url = new URL(`${PTK_BASE}/api/v1/notifications/stream`);
+    const token = sessionStore.getBearerToken();
+    if (token) {
+      url.searchParams.set('token', token);
+    }
+    const es = new EventSource(url.toString(), {
       withCredentials: true,
     });
     esRef.current = es;
