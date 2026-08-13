@@ -99,7 +99,7 @@ function TopIssuesCard({ targetId, onViewFindings }: { targetId: string; onViewF
     const { error: toastError } = useToast();
 
     useEffect(() => {
-        ptkClient.get(`/api/v1/targets/${targetId}/findings`, {
+        ptkClient.get(`/api/v2/targets/${targetId}/findings`, {
             params: { limit: 5, status: 'open', ordering: 'severity' },
         })
             .then(r => {
@@ -114,7 +114,7 @@ function TopIssuesCard({ targetId, onViewFindings }: { targetId: string; onViewF
     const handleAction = async (id: string, status: 'accepted_risk' | 'fixed') => {
         setUpdating(id);
         try {
-            await ptkClient.patch(`/api/v1/findings/${id}`, { status });
+            await ptkClient.patch(`/api/v2/findings/${id}`, { status });
             setFindings(prev => prev.filter(f => f.id !== id));
         } catch {
             toastError('Action failed', 'Could not update finding status. Please try again.');

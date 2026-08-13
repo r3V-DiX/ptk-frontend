@@ -153,7 +153,7 @@ export function AssetFindingsPanel({ targetId }: Props) {
 
     const handleStatusChange = useCallback(async (id: string, status: Finding['status']): Promise<{ success: boolean; error?: string }> => {
         try {
-            await ptkClient.patch(`/api/v1/findings/${id}`, { status });
+            await ptkClient.patch(`/api/v2/findings/${id}`, { status });
             setFindings(prev => prev.map(f => f.id === id ? { ...f, status } : f));
             return { success: true };
         } catch {

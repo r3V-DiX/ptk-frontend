@@ -66,7 +66,7 @@ export function FindingsTab({ targetId }: FindingsTabProps) {
             if (sev)  params.severity = sev;
             if (stat) params.status   = stat;
             if (q)    params.search   = q;
-            const res = await ptkClient.get(`/api/v1/targets/${targetId}/findings`, { params });
+            const res = await ptkClient.get(`/api/v2/targets/${targetId}/findings`, { params });
             if (reqId !== reqIdRef.current) return;
             setFindings(res.data?.items ?? res.data?.findings ?? []);
             setTotal(res.data?.total ?? 0);
@@ -82,7 +82,7 @@ export function FindingsTab({ targetId }: FindingsTabProps) {
 
     const handleStatusChange = async (id: string, status: Finding['status']) => {
         try {
-            await ptkClient.patch(`/api/v1/findings/${id}`, { status });
+            await ptkClient.patch(`/api/v2/findings/${id}`, { status });
             setFindings(prev => prev.map(f => f.id === id ? { ...f, status } : f));
             if (selected?.id === id) setSelected(prev => prev ? { ...prev, status } : null);
             return { success: true };

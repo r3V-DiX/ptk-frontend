@@ -50,7 +50,7 @@ export default function PresetModal({
 
             if (targetId) {
                 const res = await ptkClient.post(
-                    `/api/v1/targets/${targetId}/scan`,
+                    `/api/v2/targets/${targetId}/scan`,
                     body
                 );
 

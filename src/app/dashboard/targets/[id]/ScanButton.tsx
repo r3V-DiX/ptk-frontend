@@ -33,7 +33,7 @@ export function ScanButton({
         if (scanning) return;
         setScanning(true);
         try {
-            const res = await ptkClient.post(`/api/v1/targets/${targetId}/scan`, {
+            const res = await ptkClient.post(`/api/v2/targets/${targetId}/scan`, {
                 preset: defaultPreset,
             });
             const data = res.data;

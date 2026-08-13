@@ -126,7 +126,7 @@ export const findingsAPI = {
     },
 
     update: async (id: string, payload: UpdateFindingPayload): Promise<Finding> => {
-        const res = await ptkClient.patch(`/api/v1/findings/${id}`, payload);
+        const res = await ptkClient.patch(`/api/v2/findings/${id}`, payload);
         return res.data?.finding ?? res.data;
     },
 

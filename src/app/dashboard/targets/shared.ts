@@ -66,9 +66,9 @@ export interface TargetStats {
     }[];
 }
 
-// ── Real API target shape from /api/v2/targets (list) — the detail page's ────
-// /api/v1/targets/{id}/summary read still returns the same to_dict()+stats
-// shape (see [id]/page.tsx's own TargetDetail type), out of scope here.
+// ── Real API target shape from /api/v2/targets (list). The detail page's ─────
+// /api/v2/targets/{id}/summary read returns the same to_dict()+stats shape
+// (see [id]/page.tsx's own TargetDetail type).
 export interface ApiTarget {
     id:              string;
     user_id:         string;
@@ -115,7 +115,7 @@ export interface Target {
     lastScanStatus: string | null;
 
     // Source tracking
-    fromApi: boolean;  // true = came from /api/v2/targets (list) or /api/v1/targets/{id}/summary (detail)
+    fromApi: boolean;  // true = came from /api/v2/targets (list) or /api/v2/targets/{id}/summary (detail)
 }
 
 // ── Risk calculation ─────────────────────────────────────────────────────────

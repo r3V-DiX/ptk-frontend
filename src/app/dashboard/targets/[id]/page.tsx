@@ -128,11 +128,11 @@ export default function TargetDetailPage() {
 
     useEffect(() => {
         let cancelled = false;
-        ptkClient.get(`/api/v1/targets/${targetId}/summary`)
+        ptkClient.get(`/api/v2/targets/${targetId}/summary`)
             .then(r => { if (!cancelled) setTarget(r.data?.data ?? r.data); })
             .catch(() => { if (!cancelled) setError('Target not found'); })
             .finally(() => { if (!cancelled) setLoading(false); });
-        ptkClient.get(`/api/v1/targets/${targetId}/scans`, { params: { limit: 50 } })
+        ptkClient.get(`/api/v2/targets/${targetId}/scans`, { params: { limit: 50 } })
             .then(r => { if (!cancelled) setScans(r.data?.items ?? []); })
             .catch(() => { if (!cancelled) setScansError(true); })
             .finally(() => { if (!cancelled) setScansLoading(false); });
@@ -141,7 +141,7 @@ export default function TargetDetailPage() {
 
     const refreshScans = () => {
         setScansError(false);
-        ptkClient.get(`/api/v1/targets/${targetId}/scans`, { params: { limit: 50 } })
+        ptkClient.get(`/api/v2/targets/${targetId}/scans`, { params: { limit: 50 } })
             .then(r => setScans(r.data?.items ?? []))
             .catch(() => setScansError(true));
     };
