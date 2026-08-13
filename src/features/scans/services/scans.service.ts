@@ -300,5 +300,5 @@ export async function toggleFindingExclusion(
     findingId: string,
     excluded:  boolean,
 ): Promise<void> {
-    await apiClient.patch(`/api/v1/findings/${findingId}/exclude`, { excluded });
+    await apiClient.patch(`/api/v2/findings/${findingId}/exclude`, { excluded });
 }

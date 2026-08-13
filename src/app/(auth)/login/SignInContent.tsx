@@ -22,6 +22,7 @@ import { authService } from '@/features/auth/services/auth.service';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 import { getErrorMessage } from '@/features/auth/utils/auth-errors';
 import { redirectWithPolicyCheck } from '@/lib/auth/policyRedirect';
+import { resolvePostAuthDestination } from '@/lib/auth/postAuthDestination';
 
 import {
   AuthenticationShell,
@@ -72,12 +73,12 @@ export function SignInContent() {
     if (searchParams.get('error')) setSubmitError('Sign-in failed. Please try again.');
   }, [searchParams]);
 
-  // ── Already authenticated → bounce. Never when expired=true (stale in-memory
-  //    user caused this load via a middleware soft-nav; redirecting would loop).
+  // ── Already authenticated → bounce via the centralized AU-2 resolver.
+  //    Never when expired=true (stale in-memory user caused this load via a
+  //    middleware soft-nav; redirecting would loop).
   useEffect(() => {
     if (!isLoading && isAuthenticated && user && searchParams.get('expired') !== 'true') {
-      const redirect = searchParams.get('redirect');
-      const dest = redirect ?? (user.role === 'ADMIN' ? '/admin/dashboard' : '/dashboard');
+      const dest = resolvePostAuthDestination(user, searchParams.get('redirect'));
       redirectWithPolicyCheck(router.replace.bind(router), dest);
     }
   }, [isLoading, isAuthenticated, user, router, searchParams]);

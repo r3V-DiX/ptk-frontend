@@ -24,6 +24,7 @@ import { authService } from '@/features/auth/services/auth.service';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 import { getErrorMessage } from '@/features/auth/utils/auth-errors';
 import { redirectWithPolicyCheck } from '@/lib/auth/policyRedirect';
+import { resolvePostAuthDestination } from '@/lib/auth/postAuthDestination';
 
 import {
   AuthenticationShell,
@@ -71,19 +72,12 @@ export function RegisterContent() {
     if (searchParams.get('error')) setSubmitError('Account creation failed. Please try again.');
   }, [searchParams]);
 
-  // ── Already authenticated → bounce. Preserve invite deep-links (/join/*) and
-  //    the post-registration welcome flag; never redirect when expired=true.
+  // ── Already authenticated → bounce via the centralized AU-2 resolver
+  //    (preserves explicit ?redirect= deep links, e.g. /join/*); never
+  //    redirect when expired=true.
   useEffect(() => {
     if (!isLoading && isAuthenticated && user && searchParams.get('expired') !== 'true') {
-      const redirect = searchParams.get('redirect');
-      if (redirect?.startsWith('/join')) {
-        router.replace(redirect);
-        return;
-      }
-      if (typeof window !== 'undefined' && sessionStorage.getItem('ptk_show_welcome')) {
-        return;
-      }
-      const dest = redirect ?? (user.role === 'ADMIN' ? '/admin/dashboard' : '/dashboard');
+      const dest = resolvePostAuthDestination(user, searchParams.get('redirect'));
       redirectWithPolicyCheck(router.replace.bind(router), dest);
     }
   }, [isLoading, isAuthenticated, user, router, searchParams]);

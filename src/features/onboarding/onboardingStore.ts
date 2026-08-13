@@ -12,6 +12,23 @@
  * The plan itself is a DUMB value — later a real billing integration will be
  * driven from this stored choice, but nothing in this sprint charges or
  * persists it server-side.
+ *
+ * AU-2 — identity-scoped completion (fixes AUTH_ONBOARDING_DEMO_AUDIT_Report.md
+ * §I/§Q4): this store previously tracked `onboardingComplete` as a single
+ * flag per BROWSER, not per identity. If Account A finished onboarding on a
+ * browser, logged out, and Account B (never onboarded) logged in on the same
+ * browser, `OnboardingGate` would short-circuit on A's stale flag and send B
+ * straight to the dashboard — skipping consent/org/workspace/plan entirely.
+ *
+ * Fix: `onboardingComplete` is now stamped with the identity it belongs to
+ * (`identityId`, from sessionStore.getIdentityId() — the existing V2 session
+ * identity, no new persistence system). Callers MUST read completion via
+ * `isCompleteFor(identityId)` rather than the raw `onboardingComplete` flag
+ * — it only returns true when the flag belongs to the SAME identity asking.
+ * This is structural (correct for every caller automatically, including
+ * login, which never called resetOnboarding()) rather than relying on every
+ * entry point remembering to reset the flag (the actual root cause: only
+ * registration remembered, login never did).
  */
 
 import { create } from 'zustand';
@@ -23,23 +40,38 @@ export interface OnboardingState {
   /** The user's temporary plan choice (dummy — not a live subscription). */
   plan: OnboardingPlan | null;
   planSelected: boolean;
-  /** Set once the user has passed onboarding (plan chosen / personal path). */
+  /** Set once the user has passed onboarding (plan chosen / personal path).
+   *  Only meaningful together with `identityId` — see isCompleteFor(). */
   onboardingComplete: boolean;
-  selectPlan: (plan: OnboardingPlan) => void;
-  completeOnboarding: () => void;
+  /** The identity this plan/completion state belongs to. Null means "not yet
+   *  stamped" (fresh install, or a V1-only session with no V2 identity). */
+  identityId: string | null;
+  selectPlan: (plan: OnboardingPlan, identityId: string | null) => void;
+  completeOnboarding: (identityId: string | null) => void;
   resetOnboarding: () => void;
+  /** True only when onboardingComplete is set AND it was stamped for THIS
+   *  identity. Always use this instead of reading onboardingComplete
+   *  directly — a raw read can't tell a genuinely-completed identity apart
+   *  from a stale flag left over by a different identity on the same
+   *  browser. */
+  isCompleteFor: (identityId: string | null) => boolean;
 }
 
 export const useOnboardingStore = create<OnboardingState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       plan: null,
       planSelected: false,
       onboardingComplete: false,
-      selectPlan: (plan) => set({ plan, planSelected: true }),
-      completeOnboarding: () => set({ onboardingComplete: true }),
+      identityId: null,
+      selectPlan: (plan, identityId) => set({ plan, planSelected: true, identityId }),
+      completeOnboarding: (identityId) => set({ onboardingComplete: true, identityId }),
       resetOnboarding: () =>
-        set({ plan: null, planSelected: false, onboardingComplete: false }),
+        set({ plan: null, planSelected: false, onboardingComplete: false, identityId: null }),
+      isCompleteFor: (identityId) => {
+        const state = get();
+        return state.onboardingComplete && identityId !== null && state.identityId === identityId;
+      },
     }),
     {
       name: 'ptk_onboarding',

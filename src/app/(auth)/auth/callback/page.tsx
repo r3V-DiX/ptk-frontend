@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { redirectWithPolicyCheck } from '@/lib/auth/policyRedirect';
+import { resolvePostAuthDestination } from '@/lib/auth/postAuthDestination';
 import { authClient, ptkClient } from '@/lib/api/client';
 
 function AuthCallbackContent() {
@@ -63,20 +64,15 @@ function AuthCallbackContent() {
             return;
         }
 
-        // New OAuth user: createdAt within last 60 seconds → send to onboarding
-        const isNewUser = (() => {
-            if (user.role === 'ADMIN') return false;
-            if (!user.createdAt) return false;
-            return (Date.now() - new Date(user.createdAt).getTime()) < 60_000;
-        })();
-
-        if (isNewUser) {
-            sessionStorage.setItem('ptk_show_welcome', '1');
-            router.replace('/onboarding');
-            return;
-        }
-
-        const dest = user.role === 'ADMIN' ? '/admin/dashboard' : '/dashboard';
+        // AU-2: previously, a brand-new OAuth user (createdAt < 60s) was routed
+        // to the legacy V1 `/onboarding` wizard here. That page sits entirely
+        // outside dashboard/layout.tsx's ConsentProvider/OnboardingGate tree
+        // (its own standalone useAuth()-based guard), so it bypassed both gates
+        // — see AUTH_ONBOARDING_DEMO_AUDIT_Report.md §K/§L. Every OAuth user
+        // (new or returning) now converges on the same destination as every
+        // other auth path via the centralized resolver; /dashboard's own gates
+        // decide what they see next.
+        const dest = resolvePostAuthDestination(user);
         redirectWithPolicyCheck(router.replace.bind(router), dest);
     }, [user, router]);
 

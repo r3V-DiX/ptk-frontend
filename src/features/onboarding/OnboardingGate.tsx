@@ -62,11 +62,15 @@
  * is published into the query cache so the derived stage advances without
  * flashing back to an earlier step. Fail-open: if the onboarding reads error
  * out, the gate renders the application rather than blocking it. Completed
- * users (`onboardingComplete` already persisted true) short-circuit with no
- * queries and no flash — unaffected by the consent-pending check below, so a
- * user who has genuinely finished onboarding in the past keeps reaching the
- * app immediately, even if this exact page load hasn't re-checked consent
- * (the ConsentWall sibling still re-checks and re-blocks independently).
+ * users (`isCompleteFor(currentIdentityId)` true — see onboardingStore.ts's
+ * AU-2 identity-scoping docstring) short-circuit with no queries and no
+ * flash — unaffected by the consent-pending check below, so a user who has
+ * genuinely finished onboarding in the past keeps reaching the app
+ * immediately, even if this exact page load hasn't re-checked consent (the
+ * ConsentWall sibling still re-checks and re-blocks independently). A stale
+ * completion flag left behind by a DIFFERENT identity on the same browser is
+ * never trusted — isCompleteFor() only returns true when the flag was
+ * stamped for the identity asking.
  */
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
@@ -101,7 +105,7 @@ export interface OnboardingGateProps {
 type GateStage = OnboardingStage | 'resolving' | 'consent-pending';
 
 export function OnboardingGate({ children }: OnboardingGateProps) {
-  const { onboardingComplete, selectPlan, completeOnboarding } = useOnboardingStore();
+  const { selectPlan, completeOnboarding, isCompleteFor } = useOnboardingStore();
   const { plans, loading: plansLoading } = useOnboardingPlans();
   const { consentRequired } = useConsent();
   const queryClient = useQueryClient();
@@ -110,7 +114,12 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
   // are scoped to. V1-cookie-only users (no identity_id/session_id) pass
   // through; they are not part of the V2 onboarding.
   const hasV2Session = sessionStore.hasSession();
-  const needsResolve = !onboardingComplete && hasV2Session;
+  const currentIdentityId = sessionStore.getIdentityId();
+  // AU-2: identity-scoped read — see onboardingStore.ts's docstring. A stale
+  // `true` left over by a different identity on this browser is never
+  // trusted; only a flag stamped for THIS identity short-circuits.
+  const isOnboardingComplete = isCompleteFor(currentIdentityId);
+  const needsResolve = !isOnboardingComplete && hasV2Session;
 
   // The two onboarding reads. Shared keys dedupe with the Part 1 flow
   // (OrgWorkspaceSetup queries the SAME orgs key), so the gate's fetch is
@@ -131,7 +140,7 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
   // ── Stage is DERIVED each render from the source of truth (no resolve
   //    effect). User actions below only advance it forward.
   const stage = useMemo<GateStage>(() => {
-    if (onboardingComplete || !hasV2Session) return 'complete';
+    if (isOnboardingComplete || !hasV2Session) return 'complete';
     if (orgsQuery.isLoading || sessionQuery.isLoading) return 'resolving';
     // Fail-open: a transient onboarding read failure must never block the app.
     if (orgsQuery.isError || sessionQuery.isError) return 'complete';
@@ -183,7 +192,7 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
     if (resolved === 'complete' && consentRequired) return 'consent-pending';
     return resolved;
   }, [
-    onboardingComplete,
+    isOnboardingComplete,
     hasV2Session,
     consentRequired,
     orgsQuery.data,
@@ -205,7 +214,7 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
   const personalDoneRef = useRef(false);
   useEffect(() => {
     const isPersonalComplete =
-      !onboardingComplete &&
+      !isOnboardingComplete &&
       stage === 'complete' &&
       !orgsQuery.isLoading &&
       !sessionQuery.isLoading &&
@@ -214,10 +223,10 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
       sessionQuery.data?.authenticated !== false;
     if (isPersonalComplete && !personalDoneRef.current) {
       personalDoneRef.current = true;
-      completeOnboarding();
+      completeOnboarding(currentIdentityId);
     }
   }, [
-    onboardingComplete,
+    isOnboardingComplete,
     stage,
     orgsQuery.isLoading,
     orgsQuery.isError,
@@ -225,6 +234,7 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
     sessionQuery.isError,
     sessionQuery.data,
     completeOnboarding,
+    currentIdentityId,
   ]);
 
   // Org/workspace setup finished → the context is confirmed by GET /auth/session
@@ -235,22 +245,22 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
   const handleOrgWorkspaceComplete = useCallback(
     (session: V2SessionResponse) => {
       if (!session.organization) {
-        completeOnboarding();
+        completeOnboarding(currentIdentityId);
         return;
       }
       queryClient.setQueryData<V2SessionResponse>(ONBOARDING_SESSION_KEY, session);
     },
-    [completeOnboarding, queryClient],
+    [completeOnboarding, queryClient, currentIdentityId],
   );
 
   // Plan chosen (UI-only) → store the temporary selection + mark onboarding
   // complete; the derived stage then renders the application.
   const handlePlanSelect = useCallback(
     (plan: OnboardingPlan) => {
-      selectPlan(plan);
-      completeOnboarding();
+      selectPlan(plan, currentIdentityId);
+      completeOnboarding(currentIdentityId);
     },
-    [selectPlan, completeOnboarding],
+    [selectPlan, completeOnboarding, currentIdentityId],
   );
 
   // Organization setup finished → OrganizationSetupStep already verified the
@@ -270,7 +280,7 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
   // ── Render per stage ───────────────────────────────────────────────────────
   // Completed users (and stage already 'complete') pass straight through —
   // zero queries, zero flash. V1-only users also pass through immediately.
-  if (stage === 'complete' || onboardingComplete) return <>{children}</>;
+  if (stage === 'complete' || isOnboardingComplete) return <>{children}</>;
 
   if (stage === 'organization-setup') {
     return (

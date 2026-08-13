@@ -25,6 +25,7 @@ import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 import { getErrorCode, getErrorMessage, getErrorStatus } from '@/features/auth/utils/auth-errors';
 import { V2ErrorCodes } from '@/types/api/base-response.types';
 import { redirectWithPolicyCheck } from '@/lib/auth/policyRedirect';
+import { resolvePostAuthDestination } from '@/lib/auth/postAuthDestination';
 
 import {
   AuthenticationShell,
@@ -62,10 +63,11 @@ export function BusinessSignupContent() {
   // (Part2 profile step); passed down so completion uses the real backend OTP.
   const [enteredCode, setEnteredCode] = useState('');
 
-  // ── Already authenticated → bounce (mirrors the individual register page).
+  // ── Already authenticated → bounce via the centralized AU-2 resolver
+  //    (mirrors the individual register page).
   useEffect(() => {
     if (!isLoading && isAuthenticated && user) {
-      const dest = user.role === 'ADMIN' ? '/admin/dashboard' : '/dashboard';
+      const dest = resolvePostAuthDestination(user);
       redirectWithPolicyCheck(router.replace.bind(router), dest);
     }
   }, [isLoading, isAuthenticated, user, router]);

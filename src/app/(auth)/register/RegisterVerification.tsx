@@ -7,8 +7,9 @@
 //   register/begin (already done in RegisterContent) → OTP entry → first/last
 //   name → register/complete { email, code, verification_id, first_name,
 //   last_name } → access_token → sessionStore.applySession → refreshUser() →
-//   the already-authenticated bounce in RegisterContent redirects (preserving
-//   /join deep-links + the ptk_show_welcome flag).
+//   the already-authenticated bounce in RegisterContent redirects via the
+//   AU-2 centralized resolvePostAuthDestination() (preserving /join deep
+//   links via ?redirect=).
 //
 // The verification_id is NOT guessed — it is read from sessionStore.getPending()
 // (kind 'register', the challenge persisted by register/begin). Resend re-calls
@@ -127,15 +128,17 @@ export function RegisterVerification({ email, maskedEmail, expiresIn, onBack }: 
         active_org_id: completed.organization_id ?? null,
         active_workspace_id: completed.workspace_id ?? null,
       });
-      // FE-ONB-V2-6: onboardingComplete (ptk_onboarding, localStorage) is NOT
-      // scoped to an identity — it's a single flag per browser. A brand-new
-      // identity can never have legitimately finished onboarding before, so a
-      // stale true left over from an earlier account/session in this same
-      // browser must not be allowed to short-circuit OnboardingGate for this
-      // one. Reset unconditionally, right where the new session is applied.
+      // FE-ONB-V2-6 / AU-2: a brand-new identity can never have legitimately
+      // finished onboarding before, so start it with a clean plan/completion
+      // slate. This is defense-in-depth, not the primary guard — the primary
+      // guard is structural: onboardingStore's onboardingComplete flag is now
+      // stamped with an identityId, and OnboardingGate only trusts it via
+      // isCompleteFor(currentIdentityId), so a stale flag from a DIFFERENT
+      // identity on this browser could never short-circuit this one even
+      // without this explicit reset (see onboardingStore.ts's docstring).
       useOnboardingStore.getState().resetOnboarding();
       // Resolve the user into the shared Auth context. RegisterContent's
-      // already-authenticated bounce then redirects (/join + welcome flag kept).
+      // already-authenticated bounce then redirects via the AU-2 resolver.
       await refreshUser();
     } catch (err) {
       if (getErrorCode(err) === V2ErrorCodes.VERIFICATION_EXPIRED) setIsExpired(true);

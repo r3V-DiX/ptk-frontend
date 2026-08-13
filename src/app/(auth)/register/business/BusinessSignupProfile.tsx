@@ -171,14 +171,12 @@ export function BusinessSignupProfile({
         active_workspace_id: completed.workspace_id ?? null,
       });
 
-      // FE-ONB-V2-6: onboardingComplete (ptk_onboarding, localStorage) is NOT
-      // scoped to an identity — it's a single flag per browser. A brand-new
-      // business identity (org: null here — creation deferred to
-      // OrganizationSetupStep) can never have legitimately finished onboarding
-      // before, so a stale true left over from an earlier account/session in
-      // this same browser must not short-circuit OnboardingGate straight past
-      // Organization Setup. Reset unconditionally, right where the new
-      // session is applied.
+      // FE-ONB-V2-6 / AU-2: a brand-new business identity (org: null here —
+      // creation deferred to OrganizationSetupStep) can never have
+      // legitimately finished onboarding before, so start it with a clean
+      // slate. Defense-in-depth, not the primary guard — see the identical
+      // comment in RegisterVerification.tsx / onboardingStore.ts's docstring
+      // for the structural (identity-scoped) fix this now layers on top of.
       useOnboardingStore.getState().resetOnboarding();
 
       // Resolve the user into the shared auth context — the parent's
