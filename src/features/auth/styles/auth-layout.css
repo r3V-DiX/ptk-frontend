@@ -1,0 +1,45 @@
+/* ============================================================
+   AUTH — Layout Motion, Focus & Brand Surface (Sprint FI-A1, Part 2)
+   Uses ONLY the global animation vocabulary (animations.css) and the
+   existing design tokens — no new keyframes, no new colors, no new
+   design tokens.
+
+   Reduced motion: the global `@media (prefers-reduced-motion: reduce)`
+   block in animations.css collapses every animation/transition to
+   0.01ms, so these entrances degrade automatically.
+   ============================================================ */
+
+/* Entrance — task region rise-in (AU-3 §3.12). Composes the existing
+   ptk-slide-up keyframe with the duration/easing tokens. */
+.auth-slide-up {
+  animation: ptk-slide-up var(--duration-200) var(--ease-out);
+}
+
+/* Entrance — quiet regions (footer) — existing ptk-fade-in keyframe. */
+.auth-fade-in {
+  animation: ptk-fade-in var(--duration-200) var(--ease-out);
+}
+
+/* Visible focus ring — every focusable element inside an auth screen
+   (scoped to the shell), or opt-in per element via .auth-focus-ring.
+   Uses the focus-ring tokens only. */
+.auth-focus-ring:focus-visible,
+.auth-layout :focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Brand panel — subtle decorative background (static, token-only).
+   Indigo glow corners + a faint dot grid. No animation. */
+.auth-brand-glow {
+  background: radial-gradient(circle at 80% 10%, var(--accent-subtle), transparent 55%);
+}
+
+.auth-brand-glow--bottom {
+  background: radial-gradient(circle at 15% 100%, var(--accent-subtle), transparent 50%);
+}
+
+.auth-brand-grid {
+  background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+  background-size: 28px 28px;
+}

@@ -94,7 +94,7 @@ export default function AddInventoryModal({
         if (!h) { setError('Root domain is required'); return; }
         setSaving(true); setError('');
         try {
-            const res = await ptkClient.post('/api/v1/targets', {
+            const res = await ptkClient.post('/api/v2/targets', {
                 host: h, name: gName.trim() || null, is_group: true,
             });
             onCreated(res.data as ApiTarget);
@@ -109,7 +109,7 @@ export default function AddInventoryModal({
         if (!h) { setError('Host is required'); return; }
         setSaving(true); setError('');
         try {
-            const res = await ptkClient.post('/api/v1/targets', {
+            const res = await ptkClient.post('/api/v2/targets', {
                 host:      h,
                 name:      aLabel.trim() || null,
                 tags:      aTags.split(',').map(t => t.trim()).filter(Boolean),

@@ -36,7 +36,7 @@ export function CopilotAvatar({ size = 32, status = 'live' }: AvatarProps) {
           position: 'absolute', inset: -3, borderRadius: '50%',
           border: '1.5px solid var(--accent-primary)',
           borderTopColor: 'transparent', borderRightColor: 'transparent',
-          animation: 'copilot-spin 1s linear infinite',
+          animation: 'ptk-spin 1s linear infinite',
         }} />
       )}
 

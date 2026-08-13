@@ -57,7 +57,7 @@ export default function EditTargetModal({ targetId, initial, onClose, onUpdated 
                 tags:  tags.split(',').map(t => t.trim()).filter(Boolean),
                 notes: notes.trim() || null,
             };
-            await ptkClient.put(`/api/v1/targets/${targetId}`, patch);
+            await ptkClient.patch(`/api/v2/targets/${targetId}`, patch);
             onUpdated(patch);
             onClose();
         } catch (e: unknown) {

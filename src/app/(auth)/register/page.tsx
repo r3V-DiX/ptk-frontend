@@ -1,16 +1,18 @@
 'use client';
+// src/app/(auth)/register/page.tsx
+// FI-A3.2 Task 3 — Create Account route (/auth/register). Thin page shell: the
+// content lives in RegisterContent (create-account form) + RegisterVerification
+// (verification-required transition) so each file stays under the 350-line
+// limit. Suspense is required because RegisterContent reads useSearchParams
+// (expired / error / redirect).
 
 import { Suspense } from 'react';
-import RegisterContent from './RegisterContent';
+import { RegisterContent } from './RegisterContent';
+import { CenteredSpinner } from './RegisterShared';
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
-        <div style={{ width: 22, height: 22, borderRadius: '50%', border: '2px solid var(--border-strong)', borderTopColor: 'var(--accent-primary)', animation: 'auth-spin 0.7s linear infinite' }} />
-        <style>{`@keyframes auth-spin { to { transform: rotate(360deg) } }`}</style>
-      </div>
-    }>
+    <Suspense fallback={<CenteredSpinner />}>
       <RegisterContent />
     </Suspense>
   );

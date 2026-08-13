@@ -1,30 +1,23 @@
 // Path: src/features/auth/hooks/use-auth.ts
-// Core auth hook — OTP login + register flow, cookie-based, no localStorage
-
-
+// Core auth hook — OTP login + register flow (Auth V2, FI-A3.0) with the
+// legacy V1 cookie path retained for existing production sessions.
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { authService, UserProfile } from '../services/auth.service';
+import { authServiceV2 } from '../services/auth.service.v2';
 import { SESSION_CLEARED_EVENT } from '@/lib/api/client';
 import ptkClient from '@/lib/api/client';
 import { POLICY_FLAG } from '@/lib/auth/policyRedirect';
+import { sessionStore } from '@/lib/store/sessionStore';
+import { createIdempotencyKey } from '../utils/idempotency';
+import { authError, getErrorCode, getErrorMessage, getErrorStatus } from '../utils/auth-errors';
 
 const WELCOME_FLAG = 'ptk_show_welcome';
 
 // ============================================
-// PUBLIC ROUTES — no redirect on these paths
-// ============================================
-
-// ============================================
 // TYPES
 // ============================================
-
-export type AuthStep =
-    | 'idle'
-    | 'otp_sent'
-    | 'loading'
-    | 'authenticated';
 
 export interface UseAuthReturn {
     // State
@@ -62,47 +55,19 @@ export interface UseAuthReturn {
     logout: () => Promise<void>;
     logoutFromAllDevices: () => Promise<void>;
 
+    // Auth V2 session (FI-A3.0)
+    identityId: string | null;
+    sessionId: string | null;
+    activeOrgId: string | null;
+    activeWorkspaceId: string | null;
+    hasV2Session: boolean;
+    sessionToken: string | null;
+    switchOrganization: (orgId: string, rememberedWorkspaceId?: string | null) => Promise<void>;
+    switchWorkspace: (orgId: string, workspaceId: string) => Promise<void>;
+
     // Errors
     error: string | null;
     clearError: () => void;
-}
-
-// ============================================
-// HELPERS
-// ============================================`
-
-function getErrorStatus(err: any): number {
-    if (err?.response?.status) return err.response.status;
-    if (err?.response?.data?.statusCode) return err.response.data.statusCode;
-    if (err?.error?.statusCode) return err.error.statusCode;
-    if (err?.statusCode) return err.statusCode;
-    return 0;
-}
-
-function getErrorMessage(err: any, fallback: string): string {
-    if (err?.error?.detail) return err.error.detail;
-    if (err?.error?.message) return err.error.message;
-
-    const data = err?.response?.data ?? err;
-
-    if (data?.code && data.code !== 'VALIDATION_ERROR') {
-        return data.message || fallback;
-    }
-
-    if (data?.code === 'VALIDATION_ERROR') {
-        return data?.errors?.[0] || data?.message || fallback;
-    }
-
-    return data?.message || err?.message || fallback;
-}
-
-export function getErrorCode(err: any): string | null {
-    return (
-        err?.response?.data?.code ||
-        err?.code ||
-        err?.error?.code ||
-        null
-    );
 }
 
 // ============================================
@@ -120,16 +85,49 @@ export function useAuth(): UseAuthReturn {
     const [otpExpiresIn, setOtpExpiresIn] = useState<number | null>(null);
     const [error, setError]             = useState<string | null>(null);
 
+    // V2 session ids mirrored from sessionStore into React state so consumers
+    // can read identityId/sessionId/active context reactively. Seeded from the
+    // store on mount (page reload) and synced after each session mutation.
+    const [sessionIds, setSessionIds] = useState(() => ({
+        identityId: sessionStore.getIdentityId(),
+        sessionId: sessionStore.getSessionId(),
+        activeOrgId: sessionStore.getActiveOrgId(),
+        activeWorkspaceId: sessionStore.getActiveWorkspaceId(),
+    }));
+
     // Monotonic counter — each refreshUser() call gets a unique id.
     // Only the response from the LATEST call updates state; stale
     // responses (e.g. the initial mount 401 that races with the
     // post-OAuth cookie call) are silently dropped.
     const refreshSeq = useRef(0);
 
+    const syncSession = useCallback(() => {
+        setSessionIds({
+            identityId: sessionStore.getIdentityId(),
+            sessionId: sessionStore.getSessionId(),
+            activeOrgId: sessionStore.getActiveOrgId(),
+            activeWorkspaceId: sessionStore.getActiveWorkspaceId(),
+        });
+    }, []);
+
     // ── Fetch current user on mount ──────────────────────────────────────────
 
+    /**
+     * Dual-mode features (FI-A3.0): resolve via Auth V2 GET /auth/features
+     * when a V2 session exists (identity from the bearer session, FI-A3.1),
+     * else fall back to the legacy V1 preferences endpoint (legacy sessions).
+     */
     const fetchFeatures = useCallback(async () => {
         try {
+            if (sessionStore.getIdentityId()) {
+                try {
+                    const res = await authServiceV2.getV2Features();
+                    setFeatures(res.features.filter(f => f.enabled).map(f => f.key));
+                    return;
+                } catch {
+                    // V2 /auth/features failed — fall back to V1 preferences below.
+                }
+            }
             const res = await ptkClient.get('/api/v1/preferences');
             setFeatures(res.data?.features_enabled ?? []);
         } catch {
@@ -144,9 +142,10 @@ export function useAuth(): UseAuthReturn {
             const userData = await authService.getCurrentUser();
             if (seq !== refreshSeq.current) return; // stale — a newer call is in flight
             setUser(userData);
+            syncSession();
             setError(null);
             await fetchFeatures(); // await so features are set before isLoading clears
-        } catch (err: any) {
+        } catch (err) {
             if (seq !== refreshSeq.current) return; // stale
             setUser(null);
             setFeatures([]);
@@ -157,7 +156,7 @@ export function useAuth(): UseAuthReturn {
         } finally {
             if (seq === refreshSeq.current) setIsLoading(false);
         }
-    }, [fetchFeatures]);
+    }, [fetchFeatures, syncSession]);
 
     useEffect(() => {
         refreshUser();
@@ -200,14 +199,38 @@ export function useAuth(): UseAuthReturn {
 
     // ── OTP Login ─────────────────────────────────────────────────────────────
 
+    /**
+     * V2 login/begin — the backend routes the email and the hook translates the
+     * decision into the UX the login page already expects:
+     *   otp      → show the OTP form (expiry from the challenge)
+     *   register → throw ACCOUNT_NOT_FOUND
+     *   oauth    → throw GOOGLE_ACCOUNT_USE_OAUTH (google) / OAUTH_REQUIRED
+     *   sso      → throw SSO_REQUIRED
+     */
     const requestLoginOTP = useCallback(async (email: string) => {
         try {
             setOtpLoading(true);
             setError(null);
-            const res = await authService.requestOTP(email);
-            setOtpSent(true);
-            setOtpExpiresIn(res.expiresIn ?? null);
-        } catch (err: any) {
+            const res = await authServiceV2.loginBegin(email);
+            if (res.decision === 'otp' && res.otp) {
+                setOtpSent(true);
+                setOtpExpiresIn(res.otp.expires_in ?? null);
+                return;
+            }
+            if (res.decision === 'register') {
+                throw authError('ACCOUNT_NOT_FOUND', 'No account found for this email. Please create one.');
+            }
+            if (res.decision === 'oauth') {
+                if (res.provider === 'google') {
+                    throw authError('GOOGLE_ACCOUNT_USE_OAUTH', 'This email uses Google sign-in.');
+                }
+                throw authError('OAUTH_REQUIRED', 'This email uses single sign-on. Use the sign-in button instead.');
+            }
+            if (res.decision === 'sso') {
+                throw authError('SSO_REQUIRED', 'This email uses SSO. Contact your administrator.');
+            }
+            throw authError('LOGIN_UNKNOWN_DECISION', res.message ?? 'Unable to sign in with this email.');
+        } catch (err) {
             const code = getErrorCode(err);
             const msg  = getErrorMessage(err, 'Failed to send OTP');
             if (code !== 'GOOGLE_ACCOUNT_USE_OAUTH') {
@@ -219,6 +242,10 @@ export function useAuth(): UseAuthReturn {
         }
     }, []);
 
+    /**
+     * V2 login/complete — verify the OTP (verification_id chained from begin via
+     * sessionStore), apply the new session, then refresh the profile.
+     */
     const verifyLoginOTP = useCallback(async (
         email: string,
         code: string,
@@ -227,19 +254,37 @@ export function useAuth(): UseAuthReturn {
         try {
             setOtpLoading(true);
             setError(null);
-            const userData = await authService.verifyOTP(email, code, rememberMe);
+            const pending = sessionStore.getPending();
+            const verificationId = pending?.kind === 'login' ? pending.verification_id : undefined;
+            if (!verificationId) {
+                throw authError('VERIFICATION_NOT_FOUND', 'Please request a new code before verifying.');
+            }
+            const completed = await authServiceV2.loginComplete(
+                { email, code, verification_id: verificationId },
+                createIdempotencyKey(),
+            );
+            sessionStore.applySession({
+                identity_id: completed.identity_id,
+                session_id: completed.session_id,
+                bearer_token: completed.access_token,
+                active_org_id: completed.active_org_id ?? null,
+                active_workspace_id: completed.active_workspace_id ?? null,
+                remember_me: rememberMe,
+            });
+            const userData = await authService.getCurrentUser();
+            syncSession();
             setUser(userData);
             setOtpSent(false);
             setOtpExpiresIn(null);
             redirectAfterLogin(userData.role);
-        } catch (err: any) {
+        } catch (err) {
             const msg = getErrorMessage(err, 'Invalid OTP code');
             setError(msg);
             throw err;
         } finally {
             setOtpLoading(false);
         }
-    }, [redirectAfterLogin]);
+    }, [redirectAfterLogin, syncSession]);
 
     // ── OTP Register ──────────────────────────────────────────────────────────
 
@@ -250,7 +295,7 @@ export function useAuth(): UseAuthReturn {
             const res = await authService.requestRegisterOTP(email);
             setOtpSent(true);
             setOtpExpiresIn(res.expiresIn ?? null);
-        } catch (err: any) {
+        } catch (err) {
             const msg = getErrorMessage(err, 'Failed to send OTP');
             setError(msg);
             throw err;
@@ -259,20 +304,46 @@ export function useAuth(): UseAuthReturn {
         }
     }, []);
 
+    /**
+     * V2 register/complete — create the account + session. `phone` is accepted
+     * for signature stability but V2 has no phone field on register/complete.
+     */
     const verifyRegisterOTP = useCallback(async (
         email: string,
         code: string,
         firstName: string,
         lastName: string,
-        phone?: string,
+        _phone?: string,
         redirectOverride?: string,
     ) => {
         try {
             setOtpLoading(true);
             setError(null);
-            const userData = await authService.verifyRegisterOTP(
-                email, code, firstName, lastName, phone,
+            const pending = sessionStore.getPending();
+            const verificationId = pending?.kind === 'register' ? pending.verification_id : undefined;
+            if (!verificationId) {
+                throw authError('VERIFICATION_NOT_FOUND', 'Please request a new code before verifying.');
+            }
+            const completed = await authServiceV2.registerComplete(
+                {
+                    email,
+                    code,
+                    verification_id: verificationId,
+                    first_name: firstName,
+                    last_name: lastName,
+                },
+                createIdempotencyKey(),
             );
+            sessionStore.applySession({
+                identity_id: completed.identity_id,
+                session_id: completed.session_id,
+                bearer_token: completed.access_token,
+                active_org_id: completed.organization_id ?? null,
+                active_workspace_id: completed.workspace_id ?? null,
+                remember_me: false,
+            });
+            const userData = await authService.getCurrentUser();
+            syncSession();
             setUser(userData);
             setOtpSent(false);
             setOtpExpiresIn(null);
@@ -283,14 +354,14 @@ export function useAuth(): UseAuthReturn {
                 sessionStorage.setItem(WELCOME_FLAG, '1');
                 redirectAfterLogin(userData.role);
             }
-        } catch (err: any) {
+        } catch (err) {
             const msg = getErrorMessage(err, 'Registration failed');
             setError(msg);
             throw err;
         } finally {
             setOtpLoading(false);
         }
-    }, [redirectAfterLogin, router]);
+    }, [redirectAfterLogin, router, syncSession]);
 
     // ── Reset OTP state ───────────────────────────────────────────────────────
 
@@ -299,6 +370,42 @@ export function useAuth(): UseAuthReturn {
         setOtpExpiresIn(null);
         setError(null);
     }, []);
+
+    // ── Organization / workspace context switching (FI-A3.0) ─────────────────
+
+    const switchOrganization = useCallback(async (orgId: string, rememberedWorkspaceId?: string | null) => {
+        const identityId = sessionStore.getIdentityId();
+        if (!identityId) {
+            throw authError('NO_V2_SESSION', 'Sign in again to switch organizations.');
+        }
+        const ctx = await authServiceV2.selectV2Organization({
+            identity_id: identityId,
+            org_id: orgId,
+            remembered_workspace_id: rememberedWorkspaceId ?? null,
+        });
+        sessionStore.applyContext({
+            active_org_id: ctx.active_org_id ?? null,
+            active_workspace_id: ctx.active_workspace_id ?? null,
+        });
+        syncSession();
+    }, [syncSession]);
+
+    const switchWorkspace = useCallback(async (orgId: string, workspaceId: string) => {
+        const identityId = sessionStore.getIdentityId();
+        if (!identityId) {
+            throw authError('NO_V2_SESSION', 'Sign in again to switch workspaces.');
+        }
+        const ctx = await authServiceV2.selectV2Workspace({
+            identity_id: identityId,
+            org_id: orgId,
+            workspace_id: workspaceId,
+        });
+        sessionStore.applyContext({
+            active_org_id: ctx.active_org_id ?? null,
+            active_workspace_id: ctx.active_workspace_id ?? null,
+        });
+        syncSession();
+    }, [syncSession]);
 
     // ── Logout ────────────────────────────────────────────────────────────────
 
@@ -309,9 +416,10 @@ export function useAuth(): UseAuthReturn {
             // ignore — server clears cookie regardless
         } finally {
             setUser(null);
+            syncSession();
             router.push('/login');
         }
-    }, [router]);
+    }, [router, syncSession]);
 
     const logoutFromAllDevices = useCallback(async () => {
         try {
@@ -320,9 +428,10 @@ export function useAuth(): UseAuthReturn {
             // ignore
         } finally {
             setUser(null);
+            syncSession();
             router.push('/login');
         }
-    }, [router]);
+    }, [router, syncSession]);
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -346,9 +455,21 @@ export function useAuth(): UseAuthReturn {
         refreshUser,
         logout,
         logoutFromAllDevices,
+        identityId: sessionIds.identityId,
+        sessionId: sessionIds.sessionId,
+        activeOrgId: sessionIds.activeOrgId,
+        activeWorkspaceId: sessionIds.activeWorkspaceId,
+        hasV2Session: Boolean(sessionIds.identityId && sessionIds.sessionId),
+        sessionToken: sessionStore.getBearerToken(),
+        switchOrganization,
+        switchWorkspace,
         error,
         clearError,
     };
 }
 
 export default useAuth;
+
+// Re-export shared error helpers (moved to utils/auth-errors.ts) so existing
+// callers importing them from use-auth keep working (login page etc.).
+export { getErrorStatus, getErrorMessage, getErrorCode, authError };

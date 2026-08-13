@@ -12,7 +12,7 @@ export { ThinkingSequence, ErrorMessage, NoDataMessage } from './CopilotStates';
 
 export { CopilotInput } from './CopilotInput';
 
-export type { AttentionItem, BriefingData, Message, SuggestedAction } from './copilot-types';
+export type { BriefingData, Message, SuggestedAction } from './copilot-types';
 
 export { scoreLabel, scoreColor, sevColor, sevBg } from './copilot-types';
 

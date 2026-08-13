@@ -23,6 +23,8 @@ interface NotificationsState {
   unread_count: number;
   loading: boolean;
   newNotification: AppNotification | null;
+  /** Live EventSource connection state (false until the first connect). */
+  isConnected: boolean;
 }
 
 const PTK_BASE = process.env.NEXT_PUBLIC_PTK_URL || 'http://localhost:8000';
@@ -35,6 +37,7 @@ export function useNotifications() {
     unread_count:  0,
     loading:       true,
     newNotification: null,
+    isConnected:   false,
   });
 
   const seenIdsRef     = useRef<Set<string>>(new Set());
@@ -73,6 +76,7 @@ export function useNotifications() {
 
     es.addEventListener('connected', () => {
       reconnectDelay.current = BASE_RECONNECT_MS;
+      setState(prev => ({ ...prev, isConnected: true }));
     });
 
     es.addEventListener('notification', (e: MessageEvent) => {
@@ -124,6 +128,7 @@ export function useNotifications() {
     es.onerror = () => {
       es.close();
       esRef.current = null;
+      setState(prev => ({ ...prev, isConnected: false }));
       // readyState 2 = CLOSED after an error — check HTTP status via a quick
       // REST ping to distinguish 401 (don't reconnect) from network/503 (retry).
       ptkClient.get('/api/v1/notifications/count').catch((err: any) => {

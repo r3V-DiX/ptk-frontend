@@ -76,7 +76,7 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
         setSaving(true);
         try {
             const hosts = preview.filter(r => r.valid).map(r => r.raw);
-            const res = await ptkClient.post('/api/v1/targets/bulk', {
+            const res = await ptkClient.post('/api/v2/targets/bulk', {
                 hosts,
                 parent_id: parentId || null,
             });

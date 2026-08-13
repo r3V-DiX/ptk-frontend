@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Users, ShieldAlert, ClipboardList,
-  Shield, ScanLine, CalendarClock, Lock, Zap, Wrench,
+  ScanLine, CalendarClock, Lock, Zap, Wrench,
 } from 'lucide-react';
 
 export interface AdminNavItem {

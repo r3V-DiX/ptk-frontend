@@ -136,7 +136,7 @@ function AttentionList({ briefing, onClose }: { briefing: BriefingData; onClose:
         Requires attention
       </p>
       {items.map((item, i) => (
-        <InsightCard key={i} target={item.target} reason={item.reason} severity={item.severity} onClose={onClose} />
+        <InsightCard key={i} description={item} onClose={onClose} />
       ))}
       {briefing.needs_attention.length > 4 && (
         <Link
@@ -158,19 +158,36 @@ function AttentionList({ briefing, onClose }: { briefing: BriefingData; onClose:
 }
 
 // ─── InsightCard ──────────────────────────────────────────────────────────────
-// Each card: severity left bar · target name (mono) · reason text · action link
+// Each card: full prose description with severity inferred from keywords
 
 interface InsightCardProps {
-  target:   string;
-  reason:   string;
-  severity: string;
-  href?:    string;
-  onClose:  () => void;
+  description: string;
+  onClose:     () => void;
 }
 
-export function InsightCard({ target, reason, severity, href, onClose }: InsightCardProps) {
+function inferSeverity(text: string): string {
+  const t = text.toLowerCase();
+  if (t.includes('critical')) return 'critical';
+  if (t.includes('high')) return 'high';
+  if (t.includes('medium')) return 'medium';
+  if (t.includes('low')) return 'low';
+  return 'info';
+}
+
+function inferTarget(text: string): string {
+  // Try to extract a target-like prefix before the first colon or " - "
+  const match = text.match(/^([^:]+):/) || text.match(/^([^–—]+)\s*[–—]/);
+  if (match) return match[1].trim();
+  // Fallback: first few words
+  const words = text.split(/\s+/).slice(0, 4).join(' ');
+  return words.length > 30 ? words.slice(0, 27) + '…' : words;
+}
+
+export function InsightCard({ description, onClose }: InsightCardProps) {
   const [hov, setHov] = useState(false);
-  const dest = href ?? `/dashboard/findings?q=${encodeURIComponent(target)}`;
+  const severity = inferSeverity(description);
+  const target = inferTarget(description);
+  const dest = `/dashboard/findings?q=${encodeURIComponent(target)}`;
 
   return (
     <Link
@@ -228,7 +245,7 @@ export function InsightCard({ target, reason, severity, href, onClose }: Insight
         <p style={{
           margin: 0, fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.55,
         }}>
-          {reason}
+          {description}
         </p>
       </div>
     </Link>

@@ -10,7 +10,7 @@ import {
   Plus, FileText, Target, Clock,
 } from 'lucide-react';
 
-export type ItemCategory = 'context' | 'navigation' | 'action' | 'recent' | 'ai';
+export type ItemCategory = 'context' | 'navigation' | 'action' | 'recent' | 'ai' | 'workspace';
 
 export interface PaletteItem {
   id:        string;

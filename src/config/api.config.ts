@@ -1,41 +1,58 @@
 // Path: src/config/api.config.ts
 
-const BASE_URL = process.env.NEXT_PUBLIC_PTK_URL || 'http://localhost:8000';
-
-export const API_CONFIG = {
-    AUTH_URL: BASE_URL,
-    PTK_URL:  BASE_URL,
-    TIMEOUT: 30000,
-    HEADERS: { 'Content-Type': 'application/json' },
-} as const;
-
 export const API_ENDPOINTS = {
 
+    // ── Auth V1 (legacy cookie-session) — Safe endpoints kept for the V1
+    //    fallback paths (see report §6). All NEW authentication flows use the
+    //    Auth V2 tree below. ───────────────────────────────────────────────────
     AUTH: {
         ME: '/api/v1/auth/me',
         LOGOUT: '/api/v1/auth/logout',
         LOGOUT_ALL: '/api/v1/auth/logout-all',
         SESSIONS: '/api/v1/auth/sessions',
-        OTP: {
-            REQUEST: '/api/v1/auth/otp/request',
-            VERIFY: '/api/v1/auth/otp/verify',
-        },
-        REGISTER: {
-            OTP_REQUEST: '/api/v1/auth/register/otp/request',
-            OTP_VERIFY: '/api/v1/auth/register/otp/verify',
-        },
         GOOGLE: {
             AUTHORIZE: '/api/v1/auth/google',
-            CALLBACK: '/api/v1/auth/google/callback',
         },
         MICROSOFT: {
             AUTHORIZE: '/api/v1/auth/microsoft',
-            CALLBACK: '/api/v1/auth/microsoft/callback',
+        },
+    },
+
+    // ── Auth V2 (FI-A3.0) — bearer-token API under /api/v2 ───────────────────
+    // Mirrors ptk-backend/app/api/v2/auth/{router,schemas}.py and app/api/v2/sessions.py.
+    AUTH_V2: {
+        VERSION: '/api/v2/auth/version',
+        LOGIN: {
+            BEGIN: '/api/v2/auth/login/begin',
+            COMPLETE: '/api/v2/auth/login/complete',
+        },
+        REGISTER: {
+            BEGIN: '/api/v2/auth/register/begin',
+            COMPLETE: '/api/v2/auth/register/complete',
+        },
+        OAUTH: {
+            GOOGLE: '/api/v2/auth/oauth/google',
+            LINK: '/api/v2/auth/oauth/link',
+            UNLINK: '/api/v2/auth/oauth/unlink',
+        },
+        ME: '/api/v2/auth/me',
+        SESSION: '/api/v2/auth/session',
+        FEATURES: '/api/v2/auth/features',
+        CONTEXT: {
+            ORGANIZATION: '/api/v2/auth/context/organization',
+            WORKSPACE: '/api/v2/auth/context/workspace',
+        },
+        // GET /api/v2/organizations — the caller's accessible orgs (ONB-V2-2,
+        // mounted under the organizations router, NOT under /auth).
+        ORGANIZATIONS: '/api/v2/organizations',
+        SESSIONS: {
+            LIST: '/api/v2/sessions',
+            REVOKE: (id: string) => `/api/v2/sessions/${id}`,
+            REVOKE_ALL: '/api/v2/sessions',
         },
     },
 
     USERS: {
-        ME: '/api/v1/auth/me',
         LIST: '/api/v1/admin/users',
         GET: (id: string) => `/api/v1/admin/users/${id}`,
         UPDATE_ME: '/api/v1/auth/me',
@@ -143,16 +160,3 @@ export const API_ENDPOINTS = {
     },
 
 } as const;
-
-export const buildAuthUrl = (endpoint: string): string => `${API_CONFIG.AUTH_URL}${endpoint}`;
-export const buildPtkUrl = (endpoint: string): string => `${API_CONFIG.PTK_URL}${endpoint}`;
-
-export const buildUrlWithParams = (endpoint: string, params?: Record<string, any>): string => {
-    if (!params || Object.keys(params).length === 0) return endpoint;
-    const q = new URLSearchParams();
-    Object.entries(params).forEach(([k, v]) => {
-        if (v !== undefined && v !== null && v !== '') q.append(k, v.toString());
-    });
-    const qs = q.toString();
-    return qs ? `${endpoint}?${qs}` : endpoint;
-};

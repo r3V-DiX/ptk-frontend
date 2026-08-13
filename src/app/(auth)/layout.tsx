@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   }, [setTheme]);
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg-primary)' }}>
+    <div className="min-h-screen bg-[var(--bg-primary)]">
       {children}
     </div>
   );

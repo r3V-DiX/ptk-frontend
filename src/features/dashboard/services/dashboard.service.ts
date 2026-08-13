@@ -63,7 +63,7 @@ export interface DashboardData {
 
 export const dashboardService = {
     getDashboard: async (): Promise<DashboardData> => {
-        const res = await ptkClient.get<DashboardData>('/api/v1/dashboard');
+        const res = await ptkClient.get<DashboardData>('/api/v2/dashboard');
         return res.data;
     },
 

@@ -1,71 +1,54 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import { SidebarInner } from './Sidebar-inner';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
+import { useSidebarStore } from '@/lib/store/sideBarStore';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface SidebarProps {
-  collapsed:     boolean;
-  setCollapsed:  (v: boolean) => void;
   mobileOpen:    boolean;
   setMobileOpen: (v: boolean) => void;
 }
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
+// Desktop rail + mobile drawer. Collapse state comes from the persisted
+// sideBarStore; the mobile drawer state is transient (page-layout owned).
+// Hover-expand of the collapsed rail is a local state flip that adds the
+// `sh-sidebar--expanded` class — shell.css turns it into a fixed overlay.
+// The mobile backdrop is NOT rendered here — AppShell owns the single
+// canonical instance (no duplicate backdrops across shells).
 
-export default function Sidebar({
-  collapsed, setCollapsed, mobileOpen, setMobileOpen,
-}: SidebarProps) {
+export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
+  const collapsed = useSidebarStore(s => s.collapsed);
+  const [expanded, setExpanded] = useState(false);
   const mobileTrapRef = useFocusTrap(mobileOpen);
+
+  const openExpand  = useCallback(() => setExpanded(true), []);
+  const closeExpand = useCallback(() => setExpanded(false), []);
+  const onBlur = useCallback((e: React.FocusEvent<HTMLElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setExpanded(false);
+  }, []);
+
   return (
     <>
       {/* ── Desktop sidebar ───────────────────────────────────── */}
       <aside
-        className="sidebar-desktop"
-        style={{
-          display:         'flex',
-          flexDirection:   'column',
-          flexShrink:      0,
-          width:           collapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)',
-          minWidth:        collapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)',
-          maxWidth:        collapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)',
-          transition:      'width 200ms ease, min-width 200ms ease, max-width 200ms ease',
-          borderRight:     '1px solid var(--border-default)',
-          backgroundColor: 'var(--bg-secondary)',
-          overflow:        'hidden',
-          height:          '100vh',
-          position:        'sticky',
-          top:             0,
-        }}
+        className={`sh-sidebar${collapsed ? ' sh-sidebar--collapsed' : ''}${collapsed && expanded ? ' sh-sidebar--expanded' : ''}`}
+        aria-label="Primary navigation"
+        onMouseEnter={collapsed ? openExpand : undefined}
+        onMouseLeave={collapsed ? closeExpand : undefined}
+        onFocusCapture={collapsed ? openExpand : undefined}
+        onBlurCapture={collapsed ? onBlur : undefined}
       >
         <SidebarInner
           isMobile={false}
           collapsed={collapsed}
-          setCollapsed={setCollapsed}
-          setMobileOpen={setMobileOpen}
+          expanded={expanded}
+          onNavigate={() => setMobileOpen(false)}
         />
       </aside>
-
-      <style>{`
-        @media (max-width: 767px) {
-          .sidebar-desktop { display: none !important; }
-        }
-      `}</style>
-
-      {/* ── Mobile backdrop ───────────────────────────────────── */}
-      {mobileOpen && (
-        <div
-          onClick={() => setMobileOpen(false)}
-          style={{
-            position:   'fixed',
-            inset:      0,
-            zIndex:     40,
-            background: 'var(--bg-overlay)',
-          }}
-        />
-      )}
 
       {/* ── Mobile sidebar ────────────────────────────────────── */}
       <aside
@@ -73,30 +56,14 @@ export default function Sidebar({
         role="dialog"
         aria-modal="true"
         aria-label="Navigation menu"
-        style={{
-          position:        'fixed',
-          top:             0,
-          left:            0,
-          bottom:          0,
-          zIndex:          50,
-          width:           'var(--sidebar-width-mobile)',
-          maxWidth:        '85vw',
-          backgroundColor: 'var(--bg-secondary)',
-          borderRight:     '1px solid var(--border-default)',
-          transform:       mobileOpen ? 'translateX(0)' : 'translateX(-100%)',
-          transition:      'transform 220ms ease',
-          display:         'flex',
-          flexDirection:   'column',
-          overflow:        'hidden',
-          boxShadow:       mobileOpen ? 'var(--shadow-md)' : 'none',
-        }}
         aria-hidden={!mobileOpen}
+        className={`sh-sidebar-mobile${mobileOpen ? ' sh-sidebar-mobile--open' : ''}`}
       >
         <SidebarInner
           isMobile={true}
           collapsed={false}
-          setCollapsed={setCollapsed}
-          setMobileOpen={setMobileOpen}
+          expanded={true}
+          onNavigate={() => setMobileOpen(false)}
         />
       </aside>
     </>

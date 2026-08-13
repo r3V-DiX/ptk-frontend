@@ -21,6 +21,9 @@ import { GlobalModals } from '@/components/ui/GlobalModals';
 import { useSessionGuard } from '@/hooks/use-session-guard';
 import { CommandPalette } from '@/components/shell/CommandPalette';
 import { CopilotDrawer } from '@/components/shell/CopilotDrawer';
+import { FloatingCopilot } from '@/components/shell/FloatingCopilot';
+import { PageTransition } from '@/components/layout/PageTransition';
+import { SkipLink } from '@/components/foundation/accessibility/SkipLink';
 
 // ─── Breakpoints ─────────────────────────────────────────────────────────────
 
@@ -97,14 +100,17 @@ export function AppShell({
   return (
     <div
       {...restRootProps}
+      className="sh-shell-root"
       style={{
         display:         'flex',
-        height:          '100vh',
         overflow:        'hidden',
         backgroundColor: 'var(--bg-primary)',
         ...rootStyle,
       }}
     >
+      {/* ── Skip link — first focusable element, above all chrome ─────── */}
+      <SkipLink />
+
       {/* ── Mobile backdrop — single canonical instance ───────────────────
           Eliminates the duplicate that previously lived in both
           dashboard/layout.tsx and Sidebar.tsx simultaneously.              */}
@@ -115,8 +121,8 @@ export function AppShell({
           style={{
             position:        'fixed',
             inset:           0,
-            zIndex:          40,
-            backgroundColor: 'rgba(0,0,0,0.55)',
+            zIndex:          'var(--z-backdrop)',
+            backgroundColor: 'var(--bg-overlay)',
           }}
         />
       )}
@@ -136,21 +142,32 @@ export function AppShell({
         {topnav(() => setMobileOpen(prev => !prev))}
 
         <main
+          id="main-content"
+          tabIndex={-1}
           className="app-shell-main"
           style={{
             flex:            1,
             overflowY:       'auto',
             overflowX:       'hidden',
             backgroundColor: 'inherit',
-            padding:         'var(--page-padding-x)',
             maxWidth:        '100%',
             boxSizing:       'border-box',
+            outline:         'none',
+            // The scroll container must be the containing block for its
+            // absolutely-positioned descendants (sr-only headings, card
+            // accent bars). Otherwise those resolve to the initial containing
+            // block, escape this overflow clip, and extend the document's
+            // scrollable overflow — producing a second, page-level scrollbar.
+            position:        'relative',
           }}
         >
-          <style>{`
-            @media (max-width: 599px) { .app-shell-main { padding: 12px !important; } }
-          `}</style>
-          {children}
+          {/* The scroll container itself carries no padding — gutters live on the
+              inner wrapper so the scrollbar tracks the container edge cleanly and
+              no trailing padding renders as a gap after the last section. */}
+          <div className="app-shell-content">
+            {/* Route-change animation — remounts per pathname, replays ptk-page-enter */}
+            <PageTransition>{children}</PageTransition>
+          </div>
         </main>
       </div>
 
@@ -163,6 +180,7 @@ export function AppShell({
       {/* Shell-level overlays — mounted here so they float above all layout */}
       <CommandPalette />
       <CopilotDrawer />
+      <FloatingCopilot />
     </div>
   );
 }

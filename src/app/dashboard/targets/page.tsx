@@ -513,7 +513,7 @@ export default function TargetsPage() {
         if (!silent) setLoading(true);
         setError('');
         try {
-            const res = await ptkClient.get('/api/v1/targets', { params: { limit: 200 } });
+            const res = await ptkClient.get('/api/v2/targets', { params: { limit: 200 } });
             const raw = res.data?.data ?? res.data;
             const items: ApiTarget[] = Array.isArray(raw) ? raw : (raw?.items ?? []);
             setApiTargets(items);
@@ -648,7 +648,7 @@ export default function TargetsPage() {
         setBulkDeleting(true);
         try {
             const ids = Array.from(selectedIds);
-            const results = await Promise.allSettled(ids.map(id => ptkClient.delete(`/api/v1/targets/${id}`)));
+            const results = await Promise.allSettled(ids.map(id => ptkClient.delete(`/api/v2/targets/${id}`)));
             const succeeded = ids.filter((_, i) => results[i].status === 'fulfilled');
             const failCount = ids.length - succeeded.length;
             if (succeeded.length > 0) handleDeleted(succeeded);
@@ -673,7 +673,7 @@ export default function TargetsPage() {
         setSingleDeleteError(null);
         setSingleDeleting(true);
         try {
-            await ptkClient.delete(`/api/v1/targets/${singleDeleteId}`);
+            await ptkClient.delete(`/api/v2/targets/${singleDeleteId}`);
             handleDeleted([singleDeleteId]);
             setSingleDeleteId(null);
         } catch (err: unknown) {
@@ -694,7 +694,7 @@ export default function TargetsPage() {
         setQuickAdding(true);
         setQuickAddError('');
         try {
-            const res = await ptkClient.post('/api/v1/targets/quick-add', { host });
+            const res = await ptkClient.post('/api/v2/targets/quick-add', { host });
             const data = res.data;
             if (data?.target) {
                 setApiTargets(prev => [data.target, ...prev]);

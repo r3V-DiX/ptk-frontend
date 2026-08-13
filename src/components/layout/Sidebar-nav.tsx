@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
+import { Star } from 'lucide-react';
 import {
   LayoutDashboard,
   Activity,
@@ -20,6 +20,7 @@ import {
   Network,
   Building2,
 } from 'lucide-react';
+import { useSidebarStore } from '@/lib/store/sideBarStore';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -43,40 +44,40 @@ export const NAV_WORKSPACES: NavWorkspace[] = [
   {
     label: 'Overview',
     items: [
-      { href: '/dashboard', label: 'Dashboard', exact: true, icon: <LayoutDashboard size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard', label: 'Dashboard', exact: true, icon: <LayoutDashboard size={18} strokeWidth={2} /> },
     ],
   },
   {
     label: 'Assets',
     items: [
-      { href: '/dashboard/targets',         label: 'Targets',    icon: <Crosshair size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/scans',           label: 'Scans',      icon: <Activity  size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/bulk-scans',      label: 'Bulk Scans', icon: <Layers    size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/scheduled-scans', label: 'Scheduled',  icon: <Calendar  size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/targets',         label: 'Targets',    icon: <Crosshair size={18} strokeWidth={2} /> },
+      { href: '/dashboard/scans',           label: 'Scans',      icon: <Activity  size={18} strokeWidth={2} /> },
+      { href: '/dashboard/bulk-scans',      label: 'Bulk Scans', icon: <Layers    size={18} strokeWidth={2} /> },
+      { href: '/dashboard/scheduled-scans', label: 'Scheduled',  icon: <Calendar  size={18} strokeWidth={2} /> },
     ],
   },
   {
     label: 'Vulnerabilities',
     items: [
-      { href: '/dashboard/findings', label: 'Findings',     icon: <AlertTriangle size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/graph',    label: 'Threat Graph', icon: <Network       size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/findings', label: 'Findings',     icon: <AlertTriangle size={18} strokeWidth={2} /> },
+      { href: '/dashboard/graph',    label: 'Threat Graph', icon: <Network       size={18} strokeWidth={2} /> },
     ],
   },
   {
     label: 'Reporting',
     items: [
-      { href: '/dashboard/reports',     label: 'Reports',     icon: <FileBarChart size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/engagements', label: 'Engagements', icon: <Briefcase    size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/clients',     label: 'Clients',     icon: <Users        size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/reports',     label: 'Reports',     icon: <FileBarChart size={18} strokeWidth={2} /> },
+      { href: '/dashboard/engagements', label: 'Engagements', icon: <Briefcase    size={18} strokeWidth={2} /> },
+      { href: '/dashboard/clients',     label: 'Clients',     icon: <Users        size={18} strokeWidth={2} /> },
     ],
   },
   {
     label: 'Administration',
     items: [
-      { href: '/dashboard/tools',        label: 'Tools',        icon: <Wrench    size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/org-settings', label: 'Organization', icon: <Building2 size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/profile',      label: 'Profile',      icon: <User      size={18} strokeWidth={1.5} /> },
-      { href: '/dashboard/settings',     label: 'Settings',     icon: <Settings  size={18} strokeWidth={1.5} /> },
+      { href: '/dashboard/tools',        label: 'Tools',        icon: <Wrench    size={18} strokeWidth={2} /> },
+      { href: '/dashboard/org-settings', label: 'Organization', icon: <Building2 size={18} strokeWidth={2} /> },
+      { href: '/dashboard/profile',      label: 'Profile',      icon: <User      size={18} strokeWidth={2} /> },
+      { href: '/dashboard/settings',     label: 'Settings',     icon: <Settings  size={18} strokeWidth={2} /> },
     ],
   },
 ];
@@ -93,111 +94,77 @@ export const NAV_EXPOSURE = NAV_ASSETS;
 export const NAV_SECURITY = NAV_ASSETS;
 
 export const NAV_ADMIN: NavItem = {
-  href: '/admin/dashboard', label: 'Admin', icon: <ShieldCheck size={18} strokeWidth={1.5} />,
+  href: '/admin/dashboard', label: 'Admin', icon: <ShieldCheck size={18} strokeWidth={2} />,
 };
 
 // Search item used in header quick-nav (future command palette)
 export const NAV_SEARCH: NavItem = {
-  href: '/dashboard/search', label: 'Search', icon: <Search size={18} strokeWidth={1.5} />,
+  href: '/dashboard/search', label: 'Search', icon: <Search size={18} strokeWidth={2} />,
 };
 
+// ─── Flat lookup ──────────────────────────────────────────────────────────────
+// Used by the sidebar Favorites + Recent sections to resolve a stored href
+// back to a full NavItem (icon + label).
+
+export const NAV_ALL: NavItem[] = [
+  ...NAV_WORKSPACES.flatMap(w => w.items),
+  NAV_ADMIN,
+];
+
+export function findNavItem(href: string): NavItem | undefined {
+  return NAV_ALL.find(i => i.href === href);
+}
+
 // ─── NavLink ──────────────────────────────────────────────────────────────────
+// Styling lives in shell.css — this component only manages state (active,
+// pinned) and renders the labelled structure. No inline style mutation.
 
 export function NavLink({
-  item, active, collapsed, onNavigate,
+  item, active, onNavigate,
 }: {
-  item: NavItem; active: boolean; collapsed: boolean; onNavigate?: () => void;
+  item: NavItem; active: boolean; onNavigate?: () => void;
 }) {
-  const [hovered, setHovered] = useState(false);
-
-  const iconColor  = active ? 'var(--accent-primary)' : hovered ? 'var(--text-primary)'   : 'var(--text-muted)';
-  const bgColor    = active ? 'var(--accent-subtle)'  : hovered ? 'var(--bg-elevated)'    : 'transparent';
-  const labelColor = active || hovered                ? 'var(--text-primary)'              : 'var(--text-secondary)';
+  const pinned        = useSidebarStore(s => s.isFavorite(item.href));
+  const toggleFavorite = useSidebarStore(s => s.toggleFavorite);
 
   return (
-    <Link
-      href={item.href}
-      title={collapsed ? item.label : undefined}
-      onClick={onNavigate}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        display:        'flex',
-        alignItems:     'center',
-        gap:            10,
-        minHeight:      36,
-        padding:        collapsed ? '0' : '0 14px',
-        borderRadius:   'var(--radius-md)',
-        fontSize:       13,
-        fontFamily:     'var(--font-sans)',
-        fontWeight:     500,
-        lineHeight:     '18px',
-        textDecoration: 'none',
-        letterSpacing:  '-0.01em',
-        transition:     'background 150ms ease, color 150ms ease',
-        color:          labelColor,
-        background:     bgColor,
-        justifyContent: collapsed ? 'center' : 'flex-start',
-        position:       'relative',
-        whiteSpace:     'nowrap',
-        overflow:       'hidden',
-        marginBottom:   2,
-      }}
-    >
-      {/* Active indicator bar — left edge */}
-      {active && !collapsed && (
-        <span style={{
-          position:     'absolute',
-          left:         0,
-          top:          6,
-          bottom:       6,
-          width:        3,
-          borderRadius: '0 3px 3px 0',
-          background:   'var(--accent-primary)',
-          boxShadow:    '0 0 6px var(--accent-primary)',
-        }} />
-      )}
-      <span style={{
-        flexShrink:     0,
-        display:        'flex',
-        alignItems:     'center',
-        width:          20,
-        justifyContent: 'center',
-        color:          iconColor,
-        transition:     'color 150ms ease',
-      }}>
-        {item.icon}
-      </span>
-      {!collapsed && (
-        <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {item.label}
-        </span>
-      )}
-    </Link>
+    <div className="sh-nav-link-row">
+      <Link
+        href={item.href}
+        onClick={onNavigate}
+        className={`sh-nav-link${active ? ' sh-nav-link--active' : ''}`}
+        aria-current={active ? 'page' : undefined}
+      >
+        {active && <span className="sh-nav-link__indicator" aria-hidden="true" />}
+        <span className="sh-nav-link__icon">{item.icon}</span>
+        <span className="sh-nav-link__label">{item.label}</span>
+        <span className="sh-nav-link__tooltip" aria-hidden="true">{item.label}</span>
+      </Link>
+      <button
+        type="button"
+        className={`sh-nav-link__star${pinned ? ' sh-nav-link__star--pinned' : ''}`}
+        onClick={(e) => { e.stopPropagation(); toggleFavorite(item.href); }}
+        aria-label={`${pinned ? 'Unpin' : 'Pin'} ${item.label}`}
+        aria-pressed={pinned}
+        title={pinned ? 'Unpin from favorites' : 'Pin to favorites'}
+      >
+        <Star size={13} strokeWidth={2} fill={pinned ? 'currentColor' : 'none'} />
+      </button>
+    </div>
   );
 }
 
 // ─── SectionLabel ─────────────────────────────────────────────────────────────
+// In the collapsed rail this collapses to a divider (pure CSS) so group
+// separation is preserved without consuming vertical space.
 
 export function SectionLabel({
-  label, collapsed, first,
+  label, current,
 }: {
-  label: string; collapsed: boolean; first?: boolean;
+  label: string; current?: boolean;
 }) {
-  if (collapsed) return <div style={{ height: first ? 4 : 16 }} />;
   return (
-    <div style={{
-      padding:       '0 10px',
-      marginTop:     first ? 4 : 20,
-      marginBottom:  6,
-      fontSize:      'var(--text-xs)',
-      fontFamily:    'var(--font-sans)',
-      fontWeight:    500,
-      letterSpacing: '0.04em',
-      textTransform: 'uppercase' as const,
-      color:         'var(--text-muted)',
-      userSelect:    'none' as const,
-    }}>
+    <div className={`sh-sidebar__group-label${current ? ' sh-sidebar__group-label--current' : ''}`}>
       {label}
     </div>
   );

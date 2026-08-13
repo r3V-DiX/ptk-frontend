@@ -2,6 +2,8 @@
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
+import { Menu } from 'lucide-react';
 import { useBreadcrumb } from '@/contexts/breadcrumb-context';
 import { TopNavActions } from './TopNavActions';
 
@@ -53,14 +55,6 @@ function truncateId(seg: string): string {
   return seg.slice(0, 8) + '…';
 }
 
-function HamburgerIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
-      <path d="M2 4.5h11M2 7.5h11M2 10.5h11" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 export default function TopNav({ onMenuClick }: TopNavProps) {
   const pathname      = usePathname();
   const { overrides } = useBreadcrumb();
@@ -74,134 +68,62 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
   };
 
   return (
-    <>
-      <header
-        role="banner"
-        style={{
-          position:        'sticky',
-          top:             0,
-          zIndex:          'var(--z-sticky)' as unknown as number,
-          height:          'var(--topnav-height)',
-          minHeight:       'var(--topnav-height)',
-          flexShrink:      0,
-          display:         'flex',
-          alignItems:      'center',
-          justifyContent:  'space-between',
-          padding:         '0 var(--space-lg)',
-          borderBottom:    '1px solid var(--border-subtle)',
-          backgroundColor: 'var(--bg-card)',
-          backdropFilter:  'blur(8px)',
-          fontFamily:      'var(--font-sans)',
-          gap:             'var(--space-md)',
-        }}
-      >
-        {/* ── Left: hamburger + breadcrumb ── */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', minWidth: 0, flex: 1 }}>
+    <header role="banner" className="sh-topnav">
+      {/* ── Left: brand + hamburger + breadcrumb ── */}
+      <div className="sh-topnav__left">
+        {/* Brand — mobile only (the wordmark lives in the sidebar on desktop) */}
+        <Link href="/dashboard" className="sh-topnav__brand" aria-label="Pentoolkit home">
+          <Image src="/logo.svg" alt="Pentoolkit" width={112} height={38} unoptimized priority />
+        </Link>
 
-          {/* Hamburger — mobile only */}
-          <div className="tn-hamburger-wrap">
-            <button
-              onClick={onMenuClick}
-              aria-label="Open navigation menu"
-              style={{
-                display:         'flex',
-                alignItems:      'center',
-                justifyContent:  'center',
-                width:           34,
-                height:          34,
-                borderRadius:    8,
-                border:          'none',
-                backgroundColor: 'transparent',
-                color:           'var(--text-secondary)',
-                cursor:          'pointer',
-                flexShrink:      0,
-                transition:      'background 0.18s ease, color 0.18s ease',
-              }}
-              onMouseEnter={e => {
-                (e.currentTarget as HTMLElement).style.background = 'var(--bg-elevated)';
-                (e.currentTarget as HTMLElement).style.color      = 'var(--text-primary)';
-              }}
-              onMouseLeave={e => {
-                (e.currentTarget as HTMLElement).style.background = 'transparent';
-                (e.currentTarget as HTMLElement).style.color      = 'var(--text-secondary)';
-              }}
-            >
-              <HamburgerIcon />
-            </button>
-          </div>
-
-          {/* Breadcrumb */}
-          <nav aria-label="Breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', minWidth: 0, overflow: 'hidden' }}>
-            {segments.map((seg, i) => {
-              const isLast = i === segments.length - 1;
-              const href   = '/' + segments.slice(0, i + 1).join('/');
-              const label  = resolveLabel(seg);
-              const isId   = isIdSegment(seg);
-
-              return (
-                <span key={`${seg}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexShrink: isLast ? 1 : 0, minWidth: 0 }}>
-                  {i > 0 && (
-                    <span aria-hidden="true" style={{ color: 'var(--text-muted)', fontSize: 10, margin: '0 2px', userSelect: 'none', opacity: 0.5 }}>·</span>
-                  )}
-                  {isLast ? (
-                    <span
-                      aria-current="page"
-                      style={{
-                        fontSize:      'var(--text-sm)',
-                        fontWeight:    600,
-                        fontFamily:    isId ? 'var(--font-mono)' : 'var(--font-sans)',
-                        color:         isId ? 'var(--accent-primary-text)' : 'var(--text-primary)',
-                        letterSpacing: isId ? 0 : '-0.015em',
-                        overflow:      'hidden',
-                        textOverflow:  'ellipsis',
-                        whiteSpace:    'nowrap',
-                        maxWidth:      '40vw',
-                      }}
-                      title={seg}
-                    >
-                      {label}
-                    </span>
-                  ) : (
-                    <Link
-                      href={href}
-                      className="tn-bc-link"
-                      style={{
-                        fontSize:       'var(--text-xs)',
-                        fontFamily:     isId ? 'var(--font-mono)' : 'var(--font-sans)',
-                        color:          isId ? 'var(--accent-primary-text)' : 'var(--text-muted)',
-                        textDecoration: 'none',
-                        letterSpacing:  isId ? 0 : '-0.01em',
-                        transition:     'color var(--transition-fast)',
-                        whiteSpace:     'nowrap',
-                      }}
-                      title={isId ? seg : undefined}
-                    >
-                      {label}
-                    </Link>
-                  )}
-                </span>
-              );
-            })}
-          </nav>
+        {/* Hamburger — mobile only */}
+        <div className="tn-hamburger-wrap">
+          <button
+            type="button"
+            className="sh-icon-btn"
+            onClick={onMenuClick}
+            aria-label="Open navigation menu"
+          >
+            <Menu size={18} strokeWidth={2} />
+          </button>
         </div>
 
-        {/* ── Right: TopNavActions ── */}
-        <TopNavActions />
-      </header>
+        {/* Breadcrumb */}
+        <nav aria-label="Breadcrumb" className="sh-breadcrumb">
+          {segments.map((seg, i) => {
+            const isLast = i === segments.length - 1;
+            const href   = '/' + segments.slice(0, i + 1).join('/');
+            const label  = resolveLabel(seg);
+            const isId   = isIdSegment(seg);
 
-      <style>{`
-        @media (max-width: 767px)  { .tn-hamburger-wrap { display: block; } }
-        @media (min-width: 768px)  { .tn-hamburger-wrap { display: none;  } }
-        @media (max-width: 767px)  { .tn-username { display: none; } }
-        @media (max-width: 860px)  { .tn-search-bar { min-width: 160px !important; } }
-        @media (max-width: 767px)  { .tn-search-bar { display: none !important; } }
-        @media (max-width: 767px)  { .tn-copilot-btn, .tn-org-slot { display: none !important; } }
-        @media (max-width: 900px)  { .tn-new-scan-btn span.tn-new-scan-label { display: none; } }
-        .tn-bc-link:hover  { color: var(--text-secondary) !important; }
-        .tn-avatar:hover   { border-color: var(--accent-primary) !important; }
-        .tn-dd-item:hover  { background: var(--bg-hover) !important; color: var(--text-primary) !important; }
-        .tn-dd-signout:hover { background: var(--status-error-bg) !important; color: var(--status-error) !important; }
-      `}</style>
-    </>
+            return (
+              <span key={`${seg}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexShrink: isLast ? 1 : 0, minWidth: 0 }}>
+                {i > 0 && <span aria-hidden="true" className="sh-breadcrumb__sep">·</span>}
+                {isLast ? (
+                  <span
+                    aria-current="page"
+                    className={`sh-breadcrumb__current${isId ? ' sh-breadcrumb__current--mono' : ''}`}
+                    title={seg}
+                  >
+                    {label}
+                  </span>
+                ) : (
+                  <Link
+                    href={href}
+                    className={`sh-breadcrumb__link${isId ? ' sh-breadcrumb__link--mono' : ''}`}
+                    title={isId ? seg : undefined}
+                  >
+                    {label}
+                  </Link>
+                )}
+              </span>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* ── Right: TopNavActions ── */}
+      <TopNavActions />
+    </header>
   );
 }

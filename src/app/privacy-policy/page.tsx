@@ -96,7 +96,7 @@ export default function PrivacyPolicyPage() {
 
                 <Section id="who-we-are" title="1. Who We Are">
                     <p>
-                        {COMPANY_NAME} ("<strong>we</strong>", "<strong>us</strong>", "<strong>our</strong>") operates {PLATFORM_NAME},
+                        {COMPANY_NAME} (&quot;<strong>we</strong>&quot;, &quot;<strong>us</strong>&quot;, &quot;<strong>our</strong>&quot;) operates {PLATFORM_NAME},
                         a cybersecurity scanning SaaS platform accessible at{' '}
                         <a href={PLATFORM_URL} style={{ color: 'var(--accent-primary)' }}>{PLATFORM_URL}</a>.
                         We are the Data Fiduciary as defined under the Digital Personal Data Protection Act, 2023 (India).
@@ -110,7 +110,7 @@ export default function PrivacyPolicyPage() {
                 <Section id="data-collected" title="2. Data We Collect">
                     <p>We collect only the minimum personal data required to provide the service:</p>
                     <ul>
-                        <Li><strong>Account data:</strong> First name, last name, email address, and hashed password (or OAuth token).</Li>
+                        <Li><strong>Account data:</strong> First name, last name, and email address. For provider sign-in, we also store the OAuth token from the provider (e.g. Google or Microsoft).</Li>
                         <Li><strong>Usage data:</strong> Scan targets you submit, scan results, findings, and reports you generate.</Li>
                         <Li><strong>Technical data:</strong> IP address, browser user-agent, session identifiers, and access timestamps collected automatically.</Li>
                         <Li><strong>Consent records:</strong> Timestamp, version, and source page of your consent to this policy.</Li>
@@ -195,7 +195,7 @@ export default function PrivacyPolicyPage() {
                     <p>We implement the following technical and organisational measures to protect your data:</p>
                     <ul>
                         <Li>All data in transit is encrypted using TLS 1.2+.</Li>
-                        <Li>Passwords are hashed using bcrypt with a per-user salt. We never store plain-text passwords.</Li>
+                        <Li>We do not store passwords. Sign-in is verified with one-time codes sent to your email, or through an OAuth provider; credentials are never stored in plain text.</Li>
                         <Li>Session tokens are HTTP-only, Secure cookies with SameSite protection.</Li>
                         <Li>Access to production systems is restricted via RBAC and requires MFA.</Li>
                         <Li>S3 reports are stored in private buckets and accessible only via short-lived presigned URLs.</Li>
@@ -235,7 +235,7 @@ export default function PrivacyPolicyPage() {
                         We may update this Privacy Policy from time to time. When we do, we will:
                     </p>
                     <ul>
-                        <Li>Update the "Last updated" date at the top of this page.</Li>
+                        <Li>Update the &quot;Last updated&quot; date at the top of this page.</Li>
                         <Li>Increment the policy version number.</Li>
                         <Li>Notify registered users via email or in-app notification for material changes.</Li>
                         <Li>Require re-consent if the changes affect how we process your data.</Li>

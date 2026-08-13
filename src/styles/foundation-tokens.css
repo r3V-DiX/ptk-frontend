@@ -1,0 +1,93 @@
+/* ============================================================
+   PENTOOLKIT — Foundation Tokens (F1 Enterprise Foundation)
+   Import AFTER themes.css in globals.css.
+
+   This file adds the STRUCTURAL token groups the foundation needs:
+   breakpoints, container widths, durations, easing, opacity,
+   the canonical z-index scale, fluid type, and compatibility
+   aliases. Colors/surfaces stay in themes.css.
+
+   RULE: Components consume tokens only. No hardcoded values.
+   ============================================================ */
+
+:root {
+
+  /* ── Breakpoints (px — used in JS via the same map) ─────────── */
+  --bp-mobile:  768px;    /* <  768 : mobile                     */
+  --bp-tablet:  1024px;   /* 768–1023 : tablet / icon rail       */
+  --bp-desktop: 1440px;   /* 1024–1439 : desktop (default)       */
+  --bp-ultra:   1920px;   /* ≥ 1440 : large / ultra-wide         */
+
+  /* ── Container widths ──────────────────────────────────────── */
+  --container-sm:  720px;
+  --container-md:  960px;
+  --container-lg:  1200px;  /* mirrors --content-max-width        */
+  --container-xl:  1440px;  /* mirrors --content-max-width-wide   */
+  --container-fluid: 100%;
+
+  /* Gutter scales fluidly with viewport — never a hard px          */
+  --container-gutter: clamp(12px, 3vw, 24px);
+
+  /* ── Durations ─────────────────────────────────────────────── */
+  --duration-50:   50ms;
+  --duration-100: 100ms;
+  --duration-150: 150ms;   /* hover / focus / micro-interaction  */
+  --duration-200: 200ms;   /* drawer / sidebar width             */
+  --duration-300: 300ms;   /* modal / toast entrance             */
+  --duration-500: 500ms;   /* page transitions                   */
+
+  /* ── Easing ────────────────────────────────────────────────── */
+  --ease-standard:    cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-emphasized:  cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in:          cubic-bezier(0.4, 0, 1, 1);
+  --ease-out:         cubic-bezier(0, 0, 0.2, 1);
+
+  /* ── Opacity ───────────────────────────────────────────────── */
+  --opacity-0:   0;
+  --opacity-25:  0.25;
+  --opacity-40:  0.40;
+  --opacity-50:  0.50;
+  --opacity-75:  0.75;
+  --opacity-90:  0.90;
+  --opacity-100: 1;
+
+  /* ── Z-index — canonical scale (F4 §2.17) ─────────────────────
+     Legacy tokens (--z-sticky/overlay/modal/toast/tooltip) are
+     defined in themes.css and kept for existing components; new
+     foundation surfaces use this scale only. Full consolidation
+     to the F4 values is tracked as remaining work.              */
+  --z-sidebar:     300;   /* docked sidebar                        */
+  --z-backdrop:    450;   /* shared scrims                         */
+  --z-drawer:      500;   /* AI assistant, notification center, mobile sidebar */
+  --z-dialog:      600;   /* DialogProvider modals (above drawers)  */
+  --z-popover:     700;   /* dropdowns, menus, tooltips, context menus */
+  --z-notify:      820;   /* notification center panel             */
+  --z-command:     900;   /* command palette + global search       */
+  --z-gate:        950;   /* consent / session wall                */
+  --z-loading:    1000;   /* route progress bar                    */
+  --z-modal-plus:  610;   /* a modal stacked above another modal   */
+
+  /* ── Fluid type scale (clamp) ──────────────────────────────── */
+  --text-fluid-xs:   clamp(11px, 0.6875rem + 0.1vw, 12px);
+  --text-fluid-sm:   clamp(13px, 0.8125rem + 0.15vw, 14px);
+  --text-fluid-base: clamp(14px, 0.875rem  + 0.2vw, 16px);
+  --text-fluid-md:   clamp(15px, 0.9375rem + 0.2vw, 17px);
+  --text-fluid-lg:   clamp(18px, 1.125rem  + 0.3vw, 22px);
+  --text-fluid-xl:   clamp(22px, 1.375rem  + 0.5vw, 28px);
+  --text-fluid-2xl:  clamp(28px, 1.75rem   + 0.7vw, 36px);
+  --text-fluid-3xl:  clamp(36px, 2.25rem   + 1vw,   48px);
+
+  /* ── Spacing — complete the scale for compact layouts ─────── */
+  --space-2xs: 2px;
+  --space-3xs: 1px;
+
+  /* ── Focus ring (accessibility) ────────────────────────────── */
+  --focus-ring:       var(--border-focus);
+  --focus-ring-offset: 2px;
+  --focus-ring-width:  2px;
+
+  /* ── Compatibility aliases ─────────────────────────────────── */
+  /* globals.css body uses --bg-base; themes.css defines --bg-primary. */
+  --bg-base: var(--bg-primary);
+  --content-max: var(--content-max-width);
+}

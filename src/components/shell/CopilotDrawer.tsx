@@ -56,9 +56,12 @@ function buildBriefingActions(briefing: BriefingData, prompts: SuggestedAction[]
   const actions: SuggestedAction[] = [];
 
   if (topTarget) {
+    // Extract target from prose: "nginx:latest: 21 critical..." -> "nginx:latest"
+    const targetMatch = topTarget.match(/^([^:]+):/);
+    const target = targetMatch ? targetMatch[1].trim() : topTarget.split(/\s+/).slice(0, 3).join(' ');
     actions.push({
-      label: `Investigate ${topTarget.target}`,
-      href:  `/dashboard/findings?q=${encodeURIComponent(topTarget.target)}`,
+      label: `Investigate ${target}`,
+      href:  `/dashboard/findings?q=${encodeURIComponent(target)}`,
     });
   }
 
@@ -93,15 +96,13 @@ export function CopilotDrawer() {
   const msgCountRef  = useRef(0);
 
   // ── Thinking step ticker ──────────────────────────────────────────────────
+  // The step counter is reset by the send handlers (fetchBriefing/sendChat)
+  // when they enter the thinking state — no synchronous setState-in-effect.
   useEffect(() => {
-    if (loadState === 'thinking') {
-      setThinkingStep(0);
-      stepTimerRef.current = setInterval(() => {
-        setThinkingStep(s => Math.min(s + 1, 3));
-      }, STEP_INTERVAL);
-    } else {
-      if (stepTimerRef.current) { clearInterval(stepTimerRef.current); stepTimerRef.current = null; }
-    }
+    if (loadState !== 'thinking') return;
+    stepTimerRef.current = setInterval(() => {
+      setThinkingStep(s => Math.min(s + 1, 3));
+    }, STEP_INTERVAL);
     return () => { if (stepTimerRef.current) { clearInterval(stepTimerRef.current); stepTimerRef.current = null; } };
   }, [loadState]);
 
@@ -135,6 +136,7 @@ export function CopilotDrawer() {
     const ac = new AbortController(); abortRef.current = ac;
 
     setLoadState('thinking');
+    setThinkingStep(0);
     setErrMsg('');
 
     try {
@@ -180,6 +182,7 @@ export function CopilotDrawer() {
     const userId = `u-${++msgCountRef.current}`;
     setMessages(prev => [...prev, { id: userId, role: 'user', text: question }]);
     setLoadState('thinking');
+    setThinkingStep(0);
     setErrMsg('');
 
     try {
@@ -235,34 +238,11 @@ export function CopilotDrawer() {
 
   return (
     <>
-      {/* Backdrop */}
-      <div
-        onClick={closeCopilot}
-        aria-hidden="true"
-        style={{
-          position: 'fixed', inset: 0, zIndex: 298,
-          backgroundColor: 'rgba(0,0,0,0.22)',
-          backdropFilter: 'blur(6px) saturate(0.8)',
-          WebkitBackdropFilter: 'blur(6px) saturate(0.8)',
-          animation: 'ptk-fade-in 0.18s ease',
-        }}
-      />
+      {/* Backdrop — shell.css .sh-copilot-backdrop (token-driven, no hardcoded rgba) */}
+      <div onClick={closeCopilot} aria-hidden="true" className="sh-copilot-backdrop" />
 
-      {/* Drawer */}
-      <aside
-        role="complementary"
-        aria-label="AI Security Copilot"
-        style={{
-          position: 'fixed', top: 0, right: 0, bottom: 0, zIndex: 299,
-          width: 'min(480px, 100vw)',
-          backgroundColor: 'var(--bg-card)',
-          borderLeft: '1px solid var(--border-strong)',
-          boxShadow: 'var(--shadow-xl)',
-          display: 'flex', flexDirection: 'column',
-          animation: 'drawer-in 0.22s cubic-bezier(0.16,1,0.3,1)',
-          fontFamily: 'var(--font-sans)',
-        }}
-      >
+      {/* Drawer — shell.css .sh-copilot-drawer (token-driven layout + sh-drawer-in motion) */}
+      <aside role="complementary" aria-label="AI Security Copilot" className="sh-copilot-drawer">
         <CopilotHeader
           pageLabel={pageCtx.label}
           isThinking={isThinking}
@@ -312,17 +292,6 @@ export function CopilotDrawer() {
           placeholder={`Ask about ${pageCtx.label.toLowerCase()}…`}
         />
       </aside>
-
-      {/* Keyframe animations */}
-      <style>{`
-        @keyframes copilot-spin {
-          to { transform: rotate(360deg); }
-        }
-        @keyframes copilot-dot {
-          0%, 80%, 100% { transform: scale(0.6); opacity: 0.35; }
-          40%            { transform: scale(1);   opacity: 1;    }
-        }
-      `}</style>
     </>
   );
 }

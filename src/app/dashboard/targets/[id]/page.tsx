@@ -151,7 +151,7 @@ export default function TargetDetailPage() {
         setDeleting(true);
         setDeleteError('');
         try {
-            await ptkClient.delete(`/api/v1/targets/${targetId}`);
+            await ptkClient.delete(`/api/v2/targets/${targetId}`);
             router.push('/dashboard/targets');
         } catch (err: unknown) {
             setDeleting(false);

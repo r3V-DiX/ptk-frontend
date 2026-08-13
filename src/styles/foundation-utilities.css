@@ -1,0 +1,394 @@
+/* ============================================================
+   PENTOOLKIT — Foundation Utilities (Responsive System)
+   Import AFTER foundation-tokens.css in globals.css.
+
+   Provides: container system, grid system, stack/spacing system,
+   fluid type, responsive visibility, focus ring, skip links,
+   and global polish. All values are token-driven.
+   ============================================================ */
+
+/* ──────────────────────────────────────────────────────────────
+   CONTAINER SYSTEM
+   .ptk-container            centered, max-width --container-lg
+   .ptk-container--sm/md/xl/fluid   size variants
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-container {
+  width:            100%;
+  max-width:        var(--container-lg);
+  margin-inline:    auto;
+  padding-inline:   var(--container-gutter);
+}
+
+.ptk-container--sm     { max-width: var(--container-sm); }
+.ptk-container--md     { max-width: var(--container-md); }
+.ptk-container--xl     { max-width: var(--container-xl); }
+.ptk-container--fluid  { max-width: var(--container-fluid); }
+
+/* ──────────────────────────────────────────────────────────────
+   GRID SYSTEM
+   .ptk-grid                base: 1 column, fluid gap
+   .ptk-grid--2/3/4         fixed column counts (collapse responsively)
+   .ptk-grid--auto          auto-fill with a sensible min width
+   .ptk-grid--gap-none/sm/lg/2xl  gap overrides
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-grid {
+  display:               grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap:                   var(--space-md);
+  min-width:             0;
+}
+
+.ptk-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ptk-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ptk-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.ptk-grid--auto {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.ptk-grid--gap-none { gap: 0; }
+.ptk-grid--gap-sm   { gap: var(--space-sm); }
+.ptk-grid--gap-lg   { gap: var(--space-lg); }
+.ptk-grid--gap-2xl  { gap: var(--space-2xl); }
+
+/* Responsive collapse: 3/4 → 2 on tablet, 2/3/4 → 1 on mobile */
+@media (max-width: 1023px) {
+  .ptk-grid--3,
+  .ptk-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 767px) {
+  .ptk-grid--2,
+  .ptk-grid--3,
+  .ptk-grid--4 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ──────────────────────────────────────────────────────────────
+   STACK / SPACING SYSTEM
+   .ptk-stack               flex column with a base gap
+   .ptk-stack--2xs/xs/sm/lg/xl   gap variants
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-stack {
+  display:        flex;
+  flex-direction: column;
+  gap:            var(--space-md);
+  min-width:      0;
+}
+
+.ptk-stack--2xs { gap: var(--space-2xs); }
+.ptk-stack--xs  { gap: var(--space-xs); }
+.ptk-stack--sm  { gap: var(--space-sm); }
+.ptk-stack--lg  { gap: var(--space-lg); }
+.ptk-stack--xl  { gap: var(--space-xl); }
+
+/* Row counterpart for horizontal groups */
+.ptk-inline {
+  display:        flex;
+  align-items:    center;
+  gap:            var(--space-sm);
+  min-width:      0;
+}
+
+.ptk-inline--between { justify-content: space-between; }
+.ptk-inline--wrap    { flex-wrap: wrap; }
+
+/* ──────────────────────────────────────────────────────────────
+   FLUID TYPE
+   .ptk-fluid-heading     clamp scale for page headings
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-fluid-h1 { font-size: var(--text-fluid-3xl); }
+.ptk-fluid-h2 { font-size: var(--text-fluid-2xl); }
+.ptk-fluid-h3 { font-size: var(--text-fluid-xl); }
+.ptk-fluid-h4 { font-size: var(--text-fluid-lg); }
+
+/* ──────────────────────────────────────────────────────────────
+   RESPONSIVE VISIBILITY
+   Hide by default; reveal above a breakpoint (and vice versa).
+   ────────────────────────────────────────────────────────────── */
+
+@media (max-width: 767px) {
+  .ptk-hide-mobile  { display: none !important; }
+  .ptk-show-mobile  { display: initial; }
+}
+
+@media (min-width: 768px) {
+  .ptk-show-mobile { display: none !important; }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .ptk-show-tablet { display: initial; }
+}
+
+@media (max-width: 1023px) {
+  .ptk-hide-tablet { display: none !important; }
+}
+
+@media (min-width: 1024px) {
+  .ptk-show-tablet { display: none !important; }
+  .ptk-show-desktop { display: initial; }
+}
+
+@media (max-width: 1023px) {
+  .ptk-show-desktop { display: none !important; }
+}
+
+/* Text helpers used across the foundation */
+.ptk-text-truncate {
+  overflow:      hidden;
+  text-overflow: ellipsis;
+  white-space:   nowrap;
+}
+
+.ptk-mono { font-family: var(--font-mono); }
+
+/* ──────────────────────────────────────────────────────────────
+   FOCUS MANAGEMENT (Accessibility)
+   Visible focus ring on all interactive elements — never removed.
+   ────────────────────────────────────────────────────────────── */
+
+:focus-visible {
+  outline:       var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius-sm);
+}
+
+/* Shell controls: consistent ring that works in both themes */
+.ptk-focus-ring:focus-visible {
+  outline:       var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   SKIP LINK (Accessibility)
+   Visually hidden until focused; appears above all chrome.
+   ────────────────────────────────────────────────────────────── */
+
+/* The link is parked fully off-screen (translateY(-200%) = 2× its own
+   height above its resting position at top-left) and inert to the pointer.
+   The AppShell root clips overflow, so nothing is ever visible during mouse
+   interaction. Keyboard focus reveals it with a short slide-down + fade;
+   reduced-motion collapses the transition to instant. */
+.ptk-skip-link {
+  position:    absolute;
+  left:        var(--space-sm);
+  top:         var(--space-sm);
+  z-index:     var(--z-gate);
+  transform:   translateY(-200%);
+  opacity:     0;
+  pointer-events: none;
+  padding:     10px 16px;
+  font-size:   var(--text-sm);
+  font-weight: var(--font-semibold);
+  font-family: var(--font-sans);
+  color:       var(--text-inverse);
+  background:  var(--accent-primary);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  box-shadow:  var(--shadow-md);
+  transition:  transform var(--duration-150) var(--ease-standard),
+               opacity    var(--duration-150) var(--ease-standard);
+}
+
+.ptk-skip-link:focus,
+.ptk-skip-link:focus-visible {
+  transform: translateY(0);
+  opacity:   1;
+  pointer-events: auto;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   DASHBOARD TYPE SCALE
+   One vocabulary for the executive dashboard. Every role maps to a
+   FI-1 text token — no arbitrary pixel sizes anywhere. Sizes:
+   kicker/caption = --text-xs (11) · subtitle/secondary = --text-sm (13)
+   card title = --text-base (14) · narrative = --text-lg (18)
+   metric = --text-2xl (28) · metric-lg = --text-3xl (36)
+   ────────────────────────────────────────────────────────────── */
+
+.dash-kicker {
+  font-size:   var(--text-xs);
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color:       var(--text-muted);
+  margin:      0;
+}
+
+.dash-card-title {
+  font-size:   var(--text-base);
+  font-weight: var(--font-semibold);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color:       var(--text-primary);
+  margin:      0;
+}
+
+.dash-card-subtitle {
+  font-size:   var(--text-sm);
+  line-height: 1.45;
+  color:       var(--text-muted);
+  margin:      2px 0 0;
+}
+
+.dash-metric {
+  font-size:   var(--text-2xl);
+  font-weight: var(--font-semibold);
+  letter-spacing: -0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color:       var(--text-primary);
+  margin:      0;
+}
+
+.dash-metric-lg {
+  font-size:   var(--text-3xl);
+  font-weight: var(--font-semibold);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color:       var(--text-primary);
+  margin:      0;
+}
+
+.dash-narrative {
+  font-size:   var(--text-lg);
+  font-weight: var(--font-semibold);
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  color:       var(--text-primary);
+  margin:      0;
+}
+
+.dash-caption {
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color:     var(--text-muted);
+  margin:    0;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   EXECUTIVE SURFACES (FI-3.7)
+   Two signature treatments for the dashboard so the hero and the
+   AI brief stop reading as "just another card":
+     .dash-hero       — layered hero backdrop (radial accent wash +
+                        a faint, masked dot-grid) so the primary
+                        surface visibly dominates the page.
+     .dash-score-halo — soft ambient glow behind the score arc.
+     .dash-briefing   — signature AI-brief panel with its own top
+                        gradient band; family resemblance to the hero.
+   All colors/spacing are token-driven; the dot grid is a CSS mask
+   (black = keep, transparent = drop) so no visible color is hardcoded.
+   ────────────────────────────────────────────────────────────── */
+
+.dash-hero {
+  isolation: isolate; /* own stacking context so the dot-grid can live below content */
+  background:
+    radial-gradient(130% 150% at 0% 0%,
+      color-mix(in srgb, var(--accent-primary) 10%, transparent) 0%,
+      transparent 48%),
+    var(--bg-card);
+}
+
+.dash-hero::before {
+  content:          '';
+  position:         absolute;
+  inset:            0;
+  z-index:          -1; /* backdrop: above hero bg, below all text/controls */
+  pointer-events:   none;
+  background-image: radial-gradient(circle at 1px 1px,
+      color-mix(in srgb, var(--accent-primary) 20%, transparent) 1px,
+      transparent 0);
+  background-size:  22px 22px;
+  -webkit-mask-image: radial-gradient(70% 90% at 8% -10%, #000 0%, transparent 72%);
+          mask-image: radial-gradient(70% 90% at 8% -10%, #000 0%, transparent 72%);
+}
+
+.dash-score-halo {
+  position:     relative;
+  isolation:    isolate; /* keep the glow above the hero backdrop, below the arc */
+}
+
+.dash-score-halo::before {
+  content:          '';
+  position:         absolute;
+  inset:            -22px;
+  z-index:          -1;
+  border-radius:    50%;
+  background:       radial-gradient(circle,
+                      color-mix(in srgb, var(--accent-primary) 18%, transparent) 0%,
+                      transparent 68%);
+  pointer-events:   none;
+}
+
+.dash-briefing {
+  position:      relative;
+  overflow:      hidden;
+  border:        1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background:    var(--bg-card);
+  box-shadow:    var(--shadow-card);
+}
+
+.dash-briefing::before {
+  content:    '';
+  position:   absolute;
+  inset-inline: 0;
+  top:        0;
+  height:     2px;
+  background: linear-gradient(90deg,
+                color-mix(in srgb, var(--accent-primary) 90%, transparent) 0%,
+                color-mix(in srgb, var(--accent-primary) 28%, transparent) 55%,
+                transparent 100%);
+  z-index:    1;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   GLOBAL POLISH
+   Scrollbars, selection, and safe-area behavior.
+   ────────────────────────────────────────────────────────────── */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width:  8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background:    var(--border-strong);
+  border-radius: var(--radius-pill);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--text-disabled);
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::selection {
+  background: var(--accent-subtle);
+  color:      var(--text-primary);
+}
+
+/* Touch targets — interactive elements respect a minimum hit area
+   where layout permits (buttons, links, icon buttons). */
+@media (pointer: coarse) {
+  .ptk-touch-target {
+    min-width:  44px;
+    min-height: 44px;
+  }
+}
+
+/* Mobile safe-area insets for full-bleed chrome (drawers, topnav) */
+.ptk-safe-top    { padding-top: env(safe-area-inset-top); }
+.ptk-safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.ptk-safe-x      { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }

@@ -136,6 +136,55 @@ export type ErrorCode = typeof ErrorCodes[keyof typeof ErrorCodes]
 
 
 // ─────────────────────────────────────────────────────────────────────────────
+// AUTH V2 ERROR CODES  — keep in sync with app/api/v2/auth/deps.py _ERROR_MAP
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const V2ErrorCodes = {
+  // Account state
+  ACCOUNT_LOCKED:              'ACCOUNT_LOCKED',
+  ACCOUNT_SUSPENDED:           'ACCOUNT_SUSPENDED',
+  ACCOUNT_DISABLED:            'ACCOUNT_DISABLED',
+  LOGIN_BLOCKED:               'LOGIN_BLOCKED',
+
+  // Sessions
+  SESSION_REVOKED:             'SESSION_REVOKED',
+  SESSION_EXPIRED:             'SESSION_EXPIRED',
+  SESSION_INVALID:             'SESSION_INVALID',
+  SESSION_NOT_FOUND:           'SESSION_NOT_FOUND',
+
+  // Verification (OTP)
+  VERIFICATION_NOT_FOUND:      'VERIFICATION_NOT_FOUND',
+  VERIFICATION_EXPIRED:        'VERIFICATION_EXPIRED',
+  VERIFICATION_INVALID:        'VERIFICATION_INVALID',
+  VERIFICATION_ALREADY_USED:   'VERIFICATION_ALREADY_USED',
+  VERIFICATION_ATTEMPTS_EXHAUSTED: 'VERIFICATION_ATTEMPTS_EXHAUSTED',
+
+  // Identity / registration
+  IDENTITY_NOT_FOUND:          'IDENTITY_NOT_FOUND',
+  INVALID_EMAIL:               'INVALID_EMAIL',
+  PUBLIC_EMAIL_REJECTED:       'PUBLIC_EMAIL_REJECTED',
+  ACCOUNT_ALREADY_EXISTS:      'ACCOUNT_ALREADY_EXISTS',
+  INVALID_ACCOUNT_TYPE:        'INVALID_ACCOUNT_TYPE',
+
+  // Credentials / OAuth
+  INVALID_OAUTH_PROVIDER:      'INVALID_OAUTH_PROVIDER',
+  SUBJECT_ALREADY_LINKED:      'SUBJECT_ALREADY_LINKED',
+
+  // Org / workspace context
+  ORGANIZATION_UNAVAILABLE:    'ORGANIZATION_UNAVAILABLE',
+  WORKSPACE_UNAVAILABLE:       'WORKSPACE_UNAVAILABLE',
+  ORGANIZATION_NOT_IN_MEMBERSHIPS: 'ORGANIZATION_NOT_IN_MEMBERSHIPS',
+  WORKSPACE_NOT_IN_MEMBERSHIPS:    'WORKSPACE_NOT_IN_MEMBERSHIPS',
+
+  // Flow-level
+  FEATURE_NOT_ENABLED:         'FEATURE_NOT_ENABLED',
+  JOIN_DECISION_ERROR:         'JOIN_DECISION_ERROR',
+} as const
+
+export type V2ErrorCode = typeof V2ErrorCodes[keyof typeof V2ErrorCodes]
+
+
+// ─────────────────────────────────────────────────────────────────────────────
 // TYPE GUARDS  — use these instead of checking .success manually
 // ─────────────────────────────────────────────────────────────────────────────
 

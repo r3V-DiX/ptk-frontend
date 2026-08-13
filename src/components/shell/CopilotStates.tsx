@@ -6,7 +6,7 @@
 // NoDataMessage    — onboarding / empty state
 
 import Link from 'next/link';
-import { AlertTriangle, RefreshCw, Zap } from 'lucide-react';
+import { AlertTriangle, Check, RefreshCw, Zap } from 'lucide-react';
 import { CopilotAvatar } from './CopilotHeader';
 import type { PageKind } from '@/lib/shell/context-engine';
 import { getThinkingSteps } from './copilot-types';
@@ -30,7 +30,7 @@ export function ThinkingSequence({ step, pageKind }: ThinkingProps) {
             <span key={i} style={{
               width: 5, height: 5, borderRadius: '50%',
               background: 'var(--accent-primary)',
-              animation: `copilot-dot 1.4s ease ${i * 0.18}s infinite`,
+              animation: `sh-dot-bounce 1.4s ease ${i * 0.18}s infinite`,
             }} />
           ))}
         </div>
@@ -58,9 +58,7 @@ export function ThinkingSequence({ step, pageKind }: ThinkingProps) {
                   transition: 'all 0.35s ease',
                 }}>
                   {done && (
-                    <svg width="8" height="8" viewBox="0 0 8 8">
-                      <path d="M1 4l2 2 4-4" stroke="var(--status-success)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                    </svg>
+                    <Check size={8} strokeWidth={2.5} color="var(--status-success)" aria-hidden="true" />
                   )}
                   {current && (
                     <span style={{

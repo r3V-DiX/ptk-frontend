@@ -8,7 +8,7 @@ import { orgService } from '@/features/orgs/services/org.service';
 // ─── Role badge ───────────────────────────────────────────────────────────────
 
 function RoleIcon({ role }: { role?: string }) {
-  if (role === 'owner') return <Crown  size={10} color="var(--accent-warning, #f59e0b)" strokeWidth={1.5} />;
+  if (role === 'owner') return <Crown  size={10} color="var(--sev-medium)" strokeWidth={1.5} />;
   if (role === 'admin') return <Shield size={10} color="var(--accent-primary)"           strokeWidth={1.5} />;
   return                        <Eye   size={10} color="var(--text-muted)"                strokeWidth={1.5} />;
 }
@@ -55,8 +55,8 @@ function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
   return (
     <div
       style={{
-        position: 'fixed', inset: 0, zIndex: 9000,
-        background: 'rgba(0,0,0,0.55)',
+        position: 'fixed', inset: 0, zIndex: 'var(--z-dialog)',
+        background: 'var(--bg-overlay)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}
       onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
@@ -116,7 +116,7 @@ function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
           </div>
 
           {err && (
-            <p style={{ margin: 0, fontSize: 12, color: 'var(--color-error, #ef4444)' }}>{err}</p>
+            <p style={{ margin: 0, fontSize: 12, color: 'var(--status-error)' }}>{err}</p>
           )}
 
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
@@ -137,18 +137,17 @@ function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
               style={{
                 padding: '7px 16px', fontSize: 13, borderRadius: 'var(--radius-md)',
                 border: 'none', background: 'var(--accent-primary)',
-                color: '#fff', cursor: saving ? 'wait' : 'pointer',
+                color: 'var(--text-inverse)', cursor: saving ? 'wait' : 'pointer',
                 display: 'flex', alignItems: 'center', gap: 6,
                 opacity: (!name.trim() || !slug.trim()) ? 0.5 : 1,
               }}
             >
-              {saving && <Loader2 size={12} strokeWidth={2} style={{ animation: 'spin 0.8s linear infinite' }} />}
+              {saving && <Loader2 size={12} strokeWidth={2} style={{ animation: 'sh-spin 0.8s linear infinite' }} />}
               Create
             </button>
           </div>
         </form>
       </div>
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }
@@ -198,21 +197,10 @@ export function OrgSwitcher() {
           aria-expanded={open}
           aria-haspopup="listbox"
           title="Organization"
-          style={{
-            display: 'flex', alignItems: 'center', gap: 6,
-            height: 32, padding: '0 8px', borderRadius: 8,
-            border: open ? '1px solid var(--accent-border)' : 'none',
-            backgroundColor: open ? 'var(--accent-subtle)' : 'transparent',
-            color: open ? 'var(--accent-primary)' : 'var(--text-secondary)',
-            cursor: 'pointer', flexShrink: 0,
-            transition: 'background 0.18s ease, color 0.18s ease',
-            maxWidth: 160, overflow: 'hidden',
-          }}
-          onMouseEnter={e => { if (!open) { (e.currentTarget as HTMLElement).style.background = 'var(--bg-elevated)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; } }}
-          onMouseLeave={e => { if (!open) { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; } }}
+          className={`sh-org-trigger${open ? ' sh-org-trigger--open' : ''}`}
         >
           {loading
-            ? <Loader2    size={13} strokeWidth={1.5} style={{ flexShrink: 0, animation: 'spin 0.8s linear infinite' }} />
+            ? <Loader2    size={13} strokeWidth={1.5} style={{ flexShrink: 0, animation: 'sh-spin 0.8s linear infinite' }} />
             : <ActiveIcon size={13} strokeWidth={1.5} style={{ flexShrink: 0 }} />
           }
           <span
@@ -229,11 +217,11 @@ export function OrgSwitcher() {
             role="listbox"
             aria-label="Switch organization"
             style={{
-              position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 200,
+              position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 'var(--z-popover)',
               minWidth: 260, background: 'var(--bg-card)',
               border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)',
               boxShadow: 'var(--shadow-dropdown)', overflow: 'hidden',
-              animation: 'org-drop 0.12s ease',
+              animation: 'sh-drop-in var(--duration-150) var(--ease-standard)',
             }}
           >
             {/* Header */}
@@ -247,7 +235,7 @@ export function OrgSwitcher() {
             <div style={{ padding: '6px', maxHeight: 280, overflowY: 'auto' }}>
               {loading && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-                  <Loader2 size={16} strokeWidth={1.5} style={{ animation: 'spin 0.8s linear infinite', color: 'var(--text-muted)' }} />
+                  <Loader2 size={16} strokeWidth={1.5} style={{ animation: 'sh-spin 0.8s linear infinite', color: 'var(--text-muted)' }} />
                 </div>
               )}
 
@@ -267,17 +255,7 @@ export function OrgSwitcher() {
                     role="option"
                     aria-selected={isActive}
                     onClick={() => { if (!isActive) { switchOrg(org.id); setOpen(false); } }}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 10,
-                      padding: '9px 10px', borderRadius: 'var(--radius-md)',
-                      backgroundColor: isActive ? 'var(--accent-subtle)' : 'transparent',
-                      border: isActive ? '1px solid var(--accent-border)' : '1px solid transparent',
-                      cursor: isActive ? 'default' : 'pointer',
-                      marginBottom: 2,
-                      transition: 'background 0.12s ease',
-                    }}
-                    onMouseEnter={e => { if (!isActive) (e.currentTarget as HTMLElement).style.background = 'var(--bg-elevated)'; }}
-                    onMouseLeave={e => { if (!isActive) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
+                    className={`sh-org-item${isActive ? ' sh-org-item--active' : ''}`}
                   >
                     <div style={{
                       width: 30, height: 30, borderRadius: 'var(--radius-md)',
@@ -305,16 +283,7 @@ export function OrgSwitcher() {
             <div style={{ padding: '6px', borderTop: '1px solid var(--border-default)' }}>
               <button
                 onClick={handleCreate}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 8,
-                  width: '100%', padding: '8px 10px', borderRadius: 'var(--radius-md)',
-                  background: 'none', border: '1px dashed var(--border-default)',
-                  cursor: 'pointer', color: 'var(--text-secondary)', fontSize: 12,
-                  fontFamily: 'var(--font-sans)', textAlign: 'left',
-                  transition: 'background 0.12s ease, color 0.12s ease',
-                }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-elevated)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'none'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}
+                className="sh-org-create"
               >
                 <Plus size={12} strokeWidth={1.5} />
                 Create organization
@@ -323,11 +292,6 @@ export function OrgSwitcher() {
           </div>
         )}
 
-        <style>{`
-          @media (max-width: 900px) { .org-name-label { display: none; } }
-          @keyframes org-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
-          @keyframes spin { to { transform: rotate(360deg); } }
-        `}</style>
       </div>
 
       {showCreate && (

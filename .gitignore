@@ -72,3 +72,4 @@ FRONTEND_AUDIT.md
 .idea
 .vscode/*
 !.vscode/settings.json
+tmp/

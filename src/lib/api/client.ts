@@ -4,6 +4,7 @@
 import axios, { AxiosError, AxiosResponse } from "axios";
 import type { ErrorResponse } from "@/types/api/base-response.types";
 import { orgStore } from "@/lib/store/orgStore";
+import { sessionStore } from "@/lib/store/sessionStore";
 
 
 // ============================================
@@ -181,8 +182,31 @@ export const ptkClient = createClient(PTK_BASE_URL);
 const AI_PATH_PATTERNS = ['/briefing', '/insights', '/ai'];
 const AI_TIMEOUT = 60000;
 
-// Auth endpoints must NOT carry X-Org-ID — they run before org context exists
-const AUTH_PATH_PREFIX = '/api/v1/auth';
+// Auth endpoints must NOT carry X-Org-ID — they run before org context exists.
+// Both V1 (/api/v1/auth/*) and V2 (/api/v2/auth/* + /api/v2/sessions) are
+// identity-scoped: V2 identity is resolved from the bearer session (FI-A3.1),
+// so org scoping is the backend's job (context selection) rather than a header.
+const AUTH_PATH_PREFIXES = ['/api/v1/auth', '/api/v2'];
+
+// V2 endpoints are bearer-token authenticated. The token comes from
+// sessionStore.getBearerToken() — the real access_token delivered by the
+// completion routes since FI-A3.1 (never the session_id, see sessionStore docs).
+const V2_PATH_PREFIX = '/api/v2';
+
+// FE-ONB-V2-4: these two legacy V1 endpoints sit AHEAD of onboarding —
+// OnboardingGate checks consent before the app (and any other V1 read) ever
+// mounts, so a fresh V2-only registration (bearer session, no V1 cookie yet)
+// must be able to authenticate them too. The backend's get_current_user
+// already accepts an Authorization: Bearer header and resolves a V2 session
+// to the same user via the identity's legacy-user mirror — verified against
+// real Postgres, no backend change needed. Deliberately scoped to just these
+// two paths, not all of /api/v1/* — dashboard/targets/notifications are not
+// being migrated to V2 this sprint, and OnboardingGate already prevents the
+// app (and those reads) from mounting until this resolves.
+const V1_CONSENT_PATHS = [
+  '/api/v1/privacy/consent/status',
+  '/api/v1/privacy/consent/accept',
+];
 
 ptkClient.interceptors.request.use((config) => {
   const url = config.url || '';
@@ -194,11 +218,26 @@ ptkClient.interceptors.request.use((config) => {
 
   // Inject active org header on every non-auth request so the backend
   // can scope all resource queries to the correct org.
-  if (!url.startsWith(AUTH_PATH_PREFIX)) {
+  const isAuthPath = AUTH_PATH_PREFIXES.some(prefix => url.startsWith(prefix));
+  if (!isAuthPath) {
     const orgId = orgStore.getOrgId();
     if (orgId) {
       config.headers = config.headers ?? {};
       config.headers['X-Org-ID'] = orgId;
+    }
+  }
+
+  // V2 bearer token injection. Only attach when we actually have a session —
+  // begin/register/recovery run unauthenticated. Also attached to the two
+  // pre-onboarding V1 consent endpoints (see V1_CONSENT_PATHS above) — a
+  // no-op for V1-cookie sessions (no V2 bearer exists to attach) and additive
+  // for V2-only sessions (the cookie, if any, is still sent as-is via
+  // withCredentials; the backend checks the cookie first regardless).
+  if (url.startsWith(V2_PATH_PREFIX) || V1_CONSENT_PATHS.some((p) => url.startsWith(p))) {
+    const token = sessionStore.getBearerToken();
+    if (token) {
+      config.headers = config.headers ?? {};
+      config.headers['Authorization'] = `Bearer ${token}`;
     }
   }
 
@@ -236,9 +275,21 @@ ptkClient.interceptors.response.use(
     const statusCode = (error as any)?.error?.status_code ?? 0;
     const errorCode  = (error as any)?.error?.code ?? '';
     const requestUrl = (error as any)?._url || '';
-    const isAuthPolling = requestUrl.includes('/auth/me') || requestUrl.includes('/auth/refresh');
+    const isAuthPolling =
+      requestUrl.includes('/auth/me') ||
+      requestUrl.includes('/auth/session') ||
+      requestUrl.includes('/api/v2/sessions');
+    // A 401 only means "session expired" on the auth plane — V2 auth + session
+    // management + legacy V1 auth. A 401 on a legacy V1 RESOURCE endpoint
+    // (/api/v1/dashboard, /targets, /notifications, /privacy, /organizations)
+    // just means that endpoint can't authenticate a bearer-only V2 session; it
+    // must NOT invalidate a valid V2 session (FI-AUTH-FE-1 §13, §14).
+    const isAuthPlane =
+      requestUrl.startsWith('/api/v2/auth') ||
+      requestUrl.startsWith('/api/v2/sessions') ||
+      requestUrl.startsWith('/api/v1/auth');
 
-    if (statusCode === 401 && !isAuthPolling && typeof window !== "undefined") {
+    if (statusCode === 401 && isAuthPlane && !isAuthPolling && typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("session-expired"));
     }
 

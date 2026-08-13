@@ -1,0 +1,1692 @@
+/* ============================================================
+   PENTOOLKIT — Application Shell Chrome (F2 App Shell)
+   Import AFTER ptk-ds.css in globals.css.
+
+   Single token-driven stylesheet for the app shell: sidebar,
+   topnav, switchers, notifications, command palette, copilot
+   drawer + floating launcher. Hover/focus/active states are pure
+   CSS (no React inline-style mutation). All values consume the
+   FI-1 token system. No hardcoded colors or spacing.
+
+   Hover-expand sidebar: the collapsed rail expands into a fixed
+   overlay when the component flips the `--expanded` class (JS
+   state on the <aside>). Row hover therefore never has to fight
+   the rail hover for the same trigger — tooltips show in the
+   collapsed, not-expanded state; labels show on expansion.
+   ============================================================ */
+
+/* ──────────────────────────────────────────────────────────────
+   SHELL ROOT — the single app-shell frame.
+   height uses dvh (dynamic viewport) with a vh fallback so the
+   shell never overflows the visible viewport on mobile browsers
+   (the classic 100vh bug that produced a second scrollbar and
+   clipped the floating copilot). overflow:hidden keeps exactly
+   one primary scroll container: <main>.
+   ────────────────────────────────────────────────────────────── */
+
+.sh-shell-root {
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* The scroll container owns no padding (see AppShell) — the
+   content gutter lives here so the main scrollbar tracks the
+   container edge and no trailing padding reads as blank space. */
+.app-shell-content {
+  padding: var(--page-padding-x);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   SIDEBAR
+   Expanded / collapsed / hover-expand (overlay) / mobile drawer.
+   ────────────────────────────────────────────────────────────── */
+
+.sh-sidebar {
+  display:         flex;
+  flex-direction:  column;
+  flex-shrink:     0;
+  width:           var(--sidebar-width);
+  min-width:       var(--sidebar-width);
+  border-right:    1px solid var(--border-default);
+  background:      var(--bg-secondary);
+  overflow:        hidden;
+  height:          100vh;
+  height:          100dvh;
+  position:        sticky;
+  top:             0;
+  transition:      width var(--duration-200) var(--ease-emphasized),
+                   box-shadow var(--duration-200) var(--ease-emphasized);
+}
+
+.sh-sidebar--collapsed {
+  width:      var(--sidebar-width-collapsed);
+  min-width:  var(--sidebar-width-collapsed);
+}
+
+/* Hover-expand overlay — the JS component toggles this class on
+   mouse enter / focus-within of the collapsed rail. */
+.sh-sidebar--collapsed.sh-sidebar--expanded {
+  position:   fixed;
+  top:        0;
+  left:       0;
+  bottom:     0;
+  z-index:    var(--z-drawer);
+  width:      var(--sidebar-width);
+  min-width:  var(--sidebar-width);
+  box-shadow: var(--shadow-xl);
+}
+
+.sh-sidebar__inner {
+  display:        flex;
+  flex-direction: column;
+  height:         100%;
+  font-family:    var(--font-sans);
+  min-width:      0;
+}
+
+.sh-sidebar__header {
+  display:        flex;
+  align-items:    center;
+  gap:            var(--space-sm);
+  height:         var(--topnav-height);
+  padding:        0 var(--space-md);
+  border-bottom:  1px solid var(--border-subtle);
+  flex-shrink:    0;
+}
+
+/* Collapsed (not expanded): center the compact logo, hide the wordmark. */
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__header {
+  justify-content: center;
+  padding:         0;
+}
+
+.sh-sidebar__logo {
+  display:       block;
+  height:        40px;
+  width:         auto;
+  flex-shrink:   0;
+  object-fit:    contain;
+  object-position: left center;
+}
+
+/* Collapsed rail: crop the wordmark to its left square mark. */
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__logo {
+  height:        32px;
+  width:         32px;
+  object-fit:    none;
+  object-position: 0 50%;
+}
+
+.sh-sidebar__close {
+  margin-left: auto;
+}
+
+/* Wordmark visibility — driven by the sidebar state classes so the
+   hover-expand (a pure state flip) reveals it with no JS layout work. */
+.sh-sidebar__label {
+  display: block;
+  opacity: 1;
+  transition: opacity var(--duration-150) var(--ease-standard);
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__label {
+  display: none;
+}
+
+/* ── New Scan CTA ───────────────────────────────────────────── */
+.sh-sidebar__cta {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  gap:             var(--space-xs);
+  height:          36px;
+  margin:          var(--space-sm) var(--space-sm) var(--space-xs);
+  border-radius:   var(--radius-md);
+  font-size:       13px;
+  font-family:     var(--font-sans);
+  font-weight:     var(--font-semibold);
+  letter-spacing:  -0.01em;
+  text-decoration: none;
+  color:           var(--text-inverse);
+  background:      var(--accent-primary);
+  box-shadow:      0 1px 3px var(--accent-border);
+  transition:      background var(--duration-150) var(--ease-standard),
+                   box-shadow var(--duration-150) var(--ease-standard);
+}
+
+.sh-sidebar__cta:hover {
+  background: var(--accent-primary-hover);
+  box-shadow: 0 2px 8px var(--accent-border);
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__cta {
+  margin-left:  var(--space-xs);
+  margin-right: var(--space-xs);
+}
+
+/* ── Navigation ─────────────────────────────────────────────── */
+.sh-sidebar__nav {
+  flex:            1;
+  overflow-y:      auto;
+  padding:         var(--space-xs) var(--space-md);
+  display:         flex;
+  flex-direction:  column;
+  min-width:       0;
+  /* Safety net only: with the tightened density below the nav fits within
+     100dvh on standard 768px+ viewports, so this scrollbar normally never
+     engages. When it does (very short screens) it stays thin and reveals
+     its thumb only on hover so it never reads as a second page scrollbar. */
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: stable;
+}
+
+.sh-sidebar__nav:hover {
+  scrollbar-color: var(--border-default) transparent;
+}
+
+.sh-sidebar__nav::-webkit-scrollbar {
+  width:           6px;
+}
+
+.sh-sidebar__nav::-webkit-scrollbar-thumb {
+  background:      transparent;
+  border-radius:   3px;
+}
+
+.sh-sidebar__nav:hover::-webkit-scrollbar-thumb {
+  background:      var(--border-default);
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__nav {
+  padding-left:  var(--space-xs);
+  padding-right: var(--space-xs);
+}
+
+.sh-sidebar__group-label {
+  padding:      0 10px;
+  margin-top:   14px;
+  margin-bottom: 4px;
+  font-size:    var(--text-xs);
+  font-family:  var(--font-sans);
+  font-weight:  500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color:        var(--text-muted);
+  user-select:  none;
+}
+
+.sh-sidebar__group-label:first-child {
+  margin-top: 4px;
+}
+
+/* Collapsed (not expanded): group headers collapse to a thin divider
+   so icon groups stay visually separated without taking vertical room. */
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__group-label {
+  height:        0;
+  margin:        12px 8px;
+  padding:       0;
+  border-top:    1px solid var(--border-subtle);
+  font-size:     0;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__group-label:first-child {
+  display: none;
+}
+
+/* Active workspace emphasis — small accent dot before the label. */
+.sh-sidebar__group-label--current::before {
+  content:        '';
+  display:        inline-block;
+  width:          5px;
+  height:         5px;
+  border-radius:  50%;
+  background:     var(--accent-primary);
+  margin-right:   6px;
+  vertical-align: middle;
+}
+
+/* ── Nav row (link + pin) ───────────────────────────────────── */
+.sh-nav-link-row {
+  position:       relative;
+  display:        flex;
+  align-items:    center;
+  gap:            4px;
+}
+
+.sh-nav-link {
+  position:       relative;
+  display:        flex;
+  align-items:    center;
+  gap:            10px;
+  flex:           1;
+  min-width:      0;
+  min-height:     32px;
+  margin-bottom:  1px;
+  padding:        0 14px;
+  border-radius:  var(--radius-md);
+  font-size:      13px;
+  font-family:    var(--font-sans);
+  font-weight:    500;
+  line-height:    18px;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  color:          var(--text-secondary);
+  white-space:    nowrap;
+  overflow:       hidden;
+  transition:     background var(--duration-150) var(--ease-standard),
+                  color var(--duration-150) var(--ease-standard);
+}
+
+.sh-nav-link:hover {
+  background: var(--bg-elevated);
+  color:      var(--text-primary);
+}
+
+.sh-nav-link:focus-visible {
+  outline:     var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.sh-nav-link--active,
+.sh-nav-link--active:hover {
+  background: var(--accent-subtle);
+  color:      var(--text-primary);
+}
+
+/* Collapsed (not expanded): center the icon, hide label + star. */
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-nav-link {
+  padding:        0;
+  justify-content: center;
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-nav-link__label,
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-nav-link__star {
+  display: none;
+}
+
+.sh-nav-link__icon {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           20px;
+  flex-shrink:     0;
+  color:           var(--text-muted);
+  transition:      color var(--duration-150) var(--ease-standard);
+}
+
+.sh-nav-link:hover .sh-nav-link__icon,
+.sh-nav-link--active .sh-nav-link__icon {
+  color: var(--accent-primary);
+}
+
+.sh-nav-link__label {
+  flex:        1;
+  min-width:   0;
+  overflow:    hidden;
+  text-overflow: ellipsis;
+}
+
+/* Active indicator bar — left edge */
+.sh-nav-link__indicator {
+  position:     absolute;
+  left:         0;
+  top:          6px;
+  bottom:       6px;
+  width:        3px;
+  border-radius: 0 3px 3px 0;
+  background:   var(--accent-primary);
+  box-shadow:   0 0 6px var(--accent-primary);
+}
+
+/* Favorite (pin) toggle — appears on row hover / when pinned. */
+.sh-nav-link__star {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           24px;
+  height:          24px;
+  margin-right:    4px;
+  border:          none;
+  border-radius:   var(--radius-sm);
+  background:      transparent;
+  color:           var(--text-muted);
+  cursor:          pointer;
+  opacity:         0;
+  transition:      opacity var(--duration-150) var(--ease-standard),
+                   background var(--duration-150) var(--ease-standard),
+                   color var(--duration-150) var(--ease-standard);
+  flex-shrink:     0;
+}
+
+.sh-nav-link-row:hover .sh-nav-link__star,
+.sh-nav-link__star--pinned {
+  opacity: 1;
+}
+
+.sh-nav-link__star:hover {
+  background: var(--bg-hover);
+  color:      var(--accent-primary);
+}
+
+.sh-nav-link__star--pinned {
+  color: var(--accent-primary);
+}
+
+/* Tooltip — only relevant in the collapsed, not-expanded rail.
+   (Once expanded, labels are visible, so the tooltip hides.) */
+.sh-nav-link__tooltip {
+  position:        absolute;
+  left:            calc(100% + 12px);
+  top:             50%;
+  transform:       translateY(-50%);
+  background:      var(--bg-card);
+  border:          1px solid var(--border-default);
+  border-radius:   var(--radius-sm);
+  box-shadow:      var(--shadow-md);
+  padding:         4px 10px;
+  font-size:       12px;
+  font-family:     var(--font-sans);
+  color:           var(--text-primary);
+  white-space:     nowrap;
+  z-index:         var(--z-popover);
+  opacity:         0;
+  visibility:      hidden;
+  pointer-events:  none;
+  transition:      opacity var(--duration-150) var(--ease-standard) 100ms;
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-nav-link:hover .sh-nav-link__tooltip {
+  opacity:    1;
+  visibility: visible;
+}
+
+/* ── Footer (collapse toggle, user card, sign out) ──────────── */
+.sh-sidebar__footer {
+  border-top:    1px solid var(--border-subtle);
+  padding:       var(--space-sm);
+  flex-shrink:   0;
+  display:       flex;
+  flex-direction: column;
+  gap:           var(--space-xs);
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__footer {
+  padding-left:  var(--space-xs);
+  padding-right: var(--space-xs);
+}
+
+.sh-sidebar__collapse-btn {
+  display:         flex;
+  align-items:     center;
+  gap:             8px;
+  width:           100%;
+  height:          32px;
+  padding:         0 12px;
+  border-radius:   var(--radius-md);
+  background:      none;
+  border:          none;
+  cursor:          pointer;
+  font-size:       12px;
+  font-family:     var(--font-sans);
+  color:           var(--text-muted);
+  transition:      background var(--duration-150) var(--ease-standard),
+                   color var(--duration-150) var(--ease-standard);
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__collapse-btn {
+  justify-content: center;
+  padding:         0;
+}
+
+.sh-sidebar__collapse-btn:hover {
+  background: var(--bg-elevated);
+  color:      var(--text-secondary);
+}
+
+.sh-sidebar__signout {
+  display:         flex;
+  align-items:     center;
+  gap:             8px;
+  width:           100%;
+  height:          34px;
+  padding:         0 12px;
+  border-radius:   var(--radius-md);
+  background:      none;
+  border:          none;
+  cursor:          pointer;
+  font-size:       12px;
+  font-family:     var(--font-sans);
+  font-weight:     500;
+  color:           var(--text-muted);
+  transition:      background var(--duration-150) var(--ease-standard),
+                   color var(--duration-150) var(--ease-standard);
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__signout {
+  justify-content: center;
+  padding:         0;
+}
+
+.sh-sidebar__signout:hover {
+  background: var(--status-error-bg);
+  color:      var(--status-error);
+}
+
+/* User card */
+.sh-sidebar__user {
+  display:        flex;
+  align-items:    center;
+  gap:            10px;
+  padding:        8px 10px;
+  margin-bottom:  var(--space-xs);
+  border-radius:  var(--radius-md);
+  background:     var(--bg-elevated);
+  border:         1px solid var(--border-subtle);
+}
+
+.sh-sidebar__avatar {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           32px;
+  height:          32px;
+  border-radius:   var(--radius-md);
+  background:      var(--accent-subtle);
+  border:          1px solid var(--accent-border);
+  flex-shrink:     0;
+  font-size:       11px;
+  font-weight:     600;
+  color:           var(--accent-primary-text);
+}
+
+.sh-sidebar__user-meta {
+  flex:      1;
+  min-width: 0;
+}
+
+.sh-sidebar__user-name {
+  font-size:      13px;
+  font-weight:    600;
+  color:          var(--text-primary);
+  margin:         0;
+  white-space:    nowrap;
+  overflow:       hidden;
+  text-overflow:  ellipsis;
+  line-height:    1.3;
+}
+
+.sh-sidebar__user-email {
+  font-size:    11px;
+  color:        var(--text-muted);
+  margin:       2px 0 0;
+  white-space:  nowrap;
+  overflow:     hidden;
+  text-overflow: ellipsis;
+  line-height:  1.3;
+}
+
+/* ── Mobile drawer (same inner chrome, sliding panel) ───────── */
+.sh-sidebar-mobile {
+  position:        fixed;
+  top:             0;
+  left:            0;
+  bottom:          0;
+  z-index:         var(--z-drawer);
+  width:           var(--sidebar-width-mobile);
+  max-width:       85vw;
+  background:      var(--bg-secondary);
+  border-right:    1px solid var(--border-default);
+  box-shadow:      var(--shadow-md);
+  display:         flex;
+  flex-direction:  column;
+  overflow:        hidden;
+  transform:       translateX(-100%);
+  transition:      transform var(--duration-200) var(--ease-emphasized);
+}
+
+.sh-sidebar-mobile--open {
+  transform: translateX(0);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   TOPNAV
+   ────────────────────────────────────────────────────────────── */
+
+.sh-topnav {
+  position:        sticky;
+  top:             0;
+  z-index:         var(--z-sticky);
+  height:          var(--topnav-height);
+  min-height:      var(--topnav-height);
+  flex-shrink:     0;
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  gap:             var(--space-md);
+  padding:         0 var(--space-lg);
+  border-bottom:   1px solid var(--border-subtle);
+  background:      color-mix(in srgb, var(--bg-card) 85%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family:     var(--font-sans);
+}
+
+.sh-topnav__brand {
+  display:         none;
+  align-items:     center;
+  gap:             var(--space-sm);
+  flex-shrink:     0;
+  text-decoration: none;
+  color:           var(--text-primary);
+}
+
+.sh-topnav__brand img {
+  height: 28px;
+  width:  auto;
+}
+
+.sh-topnav__left {
+  display:     flex;
+  align-items: center;
+  gap:         var(--space-sm);
+  min-width:   0;
+  flex:        1;
+}
+
+.sh-icon-btn {
+  position:       relative;
+  display:        flex;
+  align-items:    center;
+  justify-content: center;
+  width:          32px;
+  height:         32px;
+  border-radius:  var(--radius-md);
+  border:         none;
+  background:     transparent;
+  color:          var(--text-secondary);
+  cursor:         pointer;
+  flex-shrink:    0;
+  transition:     background var(--duration-150) var(--ease-standard),
+                  color var(--duration-150) var(--ease-standard),
+                  border-color var(--duration-150) var(--ease-standard);
+}
+
+.sh-icon-btn:hover {
+  background: var(--bg-elevated);
+  color:      var(--text-primary);
+}
+
+.sh-icon-btn--active,
+.sh-icon-btn--active:hover {
+  background: var(--accent-subtle);
+  color:      var(--accent-primary);
+  border:     1px solid var(--accent-border);
+}
+
+/* ── Small text action buttons (dropdown header actions) ────── */
+.sh-dd-action {
+  display:         inline-flex;
+  align-items:     center;
+  gap:             5px;
+  background:      none;
+  border:          1px solid var(--border-default);
+  border-radius:   var(--radius-sm);
+  cursor:          pointer;
+  font-size:       11px;
+  font-weight:     500;
+  color:           var(--text-muted);
+  padding:         4px 9px;
+  font-family:     var(--font-sans);
+  white-space:     nowrap;
+  transition:      background var(--duration-150) var(--ease-standard),
+                   color var(--duration-150) var(--ease-standard),
+                   border-color var(--duration-150) var(--ease-standard);
+}
+
+.sh-dd-action:hover {
+  background:    var(--bg-hover);
+  color:         var(--text-primary);
+  border-color:  var(--border-default);
+}
+
+.sh-dd-action--danger:hover {
+  color:        var(--status-error);
+  border-color: var(--status-error);
+}
+
+/* ── Search trigger (opens command palette) ─────────────────── */
+.sh-search {
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  gap:             var(--space-sm);
+  height:          34px;
+  min-width:       320px;
+  max-width:       420px;
+  padding:         0 10px 0 12px;
+  border-radius:   var(--radius-md);
+  border:          1px solid var(--border-default);
+  background:      var(--bg-elevated);
+  color:           var(--text-muted);
+  cursor:          pointer;
+  flex-shrink:     0;
+  font-family:     var(--font-sans);
+  transition:      border-color var(--duration-150) var(--ease-standard),
+                   background var(--duration-150) var(--ease-standard),
+                   box-shadow var(--duration-150) var(--ease-standard);
+}
+
+.sh-search:hover {
+  border-color: var(--accent-border);
+  background:   var(--bg-card);
+}
+
+.sh-search:focus-visible {
+  outline:     var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.sh-kbd {
+  display:         inline-flex;
+  align-items:     center;
+  justify-content: center;
+  gap:             2px;
+  font-size:       9px;
+  font-weight:     600;
+  color:           var(--text-muted);
+  background:      var(--bg-card);
+  border:          1px solid var(--border-default);
+  border-radius:   4px;
+  padding:         1px 5px;
+  line-height:     1.6;
+  font-family:     var(--font-sans);
+  opacity:         0.75;
+}
+
+/* ── Copilot pill ───────────────────────────────────────────── */
+.sh-copilot-pill {
+  display:         inline-flex;
+  align-items:     center;
+  gap:             6px;
+  height:          32px;
+  padding:         0 11px 0 9px;
+  border-radius:   var(--radius-md);
+  border:          1px solid var(--accent-border);
+  background:      var(--accent-subtle);
+  color:           var(--accent-primary);
+  cursor:          pointer;
+  flex-shrink:     0;
+  font-family:     var(--font-sans);
+  font-size:       12px;
+  font-weight:     600;
+  letter-spacing:  0.01em;
+  white-space:     nowrap;
+  transition:      background var(--duration-150) var(--ease-standard),
+                   border-color var(--duration-150) var(--ease-standard),
+                   box-shadow var(--duration-150) var(--ease-standard);
+}
+
+.sh-copilot-pill:hover {
+  background:   color-mix(in srgb, var(--accent-primary) 14%, transparent);
+  border-color: var(--accent-primary);
+}
+
+/* ── Topnav actions cluster ───────────────────────────────────
+   Class-based layout so the cluster needs no inline styles. */
+.sh-topnav-actions {
+  display:     flex;
+  align-items: center;
+  gap:         4px;
+  flex-shrink: 0;
+}
+
+.sh-search__inner {
+  display:    flex;
+  align-items: center;
+  gap:        8px;
+  min-width:  0;
+}
+
+.sh-search__inner > svg {
+  flex-shrink: 0;
+  opacity:     0.55;
+}
+
+.sh-search__hint {
+  font-size:   12px;
+  white-space: nowrap;
+  opacity:     0.7;
+  overflow:    hidden;
+  text-overflow: ellipsis;
+}
+
+.tn-org-slot {
+  display:     flex;
+  align-items: center;
+  gap:         6px;
+}
+
+.tn-quick-actions { position: relative; }
+.tn-user-wrap     { position: relative; }
+
+.sh-user-menu { min-width: 224px; }
+
+.sh-user-menu__head {
+  display:        flex;
+  align-items:    center;
+  gap:            10px;
+  padding:        12px 12px 10px;
+  border-bottom:  1px solid var(--border-subtle);
+  margin:         6px 6px 0;
+}
+
+.sh-user-menu__head .sh-avatar {
+  width:  34px;
+  height: 34px;
+}
+
+.sh-user-menu__head-body {
+  min-width: 0;
+}
+
+.sh-user-menu__name {
+  margin:           0;
+  font-size:        13px;
+  font-weight:      600;
+  color:            var(--text-primary);
+  letter-spacing:   -0.015em;
+  line-height:      1.3;
+  overflow:         hidden;
+  text-overflow:    ellipsis;
+  white-space:      nowrap;
+}
+
+.sh-user-menu__email {
+  margin:           2px 0 0;
+  font-size:        11px;
+  color:            var(--text-muted);
+  line-height:      1.3;
+  overflow:         hidden;
+  text-overflow:    ellipsis;
+  white-space:      nowrap;
+}
+
+.sh-user-menu__list { padding: 6px; }
+
+.sh-user-menu__sep {
+  height:     1px;
+  background: var(--border-subtle);
+  margin:     4px 0;
+}
+
+.sh-user-menu__signout {
+  color: var(--status-error);
+}
+
+/* ── Breadcrumb ─────────────────────────────────────────────── */
+.sh-breadcrumb {
+  display:     flex;
+  align-items: center;
+  gap:         var(--space-xs);
+  min-width:   0;
+  overflow:    hidden;
+}
+
+.sh-breadcrumb__sep {
+  color:      var(--text-muted);
+  font-size:  10px;
+  margin:     0 2px;
+  user-select: none;
+  opacity:    0.5;
+}
+
+.sh-breadcrumb__link {
+  font-size:       var(--text-xs);
+  font-family:     var(--font-sans);
+  color:           var(--text-muted);
+  text-decoration: none;
+  letter-spacing:  -0.01em;
+  white-space:     nowrap;
+  transition:      color var(--transition-fast);
+}
+
+.sh-breadcrumb__link:hover {
+  color: var(--text-secondary);
+}
+
+.sh-breadcrumb__link--mono {
+  font-family: var(--font-mono);
+  color:       var(--accent-primary-text);
+}
+
+.sh-breadcrumb__link--mono:hover {
+  color: var(--accent-primary);
+}
+
+.sh-breadcrumb__current {
+  font-size:      var(--text-sm);
+  font-weight:    600;
+  font-family:    var(--font-sans);
+  color:          var(--text-primary);
+  letter-spacing: -0.015em;
+  overflow:       hidden;
+  text-overflow:  ellipsis;
+  white-space:    nowrap;
+  max-width:      40vw;
+  flex-shrink:    1;
+  min-width:      0;
+}
+
+.sh-breadcrumb__current--mono {
+  font-family: var(--font-mono);
+  color:       var(--accent-primary-text);
+  letter-spacing: 0;
+}
+
+/* ── Workspace / org switcher trigger ──────────────────────── */
+.sh-switcher-trigger {
+  display:         flex;
+  align-items:     center;
+  gap:             6px;
+  height:          30px;
+  padding:         0 8px;
+  border:          1px solid var(--border-default);
+  border-radius:   var(--radius-md);
+  background:      var(--bg-card);
+  color:           var(--text-secondary);
+  cursor:          pointer;
+  font-family:     var(--font-sans);
+  font-size:       12px;
+  font-weight:     500;
+  flex-shrink:     0;
+  white-space:     nowrap;
+  transition:      border-color var(--duration-150) var(--ease-standard),
+                   background var(--duration-150) var(--ease-standard),
+                   color var(--duration-150) var(--ease-standard);
+}
+
+.sh-switcher-trigger:hover {
+  border-color: var(--accent-border);
+  background:   var(--bg-elevated);
+  color:        var(--text-primary);
+}
+
+.sh-switcher-trigger:focus-visible {
+  outline:     var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.sh-switcher-trigger[aria-expanded="true"] {
+  border-color: var(--accent-border);
+  background:   var(--accent-subtle);
+  color:        var(--text-primary);
+}
+
+.sh-switcher-trigger__icon {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  color:           var(--accent-primary);
+}
+
+.sh-switcher-trigger__chevron {
+  color:          var(--text-muted);
+  opacity:        0.6;
+  transition:     transform var(--duration-150) var(--ease-standard);
+}
+
+.sh-switcher-trigger[aria-expanded="true"] .sh-switcher-trigger__chevron {
+  transform: rotate(180deg);
+}
+
+/* ── Dropdown with inline search ────────────────────────────── */
+.sh-dropdown__search-wrap {
+  display:         flex;
+  align-items:     center;
+  gap:             8px;
+  padding:         8px 12px;
+  border-bottom:   1px solid var(--border-default);
+  background:      var(--bg-elevated);
+  color:           var(--text-muted);
+}
+
+.sh-dropdown__search-wrap .sh-dropdown__search {
+  border:       none;
+  background:   transparent;
+  padding:      0;
+  color:        var(--text-primary);
+  font-size:    13px;
+  font-family:  var(--font-sans);
+  outline:      none;
+  flex:         1;
+  min-width:    0;
+}
+
+/* ── Shared dropdown item body (workspaces, quick actions, …) ─ */
+.sh-dd-item__icon {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           20px;
+  flex-shrink:     0;
+  color:           var(--text-muted);
+  transition:      color var(--duration-100) var(--ease-standard);
+}
+
+.sh-dropdown__item:hover .sh-dd-item__icon,
+.sh-dropdown__item--selected .sh-dd-item__icon {
+  color: var(--accent-primary);
+}
+
+.sh-dd-item__body {
+  flex:          1;
+  min-width:     0;
+  display:       flex;
+  flex-direction: column;
+  gap:           1px;
+}
+
+.sh-dd-item__title {
+  font-size:   13px;
+  font-weight: 500;
+  color:       var(--text-primary);
+  white-space: nowrap;
+  overflow:    hidden;
+  text-overflow: ellipsis;
+}
+
+.sh-dd-item__hint {
+  font-size:  11px;
+  color:      var(--text-muted);
+  white-space: nowrap;
+  overflow:   hidden;
+  text-overflow: ellipsis;
+}
+
+.sh-ws-item__check {
+  color:          var(--accent-primary);
+  flex-shrink:    0;
+}
+
+.sh-ws-item__star {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           22px;
+  height:          22px;
+  border:          none;
+  border-radius:   var(--radius-sm);
+  background:      transparent;
+  color:           var(--text-muted);
+  cursor:          pointer;
+  flex-shrink:     0;
+  opacity:         0;
+  transition:      opacity var(--duration-150) var(--ease-standard),
+                   background var(--duration-150) var(--ease-standard),
+                   color var(--duration-150) var(--ease-standard);
+}
+
+.sh-dropdown__item:hover .sh-ws-item__star,
+.sh-ws-item__star--on {
+  opacity: 1;
+}
+
+.sh-ws-item__star:hover {
+  background: var(--bg-hover);
+  color:      var(--accent-primary);
+}
+
+.sh-ws-item__star--on {
+  color: var(--accent-primary);
+}
+
+/* ── Divider ────────────────────────────────────────────────── */
+.sh-divider {
+  width:          1px;
+  height:         16px;
+  background:     var(--border-default);
+  flex-shrink:    0;
+  opacity:        0.5;
+  margin:         0 6px;
+}
+
+/* ── Avatar ─────────────────────────────────────────────────── */
+.sh-avatar {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           30px;
+  height:          30px;
+  border-radius:   var(--radius-pill);
+  background:      var(--accent-subtle);
+  border:          1.5px solid var(--accent-border);
+  color:           var(--accent-primary);
+  font-size:       11px;
+  font-weight:     700;
+  letter-spacing:  0.04em;
+  flex-shrink:     0;
+  transition:      border-color var(--duration-150) var(--ease-standard);
+}
+
+.sh-avatar:hover {
+  border-color: var(--accent-primary);
+}
+
+/* ── User profile trigger (avatar + name + chevron) ─────────── */
+.sh-user-trigger {
+  display:         flex;
+  align-items:     center;
+  gap:             8px;
+  height:          34px;
+  padding:         0 8px 0 5px;
+  border:          none;
+  border-radius:   var(--radius-md);
+  background:      transparent;
+  cursor:          pointer;
+  flex-shrink:     0;
+  font-family:     var(--font-sans);
+  transition:      background var(--duration-150) var(--ease-standard);
+}
+
+.sh-user-trigger:hover,
+.sh-user-trigger[aria-expanded="true"] {
+  background: var(--bg-elevated);
+}
+
+.sh-user-trigger:focus-visible {
+  outline:     var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.sh-user-trigger__meta {
+  display:        flex;
+  flex-direction: column;
+  align-items:    flex-start;
+  gap:            0;
+}
+
+.sh-user-trigger__name {
+  font-size:      13px;
+  font-weight:    600;
+  color:          var(--text-primary);
+  letter-spacing: -0.015em;
+  line-height:    1.2;
+  white-space:    nowrap;
+}
+
+.sh-user-trigger__role {
+  font-size:  10px;
+  color:      var(--text-muted);
+  line-height: 1.3;
+  opacity:    0.8;
+}
+
+.sh-user-trigger__chevron {
+  color:          var(--text-muted);
+  opacity:        0.55;
+  transition:     transform var(--duration-150) var(--ease-standard);
+}
+
+.sh-user-trigger[aria-expanded="true"] .sh-user-trigger__chevron {
+  transform: rotate(180deg);
+}
+
+/* ── Shared dropdown panel (org/workspace/user/notifications) ── */
+.sh-dropdown {
+  position:         absolute;
+  top:              calc(100% + 8px);
+  right:            0;
+  z-index:          var(--z-popover);
+  min-width:        260px;
+  background:       var(--bg-card);
+  border:           1px solid var(--border-default);
+  border-radius:    var(--radius-lg);
+  box-shadow:       var(--shadow-dropdown);
+  overflow:         hidden;
+  font-family:      var(--font-sans);
+  animation:        sh-drop-in var(--duration-150) var(--ease-emphasized);
+}
+
+.sh-dropdown__header {
+  padding:        10px 14px 8px;
+  border-bottom:  1px solid var(--border-default);
+  font-size:      10px;
+  font-weight:    600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color:          var(--text-muted);
+}
+
+.sh-dropdown__search {
+  width:          100%;
+  box-sizing:     border-box;
+  padding:        8px 12px;
+  border:         none;
+  border-bottom:  1px solid var(--border-default);
+  background:     var(--bg-elevated);
+  color:          var(--text-primary);
+  font-size:      13px;
+  font-family:    var(--font-sans);
+  outline:        none;
+}
+
+.sh-dropdown__list {
+  padding:       6px;
+  max-height:    280px;
+  overflow-y:    auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-default) transparent;
+}
+
+.sh-dropdown__item {
+  display:         flex;
+  align-items:     center;
+  gap:             10px;
+  width:           100%;
+  padding:         8px 10px;
+  border:          1px solid transparent;
+  border-radius:   var(--radius-md);
+  background:      transparent;
+  color:           var(--text-secondary);
+  cursor:          pointer;
+  font-family:     var(--font-sans);
+  font-size:       13px;
+  text-align:      left;
+  transition:      background var(--duration-100) var(--ease-standard);
+}
+
+.sh-dropdown__item:hover,
+.sh-dropdown__item--active {
+  background: var(--bg-elevated);
+  color:      var(--text-primary);
+}
+
+.sh-dropdown__item--selected {
+  background: var(--accent-subtle);
+  border-color: var(--accent-border);
+  color:      var(--text-primary);
+}
+
+.sh-dropdown__footer {
+  padding:       6px;
+  border-top:    1px solid var(--border-default);
+}
+
+.sh-dropdown__empty {
+  padding:       16px 10px;
+  font-size:     12px;
+  color:         var(--text-muted);
+  text-align:    center;
+}
+
+/* ── Notification badge ─────────────────────────────────────── */
+.sh-notif-badge {
+  position:       absolute;
+  top:            -3px;
+  right:          -3px;
+  min-width:      17px;
+  height:         17px;
+  padding:        0 4px;
+  border-radius:  var(--radius-pill);
+  background:     var(--status-error);
+  color:          var(--text-inverse);
+  font-size:      9px;
+  font-weight:    700;
+  display:        flex;
+  align-items:    center;
+  justify-content: center;
+  border:         2px solid var(--bg-card);
+}
+
+/* ── Notification rows (inside the Activity Center) ─────────── */
+.notif-row {
+  transition: background var(--duration-150) var(--ease-standard);
+}
+
+.notif-row:hover {
+  background: var(--bg-hover);
+}
+
+.notif-actions {
+  transition: opacity var(--duration-150) var(--ease-standard);
+}
+
+.notif-row:hover .notif-actions {
+  opacity: 1 !important;
+}
+
+.notif-actions button {
+  display:         inline-flex;
+  align-items:     center;
+  justify-content: center;
+  background:      none;
+  border:          none;
+  cursor:          pointer;
+  padding:         3px;
+  color:           var(--text-muted);
+  border-radius:   var(--radius-xs);
+  transition:      color var(--duration-150) var(--ease-standard),
+                   background var(--duration-150) var(--ease-standard);
+}
+
+.notif-actions button:hover {
+  color:      var(--accent-primary);
+  background: var(--accent-subtle);
+}
+
+/* ── Session status dot ─────────────────────────────────────── */
+.sh-session {
+  display:        inline-flex;
+  align-items:    center;
+  gap:            6px;
+  height:         24px;
+  padding:        0 8px;
+  border-radius:  var(--radius-pill);
+  background:     var(--bg-elevated);
+  border:         1px solid var(--border-subtle);
+  font-size:      10px;
+  font-weight:    500;
+  color:          var(--text-muted);
+  font-family:    var(--font-sans);
+  white-space:    nowrap;
+  cursor:         default;
+}
+
+.sh-session__dot {
+  width:          7px;
+  height:         7px;
+  border-radius:  50%;
+  background:     var(--status-error);
+}
+
+.sh-session__dot--live {
+  background: var(--status-success);
+  box-shadow: 0 0 0 3px var(--status-success-bg);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   ADMIN SIDEBAR hover states
+   (CSS-driven replacements for the inline onMouseEnter/onMouseLeave
+   style-mutation anti-pattern that used to live in AdminSidebar.tsx)
+   ────────────────────────────────────────────────────────────── */
+
+.admin-nav-link {
+  background:  transparent;
+  color:       var(--admin-text-muted);
+  transition:  background var(--transition-fast),
+               color var(--transition-fast);
+}
+
+.admin-nav-link:hover {
+  background: var(--admin-sidebar-hover);
+  color:      var(--admin-text-secondary);
+}
+
+.admin-nav-link--active,
+.admin-nav-link--active:hover {
+  background: var(--admin-sidebar-active);
+  color:      var(--admin-text-primary);
+}
+
+.admin-icon-btn {
+  color:       var(--admin-text-faint);
+  transition:  color var(--transition-fast);
+}
+.admin-icon-btn:hover { color: var(--admin-text-muted); }
+
+.admin-foot-link {
+  color:       var(--admin-text-faint);
+  transition:  color var(--transition-fast);
+}
+.admin-foot-link:hover { color: var(--admin-text-muted); }
+
+.admin-foot-link--danger:hover { color: var(--admin-error); }
+
+.admin-collapse-btn {
+  color:       var(--admin-text-disabled);
+  transition:  color var(--transition-fast);
+}
+.admin-collapse-btn:hover { color: var(--admin-text-muted); }
+
+/* ──────────────────────────────────────────────────────────────
+   ORGANIZATION SWITCHER
+   (CSS-driven hover/open states replacing inline JS mutation)
+   ────────────────────────────────────────────────────────────── */
+
+.sh-org-trigger {
+  display:         flex;
+  align-items:     center;
+  gap:             6px;
+  height:          32px;
+  padding:         0 8px;
+  border-radius:   var(--radius-md);
+  border:          1px solid transparent;
+  background:      transparent;
+  color:           var(--text-secondary);
+  cursor:          pointer;
+  flex-shrink:     0;
+  max-width:       160px;
+  overflow:        hidden;
+  transition:      background var(--duration-150) var(--ease-standard),
+                   color var(--duration-150) var(--ease-standard),
+                   border-color var(--duration-150) var(--ease-standard);
+}
+
+.sh-org-trigger:hover {
+  background: var(--bg-elevated);
+  color:      var(--text-primary);
+}
+
+.sh-org-trigger--open,
+.sh-org-trigger--open:hover {
+  background:   var(--accent-subtle);
+  color:        var(--accent-primary);
+  border-color: var(--accent-border);
+}
+
+.sh-org-item {
+  display:       flex;
+  align-items:   center;
+  gap:           10px;
+  padding:       9px 10px;
+  border-radius: var(--radius-md);
+  background:    transparent;
+  border:        1px solid transparent;
+  cursor:        pointer;
+  margin-bottom: 2px;
+  transition:    background var(--duration-150) var(--ease-standard);
+}
+
+.sh-org-item:hover {
+  background: var(--bg-elevated);
+}
+
+.sh-org-item--active,
+.sh-org-item--active:hover {
+  background:   var(--accent-subtle);
+  border-color: var(--accent-border);
+  cursor:       default;
+}
+
+.sh-org-create {
+  display:         flex;
+  align-items:     center;
+  gap:             8px;
+  width:           100%;
+  padding:         8px 10px;
+  border-radius:   var(--radius-md);
+  background:      none;
+  border:          1px dashed var(--border-default);
+  cursor:          pointer;
+  color:           var(--text-secondary);
+  font-size:       12px;
+  font-family:     var(--font-sans);
+  text-align:      left;
+  transition:      background var(--duration-150) var(--ease-standard),
+                   color var(--duration-150) var(--ease-standard),
+                   border-color var(--duration-150) var(--ease-standard);
+}
+
+.sh-org-create:hover {
+  background: var(--bg-elevated);
+  color:      var(--text-primary);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   COMMAND PALETTE (overlay + panel)
+   ────────────────────────────────────────────────────────────── */
+.ptk-palette-backdrop {
+  position:        fixed;
+  inset:           0;
+  z-index:         var(--z-command);
+  background:      var(--bg-overlay);
+  backdrop-filter: blur(6px) saturate(0.88);
+  -webkit-backdrop-filter: blur(6px) saturate(0.88);
+}
+
+.ptk-palette-panel {
+  position:         fixed;
+  top:              10%;
+  left:             50%;
+  z-index:          var(--z-command);
+  width:            min(800px, calc(100vw - 24px));
+  max-height:       72vh;
+  background:       var(--bg-card);
+  border:           1px solid var(--border-strong);
+  border-radius:    var(--radius-xl);
+  box-shadow:       var(--shadow-xl);
+  overflow:         hidden;
+  display:          flex;
+  flex-direction:   column;
+  animation:        sh-palette-in var(--duration-200) var(--ease-emphasized) both;
+  font-family:      var(--font-sans);
+}
+
+.ptk-kbd {
+  display:         inline-flex;
+  align-items:     center;
+  justify-content: center;
+  font-size:       10px;
+  color:           var(--text-muted);
+  background:      var(--bg-elevated);
+  border:          1px solid var(--border-strong);
+  border-radius:   4px;
+  padding:         1px 5px;
+  line-height:     1.5;
+  font-family:     var(--font-sans);
+}
+
+/* Two-column body (search / list + preview) keeps a stable height. */
+.ptk-palette-panel > div:nth-child(2) {
+  min-height: 320px;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   COPILOT DRAWER + FLOATING LAUNCHER
+   ────────────────────────────────────────────────────────────── */
+
+.sh-copilot-backdrop {
+  position:        fixed;
+  inset:           0;
+  z-index:         var(--z-drawer);
+  background:      var(--bg-overlay);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.sh-copilot-drawer {
+  position:        fixed;
+  top:             0;
+  right:           0;
+  bottom:          0;
+  z-index:         var(--z-drawer);
+  width:           min(480px, 100vw);
+  background:      var(--bg-card);
+  border-left:     1px solid var(--border-strong);
+  box-shadow:      var(--shadow-xl);
+  display:         flex;
+  flex-direction:  column;
+  font-family:     var(--font-sans);
+  animation:       sh-drawer-in var(--duration-300) var(--ease-emphasized);
+}
+
+.sh-floating-copilot {
+  position:        fixed;
+  right:           var(--space-lg);
+  bottom:          var(--space-lg);
+  z-index:         var(--z-popover);
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  gap:             8px;
+  height:          52px;
+  padding:         0 20px;
+  border-radius:   var(--radius-pill);
+  border:          1px solid var(--accent-border);
+  background:      var(--accent-primary);
+  color:           var(--text-inverse);
+  cursor:          pointer;
+  font-family:     var(--font-sans);
+  font-size:       13px;
+  font-weight:     600;
+  box-shadow:      var(--shadow-lg);
+  transition:      background var(--duration-150) var(--ease-standard),
+                   transform var(--duration-150) var(--ease-standard),
+                   box-shadow var(--duration-150) var(--ease-standard);
+}
+
+.sh-floating-copilot:hover {
+  background: var(--accent-primary-hover);
+  transform:  translateY(-2px);
+  box-shadow: var(--shadow-xl);
+}
+
+.sh-floating-copilot__label {
+  white-space: nowrap;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   PRESS STATES (FI-3.7)
+   Subtle, confident press feedback on the primary interactive
+   chrome. Guarded by prefers-reduced-motion: no-preference so
+   reduced-motion users never see a scale transform.
+   ────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  .sh-icon-btn:active,
+  .sh-sidebar__cta:active,
+  .sh-user-trigger:active,
+  .sh-switcher-trigger:active,
+  .sh-org-trigger:active,
+  .sh-copilot-pill:active,
+  .sh-dropdown__item:active,
+  .sh-nav-link:active,
+  .sh-sidebar__collapse-btn:active {
+    transform: scale(0.97);
+  }
+
+  .sh-floating-copilot:active {
+    transform: scale(0.98) translateY(-1px);
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────
+   KEYFRAMES (shell-only; durations use FI-1 tokens)
+   ────────────────────────────────────────────────────────────── */
+
+@keyframes sh-drop-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sh-palette-in {
+  from { opacity: 0; transform: translate(-50%, -6px) scale(0.98); }
+  to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes sh-drawer-in {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+
+@keyframes sh-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sh-dot-bounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.35; }
+  40%           { transform: scale(1);   opacity: 1;    }
+}
+
+/* ──────────────────────────────────────────────────────────────
+   RESPONSIVE
+   ────────────────────────────────────────────────────────────── */
+
+/* Desktop: hamburger hidden, brand hidden (logo lives in sidebar). */
+@media (min-width: 768px) {
+  .tn-hamburger-wrap { display: none; }
+}
+
+/* Mobile: hamburger shown, brand shown, full-width search hidden.
+   The AI entry point becomes the round floating launcher. */
+@media (max-width: 767px) {
+  .sh-topnav { padding: 0 var(--space-md); }
+  .tn-hamburger-wrap { display: flex; }
+  .sh-topnav__brand { display: flex; }
+  .sh-search { display: none !important; }
+  .sh-copilot-pill { display: none !important; }
+  .sh-session { display: none !important; }
+  .sh-quick-add { display: none !important; }
+  .org-name-label { display: none; }
+  .tn-username { display: none !important; }
+  .sh-floating-copilot { width: 52px; padding: 0; }
+  .sh-floating-copilot__label { display: none; }
+}
+
+/* Phone: tighten the shell content gutter (AppShell content wrapper). */
+@media (max-width: 599px) {
+  .app-shell-content { padding: 12px !important; }
+}
+
+/* Narrow palette: drop the preview column, expand the panel to near-full. */
+@media (max-width: 620px) {
+  .ptk-palette-panel {
+    top:        4%;
+    width:      calc(100vw - 16px);
+    max-height: 90vh;
+  }
+  .ptk-palette-preview { display: none !important; }
+}
+
+@media (max-width: 900px) {
+  .sh-copilot-pill .sh-copilot-label { display: none; }
+  .sh-quick-add span { display: none; }
+  .sh-search { min-width: 160px !important; }
+  .org-name-label { display: none; }
+}
+
+@media (max-width: 1024px) {
+  .sh-session { display: none !important; }
+}
+
+/* ──────────────────────────────────────────────────────────────
+   REDUCED MOTION
+   ────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-sidebar,
+  .sh-sidebar--collapsed,
+  .sh-sidebar-mobile,
+  .sh-topnav,
+  .sh-icon-btn,
+  .sh-search,
+  .sh-copilot-pill,
+  .sh-nav-link,
+  .sh-nav-link__star,
+  .sh-nav-link__tooltip,
+  .sh-sidebar__collapse-btn,
+  .sh-sidebar__signout,
+  .sh-dropdown,
+  .sh-dd-action,
+  .sh-floating-copilot,
+  .notif-row,
+  .notif-actions,
+  .notif-actions button,
+  .admin-nav-link,
+  .admin-icon-btn,
+  .admin-foot-link,
+  .admin-collapse-btn,
+  .sh-org-trigger,
+  .sh-org-item,
+  .sh-org-create {
+    transition-duration: 0.01ms !important;
+  }
+
+  /* Travel-motion overlays degrade to a fade. */
+  .ptk-palette-panel { animation-name: ptk-fade-in; }
+  .sh-copilot-drawer { animation-name: ptk-fade-in; }
+  .sh-floating-copilot:hover { transform: none; }
+}

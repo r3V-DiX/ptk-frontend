@@ -458,7 +458,13 @@ body {
   -webkit-font-smoothing:  antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color var(--transition-normal), color var(--transition-normal);
-  overflow-x:              hidden;
+  /* `clip` clips horizontal overflow WITHOUT creating a scroll container.
+     `hidden` was used here, but per CSS spec setting one axis to hidden
+     forces the other axis to compute to `auto` — turning <body> into a
+     hidden vertical scroll container that could paint a second scrollbar
+     alongside the AppShell's <main>. `clip` preserves the protection and
+     leaves body as a plain document-flow element. */
+  overflow-x:              clip;
 }
 
 code, pre, kbd,

@@ -12,6 +12,8 @@ import type { AppNotification } from '@/hooks/use-notifications';
 type Tab = 'all' | 'unread' | 'scans' | 'findings' | 'invites';
 
 // ─── Notification row ─────────────────────────────────────────────────────────
+// Severity/status-token driven — no hardcoded colors, hover states via
+// shell.css (.notif-row / .notif-actions).
 
 function NotifRow({ n, onMarkRead, onDelete }: { n: AppNotification; onMarkRead: (id: string) => void; onDelete: (id: string) => void }) {
   const isRemoved = n.type === 'org_member_removed';
@@ -22,12 +24,12 @@ function NotifRow({ n, onMarkRead, onDelete }: { n: AppNotification; onMarkRead:
   const Icon  = isRemoved ? UserX
     : isInvite ? (n.type === 'org_member_joined' ? Users : UserPlus)
     : isCrit ? AlertTriangle : isOk ? CheckCircle2 : XCircle;
-  const color = isRemoved ? '#f97316'
+  const color = isRemoved ? 'var(--sev-medium-text)'
     : isInvite ? 'var(--accent-primary)'
-    : isCrit ? 'var(--sev-critical-text)' : isOk ? '#22c55e' : '#ef4444';
-  const bg    = isRemoved ? 'rgba(249,115,22,0.10)'
+    : isCrit ? 'var(--sev-critical-text)' : isOk ? 'var(--status-success)' : 'var(--status-error)';
+  const bg    = isRemoved ? 'var(--sev-medium-bg)'
     : isInvite ? 'var(--accent-subtle)'
-    : isCrit ? 'var(--sev-critical-bg)' : isOk ? 'rgba(34,197,94,0.10)' : 'rgba(239,68,68,0.10)';
+    : isCrit ? 'var(--sev-critical-bg)' : isOk ? 'var(--status-success-bg)' : 'var(--status-error-bg)';
 
   return (
     <div className="notif-row" style={{
@@ -35,7 +37,7 @@ function NotifRow({ n, onMarkRead, onDelete }: { n: AppNotification; onMarkRead:
       padding: '13px 16px',
       borderBottom: '1px solid var(--border-subtle)',
       borderLeft: n.read ? '3px solid transparent' : `3px solid ${color}`,
-      background: 'transparent', transition: 'background 120ms ease', position: 'relative',
+      position: 'relative',
     }}>
       <div style={{
         width: 34, height: 34, borderRadius: 'var(--radius-md)',
@@ -78,15 +80,13 @@ function NotifRow({ n, onMarkRead, onDelete }: { n: AppNotification; onMarkRead:
           )}
         </div>
       </div>
-      <div className="notif-actions" style={{ display: 'flex', gap: 2, flexShrink: 0, marginTop: 2, opacity: 0, transition: 'opacity 120ms ease' }}>
+      <div className="notif-actions" style={{ display: 'flex', gap: 2, flexShrink: 0, marginTop: 2, opacity: 0 }}>
         {!n.read && (
-          <button onClick={e => { e.stopPropagation(); onMarkRead(n.id); }} title="Mark as read"
-            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '3px', color: 'var(--text-muted)', borderRadius: 'var(--radius-xs)' }}>
+          <button onClick={e => { e.stopPropagation(); onMarkRead(n.id); }} title="Mark as read" aria-label="Mark as read">
             <CheckCheck size={13} />
           </button>
         )}
-        <button onClick={e => { e.stopPropagation(); onDelete(n.id); }} title="Dismiss"
-          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '3px', color: 'var(--text-muted)', borderRadius: 'var(--radius-xs)' }}>
+        <button onClick={e => { e.stopPropagation(); onDelete(n.id); }} title="Dismiss" aria-label="Dismiss notification">
           <Trash2 size={12} />
         </button>
       </div>
@@ -140,31 +140,14 @@ export default function NotificationBell() {
 
       {/* ── Bell button ── */}
       <button
+        className={open ? 'sh-icon-btn sh-icon-btn--active' : 'sh-icon-btn'}
         onClick={() => setOpen(v => !v)}
         aria-label={`Activity center${unread_count > 0 ? `, ${unread_count} unread` : ''}`}
         aria-expanded={open}
-        style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          width: 34, height: 34, borderRadius: 8,
-          border: open ? '1px solid var(--accent-border)' : '1px solid transparent',
-          backgroundColor: open ? 'var(--accent-subtle)' : 'transparent',
-          color: open ? 'var(--accent-primary)' : 'var(--text-secondary)',
-          cursor: 'pointer', flexShrink: 0, position: 'relative',
-          transition: 'background 0.15s, color 0.15s, border-color 0.15s',
-        }}
-        onMouseEnter={e => { if (!open) { (e.currentTarget as HTMLElement).style.background = 'var(--bg-elevated)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; } }}
-        onMouseLeave={e => { if (!open) { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; } }}
       >
         <Bell size={15} strokeWidth={1.5} />
         {unread_count > 0 && (
-          <span style={{
-            position: 'absolute', top: -3, right: -3,
-            minWidth: 17, height: 17, padding: '0 4px',
-            borderRadius: 999, backgroundColor: '#ef4444', color: '#fff',
-            fontSize: 9, fontWeight: 700,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            border: '2px solid var(--bg-primary)',
-          }}>
+          <span className="sh-notif-badge">
             {unread_count > 99 ? '99+' : unread_count}
           </span>
         )}
@@ -174,14 +157,14 @@ export default function NotificationBell() {
       {open && (
         <div role="dialog" aria-label="Activity center" aria-modal="true"
           style={{
-            position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 200,
+            position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 'var(--z-popover)',
             width: 420,
             background: 'var(--bg-card)',
             border: '1px solid var(--border-strong)',
             borderRadius: 'var(--radius-lg)',
-            boxShadow: '0 20px 60px rgba(0,0,0,0.35), 0 0 0 1px rgba(99,102,241,0.06)',
+            boxShadow: 'var(--shadow-dropdown)',
             overflow: 'hidden',
-            animation: 'shell-drop 0.14s cubic-bezier(0.16,1,0.3,1)',
+            animation: 'sh-drop-in var(--duration-150) var(--ease-standard)',
           }}
         >
           {/* Header */}
@@ -198,7 +181,7 @@ export default function NotificationBell() {
                     color: 'var(--accent-primary)',
                     backgroundColor: 'var(--accent-subtle)',
                     border: '1px solid var(--accent-border)',
-                    borderRadius: 99, padding: '2px 8px',
+                    borderRadius: 'var(--radius-pill)', padding: '2px 8px',
                     letterSpacing: '0.02em',
                   }}>
                     {unread_count} new
@@ -207,34 +190,12 @@ export default function NotificationBell() {
               </div>
               <div style={{ display: 'flex', gap: 6 }}>
                 {unreadInTab > 0 && (
-                  <button onClick={() => markRead()} title="Mark all as read"
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 5,
-                      background: 'none', border: '1px solid var(--border-default)',
-                      borderRadius: 'var(--radius-sm)', cursor: 'pointer',
-                      fontSize: 11, fontWeight: 500, color: 'var(--text-muted)',
-                      padding: '4px 9px', transition: 'all 120ms ease',
-                      fontFamily: 'var(--font-sans)',
-                    }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'none'; (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; }}
-                  >
+                  <button className="sh-dd-action" onClick={() => markRead()} title="Mark all as read">
                     <CheckCheck size={11} /> Mark all read
                   </button>
                 )}
                 {notifications.length > 0 && (
-                  <button onClick={() => deleteAll()} title="Clear all notifications"
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 5,
-                      background: 'none', border: '1px solid var(--border-default)',
-                      borderRadius: 'var(--radius-sm)', cursor: 'pointer',
-                      fontSize: 11, fontWeight: 500, color: 'var(--text-muted)',
-                      padding: '4px 9px', transition: 'all 120ms ease',
-                      fontFamily: 'var(--font-sans)',
-                    }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--sev-high-text)'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'none'; (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; }}
-                  >
+                  <button className="sh-dd-action sh-dd-action--danger" onClick={() => deleteAll()} title="Clear all notifications">
                     <Trash2 size={11} /> Clear all
                   </button>
                 )}
@@ -254,7 +215,7 @@ export default function NotificationBell() {
                     color: tab === t.id ? 'var(--accent-primary)' : 'var(--text-muted)',
                     cursor: 'pointer',
                     fontSize: 12, fontWeight: tab === t.id ? 600 : 400,
-                    transition: 'color 120ms ease',
+                    transition: 'color var(--duration-150) var(--ease-standard)',
                     fontFamily: 'var(--font-sans)',
                     whiteSpace: 'nowrap',
                   }}
@@ -267,7 +228,7 @@ export default function NotificationBell() {
           <div style={{ maxHeight: 420, overflowY: 'auto', scrollbarWidth: 'thin', scrollbarColor: 'var(--border-default) transparent' }}>
             {loading ? (
               <div style={{ padding: '32px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-                <div style={{ width: 20, height: 20, borderRadius: '50%', border: '2px solid var(--border-default)', borderTopColor: 'var(--accent-primary)', animation: 'notif-spin 0.7s linear infinite' }} />
+                <div style={{ width: 20, height: 20, borderRadius: '50%', border: '2px solid var(--border-default)', borderTopColor: 'var(--accent-primary)', animation: 'sh-spin 0.7s linear infinite' }} />
                 <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Loading…</span>
               </div>
             ) : filtered.length === 0 ? (
@@ -308,13 +269,6 @@ export default function NotificationBell() {
           )}
         </div>
       )}
-
-      <style>{`
-        .notif-row:hover { background: var(--bg-hover) !important; }
-        .notif-row:hover .notif-actions { opacity: 1 !important; }
-        .notif-actions button:hover { color: var(--accent-primary) !important; background: var(--accent-subtle) !important; }
-        @keyframes notif-spin { to { transform: rotate(360deg); } }
-      `}</style>
     </div>
   );
 }

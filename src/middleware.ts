@@ -14,6 +14,7 @@ import type { NextRequest } from 'next/server';
 const PUBLIC_ROUTES = [
   '/login',
   '/register',
+  '/register/business',
   '/google',
   '/callback',
   '/policy',
@@ -25,7 +26,7 @@ const PUBLIC_ROUTES = [
 /**
  * Auth routes — redirect away if already authenticated
  */
-const AUTH_ROUTES = ['/login', '/register'];
+const AUTH_ROUTES = ['/login', '/register', '/register/business'];
 
 // ============================================
 // MIDDLEWARE
@@ -48,9 +49,16 @@ export async function middleware(request: NextRequest) {
 
   // ── Check session cookie ──────────────────────────────────────────────────
 
-  // r_suite_session is set by shared-service on successful OTP/Google login
+  // r_suite_session is set by shared-service on successful OTP/Google login.
+  // ptk_v2_auth is a client-side PRESENCE marker written by sessionStore when an
+  // Auth V2 bearer session is established (applySession) and cleared on clear().
+  // It is NOT a credential — it holds no token, the API never trusts it, and it
+  // only lets the app shell load so the client can resolve the real V2 session
+  // through the bearer token (getCurrentUser, dual-mode V2-first). Real access
+  // is always enforced by the backend.
   const sessionCookie = request.cookies.get('r_suite_session');
-  const hasSession = !!sessionCookie;
+  const v2PresenceCookie = request.cookies.get('ptk_v2_auth');
+  const hasSession = !!sessionCookie || !!v2PresenceCookie;
 
   // ── Callback — always allow ───────────────────────────────────────────────
 

@@ -2,6 +2,7 @@
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { LayoutDashboard, ChevronLeft, ChevronRight, LogOut, X } from 'lucide-react';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
@@ -16,6 +17,7 @@ function NavItem({ href, label, icon, active, collapsed }: {
     <Link
       href={href}
       title={collapsed ? label : undefined}
+      className={`admin-nav-link${active ? ' admin-nav-link--active' : ''}`}
       style={{
         display:        'flex',
         alignItems:     'center',
@@ -30,21 +32,6 @@ function NavItem({ href, label, icon, active, collapsed }: {
         overflow:       'hidden',
         marginBottom:   2,
         justifyContent: collapsed ? 'center' : 'flex-start',
-        transition:     'background var(--transition-fast)',
-        background:     active ? 'var(--admin-sidebar-active)' : 'transparent',
-        color:          active ? 'var(--admin-text-primary)' : 'var(--admin-text-muted)',
-      }}
-      onMouseEnter={e => {
-        if (!active) {
-          (e.currentTarget as HTMLElement).style.background = 'var(--admin-sidebar-hover)';
-          (e.currentTarget as HTMLElement).style.color = 'var(--admin-text-secondary)';
-        }
-      }}
-      onMouseLeave={e => {
-        if (!active) {
-          (e.currentTarget as HTMLElement).style.background = 'transparent';
-          (e.currentTarget as HTMLElement).style.color = 'var(--admin-text-muted)';
-        }
       }}
     >
       <span style={{ flexShrink: 0, display: 'flex', alignItems: 'center', width: 20, justifyContent: 'center', color: active ? 'var(--admin-accent)' : 'inherit' }}>
@@ -85,21 +72,19 @@ function SidebarContent({ onToggleCollapse, onClose }: { onToggleCollapse?: () =
         justifyContent: collapsed ? 'center' : 'flex-start',
         borderBottom: '1px solid var(--admin-sidebar-border)', flexShrink: 0,
       }}>
-        <img
+        <Image
           src="/logo.svg"
           alt="Pentoolkit"
           width={collapsed ? 28 : 120}
           height={collapsed ? 28 : 41}
+          unoptimized
           style={{ objectFit: 'contain', objectPosition: 'left center' }}
         />
         {onClose && (
-          <button onClick={onClose} aria-label="Close navigation menu" style={{
+          <button onClick={onClose} aria-label="Close navigation menu" className="admin-icon-btn" style={{
             marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer',
-            color: 'var(--admin-text-faint)', display: 'flex', alignItems: 'center', padding: 4,
-          }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--admin-text-muted)'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--admin-text-faint)'; }}
-          >
+            display: 'flex', alignItems: 'center', padding: 4,
+          }}>
             <X size={16} strokeWidth={1.5} />
           </button>
         )}
@@ -123,43 +108,33 @@ function SidebarContent({ onToggleCollapse, onClose }: { onToggleCollapse?: () =
         padding: collapsed ? 'var(--space-sm) var(--space-xs)' : 'var(--space-sm) 10px',
         display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0,
       }}>
-        <Link href="/dashboard" title={collapsed ? 'Back to Dashboard' : undefined} style={{
+        <Link href="/dashboard" title={collapsed ? 'Back to Dashboard' : undefined} className="admin-foot-link" style={{
           display: 'flex', alignItems: 'center', gap: 10, minHeight: 32,
           padding: collapsed ? '0' : '0 var(--space-sm)', borderRadius: 'var(--radius-md)',
-          fontSize: 'var(--text-xs)', textDecoration: 'none', color: 'var(--admin-text-faint)',
+          fontSize: 'var(--text-xs)', textDecoration: 'none',
           justifyContent: collapsed ? 'center' : 'flex-start',
-        }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--admin-text-muted)'; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--admin-text-faint)'; }}
-        >
+        }}>
           <LayoutDashboard size={15} strokeWidth={1.5} style={{ flexShrink: 0 }} />
           {!collapsed && <span>Back to Dashboard</span>}
         </Link>
 
-        <button onClick={() => logout()} title={collapsed ? 'Logout' : undefined} style={{
+        <button onClick={() => logout()} title={collapsed ? 'Logout' : undefined} className="admin-foot-link admin-foot-link--danger" style={{
           display: 'flex', alignItems: 'center', gap: 10, minHeight: 32,
           padding: collapsed ? '0' : '0 var(--space-sm)', borderRadius: 'var(--radius-md)',
           fontSize: 'var(--text-xs)', background: 'none', border: 'none', cursor: 'pointer',
-          color: 'var(--admin-text-faint)', justifyContent: collapsed ? 'center' : 'flex-start',
+          justifyContent: collapsed ? 'center' : 'flex-start',
           width: '100%', fontFamily: 'var(--font-sans)',
-        }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--admin-error)'; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--admin-text-faint)'; }}
-        >
+        }}>
           <LogOut size={15} strokeWidth={1.5} style={{ flexShrink: 0 }} />
           {!collapsed && <span>Logout</span>}
         </button>
 
         {onToggleCollapse && (
-          <button onClick={onToggleCollapse} style={{
+          <button onClick={onToggleCollapse} className="admin-collapse-btn" style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             width: '100%', minHeight: 28, borderRadius: 'var(--radius-md)',
             background: 'none', border: 'none', cursor: 'pointer',
-            color: 'var(--admin-text-disabled)',
-          }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--admin-text-muted)'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--admin-text-disabled)'; }}
-          >
+          }}>
             {collapsed ? <ChevronRight size={15} strokeWidth={1.5} /> : <ChevronLeft size={15} strokeWidth={1.5} />}
           </button>
         )}

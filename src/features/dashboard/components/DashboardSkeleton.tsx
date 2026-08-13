@@ -1,120 +1,98 @@
 'use client';
 // src/features/dashboard/components/DashboardSkeleton.tsx
+// FI-3 loading skeleton + first-run empty state. Both mirror the new
+// executive layout and are built purely from Tailwind utilities + FI-1
+// tokens (animate-pulse is reduced-motion gated by the global block).
 
-import React from 'react';
 import Link from 'next/link';
+import { cn } from '@/lib/cn';
 
-const card = (extra?: React.CSSProperties): React.CSSProperties => ({
-    border: '1px solid var(--border-default)',
-    backgroundColor: 'var(--bg-card)',
-    borderRadius: '3px',
-    ...extra,
-});
-
-const bone = (h: number, extra?: React.CSSProperties): React.CSSProperties => ({
-    height:          h,
-    borderRadius:    'var(--radius-md)',
-    backgroundColor: 'var(--bg-elevated)',
-    border:          '1px solid var(--border-subtle)',
-    animation:       'skel-pulse 1.5s ease-in-out infinite',
-    ...extra,
-});
+function SkeletonBlock({ className }: { className?: string }) {
+  return <div aria-hidden="true" className={cn('animate-pulse rounded-md bg-[var(--bg-elevated)]', className)} />;
+}
 
 export function DashboardSkeleton() {
-    return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, fontFamily: 'var(--font-sans)' }}>
-            {/* Posture hero */}
-            <div style={bone(88)} />
-            {/* soc-grid — left col + right col */}
-            <div className="skel-soc-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.38fr) minmax(0,1fr)', gap: 16, alignItems: 'start' }}>
-                {/* Left: scan list */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                    <div style={bone(260)} />
-                    <div style={bone(180)} />
-                </div>
-                {/* Right: severity dist + attention */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                    <div style={bone(160)} />
-                    <div style={bone(200)} />
-                </div>
-            </div>
-            <style>{`
-                @keyframes skel-pulse { 0%,100%{opacity:1} 50%{opacity:0.45} }
-                @media (max-width: 900px) { .skel-soc-grid { grid-template-columns: 1fr !important; } }
-            `}</style>
-        </div>
-    );
+  return (
+    <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading dashboard">
+      {/* Executive hero — one cohesive surface */}
+      <SkeletonBlock className="h-64 rounded-lg" />
+
+      {/* Quick actions */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <SkeletonBlock key={`qa-${i}`} className="h-28 rounded-lg" />
+        ))}
+      </div>
+
+      {/* KPI strip */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <SkeletonBlock key={`kpi-${i}`} className="h-24 rounded-lg" />
+        ))}
+      </div>
+
+      {/* Risk distribution */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SkeletonBlock className="h-64 rounded-lg" />
+        <SkeletonBlock className="h-64 rounded-lg" />
+        <SkeletonBlock className="h-56 rounded-lg lg:col-span-2" />
+      </div>
+
+      {/* Lower grid — live activity + needs attention */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <SkeletonBlock className="h-80 rounded-lg lg:col-span-2" />
+        <SkeletonBlock className="h-80 rounded-lg" />
+      </div>
+    </div>
+  );
 }
 
 export function DashboardEmpty({ fullName }: { fullName: string }) {
-    return (
-        <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16, fontFamily: 'var(--font-sans)' }}>
-            {/* Header */}
-            <div style={card({ padding: '20px 24px' })}>
-                <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 6px' }}>
-                    Welcome, <span style={{ color: 'var(--accent-primary)' }}>{fullName || 'operator'}</span>
-                </h1>
-                <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
-                    Your security score will appear here once you run your first scan.
-                </p>
-            </div>
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Welcome header */}
+      <div className="rounded-lg border border-border bg-card p-6 shadow-card">
+        <h1 className="text-xl font-bold tracking-[-0.01em] text-foreground">
+          Welcome, <span className="text-[var(--accent-primary)]">{fullName || 'operator'}</span>
+        </h1>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Your security score will appear here once you run your first scan.
+        </p>
+      </div>
 
-            {/* Primary CTA */}
-            <div style={card({
-                padding: '24px',
-                borderColor: 'var(--accent-border)',
-                backgroundColor: 'var(--accent-subtle)',
-                display: 'flex', alignItems: 'center',
-                justifyContent: 'space-between', gap: 20, flexWrap: 'wrap',
-            })}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>
-                        Add your first target
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>
-                        A target is a domain, IP, or CIDR range you want to monitor.
-                        Once added, run a scan to see your security score.
-                    </div>
-                </div>
-                <Link href="/dashboard/targets" style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 6,
-                    padding: '10px 20px', fontSize: 12, fontWeight: 600,
-                    color: 'var(--text-inverse)', backgroundColor: 'var(--accent-primary)',
-                    border: '1px solid var(--accent-primary)', borderRadius: 'var(--radius-sm)',
-                    textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0,
-                }}>
-                    Add target →
-                </Link>
-            </div>
-
-            {/* Secondary options */}
-            <div className="dash-empty-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <Link href="/dashboard/scans/new" style={card({
-                    padding: '16px 20px', textDecoration: 'none', display: 'block',
-                })}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent-primary)', marginBottom: 4 }}>
-                        Run a quick scan
-                    </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                        Scan without saving a target first
-                    </div>
-                </Link>
-                <Link href="/dashboard/scheduled-scans/new" style={card({
-                    padding: '16px 20px', textDecoration: 'none', display: 'block',
-                })}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 4 }}>
-                        Schedule a scan
-                    </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                        Set up recurring automated scans
-                    </div>
-                </Link>
-            </div>
-
-            <style>{`
-                @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
-                @media (max-width: 479px) { .dash-empty-grid { grid-template-columns: 1fr !important; } }
-            `}</style>
+      {/* Primary CTA */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-subtle)] p-6 shadow-card">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-semibold text-foreground">Add your first target</h2>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            A target is a domain, IP, or CIDR range you want to monitor. Once added, run a scan to see your security score.
+          </p>
         </div>
-    );
+        <Link
+          href="/dashboard/targets"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--text-inverse)] no-underline transition-[background-color] hover:bg-[color-mix(in_srgb,var(--accent-primary)_88%,white)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+        >
+          Add target →
+        </Link>
+      </div>
+
+      {/* Secondary options */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Link
+          href="/dashboard/scans/new"
+          className="rounded-lg border border-border bg-card p-5 shadow-card no-underline transition-[transform,box-shadow,border-color] duration-200 ease-out motion-safe:hover:-translate-y-0.5 motion-safe:hover:border-[var(--border-strong)] motion-safe:hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+        >
+          <div className="text-xs font-semibold text-[var(--accent-primary)]">Run a quick scan</div>
+          <div className="mt-1 text-xs text-muted-foreground">Scan without saving a target first</div>
+        </Link>
+        <Link
+          href="/dashboard/scheduled-scans/new"
+          className="rounded-lg border border-border bg-card p-5 shadow-card no-underline transition-[transform,box-shadow,border-color] duration-200 ease-out motion-safe:hover:-translate-y-0.5 motion-safe:hover:border-[var(--border-strong)] motion-safe:hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+        >
+          <div className="text-xs font-semibold text-secondary-foreground">Schedule a scan</div>
+          <div className="mt-1 text-xs text-muted-foreground">Set up recurring automated scans</div>
+        </Link>
+      </div>
+    </div>
+  );
 }

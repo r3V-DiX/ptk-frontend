@@ -5,17 +5,13 @@
 import type { PageKind } from '@/lib/shell/context-engine';
 
 // ─── Data shapes from backend ─────────────────────────────────────────────────
-
-export interface AttentionItem {
-  target:   string;
-  reason:   string;
-  severity: string;
-}
-
+// The backend returns `needs_attention` as a string[] — prose descriptions like
+// "nginx:latest: 21 critical vulnerabilities require immediate patching or replacement".
+// Frontend consumers (AiSummary, CopilotMessages, CopilotDrawer) parse and display these.
 export interface BriefingData {
   score_summary:   string;
   change_reason:   string;
-  needs_attention: AttentionItem[];
+  needs_attention: string[];
   positive_note:   string | null;
   current_score:   number;
   score_delta:     number;

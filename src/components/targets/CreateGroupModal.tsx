@@ -27,7 +27,7 @@ export default function CreateGroupModal({ onClose, onCreated }: Props) {
         if (!h) { setError('Root domain is required'); return; }
         setSaving(true); setError('');
         try {
-            const res = await ptkClient.post('/api/v1/targets', {
+            const res = await ptkClient.post('/api/v2/targets', {
                 host:     h,
                 name:     name.trim() || null,
                 is_group: true,

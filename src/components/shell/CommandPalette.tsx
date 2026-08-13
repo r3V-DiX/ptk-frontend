@@ -5,6 +5,9 @@ import { useRouter, usePathname } from 'next/navigation';
 import { Search, Zap, Bot, Command } from 'lucide-react';
 import { useShellStore } from '@/lib/store/shellStore';
 import { useAuth } from '@/contexts/auth-context';
+import { useShortcut } from '@/lib/keyboard';
+import { useWorkspaceStore, type WorkspaceId } from '@/lib/store/workspaceStore';
+import { WORKSPACES } from '@/lib/shell/workspaces';
 import { parsePageContext, getContextActions } from '@/lib/shell/context-engine';
 import {
   NAV_ITEMS, ACTION_ITEMS, loadRecents, recordRecentPage, buildRecentItems,
@@ -17,6 +20,16 @@ const CAT_META: Record<ItemCategory, { label: string }> = {
   action:     { label: 'Quick actions'            },
   ai:         { label: 'AI commands'              },
   navigation: { label: 'Navigate'                 },
+  workspace:  { label: 'Switch workspace'         },
+};
+
+// Workspace home routes — where the active IA module lands.
+const WORKSPACE_ROUTES: Record<WorkspaceId, string> = {
+  overview:         '/dashboard',
+  assets:           '/dashboard/targets',
+  vulnerabilities:  '/dashboard/findings',
+  reporting:        '/dashboard/reports',
+  administration:   '/dashboard/tools',
 };
 
 export function CommandPalette() {
@@ -25,19 +38,18 @@ export function CommandPalette() {
   const { user } = useAuth();
   const isAdmin  = user?.role === 'ADMIN';
   const { commandPaletteOpen, closeCommandPalette, openCopilot } = useShellStore();
+  const setWorkspace = useWorkspaceStore(s => s.setActive);
 
   const [query,       setQuery]       = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef  = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); useShellStore.getState().toggleCommandPalette(); }
-    };
-    document.addEventListener('keydown', h);
-    return () => document.removeEventListener('keydown', h);
-  }, []);
+  // Mod+K — registered through the shared KeyboardProvider so it coexists
+  // with other scoped shortcuts instead of racing a raw document listener.
+  useShortcut('mod+k', () => {
+    useShellStore.getState().toggleCommandPalette();
+  });
 
   useEffect(() => {
     if (!commandPaletteOpen) return;
@@ -62,8 +74,18 @@ export function CommandPalette() {
   const allItems = useMemo<PaletteItem[]>(() => {
     const recents = buildRecentItems(loadRecents());
     const nav     = NAV_ITEMS.filter(i => i.id !== 'nav-admin' || isAdmin);
-    return [...contextItems, ...recents, ...ACTION_ITEMS, ...nav];
-  }, [contextItems, isAdmin]);
+    // Workspace switch — frontend state that reframes the shell (real, no fake data).
+    const workspaces: PaletteItem[] = WORKSPACES.map(w => ({
+      id: `ws-${w.id}`,
+      label:  `Switch to ${w.label}`,
+      sublabel: w.description,
+      category: 'workspace',
+      icon: w.icon,
+      keywords: ['workspace', w.label, w.id, ...w.keywords],
+      action: () => { setWorkspace(w.id); router.push(WORKSPACE_ROUTES[w.id]); },
+    }));
+    return [...contextItems, ...recents, ...ACTION_ITEMS, ...workspaces, ...nav];
+  }, [contextItems, isAdmin, setWorkspace, router]);
 
   const filtered = useMemo(() => {
     if (!query) {
@@ -184,7 +206,12 @@ export function CommandPalette() {
                 <p style={{ margin: '0 0 4px', fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.3 }}>{activeItem.label}</p>
                 {activeItem.sublabel && <p style={{ margin: '0 0 12px', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>{activeItem.sublabel}</p>}
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 99, padding: '2px 8px', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 20 }}>
-                  {activeItem.category === 'ai' ? 'AI action' : activeItem.category === 'context' ? 'Suggested' : activeItem.category === 'recent' ? 'Recent' : activeItem.category === 'action' ? 'Action' : 'Navigate'}
+                  {activeItem.category === 'ai' ? 'AI action'
+                    : activeItem.category === 'context' ? 'Suggested'
+                    : activeItem.category === 'workspace' ? 'Workspace'
+                    : activeItem.category === 'recent' ? 'Recent'
+                    : activeItem.category === 'action' ? 'Action'
+                    : 'Navigate'}
                 </span>
                 <div style={{ marginTop: 'auto', paddingTop: 20, borderTop: '1px solid var(--border-subtle)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -225,42 +252,6 @@ export function CommandPalette() {
         </div>
       </div>
 
-      <style>{`
-        .ptk-palette-backdrop {
-          position: fixed; inset: 0; z-index: 299;
-          background: rgba(0,0,0,0.22);
-          backdrop-filter: blur(6px) saturate(0.88);
-          -webkit-backdrop-filter: blur(6px) saturate(0.88);
-        }
-        .ptk-palette-panel {
-          position: fixed; top: 10%; left: 50%;
-          z-index: 300;
-          width: min(800px, calc(100vw - 24px));
-          max-height: 72vh;
-          background: var(--bg-card);
-          border: 1px solid var(--border-strong);
-          border-radius: 16px;
-          box-shadow: 0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(99,102,241,0.1), inset 0 1px 0 rgba(255,255,255,0.04);
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          animation: palette-in 0.18s cubic-bezier(0.16,1,0.3,1) both;
-          font-family: var(--font-sans);
-        }
-        .ptk-palette-panel > div:nth-child(2) { min-height: 320px; }
-        .ptk-kbd {
-          display: inline-flex; align-items: center; justify-content: center;
-          font-size: 10px; color: var(--text-muted);
-          background: var(--bg-elevated); border: 1px solid var(--border-strong);
-          border-radius: 4px; padding: 1px 5px; line-height: 1.5;
-          font-family: var(--font-sans);
-        }
-        @media (max-width: 620px) {
-          .ptk-palette-panel { top: 4%; width: calc(100vw - 16px); max-height: 90vh; }
-          .ptk-palette-preview { display: none !important; }
-          .ptk-palette-panel > div:nth-child(2) { grid-template-columns: 1fr !important; }
-        }
-      `}</style>
     </>
   );
 }
