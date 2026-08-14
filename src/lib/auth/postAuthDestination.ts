@@ -36,6 +36,9 @@
  * cannot be used to skip authentication itself.
  */
 
+import { sessionStore } from '@/lib/store/sessionStore';
+import { useOnboardingStore } from '@/features/onboarding/onboardingStore';
+
 export interface PostAuthUser {
   role?: string | null;
 }
@@ -45,5 +48,13 @@ export function resolvePostAuthDestination(
   explicitRedirect?: string | null,
 ): string {
   if (explicitRedirect) return explicitRedirect;
-  return user.role === 'ADMIN' ? '/admin/dashboard' : '/dashboard';
+  if (user.role === 'ADMIN') return '/admin/dashboard';
+
+  const identityId = sessionStore.getIdentityId();
+  const isComplete = useOnboardingStore.getState().isCompleteFor(identityId);
+  if (!isComplete) {
+    return '/onboarding';
+  }
+
+  return '/dashboard';
 }

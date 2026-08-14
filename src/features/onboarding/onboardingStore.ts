@@ -40,12 +40,15 @@ export interface OnboardingState {
   /** The user's temporary plan choice (dummy — not a live subscription). */
   plan: OnboardingPlan | null;
   planSelected: boolean;
+  /** Chosen account type ('individual' | 'business') during onboarding. */
+  accountType: 'individual' | 'business' | null;
   /** Set once the user has passed onboarding (plan chosen / personal path).
    *  Only meaningful together with `identityId` — see isCompleteFor(). */
   onboardingComplete: boolean;
   /** The identity this plan/completion state belongs to. Null means "not yet
    *  stamped" (fresh install, or a V1-only session with no V2 identity). */
   identityId: string | null;
+  setAccountType: (accountType: 'individual' | 'business' | null) => void;
   selectPlan: (plan: OnboardingPlan, identityId: string | null) => void;
   completeOnboarding: (identityId: string | null) => void;
   resetOnboarding: () => void;
@@ -62,12 +65,14 @@ export const useOnboardingStore = create<OnboardingState>()(
     (set, get) => ({
       plan: null,
       planSelected: false,
+      accountType: null,
       onboardingComplete: false,
       identityId: null,
+      setAccountType: (accountType) => set({ accountType }),
       selectPlan: (plan, identityId) => set({ plan, planSelected: true, identityId }),
       completeOnboarding: (identityId) => set({ onboardingComplete: true, identityId }),
       resetOnboarding: () =>
-        set({ plan: null, planSelected: false, onboardingComplete: false, identityId: null }),
+        set({ plan: null, planSelected: false, accountType: null, onboardingComplete: false, identityId: null }),
       isCompleteFor: (identityId) => {
         const state = get();
         return state.onboardingComplete && identityId !== null && state.identityId === identityId;

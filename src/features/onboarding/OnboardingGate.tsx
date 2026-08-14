@@ -282,43 +282,15 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
   // zero queries, zero flash. V1-only users also pass through immediately.
   if (stage === 'complete' || isOnboardingComplete) return <>{children}</>;
 
-  if (stage === 'organization-setup') {
-    return (
-      <OrganizationSetupStep
-        onComplete={handleOrganizationSetupComplete}
-        onBack={() => {
-          // Nothing to go back to: consent (the prior step) is enforced by the
-          // ConsentWall overlay outside this gate, not by an onboarding stage —
-          // there is no earlier in-gate step to return to.
-        }}
-      />
-    );
+  if (stage === 'resolving' || stage === 'consent-pending') {
+    return <OnboardingLoading />;
   }
 
-  if (stage === 'select-org' || stage === 'select-workspace') {
-    return <OrgWorkspaceSetup onComplete={handleOrgWorkspaceComplete} />;
+  // If onboarding is incomplete and needs user input, redirect cleanly to /onboarding
+  if (typeof window !== 'undefined') {
+    window.location.replace('/onboarding');
   }
 
-  if (stage === 'select-plan') {
-    return (
-      <PlanStep
-        plans={plans}
-        loading={plansLoading}
-        onSelect={handlePlanSelect}
-        onBack={() => {
-          // Same as OrganizationSetupStep.onBack above: stage is DERIVED from
-          // session/org state each render, not a navigable stack, so there is
-          // no earlier in-gate step to return to from here.
-        }}
-      />
-    );
-  }
-
-  // 'resolving' (V2 reads still in flight) or 'consent-pending' (resolved to
-  // complete, but consent isn't recorded yet — the app must not mount) both
-  // render the same quiet spinner. The ConsentWall sibling (dashboard/
-  // layout.tsx) is what's actually visible on top in the consent-pending
-  // case; this spinner is just what sits behind it instead of the app.
   return <OnboardingLoading />;
 }
 

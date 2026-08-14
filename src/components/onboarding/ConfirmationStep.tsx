@@ -3,19 +3,16 @@
 /**
  * src/components/onboarding/ConfirmationStep.tsx
  *
- * FE-ONB-V2-1 — the final confirmation step of the onboarding setup flow.
- * GET /auth/session is the source of truth: a successful context POST alone is
- * not proof the context is ready, so the orchestrator reads the session and
- * verifies the resolved identity + organization + workspace before calling
- * onComplete. This step renders the verification in flight, the error + retry
- * state, and the success state.
+ * FE-ONB-V2-1 — Final confirmation step.
+ * Hallmark-grade UI: single clean card surface, verified state.
  */
 
-import { Loader2, RefreshCw } from 'lucide-react';
+import React from 'react';
+import { CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
 
 import { Button } from '@/features/auth/components/buttons';
 import { FormAlert } from '@/features/auth/components/feedback';
-import { AuthActions, AuthContent, AuthPanel, AuthSection, AuthenticationShell } from '@/features/auth/layouts';
+import { AuthActions, AuthPanel, AuthSection } from '@/features/auth/layouts';
 
 export interface ConfirmationStepProps {
   confirmed: boolean;
@@ -27,54 +24,59 @@ export interface ConfirmationStepProps {
 
 export function ConfirmationStep({ confirmed, error, orgName, workspaceName, onRetry }: ConfirmationStepProps) {
   return (
-    <AuthenticationShell mode="centered">
-      <AuthContent>
-        <AuthPanel>
-          <AuthSection>
-            {confirmed ? (
-              <>
-                <div className="flex flex-col gap-1">
-                  <h1 className="text-2xl font-bold tracking-tight text-foreground">You’re all set</h1>
-                  <p className="text-sm text-muted-foreground">
-                    Your {workspaceName ? `${workspaceName} workspace` : 'Pentoolkit'} context is ready.
-                  </p>
-                </div>
-                <FormAlert variant="success" title="Context confirmed">
-                  {orgName ?? 'Your account'}
-                  {workspaceName ? ` · ${workspaceName}` : ' · No organization'} — verified by your session.
-                </FormAlert>
-              </>
-            ) : error ? (
-              <>
-                <div className="flex flex-col gap-1">
-                  <h1 className="text-2xl font-bold tracking-tight text-foreground">Almost there</h1>
-                  <p className="text-sm text-muted-foreground">Confirming your workspace context…</p>
-                </div>
-                <FormAlert variant="error" title="Could not confirm your context">
-                  {error}
-                </FormAlert>
-                <AuthActions
-                  primary={
-                    <Button variant="primary" size="lg" fullWidth icon={RefreshCw} onClick={onRetry}>
-                      Try again
-                    </Button>
-                  }
-                />
-              </>
-            ) : (
-              <div className="flex items-center gap-3">
-                <Loader2 size={20} className="animate-spin text-muted-foreground" aria-hidden="true" />
-                <div className="flex flex-col gap-0.5">
-                  <p className="text-sm font-medium text-foreground">Confirming your workspace context…</p>
-                  <p className="text-xs text-muted-foreground">
-                    Reading your session to verify the resolved organization and workspace.
-                  </p>
-                </div>
+    <AuthPanel className="p-5 sm:p-6 shadow-xl border-[var(--border-default)]">
+      <AuthSection className="gap-3 sm:gap-4">
+        {confirmed ? (
+          <>
+            <div className="flex flex-col gap-1 text-center sm:text-left">
+              <div className="flex items-center gap-1.5 justify-center sm:justify-start text-[var(--success-text)]">
+                <CheckCircle2 size={18} />
+                <span className="text-[10px] font-bold uppercase tracking-wider">
+                  Environment Ready
+                </span>
               </div>
-            )}
-          </AuthSection>
-        </AuthPanel>
-      </AuthContent>
-    </AuthenticationShell>
+              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">You’re all set</h1>
+              <p className="text-xs text-muted-foreground">
+                Your {workspaceName ? `${workspaceName} workspace` : 'Pentoolkit'} context is active and verified.
+              </p>
+            </div>
+            <FormAlert variant="success" title="Context confirmed" className="py-2 text-xs">
+              {orgName ?? 'Your account'}
+              {workspaceName ? ` · ${workspaceName}` : ' · Solo workspace'} — verified by session.
+            </FormAlert>
+          </>
+        ) : error ? (
+          <>
+            <div className="flex flex-col gap-1 text-center sm:text-left">
+              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Almost there</h1>
+              <p className="text-xs text-muted-foreground">Confirming your workspace context…</p>
+            </div>
+            <FormAlert variant="error" title="Could not confirm context" className="py-2 text-xs">
+              {error}
+            </FormAlert>
+            <AuthActions
+              className="mt-1"
+              primary={
+                <Button variant="primary" size="md" fullWidth icon={RefreshCw} onClick={onRetry}>
+                  Try again
+                </Button>
+              }
+            />
+          </>
+        ) : (
+          <div className="flex items-center gap-3 py-6">
+            <Loader2 size={22} className="animate-spin text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+            <div className="flex flex-col gap-0.5">
+              <p className="text-sm font-semibold text-foreground">Confirming workspace context…</p>
+              <p className="text-xs text-muted-foreground">
+                Verifying organization and workspace credentials with security server.
+              </p>
+            </div>
+          </div>
+        )}
+      </AuthSection>
+    </AuthPanel>
   );
 }
+
+export default ConfirmationStep;

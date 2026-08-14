@@ -137,6 +137,7 @@ export function RegisterVerification({ email, maskedEmail, expiresIn, onBack }: 
       // identity on this browser could never short-circuit this one even
       // without this explicit reset (see onboardingStore.ts's docstring).
       useOnboardingStore.getState().resetOnboarding();
+      useOnboardingStore.getState().setAccountType('individual');
       // Resolve the user into the shared Auth context. RegisterContent's
       // already-authenticated bounce then redirects via the AU-2 resolver.
       await refreshUser();

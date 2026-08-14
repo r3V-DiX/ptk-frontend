@@ -41,7 +41,6 @@ import { BreadcrumbProvider } from '@/contexts/breadcrumb-context';
 import { ToastProvider } from '@/contexts/toast-context';
 import { NotificationProvider } from '@/contexts/notification-context';
 import { ConsentProvider } from '@/contexts/consent-context';
-import { ConsentWall } from '@/components/consent/ConsentWall';
 
 export default function DashboardLayout({
   children,
@@ -68,11 +67,6 @@ export default function DashboardLayout({
       </BreadcrumbProvider>
       </NotificationProvider>
       </OnboardingGate>
-
-      {/* Consent wall — floats above everything, including onboarding steps
-          (org setup, plan step), until accepted. Sibling of OnboardingGate,
-          not inside its children, so it blocks regardless of onboarding stage. */}
-      <ConsentWall />
       </ConsentProvider>
       </ToastProvider>
     </ProtectedRoute>

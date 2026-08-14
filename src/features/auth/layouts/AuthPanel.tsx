@@ -17,7 +17,7 @@ export function AuthPanel({ className, children }: AuthLayoutSurfaceProps) {
   return (
     <AppPanel
       variant="elevated"
-      className={cn('p-6 sm:p-8 lg:p-10', className)}
+      className={cn('p-5 sm:p-6 lg:p-7', className)}
       style={{ boxShadow: 'var(--shadow-xl)' }}
     >
       {children}

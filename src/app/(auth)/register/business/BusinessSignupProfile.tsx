@@ -178,9 +178,10 @@ export function BusinessSignupProfile({
       // comment in RegisterVerification.tsx / onboardingStore.ts's docstring
       // for the structural (identity-scoped) fix this now layers on top of.
       useOnboardingStore.getState().resetOnboarding();
+      useOnboardingStore.getState().setAccountType('business');
 
       // Resolve the user into the shared auth context — the parent's
-      // already-authenticated bounce then redirects to the dashboard.
+      // already-authenticated bounce then redirects to the onboarding flow.
       await onCompleted();
     } catch (err) {
       const codeErr = getErrorCode(err);

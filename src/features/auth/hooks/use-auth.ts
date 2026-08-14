@@ -175,6 +175,8 @@ export function useAuth(): UseAuthReturn {
             if (seq !== refreshSeq.current) return; // stale
             setUser(null);
             setFeatures([]);
+            sessionStore.clear();
+            syncSession();
             const status = getErrorStatus(err);
             if (status !== 401 && status !== 0) {
                 setError(getErrorMessage(err, 'Failed to fetch user'));
@@ -196,6 +198,8 @@ export function useAuth(): UseAuthReturn {
             setUser(null);
             setOtpSent(false);
             setOtpExpiresIn(null);
+            sessionStore.clear();
+            syncSession();
             // SessionExpiredModal (in DashboardLayout via GlobalModals) listens for
             // 'session-expired' and navigates with window.location.href — a hard nav
             // that resets all React state. Never use router.push here: soft nav keeps
@@ -207,7 +211,7 @@ export function useAuth(): UseAuthReturn {
         return () => {
             window.removeEventListener(SESSION_CLEARED_EVENT, handleSessionCleared);
         };
-    }, []);
+    }, [syncSession]);
 
     // ── Role-based redirect ───────────────────────────────────────────────────
 

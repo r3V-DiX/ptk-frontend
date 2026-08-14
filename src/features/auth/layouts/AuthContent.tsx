@@ -14,7 +14,7 @@ import '../styles/auth-layout.css';
 
 export function AuthContent({ className, children }: AuthLayoutSurfaceProps) {
   return (
-    <div className={cn('auth-slide-up flex min-w-0 w-full flex-1 flex-col items-center px-4 py-8', className)}>
+    <div className={cn('auth-slide-up flex min-w-0 w-full flex-1 flex-col items-center px-4 py-3 sm:py-5', className)}>
       <AuthContainer className="my-auto">{children}</AuthContainer>
     </div>
   );
