@@ -40,9 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-/docs
-docs/
-
 generate-tree.sh
 all-folder-structures.txt
 
@@ -73,3 +70,5 @@ FRONTEND_AUDIT.md
 .vscode/*
 !.vscode/settings.json
 tmp/
+
+.agents/
