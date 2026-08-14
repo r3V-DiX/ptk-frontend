@@ -19,6 +19,8 @@
 
   /* ── Backgrounds ─────────────────────────────────────────── */
   --bg-primary:    #0F172A;   /* Page background — darkest navy  */
+  --bg-base:       var(--bg-primary); /* Alias for legacy/protected-route refs */
+  --bg-app:        var(--bg-primary); /* Alias for app shells */
   --bg-secondary:  #1E293B;   /* Sidebar                         */
   --bg-card:       #1E293B;   /* Card surfaces                   */
   --bg-elevated:   #273548;   /* Elevated / hover surfaces        */
@@ -204,6 +206,8 @@
 
   /* ── Backgrounds ─────────────────────────────────────────── */
   --bg-primary:    #F1F5F9;
+  --bg-base:       var(--bg-primary);
+  --bg-app:        var(--bg-primary);
   --bg-secondary:  #E2E8F0;
   --bg-card:       #FFFFFF;
   --bg-elevated:   #F8FAFC;
@@ -439,6 +443,13 @@
   --z-modal:   300;
   --z-toast:   400;
   --z-tooltip: 500;
+
+  /* ── Breakpoints ─────────────────────────────────────────── */
+  --bp-sm:   480px;
+  --bp-md:   640px;
+  --bp-lg:   768px;
+  --bp-xl:   1024px;
+  --bp-2xl:  1280px;
 }
 
 

@@ -1,7 +1,7 @@
 'use client';
 
-import { createContext, useContext, useState, useCallback, useRef } from 'react';
-import { CheckCircle, XCircle, AlertTriangle, Info, X } from 'lucide-react';
+import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
+import { CheckCircle, XCircle, WarningCircle as AlertTriangle, Info, X } from '@phosphor-icons/react';
 
 type ToastType = 'success' | 'error' | 'warning' | 'info';
 

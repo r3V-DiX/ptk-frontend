@@ -10,12 +10,12 @@
 //   info    → --accent-primary-text/--accent-subtle/--accent-border
 
 import React from 'react';
-import { CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { WarningCircle as CircleAlert, CheckCircle as CircleCheck, Info, Warning as TriangleAlert } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
 
 export type FormAlertVariant = 'error' | 'success' | 'warning' | 'info';
 
-const FORM_ALERT_TONES: Record<FormAlertVariant, { container: string; icon: LucideIcon; role: 'alert' | 'status' }> = {
+const FORM_ALERT_TONES: Record<FormAlertVariant, { container: string; icon: React.ComponentType<{ size?: number | string; className?: string }>; role: 'alert' | 'status' }> = {
   error: {
     container: 'border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)]',
     icon: CircleAlert,

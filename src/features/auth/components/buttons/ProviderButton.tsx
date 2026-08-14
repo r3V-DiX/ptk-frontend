@@ -8,20 +8,20 @@
 // The mark must be a lucide icon (repo rule) — see providers/ for the
 // Google / Microsoft / GitHub mappings.
 
-import { type LucideIcon } from 'lucide-react';
+import React from 'react';
 import { cn } from '@/lib/cn';
 import { Button, type ButtonProps } from './Button';
 
 export interface ProviderButtonProps extends Omit<ButtonProps, 'variant' | 'icon' | 'children'> {
-  /** The provider mark (lucide-react only). */
-  icon: LucideIcon;
+  /** The provider mark. */
+  icon: React.ComponentType<{ size?: number | string; className?: string }> | React.ReactNode;
   /** Provider-specific label, e.g. "Continue with Google". */
   label: string;
 }
 
-export function ProviderButton({ icon: ProviderIcon, label, className, ...rest }: ProviderButtonProps) {
+export function ProviderButton({ icon, label, className, ...rest }: ProviderButtonProps) {
   return (
-    <Button variant="secondary" size="lg" icon={ProviderIcon} fullWidth className={cn('gap-2.5', className)} {...rest}>
+    <Button variant="secondary" size="lg" icon={icon} fullWidth className={cn('gap-2.5', className)} {...rest}>
       {label}
     </Button>
   );

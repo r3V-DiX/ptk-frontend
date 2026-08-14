@@ -3,7 +3,7 @@
 // Enterprise header: risk score · severity breakdown · status counts · search · actions
 
 import React from 'react';
-import { Search, X, SlidersHorizontal, Download } from 'lucide-react';
+import { MagnifyingGlass as Search, X, SlidersHorizontal, DownloadSimple as Download } from '@phosphor-icons/react';
 import type { Finding } from '@/lib/types/index';
 import { SEV_ORDER, SEV_CFG, riskScore, riskLabel } from './findings-shared';
 

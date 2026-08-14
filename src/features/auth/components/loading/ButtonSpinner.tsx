@@ -5,7 +5,7 @@
 // reduced-motion rule in animations.css already stops the spin; the
 // motion-reduce:animate-none is explicit belt-and-braces.
 
-import { Loader2 } from 'lucide-react';
+import { SpinnerGap as Loader2 } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
 
 export interface ButtonSpinnerProps {

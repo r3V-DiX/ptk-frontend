@@ -7,12 +7,11 @@
 // it without interruption.
 
 import React from 'react';
-import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 export interface EmptyFieldStateProps {
-  /** Optional leading icon (lucide-react only). */
-  icon?: LucideIcon;
+  /** Optional leading icon. */
+  icon?: React.ComponentType<{ size?: number | string; className?: string }>;
   /** Short statement, e.g. "No contacts yet". */
   title: string;
   /** One-line guidance on what the user can do next. */

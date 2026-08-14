@@ -3,8 +3,9 @@
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Menu } from 'lucide-react';
+import { List as Menu, SidebarSimple } from '@phosphor-icons/react';
 import { useBreadcrumb } from '@/contexts/breadcrumb-context';
+import { useSidebarStore } from '@/lib/store/sideBarStore';
 import { TopNavActions } from './TopNavActions';
 
 interface TopNavProps {
@@ -59,6 +60,8 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
   const pathname      = usePathname();
   const { overrides } = useBreadcrumb();
   const segments      = pathname.split('/').filter(Boolean);
+  const collapsed     = useSidebarStore(s => s.collapsed);
+  const toggleSidebar = useSidebarStore(s => s.toggle);
 
   const resolveLabel = (seg: string): string => {
     if (overrides[seg])     return overrides[seg];
@@ -69,7 +72,7 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
 
   return (
     <header role="banner" className="sh-topnav">
-      {/* ── Left: brand + hamburger + breadcrumb ── */}
+      {/* ── Left: brand + hamburger + sidebar-toggle + breadcrumb ── */}
       <div className="sh-topnav__left">
         {/* Brand — mobile only (the wordmark lives in the sidebar on desktop) */}
         <Link href="/dashboard" className="sh-topnav__brand" aria-label="Pentoolkit home">
@@ -84,7 +87,7 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
             onClick={onMenuClick}
             aria-label="Open navigation menu"
           >
-            <Menu size={18} strokeWidth={2} />
+            <Menu size={18} />
           </button>
         </div>
 

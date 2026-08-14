@@ -7,12 +7,12 @@
 // wrappers over this, so every inline message shares one visual language.
 
 import React from 'react';
-import { CircleAlert, CircleCheck, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { WarningCircle as CircleAlert, CheckCircle as CircleCheck, Warning as TriangleAlert } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
 
 export type InlineTone = 'error' | 'success' | 'warning';
 
-const INLINE_TONES: Record<InlineTone, { text: string; icon: LucideIcon; role: 'alert' | 'status' }> = {
+const INLINE_TONES: Record<InlineTone, { text: string; icon: React.ComponentType<{ size?: number | string; className?: string }>; role: 'alert' | 'status' }> = {
   error: { text: 'text-[var(--sev-critical-text)]', icon: CircleAlert, role: 'alert' },
   success: { text: 'text-[var(--success-text)]', icon: CircleCheck, role: 'status' },
   warning: { text: 'text-[var(--warning-text)]', icon: TriangleAlert, role: 'status' },

@@ -6,7 +6,7 @@
 // it can be conditionally mounted with no branch in the consumer.
 
 import React from 'react';
-import { CircleCheck } from 'lucide-react';
+import { CheckCircle } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
 
 export interface FieldSuccessProps {
@@ -19,7 +19,7 @@ export function FieldSuccess({ id, className, children }: FieldSuccessProps) {
   if (!children) return null;
   return (
     <span id={id} role="status" className={cn('inline-flex items-center gap-1.5 text-xs text-[var(--success-text)]', className)}>
-      <CircleCheck aria-hidden="true" size={13} className="shrink-0" />
+      <CheckCircle aria-hidden="true" size={13} className="shrink-0" />
       <span>{children}</span>
     </span>
   );

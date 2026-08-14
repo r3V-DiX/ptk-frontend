@@ -8,7 +8,7 @@
  */
 
 import React, { useState } from 'react';
-import { ArrowRight, Check, CheckCircle2, Crown, Loader2, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle as CheckCircle2, Crown, SpinnerGap as Loader2, ShieldCheck, Sparkle as Sparkles, Lightning as Zap } from '@phosphor-icons/react';
 import { Button } from '@/features/auth/components/buttons';
 import { FormAlert } from '@/features/auth/components/feedback';
 import { AuthActions, AuthPanel, AuthSection } from '@/features/auth/layouts';

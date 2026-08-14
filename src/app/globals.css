@@ -8,9 +8,6 @@
 @import '../components/ui/ptk/ptk-ds.css';
 @import '../components/layout/shell.css';
 
-:root {
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-}
 
 /* ─────────────────────────────────────────────────────────────
    FONT SETUP
@@ -95,6 +92,23 @@ body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering:          optimizeLegibility;
   font-feature-settings:   "kern" 1, "liga" 1, "calt" 1;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   GLOBAL FOCUS-VISIBLE ACCESSIBILITY (WCAG 2.1 AA)
+───────────────────────────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--border-focus) !important;
+  outline-offset: 2px !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--border-focus) !important;
+  outline-offset: 2px !important;
 }
 
 /* ─────────────────────────────────────────────────────────────
