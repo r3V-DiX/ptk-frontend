@@ -4,12 +4,17 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { Building2, Check, ChevronDown, Plus, Loader2, Crown, Shield, Eye, Home } from 'lucide-react';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import { orgService } from '@/features/orgs/services/org.service';
+import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
+import { sessionStore } from '@/lib/store/sessionStore';
 
 // ─── Role badge ───────────────────────────────────────────────────────────────
 
 function RoleIcon({ role }: { role?: string }) {
-  if (role === 'owner') return <Crown  size={10} color="var(--sev-medium)" strokeWidth={1.5} />;
-  if (role === 'admin') return <Shield size={10} color="var(--accent-primary)"           strokeWidth={1.5} />;
+  // V2 role_id values: role_owner, role_admin, role_analyst, role_viewer
+  // Also handle legacy V1 values for compatibility
+  const normalizedRole = role?.replace('role_', '') ?? '';
+  if (normalizedRole === 'owner') return <Crown  size={10} color="var(--sev-medium)" strokeWidth={1.5} />;
+  if (normalizedRole === 'admin') return <Shield size={10} color="var(--accent-primary)"           strokeWidth={1.5} />;
   return                        <Eye   size={10} color="var(--text-muted)"                strokeWidth={1.5} />;
 }
 
@@ -17,31 +22,30 @@ function RoleIcon({ role }: { role?: string }) {
 
 interface CreateOrgModalProps {
   onClose:   () => void;
-  onCreated: () => void;
+  onCreated: (orgId: string) => void;
 }
 
 function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
   const [name,    setName]    = useState('');
-  const [slug,    setSlug]    = useState('');
   const [saving,  setSaving]  = useState(false);
   const [err,     setErr]     = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { nameRef.current?.focus(); }, []);
 
-  // Auto-generate slug from name
-  useEffect(() => {
-    setSlug(name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40));
-  }, [name]);
-
   const submit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !slug.trim()) return;
+    if (!name.trim()) return;
     setSaving(true);
     setErr(null);
     try {
-      await orgService.createOrg({ name: name.trim(), slug });
-      onCreated();
+      const result = await orgService.createV2Org({
+        name: name.trim(),
+        description: null,
+        plan: null,
+        data_residency: null,
+      });
+      onCreated(result.orgId);
     } catch (ex: unknown) {
       const msg = (ex as { message?: string; detail?: string })?.detail
         ?? (ex as { message?: string })?.message
@@ -50,7 +54,7 @@ function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
     } finally {
       setSaving(false);
     }
-  }, [name, slug, onCreated]);
+  }, [name, onCreated]);
 
   return (
     <div
@@ -92,26 +96,8 @@ function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
                 color: 'var(--text-primary)', outline: 'none',
               }}
             />
-          </div>
-          <div>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Slug
-            </label>
-            <input
-              value={slug}
-              onChange={e => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
-              placeholder="acme-security"
-              maxLength={40}
-              required
-              style={{
-                width: '100%', boxSizing: 'border-box',
-                padding: '8px 12px', fontSize: 13, fontFamily: 'var(--font-mono)', borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--border-default)', background: 'var(--bg-input)',
-                color: 'var(--text-primary)', outline: 'none',
-              }}
-            />
             <p style={{ margin: '4px 0 0', fontSize: 10, color: 'var(--text-muted)' }}>
-              pentoolkit.rkavach.com/{slug || '…'}
+              Slug will be auto-generated from the name (e.g., pentoolkit.rkavach.com/acme-security)
             </p>
           </div>
 
@@ -133,13 +119,13 @@ function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
             </button>
             <button
               type="submit"
-              disabled={saving || !name.trim() || !slug.trim()}
+              disabled={saving || !name.trim()}
               style={{
                 padding: '7px 16px', fontSize: 13, borderRadius: 'var(--radius-md)',
                 border: 'none', background: 'var(--accent-primary)',
                 color: 'var(--text-inverse)', cursor: saving ? 'wait' : 'pointer',
                 display: 'flex', alignItems: 'center', gap: 6,
-                opacity: (!name.trim() || !slug.trim()) ? 0.5 : 1,
+                opacity: !name.trim() ? 0.5 : 1,
               }}
             >
               {saving && <Loader2 size={12} strokeWidth={2} style={{ animation: 'sh-spin 0.8s linear infinite' }} />}
@@ -183,8 +169,28 @@ export function OrgSwitcher() {
     setShowCreate(true);
   }, []);
 
-  const handleCreated = useCallback(async () => {
+  const handleCreated = useCallback(async (orgId: string) => {
     setShowCreate(false);
+    // Apply V2 organization context before refresh — reuse the existing V2 context helper
+    const identityId = sessionStore.getIdentityId();
+    if (identityId) {
+      try {
+        const ctx = await authServiceV2.selectV2Organization({
+          identity_id: identityId,
+          org_id: orgId,
+          remembered_workspace_id: null,
+        });
+        // Apply resolved context (active_org_id, active_workspace_id) to sessionStore + orgStore
+        sessionStore.applyContext({
+          active_org_id: ctx.active_org_id ?? orgId,
+          active_workspace_id: ctx.active_workspace_id ?? null,
+        });
+      } catch (err) {
+        // Context switch failed; refresh will still show the org in list
+        // but active context won't be applied — user can still switch manually
+        console.error('[OrgSwitcher] Failed to apply V2 org context after create:', err);
+      }
+    }
     await refresh();
   }, [refresh]);
 

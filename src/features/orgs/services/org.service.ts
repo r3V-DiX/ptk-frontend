@@ -2,6 +2,13 @@
 
 import { ptkClient } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/config/api.config';
+import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
+import type {
+  V2OrganizationListResponse,
+  V2OrganizationListItem,
+  V2OrganizationCreateResponse,
+  V2OrganizationCreateRequest,
+} from '@/features/auth/types/v2';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -31,7 +38,7 @@ export interface Org {
   logo_url?:    string;
   website?:     string;
   industry?:    string;
-  created_at:   string;
+  created_at?:  string;
   member_count?: number;
   my_role?:     string;
   limits?:      OrgLimits;
@@ -89,9 +96,29 @@ export interface OrgActivityEvent {
   created_at:  string;
 }
 
+// ─── V2 → Org adapter (maps V2 org list shape to legacy Org for UI compat) ─────
+
+function mapV2OrgItemToOrg(item: V2OrganizationListItem): Org {
+  const org = item.organization;
+  const membership = item.membership;
+  return {
+    id: org.id,
+    name: org.name,
+    slug: org.slug,
+    plan: org.plan_id ?? 'free',  // V2 has plan_id, fallback to 'free'
+    is_active: org.is_active,
+    owner_id: org.owner_id,
+    description: org.description ?? undefined,
+    my_role: membership.role_id,
+    // V2 doesn't provide these — not needed by OrgSwitcher
+    // logo_url, website, industry, created_at, member_count, limits
+  };
+}
+
 // ─── Service ─────────────────────────────────────────────────────────────────
 
 export const orgService = {
+  // V1 methods (kept for legacy onboarding page — will be removed later)
   async listMyOrgs(): Promise<Org[]> {
     const res = await ptkClient.get<Org[]>(API_ENDPOINTS.ORGS.LIST);
     return res.data;
@@ -105,6 +132,31 @@ export const orgService = {
   async createOrg(payload: CreateOrgPayload): Promise<Org> {
     const res = await ptkClient.post<Org>(API_ENDPOINTS.ORGS.CREATE, payload);
     return res.data;
+  },
+
+  // V2 methods (used by OrgSwitcher)
+  async listV2Orgs(): Promise<Org[]> {
+    const res = await authServiceV2.listV2Organizations();
+    return res.items.map(mapV2OrgItemToOrg);
+  },
+
+  async createV2Org(payload: { name: string; description?: string | null; plan?: string | null; data_residency?: string | null }): Promise<{ org: Org; orgId: string; workspaceId: string }> {
+    const v2Payload: V2OrganizationCreateRequest = {
+      name: payload.name,
+      description: payload.description ?? null,
+      plan: payload.plan ?? null,
+      data_residency: payload.data_residency ?? null,
+    };
+    const res = await authServiceV2.createV2Organization(v2Payload);
+    const org = mapV2OrgItemToOrg({
+      organization: res.organization,
+      membership: res.membership,
+    });
+    return {
+      org,
+      orgId: res.organization_id,
+      workspaceId: res.workspace_id,
+    };
   },
 
   async updateOrg(id: string, payload: UpdateOrgPayload): Promise<Org> {

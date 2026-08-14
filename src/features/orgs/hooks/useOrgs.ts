@@ -26,7 +26,7 @@ export function useOrgs(): UseOrgsResult {
     setLoading(true);
     setError(null);
     try {
-      const list = await orgService.listMyOrgs();
+      const list = await orgService.listV2Orgs();
       setOrgs(list);
 
       // If no org is active yet, default to first in list
