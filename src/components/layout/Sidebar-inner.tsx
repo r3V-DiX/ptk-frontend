@@ -16,6 +16,7 @@ import {
   NAV_MAIN, NAV_ASSETS, NAV_VULNS, NAV_REPORTS, NAV_MANAGE, NAV_SYSTEM, NAV_ADMIN,
   NavLink, SectionLabel, findNavItem, type NavItem,
 } from './Sidebar-nav';
+import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -34,6 +35,7 @@ interface SidebarInnerProps {
 export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: SidebarInnerProps) {
   const { user, logout, hasFeature } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
+  const { isPersonal, isOrgMember } = usePersonalContext();
 
   const pathname = usePathname();
   const isActive = (href: string, exact?: boolean) =>
@@ -181,9 +183,11 @@ export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: Side
           <NavLink key={item.href} item={item} active={isActive(item.href)} onNavigate={onNavigate} />
         ))}
 
-        {/* Administration — Tools (gated) + Org + Profile + Settings */}
+        {/* Administration — Tools (gated) + Org (org members only) + Profile + Settings */}
         <SectionLabel label="Administration" current={groupIsCurrent('Administration')} />
         {NAV_SYSTEM.filter(item => {
+          // Hide Organization settings for personal users (no org membership)
+          if (item.href.includes('org-settings')) return isOrgMember;
           if (item.href.includes('tools')) return isAdmin || hasFeature('tools');
           return true;
         }).map(item => (

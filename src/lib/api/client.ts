@@ -65,34 +65,38 @@ function createClient(baseURL: string) {
     (response: AxiosResponse) => response,
     (error: AxiosError) => {
       if (error.response) {
-        const data = error.response.data as any;
+        const data = error.response.data as Record<string, unknown> | unknown;
 
         // If backend says to clear the session (stale / fingerprint mismatch /
         // hijacked session), fire global event so useAuth redirects to /login.
         // Cookie is already cleared server-side.
-        if (data?.clearSession === true) {
+        if (data && typeof data === "object" && (data as Record<string, unknown>).clearSession === true) {
           dispatchSessionCleared();
         }
 
         // Backend sent a proper ApiErrorResponse — pass it through as-is
-        if (data && typeof data === "object" && data.success === false && data.error) {
-          (data as any)._url = error.config?.url || '';
-          return Promise.reject(data as ErrorResponse);
+        if (data && typeof data === "object" && (data as Record<string, unknown>).success === false && (data as Record<string, unknown>).error) {
+          const errorData = data as Record<string, unknown> & { _url?: string; meta?: { request_id?: string } };
+          errorData._url = error.config?.url || '';
+          return Promise.reject(errorData as unknown as ErrorResponse);
         }
 
         // Fallback — normalize into ErrorResponse shape
+        const responseData = data as Record<string, unknown> | undefined;
+        const meta = responseData?.meta as Record<string, unknown> | undefined;
+        const requestId = (meta?.request_id as string | undefined) ?? error.response.headers?.['x-request-id'] ?? null;
         const errorResponse: ErrorResponse = {
           success: false,
           data: null,
-          message: data?.message || data?.detail || data?.error || "An error occurred",
+          message: (responseData?.message as string) || (responseData?.detail as string) || (responseData?.error as string) || "An error occurred",
           error: {
-            code: data?.code || "API_ERROR",
-            detail: data?.detail || data?.message || data?.error || "An error occurred",
+            code: (responseData?.code as string) || "API_ERROR",
+            detail: (responseData?.detail as string) || (responseData?.message as string) || (responseData?.error as string) || "An error occurred",
             status_code: error.response.status,
           },
           meta: {
             timestamp: new Date().toISOString(),
-            request_id: null,
+            request_id: requestId,
             pagination: null,
           },
         };
@@ -272,9 +276,11 @@ ptkClient.interceptors.response.use(
   (error) => {
     // By this point createClient's interceptor has already normalized the error
     // into ErrorResponse shape — status lives at error.error.status_code.
-    const statusCode = (error as any)?.error?.status_code ?? 0;
-    const errorCode  = (error as any)?.error?.code ?? '';
-    const requestUrl = (error as any)?._url || '';
+    const err = error as Record<string, unknown>;
+    const errorDetail = err.error as Record<string, unknown> | undefined;
+    const statusCode = (errorDetail?.status_code as number) ?? 0;
+    const errorCode  = (errorDetail?.code as string) ?? '';
+    const requestUrl = (err._url as string) ?? '';
     const isAuthPolling =
       requestUrl.includes('/auth/me') ||
       requestUrl.includes('/auth/session') ||

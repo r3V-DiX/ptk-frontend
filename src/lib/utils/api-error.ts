@@ -80,7 +80,8 @@ const CODE_MESSAGES: Partial<Record<string, string>> = {
     'This feature is not enabled for your workspace.',
   [V2ErrorCodes.JOIN_DECISION_ERROR]:
     'We could not determine how to join your organization. Contact support.',
-};
+
+  };
 
 /**
  * Look up a curated, user-facing message for a backend error code from the
@@ -115,4 +116,40 @@ export function extractApiError(
   if (msg)    return msg;
 
   return fallback;
+}
+
+/**
+ * Extract full error details from a ptkClient rejection.
+ * Returns an object with code, detail, message, request_id, and status_code.
+ * Use this when you need to preserve the backend error code and request_id
+ * for logging or debugging, rather than collapsing to a generic message.
+ */
+export interface ExtractedApiError {
+  code: string | null;
+  detail: string | null;
+  message: string | null;
+  request_id: string | null;
+  status_code: number | null;
+}
+
+export function extractApiErrorDetails(err: unknown): ExtractedApiError {
+  if (!err || typeof err !== 'object') {
+    return { code: null, detail: null, message: null, request_id: null, status_code: null };
+  }
+
+  const e = err as Record<string, unknown>;
+
+  const code       = (e.error as Record<string, unknown> | undefined)?.code as string | undefined;
+  const detail     = (e.error as Record<string, unknown> | undefined)?.detail as string | undefined;
+  const msg        = e.message as string | undefined;
+  const request_id = (e.meta as Record<string, unknown> | undefined)?.request_id as string | undefined;
+  const status_code = (e.error as Record<string, unknown> | undefined)?.status_code as number | undefined;
+
+  return {
+    code: code ?? null,
+    detail: detail ?? null,
+    message: msg ?? null,
+    request_id: request_id ?? null,
+    status_code: status_code ?? null,
+  };
 }

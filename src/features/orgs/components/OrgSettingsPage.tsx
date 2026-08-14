@@ -9,6 +9,7 @@ import { Spinner } from '@/components/ui/design-system';
 import { orgService, type Org } from '../services/org.service';
 import { orgStore } from '@/lib/store/orgStore';
 import { useOrgs } from '../hooks/useOrgs';
+import { useV2Capabilities, V2_PERMISSIONS } from '@/features/auth/hooks/useV2Permissions';
 import { OrgOverviewTab } from './OrgOverviewTab';
 import { OrgGeneralTab  } from './OrgGeneralTab';
 import { OrgMembersTab  } from './OrgMembersTab';
@@ -90,14 +91,15 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   },
 ];
 
-function SidebarNav({ active, onChange, myRole, org }: { active: Tab; onChange: (t: Tab) => void; myRole: string; org: Org }) {
+function SidebarNav({ active, onChange, myRole, org, canReadMembers }: { active: Tab; onChange: (t: Tab) => void; myRole: string; org: Org; canReadMembers: boolean }) {
   const h       = orgHue(org.name);
   const created = org.created_at ? new Date(org.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : null;
 
-  // Filter out members tab for viewers
+  // V2 permission-based gating (UX/visibility only): hide Members tab for
+  // viewers (no member.read) — fall back to legacy myRole for compatibility
   const filteredGroups = NAV_GROUPS.map(g => ({
     ...g,
-    items: g.items.filter(n => !(n.id === 'members' && myRole === 'viewer')),
+    items: g.items.filter(n => !(n.id === 'members' && !canReadMembers)),
   })).filter(g => g.items.length > 0);
 
   return (
@@ -237,6 +239,10 @@ export function OrgSettingsPage() {
   const [tab,     setTab]     = useState<Tab>('overview');
   const orgId = orgStore.getOrgId();
 
+  const { can } = useV2Capabilities();
+
+  const canReadMembers = can(V2_PERMISSIONS.MEMBER_READ) || myRole !== 'viewer';
+
   const load = useCallback(async () => {
     if (!orgId) { setError('No active organization selected.'); setLoading(false); return; }
     setLoading(true); setError(null);
@@ -264,12 +270,12 @@ export function OrgSettingsPage() {
 
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 28, padding: '0 0 72px' }}>
-      <SidebarNav active={tab} onChange={setTab} myRole={myRole} org={org} />
+      <SidebarNav active={tab} onChange={setTab} myRole={myRole} org={org} canReadMembers={canReadMembers} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <PageHeader tab={tab} />
         {tab === 'overview' && <OrgOverviewTab org={org} myRole={myRole} onTabChange={(t) => setTab(t as Tab)} />}
         {tab === 'general'  && <OrgGeneralTab  org={org} myRole={myRole} onUpdated={setOrg} />}
-        {tab === 'members'  && <OrgMembersTab  org={org} myRole={myRole} />}
+        {tab === 'members'  && canReadMembers && <OrgMembersTab  org={org} myRole={myRole} />}
         {tab === 'billing'  && <OrgBillingTab  org={org} myRole={myRole} />}
         {tab === 'danger'   && <OrgDangerTab   org={org} myRole={myRole} onOrgGone={handleOrgGone} />}
       </div>

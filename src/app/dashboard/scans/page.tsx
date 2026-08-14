@@ -14,6 +14,8 @@ import ScansFilterBar     from '@/features/scans/components/ScansFilterBar';
 import { SkeletonRow }    from '@/features/scans/components/ScanBadges';
 import { TABLE_COLS, isActiveStatus, getScanCategory, type SingleScan, type BulkScan, type UnifiedScan, type ScanCategory } from '@/features/scans/components/scans-shared';
 import { enterIn as libEnterIn, staggerIn as libStaggerIn } from '@/lib/animations';
+import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
+import { PersonalEmptyState } from '@/components/shell/PersonalEmptyState';
 
 const PAGE_SIZE  = 50;   // history page size
 const POLL_LIMIT = 25;   // poll fetches only the most recent 25 (always covers active scans)
@@ -40,6 +42,7 @@ export default function ScansPage() {
     const pollRef      = useRef<ReturnType<typeof setInterval> | null>(null);
     const prevStatuses = useRef<Record<string, string>>({});
     const { success, error: toastError } = useToast();
+    const { isPersonal } = usePersonalContext();
 
     const { user, hasFeature } = useAuth();
     const isAdmin  = user?.role === 'ADMIN';
@@ -434,59 +437,77 @@ export default function ScansPage() {
 
                 {/* Empty state — only show when no error */}
                 {!loading && !loadError && filtered.length === 0 && (
-                    <div style={{
-                        display: 'flex', flexDirection: 'column', alignItems: 'center',
-                        justifyContent: 'center', padding: '64px 24px', gap: 12,
-                    }}>
+                    !hasFilters && isPersonal ? (
+                        <PersonalEmptyState
+                            title="No scans yet"
+                            description="You don't have an organization yet. Create one to run scans and discover security issues."
+                            ctaLabel="Create organization"
+                            onCreateOrg={(orgId) => {
+                                window.location.reload();
+                            }}
+                            secondaryCta="Learn more"
+                            secondaryHref="https://docs.rivedix.com/organizations"
+                            icon={
+                                <div style={{ width: 56, height: 56, borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)' }}>
+                                    <Shield size={24} color="var(--text-muted)" />
+                                </div>
+                            }
+                        />
+                    ) : (
                         <div style={{
-                            width: 56, height: 56, borderRadius: 'var(--radius-lg)',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            backgroundColor: 'var(--bg-elevated)',
-                            border: '1px solid var(--border-default)',
+                            display: 'flex', flexDirection: 'column', alignItems: 'center',
+                            justifyContent: 'center', padding: '64px 24px', gap: 12,
                         }}>
-                            <Shield size={24} color="var(--text-muted)" />
-                        </div>
+                            <div style={{
+                                width: 56, height: 56, borderRadius: 'var(--radius-lg)',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                backgroundColor: 'var(--bg-elevated)',
+                                border: '1px solid var(--border-default)',
+                            }}>
+                                <Shield size={24} color="var(--text-muted)" />
+                            </div>
 
-                        <div style={{ textAlign: 'center' }}>
-                            <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 6px' }}>
-                                {hasFilters ? 'No scans match your filters' : 'No scans yet'}
-                            </p>
-                            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
-                                {hasFilters
-                                    ? 'Try adjusting your search or filters'
-                                    : 'Run your first scan to see results here'}
-                            </p>
-                        </div>
+                            <div style={{ textAlign: 'center' }}>
+                                <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 6px' }}>
+                                    {hasFilters ? 'No scans match your filters' : 'No scans yet'}
+                                </p>
+                                <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+                                    {hasFilters
+                                        ? 'Try adjusting your search or filters'
+                                        : 'Run your first scan to see results here'}
+                                </p>
+                            </div>
 
-                        {hasFilters ? (
-                            <button
-                                onClick={() => { setSearch(''); setFilter('all'); }}
-                                style={{
-                                    marginTop: 4, padding: '6px 14px', fontSize: 13,
-                                    color: 'var(--accent-primary)', background: 'none',
-                                    border: 'none', cursor: 'pointer', textDecoration: 'underline',
-                                }}
-                            >
-                                Clear filters
-                            </button>
-                        ) : (
-                            <Link
-                                href="/dashboard/scans/new"
-                                style={{
-                                    marginTop: 4,
-                                    display: 'inline-flex', alignItems: 'center', gap: 6,
-                                    padding: '8px 16px', fontSize: 13, fontWeight: 600,
-                                    color: 'var(--text-inverse)',
-                                    backgroundColor: 'var(--accent-primary)',
-                                    borderRadius: 'var(--radius-sm)',
-                                    textDecoration: 'none',
-                                }}
-                            >
-                                <Play size={13} fill="currentColor" />
-                                New Scan
-                            </Link>
-                        )}
-                    </div>
+                            {hasFilters ? (
+                                <button
+                                    onClick={() => { setSearch(''); setFilter('all'); }}
+                                    style={{
+                                        marginTop: 4, padding: '6px 14px', fontSize: 13,
+                                        color: 'var(--accent-primary)', background: 'none',
+                                        border: 'none', cursor: 'pointer', textDecoration: 'underline',
+                                    }}
+                                >
+                                    Clear filters
+                                </button>
+                            ) : (
+                                <Link
+                                    href="/dashboard/scans/new"
+                                    style={{
+                                        marginTop: 4,
+                                        display: 'inline-flex', alignItems: 'center', gap: 6,
+                                        padding: '8px 16px', fontSize: 13, fontWeight: 600,
+                                        color: 'var(--text-inverse)',
+                                        backgroundColor: 'var(--accent-primary)',
+                                        borderRadius: 'var(--radius-sm)',
+                                        textDecoration: 'none',
+                                    }}
+                                >
+                                    <Play size={13} fill="currentColor" />
+                                    New Scan
+                                </Link>
+                            )}
+                        </div>
+                    )
                 )}
 
                 {/* Rows */}

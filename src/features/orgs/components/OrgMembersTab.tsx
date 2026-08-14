@@ -6,6 +6,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { orgService, type Org, type OrgMember } from '../services/org.service';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useToast } from '@/contexts/toast-context';
+import { useV2Capabilities, V2_PERMISSIONS } from '@/features/auth/hooks/useV2Permissions';
 
 // ─── Role config ──────────────────────────────────────────────────────────────
 
@@ -382,7 +383,11 @@ function TeamSummary({ members }: { members: OrgMember[] }) {
 export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
   const { user }  = useAuth();
   const toast     = useToast();
-  const canManage = myRole === 'owner' || myRole === 'admin';
+  const { can }   = useV2Capabilities();
+
+  // V2 permission-based gating (UX/visibility only; backend remains authority)
+  // member.manage = owner/admin; fall back to legacy myRole for compatibility
+  const canManage = can(V2_PERMISSIONS.MEMBER_MANAGE) || myRole === 'owner' || myRole === 'admin';
 
   const [members,      setMembers]      = useState<OrgMember[]>([]);
   const [invitations,  setInvitations]  = useState<Invitation[]>([]);

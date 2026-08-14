@@ -4,7 +4,7 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { ptkClient } from '@/lib/api/client';
-import { Search, Plus, Upload, Play, Trash2, ChevronDown, ChevronRight, X, Shield, AlertTriangle } from 'lucide-react';
+import { Search, Plus, Upload, Play, Trash2, ChevronDown, ChevronRight, X, AlertTriangle, Shield } from 'lucide-react';
 import type { ApiTarget } from './shared';
 import { riskMeta, timeAgo } from './shared';
 import TypeBadge from '@/components/targets/TypeBadge';
@@ -13,6 +13,8 @@ import AddInventoryModal from '@/components/targets/AddInventoryModal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/contexts/toast-context';
 import { extractApiError } from '@/lib/utils/api-error';
+import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
+import { PersonalEmptyState } from '@/components/shell/PersonalEmptyState';
 
 type TabKey = 'all' | 'groups';
 type SortKey = 'host' | 'risk' | 'findings' | 'lastScanned';
@@ -479,6 +481,7 @@ function ZeroState({ onAdd, onImport }: { onAdd: () => void; onImport: () => voi
 export default function TargetsPage() {
     const router = useRouter();
     const { success: toastSuccess, warning: toastWarning, error: toastError } = useToast();
+    const { isPersonal } = usePersonalContext();
 
     const [apiTargets, setApiTargets] = useState<ApiTarget[]>([]);
     const [loading, setLoading] = useState(true);
@@ -894,7 +897,22 @@ export default function TargetsPage() {
 
                 {/* Zero state */}
                 {!loading && apiTargets.length === 0 && !error && (
-                    <ZeroState onAdd={() => setShowInventory(true)} onImport={() => setShowBulk(true)} />
+                    isPersonal ? (
+                        <PersonalEmptyState
+                            title="No targets yet"
+                            description="You don't have an organization yet. Create one to add targets and start scanning."
+                            ctaLabel="Create organization"
+                            onCreateOrg={(orgId) => {
+                                // After org creation, refresh will pick up the new org context
+                                window.location.reload();
+                            }}
+                            secondaryCta="Learn more"
+                            secondaryHref="https://docs.rivedix.com/organizations"
+                            icon={<Shield size={40} strokeWidth={1} style={{ color: 'var(--border-strong)' }} />}
+                        />
+                    ) : (
+                        <ZeroState onAdd={() => setShowInventory(true)} onImport={() => setShowBulk(true)} />
+                    )
                 )}
 
                 {/* Table */}
