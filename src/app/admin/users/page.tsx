@@ -1,46 +1,59 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Search, MoreHorizontal, RefreshCw, CheckCircle2, Clock, XCircle, AlertTriangle, Zap, ShieldCheck, User as UserIcon } from 'lucide-react';
+import {
+  MagnifyingGlass,
+  DotsThree,
+  ArrowClockwise,
+  CheckCircle,
+  Clock,
+  XCircle,
+  Warning,
+  ShieldCheck,
+  User,
+  CaretLeft,
+  CaretRight,
+} from '@phosphor-icons/react';
 import Link from 'next/link';
 import { adminService, AdminUser, getAdminUserFullName } from '@/features/admin/services/admin.service';
 import { useToast } from '@/contexts/toast-context';
 import { FSelect } from '@/components/admin/FSelect';
 import { PagBtn } from '@/components/admin/PagBtn';
+import { cn } from '@/lib/cn';
 
 // ─── Status / role config ─────────────────────────────────────────────────────
 
-const STATUS_CONFIG: Record<string, { label: string; colorVar: string }> = {
-  ACTIVE:    { label: 'Active',    colorVar: 'var(--admin-success)' },
-  INACTIVE:  { label: 'Inactive',  colorVar: 'var(--admin-text-muted)' },
-  PENDING:   { label: 'Pending',   colorVar: 'var(--admin-warning)' },
-  SUSPENDED: { label: 'Suspended', colorVar: 'var(--admin-error)' },
+const STATUS_CONFIG: Record<string, { label: string; bg: string; color: string }> = {
+  ACTIVE:    { label: 'Active',    bg: 'color-mix(in srgb, var(--status-success) 12%, transparent)', color: 'var(--status-success)' },
+  INACTIVE:  { label: 'Inactive',  bg: 'color-mix(in srgb, var(--text-muted) 12%, transparent)',     color: 'var(--text-muted)' },
+  PENDING:   { label: 'Pending',   bg: 'color-mix(in srgb, var(--sev-medium) 12%, transparent)',     color: 'var(--sev-medium)' },
+  SUSPENDED: { label: 'Suspended', bg: 'color-mix(in srgb, var(--sev-critical) 12%, transparent)',   color: 'var(--sev-critical)' },
 };
 
-const ROLE_CONFIG: Record<string, { label: string; colorVar: string }> = {
-  ADMIN: { label: 'Admin', colorVar: 'var(--admin-accent)' },
-  USER:  { label: 'User',  colorVar: 'var(--admin-text-faint)' },
+const ROLE_CONFIG: Record<string, { label: string; bg: string; color: string }> = {
+  ADMIN: { label: 'Admin', bg: 'color-mix(in srgb, var(--accent-primary) 14%, transparent)', color: 'var(--accent-primary)' },
+  USER:  { label: 'User',  bg: 'color-mix(in srgb, var(--text-muted) 10%, transparent)',     color: 'var(--text-secondary)' },
 };
 
 function StatusBadge({ status }: { status: string }) {
-  const cfg = STATUS_CONFIG[status] ?? { label: status, colorVar: 'var(--admin-text-muted)' };
+  const cfg = STATUS_CONFIG[status] ?? { label: status, bg: 'color-mix(in srgb, var(--text-muted) 12%, transparent)', color: 'var(--text-muted)' };
   return (
-    <span className="admin-badge" style={{
-      background: `color-mix(in srgb, ${cfg.colorVar} 14%, transparent)`,
-      color: cfg.colorVar,
-    }}>
+    <span
+      className="inline-flex items-center rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider"
+      style={{ background: cfg.bg, color: cfg.color }}
+    >
       {cfg.label}
     </span>
   );
 }
 
 function RoleBadge({ role }: { role: string }) {
-  const cfg = ROLE_CONFIG[role] ?? { label: role, colorVar: 'var(--admin-text-faint)' };
+  const cfg = ROLE_CONFIG[role] ?? { label: role, bg: 'color-mix(in srgb, var(--text-muted) 10%, transparent)', color: 'var(--text-secondary)' };
   return (
-    <span className="admin-badge" style={{
-      background: `color-mix(in srgb, ${cfg.colorVar} 14%, transparent)`,
-      color: cfg.colorVar,
-    }}>
+    <span
+      className="inline-flex items-center rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider"
+      style={{ background: cfg.bg, color: cfg.color }}
+    >
       {cfg.label}
     </span>
   );
@@ -57,92 +70,65 @@ function ActionMenu({ user, onStatusChange, onRoleChange }: {
 
   const statusActions = (
     [
-      { label: 'Set Active',   status: 'ACTIVE'    as AdminUser['status'], icon: <CheckCircle2 size={13} /> },
-      { label: 'Set Inactive', status: 'INACTIVE'  as AdminUser['status'], icon: <Clock size={13} /> },
-      { label: 'Set Pending',  status: 'PENDING'   as AdminUser['status'], icon: <AlertTriangle size={13} /> },
-      { label: 'Suspend',      status: 'SUSPENDED' as AdminUser['status'], icon: <XCircle size={13} /> },
+      { label: 'Set Active',   status: 'ACTIVE'    as AdminUser['status'], icon: <CheckCircle size={14} weight="regular" /> },
+      { label: 'Set Inactive', status: 'INACTIVE'  as AdminUser['status'], icon: <Clock size={14} weight="regular" /> },
+      { label: 'Set Pending',  status: 'PENDING'   as AdminUser['status'], icon: <Warning size={14} weight="regular" /> },
+      { label: 'Suspend',      status: 'SUSPENDED' as AdminUser['status'], icon: <XCircle size={14} weight="regular" /> },
     ] as { label: string; status: AdminUser['status']; icon: React.ReactNode }[]
   ).filter(a => a.status !== user.status);
 
-  const menuItemStyle: React.CSSProperties = {
-    display: 'flex', alignItems: 'center', gap: 'var(--space-sm)',
-    width: '100%', padding: '9px 14px', background: 'none', border: 'none',
-    cursor: 'pointer', fontSize: 'var(--text-sm)', color: 'var(--admin-text-secondary)',
-    fontFamily: 'var(--font-sans)', textAlign: 'left', transition: 'background var(--transition-fast)',
-  };
-
   return (
-    <div style={{ position: 'relative' }}>
+    <div className="relative flex items-center justify-end">
       <button
         onClick={() => setOpen(p => !p)}
-        className="admin-btn admin-btn-ghost"
-        style={{ padding: '4px 6px' }}
-        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--admin-surface-2)'; }}
-        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'var(--admin-surface)'; }}
+        className="flex size-7 items-center justify-center rounded border border-border bg-surface-1 text-text-muted transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2 hover:text-text-primary"
+        aria-label="User actions"
       >
-        <MoreHorizontal size={15} />
+        <DotsThree size={18} weight="bold" />
       </button>
 
       {open && (
         <>
-          <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-raised)' }} />
-          <div style={{
-            position: 'absolute', right: 0, top: '100%', marginTop: 4,
-            zIndex: 'var(--z-overlay)', background: 'var(--admin-surface)',
-            border: '1px solid var(--admin-border-ui)', borderRadius: 'var(--radius-md)',
-            boxShadow: 'var(--admin-shadow-dropdown)', minWidth: 180, overflow: 'hidden',
-          }}>
+          <div onClick={() => setOpen(false)} className="fixed inset-0 z-30" />
+          <div className="absolute right-0 top-full z-40 mt-1 min-w-[180px] overflow-hidden rounded-lg border border-border bg-card py-1 shadow-lg">
             {/* Status actions */}
-            {statusActions.map(a => {
-              const colorVar = STATUS_CONFIG[a.status]?.colorVar ?? 'var(--admin-text-secondary)';
-              return (
-                <button key={a.status} style={menuItemStyle}
-                  onClick={async () => { setOpen(false); await onStatusChange(user.id, a.status); }}
-                  onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--admin-surface-2)'; }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'none'; }}
-                >
-                  <span style={{ color: colorVar }}>{a.icon}</span>
-                  {a.label}
-                </button>
-              );
-            })}
-
-            {/* Divider */}
-            <div style={{ height: 1, background: 'var(--admin-border)', margin: '4px 0' }} />
-
-            {/* Role toggle */}
-            {user.role === 'USER' ? (
-              <button style={menuItemStyle}
-                onClick={async () => { setOpen(false); await onRoleChange(user.id, 'ADMIN'); }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--admin-surface-2)'; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'none'; }}
+            <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+              Change Status
+            </div>
+            {statusActions.map(a => (
+              <button
+                key={a.status}
+                className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-xs text-text-primary transition-colors hover:bg-surface-2"
+                onClick={async () => { setOpen(false); await onStatusChange(user.id, a.status); }}
               >
-                <span style={{ color: 'var(--admin-accent)' }}><ShieldCheck size={13} /></span>
-                Promote to Admin
+                {a.icon}
+                <span>{a.label}</span>
+              </button>
+            ))}
+
+            <div className="my-1 border-t border-border" />
+
+            {/* Role actions */}
+            <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+              Role
+            </div>
+            {user.role === 'ADMIN' ? (
+              <button
+                className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-xs text-text-primary transition-colors hover:bg-surface-2"
+                onClick={async () => { setOpen(false); await onRoleChange(user.id, 'USER'); }}
+              >
+                <User size={14} weight="regular" />
+                <span>Demote to User</span>
               </button>
             ) : (
-              <button style={menuItemStyle}
-                onClick={async () => { setOpen(false); await onRoleChange(user.id, 'USER'); }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--admin-surface-2)'; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'none'; }}
+              <button
+                className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-xs text-primary transition-colors hover:bg-surface-2"
+                onClick={async () => { setOpen(false); await onRoleChange(user.id, 'ADMIN'); }}
               >
-                <span style={{ color: 'var(--admin-text-muted)' }}><UserIcon size={13} /></span>
-                Demote to User
+                <ShieldCheck size={14} weight="regular" />
+                <span>Promote to Admin</span>
               </button>
             )}
-
-            {/* Divider */}
-            <div style={{ height: 1, background: 'var(--admin-border)', margin: '4px 0' }} />
-
-            {/* Features link */}
-            <Link href={`/admin/features?user=${user.id}`} onClick={() => setOpen(false)}
-              style={{ ...menuItemStyle, textDecoration: 'none', display: 'flex' }}
-              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--admin-surface-2)'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'none'; }}
-            >
-              <span style={{ color: 'var(--admin-accent)' }}><Zap size={13} /></span>
-              Manage Features
-            </Link>
           </div>
         </>
       )}
@@ -155,16 +141,16 @@ function ActionMenu({ user, onStatusChange, onRoleChange }: {
 const PAGE_SIZE = 50;
 
 export default function AdminUsersPage() {
-  const [users, setUsers]             = useState<AdminUser[]>([]);
-  const [total, setTotal]             = useState(0);
-  const [offset, setOffset]           = useState(0);
-  const [loading, setLoading]         = useState(true);
-  const [error, setError]             = useState<string | null>(null);
-  const [search, setSearch]           = useState('');
+  const [users, setUsers]               = useState<AdminUser[]>([]);
+  const [total, setTotal]               = useState(0);
+  const [offset, setOffset]             = useState(0);
+  const [loading, setLoading]           = useState(true);
+  const [error, setError]               = useState<string | null>(null);
+  const [search, setSearch]             = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [roleFilter, setRoleFilter]   = useState('');
-  const { success, error: showError } = useToast();
-  const debounceRef = useRef<NodeJS.Timeout | null>(null);
+  const [roleFilter, setRoleFilter]     = useState('');
+  const { success, error: showError }   = useToast();
+  const debounceRef                     = useRef<NodeJS.Timeout | null>(null);
 
   const load = useCallback(async (off = 0) => {
     setLoading(true);
@@ -227,130 +213,131 @@ export default function AdminUsersPage() {
   const hasFilters  = !!(search || statusFilter || roleFilter);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
+    <div className="flex flex-col gap-6 py-2">
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.025em' }}>
+          <h1 className="text-xl font-semibold tracking-tight text-text-primary">
             Users
           </h1>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '8px 0 0' }}>
-            {total.toLocaleString()} total users
+          <p className="mt-0.5 text-xs text-text-muted">
+            {total.toLocaleString()} total registered user accounts
           </p>
         </div>
-        <button className="admin-btn admin-btn-ghost" onClick={() => load(offset)}>
-          <RefreshCw size={13} /> Refresh
+        <button
+          onClick={() => load(offset)}
+          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-1 px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2 hover:text-text-primary"
+        >
+          <ArrowClockwise size={14} weight="bold" />
+          <span>Refresh</span>
         </button>
       </div>
 
-      {/* Filters */}
-      <div className="admin-filter-bar">
-        <div style={{ position: 'relative', flex: '1 1 240px' }}>
-          <Search size={13} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: 'var(--admin-text-faint)', pointerEvents: 'none' }} />
+      {/* Filter Bar */}
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3 shadow-card">
+        <div className="relative min-w-[240px] flex-1">
+          <MagnifyingGlass size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search by name or email…"
-            className="admin-input"
-            style={{ width: '100%', paddingLeft: 32, boxSizing: 'border-box' }}
+            className="w-full rounded-md border border-border bg-surface-1 py-1.5 pl-9 pr-3 text-xs text-text-primary outline-none transition-colors placeholder:text-text-disabled focus:border-primary"
           />
         </div>
         <FSelect value={statusFilter} onChange={setStatusFilter} opts={['', ...Object.keys(STATUS_CONFIG)]} label="All Status" minWidth={120} />
         <FSelect value={roleFilter} onChange={setRoleFilter} opts={['', 'USER', 'ADMIN']} label="All Roles" minWidth={110} />
         {hasFilters && (
-          <button onClick={() => { setSearch(''); setStatusFilter(''); setRoleFilter(''); }}
-            className="admin-btn admin-btn-ghost" style={{ color: 'var(--admin-text-faint)' }}>Clear</button>
+          <button
+            onClick={() => { setSearch(''); setStatusFilter(''); setRoleFilter(''); }}
+            className="rounded-md px-2.5 py-1.5 text-xs text-text-muted hover:text-text-primary"
+          >
+            Clear
+          </button>
         )}
       </div>
 
-      {/* Table */}
-      {loading ? (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-sm)', padding: 'var(--space-2xl) 0' }}>
-          <div className="admin-spinner" />
-          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)' }}>Loading users…</span>
-        </div>
-      ) : error ? (
-        <div className="admin-card" style={{ padding: 'var(--space-md) var(--space-lg)', borderColor: 'var(--admin-error)', color: 'var(--admin-error)', fontSize: 'var(--text-sm)' }}>
-          {error}
-        </div>
-      ) : (
-        <div className="admin-card admin-table-card" style={{ overflow: 'hidden' }}>
-          <div className="admin-users-grid admin-table-header">
-            <span>User</span>
-            <span className="admin-users-hide-md">Email</span>
-            <span>Status</span>
-            <span className="admin-users-hide-md">Role</span>
-            <span className="admin-users-hide-md">Joined</span>
-            <span />
+      {/* Table Card */}
+      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
+        {loading ? (
+          <div className="flex h-48 items-center justify-center gap-2">
+            <div className="size-5 animate-spin rounded-full border-2 border-border border-t-primary" />
+            <span className="text-xs text-text-muted">Loading users…</span>
           </div>
-
-          {users.length === 0 ? (
-            <div style={{ padding: 'var(--space-xl) var(--space-lg)', textAlign: 'center', color: 'var(--admin-text-disabled)', fontSize: 'var(--text-sm)' }}>
-              No users found
-            </div>
-          ) : (
-            users.map(user => {
-              const initials = `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase() || '?';
-              return (
-                <div
-                  key={user.id}
-                  className="admin-users-grid"
-                  style={{ padding: '12px var(--space-lg)', borderBottom: '1px solid var(--admin-border)', alignItems: 'center', fontSize: 'var(--text-sm)', transition: 'background var(--transition-fast)' }}
-                  onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--admin-surface-2)'; }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                    <div style={{
-                      width: 34, height: 34, borderRadius: '50%',
-                      background: 'var(--admin-accent-subtle)',
-                      border: '1px solid color-mix(in srgb, var(--admin-accent) 20%, transparent)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: '11px', fontWeight: 700,
-                      color: 'var(--admin-accent-text)', flexShrink: 0,
-                      letterSpacing: '0.02em',
-                    }}>
-                      {initials}
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ color: 'var(--admin-text-primary)', fontWeight: 'var(--font-semibold)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 'var(--text-sm)' }}>
-                        {getAdminUserFullName(user)}
-                      </div>
-                      <div className="admin-users-hide-md" style={{ color: 'var(--admin-text-faint)', fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 1 }}>
+        ) : error ? (
+          <div className="p-6 text-center text-xs text-red-500">{error}</div>
+        ) : users.length === 0 ? (
+          <div className="p-12 text-center text-xs text-text-muted">No users found</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-border bg-surface-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                  <th className="px-5 py-3">User</th>
+                  <th className="hidden px-5 py-3 md:table-cell">Email</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="hidden px-5 py-3 md:table-cell">Role</th>
+                  <th className="hidden px-5 py-3 lg:table-cell">Joined</th>
+                  <th className="w-10 px-5 py-3 text-right" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {users.map(user => {
+                  const initials = `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase() || '?';
+                  return (
+                    <tr key={user.id} className="transition-colors hover:bg-surface-1">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-text-primary">
+                            {initials}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="truncate font-medium text-text-primary">
+                              {getAdminUserFullName(user)}
+                            </div>
+                            <div className="truncate text-[11px] text-text-muted md:hidden">
+                              {user.email}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="hidden px-5 py-3.5 text-text-muted md:table-cell">
                         {user.email}
-                      </div>
-                    </div>
-                  </div>
-                  <span className="admin-users-hide-md" style={{ color: 'var(--admin-text-muted)', fontSize: 'var(--text-sm)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {user.email}
-                  </span>
-                  <div><StatusBadge status={user.status} /></div>
-                  <div className="admin-users-hide-md"><RoleBadge role={user.role} /></div>
-                  <span className="admin-users-hide-md" style={{ color: 'var(--admin-text-faint)', fontSize: 'var(--text-sm)' }}>{formatDate(user.createdAt)}</span>
-                  <ActionMenu user={user} onStatusChange={handleStatusChange} onRoleChange={handleRoleChange} />
-                </div>
-              );
-            })
-          )}
-        </div>
-      )}
-
-      {/* Pagination */}
-      {!loading && total > PAGE_SIZE && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
-          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)' }}>
-            {offset + 1}–{Math.min(offset + PAGE_SIZE, total)} of {total.toLocaleString()}
-          </span>
-          <div style={{ display: 'flex', gap: 'var(--space-xs)' }}>
-            {[
-              { label: 'First',  off: 0,                            dis: currentPage === 1 },
-              { label: '‹ Prev', off: offset - PAGE_SIZE,           dis: currentPage === 1 },
-              { label: 'Next ›', off: offset + PAGE_SIZE,           dis: currentPage === totalPages },
-              { label: 'Last',   off: (totalPages - 1) * PAGE_SIZE, dis: currentPage === totalPages },
-            ].map(b => <PagBtn key={b.label} disabled={b.dis} onClick={() => load(b.off)}>{b.label}</PagBtn>)}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <StatusBadge status={user.status} />
+                      </td>
+                      <td className="hidden px-5 py-3.5 md:table-cell">
+                        <RoleBadge role={user.role} />
+                      </td>
+                      <td className="hidden px-5 py-3.5 text-text-muted lg:table-cell">
+                        {formatDate(user.createdAt)}
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <ActionMenu user={user} onStatusChange={handleStatusChange} onRoleChange={handleRoleChange} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-        </div>
-      )}
+        )}
 
+        {/* Pagination footer */}
+        {!loading && total > PAGE_SIZE && (
+          <div className="flex items-center justify-between border-t border-border px-5 py-3 text-xs text-text-muted">
+            <span>
+              {offset + 1}–{Math.min(offset + PAGE_SIZE, total)} of {total.toLocaleString()}
+            </span>
+            <div className="flex items-center gap-1">
+              <PagBtn disabled={currentPage === 1} onClick={() => load(0)}>First</PagBtn>
+              <PagBtn disabled={currentPage === 1} onClick={() => load(offset - PAGE_SIZE)}>‹ Prev</PagBtn>
+              <PagBtn disabled={currentPage === totalPages} onClick={() => load(offset + PAGE_SIZE)}>Next ›</PagBtn>
+              <PagBtn disabled={currentPage === totalPages} onClick={() => load((totalPages - 1) * PAGE_SIZE)}>Last</PagBtn>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -4,15 +4,27 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ptkClient } from '@/lib/api/client';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
-import { AlertTriangle, Zap, CheckCircle } from 'lucide-react';
+import {
+  Lightning,
+  MagnifyingGlass,
+  ShieldWarning,
+  Target,
+  Package,
+  Sparkle,
+  Gear,
+  CheckCircle,
+  CaretDown,
+  type Icon,
+} from '@phosphor-icons/react';
 import { relativeTime } from '@/lib/utils/time';
+import { cn } from '@/lib/cn';
 
 // ── Preset definitions (mirrors backend scan_presets.py) ──────────────────────
 
 export interface Preset {
     id:                string;
     label:             string;
-    icon:              string;
+    icon:              Icon;
     description:       string;
     tools:             string[];
     estimated_minutes: number | null;
@@ -23,38 +35,38 @@ export interface Preset {
 
 export const PRESETS: Preset[] = [
     {
-        id: 'quick', label: 'Quick Check', icon: '⚡',
+        id: 'quick', label: 'Quick Check', icon: Lightning,
         description: 'Is it alive? Basic misconfigs and security headers.',
         tools: ['httpx', 'headers', 'cors', 'dmarc'],
         estimated_minutes: 2, tool_category: 'fast', best_for: 'Daily monitoring, first look at a new target', max_targets: 500,
     },
     {
-        id: 'recon', label: 'Recon', icon: '🔍',
+        id: 'recon', label: 'Recon', icon: MagnifyingGlass,
         description: 'Discover subdomains, DNS records, and attack surface.',
         tools: ['subfinder', 'dns', 'httpx', 'headers', 'takeover'],
         estimated_minutes: 8, tool_category: 'medium', best_for: 'New targets, understanding scope before deeper scans', max_targets: 100,
     },
     {
-        id: 'vuln', label: 'Vulnerability Scan', icon: '⚑',
+        id: 'vuln', label: 'Vulnerability Scan', icon: ShieldWarning,
         description: 'CVEs, exposed panels, misconfigs, and known vulnerabilities.',
         tools: ['nuclei', 'nikto', 'wpscan', 'waf'],
         estimated_minutes: 20, tool_category: 'slow', best_for: 'Finding exploitable vulnerabilities on web targets', max_targets: 20,
     },
     {
-        id: 'deep', label: 'Deep Assessment', icon: '◎',
+        id: 'deep', label: 'Deep Assessment', icon: Target,
         description: 'Full professional assessment — ports, services, vulns, headers.',
         tools: ['nmap', 'nuclei', 'nikto', 'tlsinfo', 'headers', 'cors', 'waf'],
         estimated_minutes: 45, tool_category: 'slow', best_for: 'Client engagements, full security assessment', max_targets: 10,
     },
     {
-        id: 'container', label: 'Container Scan', icon: '◫',
+        id: 'container', label: 'Container Scan', icon: Package,
         description: 'CVE scan for Docker images and application dependencies.',
         tools: ['trivy'],
         estimated_minutes: 3, tool_category: 'fast',
         best_for: 'Docker images, CI/CD pipelines, dependency audits', max_targets: 50,
     },
     {
-        id: 'adaptive', label: 'Full Assessment', icon: '◈',
+        id: 'adaptive', label: 'Full Assessment', icon: Sparkle,
         description: 'AI-guided two-phase scan. Discovers first, then targets what matters.',
         tools: [],
         estimated_minutes: 25, tool_category: 'slow',
@@ -62,7 +74,7 @@ export const PRESETS: Preset[] = [
         max_targets: 5,
     },
     {
-        id: 'custom', label: 'Custom', icon: '⚙',
+        id: 'custom', label: 'Custom', icon: Gear,
         description: 'Pick your own tools and options.',
         tools: [], estimated_minutes: null, tool_category: null,
         best_for: 'Power users who know exactly what they need', max_targets: null,
@@ -191,7 +203,7 @@ export function AIPresetSuggestion({ targetId, onAccept }: { targetId: string; o
         }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 14px', borderBottom: '1px solid var(--accent-border)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Zap size={12} color="var(--accent-primary)" />
+                    <Lightning size={12} color="var(--accent-primary)" weight="fill" />
                     <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-primary)', fontFamily: 'var(--font-sans)' }}>AI Recommendation</span>
                     <span style={{ fontSize: 10, padding: '1px 7px', borderRadius: 'var(--radius-pill)', color: cfg.color, backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', fontFamily: 'var(--font-sans)' }}>{cfg.label}</span>
                 </div>
@@ -225,6 +237,7 @@ function PresetDetail({ preset, targetCount, activeToolIds, totalActiveTools }: 
 }) {
     const isCustom   = preset.id === 'custom';
     const isAdaptive = preset.id === 'adaptive';
+    const PresetIcon = preset.icon;
 
     const availableTools = preset.tools.filter(t => activeToolIds.has(t));
     const inactiveTools  = preset.tools.filter(t => !activeToolIds.has(t));
@@ -246,7 +259,9 @@ function PresetDetail({ preset, targetCount, activeToolIds, totalActiveTools }: 
             {/* Header */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid var(--accent-border)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span style={{ fontSize: 18 }}>{preset.icon}</span>
+                    <span className="flex size-7 items-center justify-center rounded bg-primary/10 text-primary">
+                        <PresetIcon size={16} weight="regular" />
+                    </span>
                     <div>
                         <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--accent-primary)', fontFamily: 'var(--font-sans)', marginBottom: 2 }}>{preset.label}</div>
                         <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--font-sans)' }}>{preset.description}</div>
@@ -328,7 +343,7 @@ function PresetDetail({ preset, targetCount, activeToolIds, totalActiveTools }: 
                 {/* Over-limit warning */}
                 {overLimit && !isCustom && (
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)' }}>
-                        <AlertTriangle size={14} color="var(--sev-high-text)" style={{ flexShrink: 0, marginTop: 1 }} />
+                        <ShieldWarning size={14} color="var(--sev-high-text)" style={{ flexShrink: 0, marginTop: 1 }} />
                         <div>
                             <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--sev-high-text)', marginBottom: 2, fontFamily: 'var(--font-sans)' }}>
                                 {targetCount} targets exceeds recommended maximum of {preset.max_targets}
@@ -405,6 +420,7 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
                             {PRESETS.map(preset => {
                                 const isSelected = selectedPreset === preset.id;
+                                const PresetIcon = preset.icon;
                                 const activeCount = preset.id === 'custom'
                                     ? activeTools.length
                                     : preset.tools.filter(t => activeToolIds.has(t)).length;
@@ -415,49 +431,39 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                                         key={preset.id}
                                         type="button"
                                         onClick={() => onSelect(preset.id)}
-                                        style={{
-                                            display:         'flex',
-                                            alignItems:      'flex-start',
-                                            gap:             10,
-                                            padding:         '12px 14px',
-                                            borderRadius:    'var(--radius-md)',
-                                            cursor:          'pointer',
-                                            border:          `2px solid ${isSelected ? 'var(--accent-primary)' : 'var(--border-default)'}`,
-                                            backgroundColor: isSelected ? 'var(--accent-subtle)' : 'var(--bg-card)',
-                                            transition:      'all .12s',
-                                            textAlign:       'left',
-                                        }}
-                                        onMouseEnter={e => {
-                                            if (!isSelected) {
-                                                (e.currentTarget as HTMLElement).style.borderColor     = 'var(--border-strong)';
-                                                (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-elevated)';
-                                            }
-                                        }}
-                                        onMouseLeave={e => {
-                                            if (!isSelected) {
-                                                (e.currentTarget as HTMLElement).style.borderColor     = 'var(--border-default)';
-                                                (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-card)';
-                                            }
-                                        }}
+                                        className={cn(
+                                            'group flex items-start gap-3 rounded-lg border p-3.5 text-left transition-all duration-150',
+                                            isSelected
+                                                ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary/20'
+                                                : 'border-border bg-card hover:border-[var(--border-strong)] hover:bg-surface-2'
+                                        )}
                                     >
-                                        <span style={{ fontSize: 18, lineHeight: 1.2, flexShrink: 0 }}>{preset.icon}</span>
-                                        <div style={{ flex: 1, minWidth: 0 }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 3 }}>
-                                                <span style={{ fontSize: 13, fontWeight: 600, color: isSelected ? 'var(--accent-primary)' : 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
+                                        <span className={cn(
+                                            'flex size-8 shrink-0 items-center justify-center rounded-md transition-colors',
+                                            isSelected ? 'bg-primary text-text-inverse' : 'bg-surface-2 text-text-secondary group-hover:text-text-primary'
+                                        )}>
+                                            <PresetIcon size={16} weight="regular" />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                                                <span className={cn(
+                                                    'text-xs font-semibold',
+                                                    isSelected ? 'text-primary' : 'text-text-primary'
+                                                )}>
                                                     {preset.label}
                                                 </span>
                                                 {preset.estimated_minutes && (
-                                                    <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>~{preset.estimated_minutes}m</span>
+                                                    <span className="text-[10px] text-text-muted">~{preset.estimated_minutes}m</span>
                                                 )}
                                                 {preset.tool_category && <SpeedBadge category={preset.tool_category} />}
                                                 {hasDisabled && (
-                                                    <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'var(--sev-medium-dot)', flexShrink: 0 }} title={`${preset.tools.length - activeCount} tool(s) disabled`} />
+                                                    <span className="size-1.5 shrink-0 rounded-full bg-yellow-500" title={`${preset.tools.length - activeCount} tool(s) disabled`} />
                                                 )}
                                             </div>
-                                            <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4, fontFamily: 'var(--font-sans)' }}>{preset.description}</div>
+                                            <div className="text-[11px] leading-relaxed text-text-muted">{preset.description}</div>
                                         </div>
                                         {isSelected && (
-                                            <CheckCircle size={16} color="var(--accent-primary)" style={{ flexShrink: 0, marginTop: 1 }} />
+                                            <CheckCircle size={16} weight="fill" className="mt-0.5 shrink-0 text-primary" />
                                         )}
                                     </button>
                                 );
@@ -556,58 +562,45 @@ export function TargetInputWithDropdown({ value, onChange, error, onClear, onTar
     const [focused, setFocused] = useState(false);
 
     return (
-        <div ref={containerRef} style={{ width: '100%', position: 'relative' }}>
+        <div ref={containerRef} className="relative w-full">
             {/* Input box */}
-            <div style={{
-                display:         'flex',
-                alignItems:      'center',
-                height:          44,
-                border:          `1.5px solid ${error ? 'var(--sev-high-border)' : focused ? 'var(--accent-primary)' : 'var(--border-strong)'}`,
-                borderRadius:    'var(--radius-sm)',
-                backgroundColor: 'var(--bg-input)',
-                transition:      'border-color .15s',
-            }}>
+            <div className={cn(
+                'flex h-12 w-full items-center rounded-lg border bg-surface-1 transition-all duration-150',
+                error ? 'border-[var(--sev-high-border)] ring-1 ring-[var(--sev-high-border)]' : focused ? 'border-primary ring-2 ring-primary/20' : 'border-border hover:border-[var(--border-strong)]'
+            )}>
                 <input
                     ref={inputRef}
                     type="text"
                     value={value}
-                    onChange={e => { onChange(e.target.value); onClear(); setOpen(true); }}
-                    onFocus={() => { setFocused(true); setOpen(true); }}
+                    onChange={e => { onChange(e.target.value); onClear(); if (e.target.value.trim()) setOpen(true); }}
+                    onFocus={() => setFocused(true)}
                     onBlur={() => setFocused(false)}
                     onKeyDown={e => { if (e.key === 'Escape') { setOpen(false); inputRef.current?.blur(); } }}
                     aria-label="Target host or IP address"
                     placeholder={placeholder ?? "example.com"}
-                    style={{
-                        flex:            1,
-                        padding:         '0 14px',
-                        fontSize:        15,
-                        fontFamily:      'var(--font-mono)',
-                        color:           'var(--text-primary)',
-                        backgroundColor: 'transparent',
-                        border:          'none',
-                        outline:         'none',
-                    }}
+                    className="h-full flex-1 bg-transparent px-4 font-mono text-sm text-text-primary outline-none placeholder:text-text-disabled"
                 />
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingRight: 12, flexShrink: 0 }}>
+                <div className="flex shrink-0 items-center gap-2 pr-3">
                     {typeLabel && (
-                        <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 7px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--accent-border)', backgroundColor: 'var(--accent-subtle)', color: 'var(--accent-primary)', fontFamily: 'var(--font-sans)' }}>
+                        <span className="rounded bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
                             {typeLabel}
                         </span>
                     )}
                     {targets.length > 0 && (
-                        <button type="button" onClick={() => setOpen(o => !o)}
+                        <button
+                            type="button"
+                            onClick={() => setOpen(o => !o)}
                             aria-label={open ? 'Hide saved targets' : 'Show saved targets'}
                             aria-expanded={open}
-                            style={{ fontSize: 12, color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }}
-                            onMouseEnter={e => (e.currentTarget.style.color = 'var(--accent-primary)')}
-                            onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-muted)')}>
-                            {open ? '▴' : '▾'}
+                            className="flex size-6 items-center justify-center rounded text-text-muted hover:bg-surface-2 hover:text-text-primary"
+                        >
+                            <CaretDown size={14} weight="bold" className={cn('transition-transform duration-150', open && 'rotate-180')} />
                         </button>
                     )}
                 </div>
             </div>
 
-            {error && <p style={{ fontSize: 11, color: 'var(--sev-high-text)', marginTop: 6, fontFamily: 'var(--font-sans)' }}>{error}</p>}
+            {error && <p className="mt-1.5 text-xs text-red-500">{error}</p>}
 
             {/* Saved targets dropdown / list */}
             {open && (

@@ -1,25 +1,25 @@
 'use client';
 
 import Link from 'next/link';
-import { Star } from 'lucide-react';
 import {
-  LayoutDashboard,
-  Activity,
-  Layers,
-  Calendar,
-  AlertTriangle,
+  Star,
+  SquaresFour,
+  Pulse,
+  Stack,
+  CalendarCheck,
+  Warning,
   Crosshair,
-  FileBarChart,
+  ChartBar,
   Wrench,
   Briefcase,
   Users,
   ShieldCheck,
   User,
-  Settings,
-  Search,
-  Network,
-  Building2,
-} from 'lucide-react';
+  Gear,
+  MagnifyingGlass,
+  ShareNetwork,
+  Buildings,
+} from '@phosphor-icons/react';
 import { useSidebarStore } from '@/lib/store/sideBarStore';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -44,40 +44,40 @@ export const NAV_WORKSPACES: NavWorkspace[] = [
   {
     label: 'Overview',
     items: [
-      { href: '/dashboard', label: 'Dashboard', exact: true, icon: <LayoutDashboard size={18} strokeWidth={2} /> },
+      { href: '/dashboard', label: 'Dashboard', exact: true, icon: <SquaresFour size={18} weight="regular" /> },
     ],
   },
   {
     label: 'Assets',
     items: [
-      { href: '/dashboard/targets',         label: 'Targets',    icon: <Crosshair size={18} strokeWidth={2} /> },
-      { href: '/dashboard/scans',           label: 'Scans',      icon: <Activity  size={18} strokeWidth={2} /> },
-      { href: '/dashboard/bulk-scans',      label: 'Bulk Scans', icon: <Layers    size={18} strokeWidth={2} /> },
-      { href: '/dashboard/scheduled-scans', label: 'Scheduled',  icon: <Calendar  size={18} strokeWidth={2} /> },
+      { href: '/dashboard/targets',         label: 'Targets',    icon: <Crosshair     size={18} weight="regular" /> },
+      { href: '/dashboard/scans',           label: 'Scans',      icon: <Pulse         size={18} weight="regular" /> },
+      { href: '/dashboard/bulk-scans',      label: 'Bulk Scans', icon: <Stack         size={18} weight="regular" /> },
+      { href: '/dashboard/scheduled-scans', label: 'Scheduled',  icon: <CalendarCheck size={18} weight="regular" /> },
     ],
   },
   {
     label: 'Vulnerabilities',
     items: [
-      { href: '/dashboard/findings', label: 'Findings',     icon: <AlertTriangle size={18} strokeWidth={2} /> },
-      { href: '/dashboard/graph',    label: 'Threat Graph', icon: <Network       size={18} strokeWidth={2} /> },
+      { href: '/dashboard/findings', label: 'Findings',     icon: <Warning      size={18} weight="regular" /> },
+      { href: '/dashboard/graph',    label: 'Threat Graph', icon: <ShareNetwork size={18} weight="regular" /> },
     ],
   },
   {
     label: 'Reporting',
     items: [
-      { href: '/dashboard/reports',     label: 'Reports',     icon: <FileBarChart size={18} strokeWidth={2} /> },
-      { href: '/dashboard/engagements', label: 'Engagements', icon: <Briefcase    size={18} strokeWidth={2} /> },
-      { href: '/dashboard/clients',     label: 'Clients',     icon: <Users        size={18} strokeWidth={2} /> },
+      { href: '/dashboard/reports',     label: 'Reports',     icon: <ChartBar  size={18} weight="regular" /> },
+      { href: '/dashboard/engagements', label: 'Engagements', icon: <Briefcase size={18} weight="regular" /> },
+      { href: '/dashboard/clients',     label: 'Clients',     icon: <Users     size={18} weight="regular" /> },
     ],
   },
   {
     label: 'Administration',
     items: [
-      { href: '/dashboard/tools',        label: 'Tools',        icon: <Wrench    size={18} strokeWidth={2} /> },
-      { href: '/dashboard/org-settings', label: 'Organization', icon: <Building2 size={18} strokeWidth={2} /> },
-      { href: '/dashboard/profile',      label: 'Profile',      icon: <User      size={18} strokeWidth={2} /> },
-      { href: '/dashboard/settings',     label: 'Settings',     icon: <Settings  size={18} strokeWidth={2} /> },
+      { href: '/dashboard/tools',        label: 'Tools',        icon: <Wrench    size={18} weight="regular" /> },
+      { href: '/dashboard/org-settings', label: 'Organization', icon: <Buildings size={18} weight="regular" /> },
+      { href: '/dashboard/profile',      label: 'Profile',      icon: <User      size={18} weight="regular" /> },
+      { href: '/dashboard/settings',     label: 'Settings',     icon: <Gear      size={18} weight="regular" /> },
     ],
   },
 ];
@@ -94,12 +94,12 @@ export const NAV_EXPOSURE = NAV_ASSETS;
 export const NAV_SECURITY = NAV_ASSETS;
 
 export const NAV_ADMIN: NavItem = {
-  href: '/admin/dashboard', label: 'Admin', icon: <ShieldCheck size={18} strokeWidth={2} />,
+  href: '/admin/dashboard', label: 'Admin Portal', icon: <ShieldCheck size={18} weight="regular" />,
 };
 
 // Search item used in header quick-nav (future command palette)
 export const NAV_SEARCH: NavItem = {
-  href: '/dashboard/search', label: 'Search', icon: <Search size={18} strokeWidth={2} />,
+  href: '/dashboard/search', label: 'Search', icon: <MagnifyingGlass size={18} weight="regular" />,
 };
 
 // ─── Flat lookup ──────────────────────────────────────────────────────────────

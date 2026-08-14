@@ -1,7 +1,14 @@
 import {
-  LayoutDashboard, Users, ShieldAlert, ClipboardList,
-  ScanLine, CalendarClock, Lock, Zap, Wrench,
-} from 'lucide-react';
+  SquaresFour,
+  Users,
+  ShieldWarning,
+  ClipboardText,
+  Scan,
+  CalendarCheck,
+  LockKey,
+  Lightning,
+  Wrench,
+} from '@phosphor-icons/react';
 
 export interface AdminNavItem {
   href:  string;
@@ -18,25 +25,25 @@ export const NAV_SECTIONS: AdminNavSection[] = [
   {
     label: 'Overview',
     items: [
-      { href: '/admin/dashboard', label: 'Dashboard',   icon: <LayoutDashboard size={16} strokeWidth={1.5} /> },
+      { href: '/admin/dashboard', label: 'Dashboard',   icon: <SquaresFour size={16} weight="regular" /> },
     ],
   },
   {
     label: 'Management',
     items: [
-      { href: '/admin/users',           label: 'Users',            icon: <Users        size={16} strokeWidth={1.5} /> },
-      { href: '/admin/features',        label: 'Features',         icon: <Zap          size={16} strokeWidth={1.5} /> },
-      { href: '/admin/tools',           label: 'Tools',            icon: <Wrench       size={16} strokeWidth={1.5} /> },
-      { href: '/admin/scans',           label: 'Scans',            icon: <ScanLine     size={16} strokeWidth={1.5} /> },
-      { href: '/admin/scheduled-scans', label: 'Scheduled Scans',  icon: <CalendarClock size={16} strokeWidth={1.5} /> },
+      { href: '/admin/users',           label: 'Users',            icon: <Users         size={16} weight="regular" /> },
+      { href: '/admin/features',        label: 'Features',         icon: <Lightning     size={16} weight="regular" /> },
+      { href: '/admin/tools',           label: 'Tools',            icon: <Wrench        size={16} weight="regular" /> },
+      { href: '/admin/scans',           label: 'Scans',            icon: <Scan          size={16} weight="regular" /> },
+      { href: '/admin/scheduled-scans', label: 'Scheduled Scans',  icon: <CalendarCheck size={16} weight="regular" /> },
     ],
   },
   {
     label: 'Compliance',
     items: [
-      { href: '/admin/privacy',     label: 'Privacy',     icon: <Lock        size={16} strokeWidth={1.5} /> },
-      { href: '/admin/audit-logs',  label: 'Audit Logs',  icon: <ClipboardList size={16} strokeWidth={1.5} /> },
-      { href: '/admin/system-logs', label: 'System Logs', icon: <ShieldAlert  size={16} strokeWidth={1.5} /> },
+      { href: '/admin/privacy',     label: 'Privacy',     icon: <LockKey       size={16} weight="regular" /> },
+      { href: '/admin/audit-logs',  label: 'Audit Logs',  icon: <ClipboardText size={16} weight="regular" /> },
+      { href: '/admin/system-logs', label: 'System Logs', icon: <ShieldWarning size={16} weight="regular" /> },
     ],
   },
 ];

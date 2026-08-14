@@ -4,7 +4,7 @@ import React, { useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, ChevronLeft, ChevronRight, LogOut, X } from 'lucide-react';
+import { CaretLeft, CaretRight, SignOut, X, SquaresFour } from '@phosphor-icons/react';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { useAuth } from '@/contexts/auth-context';
 import { useSidebarStore } from '@/lib/store/sideBarStore';
@@ -85,7 +85,7 @@ function SidebarContent({ onToggleCollapse, onClose }: { onToggleCollapse?: () =
             marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer',
             display: 'flex', alignItems: 'center', padding: 4,
           }}>
-            <X size={16} strokeWidth={1.5} />
+            <X size={16} weight="regular" />
           </button>
         )}
       </div>
@@ -114,7 +114,7 @@ function SidebarContent({ onToggleCollapse, onClose }: { onToggleCollapse?: () =
           fontSize: 'var(--text-xs)', textDecoration: 'none',
           justifyContent: collapsed ? 'center' : 'flex-start',
         }}>
-          <LayoutDashboard size={15} strokeWidth={1.5} style={{ flexShrink: 0 }} />
+          <SquaresFour size={15} weight="regular" style={{ flexShrink: 0 }} />
           {!collapsed && <span>Back to Dashboard</span>}
         </Link>
 
@@ -125,7 +125,7 @@ function SidebarContent({ onToggleCollapse, onClose }: { onToggleCollapse?: () =
           justifyContent: collapsed ? 'center' : 'flex-start',
           width: '100%', fontFamily: 'var(--font-sans)',
         }}>
-          <LogOut size={15} strokeWidth={1.5} style={{ flexShrink: 0 }} />
+          <SignOut size={15} weight="regular" style={{ flexShrink: 0 }} />
           {!collapsed && <span>Logout</span>}
         </button>
 
@@ -135,7 +135,7 @@ function SidebarContent({ onToggleCollapse, onClose }: { onToggleCollapse?: () =
             width: '100%', minHeight: 28, borderRadius: 'var(--radius-md)',
             background: 'none', border: 'none', cursor: 'pointer',
           }}>
-            {collapsed ? <ChevronRight size={15} strokeWidth={1.5} /> : <ChevronLeft size={15} strokeWidth={1.5} />}
+            {collapsed ? <CaretRight size={15} weight="regular" /> : <CaretLeft size={15} weight="regular" />}
           </button>
         )}
       </div>

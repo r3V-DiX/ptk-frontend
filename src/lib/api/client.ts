@@ -212,6 +212,16 @@ const V1_CONSENT_PATHS = [
   '/api/v1/privacy/consent/accept',
 ];
 
+// Inject bearer token into authClient when present
+authClient.interceptors.request.use((config) => {
+  const token = sessionStore.getBearerToken();
+  if (token) {
+    config.headers = config.headers ?? {};
+    config.headers['Authorization'] = `Bearer ${token}`;
+  }
+  return config;
+});
+
 ptkClient.interceptors.request.use((config) => {
   const url = config.url || '';
 
@@ -231,18 +241,11 @@ ptkClient.interceptors.request.use((config) => {
     }
   }
 
-  // V2 bearer token injection. Only attach when we actually have a session —
-  // begin/register/recovery run unauthenticated. Also attached to the two
-  // pre-onboarding V1 consent endpoints (see V1_CONSENT_PATHS above) — a
-  // no-op for V1-cookie sessions (no V2 bearer exists to attach) and additive
-  // for V2-only sessions (the cookie, if any, is still sent as-is via
-  // withCredentials; the backend checks the cookie first regardless).
-  if (url.startsWith(V2_PATH_PREFIX) || V1_CONSENT_PATHS.some((p) => url.startsWith(p))) {
-    const token = sessionStore.getBearerToken();
-    if (token) {
-      config.headers = config.headers ?? {};
-      config.headers['Authorization'] = `Bearer ${token}`;
-    }
+  // Attach V2 bearer token to all requests if present
+  const token = sessionStore.getBearerToken();
+  if (token) {
+    config.headers = config.headers ?? {};
+    config.headers['Authorization'] = `Bearer ${token}`;
   }
 
   return config;

@@ -519,62 +519,63 @@ code, pre, kbd,
 
 
 /* ============================================================
-   ADMIN PORTAL TOKENS
+   ADMIN PORTAL TOKENS (Dark Executive Ops / Precision Theme)
    Applied via [data-admin] on the admin layout root.
-   Light theme — clean white/slate surfaces, rose accent.
-   Accent: Rose-600 (#e11d48).
+   Cohesive with Pentoolkit dark theme — deep slate/carbon surfaces,
+   crimson/rose indicator accents, subtle hairlines, high-contrast typography.
+   Accent: Rose-500 (#f43f5e) / Crimson (#e11d48).
 ============================================================ */
 [data-admin] {
 
-  /* ── Admin surfaces (light) ──────────────────────────────── */
-  --admin-bg:         #f1f5f9;   /* page background              */
-  --admin-surface:    #ffffff;   /* cards, table rows            */
-  --admin-surface-2:  #f8fafc;   /* hover row, elevated          */
-  --admin-border:     #e2e8f0;   /* subtle row dividers          */
-  --admin-border-ui:  #cbd5e1;   /* card borders, inputs         */
+  /* ── Admin surfaces (dark executive) ─────────────────────── */
+  --admin-bg:         #0B0F17;   /* deep obsidian canvas         */
+  --admin-surface:    #121824;   /* card / panel surface         */
+  --admin-surface-2:  #182030;   /* elevated / hover surface     */
+  --admin-border:     rgba(255, 255, 255, 0.07); /* hairline divider */
+  --admin-border-ui:  rgba(255, 255, 255, 0.12); /* card border */
 
   /* ── Text ────────────────────────────────────────────────── */
-  --admin-text-primary:   #0f172a;
-  --admin-text-secondary: #1e293b;
-  --admin-text-muted:     #475569;
-  --admin-text-faint:     #64748b;
-  --admin-text-disabled:  #94a3b8;
+  --admin-text-primary:   #F8FAFC;
+  --admin-text-secondary: #CBD5E1;
+  --admin-text-muted:     #94A3B8;
+  --admin-text-faint:     #64748B;
+  --admin-text-disabled:  #475569;
 
-  /* ── Rose accent ─────────────────────────────────────────── */
-  --admin-accent:         #e11d48;
-  --admin-accent-hover:   #be123c;
-  --admin-accent-subtle:  rgba(225, 29, 72, 0.08);
-  --admin-accent-glow:    rgba(225, 29, 72, 0.25);
-  --admin-accent-text:    #be123c;  /* dark rose for text on light  */
+  /* ── Rose/Crimson accent ─────────────────────────────────── */
+  --admin-accent:         #F43F5E;
+  --admin-accent-hover:   #FB7185;
+  --admin-accent-subtle:  rgba(244, 63, 94, 0.12);
+  --admin-accent-glow:    rgba(244, 63, 94, 0.25);
+  --admin-accent-text:    #FDA4AF;
 
   /* ── Semantic status ─────────────────────────────────────── */
-  --admin-success:        #16a34a;
-  --admin-success-subtle: rgba(22, 163, 74, 0.10);
-  --admin-warning:        #d97706;
-  --admin-warning-subtle: rgba(217, 119, 6, 0.10);
-  --admin-error:          #dc2626;
-  --admin-error-subtle:   rgba(220, 38, 38, 0.10);
-  --admin-info:           #4f46e5;
-  --admin-info-subtle:    rgba(79, 70, 229, 0.10);
+  --admin-success:        #10B981;
+  --admin-success-subtle: rgba(16, 185, 129, 0.12);
+  --admin-warning:        #F59E0B;
+  --admin-warning-subtle: rgba(245, 158, 11, 0.12);
+  --admin-error:          #EF4444;
+  --admin-error-subtle:   rgba(239, 68, 68, 0.12);
+  --admin-info:           #6366F1;
+  --admin-info-subtle:    rgba(99, 102, 241, 0.12);
 
-  /* ── Sidebar (white with slate border) ───────────────────── */
-  --admin-sidebar-bg:      #ffffff;
-  --admin-sidebar-border:  #e2e8f0;
-  --admin-sidebar-hover:   rgba(15, 23, 42, 0.04);
-  --admin-sidebar-active:  rgba(225, 29, 72, 0.08);
-  --admin-sidebar-w:       220px;
+  /* ── Sidebar (dark slate with precision border) ──────────── */
+  --admin-sidebar-bg:      #0E1420;
+  --admin-sidebar-border:  rgba(255, 255, 255, 0.08);
+  --admin-sidebar-hover:   rgba(255, 255, 255, 0.05);
+  --admin-sidebar-active:  rgba(244, 63, 94, 0.14);
+  --admin-sidebar-w:       230px;
   --admin-sidebar-w-sm:    56px;
 
   /* ── Topbar ──────────────────────────────────────────────── */
   --admin-topbar-h:      52px;
-  --admin-topbar-bg:     #ffffff;
-  --admin-topbar-border: #e2e8f0;
+  --admin-topbar-bg:     #0E1420;
+  --admin-topbar-border: rgba(255, 255, 255, 0.08);
 
   /* ── Shadows ─────────────────────────────────────────────── */
-  --admin-shadow-card:     0 1px 4px rgba(15,23,42,0.08), 0 0 0 1px rgba(15,23,42,0.04);
-  --admin-shadow-dropdown: 0 8px 24px rgba(15,23,42,0.12);
-  --admin-shadow-drawer:   -8px 0 32px rgba(15,23,42,0.10);
+  --admin-shadow-card:     0 1px 3px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.06);
+  --admin-shadow-dropdown: 0 12px 32px rgba(0,0,0,0.5);
+  --admin-shadow-drawer:   -12px 0 36px rgba(0,0,0,0.6);
 
-  /* ── Overlay (light theme — subtle, not full-dark) ────────── */
-  --admin-overlay: rgba(15, 23, 42, 0.20);
+  /* ── Overlay ─────────────────────────────────────────────── */
+  --admin-overlay: rgba(0, 0, 0, 0.75);
 }

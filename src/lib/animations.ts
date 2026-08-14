@@ -18,8 +18,11 @@ export function staggerIn(
     baseDelay: number = 50,
 ): React.CSSProperties {
     return {
-        animation:      `ptk-${type} 300ms ease-out both`,
-        animationDelay: `${index * baseDelay}ms`,
+        animationName:           `ptk-${type}`,
+        animationDuration:       '300ms',
+        animationTimingFunction: 'ease-out',
+        animationFillMode:       'both',
+        animationDelay:          `${index * baseDelay}ms`,
     };
 }
 
@@ -36,8 +39,11 @@ export function enterIn(
     delay:    number = 0,
 ): React.CSSProperties {
     return {
-        animation:      `ptk-${type} ${duration}ms ease-out both`,
-        animationDelay: delay > 0 ? `${delay}ms` : undefined,
+        animationName:           `ptk-${type}`,
+        animationDuration:       `${duration}ms`,
+        animationTimingFunction: 'ease-out',
+        animationFillMode:       'both',
+        animationDelay:          delay > 0 ? `${delay}ms` : undefined,
     };
 }
 

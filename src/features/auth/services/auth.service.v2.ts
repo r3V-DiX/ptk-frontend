@@ -81,17 +81,28 @@ function mapV2Status(status: string): AccountStatus {
  * Map a V2 IdentityResponse onto the legacy V1 UserProfile so existing pages
  * keep rendering unchanged. Field-by-field mapping is documented on each line.
  */
-export function mapV2IdentityToProfile(identity: V2Identity): UserProfile {
+export function mapV2IdentityToProfile(identity: V2Identity, memberships?: V2MeResponse['memberships'], activeOrgId?: string | null): UserProfile {
   const { first, last } = splitDisplayName(identity.display_name);
+
+  // Derive role: check active organization membership or any admin/owner role
+  let role: 'ADMIN' | 'USER' = 'USER';
+  if (memberships && memberships.length > 0) {
+    const activeMembership = activeOrgId
+      ? memberships.find((m) => m.org_id === activeOrgId)
+      : memberships[0];
+    const roleId = activeMembership?.role_id?.toLowerCase() || '';
+    if (roleId.includes('admin') || roleId.includes('owner')) {
+      role = 'ADMIN';
+    }
+  }
+
   return {
     id: identity.id,
     email: identity.primary_email,
     firstName: first,
     lastName: last,
     phone: null,
-    // V2 exposes role via memberships[].role_id, not a scalar — the V1 role
-    // model is defaulted to 'USER'. Mapping membership roles is a UI concern.
-    role: 'USER',
+    role,
     status: mapV2Status(identity.status),
     // V2 /auth/me does not return email-verification state; treat as verified
     // (the identity only exists once its primary email was verified).
@@ -223,7 +234,7 @@ class AuthServiceV2 {
       active_org_id: me.active_org_id ?? null,
       active_workspace_id: me.active_workspace_id ?? null,
     });
-    return mapV2IdentityToProfile(me.identity);
+    return mapV2IdentityToProfile(me.identity, me.memberships, me.active_org_id);
   }
 
   /**

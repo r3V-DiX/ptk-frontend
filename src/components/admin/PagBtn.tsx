@@ -9,16 +9,7 @@ export function PagBtn({ disabled, onClick, children }: {
     <button
       disabled={disabled}
       onClick={onClick}
-      style={{
-        padding:      '7px 12px',
-        fontSize:     'var(--text-sm)',
-        background:   disabled ? 'transparent' : 'var(--admin-surface)',
-        border:       '1px solid var(--admin-border-ui)',
-        borderRadius: 'var(--radius-md)',
-        color:        disabled ? 'var(--admin-text-disabled)' : 'var(--admin-text-muted)',
-        cursor:       disabled ? 'not-allowed' : 'pointer',
-        fontFamily:   'var(--font-sans)',
-      }}
+      className="inline-flex items-center justify-center rounded border border-border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 enabled:bg-surface-1 enabled:text-text-secondary enabled:hover:border-[var(--border-strong)] enabled:hover:bg-surface-2 enabled:hover:text-text-primary"
     >
       {children}
     </button>

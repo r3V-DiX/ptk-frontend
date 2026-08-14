@@ -162,7 +162,10 @@ export default function PresetModal({
                                     {isSelected && <div style={{ width: 5, height: 5, borderRadius: '50%', backgroundColor: 'var(--text-inverse)' }} />}
                                 </div>
 
-                                <span style={{ fontSize: 14, flexShrink: 0 }}>{preset.icon}</span>
+                                {(() => {
+                                    const IconComp = preset.icon;
+                                    return <IconComp size={16} className="shrink-0 text-text-secondary" />;
+                                })()}
 
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

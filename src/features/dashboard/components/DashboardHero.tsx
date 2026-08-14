@@ -198,10 +198,7 @@ export function DashboardHero({
     :              'No open vulnerabilities detected';
 
   return (
-    <section className="dash-hero relative min-w-0 overflow-hidden rounded-lg border border-border shadow-card motion-safe:animate-[ptk-slide-up_350ms_ease-out_both]">
-      {/* Indigo accent band */}
-      <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[var(--accent-primary)] to-transparent" />
-
+    <section className="dash-hero relative min-w-0 overflow-hidden rounded-lg border border-border bg-card shadow-card motion-safe:animate-[ptk-slide-up_350ms_ease-out_both]">
       {/* Section heading — the page's single h1 ("Security Dashboard") is
           owned by DashboardShell; the hero contributes the first h2. */}
       <h2 className="sr-only">Security Overview</h2>

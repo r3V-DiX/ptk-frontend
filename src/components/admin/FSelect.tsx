@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown } from 'lucide-react';
+import { CaretDown } from '@phosphor-icons/react';
 
 export function FSelect({ value, onChange, opts, label, minWidth = 130 }: {
   value: string;
@@ -10,27 +10,23 @@ export function FSelect({ value, onChange, opts, label, minWidth = 130 }: {
   minWidth?: number;
 }) {
   return (
-    <div style={{ position: 'relative' }}>
+    <div className="relative inline-flex items-center">
       <select
         value={value}
         onChange={e => onChange(e.target.value)}
-        className="admin-select"
+        className="cursor-pointer appearance-none rounded-md border border-border bg-surface-1 py-1.5 pl-3 pr-8 text-xs text-text-primary outline-none transition-colors hover:border-[var(--border-strong)] focus:border-primary"
         style={{ minWidth }}
       >
         {opts.map(o => (
           <option key={o} value={o}>
-            {o === 'ALL' ? label : o.charAt(0).toUpperCase() + o.slice(1)}
+            {!o || o === 'ALL' ? label : o.charAt(0).toUpperCase() + o.slice(1).toLowerCase()}
           </option>
         ))}
       </select>
-      <ChevronDown
+      <CaretDown
         size={12}
-        style={{
-          position: 'absolute', right: 10, top: '50%',
-          transform: 'translateY(-50%)',
-          color: 'var(--admin-text-faint)',
-          pointerEvents: 'none',
-        }}
+        weight="bold"
+        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted"
       />
     </div>
   );

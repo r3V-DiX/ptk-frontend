@@ -428,8 +428,8 @@ aside[aria-hidden="true"] *  { visibility: hidden; }
 
 .admin-card {
   background:    var(--admin-surface);
-  border:        1px solid var(--admin-border);
-  border-radius: var(--radius-lg);
+  border:        1px solid var(--admin-border-ui);
+  border-radius: var(--radius-md);
   box-shadow:    var(--admin-shadow-card);
 }
 

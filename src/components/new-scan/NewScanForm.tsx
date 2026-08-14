@@ -7,7 +7,13 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Target, Layers, Clock } from 'lucide-react';
+import {
+  ArrowLeft,
+  Crosshair,
+  Stack,
+  Clock,
+  type Icon,
+} from '@phosphor-icons/react';
 import { ptkClient } from '@/lib/api/client';
 import { extractError } from './shared';
 import { useToast } from '@/contexts/toast-context';
@@ -21,6 +27,7 @@ import TargetStep   from './components/TargetStep';
 import ActionBar    from './components/ActionBar';
 import LaunchReview from './components/LaunchReview';
 import ToolsStep    from './components/ToolsStep';
+import { cn } from '@/lib/cn';
 
 // ─── Step definitions ─────────────────────────────────────────────────────────
 
@@ -42,43 +49,31 @@ function getSteps(m: ScanMode, isCustom: boolean): string[] {
 
 // ─── Compact inline mode toggle ───────────────────────────────────────────────
 
-const MODES: { id: ScanMode; label: string; icon: React.ReactNode }[] = [
-  { id: 'single',   label: 'Single',   icon: <Target  size={13} /> },
-  { id: 'bulk',     label: 'Bulk',     icon: <Layers  size={13} /> },
-  { id: 'schedule', label: 'Schedule', icon: <Clock   size={13} /> },
+const MODES: { id: ScanMode; label: string; icon: Icon }[] = [
+  { id: 'single',   label: 'Single',   icon: Crosshair },
+  { id: 'bulk',     label: 'Bulk',     icon: Stack },
+  { id: 'schedule', label: 'Schedule', icon: Clock },
 ];
 
 function InlineModeToggle({ mode, onChange }: { mode: ScanMode; onChange: (m: ScanMode) => void }) {
   return (
-    <div style={{ display: 'flex', gap: 4 }}>
+    <div className="flex items-center gap-1 rounded-lg border border-border bg-surface-1 p-1">
       {MODES.map(m => {
         const active = mode === m.id;
+        const IconComponent = m.icon;
         return (
           <button
             key={m.id}
             type="button"
             onClick={() => onChange(m.id)}
-            className="ns-mode-btn"
-            style={{
-              display:         'inline-flex',
-              alignItems:      'center',
-              gap:             6,
-              height:          34,
-              padding:         '0 18px',
-              borderRadius:    'var(--radius-sm)',
-              border:          active ? 'none' : '1px solid var(--border-default)',
-              backgroundColor: active ? 'var(--accent-primary)' : 'transparent',
-              color:           active ? 'var(--text-inverse)' : 'var(--text-secondary)',
-              cursor:          'pointer',
-              fontFamily:      'var(--font-sans)',
-              fontSize:        13,
-              fontWeight:      active ? 600 : 400,
-              transition:      'all .12s',
-            }}
-            onMouseEnter={e => { if (!active) { (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-strong)'; } }}
-            onMouseLeave={e => { if (!active) { (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; } }}
+            className={cn(
+              'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-all duration-150',
+              active
+                ? 'bg-primary text-text-inverse shadow-sm'
+                : 'text-text-secondary hover:bg-surface-2 hover:text-text-primary'
+            )}
           >
-            {m.icon}
+            <IconComponent size={14} weight="regular" />
             <span className="ns-mode-label">{m.label}</span>
           </button>
         );

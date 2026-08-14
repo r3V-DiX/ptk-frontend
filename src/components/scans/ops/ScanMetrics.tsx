@@ -22,7 +22,6 @@ export function MetricCard({ label, value, sub, color, loading = false }: Metric
             padding: '14px 16px',
             background: 'var(--bg-card)',
             border: '1px solid var(--border-default)',
-            borderTop: color ? `2px solid ${color}` : '2px solid var(--border-subtle)',
             borderRadius: 'var(--radius-md)',
             display: 'flex', flexDirection: 'column', gap: 3,
         }}>

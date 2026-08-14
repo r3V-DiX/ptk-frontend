@@ -85,10 +85,9 @@ export default function ScanDetailPage() {
     } = actions;
 
     if (scanLoading) return (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '80px 0', gap: 12 }}>
-            <div style={{ width: 24, height: 24, borderRadius: '50%', border: '2px solid var(--accent-primary)', borderTopColor: 'transparent', animation: 'sd-spin 0.7s linear infinite' }} />
-            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Loading scan...</span>
-            <style>{`@keyframes sd-spin { to { transform: rotate(360deg); } }`}</style>
+        <div className="flex flex-col items-center justify-center gap-3 py-20">
+            <div className="size-6 animate-spin rounded-full border-2 border-border border-t-primary" />
+            <span className="text-xs text-text-muted">Loading scan...</span>
         </div>
     );
 
