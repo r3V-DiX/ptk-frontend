@@ -3,7 +3,17 @@
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { RefreshCw, FileText, Search, X, BarChart2, Clock, Download, AlertTriangle, AlertCircle } from 'lucide-react';
+import {
+  ArrowsClockwise as RefreshCw,
+  FileText,
+  MagnifyingGlass as Search,
+  X,
+  ChartBar as BarChart2,
+  Clock,
+  DownloadSimple as Download,
+  Warning as AlertTriangle,
+  WarningCircle as AlertCircle,
+} from '@phosphor-icons/react';
 import { useToast } from '@/contexts/toast-context';
 import { downloadReport } from '@/features/reports/services/reports.service';
 import { ReportRow, SkeletonRow, type UnifiedReport, type ReportType } from './reports-row';

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Plus, ChevronLeft, ChevronRight, X, LogOut } from 'lucide-react';
+import { Plus, CaretLeft, CaretRight, X, SignOut as LogOut, SidebarSimple } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
 import { useSidebarStore } from '@/lib/store/sideBarStore';
@@ -92,14 +92,35 @@ export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: Side
     <div className="sh-sidebar__inner">
       {/* ── Header ──────────────────────────────────────────── */}
       <div className="sh-sidebar__header">
-        <Image
-          className="sh-sidebar__logo"
-          src="/logo.svg"
-          alt="Pentoolkit"
-          width={160}
-          height={54}
-          unoptimized
-        />
+        <Link href="/dashboard" className="sh-sidebar__brand" aria-label="Pentoolkit Dashboard">
+          <Image
+            className="sh-sidebar__logo sh-sidebar__logo--full"
+            src="/logo.svg"
+            alt="Pentoolkit"
+            width={130}
+            height={36}
+            unoptimized
+          />
+          <Image
+            className="sh-sidebar__logo sh-sidebar__logo--icon"
+            src="/icon.svg"
+            alt="Pentoolkit"
+            width={28}
+            height={28}
+            unoptimized
+          />
+        </Link>
+        {!isMobile && (
+          <button
+            type="button"
+            className="sh-sidebar__toggle-btn"
+            onClick={toggle}
+            aria-label={collapsed ? 'Expand sidebar' : 'Minimize sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Minimize sidebar'}
+          >
+            <SidebarSimple size={16} />
+          </button>
+        )}
         {isMobile && (
           <button
             type="button"
@@ -107,7 +128,7 @@ export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: Side
             onClick={onNavigate}
             aria-label="Close menu"
           >
-            <X size={18} strokeWidth={2} />
+            <X size={18} />
           </button>
         )}
       </div>
@@ -126,21 +147,6 @@ export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: Side
             <SectionLabel label="Favorites" />
             {favItems.map(item => (
               <NavLink key={item.href} item={item} active={isActive(item.href, item.exact)} onNavigate={onNavigate} />
-            ))}
-          </>
-        )}
-
-        {/* Recent — mirrors the command palette's recent pages */}
-        {showExtras && recentItems.length > 0 && (
-          <>
-            <SectionLabel label="Recent" />
-            {recentItems.map(r => (
-              <NavLink
-                key={r.id}
-                item={{ href: r.href ?? '#', label: r.label, icon: r.icon }}
-                active={r.href ? isActive(r.href) : false}
-                onNavigate={onNavigate}
-              />
             ))}
           </>
         )}
@@ -208,12 +214,9 @@ export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: Side
             className="sh-sidebar__collapse-btn"
             onClick={toggle}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={collapsed ? 'Expand' : 'Collapse'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            {collapsed
-              ? <ChevronRight size={15} strokeWidth={2} />
-              : <><ChevronLeft size={15} strokeWidth={2} /><span>Collapse</span></>
-            }
+            {collapsed ? <CaretRight size={15} weight="bold" /> : <><CaretLeft size={15} weight="bold" /><span>Collapse</span></>}
           </button>
         )}
 

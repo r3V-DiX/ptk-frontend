@@ -3,7 +3,7 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
+import { SpinnerGap as Loader2 } from '@phosphor-icons/react';
 import { OnboardingHeader } from '@/components/onboarding/OnboardingHeader';
 import { OrganizationSetupStep } from '@/components/onboarding/OrganizationSetupStep';
 import { OrgWorkspaceSetup } from '@/components/onboarding/OrgWorkspaceSetup';
@@ -35,30 +35,30 @@ export default function OnboardingSetupPage() {
   const hasOrgs = (orgsQuery.data?.items.length ?? 0) > 0;
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-[var(--bg-app)]">
+    <div className="h-full w-full flex flex-col overflow-hidden">
       <OnboardingHeader
         currentStep="setup"
         backHref="/onboarding/consent"
       />
 
-      <main className="flex-1 flex items-center justify-center p-4 overflow-y-auto sm:overflow-hidden">
+      <main className="flex-1 flex items-center justify-center p-4 overflow-hidden">
         {orgsQuery.isLoading ? (
           <div className="flex flex-col items-center gap-3 py-12">
             <Loader2 size={24} className="animate-spin text-muted-foreground" />
             <p className="text-sm text-muted-foreground">Checking workspace status…</p>
           </div>
-        ) : !hasOrgs ? (
-          <div className="w-full max-w-[480px]">
-            <OrganizationSetupStep
-              onComplete={handleOrgSetupComplete}
-              onBack={() => router.push('/onboarding/consent')}
-            />
-          </div>
         ) : (
-          <div className="w-full max-w-[480px]">
-            <OrgWorkspaceSetup
-              onComplete={handleOrgWorkspaceComplete}
-            />
+          <div className="w-full max-w-[540px]">
+            {!hasOrgs ? (
+              <OrganizationSetupStep
+                onComplete={handleOrgSetupComplete}
+                onBack={() => router.push('/onboarding/consent')}
+              />
+            ) : (
+              <OrgWorkspaceSetup
+                onComplete={handleOrgWorkspaceComplete}
+              />
+            )}
           </div>
         )}
       </main>

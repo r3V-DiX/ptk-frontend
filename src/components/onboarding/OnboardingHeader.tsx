@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Shield, ArrowLeft, LogOut, Check } from 'lucide-react';
+import { Shield, ArrowLeft, SignOut as LogOut, Check } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/auth-context';
 import { useOnboardingStore } from '@/features/onboarding/onboardingStore';
 import { LogoutConfirmModal } from '@/components/ui/GlobalModals';

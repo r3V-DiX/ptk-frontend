@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { User, Building2, ArrowRight, Check, CheckCircle2, Shield } from 'lucide-react';
+import { User, Buildings as Building2, ArrowRight, Check, CheckCircle as CheckCircle2, Shield } from '@phosphor-icons/react';
 import { OnboardingHeader } from '@/components/onboarding/OnboardingHeader';
 import { useOnboardingStore } from '@/features/onboarding/onboardingStore';
 import { Button } from '@/features/auth/components/buttons';
@@ -22,12 +22,12 @@ export default function AccountTypePage() {
   };
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-[var(--bg-app)]">
+    <div className="h-full w-full flex flex-col overflow-hidden">
       <OnboardingHeader currentStep="account-type" showBack={false} />
 
-      <main className="flex-1 flex items-center justify-center px-4 py-2 overflow-y-auto sm:overflow-hidden">
-        <div className="mx-auto w-full max-w-[560px]">
-          <AuthPanel className="p-4 sm:p-6 shadow-xl border-[var(--border-default)]">
+      <main className="flex-1 flex items-center justify-center px-4 py-2 overflow-hidden">
+        <div className="mx-auto w-full max-w-[620px]">
+          <AuthPanel className="p-5 sm:p-7 shadow-2xl border-[var(--border-default)] backdrop-blur-md bg-[var(--bg-card)]/95">
             <AuthSection className="gap-3 sm:gap-4">
               <div className="flex flex-col gap-1 text-center sm:text-left">
                 <div className="flex items-center gap-1.5 justify-center sm:justify-start text-[var(--accent-primary)]">

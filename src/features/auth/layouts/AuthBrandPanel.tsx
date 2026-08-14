@@ -13,7 +13,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { cn } from '@/lib/cn';
-import { CheckCircle, Globe, Network, Search, Shield, Sparkles, Zap } from 'lucide-react';
+import { CheckCircle, Globe, TreeStructure as Network, MagnifyingGlass as Search, Shield, Sparkle as Sparkles, Lightning as Zap } from '@phosphor-icons/react';
 import type { AuthLayoutSurfaceProps } from '../types';
 import '../styles/auth-layout.css';
 

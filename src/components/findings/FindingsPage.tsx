@@ -4,7 +4,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import { ChevronLeft, ChevronRight as ChevRight, Shield, AlertCircle } from 'lucide-react';
+import { CaretLeft as ChevronLeft, CaretRight as ChevRight, Shield, WarningCircle as AlertCircle } from '@phosphor-icons/react';
 import { useToast } from '@/contexts/toast-context';
 import { useFindings } from '@/features/findings/hooks/use-findings';
 import { ptkClient } from '@/lib/api/client';

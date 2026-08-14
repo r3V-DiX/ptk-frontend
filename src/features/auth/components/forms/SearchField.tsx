@@ -6,7 +6,7 @@
 // controlled (value) and uncontrolled (defaultValue) usage.
 
 import React, { useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { MagnifyingGlass as Search, X } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
 import { AuthField } from '../fields';
 import { AUTH_INPUT_CLASS } from './inputStyles';

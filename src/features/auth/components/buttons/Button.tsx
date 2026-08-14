@@ -13,7 +13,6 @@
 //   ghost     → transparent,          text --text-secondary,       hover --bg-hover
 
 import React from 'react';
-import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { ButtonSpinner } from '../loading';
 
@@ -49,7 +48,7 @@ export interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonE
   /** Shows a spinner, disables the button, and sets aria-busy. */
   loading?: boolean;
   /** Optional leading icon (replaced by the spinner while loading). */
-  icon?: LucideIcon;
+  icon?: React.ComponentType<{ size?: number | string; className?: string }> | React.ReactNode;
   /** Stretches to the full container width (mobile-friendly CTAs). */
   fullWidth?: boolean;
   className?: string;
@@ -78,7 +77,15 @@ export function Button({
       className={cn(BUTTON_BASE, BUTTON_VARIANTS[variant], BUTTON_SIZES[size], fullWidth && 'w-full', className)}
       {...rest}
     >
-      {loading ? <ButtonSpinner size={iconSize} /> : Icon ? <Icon aria-hidden="true" size={iconSize} /> : null}
+      {loading ? (
+        <ButtonSpinner size={iconSize} />
+      ) : Icon ? (
+        React.isValidElement(Icon) ? (
+          Icon
+        ) : typeof Icon === 'function' ? (
+          <Icon aria-hidden="true" size={iconSize} />
+        ) : null
+      ) : null}
       {children}
     </button>
   );

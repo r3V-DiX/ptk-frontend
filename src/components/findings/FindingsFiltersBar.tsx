@@ -2,7 +2,7 @@
 // src/components/findings/FindingsFiltersBar.tsx
 
 import React from 'react';
-import { ChevronDown } from 'lucide-react';
+import { CaretDown as ChevronDown } from '@phosphor-icons/react';
 import { SEV_ORDER, SEV_CFG } from './findings-shared';
 import type { SevKey } from './findings-shared';
 
@@ -32,6 +32,8 @@ interface Props {
     onToolChange: (t: string) => void; onTargetChange: (t: string) => void; onClearAll: () => void;
 }
 
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/Tabs';
+
 export default function FindingsFiltersBar({
     activeTab, severity, toolFilter, targetFilter, allTools, allTargets,
     hasActiveFilters, activeCount, filtersOpen,
@@ -39,19 +41,30 @@ export default function FindingsFiltersBar({
 }: Props) {
     return (
         <>
-            <div className="findings-tab-bar" style={{ height: 40, display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--border-default)', background: 'var(--bg-card)', flexShrink: 0, padding: '0 24px', gap: 4, overflowX: 'auto' }}>
-                {STATUS_TABS.map(t => {
-                    const isActive = activeTab === t.key;
-                    return (
-                        <button key={t.key} onClick={() => onTabChange(t.key)}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 40, padding: '0 14px', fontSize: 12, fontWeight: 500, color: isActive ? 'var(--accent-primary)' : 'var(--text-muted)', background: 'none', border: 'none', borderBottom: isActive ? '2px solid var(--accent-primary)' : '2px solid transparent', cursor: 'pointer', whiteSpace: 'nowrap', transition: 'color var(--transition-fast)', flexShrink: 0 }}>
-                            {t.label}
-                            {isActive && activeCount > 0 && (
-                                <span style={{ fontSize: 10, fontWeight: 600, padding: '1px 6px', borderRadius: 'var(--radius-pill)', backgroundColor: 'var(--accent-subtle)', color: 'var(--accent-primary)' }}>{activeCount}</span>
-                            )}
-                        </button>
-                    );
-                })}
+            <div className="findings-tab-bar" style={{ height: 40, display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--border-default)', background: 'var(--bg-card)', flexShrink: 0, padding: '0 24px', overflowX: 'auto' }}>
+                <Tabs value={activeTab} onValueChange={(val) => onTabChange(val as StatusTab)}>
+                    <TabsList aria-label="Findings status filter" className="bg-transparent border-none p-0 gap-1">
+                        {STATUS_TABS.map(t => {
+                            const isActive = activeTab === t.key;
+                            return (
+                                <TabsTrigger
+                                    key={t.key}
+                                    value={t.key}
+                                    className="h-8 px-3 rounded-md"
+                                    badge={
+                                        isActive && activeCount > 0 ? (
+                                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--accent-primary)] text-white">
+                                                {activeCount}
+                                            </span>
+                                        ) : undefined
+                                    }
+                                >
+                                    {t.label}
+                                </TabsTrigger>
+                            );
+                        })}
+                    </TabsList>
+                </Tabs>
             </div>
 
             {filtersOpen && (

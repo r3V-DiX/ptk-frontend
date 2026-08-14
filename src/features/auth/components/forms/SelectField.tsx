@@ -7,7 +7,7 @@
 // as the uncontrolled default; a controlled `value` always wins.
 
 import React from 'react';
-import { ChevronDown } from 'lucide-react';
+import { CaretDown as ChevronDown } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
 import { AuthField } from '../fields';
 import { AUTH_INPUT_CLASS } from './inputStyles';

@@ -1,4 +1,3 @@
-// Path: src/features/settings/components/SettingsPage.tsx
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -6,8 +5,19 @@ import { ptkClient } from '@/lib/api/client';
 import { useAuth } from '@/contexts/auth-context';
 import { authService, SessionInfo } from '@/features/auth/services/auth.service';
 import type { UserProfile } from '@/features/auth/services/auth.service';
-import { Bell, User, Shield, Check, AlertTriangle, Pencil, LogOut, Monitor, Lock } from 'lucide-react';
 import Link from 'next/link';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
+import {
+  Bell,
+  User,
+  Shield,
+  Check,
+  Warning as AlertTriangle,
+  PencilSimple as Pencil,
+  SignOut as LogOut,
+  Desktop as Monitor,
+  Lock,
+} from '@phosphor-icons/react';
 import { timeAgo } from '@/lib/utils/time';
 import { useToast } from '@/contexts/toast-context';
 
@@ -502,21 +512,39 @@ export default function SettingsPage() {
                 <p style={{ fontFamily: 'var(--font-sans)', margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>Account preferences, profile, and security.</p>
             </div>
 
-            <div className="sett-grid" style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: 24, maxWidth: 820 }}>
-                <nav className="sett-nav" style={{ display: 'flex', flexDirection: 'column', gap: 3, alignSelf: 'start', position: 'sticky', top: 20 }}>
-                    <NavItem label="Notifications" icon={<Bell size={14} />} active={section === 'notifications'} onClick={() => setSection('notifications')} />
-                    <NavItem label="Profile" icon={<User size={14} />} active={section === 'profile'} onClick={() => setSection('profile')} />
-                    <NavItem label="Security" icon={<Shield size={14} />} active={section === 'security'} onClick={() => setSection('security')} />
-                    <NavItem label="Privacy" icon={<Lock size={14} />} active={section === 'privacy'} onClick={() => setSection('privacy')} />
-                </nav>
+            <Tabs value={section} onValueChange={(val) => setSection(val as Section)} className="w-full">
+                <div className="sett-grid" style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: 24, maxWidth: 820 }}>
+                    <TabsList aria-label="Settings navigation" className="sett-nav flex flex-col gap-1 w-full bg-transparent border-none p-0 self-start sticky top-5">
+                        <TabsTrigger value="notifications" icon={<Bell size={14} />} className="w-full justify-start py-2.5 px-3">
+                            Notifications
+                        </TabsTrigger>
+                        <TabsTrigger value="profile" icon={<User size={14} />} className="w-full justify-start py-2.5 px-3">
+                            Profile
+                        </TabsTrigger>
+                        <TabsTrigger value="security" icon={<Shield size={14} />} className="w-full justify-start py-2.5 px-3">
+                            Security
+                        </TabsTrigger>
+                        <TabsTrigger value="privacy" icon={<Lock size={14} />} className="w-full justify-start py-2.5 px-3">
+                            Privacy
+                        </TabsTrigger>
+                    </TabsList>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                    {section === 'notifications' && <NotificationsSection prefs={prefs} loading={loading} saving={saving} profile={authUser} onToggle={togglePref} onSeverity={setSeverity} onReset={resetPrefs} />}
-                    {section === 'profile' && <ProfileSection profile={authUser} onToast={(msg, type) => type === 'success' ? success(msg) : toastError(msg)} />}
-                    {section === 'security' && <SecuritySection onToast={(msg, type) => type === 'success' ? success(msg) : toastError(msg)} />}
-                    {section === 'privacy' && <PrivacySection />}
+                    <div className="flex flex-col gap-4">
+                        <TabsContent value="notifications">
+                            <NotificationsSection prefs={prefs} loading={loading} saving={saving} profile={authUser} onToggle={togglePref} onSeverity={setSeverity} onReset={resetPrefs} />
+                        </TabsContent>
+                        <TabsContent value="profile">
+                            <ProfileSection profile={authUser} onToast={(msg, type) => type === 'success' ? success(msg) : toastError(msg)} />
+                        </TabsContent>
+                        <TabsContent value="security">
+                            <SecuritySection onToast={(msg, type) => type === 'success' ? success(msg) : toastError(msg)} />
+                        </TabsContent>
+                        <TabsContent value="privacy">
+                            <PrivacySection />
+                        </TabsContent>
+                    </div>
                 </div>
-            </div>
+            </Tabs>
 
             <style>{`
                 @media (max-width: 639px) {

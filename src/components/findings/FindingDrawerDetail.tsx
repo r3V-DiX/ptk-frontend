@@ -3,7 +3,18 @@
 // Lower investigation sections: evidence, technical metadata, AI fix, timeline, compliance.
 
 import React, { useState } from 'react';
-import { Code, Copy, Check, ChevronDown, ChevronRight, ExternalLink, Clock, Shield, Layers, Wrench } from 'lucide-react';
+import {
+  Code,
+  Copy,
+  Check,
+  CaretDown as ChevronDown,
+  CaretRight as ChevronRight,
+  ArrowSquareOut as ExternalLink,
+  Clock,
+  Shield,
+  Stack as Layers,
+  Wrench,
+} from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/auth-context';
 import type { Finding } from '@/lib/types/index';
 import { sevCfg } from './findings-shared';
