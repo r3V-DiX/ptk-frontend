@@ -1,0 +1,336 @@
+// Path: src/features/targets/services/targets.service.ts
+// Authoritative V2 Targets service layer (FE-V2-TARGETS-1)
+
+import { ptkClient } from '@/lib/api/client';
+import type { Finding } from '@/features/findings/services/findings.service';
+import type {
+    AssetIntelligenceProfile,
+    AssetAISummary,
+    AssetRisk,
+    IntelligenceData,
+    AssetRelationships,
+    IntelOpenPort,
+    IntelTech,
+    IntelSubdomain,
+} from '../intelligence/types';
+
+// Re-export intelligence types for convenience
+export type {
+    AssetIntelligenceProfile,
+    AssetAISummary,
+    AssetRisk,
+    IntelligenceData,
+    AssetRelationships,
+    IntelOpenPort,
+    IntelTech,
+    IntelSubdomain,
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TYPES
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface TargetStats {
+    total_scans:      number;
+    open_findings:    number;
+    total_findings:   number;
+    fixed_findings:   number;
+    score:            number;
+    by_severity:      Record<string, number>;
+    open_by_severity: Record<string, number>;
+    last_scan_status: string | null;
+    child_count?:     number;
+    children_at_risk?: {
+        id:            string;
+        host:          string;
+        score:         number;
+        open_critical: number;
+        open_high:     number;
+    }[];
+}
+
+export interface ApiTarget {
+    id:              string;
+    user_id:         string;
+    host:            string;
+    name:            string | null;
+    tags:            string[];
+    notes:           string | null;
+    is_active:       boolean;
+    is_group:        boolean;
+    parent_id:       string | null;
+    parent?:         { id: string; host: string; name: string | null } | null;
+    created_at:      string;
+    updated_at:      string | null;
+    last_scanned_at: string | null;
+    type:            string;
+    default_preset?: string | null;
+    stats?:          TargetStats;
+}
+
+export interface TargetListParams {
+    limit?:       number;
+    offset?:      number;
+    search?:      string;
+    type?:        string;
+    target_type?: string;
+    is_group?:    boolean;
+    parent_id?:   string;
+    sort_by?:     string;
+    sort_order?:  'asc' | 'desc';
+}
+
+export interface PaginatedTargetsResponse {
+    items:    ApiTarget[];
+    total:    number;
+    limit:    number;
+    offset:   number;
+    has_more: boolean;
+}
+
+export interface TargetSummaryStats {
+    risk_score:     number;
+    finding_counts: Record<string, number>;
+    scan_counts: {
+        total:     number;
+        completed: number;
+        failed:    number;
+    };
+    score_history: { score: number; recorded_at: string }[];
+    child_stats?: {
+        total_children: number;
+        at_risk:        number;
+    };
+}
+
+export interface ApiTargetSummary {
+    target:  ApiTarget;
+    summary: TargetSummaryStats;
+}
+
+export interface CreateTargetPayload {
+    host:       string;
+    name?:      string | null;
+    tags?:      string[];
+    notes?:     string | null;
+    is_group?:  boolean;
+    parent_id?: string | null;
+}
+
+export interface QuickAddTargetPayload {
+    host: string;
+}
+
+export interface QuickAddResponse {
+    target:           ApiTarget;
+    type_detected:    string;
+    can_scan:         boolean;
+    suggested_preset: string;
+}
+
+export interface BulkTargetPayload {
+    hosts:      string[];
+    parent_id?: string | null;
+    tags?:      string[];
+}
+
+export interface BulkTargetResponse {
+    created:    ApiTarget[];
+    duplicates: string[];
+    errors:     { host: string; error: string }[];
+    summary: {
+        total_submitted: number;
+        created:         number;
+        duplicates:      number;
+        errors:          number;
+    };
+}
+
+export interface UpdateTargetPayload {
+    name?:      string | null;
+    notes?:     string | null;
+    tags?:      string[];
+    is_active?: boolean;
+    parent_id?: string | null;
+    host?:      string;
+}
+
+export interface TargetScanPayload {
+    preset?:  string;
+    tools?:   string[];
+    options?: Record<string, unknown>;
+}
+
+export interface PresetSuggestionResponse {
+    status:      'ready' | 'insufficient_data' | 'unavailable';
+    suggestion?: {
+        preset?:           string;
+        confidence?:       number;
+        reason?:           string;
+        recommended_tools?: string[];
+    };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SERVICE IMPLEMENTATION
+// ─────────────────────────────────────────────────────────────────────────────
+
+class TargetsService {
+    /**
+     * List targets with pagination and filtering (GET /api/v2/targets)
+     */
+    async list(params?: TargetListParams): Promise<PaginatedTargetsResponse> {
+        const queryParams: Record<string, unknown> = {};
+        if (params?.limit !== undefined) queryParams.limit = params.limit;
+        if (params?.offset !== undefined) queryParams.offset = params.offset;
+        if (params?.search) queryParams.search = params.search;
+        if (params?.type || params?.target_type) queryParams.type = params.type || params.target_type;
+        if (params?.is_group !== undefined) queryParams.is_group = params.is_group;
+        if (params?.parent_id) queryParams.parent_id = params.parent_id;
+        if (params?.sort_by) queryParams.sort_by = params.sort_by;
+        if (params?.sort_order) queryParams.sort_order = params.sort_order;
+
+        const res = await ptkClient.get('/api/v2/targets', { params: queryParams });
+        const envelope = res.data;
+        const payload = envelope?.data ?? envelope;
+
+        const items: ApiTarget[] = Array.isArray(payload)
+            ? payload
+            : (payload?.items ?? payload?.targets ?? []);
+        const total: number = payload?.total ?? payload?.pagination?.total ?? items.length;
+        const limit: number = payload?.limit ?? payload?.pagination?.limit ?? (params?.limit ?? 50);
+        const offset: number = payload?.offset ?? payload?.pagination?.offset ?? (params?.offset ?? 0);
+        const has_more: boolean = payload?.has_more ?? payload?.pagination?.has_more ?? (offset + items.length < total);
+
+        return { items, total, limit, offset, has_more };
+    }
+
+    /**
+     * Get single target by ID (GET /api/v2/targets/{id})
+     */
+    async getById(targetId: string): Promise<ApiTarget> {
+        const res = await ptkClient.get(`/api/v2/targets/${targetId}`);
+        return res.data?.data ?? res.data;
+    }
+
+    /**
+     * Get target summary metrics and risk breakdown (GET /api/v2/targets/{id}/summary)
+     */
+    async getSummary(targetId: string): Promise<ApiTargetSummary> {
+        const res = await ptkClient.get(`/api/v2/targets/${targetId}/summary`);
+        return res.data?.data ?? res.data;
+    }
+
+    /**
+     * Get target scan history (GET /api/v2/targets/{id}/scans)
+     */
+    async getScans(
+        targetId: string,
+        params?: { limit?: number; offset?: number }
+    ): Promise<{ items: unknown[]; total: number; has_more?: boolean }> {
+        const res = await ptkClient.get(`/api/v2/targets/${targetId}/scans`, { params });
+        const payload = res.data?.data ?? res.data;
+        const items = Array.isArray(payload) ? payload : (payload?.items ?? payload?.scans ?? []);
+        const total = payload?.total ?? payload?.pagination?.total ?? items.length;
+        return { items, total, has_more: payload?.has_more };
+    }
+
+    /**
+     * Get target findings (GET /api/v2/targets/{id}/findings)
+     */
+    async getFindings(
+        targetId: string,
+        params?: { limit?: number; offset?: number; status?: string; severity?: string }
+    ): Promise<{ items: Finding[]; total: number; has_more?: boolean }> {
+        const res = await ptkClient.get(`/api/v2/targets/${targetId}/findings`, { params });
+        const payload = res.data?.data ?? res.data;
+        const items = Array.isArray(payload) ? payload : (payload?.items ?? payload?.findings ?? []);
+        const total = payload?.total ?? payload?.pagination?.total ?? items.length;
+        return { items, total, has_more: payload?.has_more };
+    }
+
+    /**
+     * Get child targets for group (GET /api/v2/targets/{id}/children)
+     */
+    async getChildren(targetId: string): Promise<{ items: ApiTarget[]; total: number }> {
+        const res = await ptkClient.get(`/api/v2/targets/${targetId}/children`);
+        const payload = res.data?.data ?? res.data;
+        const items = Array.isArray(payload) ? payload : (payload?.items ?? payload?.children ?? []);
+        const total = payload?.total ?? items.length;
+        return { items, total };
+    }
+
+    /**
+     * Get threat graph intelligence profile (GET /api/v2/targets/{id}/intelligence)
+     */
+    async getIntelligence(targetId: string): Promise<AssetIntelligenceProfile> {
+        const res = await ptkClient.get(`/api/v2/targets/${targetId}/intelligence`);
+        return res.data?.data ?? res.data;
+    }
+
+    /**
+     * Create target or group (POST /api/v2/targets)
+     */
+    async create(payload: CreateTargetPayload): Promise<ApiTarget> {
+        const res = await ptkClient.post('/api/v2/targets', payload);
+        return res.data?.data ?? res.data;
+    }
+
+    /**
+     * Quick-add target from single host (POST /api/v2/targets/quick-add)
+     */
+    async quickAdd(payload: QuickAddTargetPayload): Promise<QuickAddResponse> {
+        const res = await ptkClient.post('/api/v2/targets/quick-add', payload);
+        return res.data?.data ?? res.data;
+    }
+
+    /**
+     * Bulk create targets (POST /api/v2/targets/bulk)
+     */
+    async bulkCreate(payload: BulkTargetPayload): Promise<BulkTargetResponse> {
+        const res = await ptkClient.post('/api/v2/targets/bulk', payload);
+        return res.data?.data ?? res.data;
+    }
+
+    /**
+     * Update target metadata (PATCH /api/v2/targets/{id})
+     */
+    async update(targetId: string, payload: UpdateTargetPayload): Promise<ApiTarget> {
+        const res = await ptkClient.patch(`/api/v2/targets/${targetId}`, payload);
+        return res.data?.data ?? res.data;
+    }
+
+    /**
+     * Delete target (DELETE /api/v2/targets/{id})
+     */
+    async delete(targetId: string): Promise<void> {
+        await ptkClient.delete(`/api/v2/targets/${targetId}`);
+    }
+
+    /**
+     * Launch scan on target (POST /api/v2/targets/{id}/scan)
+     */
+    async scan(targetId: string, payload?: TargetScanPayload): Promise<unknown> {
+        const res = await ptkClient.post(`/api/v2/targets/${targetId}/scan`, payload ?? { preset: 'quick' });
+        return res.data?.data ?? res.data;
+    }
+
+    /**
+     * Suggest preset for target (POST /api/v2/targets/{id}/suggest-preset)
+     */
+    async suggestPreset(targetId: string): Promise<PresetSuggestionResponse> {
+        const res = await ptkClient.post(`/api/v2/targets/${targetId}/suggest-preset`);
+        return res.data?.data ?? res.data;
+    }
+
+    /**
+     * Generate Bedrock AI executive summary (POST /api/v2/targets/{id}/ai-summary)
+     */
+    async getAISummary(targetId: string): Promise<AssetAISummary> {
+        const res = await ptkClient.post(`/api/v2/targets/${targetId}/ai-summary`);
+        return res.data?.data ?? res.data;
+    }
+}
+
+export const targetsAPI = new TargetsService();
+export const targetsService = targetsAPI;

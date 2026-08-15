@@ -15,6 +15,7 @@ import {
   type Icon,
 } from '@phosphor-icons/react';
 import { ptkClient } from '@/lib/api/client';
+import { targetsAPI } from '@/features/targets/services/targets.service';
 import { extractError } from './shared';
 import { useToast } from '@/contexts/toast-context';
 import { type ScanMode } from './components/ModeSwitcher';
@@ -269,8 +270,7 @@ export default function NewScanForm() {
           if (currentPreset === 'custom') body.tools   = toolsState.selectedTools;
           if (filteredOptions)            body.options = filteredOptions;
 
-          const res  = await ptkClient.post(`/api/v1/targets/${targetId}/scan`, body);
-          const data = res.data;
+          const data = (await targetsAPI.scan(targetId, body)) as any;
 
           if (data?.mode === 'group') {
             router.push(`/dashboard/scans/bulk/${data.bulk_scan_id}`);
@@ -314,7 +314,7 @@ export default function NewScanForm() {
             ? targetTag.split(',').map(t => t.trim()).filter(Boolean)
             : [];
           const saveResults = await Promise.allSettled(
-            targetList.map(host => ptkClient.post('/api/v1/targets', { host, tags }))
+            targetList.map(host => targetsAPI.create({ host, tags }))
           );
           const failedCount = saveResults.filter(r => r.status === 'rejected').length;
           if (failedCount > 0) {

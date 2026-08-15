@@ -1,8 +1,8 @@
 'use client';
-// Hook for fetching and caching asset intelligence data.
+// Hook for fetching and caching asset intelligence data (FE-V2-TARGETS-1).
 
 import { useState, useEffect, useCallback } from 'react';
-import { ptkClient } from '@/lib/api/client';
+import { targetsAPI } from '../services/targets.service';
 import type { AssetIntelligenceProfile } from './types';
 
 interface State {
@@ -16,9 +16,9 @@ export function useAssetIntelligence(targetId: string) {
 
     const fetch = useCallback(() => {
         let cancelled = false;
-        ptkClient.get(`/api/v1/targets/${targetId}/intelligence`)
-            .then(r => {
-                if (!cancelled) setState({ data: r.data?.data ?? r.data, loading: false, error: null });
+        targetsAPI.getIntelligence(targetId)
+            .then(data => {
+                if (!cancelled) setState({ data, loading: false, error: null });
             })
             .catch(() => {
                 if (!cancelled) setState({ data: null, loading: false, error: 'Failed to load asset intelligence' });

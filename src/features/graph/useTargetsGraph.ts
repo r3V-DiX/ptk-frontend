@@ -1,8 +1,8 @@
 'use client';
-// useTargetsGraph.ts — fetches the flat target list for the graph target picker
+// useTargetsGraph.ts — fetches the flat target list for the graph target picker (FE-V2-TARGETS-1)
 
 import { useState, useEffect } from 'react';
-import { ptkClient } from '@/lib/api/client';
+import { targetsAPI } from '@/features/targets/services/targets.service';
 
 export interface TargetSummary {
     id:   string;
@@ -18,10 +18,10 @@ export function useAllTargetsGraph() {
 
     useEffect(() => {
         let cancelled = false;
-        ptkClient.get('/api/v1/targets/', { params: { limit: 200 } })
-            .then(r => {
+        targetsAPI.list({ limit: 200 })
+            .then(res => {
                 if (cancelled) return;
-                const items: TargetSummary[] = r.data?.items ?? r.data ?? [];
+                const items = (res.items || []) as unknown as TargetSummary[];
                 setTargets(items);
                 setLoading(false);
             })

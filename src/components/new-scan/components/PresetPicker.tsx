@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ptkClient } from '@/lib/api/client';
+import { targetsAPI } from '@/features/targets/services/targets.service';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
 import {
   Lightning,
@@ -176,9 +177,18 @@ export function AIPresetSuggestion({ targetId, onAccept }: { targetId: string; o
         if (fetchedRef.current) return;
         fetchedRef.current = true;
         try {
-            const res  = await ptkClient.post(`/api/v1/targets/${targetId}/suggest-preset`);
-            const data = res.data;
-            if (data?.status === 'ready' && data.suggestion) setSuggestion(data.suggestion as PresetSuggestion);
+            const data = await targetsAPI.suggestPreset(targetId);
+            if (data?.status === 'ready' && data.suggestion) {
+                const s = data.suggestion as Record<string, unknown>;
+                const rawConf = s.confidence;
+                const conf: 'high' | 'medium' | 'low' =
+                    rawConf === 'high' || rawConf === 'low' ? rawConf : 'medium';
+                setSuggestion({
+                    preset: (s.preset as string) || 'quick',
+                    reason: (s.reason as string) || '',
+                    confidence: conf,
+                });
+            }
         } catch { /* silent */ }
     }, [targetId]);
 
@@ -530,10 +540,9 @@ export function TargetInputWithDropdown({ value, onChange, error, onClear, onTar
 
     useEffect(() => {
         setLoadingTargets(true);
-        ptkClient.get('/api/v1/targets', { params: { limit: 100 } })
+        targetsAPI.list({ limit: 100 })
             .then(res => {
-                const data = res.data;
-                const list: SavedTarget[] = Array.isArray(data) ? data : data?.items ?? [];
+                const list = res.items as unknown as SavedTarget[];
                 setTargets(list.filter(t => !t.is_group));
             })
             .catch(() => setTargets([]))

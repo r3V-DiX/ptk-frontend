@@ -3,6 +3,7 @@
 // Single responsibility: transform API shape → UI shape
 
 import { ptkClient } from '@/lib/api/client';
+import { targetsAPI } from '@/features/targets/services/targets.service';
 import type { ApiTarget, RawScan } from '@/app/dashboard/targets/shared';
 import type {
   Asset,
@@ -129,59 +130,16 @@ export function apiTargetsToAssets(
 export async function fetchNormalizedAssets(
   params: Record<string, string | number | boolean> = {}
 ): Promise<NormalizedAssetsResult> {
-  const response = await ptkClient.get('/api/v1/targets', {
-    params: {
-      limit: 200, // Fetch all for now; pagination handled client-side
-      ...params,
-    },
+  const targetRes = await targetsAPI.list({
+    limit: 200,
+    ...params,
   });
 
-  const data = response.data as Record<string, unknown>;
-
-  // Handle both paginated and flat array responses
-  let items: ApiTarget[] = [];
-  let total = 0;
-  let page = 1;
-  let pageSize = 200;
-  let totalPages = 1;
-
-  // Helper to get nested property safely
-  const getPagination = (obj: Record<string, unknown> | undefined): Record<string, unknown> | undefined => {
-    return obj?.pagination as Record<string, unknown> | undefined;
-  };
-
-  const getNum = (obj: Record<string, unknown> | undefined, key: string, fallback: number) =>
-    obj && typeof obj[key] === 'number' ? obj[key] : fallback;
-
-  const rootPagination = getPagination(data as Record<string, unknown>);
-  const nestedData = (data as Record<string, unknown>).data as Record<string, unknown> | undefined;
-  const nestedPagination = getPagination(nestedData);
-
-  if (Array.isArray(data)) {
-    // Flat array response
-    items = data;
-    total = data.length;
-    pageSize = data.length;
-  } else if (data.items && Array.isArray(data.items)) {
-    // Paginated response
-    items = data.items;
-    total = getNum(rootPagination, 'total', data.items.length);
-    page = getNum(rootPagination, 'page', 1);
-    pageSize = getNum(rootPagination, 'pageSize', data.items.length);
-    totalPages = getNum(rootPagination, 'totalPages', 1);
-  } else if (nestedData && nestedData.items && Array.isArray(nestedData.items)) {
-    // Nested paginated response
-    items = nestedData.items as ApiTarget[];
-    total = getNum(nestedPagination, 'total', items.length);
-    page = getNum(nestedPagination, 'page', 1);
-    pageSize = getNum(nestedPagination, 'pageSize', items.length);
-    totalPages = getNum(nestedPagination, 'totalPages', 1);
-  } else if (nestedData && Array.isArray(nestedData)) {
-    // Nested flat array
-    items = nestedData as ApiTarget[];
-    total = items.length;
-    pageSize = items.length;
-  }
+  const items = targetRes.items as unknown as ApiTarget[];
+  const total = targetRes.total;
+  const page = 1;
+  const pageSize = 200;
+  const totalPages = Math.ceil(total / pageSize) || 1;
 
   // Also fetch scans for tool enrichment
   const scansRes = await ptkClient.get('/api/v2/scans', {

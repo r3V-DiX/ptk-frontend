@@ -1,11 +1,12 @@
 'use client';
-// AssetAISummaryPanel.tsx — Phase 9: AI Asset Summary
-// Calls POST /api/v1/targets/{id}/ai-summary via Bedrock.
+// AssetAISummaryPanel.tsx — Phase 9: AI Asset Summary (FE-V2-TARGETS-1)
+// Calls POST /api/v2/targets/{id}/ai-summary via Bedrock.
 // Renders structured summary without duplicating AIAnalysisPanel UI patterns.
 
 import React, { useState, useCallback } from 'react';
 import { Sparkles, RefreshCw, Copy, Check } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { targetsAPI } from '../services/targets.service';
 import type { AssetAISummary } from './types';
 
 // ── Small copy button ─────────────────────────────────────────────────────────
@@ -119,8 +120,7 @@ export function AssetAISummaryPanel({ targetId }: Props) {
         setLoading(true);
         setError(null);
         try {
-            const r = await ptkClient.post(`/api/v1/targets/${targetId}/ai-summary`);
-            const payload = r.data?.data ?? r.data;
+            const payload = await targetsAPI.getAISummary(targetId);
             setData(payload as AssetAISummary);
         } catch (e) {
             setError(mapError(e));

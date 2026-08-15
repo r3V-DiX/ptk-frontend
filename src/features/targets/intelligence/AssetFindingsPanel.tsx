@@ -6,6 +6,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { targetsAPI } from '../services/targets.service';
 import FindingInvestigation from '@/components/findings/FindingInvestigation';
 import type { Finding } from '@/lib/types';
 
@@ -135,14 +136,10 @@ export function AssetFindingsPanel({ targetId }: Props) {
     useEffect(() => {
         let cancelled = false;
         setFetchError(false);
-        ptkClient.get(`/api/v1/targets/${targetId}/findings`, {
-            params: { limit: 100, ordering: '-severity' },
-        })
-            .then(r => {
+        targetsAPI.getFindings(targetId, { limit: 100 })
+            .then(res => {
                 if (cancelled) return;
-                const raw = r.data;
-                const items: Finding[] = Array.isArray(raw) ? raw : (raw?.items ?? raw?.findings ?? []);
-                setFindings(items);
+                setFindings((res.items || []) as unknown as Finding[]);
                 setLoading(false);
             })
             .catch(() => {

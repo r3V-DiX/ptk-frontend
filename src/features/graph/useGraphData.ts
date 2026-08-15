@@ -3,6 +3,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { ptkClient } from '@/lib/api/client';
+import { targetsAPI } from '@/features/targets/services/targets.service';
 import type { GraphData, GraphNode, GraphEdge, RiskLevel } from './types';
 import type { AssetIntelligenceProfile } from '@/features/targets/intelligence/types';
 
@@ -319,10 +320,9 @@ export function useGraphData(targetId: string) {
 
     const load = useCallback(() => {
         let cancelled = false;
-        ptkClient.get(`/api/v1/targets/${targetId}/intelligence`)
-            .then(r => {
+        targetsAPI.getIntelligence(targetId)
+            .then(intel => {
                 if (cancelled) return;
-                const intel: AssetIntelligenceProfile = r.data?.data ?? r.data;
                 const data = buildGraphFromIntel(intel);
                 setState({ data, loading: false, error: null, intel });
             })

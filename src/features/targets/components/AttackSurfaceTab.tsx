@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ptkClient } from '@/lib/api/client';
+import { targetsAPI } from '@/features/targets/services/targets.service';
 import ToolPill from '@/components/ui/ToolPill';
 import { timeAgo } from '@/lib/utils/time';
 
@@ -59,20 +60,11 @@ export function AttackSurfaceTab({ targetId }: AttackSurfaceTabProps) {
 
                 for (let page = 0; page < MAX_PAGES; page++) {
                     if (cancelled) break;
-                    const r = await ptkClient.get(`/api/v1/targets/${targetId}/findings`, {
-                        params: { limit, offset },
-                    });
-
-                    const data = r.data;
-                    const items: any[] =
-                        Array.isArray(data?.items) ? data.items :
-                        Array.isArray(data)        ? data :
-                        [];
-
+                    const res = await targetsAPI.getFindings(targetId, { limit, offset });
+                    const items = res.items || [];
                     all.push(...items);
 
-                    const hasMore = data?.has_more ?? false;
-                    if (!hasMore || items.length === 0) break;
+                    if (!res.has_more || items.length === 0) break;
                     offset += limit;
                 }
 
