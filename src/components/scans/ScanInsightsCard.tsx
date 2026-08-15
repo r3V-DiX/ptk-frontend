@@ -288,10 +288,10 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
     cancelRef.current = axios.CancelToken.source();
 
     try {
-      const res = await ptkClient.get(`/api/v1/scans/${scanId}/insights`, {
+      const res = await ptkClient.get(`/api/v2/scans/${scanId}/insights`, {
         cancelToken: cancelRef.current.token,
       });
-      const data = res.data;
+      const data = res.data?.data ?? res.data;
 
       if (data?.status === 'ready' && data.insights) {
         const ins = data.insights as Insights;

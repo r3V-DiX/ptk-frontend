@@ -29,7 +29,7 @@ export function useScanActions(
     const handleCancel = async () => {
         setCancelling(true);
         try {
-            await ptkClient.post(`/api/v1/scans/${scanId}/cancel`);
+            await ptkClient.post(`/api/v2/scans/${scanId}/cancel`);
             fetchScan();
         } catch (err: unknown) {
             setActionError(extractApiError(err, 'Failed to cancel scan.'));
@@ -38,7 +38,7 @@ export function useScanActions(
 
     const handleDelete = async () => {
         try {
-            await ptkClient.delete(`/api/v1/scans/${scanId}`);
+            await ptkClient.delete(`/api/v2/scans/${scanId}`);
             router.push('/dashboard/scans');
         } catch (err: unknown) {
             setActionError(extractApiError(err, 'Failed to delete scan.'));
@@ -50,12 +50,13 @@ export function useScanActions(
         setRescanning(true);
         setRescanError(null);
         try {
-            const res = await ptkClient.post('/api/v1/scans', {
+            const res = await ptkClient.post('/api/v2/scans', {
                 target: scan.target,
                 tools:  scan.tools_used ?? scan.tools ?? [],
                 preset: scan.preset,
             });
-            const newScanId = res.data?.scan_id ?? res.data?.id;
+            const data = res.data?.data ?? res.data;
+            const newScanId = data?.id ?? data?.scan_id ?? res.data?.scan_id ?? res.data?.id;
             router.push(`/dashboard/scans/${newScanId}`);
         } catch (err: unknown) {
             setRescanError(extractApiError(err, 'Failed to start rescan'));

@@ -372,11 +372,12 @@ export default function ScanForm() {
         if (!selected.length) { setError('Select at least one tool.'); return; }
         setLoading(true);
         try {
-            const res = await ptkClient.post('/api/v1/scans', {
+            const res = await ptkClient.post('/api/v2/scans', {
                 target: target.trim(), tools: selected,
                 ...(buildOptions() ? { options: buildOptions() } : {}),
             });
-            const sid = res.data?.scan_id ?? res.data?.id;
+            const data = res.data?.data ?? res.data;
+            const sid = data?.id ?? data?.scan_id ?? res.data?.scan_id ?? res.data?.id;
             router.push(sid ? `/dashboard/scans/${sid}` : '/dashboard/scans');
         } catch (e) { setError(extractErrorMessage(e)); }
         finally { setLoading(false); }

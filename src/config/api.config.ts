@@ -63,15 +63,17 @@ export const API_ENDPOINTS = {
     },
 
     SCANS: {
-        LIST: '/api/v1/scans',
-        CREATE: '/api/v1/scans',
-        GET: (id: string) => `/api/v1/scans/${id}`,
-        UPDATE: (id: string) => `/api/v1/scans/${id}`,
-        DELETE: (id: string) => `/api/v1/scans/${id}`,
-        STATUS: (id: string) => `/api/v1/scans/${id}/status`,
-        CANCEL: (id: string) => `/api/v1/scans/${id}/cancel`,
-        FINDINGS: (id: string) => `/api/v1/scans/${id}/findings`,
-        REPORT: (id: string) => `/api/v1/reports/${id}`,
+        LIST: '/api/v2/scans',
+        CREATE: '/api/v2/scans',
+        GET: (id: string) => `/api/v2/scans/${id}`,
+        UPDATE: (id: string) => `/api/v2/scans/${id}`,
+        DELETE: (id: string) => `/api/v2/scans/${id}`,
+        STATUS: (id: string) => `/api/v2/scans/${id}/status`,
+        CANCEL: (id: string) => `/api/v2/scans/${id}/cancel`,
+        FINDINGS: (id: string) => `/api/v2/scans/${id}/findings`,
+        REPORT: (id: string) => `/api/v2/scans/${id}/generate-report`,
+        PRESETS: '/api/v2/scans/presets',
+        STATS: '/api/v2/scans/stats/summary',
     },
 
     REPORTS: {
@@ -119,7 +121,7 @@ export const API_ENDPOINTS = {
     TARGETS: {
         LIST:       '/api/v1/targets',
         QUICK_ADD:  '/api/v1/targets/quick-add',
-        STATS:      '/api/v1/scans/stats/summary',
+        STATS:      '/api/v2/scans/stats/summary',
     },
 
     TOOLS: { LIST: '/api/v1/tools' },

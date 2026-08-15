@@ -101,7 +101,7 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
     setCancelling(true);
     setActionError(null);
     try {
-      await ptkClient.post(`/api/v1/scans/${scanId}/cancel`);
+      await ptkClient.post(`/api/v2/scans/${scanId}/cancel`);
       // Polling will pick up the new status automatically
     } catch (err: unknown) {
       setActionError(extractApiError(err, 'Failed to cancel scan'));
@@ -116,7 +116,7 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
     setDeleting(true);
     setActionError(null);
     try {
-      await ptkClient.delete(`/api/v1/scans/${scanId}`);
+      await ptkClient.delete(`/api/v2/scans/${scanId}`);
       onDeleted?.(scanId);
     } catch (err: unknown) {
       setActionError(extractApiError(err, 'Failed to delete scan'));

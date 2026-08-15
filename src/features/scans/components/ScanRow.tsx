@@ -51,7 +51,7 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
             if (isBulk && item.bulk) {
                 await ptkClient.delete(`/api/v1/bulk-scans/${item.bulk.id}`);
             } else if (item.single) {
-                await ptkClient.delete(`/api/v1/scans/${item.single.id}`);
+                await ptkClient.delete(`/api/v2/scans/${item.single.id}`);
             }
             setShowConfirm(false);
             onDelete(item.key, isBulk);

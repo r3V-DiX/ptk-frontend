@@ -184,13 +184,12 @@ export async function fetchNormalizedAssets(
   }
 
   // Also fetch scans for tool enrichment
-  const scansRes = await ptkClient.get('/api/v1/scans', {
+  const scansRes = await ptkClient.get('/api/v2/scans', {
     params: { limit: 500, status: 'completed' },
   }).catch(() => ({ data: [] }));
 
-  const scans: RawScan[] = Array.isArray(scansRes.data)
-    ? scansRes.data
-    : scansRes.data?.data ?? scansRes.data?.items ?? [];
+  const rawScans = scansRes.data?.data ?? scansRes.data?.items ?? (Array.isArray(scansRes.data) ? scansRes.data : []);
+  const scans: RawScan[] = Array.isArray(rawScans) ? rawScans : [];
 
   const assets = apiTargetsToAssets(items, scans);
 

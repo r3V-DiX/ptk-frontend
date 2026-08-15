@@ -72,7 +72,7 @@ export interface RecentScanItem {
   };
 }
 
-// ─── Scan with report (backend /api/v1/scans, filtered to generated reports) ─
+// ─── Scan with report (backend /api/v2/scans, filtered to generated reports) ─
 
 export interface ReportScan {
   id:                  string;

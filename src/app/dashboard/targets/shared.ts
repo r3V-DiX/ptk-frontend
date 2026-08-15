@@ -8,7 +8,7 @@ export const card: React.CSSProperties = {
     borderRadius: 'var(--radius-md)',
 };
 
-// ── Raw scan shape from /api/v1/scans ────────────────────────────────────────
+// ── Raw scan shape from /api/v2/scans ────────────────────────────────────────
 export interface RawScan {
     id?: string;
     scan_id?: string;

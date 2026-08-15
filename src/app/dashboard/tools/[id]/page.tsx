@@ -246,12 +246,13 @@ function LaunchForm({ tool, onLaunched }: { tool: ToolDefinition; onLaunched: (s
     setSuccess(null);
     setLaunching(true);
     try {
-      const res = await ptkClient.post('/api/v1/scans', {
+      const res = await ptkClient.post('/api/v2/scans', {
         target: t,
         tools: [tool.id],
         options: { [tool.id]: options },
       });
-      const scanId = res.data?.scan_id ?? res.data?.id ?? res.data;
+      const data = res.data?.data ?? res.data;
+      const scanId = data?.id ?? data?.scan_id ?? res.data?.scan_id ?? res.data?.id;
       const id = typeof scanId === 'string' ? scanId : String(scanId);
       setSuccess(id);
       onLaunched(id);
@@ -510,9 +511,9 @@ export default function ToolDetailPage() {
 
   const fetchRecentScans = useCallback(async () => {
     try {
-      const res = await ptkClient.get('/api/v1/scans', { params: { limit: 10, offset: 0 } });
-      const data = res.data;
-      const all: any[] = Array.isArray(data) ? data : data?.items ?? data?.scans ?? [];
+      const res = await ptkClient.get('/api/v2/scans', { params: { limit: 10, offset: 0 } });
+      const raw = res.data?.data ?? res.data;
+      const all: any[] = Array.isArray(raw) ? raw : raw?.items ?? raw?.scans ?? [];
       const filtered = all.filter((s: any) => (s.tools ?? s.tools_used ?? []).includes(toolId));
       setRecentScans(filtered);
       setTotalScans(filtered.length);

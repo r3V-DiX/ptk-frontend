@@ -53,13 +53,13 @@ export function useReports(): UseReportsReturn {
                 ? ptkClient.get('/api/v1/bulk-scans', { params: { limit: BULK_LIMIT, offset: 0 } }).catch(() => null)
                 : Promise.resolve(null);
             const [scansRes, bulkRes] = await Promise.all([
-                ptkClient.get('/api/v1/scans', { params: { limit: SCAN_LIMIT, offset: 0 } }),
+                ptkClient.get('/api/v2/scans', { params: { limit: SCAN_LIMIT, offset: 0, status: 'completed' } }),
                 bulkReq,
             ]);
 
             const scanData = scansRes.data;
-            const scanList: Scan[] = Array.isArray(scanData) ? scanData : scanData?.items ?? scanData?.scans ?? [];
-            const scanTotal: number = scanData?.total ?? scanList.length;
+            const scanList: Scan[] = Array.isArray(scanData?.data) ? scanData.data : Array.isArray(scanData) ? scanData : scanData?.items ?? scanData?.scans ?? [];
+            const scanTotal: number = scanData?.meta?.pagination?.total ?? scanData?.total ?? scanList.length;
             setScans(scanList.filter((s: Scan) => s.status?.toLowerCase() === 'completed'));
             setScanOffset(SCAN_LIMIT);
             setHasMoreScans(scanTotal > SCAN_LIMIT);
@@ -98,15 +98,15 @@ export function useReports(): UseReportsReturn {
         setLoadingMore(true);
         try {
             const reqs: Promise<unknown>[] = [];
-            if (hasMoreScans) reqs.push(ptkClient.get('/api/v1/scans', { params: { limit: SCAN_LIMIT, offset: scanOffset } }));
+            if (hasMoreScans) reqs.push(ptkClient.get('/api/v2/scans', { params: { limit: SCAN_LIMIT, offset: scanOffset, status: 'completed' } }));
             if (canBulk && hasMoreBulk) reqs.push(ptkClient.get('/api/v1/bulk-scans', { params: { limit: BULK_LIMIT, offset: bulkOffset } }));
             const results = await Promise.all(reqs);
             let ri = 0;
             if (hasMoreScans) {
                 const r = results[ri++] as { data: Record<string, unknown> };
                 const d = r.data;
-                const list: Scan[] = Array.isArray(d) ? d as Scan[] : (d?.items ?? d?.scans ?? []) as Scan[];
-                const total: number = (d?.total as number) ?? 0;
+                const list: Scan[] = Array.isArray(d?.data) ? d.data as Scan[] : Array.isArray(d) ? d as Scan[] : (d?.items ?? d?.scans ?? []) as Scan[];
+                const total: number = ((d?.meta as any)?.pagination?.total as number) ?? (d?.total as number) ?? 0;
                 setScans(prev => [...prev, ...list.filter((s: Scan) => s.status?.toLowerCase() === 'completed')]);
                 setScanOffset(o => o + SCAN_LIMIT);
                 setHasMoreScans(scanOffset + SCAN_LIMIT < total);

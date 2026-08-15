@@ -289,10 +289,11 @@ export default function NewScanForm() {
         if (filteredOptions)            body.options = filteredOptions;
 
         const endpoint = currentPreset === 'adaptive'
-          ? '/api/v1/scans/adaptive'
-          : '/api/v1/scans';
+          ? '/api/v2/scans/adaptive'
+          : '/api/v2/scans';
         const res = await ptkClient.post(endpoint, body);
-        const sid = res.data?.scan_id ?? res.data?.id;
+        const data = res.data?.data ?? res.data;
+        const sid = data?.id ?? data?.scan_id ?? res.data?.scan_id ?? res.data?.id;
         router.push(sid ? `/dashboard/scans/${sid}` : '/dashboard/scans');
         return;
       }

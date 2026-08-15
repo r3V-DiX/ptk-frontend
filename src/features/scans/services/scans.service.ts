@@ -1,9 +1,7 @@
 // Path: src/features/scans/services/scans.service.ts
-// Moved from src/lib/api/scans.ts
-// CHANGE: import ptkClient (replaces apiClient — same PTK backend, port 8000)
+// Authoritative V2 Scans service layer (FE-V2-SCANS-1)
 
 import { ptkClient as apiClient } from '@/lib/api/client';
-// aliased as apiClient so all existing call-sites below stay unchanged
 import {
     getTool,
     getToolDefaults,
@@ -11,22 +9,32 @@ import {
 
 export type { ToolOptionsMap as ScanOptions } from '@/lib/config/tools';
 import type { ToolOptionsMap as ScanOptions } from '@/lib/config/tools';
+import type { Finding } from '@/features/findings/services/findings.service';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TYPES
 // ─────────────────────────────────────────────────────────────────────────────
 
 export interface CreateScanRequest {
-    target: string;
-    tools: string[];
-    options?: ScanOptions;
+    target:     string;
+    tools?:     string[];
+    preset?:    string;
+    target_id?: string;
+    options?:   ScanOptions;
+}
+
+export interface CreateAdaptiveScanRequest {
+    target:     string;
+    target_id?: string;
 }
 
 export interface ScanFinding {
-    title: string;
-    description: string;
-    severity: 'critical' | 'high' | 'medium' | 'low' | 'info';
-    evidence?: string;
+    id?:          string;
+    title:        string;
+    description:  string;
+    severity:     'critical' | 'high' | 'medium' | 'low' | 'info';
+    evidence?:    string;
+    tool?:        string;
     [key: string]: unknown;
 }
 
@@ -48,35 +56,69 @@ export interface ScanResults {
     [toolId: string]: ScanResultEntry[];
 }
 
+export interface ScanCapabilities {
+    can_cancel:     boolean;
+    can_delete:     boolean;
+    can_retry:      boolean;
+    can_report:     boolean;
+    can_retest:     boolean;
+    is_terminal:    boolean;
+    is_active:      boolean;
+}
+
+export interface ScanLinks {
+    self:            string;
+    status:          string;
+    findings:        string;
+    report?:         string;
+    report_status?:  string;
+    insights?:       string;
+    diff?:           string;
+    compliance?:     string;
+}
+
 export interface Scan {
-    id:           string;
-    target:       string;
-    tools:        string[];
-    options?:     ScanOptions;
-    status:       'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
-    bulk_scan_id: string | null;
-    progress: {
+    id:                  string;
+    scan_id?:            string; // backward-compatibility alias
+    target:              string;
+    tools:               string[];
+    tools_used?:         string[]; // backward-compatibility alias
+    preset?:             string | null;
+    options?:            ScanOptions;
+    status:              'queued' | 'initializing' | 'running' | 'cancelling' | 'cancelled' | 'completed' | 'failed' | 'timeout';
+    bulk_scan_id?:       string | null;
+    target_id?:          string | null;
+    schedule_id?:        string | null;
+    engagement_id?:      string | null;
+    scan_mode?:          string | null;
+    progress?: {
         percent:         number;
         current_tool:    string | null;
         completed_tools: number;
         total_tools:     number;
+        tool_statuses?:  Record<string, { status: string; percent?: number; started_at?: string; completed_at?: string; error?: string }>;
     };
+    capabilities?:       ScanCapabilities;
+    links?:              ScanLinks;
+    tool_statuses?:      Record<string, { status: string; percent?: number; started_at?: string; completed_at?: string; error?: string }>;
     created_at:          string | null;
     started_at:          string | null;
     completed_at:        string | null;
     findings_count:      number;
+    duration_seconds?:   number | null;
     error:               string | null;
-    tool_errors:         Record<string, string> | null;
-    report_path:         string | null;
-    report_generated_at: string | null;
+    tool_errors?:        Record<string, string> | null;
+    report_path?:        string | null;
+    report_generated_at?:string | null;
+    ai_insights?:        unknown | null;
 }
 
 export interface ScanListItem {
-    id: string;
-    target: string;
-    tools: string[];
-    status: Scan['status'];
-    created_at: string;
+    id:             string;
+    target:         string;
+    tools:          string[];
+    status:         Scan['status'];
+    created_at:     string;
     findings_count: number;
 }
 
@@ -86,6 +128,47 @@ export interface PaginatedScans {
     limit:    number;
     offset:   number;
     has_more: boolean;
+}
+
+export interface ScanStatusResponse {
+    id?:                  string;
+    scan_id?:             string;
+    target?:              string;
+    status:               Scan['status'];
+    progress?:            Scan['progress'];
+    tool_statuses?:       Scan['tool_statuses'];
+    capabilities?:        ScanCapabilities;
+    error?:               string | null;
+    report_generated_at?: string | null;
+    findings_count?:      number;
+}
+
+export interface ScanPreset {
+    id:                string;
+    name:              string;
+    description:       string;
+    tools:             string[];
+    estimated_minutes: number;
+    recommended_for?:  string;
+}
+
+export interface ScanStatsSummary {
+    scans: {
+        total:       number;
+        completed:   number;
+        failed:      number;
+        queued:      number;
+        running:      number;
+        active:      number;
+    };
+    findings: {
+        total:       number;
+        critical:    number;
+        high:        number;
+        medium:      number;
+        low:         number;
+        info:        number;
+    };
 }
 
 export interface ToolOptionChoice {
@@ -98,55 +181,37 @@ export interface ToolOptionChoice {
 
 export interface ToolOptionDefinition {
     type: 'select' | 'toggle' | 'number';
-    default: string | boolean | number;
-    label?: string;
-    desc?: string;
+    label: string;
+    desc: string;
     choices?: ToolOptionChoice[];
+    default?: unknown;
     min?: number;
     max?: number;
 }
 
 export interface ToolSchema {
-    tool_id: string;
-    label: string;
+    id: string;
+    name: string;
+    category: string;
+    description: string;
     options: Record<string, ToolOptionDefinition>;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// HELPERS
+// VALIDATION HELPERS
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function buildScanOptions(
-    selectedTools: string[],
-    userOptions: ScanOptions,
-    includeDefaults = false,
-): ScanOptions {
-    const result: ScanOptions = {};
-    for (const toolId of selectedTools) {
-        const toolUserOpts = (userOptions as Record<string, Record<string, unknown>>)[toolId];
-        if (includeDefaults) {
-            const defaults = getToolDefaults(toolId);
-            const merged = { ...defaults, ...(toolUserOpts ?? {}) };
-            if (Object.keys(merged).length > 0) {
-                (result as Record<string, unknown>)[toolId] = merged;
-            }
-        } else {
-            if (toolUserOpts && Object.keys(toolUserOpts).length > 0) {
-                (result as Record<string, unknown>)[toolId] = toolUserOpts;
-            }
-        }
-    }
-    return result;
-}
-
-export function validateScanOptions(tools: string[], options: ScanOptions): string[] {
+export function validateScanOptions(
+    tools: string[],
+    options: ScanOptions,
+): string[] {
     const errors: string[] = [];
     for (const toolId of tools) {
         const tool = getTool(toolId);
-        const toolOpts = (options as Record<string, Record<string, unknown>>)[toolId];
-        if (!tool || !toolOpts) continue;
+        if (!tool) continue;
+        const toolOpts = options[toolId] ?? {};
         for (const [key, value] of Object.entries(toolOpts)) {
-            const field = tool.fields.find(f => f.key === key);
+            const field = tool.fields?.find(f => f.key === key);
             if (!field) { errors.push(`[${toolId}] Unknown option: ${key}`); continue; }
             if (field.type === 'select') {
                 const valid = field.choices.some(c => c.value === value);
@@ -155,8 +220,8 @@ export function validateScanOptions(tools: string[], options: ScanOptions): stri
             if (field.type === 'number') {
                 const num = Number(value);
                 if (isNaN(num)) errors.push(`[${toolId}] ${key} must be a number`);
-                else if (num < field.min) errors.push(`[${toolId}] ${key} must be >= ${field.min}`);
-                else if (num > field.max) errors.push(`[${toolId}] ${key} must be <= ${field.max}`);
+                else if (field.min !== undefined && num < field.min) errors.push(`[${toolId}] ${key} must be >= ${field.min}`);
+                else if (field.max !== undefined && num > field.max) errors.push(`[${toolId}] ${key} must be <= ${field.max}`);
             }
         }
     }
@@ -164,33 +229,138 @@ export function validateScanOptions(tools: string[], options: ScanOptions): stri
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// API FUNCTIONS
+// API FUNCTIONS (V2-NATIVE)
 // ─────────────────────────────────────────────────────────────────────────────
 
 export async function createScan(payload: CreateScanRequest): Promise<Scan> {
-    const response = await apiClient.post<Scan>('/api/v1/scans', payload);
-    return response.data;
+    const response = await apiClient.post('/api/v2/scans', payload);
+    const data = response.data?.data ?? response.data;
+    return {
+        ...data,
+        id: data.id ?? data.scan_id,
+        status: (data.status as string)?.toLowerCase() ?? data.status,
+    };
+}
+
+export async function createAdaptiveScan(payload: CreateAdaptiveScanRequest): Promise<Scan> {
+    const response = await apiClient.post('/api/v2/scans/adaptive', payload);
+    const data = response.data?.data ?? response.data;
+    return {
+        ...data,
+        id: data.id ?? data.scan_id,
+        status: (data.status as string)?.toLowerCase() ?? data.status,
+    };
 }
 
 export async function getScan(scanId: string): Promise<Scan> {
-    const response = await apiClient.get<Scan>(`/api/v1/scans/${scanId}`);
-    return response.data;
+    const response = await apiClient.get(`/api/v2/scans/${scanId}`);
+    const data = response.data?.data ?? response.data;
+    return {
+        ...data,
+        id: data.id ?? data.scan_id ?? scanId,
+        status: (data.status as string)?.toLowerCase() ?? data.status,
+    };
+}
+
+export async function getScanStatus(scanId: string): Promise<ScanStatusResponse> {
+    const response = await apiClient.get(`/api/v2/scans/${scanId}/status`);
+    const data = response.data?.data ?? response.data;
+    return {
+        ...data,
+        status: (data.status as string)?.toLowerCase() as Scan['status'],
+    };
 }
 
 export async function listScans(params?: {
     offset?:        number;
     limit?:         number;
-    status?:        Scan['status'];
+    status?:        string;
     target?:        string;
+    target_id?:     string;
     engagement_id?: string;
     unlinked?:      boolean;
+    preset?:        string;
+    sort_by?:       string;
+    sort_order?:    'asc' | 'desc';
 }): Promise<PaginatedScans> {
-    const response = await apiClient.get<PaginatedScans>('/api/v1/scans', { params });
-    return response.data;
+    const response = await apiClient.get('/api/v2/scans', { params });
+    const raw = response.data;
+    const items: Scan[] = (Array.isArray(raw?.data) ? raw.data : raw?.data?.items ?? raw?.items ?? []).map((s: any) => ({
+        ...s,
+        id: s.id ?? s.scan_id,
+        status: (s.status as string)?.toLowerCase() ?? s.status,
+    }));
+    const total: number = raw?.meta?.pagination?.total ?? raw?.data?.total ?? raw?.total ?? items.length;
+    const limit: number = raw?.meta?.pagination?.limit ?? raw?.data?.limit ?? raw?.limit ?? (params?.limit ?? 50);
+    const offset: number = raw?.meta?.pagination?.offset ?? raw?.data?.offset ?? raw?.offset ?? (params?.offset ?? 0);
+    const has_more: boolean = raw?.meta?.pagination?.has_more ?? (offset + items.length < total);
+
+    return { items, total, limit, offset, has_more };
+}
+
+export async function getScanFindings(
+    scanId: string,
+    params?: { limit?: number; offset?: number; severity?: string; status?: string },
+): Promise<{ items: Finding[]; total: number }> {
+    const response = await apiClient.get(`/api/v2/scans/${scanId}/findings`, { params });
+    const raw = response.data;
+    const items: Finding[] = Array.isArray(raw?.data) ? raw.data : raw?.data?.items ?? raw?.items ?? raw?.findings ?? [];
+    const total: number = raw?.meta?.pagination?.total ?? raw?.data?.total ?? raw?.total ?? items.length;
+    return { items, total };
+}
+
+export async function cancelScan(scanId: string): Promise<{ scan_id: string; previous_status: string; current_status: string; cancelled_by: string; revoke_failed: boolean }> {
+    const response = await apiClient.post(`/api/v2/scans/${scanId}/cancel`);
+    return response.data?.data ?? response.data;
 }
 
 export async function deleteScan(scanId: string): Promise<void> {
-    await apiClient.delete(`/api/v1/scans/${scanId}`);
+    await apiClient.delete(`/api/v2/scans/${scanId}`);
+}
+
+export async function generateScanReport(scanId: string): Promise<{ scan_id: string; report_url: string; generated_at: string | null }> {
+    const response = await apiClient.post(`/api/v2/scans/${scanId}/generate-report`);
+    return response.data?.data ?? response.data;
+}
+
+export async function getScanReportStatus(scanId: string): Promise<{
+    scan_id: string;
+    has_report: boolean;
+    report_url: string | null;
+    report_generated_at: string | null;
+    findings_modified_after_report: boolean;
+}> {
+    const response = await apiClient.get(`/api/v2/scans/${scanId}/report-status`);
+    return response.data?.data ?? response.data;
+}
+
+export async function getScanInsights(scanId: string): Promise<{
+    status: 'ready' | 'pending' | 'unavailable' | 'not_ready';
+    insights?: unknown;
+    reason?: string;
+    scan_status?: string;
+}> {
+    const response = await apiClient.get(`/api/v2/scans/${scanId}/insights`);
+    return response.data?.data ?? response.data;
+}
+
+export async function regenerateScanInsights(scanId: string): Promise<{
+    status: string;
+    risk?: string;
+}> {
+    const response = await apiClient.post(`/api/v2/scans/${scanId}/regenerate-insights`);
+    return response.data?.data ?? response.data;
+}
+
+export async function getScanPresets(): Promise<ScanPreset[]> {
+    const response = await apiClient.get('/api/v2/scans/presets');
+    const data = response.data?.data ?? response.data;
+    return Array.isArray(data) ? data : data?.presets ?? [];
+}
+
+export async function getScanStatsSummary(): Promise<ScanStatsSummary> {
+    const response = await apiClient.get('/api/v2/scans/stats/summary');
+    return response.data?.data ?? response.data;
 }
 
 export async function getScanToolsSchema(): Promise<ToolSchema[]> {
@@ -217,7 +387,7 @@ export async function pollScanUntilComplete(
     while (Date.now() < deadline) {
         const scan = await getScan(scanId);
         onUpdate?.(scan);
-        if (scan.status === 'completed' || scan.status === 'failed') return scan;
+        if (scan.status === 'completed' || scan.status === 'failed' || scan.status === 'cancelled') return scan;
         await new Promise(resolve => setTimeout(resolve, intervalMs));
     }
     throw new Error(`Scan ${scanId} did not complete within ${timeoutMs / 1000}s`);
@@ -233,18 +403,18 @@ export const SEVERITY_ORDER: Severity[] = ['critical', 'high', 'medium', 'low', 
 
 export const SEVERITY_COLORS: Record<Severity, string> = {
     critical: 'var(--sev-critical)',
-    high: 'var(--sev-high)',
-    medium: 'var(--sev-medium)',
-    low: 'var(--sev-low)',
-    info: 'var(--sev-info)',
+    high:     'var(--sev-high)',
+    medium:   'var(--sev-medium)',
+    low:      'var(--sev-low)',
+    info:     'var(--sev-info)',
 };
 
 export const SEVERITY_LABELS: Record<Severity, string> = {
     critical: 'Critical',
-    high: 'High',
-    medium: 'Medium',
-    low: 'Low',
-    info: 'Info',
+    high:     'High',
+    medium:   'Medium',
+    low:      'Low',
+    info:     'Info',
 };
 
 export function countBySeverity(results: ScanResults): Record<Severity, number> {
@@ -269,17 +439,17 @@ export function getHighestSeverity(results: ScanResults): Severity | null {
 }
 
 export async function getComplianceSummary(scanId: string) {
-    const res = await apiClient.get(`/api/v1/scans/${scanId}/compliance`);
+    const res = await apiClient.get(`/api/v2/scans/${scanId}/compliance`);
     return res.data?.data ?? res.data;
 }
 
 export async function getScanDiff(scanId: string) {
-    const res = await apiClient.get(`/api/v1/scans/${scanId}/diff`);
+    const res = await apiClient.get(`/api/v2/scans/${scanId}/diff`);
     return (res.data?.data ?? res.data) as import('@/lib/types').ScanDiff;
 }
 
 export async function getComplianceTrend(scanId: string, limit = 8) {
-    const res = await apiClient.get(`/api/v1/scans/${scanId}/compliance-trend`, { params: { limit } });
+    const res = await apiClient.get(`/api/v2/scans/${scanId}/compliance-trend`, { params: { limit } });
     return (res.data?.data ?? res.data) as import('@/lib/types').ComplianceTrendPoint[];
 }
 
@@ -302,3 +472,27 @@ export async function toggleFindingExclusion(
 ): Promise<void> {
     await apiClient.patch(`/api/v2/findings/${findingId}/exclude`, { excluded });
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// EXPORTED SINGLETON (scansAPI)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const scansAPI = {
+    list:                listScans,
+    getById:             getScan,
+    getStatus:           getScanStatus,
+    getFindings:         getScanFindings,
+    getPresets:          getScanPresets,
+    getStatsSummary:     getScanStatsSummary,
+    getDiff:             getScanDiff,
+    getCompliance:       getComplianceSummary,
+    getComplianceTrend:  getComplianceTrend,
+    create:              createScan,
+    createAdaptive:      createAdaptiveScan,
+    cancel:              cancelScan,
+    delete:              deleteScan,
+    generateReport:      generateScanReport,
+    getReportStatus:     getScanReportStatus,
+    getInsights:         getScanInsights,
+    regenerateInsights:  regenerateScanInsights,
+};

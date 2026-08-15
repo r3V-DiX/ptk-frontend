@@ -68,13 +68,14 @@ export default function PresetModal({
                 }
 
             } else {
-                const res = await ptkClient.post('/api/v1/scans', {
+                const res = await ptkClient.post('/api/v2/scans', {
                     target: targetHost,
                     preset: selected,
                     ...(selected === 'custom' ? { tools: customTools } : {}),
                 });
 
-                const sid = res.data?.scan_id ?? res.data?.id;
+                const data = res.data?.data ?? res.data;
+                const sid = data?.id ?? data?.scan_id ?? res.data?.scan_id ?? res.data?.id;
 
                 onLaunched(selected);
                 router.push(sid ? `/dashboard/scans/${sid}` : '/dashboard/scans');

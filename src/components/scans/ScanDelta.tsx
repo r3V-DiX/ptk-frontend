@@ -101,7 +101,7 @@ export function ScanDelta({ scanId }: ScanDeltaProps) {
     useEffect(() => {
         let cancelled = false;
         setLoading(true); setError(false);
-        ptkClient.get(`/api/v1/scans/${scanId}/diff`)
+        ptkClient.get(`/api/v2/scans/${scanId}/diff`)
             .then(res => {
                 if (cancelled) return;
                 const d: DiffData = res.data?.data ?? res.data;

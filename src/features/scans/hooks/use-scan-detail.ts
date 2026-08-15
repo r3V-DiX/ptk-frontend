@@ -79,18 +79,18 @@ export function useScanDetail(scanId: string) {
     const fetchScan = useCallback(async () => {
         setScanFetchError('');
         try {
-            const res = await ptkClient.get(`/api/v1/scans/${scanId}`);
-            const raw = res.data;
-            setScan({ ...raw, status: (raw.status as string)?.toLowerCase() ?? raw.status });
+            const res = await ptkClient.get(`/api/v2/scans/${scanId}`);
+            const raw = res.data?.data ?? res.data;
+            setScan({ ...raw, id: raw.id ?? raw.scan_id ?? scanId, status: (raw.status as string)?.toLowerCase() ?? raw.status });
         } catch (err: any) {
             const status = err?.response?.status ?? 0;
             if (status === 404) {
                 setScanFetchError('not_found');
             } else {
                 try {
-                    const res = await ptkClient.get(`/api/v1/scans/${scanId}/status`);
-                    const raw = res.data;
-                    setScan({ ...raw, status: (raw.status as string)?.toLowerCase() ?? raw.status });
+                    const res = await ptkClient.get(`/api/v2/scans/${scanId}/status`);
+                    const raw = res.data?.data ?? res.data;
+                    setScan({ ...raw, id: raw.id ?? raw.scan_id ?? scanId, status: (raw.status as string)?.toLowerCase() ?? raw.status });
                 } catch (err2: any) {
                     const s2 = err2?.response?.status ?? 0;
                     setScanFetchError(s2 === 404 ? 'not_found' : 'load_error');
@@ -102,8 +102,8 @@ export function useScanDetail(scanId: string) {
     const fetchFindings = useCallback(async () => {
         setFindingsLoading(true); setFindingsError('');
         try {
-            const res  = await ptkClient.get(`/api/v1/scans/${scanId}/findings`);
-            const data = res.data;
+            const res  = await ptkClient.get(`/api/v2/scans/${scanId}/findings`);
+            const data = res.data?.data ?? res.data;
             const extracted =
                 Array.isArray(data)           ? data          :
                 Array.isArray(data?.findings) ? data.findings :

@@ -143,8 +143,8 @@ export function useScanPolling({
     const fetchStatus = useCallback(async () => {
         if (!scanId) return;
         try {
-            const res = await apiClient.get(`/api/v1/scans/${scanId}/status`);
-            const raw: ScanStatusResponse = res.data;
+            const res = await apiClient.get(`/api/v2/scans/${scanId}/status`);
+            const raw = res.data?.data ?? res.data;
             // Normalize — backend returns uppercase (COMPLETED/RUNNING/QUEUED/…)
             const data: ScanStatusResponse = {
                 ...raw,

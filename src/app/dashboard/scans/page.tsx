@@ -70,9 +70,9 @@ export default function ScansPage() {
                 ? ptkClient.get('/api/v1/bulk-scans', { params: { limit: PAGE_SIZE, offset: 0 } }).catch(() => null)
                 : Promise.resolve(null);
             const [sRes, bRes, statsRes] = await Promise.all([
-                ptkClient.get('/api/v1/scans',      { params: { limit: PAGE_SIZE, offset: 0 } }),
+                ptkClient.get('/api/v2/scans',      { params: { limit: PAGE_SIZE, offset: 0 } }),
                 bulkReq,
-                ptkClient.get('/api/v1/scans/stats/summary').catch(() => null),
+                ptkClient.get('/api/v2/scans/stats/summary').catch(() => null),
             ]);
             if (statsRes) {
                 const sd = statsRes.data?.data ?? statsRes.data;
@@ -87,7 +87,7 @@ export default function ScansPage() {
             const sRaw  = sRes.data?.data ?? sRes.data;
             const sItems: SingleScan[] = (Array.isArray(sRaw) ? sRaw : sRaw?.items ?? []).map(normaliseSingle);
             setSingles(sItems.filter((s: SingleScan) => !s.bulk_scan_id));
-            setSinglesTotal(sRaw?.total ?? sItems.length);
+            setSinglesTotal(sRes.data?.meta?.pagination?.total ?? sRaw?.total ?? sItems.length);
 
             let bItems: BulkScan[] = [];
             if (bRes) {
@@ -119,13 +119,13 @@ export default function ScansPage() {
                 ? ptkClient.get('/api/v1/bulk-scans', { params: { limit: PAGE_SIZE, offset: bulks.length } }).catch(() => null)
                 : Promise.resolve(null);
             const [sRes, bRes] = await Promise.all([
-                ptkClient.get('/api/v1/scans',      { params: { limit: PAGE_SIZE, offset: singles.length } }),
+                ptkClient.get('/api/v2/scans',      { params: { limit: PAGE_SIZE, offset: singles.length } }),
                 bulkReq,
             ]);
             const sRaw  = sRes.data?.data ?? sRes.data;
             const sMore: SingleScan[] = (Array.isArray(sRaw) ? sRaw : sRaw?.items ?? []).map(normaliseSingle);
             setSingles(prev => [...prev, ...sMore.filter((s: SingleScan) => !s.bulk_scan_id && !prev.find(p => p.id === s.id))]);
-            setSinglesTotal(sRaw?.total ?? singlesTotal);
+            setSinglesTotal(sRes.data?.meta?.pagination?.total ?? sRaw?.total ?? singlesTotal);
 
             if (bRes) {
                 const bRaw  = bRes.data?.data ?? bRes.data;
@@ -144,7 +144,7 @@ export default function ScansPage() {
                 ? ptkClient.get('/api/v1/bulk-scans', { params: { limit: POLL_LIMIT, offset: 0 } }).catch(() => null)
                 : Promise.resolve(null);
             const [sRes, bRes] = await Promise.all([
-                ptkClient.get('/api/v1/scans',      { params: { limit: POLL_LIMIT, offset: 0 } }),
+                ptkClient.get('/api/v2/scans',      { params: { limit: POLL_LIMIT, offset: 0 } }),
                 bulkReq,
             ]);
             const sRaw  = sRes.data?.data ?? sRes.data;
