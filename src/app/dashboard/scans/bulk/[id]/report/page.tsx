@@ -47,10 +47,11 @@ export default function BulkScanReportPage() {
     try {
       const [rRes, fRes] = await Promise.all([
         ptkClient.get(`/api/v1/bulk-scans/${bulkId}`),
-        ptkClient.get(`/api/v1/bulk-scans/${bulkId}/findings`),
+        ptkClient.get(`/api/v2/bulk-scans/${bulkId}/findings`),
       ]);
       setReport(rRes.data);
       const list = Array.isArray(fRes.data) ? fRes.data
+        : Array.isArray(fRes.data?.data) ? fRes.data.data
         : Array.isArray(fRes.data?.items) ? fRes.data.items
         : Array.isArray(fRes.data?.findings) ? fRes.data.findings
         : [];

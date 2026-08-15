@@ -79,9 +79,10 @@ export default function BulkScanDetailPage() {
     setFindLoading(true);
     setFindingsError(false);
     try {
-      const res = await ptkClient.get(`/api/v1/bulk-scans/${bulkId}/findings`);
+      const res = await ptkClient.get(`/api/v2/bulk-scans/${bulkId}/findings`);
       const data = res.data;
       const list = Array.isArray(data) ? data
+        : Array.isArray(data?.data) ? data.data
         : Array.isArray(data?.items) ? data.items
         : Array.isArray(data?.findings) ? data.findings
         : [];

@@ -23,8 +23,29 @@ export interface FindingsFilters {
     scan_origin?: ScanOrigin;
     date_from?:   string;
     date_to?:     string;
+    sort_by?:     string;
+    sort_order?:  'asc' | 'desc';
     offset?:      number;
     limit?:       number;
+}
+
+export interface FindingsSummary {
+    total: number;
+    by_severity: {
+        critical: number;
+        high: number;
+        medium: number;
+        low: number;
+        info: number;
+    };
+    by_status: {
+        open: number;
+        fixed: number;
+        accepted_risk: number;
+        false_positive: number;
+    };
+    top_targets: { target: string; count: number }[];
+    needs_attention: number;
 }
 
 export interface UpdateFindingPayload {
@@ -101,28 +122,41 @@ export const findingsAPI = {
         if (filters?.scan_origin) params.append('scan_origin', filters.scan_origin);
         if (filters?.date_from)   params.append('date_from',   filters.date_from);
         if (filters?.date_to)     params.append('date_to',     filters.date_to);
+        if (filters?.sort_by)     params.append('sort_by',     filters.sort_by);
+        if (filters?.sort_order)  params.append('sort_order',  filters.sort_order);
         if (filters?.offset !== undefined) params.append('offset', String(filters.offset));
         if (filters?.limit  !== undefined) params.append('limit',  String(filters.limit));
 
         const query = params.toString() ? `?${params.toString()}` : '';
-        const res   = await ptkClient.get(`/api/v1/findings${query}`);
+        const res   = await ptkClient.get(`/api/v2/findings${query}`);
         // ptkClient interceptor flattens { success, data, meta.pagination }
         // into { items: Finding[], total, limit, offset } before this runs.
         return res.data as any;
     },
 
     getByScan: async (scanId: string): Promise<Finding[]> => {
-        const res  = await ptkClient.get(`/api/v1/scans/${scanId}/findings`);
+        const res  = await ptkClient.get(`/api/v2/findings?scan_id=${encodeURIComponent(scanId)}&limit=100`);
         const body = res.data;
         // Handle both array and envelope responses
         if (Array.isArray(body))       return body;
         if (Array.isArray(body?.data)) return body.data;
-        return body?.findings ?? body?.items ?? [];
+        if (Array.isArray(body?.items)) return body.items;
+        return body?.findings ?? [];
     },
 
     getById: async (id: string): Promise<Finding> => {
-        const res = await ptkClient.get(`/api/v1/findings/${id}`);
+        const res = await ptkClient.get(`/api/v2/findings/${id}`);
         return res.data?.finding ?? res.data;
+    },
+
+    getSummary: async (): Promise<FindingsSummary> => {
+        const res = await ptkClient.get('/api/v2/findings/summary');
+        return res.data as FindingsSummary;
+    },
+
+    getTools: async (): Promise<string[]> => {
+        const res = await ptkClient.get('/api/v2/findings/tools');
+        return (Array.isArray(res.data) ? res.data : []) as string[];
     },
 
     update: async (id: string, payload: UpdateFindingPayload): Promise<Finding> => {
@@ -135,42 +169,40 @@ export const findingsAPI = {
         isFalsePositive: boolean,
         reason?:         string,
     ): Promise<Finding> => {
-        const params = new URLSearchParams();
-        params.append('is_false_positive', String(isFalsePositive));
-        if (reason) params.append('reason', reason);
-        const res = await ptkClient.patch(
-            `/api/v1/findings/${id}/false-positive?${params.toString()}`
-        );
-        return res.data?.finding ?? res.data;
+        const res = await ptkClient.patch(`/api/v2/findings/${id}/false-positive`, {
+            is_false_positive: isFalsePositive,
+            reason: reason ?? null,
+        });
+        return res.data?.finding ?? res.data?.data ?? res.data;
     },
 
     getRemediation: async (findingId: string): Promise<RemediationResult> => {
-        const res = await ptkClient.post(`/api/v1/findings/${findingId}/remediation`);
-        const payload: RemediationResponse = res.data;
-        return payload.remediation;
+        const res = await ptkClient.post(`/api/v2/findings/${findingId}/remediation`);
+        const payload = res.data?.data ?? res.data;
+        return payload?.remediation ?? payload;
     },
 
     getInsight: async (findingId: string): Promise<FindingInsight> => {
-        const res = await ptkClient.get(`/api/v1/findings/${findingId}/insight`);
-        return res.data as FindingInsight;
+        const res = await ptkClient.get(`/api/v2/findings/${findingId}/insight`);
+        return (res.data?.data ?? res.data) as FindingInsight;
     },
 
     getCorrelation: async (force = false): Promise<CorrelationResponse> => {
-        const res = await ptkClient.get(`/api/v1/findings/correlation${force ? '?force=true' : ''}`);
-        return res.data as CorrelationResponse;
+        const res = await ptkClient.get(`/api/v2/findings/correlation${force ? '?force=true' : ''}`);
+        return (res.data?.data ?? res.data) as CorrelationResponse;
     },
 
     // ── Assignment ────────────────────────────────────────────────────────────
-    // PATCH /api/v1/findings/{id}/assign
+    // PATCH /api/v2/findings/{id}/assign
     // Pass assigned_to_id: null to unassign.
     // Returns the updated Finding (same shape as getById).
     assignFinding: async (id: string, payload: AssignFindingPayload): Promise<Finding> => {
-        const res = await ptkClient.patch(`/api/v1/findings/${id}/assign`, payload);
-        return res.data?.finding ?? res.data;
+        const res = await ptkClient.patch(`/api/v2/findings/${id}/assign`, payload);
+        return res.data?.finding ?? res.data?.data ?? res.data;
     },
 
     // ── Comments ──────────────────────────────────────────────────────────────
-    // GET /api/v1/findings/{id}/comments
+    // GET /api/v2/findings/{id}/comments
     // Paginated; backend default limit 50.
     listComments: async (
         findingId: string,
@@ -180,35 +212,43 @@ export const findingsAPI = {
         if (params?.limit  !== undefined) q.append('limit',  String(params.limit));
         if (params?.offset !== undefined) q.append('offset', String(params.offset));
         const query = q.toString() ? `?${q.toString()}` : '';
-        const res = await ptkClient.get(`/api/v1/findings/${findingId}/comments${query}`);
+        const res = await ptkClient.get(`/api/v2/findings/${findingId}/comments${query}`);
+        if (res.data?.data !== undefined) {
+            return {
+                items: Array.isArray(res.data.data) ? res.data.data : [],
+                total: res.data.meta?.pagination?.total ?? (Array.isArray(res.data.data) ? res.data.data.length : 0),
+                limit: res.data.meta?.pagination?.limit ?? params?.limit ?? 50,
+                offset: res.data.meta?.pagination?.offset ?? params?.offset ?? 0,
+            } as PaginatedFindingComments;
+        }
         return res.data as PaginatedFindingComments;
     },
 
-    // POST /api/v1/findings/{id}/comments
+    // POST /api/v2/findings/{id}/comments
     // Body: { comment: string }
     // Returns the new FindingComment (unwrapped from ok() envelope).
     addComment: async (findingId: string, payload: CreateCommentPayload): Promise<FindingComment> => {
-        const res = await ptkClient.post(`/api/v1/findings/${findingId}/comments`, payload);
-        return res.data?.comment ?? res.data;
+        const res = await ptkClient.post(`/api/v2/findings/${findingId}/comments`, payload);
+        return res.data?.comment ?? res.data?.data ?? res.data;
     },
 
-    // PATCH /api/v1/comments/{id}
+    // PATCH /api/v2/findings/comments/{id}
     // Body: { comment: string }
     // Returns the updated FindingComment. Author-only.
     editComment: async (commentId: string, payload: UpdateCommentPayload): Promise<FindingComment> => {
-        const res = await ptkClient.patch(`/api/v1/comments/${commentId}`, payload);
-        return res.data?.comment ?? res.data;
+        const res = await ptkClient.patch(`/api/v2/findings/comments/${commentId}`, payload);
+        return res.data?.comment ?? res.data?.data ?? res.data;
     },
 
-    // DELETE /api/v1/comments/{id}
+    // DELETE /api/v2/findings/comments/{id}
     // Soft-delete. Returns { comment_id, deleted: true }.
     deleteComment: async (commentId: string): Promise<{ comment_id: string; deleted: boolean }> => {
-        const res = await ptkClient.delete(`/api/v1/comments/${commentId}`);
-        return res.data;
+        const res = await ptkClient.delete(`/api/v2/findings/comments/${commentId}`);
+        return res.data?.data ?? res.data;
     },
 
     // ── Retests ───────────────────────────────────────────────────────────────
-    // GET /api/v1/findings/{id}/retests
+    // GET /api/v2/findings/{id}/retests
     listRetests: async (
         findingId: string,
         params?: { limit?: number; offset?: number },
@@ -217,47 +257,55 @@ export const findingsAPI = {
         if (params?.limit  !== undefined) q.append('limit',  String(params.limit));
         if (params?.offset !== undefined) q.append('offset', String(params.offset));
         const query = q.toString() ? `?${q.toString()}` : '';
-        const res = await ptkClient.get(`/api/v1/findings/${findingId}/retests${query}`);
+        const res = await ptkClient.get(`/api/v2/findings/${findingId}/retests${query}`);
+        if (res.data?.data !== undefined) {
+            return {
+                items: Array.isArray(res.data.data) ? res.data.data : [],
+                total: res.data.meta?.pagination?.total ?? (Array.isArray(res.data.data) ? res.data.data.length : 0),
+                limit: res.data.meta?.pagination?.limit ?? params?.limit ?? 50,
+                offset: res.data.meta?.pagination?.offset ?? params?.offset ?? 0,
+            } as PaginatedFindingRetests;
+        }
         return res.data as PaginatedFindingRetests;
     },
 
-    // POST /api/v1/findings/{id}/retests
+    // POST /api/v2/findings/{id}/retests
     // Body: { notes?: string }
     // Creates a PENDING retest. Returns the new FindingRetest record.
     requestRetest: async (findingId: string, payload?: RequestRetestPayload): Promise<FindingRetest> => {
-        const res = await ptkClient.post(`/api/v1/findings/${findingId}/retests`, payload ?? {});
-        return res.data?.retest ?? res.data;
+        const res = await ptkClient.post(`/api/v2/findings/${findingId}/retests`, payload ?? {});
+        return res.data?.retest ?? res.data?.data ?? res.data;
     },
 
-    // PATCH /api/v1/retests/{id}
+    // PATCH /api/v2/findings/retests/{id}/assign
     // Body: { assigned_to_id: string }
     // Transitions PENDING → ASSIGNED.
     assignRetest: async (retestId: string, payload: AssignRetestPayload): Promise<FindingRetest> => {
-        const res = await ptkClient.patch(`/api/v1/retests/${retestId}`, payload);
-        return res.data?.retest ?? res.data;
+        const res = await ptkClient.patch(`/api/v2/findings/retests/${retestId}/assign`, payload);
+        return res.data?.retest ?? res.data?.data ?? res.data;
     },
 
-    // POST /api/v1/retests/{id}/start
+    // POST /api/v2/findings/retests/{id}/start
     // No body. Transitions ASSIGNED → IN_PROGRESS.
     startRetest: async (retestId: string): Promise<FindingRetest> => {
-        const res = await ptkClient.post(`/api/v1/retests/${retestId}/start`);
-        return res.data?.retest ?? res.data;
+        const res = await ptkClient.post(`/api/v2/findings/retests/${retestId}/start`);
+        return res.data?.retest ?? res.data?.data ?? res.data;
     },
 
-    // POST /api/v1/retests/{id}/complete
+    // POST /api/v2/findings/retests/{id}/complete
     // Body: { result: FindingRetestResult, notes?: string }
     // Transitions IN_PROGRESS → COMPLETED.
     completeRetest: async (retestId: string, payload: CompleteRetestPayload): Promise<FindingRetest> => {
-        const res = await ptkClient.post(`/api/v1/retests/${retestId}/complete`, payload);
-        return res.data?.retest ?? res.data;
+        const res = await ptkClient.post(`/api/v2/findings/retests/${retestId}/complete`, payload);
+        return res.data?.retest ?? res.data?.data ?? res.data;
     },
 
-    // POST /api/v1/retests/{id}/cancel
+    // POST /api/v2/findings/retests/{id}/cancel
     // Body: { notes?: string }
     // Transitions any ACTIVE state → CANCELLED.
     cancelRetest: async (retestId: string, payload?: CancelRetestPayload): Promise<FindingRetest> => {
-        const res = await ptkClient.post(`/api/v1/retests/${retestId}/cancel`, payload ?? {});
-        return res.data?.retest ?? res.data;
+        const res = await ptkClient.post(`/api/v2/findings/retests/${retestId}/cancel`, payload ?? {});
+        return res.data?.retest ?? res.data?.data ?? res.data;
     },
 };
 

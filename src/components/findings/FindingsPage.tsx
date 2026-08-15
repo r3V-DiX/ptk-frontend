@@ -70,11 +70,11 @@ export default function FindingsPage() {
         useFindings(Object.keys(initFilters).length ? initFilters : { status: 'open' });
 
     useEffect(() => {
-        ptkClient.get('/api/v1/findings/summary').then(res => {
+        ptkClient.get('/api/v2/findings/summary').then(res => {
             const d = res.data as any;
             if (d?.top_targets) setAllTargets(d.top_targets.map((t: any) => t.target));
         }).catch(() => {});
-        ptkClient.get('/api/v1/findings/tools').then(res => {
+        ptkClient.get('/api/v2/findings/tools').then(res => {
             if (Array.isArray(res.data)) setAllTools(res.data as string[]);
         }).catch(() => {});
     }, []);

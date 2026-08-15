@@ -87,7 +87,7 @@ export interface ReportScan {
   tools:               string[];
 }
 
-// ─── Findings feed (backend /api/v1/findings/) ────────────────────────────────
+// ─── Findings feed (backend /api/v2/findings/) ────────────────────────────────
 
 export interface DashboardFinding {
   id:       string;

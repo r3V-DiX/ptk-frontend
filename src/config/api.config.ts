@@ -92,12 +92,12 @@ export const API_ENDPOINTS = {
     },
 
     FINDINGS: {
-        LIST: '/api/v1/findings',
-        GET: (id: string) => `/api/v1/findings/${id}`,
-        UPDATE: (id: string) => `/api/v1/findings/${id}`,
-        FALSE_POSITIVE: (id: string) => `/api/v1/findings/${id}/false-positive`,
+        LIST: '/api/v2/findings',
+        GET: (id: string) => `/api/v2/findings/${id}`,
+        UPDATE: (id: string) => `/api/v2/findings/${id}`,
+        FALSE_POSITIVE: (id: string) => `/api/v2/findings/${id}/false-positive`,
         LIST_WITH_ORIGIN: (origin: 'manual' | 'bulk' | 'scheduled') =>
-            `/api/v1/findings?scan_origin=${origin}`,
+            `/api/v2/findings?scan_origin=${origin}`,
     },
 
     DASHBOARD: {

@@ -112,7 +112,7 @@ function SeverityFeed() {
   useEffect(() => {
     const fetchSev = (severity: string) =>
       ptkClient
-        .get('/api/v1/findings/', { params: { severity, status: 'open', limit: 3, offset: 0 } })
+        .get('/api/v2/findings', { params: { severity, status: 'open', limit: 3, offset: 0 } })
         .then((res) => {
           const raw = res.data;
           return (Array.isArray(raw) ? raw : raw?.items ?? raw?.findings ?? []) as DashboardFinding[];
