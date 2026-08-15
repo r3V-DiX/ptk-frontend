@@ -161,8 +161,11 @@ export default function FindingsStatsBar({
             <div className="fsbar-search" style={{ position: 'relative', flex: 1, minWidth: 0, maxWidth: 380 }}>
                 <Search size={12} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--text-muted)' }} />
                 <input
+                    id="findings-search-input"
+                    name="findingsSearch"
                     type="text"
                     placeholder="Search by title, CVE, CWE, OWASP, target…"
+                    aria-label="Search findings by title, CVE, CWE, OWASP, target"
                     value={search}
                     onChange={e => onSearchChange(e.target.value)}
                     className="findings-search-input"

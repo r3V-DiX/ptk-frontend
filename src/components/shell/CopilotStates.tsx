@@ -40,7 +40,7 @@ export function ThinkingSequence({ step, pageKind }: ThinkingProps) {
             const done    = i < step;
             const current = i === step;
             return (
-              <div key={label} style={{
+              <div key={`step-${i}-${label}`} style={{
                 display: 'flex', alignItems: 'center', gap: 7,
                 opacity: i <= step ? 1 : 0.25,
                 transition: 'opacity 0.35s ease',

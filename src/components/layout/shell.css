@@ -344,7 +344,7 @@
   position:       relative;
   display:        flex;
   align-items:    center;
-  gap:            4px;
+  width:          100%;
 }
 
 .sh-nav-link {
@@ -352,11 +352,10 @@
   display:        flex;
   align-items:    center;
   gap:            10px;
-  flex:           1;
-  min-width:      0;
-  min-height:     32px;
+  width:          100%;
+  min-height:     34px;
   margin-bottom:  1px;
-  padding:        0 14px;
+  padding:        0 32px 0 12px;
   border-radius:  var(--radius-md);
   font-size:      13px;
   font-family:    var(--font-sans);
@@ -378,13 +377,17 @@
 
 .sh-nav-link:focus-visible {
   outline:     var(--focus-ring-width) solid var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
+  outline-offset: -1px;
 }
 
-.sh-nav-link--active,
+.sh-nav-link--active {
+  background:  var(--accent-subtle);
+  color:       var(--accent-primary);
+  font-weight: 600;
+}
+
 .sh-nav-link--active:hover {
-  background: var(--accent-subtle);
-  color:      var(--text-primary);
+  background: color-mix(in srgb, var(--accent-subtle) 80%, var(--bg-elevated));
 }
 
 /* Collapsed (not expanded): center the icon, hide label + star. */
@@ -432,38 +435,44 @@
   box-shadow:   0 0 6px var(--accent-primary);
 }
 
-/* Favorite (pin) toggle — appears on row hover / when pinned. */
+/* Favorite (pin) toggle — subtle resting state, full on hover / pinned. */
 .sh-nav-link__star {
+  position:        absolute;
+  right:           6px;
+  top:             50%;
+  transform:       translateY(-50%);
   display:         flex;
   align-items:     center;
   justify-content: center;
-  width:           24px;
-  height:          24px;
-  margin-right:    4px;
+  width:           22px;
+  height:          22px;
   border:          none;
   border-radius:   var(--radius-sm);
   background:      transparent;
   color:           var(--text-muted);
   cursor:          pointer;
-  opacity:         0;
+  opacity:         0.4;
   transition:      opacity var(--duration-150) var(--ease-standard),
                    background var(--duration-150) var(--ease-standard),
-                   color var(--duration-150) var(--ease-standard);
+                   color var(--duration-150) var(--ease-standard),
+                   transform var(--duration-150) var(--ease-standard);
   flex-shrink:     0;
 }
 
-.sh-nav-link-row:hover .sh-nav-link__star,
-.sh-nav-link__star--pinned {
-  opacity: 1;
+.sh-nav-link-row:hover .sh-nav-link__star {
+  opacity: 0.85;
 }
 
 .sh-nav-link__star:hover {
+  opacity:    1;
   background: var(--bg-hover);
   color:      var(--accent-primary);
+  transform:  scale(1.12);
 }
 
 .sh-nav-link__star--pinned {
-  color: var(--accent-primary);
+  opacity: 1 !important;
+  color:   var(--accent-primary);
 }
 
 /* Tooltip — only relevant in the collapsed, not-expanded rail.
@@ -1606,8 +1615,8 @@
 
 .sh-floating-copilot {
   position:        fixed;
-  right:           var(--space-lg);
-  bottom:          var(--space-lg);
+  right:           max(var(--space-xl, 24px), env(safe-area-inset-right, 24px));
+  bottom:          max(var(--space-xl, 24px), env(safe-area-inset-bottom, 24px));
   z-index:         var(--z-popover);
   display:         flex;
   align-items:     center;

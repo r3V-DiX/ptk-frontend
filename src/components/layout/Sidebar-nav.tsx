@@ -148,7 +148,7 @@ export function NavLink({
         aria-pressed={pinned}
         title={pinned ? 'Unpin from favorites' : 'Pin to favorites'}
       >
-        <Star size={13} strokeWidth={2} fill={pinned ? 'currentColor' : 'none'} />
+        <Star size={14} weight={pinned ? 'fill' : 'regular'} />
       </button>
     </div>
   );

@@ -56,11 +56,14 @@ export default function ScansFilterBar({ search, filter, counts, total, onSearch
                         <path d="M21 21l-4.35-4.35" strokeLinecap="round" />
                     </svg>
                     <input
+                        id="scans-search-input"
+                        name="scansSearch"
                         type="text"
                         value={search}
                         onChange={e => onSearch(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Escape') onSearch(''); }}
                         placeholder="Search by target or scan ID..."
+                        aria-label="Search by target or scan ID"
                         style={{
                             width: '100%',
                             padding: '7px 32px 7px 34px',

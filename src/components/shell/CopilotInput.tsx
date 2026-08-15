@@ -36,6 +36,8 @@ export function CopilotInput({ value, onChange, onSend, disabled = false, placeh
         transition: 'border-color var(--transition-fast), box-shadow var(--transition-fast)',
       }}>
         <input
+          id="copilot-query-input"
+          name="copilotQuery"
           ref={inputRef}
           value={value}
           onChange={e => onChange(e.target.value)}
@@ -45,6 +47,7 @@ export function CopilotInput({ value, onChange, onSend, disabled = false, placeh
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           placeholder={placeholder ?? 'Ask about your security posture…'}
+          aria-label={placeholder ?? 'Ask about your security posture'}
           disabled={disabled}
           style={{
             flex: 1, border: 'none', outline: 'none', background: 'transparent',

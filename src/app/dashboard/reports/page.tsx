@@ -173,9 +173,12 @@ export default function ReportsPage() {
                 <div style={{ position: 'relative', width: isMobile ? '100%' : 248 }}>
                     <Search size={13} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                     <input
+                        id="reports-search-input"
+                        name="reportsSearch"
                         type="text" value={search} onChange={e => setSearch(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Escape') setSearch(''); }}
                         placeholder="Search by target..."
+                        aria-label="Search reports by target"
                         style={{ width: '100%', height: 34, padding: '0 32px 0 34px', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', fontSize: 12, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s' }}
                     />
                     {search && (

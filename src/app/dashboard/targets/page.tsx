@@ -77,6 +77,8 @@ function FilterBar({
             <div style={{ position: 'relative', flex: 1, maxWidth: 320 }}>
                 <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                 <input
+                    id="tgt-search-input"
+                    name="targetSearch"
                     value={search}
                     onChange={e => onSearch(e.target.value)}
                     placeholder="Search targets..."
@@ -746,47 +748,51 @@ export default function TargetsPage() {
                     <h1 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em', fontFamily: 'var(--font-sans)' }}>
                         Targets
                     </h1>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                        <button onClick={() => setShowBulk(true)} style={{
-                            display: 'flex', alignItems: 'center', gap: 5,
-                            padding: '7px 12px', fontSize: 12, fontWeight: 500,
-                            color: 'var(--text-secondary)', backgroundColor: 'transparent',
-                            border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)',
-                            cursor: 'pointer', fontFamily: 'var(--font-sans)', transition: 'all 0.12s',
-                        }}
-                            onMouseEnter={e => { const el = e.currentTarget; el.style.borderColor = 'var(--accent-primary)'; el.style.color = 'var(--accent-primary)'; }}
-                            onMouseLeave={e => { const el = e.currentTarget; el.style.borderColor = 'var(--border-default)'; el.style.color = 'var(--text-secondary)'; }}>
-                            <Upload size={13} /> <span className="tgt-btn-label">Import</span>
-                        </button>
-                        <button onClick={() => setShowInventory(true)} style={{
-                            display: 'flex', alignItems: 'center', gap: 5,
-                            padding: '7px 12px', fontSize: 12, fontWeight: 500,
-                            color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)',
-                            border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)',
-                            cursor: 'pointer', fontFamily: 'var(--font-sans)', transition: 'all 0.12s',
-                        }}
-                            onMouseEnter={e => { const el = e.currentTarget; el.style.borderColor = 'var(--accent-primary)'; el.style.color = 'var(--accent-primary)'; }}
-                            onMouseLeave={e => { const el = e.currentTarget; el.style.borderColor = 'var(--border-default)'; el.style.color = 'var(--text-secondary)'; }}>
-                            <Plus size={13} /> <span className="tgt-btn-label">Add</span>
-                        </button>
-                        <button onClick={() => router.push('/dashboard/scans/new')} style={{
-                            display: 'flex', alignItems: 'center', gap: 5,
-                            padding: '7px 14px', fontSize: 12, fontWeight: 600,
-                            color: 'var(--text-inverse)', backgroundColor: 'var(--accent-primary)',
-                            border: '1px solid var(--accent-primary)', borderRadius: 'var(--radius-sm)',
-                            cursor: 'pointer', fontFamily: 'var(--font-sans)', transition: 'opacity 0.12s',
-                        }}
-                            onMouseEnter={e => { e.currentTarget.style.opacity = '0.85'; }}
-                            onMouseLeave={e => { e.currentTarget.style.opacity = '1'; }}>
-                            <Play size={12} /> <span className="tgt-btn-label">Scan</span>
-                        </button>
-                    </div>
+                    {apiTargets.length > 0 && (
+                        <div style={{ display: 'flex', gap: 6 }}>
+                            <button onClick={() => setShowBulk(true)} style={{
+                                display: 'flex', alignItems: 'center', gap: 5,
+                                padding: '7px 12px', fontSize: 12, fontWeight: 500,
+                                color: 'var(--text-secondary)', backgroundColor: 'transparent',
+                                border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)',
+                                cursor: 'pointer', fontFamily: 'var(--font-sans)', transition: 'all 0.12s',
+                            }}
+                                onMouseEnter={e => { const el = e.currentTarget; el.style.borderColor = 'var(--accent-primary)'; el.style.color = 'var(--accent-primary)'; }}
+                                onMouseLeave={e => { const el = e.currentTarget; el.style.borderColor = 'var(--border-default)'; el.style.color = 'var(--text-secondary)'; }}>
+                                <Upload size={13} /> <span className="tgt-btn-label">Import</span>
+                            </button>
+                            <button onClick={() => setShowInventory(true)} style={{
+                                display: 'flex', alignItems: 'center', gap: 5,
+                                padding: '7px 12px', fontSize: 12, fontWeight: 500,
+                                color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)',
+                                border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)',
+                                cursor: 'pointer', fontFamily: 'var(--font-sans)', transition: 'all 0.12s',
+                            }}
+                                onMouseEnter={e => { const el = e.currentTarget; el.style.borderColor = 'var(--accent-primary)'; el.style.color = 'var(--accent-primary)'; }}
+                                onMouseLeave={e => { const el = e.currentTarget; el.style.borderColor = 'var(--border-default)'; el.style.color = 'var(--text-secondary)'; }}>
+                                <Plus size={13} /> <span className="tgt-btn-label">Add</span>
+                            </button>
+                            <button onClick={() => router.push('/dashboard/scans/new')} style={{
+                                display: 'flex', alignItems: 'center', gap: 5,
+                                padding: '7px 14px', fontSize: 12, fontWeight: 600,
+                                color: 'var(--text-inverse)', backgroundColor: 'var(--accent-primary)',
+                                border: '1px solid var(--accent-primary)', borderRadius: 'var(--radius-sm)',
+                                cursor: 'pointer', fontFamily: 'var(--font-sans)', transition: 'opacity 0.12s',
+                            }}
+                                onMouseEnter={e => { e.currentTarget.style.opacity = '0.85'; }}
+                                onMouseLeave={e => { e.currentTarget.style.opacity = '1'; }}>
+                                <Play size={12} /> <span className="tgt-btn-label">Scan</span>
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 {/* Quick-add bar */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                     <div style={{ position: 'relative', flex: 1, maxWidth: 360 }}>
                         <input
+                            id="tgt-quick-add-input"
+                            name="quickAddHost"
                             value={quickAddHost}
                             onChange={e => setQuickAddHost(e.target.value)}
                             onKeyDown={e => { if (e.key === 'Enter') handleQuickAdd(); }}
