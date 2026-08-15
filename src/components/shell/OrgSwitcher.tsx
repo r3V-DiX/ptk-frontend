@@ -28,15 +28,14 @@ export function OrgSwitcher() {
   const [open,       setOpen]       = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const { isPersonal } = usePersonalContext();
+  const {
+    isPersonalIdentity,
+    isBusinessIdentity,
+    isPersonalContext,
+    hasOrgMemberships,
+    shouldShowOrgSwitcher,
+  } = usePersonalContext();
   const { can } = useV2Capabilities();
-
-  const displayName   = activeOrg?.name ?? 'My Organization';
-  const isPersonalOrg = activeOrg?.name === 'Personal Workspace';
-  const ActiveIcon    = isPersonalOrg ? Home : Building2;
-
-  // Can the user create organizations? (org.manage permission)
-  const canCreateOrg = can(V2_PERMISSIONS.ORG_MANAGE);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -59,141 +58,159 @@ export function OrgSwitcher() {
 
   const handleCreated = useCallback(async (orgId: string) => {
     setShowCreate(false);
-    // Apply V2 organization context before refresh — reuse the existing V2 context helper
-    const identityId = sessionStore.getIdentityId();
-    if (identityId) {
-      try {
-        const ctx = await authServiceV2.selectV2Organization({
-          identity_id: identityId,
-          org_id: orgId,
-          remembered_workspace_id: null,
-        });
-        // Apply resolved context (active_org_id, active_workspace_id) to sessionStore + orgStore
-        sessionStore.applyContext({
-          active_org_id: ctx.active_org_id ?? orgId,
-          active_workspace_id: ctx.active_workspace_id ?? null,
-        });
-      } catch (err) {
-        // Context switch failed; refresh will still show the org in list
-        // but active context won't be applied — user can still switch manually
-        console.error('[OrgSwitcher] Failed to apply V2 org context after create:', err);
-      }
-    }
-    await refresh();
-  }, [refresh]);
+    await switchOrg(orgId);
+  }, [switchOrg]);
+
+  // If user is Personal with 0 memberships, hide switcher completely
+  if (!shouldShowOrgSwitcher && !loading) {
+    return null;
+  }
+
+  const isPersonalActive = isPersonalContext;
+  const displayName = isPersonalActive ? 'Personal Workspace' : (activeOrg?.name ?? 'My Organization');
+  const ActiveIcon = isPersonalActive ? Home : Building2;
+
+  // Can the user create organizations? (org.manage permission or personal user with orgs)
+  const canCreateOrg = can(V2_PERMISSIONS.ORG_MANAGE) || isPersonalIdentity;
 
   return (
     <>
-      {/* Hide entire OrgSwitcher for personal users (no org memberships) */}
-      {isPersonal ? null : (
-        <>
-          <div ref={wrapRef} style={{ position: 'relative' }}>
-            <button
-              onClick={() => setOpen(v => !v)}
-              aria-label="Organization switcher"
-              aria-expanded={open}
-              aria-haspopup="listbox"
-              title="Organization"
-              className={`sh-org-trigger${open ? ' sh-org-trigger--open' : ''}`}
-            >
-              {loading
-                ? <Loader2    size={13} strokeWidth={1.5} style={{ flexShrink: 0, animation: 'sh-spin 0.8s linear infinite' }} />
-                : <ActiveIcon size={13} strokeWidth={1.5} style={{ flexShrink: 0 }} />
-              }
-              <span
-                className="org-name-label"
-                style={{ fontSize: 13, fontWeight: 500, fontFamily: 'var(--font-sans)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, textAlign: 'left', letterSpacing: '-0.01em' }}
-              >
-                {displayName}
-              </span>
-              <ChevronDown size={11} strokeWidth={1.5} style={{ flexShrink: 0, transition: 'transform var(--transition-fast)', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }} />
-            </button>
+      <div ref={wrapRef} style={{ position: 'relative' }}>
+        <button
+          onClick={() => setOpen(v => !v)}
+          aria-label="Organization switcher"
+          aria-expanded={open}
+          aria-haspopup="listbox"
+          title="Organization"
+          className={`sh-org-trigger${open ? ' sh-org-trigger--open' : ''}`}
+        >
+          {loading
+            ? <Loader2    size={13} strokeWidth={1.5} style={{ flexShrink: 0, animation: 'sh-spin 0.8s linear infinite' }} />
+            : <ActiveIcon size={13} strokeWidth={1.5} style={{ flexShrink: 0 }} />
+          }
+          <span
+            className="org-name-label"
+            style={{ fontSize: 13, fontWeight: 500, fontFamily: 'var(--font-sans)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, textAlign: 'left', letterSpacing: '-0.01em' }}
+          >
+            {displayName}
+          </span>
+          <ChevronDown size={11} strokeWidth={1.5} style={{ flexShrink: 0, transition: 'transform var(--transition-fast)', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }} />
+        </button>
 
-            {open && (
-              <div
-                role="listbox"
-                aria-label="Switch organization"
-                style={{
-                  position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 'var(--z-popover)',
-                  minWidth: 260, background: 'var(--bg-card)',
-                  border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)',
-                  boxShadow: 'var(--shadow-dropdown)', overflow: 'hidden',
-                  animation: 'sh-drop-in var(--duration-150) var(--ease-standard)',
-                }}
-              >
-                {/* Header */}
-                <div style={{ padding: '10px 14px 8px', borderBottom: '1px solid var(--border-default)' }}>
-                  <p style={{ margin: 0, fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                    Organizations
-                  </p>
+        {open && (
+          <div
+            role="listbox"
+            aria-label="Switch organization"
+            style={{
+              position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 'var(--z-popover)',
+              minWidth: 260, background: 'var(--bg-card)',
+              border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)',
+              boxShadow: 'var(--shadow-dropdown)', overflow: 'hidden',
+              animation: 'sh-drop-in var(--duration-150) var(--ease-standard)',
+            }}
+          >
+            {/* Header */}
+            <div style={{ padding: '10px 14px 8px', borderBottom: '1px solid var(--border-default)' }}>
+              <p style={{ margin: 0, fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                Contexts
+              </p>
+            </div>
+
+            {/* List */}
+            <div style={{ padding: '6px', maxHeight: 280, overflowY: 'auto' }}>
+              {loading && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+                  <Loader2 size={16} strokeWidth={1.5} style={{ animation: 'sh-spin 0.8s linear infinite', color: 'var(--text-muted)' }} />
                 </div>
+              )}
 
-                {/* Org list */}
-                <div style={{ padding: '6px', maxHeight: 280, overflowY: 'auto' }}>
-                  {loading && (
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-                      <Loader2 size={16} strokeWidth={1.5} style={{ animation: 'sh-spin 0.8s linear infinite', color: 'var(--text-muted)' }} />
-                    </div>
-                  )}
-
-                  {!loading && orgs.map(org => {
-                    const isActive   = org.id === activeOrg?.id;
-                    const isPersonal = org.name === 'Personal Workspace';
-                    const OrgIcon    = isPersonal ? Home : Building2;
-                    return (
-                      <div
-                        key={org.id}
-                        role="option"
-                        aria-selected={isActive}
-                        onClick={() => { if (!isActive) { switchOrg(org.id); setOpen(false); } }}
-                        className={`sh-org-item${isActive ? ' sh-org-item--active' : ''}`}
-                      >
-                        <div style={{
-                          width: 30, height: 30, borderRadius: 'var(--radius-md)',
-                          backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-                        }}>
-                          <OrgIcon size={14} color={isActive ? 'var(--accent-primary)' : 'var(--text-muted)'} strokeWidth={1.5} />
-                        </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <p style={{ margin: 0, fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {org.name}
-                          </p>
-                          <p style={{ margin: '2px 0 0', fontSize: 10, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                            <RoleIcon role={org.my_role} />
-                            {org.my_role ?? 'member'} · {org.plan ?? 'free'}
-                          </p>
-                        </div>
-                        {isActive && <Check size={13} color="var(--accent-primary)" strokeWidth={2} style={{ flexShrink: 0 }} />}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Create org — only show if user has org.manage permission in active org */}
-                {canCreateOrg && (
-                  <div style={{ padding: '6px', borderTop: '1px solid var(--border-default)' }}>
-                    <button
-                      onClick={handleCreate}
-                      className="sh-org-create"
-                    >
-                      <Plus size={12} strokeWidth={1.5} />
-                      Create organization
-                    </button>
+              {/* Personal Workspace option — available only for PERSONAL identity */}
+              {!loading && isPersonalIdentity && (
+                <div
+                  role="option"
+                  aria-selected={isPersonalActive}
+                  onClick={() => {
+                    if (!isPersonalActive) {
+                      switchOrg(null);
+                      setOpen(false);
+                    }
+                  }}
+                  className={`sh-org-item${isPersonalActive ? ' sh-org-item--active' : ''}`}
+                >
+                  <div style={{
+                    width: 30, height: 30, borderRadius: 'var(--radius-md)',
+                    backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                  }}>
+                    <Home size={14} color={isPersonalActive ? 'var(--accent-primary)' : 'var(--text-muted)'} strokeWidth={1.5} />
                   </div>
-                )}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ margin: 0, fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      Personal Workspace
+                    </p>
+                    <p style={{ margin: '2px 0 0', fontSize: 10, color: 'var(--text-muted)' }}>
+                      Individual context
+                    </p>
+                  </div>
+                  {isPersonalActive && <Check size={13} color="var(--accent-primary)" strokeWidth={2} style={{ flexShrink: 0 }} />}
+                </div>
+              )}
+
+              {/* Organization options */}
+              {!loading && orgs.map(org => {
+                const isActive = !isPersonalActive && org.id === activeOrg?.id;
+                return (
+                  <div
+                    key={org.id}
+                    role="option"
+                    aria-selected={isActive}
+                    onClick={() => { if (!isActive) { switchOrg(org.id); setOpen(false); } }}
+                    className={`sh-org-item${isActive ? ' sh-org-item--active' : ''}`}
+                  >
+                    <div style={{
+                      width: 30, height: 30, borderRadius: 'var(--radius-md)',
+                      backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                    }}>
+                      <Building2 size={14} color={isActive ? 'var(--accent-primary)' : 'var(--text-muted)'} strokeWidth={1.5} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p style={{ margin: 0, fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {org.name}
+                      </p>
+                      <p style={{ margin: '2px 0 0', fontSize: 10, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <RoleIcon role={org.my_role} />
+                        {org.my_role ?? 'member'} · {org.plan ?? 'free'}
+                      </p>
+                    </div>
+                    {isActive && <Check size={13} color="var(--accent-primary)" strokeWidth={2} style={{ flexShrink: 0 }} />}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Create org — only show if user has permission */}
+            {canCreateOrg && (
+              <div style={{ padding: '6px', borderTop: '1px solid var(--border-default)' }}>
+                <button
+                  onClick={handleCreate}
+                  className="sh-org-create"
+                >
+                  <Plus size={12} strokeWidth={1.5} />
+                  Create organization
+                </button>
               </div>
             )}
-
           </div>
+        )}
 
-          {showCreate && (
-            <CreateOrgModal
-              onClose={  () => setShowCreate(false)}
-              onCreated={handleCreated}
-            />
-          )}
-        </>
+      </div>
+
+      {showCreate && (
+        <CreateOrgModal
+          onClose={  () => setShowCreate(false)}
+          onCreated={handleCreated}
+        />
       )}
     </>
   );

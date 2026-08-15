@@ -226,35 +226,17 @@ export default function FindingsPage() {
                     {/* Empty states */}
                     {!loading && !findingsError && findings.length === 0 && (
                         !hasActiveFilters ? (
-                            isPersonal ? (
-                                <PersonalEmptyState
-                                    title="No findings yet"
-                                    description="You don't have an organization yet. Create one to run scans and discover security issues."
-                                    ctaLabel="Create organization"
-                                    onCreateOrg={(orgId) => {
-                                        window.location.reload();
-                                    }}
-                                    secondaryCta="Learn more"
-                                    secondaryHref="https://docs.rivedix.com/organizations"
-                                    icon={
-                                        <div style={{ width: 48, height: 48, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                            <Shield size={22} color="var(--text-muted)" strokeWidth={1.5} />
-                                        </div>
-                                    }
-                                />
-                            ) : (
-                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '64px 24px', gap: 10, textAlign: 'center' }}>
-                                    <div style={{ width: 48, height: 48, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                        <Shield size={22} color="var(--text-muted)" strokeWidth={1.5} />
-                                    </div>
-                                    <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>No findings yet</p>
-                                    <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>Run a scan on a target to start discovering security issues.</p>
-                                    <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-                                        <a href="/dashboard/targets" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 16px', fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', backgroundColor: 'transparent', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', textDecoration: 'none' }}>Manage targets</a>
-                                        <a href="/dashboard/scans/new" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 16px', fontSize: 12, fontWeight: 600, color: 'var(--text-inverse)', backgroundColor: 'var(--accent-primary)', border: '1px solid var(--accent-primary)', borderRadius: 'var(--radius-sm)', textDecoration: 'none' }}>Run a scan</a>
-                                    </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '64px 24px', gap: 10, textAlign: 'center' }}>
+                                <div style={{ width: 48, height: 48, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                    <Shield size={22} color="var(--text-muted)" strokeWidth={1.5} />
                                 </div>
-                            )
+                                <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>No findings yet</p>
+                                <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>Run a scan on a target to start discovering security issues.</p>
+                                <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+                                    <a href="/dashboard/targets" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 16px', fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', backgroundColor: 'transparent', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', textDecoration: 'none' }}>Manage targets</a>
+                                    <a href="/dashboard/scans/new" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 16px', fontSize: 12, fontWeight: 600, color: 'var(--text-inverse)', backgroundColor: 'var(--accent-primary)', border: '1px solid var(--accent-primary)', borderRadius: 'var(--radius-sm)', textDecoration: 'none' }}>Run a scan</a>
+                                </div>
+                            </div>
                         ) : (
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '48px 24px', gap: 8 }}>
                                 <Shield size={22} color="var(--text-muted)" strokeWidth={1.5} />

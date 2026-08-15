@@ -437,77 +437,30 @@ export default function ScansPage() {
 
                 {/* Empty state — only show when no error */}
                 {!loading && !loadError && filtered.length === 0 && (
-                    !hasFilters && isPersonal ? (
-                        <PersonalEmptyState
-                            title="No scans yet"
-                            description="You don't have an organization yet. Create one to run scans and discover security issues."
-                            ctaLabel="Create organization"
-                            onCreateOrg={(orgId) => {
-                                window.location.reload();
-                            }}
-                            secondaryCta="Learn more"
-                            secondaryHref="https://docs.rivedix.com/organizations"
-                            icon={
-                                <div style={{ width: 56, height: 56, borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)' }}>
-                                    <Shield size={24} color="var(--text-muted)" />
-                                </div>
-                            }
-                        />
-                    ) : (
+                    <div style={{
+                        display: 'flex', flexDirection: 'column', alignItems: 'center',
+                        justifyContent: 'center', padding: '64px 24px', gap: 12,
+                    }}>
                         <div style={{
-                            display: 'flex', flexDirection: 'column', alignItems: 'center',
-                            justifyContent: 'center', padding: '64px 24px', gap: 12,
+                            width: 56, height: 56, borderRadius: 'var(--radius-lg)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            backgroundColor: 'var(--bg-elevated)',
+                            border: '1px solid var(--border-default)',
                         }}>
-                            <div style={{
-                                width: 56, height: 56, borderRadius: 'var(--radius-lg)',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                backgroundColor: 'var(--bg-elevated)',
-                                border: '1px solid var(--border-default)',
-                            }}>
-                                <Shield size={24} color="var(--text-muted)" />
-                            </div>
-
-                            <div style={{ textAlign: 'center' }}>
-                                <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 6px' }}>
-                                    {hasFilters ? 'No scans match your filters' : 'No scans yet'}
-                                </p>
-                                <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
-                                    {hasFilters
-                                        ? 'Try adjusting your search or filters'
-                                        : 'Run your first scan to see results here'}
-                                </p>
-                            </div>
-
-                            {hasFilters ? (
-                                <button
-                                    onClick={() => { setSearch(''); setFilter('all'); }}
-                                    style={{
-                                        marginTop: 4, padding: '6px 14px', fontSize: 13,
-                                        color: 'var(--accent-primary)', background: 'none',
-                                        border: 'none', cursor: 'pointer', textDecoration: 'underline',
-                                    }}
-                                >
-                                    Clear filters
-                                </button>
-                            ) : (
-                                <Link
-                                    href="/dashboard/scans/new"
-                                    style={{
-                                        marginTop: 4,
-                                        display: 'inline-flex', alignItems: 'center', gap: 6,
-                                        padding: '8px 16px', fontSize: 13, fontWeight: 600,
-                                        color: 'var(--text-inverse)',
-                                        backgroundColor: 'var(--accent-primary)',
-                                        borderRadius: 'var(--radius-sm)',
-                                        textDecoration: 'none',
-                                    }}
-                                >
-                                    <Play size={13} fill="currentColor" />
-                                    New Scan
-                                </Link>
-                            )}
+                            <Shield size={24} color="var(--text-muted)" />
                         </div>
-                    )
+                        <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>
+                            {hasFilters ? 'No scans match your filters' : 'No scans yet'}
+                        </p>
+                        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
+                            {hasFilters ? 'Try adjusting or clearing your filters.' : 'Run your first security scan on a target.'}
+                        </p>
+                        {!hasFilters && (
+                            <Link href="/dashboard/scans/new" className="sh-sidebar__cta" style={{ marginTop: 8, display: 'inline-flex', padding: '8px 16px', borderRadius: 'var(--radius-md)' }}>
+                                New Scan
+                            </Link>
+                        )}
+                    </div>
                 )}
 
                 {/* Rows */}

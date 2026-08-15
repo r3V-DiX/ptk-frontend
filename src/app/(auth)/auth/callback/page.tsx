@@ -5,7 +5,19 @@ import { useAuth } from '@/contexts/auth-context';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { redirectWithPolicyCheck } from '@/lib/auth/policyRedirect';
 import { resolvePostAuthDestination } from '@/lib/auth/postAuthDestination';
-import { authClient, ptkClient } from '@/lib/api/client';
+import { authClient, ptkClient, unwrap } from '@/lib/api/client';
+import { sessionStore } from '@/lib/store/sessionStore';
+
+interface SessionSetPayload {
+    id?: string;
+    identity_id?: string;
+    session_id?: string;
+    access_token?: string;
+    active_org_id?: string | null;
+    active_workspace_id?: string | null;
+    active_org?: { org_id?: string } | null;
+    workspaces?: unknown[];
+}
 
 function AuthCallbackContent() {
     const { refreshUser, user } = useAuth();
@@ -15,28 +27,104 @@ function AuthCallbackContent() {
 
     useEffect(() => {
         const run = async () => {
+            const storedProvider = typeof window !== 'undefined'
+                ? sessionStorage.getItem('ptk_oauth_provider')
+                : null;
+            if (typeof window !== 'undefined') {
+                sessionStorage.removeItem('ptk_oauth_provider');
+            }
+            const isMicrosoft = Boolean(
+                storedProvider === 'microsoft' ||
+                (typeof window !== 'undefined' && window.location.href.includes('microsoft'))
+            );
+            const provider = isMicrosoft ? 'microsoft' : 'google';
+
             const oauthError = searchParams.get('error');
             if (oauthError) {
+                console.error('[auth] OAuth callback returned error', {
+                    provider,
+                    stage: 'oauth_callback',
+                    error_code: oauthError,
+                });
                 setError('Authentication failed. Please try again.');
                 setTimeout(() => router.push(`/login?error=${oauthError}`), 2000);
                 return;
             }
 
-            // Google OAuth passes token in URL — POST it back to set the cookie
-            // (cross-port redirect drops Set-Cookie, so we do it explicitly here)
             const token = searchParams.get('token');
-            if (token) {
-                try {
-                    await authClient.post('/api/v1/auth/session/set', { token });
-                } catch {
-                    router.push('/login?error=SESSION_SET_FAILED');
-                    return;
-                }
+            if (!token) {
+                console.error('[auth] OAuth callback missing token parameter', {
+                    provider,
+                    stage: 'oauth_callback',
+                    error_code: 'MISSING_TOKEN',
+                });
+                router.push('/login?error=MISSING_TOKEN');
+                return;
             }
 
+            // 1. Establish cookie session via backend (V1 compatibility) + retrieve session info
+            let sessionData: SessionSetPayload | null = null;
+            try {
+                const res = await authClient.post('/api/v1/auth/session/set', { token });
+                sessionData = unwrap<SessionSetPayload>(res);
+            } catch (err: unknown) {
+                const e = err as {
+                    response?: { status?: number; data?: { error?: { code?: string } } };
+                    error?: { code?: string; status_code?: number };
+                    meta?: { request_id?: string };
+                };
+                console.error('[auth] OAuth session set failed', {
+                    provider,
+                    stage: 'oauth_exchange',
+                    error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'SESSION_SET_FAILED',
+                    http_status: e?.response?.status ?? e?.error?.status_code ?? null,
+                    request_id: e?.meta?.request_id ?? null,
+                });
+                router.push('/login?error=SESSION_SET_FAILED');
+                return;
+            }
+
+            // 2. Establish V2 bearer session in sessionStore
+            try {
+                const identityId = sessionData?.identity_id || sessionData?.id || '';
+                const sessionId = sessionData?.session_id || '';
+                const activeOrgId = sessionData?.active_org_id || sessionData?.active_org?.org_id || null;
+                const activeWorkspaceId = sessionData?.active_workspace_id || null;
+
+                sessionStore.applySession({
+                    identity_id: identityId,
+                    session_id: sessionId,
+                    bearer_token: token,
+                    active_org_id: activeOrgId,
+                    active_workspace_id: activeWorkspaceId,
+                    remember_me: false,
+                });
+            } catch {
+                console.error('[auth] OAuth session apply failed', {
+                    provider,
+                    stage: 'session_apply',
+                    error_code: 'SESSION_APPLY_FAILED',
+                });
+                router.push('/login?error=SESSION_APPLY_FAILED');
+                return;
+            }
+
+            // 3. Refresh user state via V2-first getCurrentUser
             try {
                 await refreshUser();
-            } catch {
+            } catch (err: unknown) {
+                const e = err as {
+                    response?: { status?: number; data?: { error?: { code?: string } } };
+                    error?: { code?: string; status_code?: number };
+                    meta?: { request_id?: string };
+                };
+                console.error('[auth] OAuth refresh user failed', {
+                    provider,
+                    stage: 'refresh_user',
+                    error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'REFRESH_USER_FAILED',
+                    http_status: e?.response?.status ?? e?.error?.status_code ?? null,
+                    request_id: e?.meta?.request_id ?? null,
+                });
                 router.push('/login?error=AUTH_FAILED');
             }
         };
@@ -64,14 +152,7 @@ function AuthCallbackContent() {
             return;
         }
 
-        // AU-2: previously, a brand-new OAuth user (createdAt < 60s) was routed
-        // to the legacy V1 `/onboarding` wizard here. That page sits entirely
-        // outside dashboard/layout.tsx's ConsentProvider/OnboardingGate tree
-        // (its own standalone useAuth()-based guard), so it bypassed both gates
-        // — see AUTH_ONBOARDING_DEMO_AUDIT_Report.md §K/§L. Every OAuth user
-        // (new or returning) now converges on the same destination as every
-        // other auth path via the centralized resolver; /dashboard's own gates
-        // decide what they see next.
+        // Centralized post-auth destination resolution
         const dest = resolvePostAuthDestination(user);
         redirectWithPolicyCheck(router.replace.bind(router), dest);
     }, [user, router]);

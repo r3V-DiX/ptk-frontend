@@ -151,17 +151,40 @@ export function SignInContent() {
 
   // ── Providers — reuse the existing V1 OAuth URL flows (Safe per FI-A3.0) ────
 
-  const handleProviderOAuth = async (getUrl: () => Promise<{ url: string }>, setLoading: (v: boolean) => void) => {
+  const handleProviderOAuth = async (
+    provider: 'google' | 'microsoft',
+    getUrl: () => Promise<{ url: string }>,
+    setLoading: (v: boolean) => void,
+  ) => {
     setLoading(true);
     setSubmitError(null);
     const redirect = searchParams.get('redirect');
     if (redirect) sessionStorage.setItem('ptk_oauth_redirect', redirect);
+    sessionStorage.setItem('ptk_oauth_provider', provider);
     try {
       const res = await getUrl();
-      if (res?.url) window.location.href = res.url;
-      else setLoading(false);
-    } catch {
+      if (res?.url) {
+        window.location.href = res.url;
+      } else {
+        setLoading(false);
+        console.error('[auth] OAuth start failed: no URL returned', {
+          provider,
+          stage: 'oauth_start',
+          error_code: 'OAUTH_URL_MISSING',
+        });
+        setSubmitError(`Unable to start ${provider === 'google' ? 'Google' : 'Microsoft'} sign-in.`);
+      }
+    } catch (err: unknown) {
       setLoading(false);
+      const e = err as { response?: { status?: number; data?: { error?: { code?: string } } }; error?: { code?: string; status_code?: number }; meta?: { request_id?: string } };
+      console.error('[auth] OAuth start failed', {
+        provider,
+        stage: 'oauth_start',
+        error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'OAUTH_START_FAILED',
+        http_status: e?.response?.status ?? e?.error?.status_code ?? null,
+        request_id: e?.meta?.request_id ?? null,
+      });
+      setSubmitError(`Unable to start ${provider === 'google' ? 'Google' : 'Microsoft'} sign-in. Please try again.`);
     }
   };
 
@@ -248,12 +271,12 @@ export function SignInContent() {
 
             <div className="flex flex-col gap-3">
               <GoogleButton
-                onClick={() => handleProviderOAuth(() => authService.getGoogleAuthUrl(), setGoogleLoading)}
+                onClick={() => handleProviderOAuth('google', () => authService.getGoogleAuthUrl(), setGoogleLoading)}
                 disabled={googleLoading || isSubmitting}
                 loading={googleLoading}
               />
               <MicrosoftButton
-                onClick={() => handleProviderOAuth(() => authService.getMicrosoftAuthUrl(), setMicrosoftLoading)}
+                onClick={() => handleProviderOAuth('microsoft', () => authService.getMicrosoftAuthUrl(), setMicrosoftLoading)}
                 disabled={microsoftLoading || isSubmitting}
                 loading={microsoftLoading}
               />

@@ -68,7 +68,14 @@ export default function ProfilePage() {
         ptkClient.get('/api/v1/privacy/requests'),
       ]);
       setConsentStatus(statusRes.data);
-      setPrivacyReqs(reqsRes.data ?? []);
+      const rawReqs = reqsRes.data;
+      if (Array.isArray(rawReqs)) {
+        setPrivacyReqs(rawReqs);
+      } else if (rawReqs && typeof rawReqs === 'object' && Array.isArray((rawReqs as { requests?: PrivacyRequest[] }).requests)) {
+        setPrivacyReqs((rawReqs as { requests: PrivacyRequest[] }).requests);
+      } else {
+        setPrivacyReqs([]);
+      }
     } catch { /* privacy section gracefully skips */ }
     finally { setPrivacyLoading(false); }
   }, []);
@@ -178,10 +185,11 @@ export default function ProfilePage() {
     } finally { setSubmitting(''); }
   };
 
+  const reqList = Array.isArray(privacyReqs) ? privacyReqs : [];
   const pendingOf = (type: PrivacyRequest['request_type']) =>
-    privacyReqs.some(r => r.request_type === type && ['pending', 'processing'].includes(r.status));
+    reqList.some(r => r.request_type === type && ['pending', 'processing'].includes(r.status));
 
-  const deleteReq = privacyReqs.find(r => r.request_type === 'delete' && ['pending', 'processing'].includes(r.status)) ?? null;
+  const deleteReq = reqList.find(r => r.request_type === 'delete' && ['pending', 'processing'].includes(r.status)) ?? null;
   const deletePending = !!deleteReq;
   const canCancelDelete = !!deleteReq && (
     deleteReq.status === 'pending' ||
@@ -461,12 +469,12 @@ export default function ProfilePage() {
                 </div>
 
                 {/* Request history */}
-                {privacyReqs.length > 0 && (
+                {reqList.length > 0 && (
                   <div>
                     <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 8px' }}>Request History</p>
                     <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
-                      {privacyReqs.slice(0, 5).map((r, i) => (
-                        <div key={r.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderBottom: i < Math.min(privacyReqs.length, 5) - 1 ? '1px solid var(--border-default)' : 'none', backgroundColor: 'var(--bg-elevated)', gap: 12, flexWrap: 'wrap' }}>
+                      {reqList.slice(0, 5).map((r, i) => (
+                        <div key={r.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderBottom: i < Math.min(reqList.length, 5) - 1 ? '1px solid var(--border-default)' : 'none', backgroundColor: 'var(--bg-elevated)', gap: 12, flexWrap: 'wrap' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', textTransform: 'capitalize' }}>{r.request_type}</span>
                             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)' }}>{formatDate(r.created_at, true)}</span>

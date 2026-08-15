@@ -140,8 +140,8 @@ export function useV2Capabilities(): V2Capabilities {
 
   const activeRoleId = activeMembership?.role_id ?? null;
 
-  // Personal user = has V2 session but no active org/workspace
-  const isPersonal = hasV2Session && activeOrgId === null && sessionStore.getActiveWorkspaceId() === null;
+  // Personal context = has V2 session and no active org
+  const isPersonal = hasV2Session && activeOrgId === null;
 
   // Org member = has V2 session AND active org (regardless of role)
   const isOrgMember = hasV2Session && activeOrgId !== null;

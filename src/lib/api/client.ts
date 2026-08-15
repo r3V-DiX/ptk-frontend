@@ -45,6 +45,24 @@ function dispatchConsentRequired(code: string) {
   }
 }
 
+/**
+ * Unwrap an API response envelope. Handles standard { data: ... } and nested envelopes.
+ */
+export function unwrap<T>(res: unknown): T {
+  const outer = (res as { data?: unknown } | null)?.data;
+  const inner = (outer as { data?: unknown } | null)?.data;
+
+  if (inner === undefined || inner === null) {
+    return outer as T;
+  }
+
+  if (typeof inner === 'object' && inner !== null && 'data' in inner && 'success' in inner) {
+    return (inner as { data: T }).data;
+  }
+
+  return inner as T;
+}
+
 // ============================================
 // CLIENT FACTORY
 // ============================================
@@ -62,7 +80,14 @@ function createClient(baseURL: string) {
   // ── Response Interceptor ──────────────────────────────────────────────────
 
   client.interceptors.response.use(
-    (response: AxiosResponse) => response,
+    (response: AxiosResponse) => {
+      // Preserve x-request-id from successful responses for traceability
+      const reqId = response.headers?.['x-request-id'] as string | undefined;
+      if (reqId) {
+        response.data = { ...response.data, meta: { ...response.data?.meta, request_id: reqId } };
+      }
+      return response;
+    },
     (error: AxiosError) => {
       if (error.response) {
         const data = error.response.data as Record<string, unknown> | unknown;
@@ -74,10 +99,15 @@ function createClient(baseURL: string) {
           dispatchSessionCleared();
         }
 
-        // Backend sent a proper ApiErrorResponse — pass it through as-is
+        // Backend sent a proper ApiErrorResponse — pass it through as-is,
+        // ensuring request_id is preserved from headers if missing in body
         if (data && typeof data === "object" && (data as Record<string, unknown>).success === false && (data as Record<string, unknown>).error) {
           const errorData = data as Record<string, unknown> & { _url?: string; meta?: { request_id?: string } };
           errorData._url = error.config?.url || '';
+          const headerReqId = error.response.headers?.['x-request-id'] as string | undefined;
+          if (headerReqId && errorData.meta && !errorData.meta.request_id) {
+            errorData.meta.request_id = headerReqId;
+          }
           return Promise.reject(errorData as unknown as ErrorResponse);
         }
 
@@ -254,26 +284,18 @@ ptkClient.interceptors.request.use((config) => {
 ptkClient.interceptors.response.use(
   (response: AxiosResponse) => {
     const body = response.data;
-
     if (body && typeof body === "object" && "success" in body && body.success === true) {
+      const reqId = body.meta?.request_id ?? null;
       if (body.meta?.pagination) {
-        // Paginated response — flatten pagination into the payload so callers
-        // don't lose total/limit/offset/has_more when the wrapper is stripped.
-        response.data = {
-          items: body.data,
-          total: body.meta.pagination.total,
-          limit: body.meta.pagination.limit,
-          offset: body.meta.pagination.offset,
-          has_more: body.meta.pagination.has_more,
-        };
+        response.data = { items: body.data, total: body.meta.pagination.total, limit: body.meta.pagination.limit, offset: body.meta.pagination.offset, has_more: body.meta.pagination.has_more, _requestId: reqId };
+      } else if (Array.isArray(body.data)) {
+        response.data = body.data;
+      } else if (body.data && typeof body.data === "object") {
+        response.data = { ...body.data, _requestId: reqId };
       } else {
-        // Single item / action result
         response.data = body.data;
       }
     }
-
-    // Anything without a "success" key (blobs, streams, auth responses) falls
-    // through untouched.
     return response;
   },
   (error) => {

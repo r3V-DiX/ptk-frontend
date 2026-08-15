@@ -5,6 +5,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { orgService, type Org } from '../services/org.service';
 import { orgStore } from '@/lib/store/orgStore';
+import { sessionStore } from '@/lib/store/sessionStore';
+import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 
 interface UseOrgsResult {
   orgs:          Org[];
@@ -12,7 +14,7 @@ interface UseOrgsResult {
   activeOrg:     Org | null;
   loading:       boolean;
   error:         string | null;
-  switchOrg:     (orgId: string) => void;
+  switchOrg:     (orgId: string | null) => Promise<void>;
   refresh:       () => Promise<void>;
 }
 
@@ -20,7 +22,7 @@ export function useOrgs(): UseOrgsResult {
   const [orgs,    setOrgs]    = useState<Org[]>([]);
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState<string | null>(null);
-  const [activeOrgId, setActiveOrgId] = useState<string | null>(() => orgStore.getOrgId());
+  const [activeOrgId, setActiveOrgId] = useState<string | null>(() => sessionStore.getActiveOrgId());
 
   const fetchOrgs = useCallback(async () => {
     setLoading(true);
@@ -28,12 +30,7 @@ export function useOrgs(): UseOrgsResult {
     try {
       const list = await orgService.listV2Orgs();
       setOrgs(list);
-
-      // If no org is active yet, default to first in list
-      if (!orgStore.getOrgId() && list.length > 0) {
-        orgStore.setOrgId(list[0].id);
-        setActiveOrgId(list[0].id);
-      }
+      setActiveOrgId(sessionStore.getActiveOrgId());
     } catch (e: unknown) {
       const msg = (e as { message?: string })?.message ?? 'Failed to load organizations';
       setError(msg);
@@ -46,10 +43,35 @@ export function useOrgs(): UseOrgsResult {
     fetchOrgs();
   }, [fetchOrgs]);
 
-  const switchOrg = useCallback((orgId: string) => {
-    orgStore.setOrgId(orgId);
+  const switchOrg = useCallback(async (orgId: string | null) => {
+    const identityId = sessionStore.getIdentityId();
+    if (orgId === null) {
+      // Switch back to Personal Workspace context
+      sessionStore.applyContext({
+        active_org_id: null,
+        active_workspace_id: null,
+      });
+      orgStore.setOrgId(null);
+      orgStore.setWorkspaceId(null);
+    } else if (identityId) {
+      try {
+        const ctx = await authServiceV2.selectV2Organization({
+          identity_id: identityId,
+          org_id: orgId,
+          remembered_workspace_id: null,
+        });
+        sessionStore.applyContext({
+          active_org_id: ctx.active_org_id ?? orgId,
+          active_workspace_id: ctx.active_workspace_id ?? null,
+        });
+      } catch {
+        sessionStore.applyContext({
+          active_org_id: orgId,
+          active_workspace_id: null,
+        });
+      }
+    }
     setActiveOrgId(orgId);
-    // Full reload so all queries re-fetch with the new X-Org-ID header
     if (typeof window !== 'undefined') {
       window.location.reload();
     }

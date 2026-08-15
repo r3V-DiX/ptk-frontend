@@ -43,3 +43,22 @@ export interface AuthLogEvent {
 export function logAuthEvent(fields: AuthLogEvent): void {
   console.error('[auth]', JSON.stringify({ timestamp: new Date().toISOString(), ...fields }));
 }
+
+export interface ContextLogEvent {
+  domain: string;
+  operation: string;
+  error_code?: string | null;
+  status?: number | null;
+  request_id?: string | null;
+  active_org_id?: string | null;
+  active_workspace_id?: string | null;
+  route?: string | null;
+}
+
+/**
+ * Logs structured context/auth/API diagnostics.
+ * Never logs secrets, raw tokens, cookies, passwords, or OTPs.
+ */
+export function logContextError(fields: ContextLogEvent): void {
+  console.error('[context]', JSON.stringify({ timestamp: new Date().toISOString(), ...fields }));
+}

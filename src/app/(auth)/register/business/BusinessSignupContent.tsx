@@ -17,10 +17,11 @@
 // page are an individual-flow affordance — the entry is email → Continue.
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
 import { useAuth } from '@/contexts/auth-context';
+import { authService } from '@/features/auth/services/auth.service';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 import { getErrorCode, getErrorMessage, getErrorRequestId, getErrorStatus } from '@/features/auth/utils/auth-errors';
 import { V2ErrorCodes } from '@/types/api/base-response.types';
@@ -38,6 +39,7 @@ import {
 import { BusinessEmailField } from '@/features/auth/components/forms';
 import { OtpVerification } from '@/features/auth/components/otp';
 import { LoadingButton } from '@/features/auth/components/buttons';
+import { GoogleButton, MicrosoftButton } from '@/features/auth/components/providers';
 import { FormAlert } from '@/features/auth/components/feedback';
 
 import { CenteredSpinner, TERMS_FOOTER, validateEmail } from '../RegisterShared';
@@ -51,6 +53,7 @@ type Phase = 'entry' | 'verification' | 'profile';
 
 export function BusinessSignupContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, isAuthenticated, isLoading, refreshUser } = useAuth();
 
   const [phase, setPhase] = useState<Phase>('entry');
@@ -59,10 +62,36 @@ export function BusinessSignupContent() {
   const [maskedEmail, setMaskedEmail] = useState<string | null>(null);
   const [expiresIn, setExpiresIn] = useState<number | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [microsoftLoading, setMicrosoftLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   // The 6-digit code captured on the OTP step — verified by register/complete
   // (Part2 profile step); passed down so completion uses the real backend OTP.
   const [enteredCode, setEnteredCode] = useState('');
+
+  const handleProviderOAuth = async (
+    provider: 'google' | 'microsoft',
+    getUrl: () => Promise<{ url: string }>,
+    setLoading: (v: boolean) => void,
+  ) => {
+    setLoading(true);
+    setSubmitError(null);
+    const redirect = searchParams.get('redirect');
+    if (redirect) sessionStorage.setItem('ptk_oauth_redirect', redirect);
+    sessionStorage.setItem('ptk_oauth_provider', provider);
+    try {
+      const res = await getUrl();
+      if (res?.url) {
+        window.location.href = res.url;
+      } else {
+        setLoading(false);
+        setSubmitError(`Unable to start ${provider} signup. Please try again.`);
+      }
+    } catch (err) {
+      setLoading(false);
+      setSubmitError(getErrorMessage(err, `Unable to start ${provider} signup. Please try again.`));
+    }
+  };
 
   // ── Already authenticated → bounce via the centralized AU-2 resolver
   //    (mirrors the individual register page).
@@ -230,6 +259,28 @@ export function BusinessSignupContent() {
                 }
               />
             </form>
+
+            <div className="relative my-4 flex items-center justify-center">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-[var(--border-default)]" />
+              </div>
+              <span className="relative bg-[var(--bg-card)] px-3 text-xs uppercase text-muted-foreground">
+                or continue with
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <GoogleButton
+                onClick={() => handleProviderOAuth('google', () => authService.getGoogleAuthUrl('BUSINESS'), setGoogleLoading)}
+                disabled={googleLoading || isSubmitting}
+                loading={googleLoading}
+              />
+              <MicrosoftButton
+                onClick={() => handleProviderOAuth('microsoft', () => authService.getMicrosoftAuthUrl('BUSINESS'), setMicrosoftLoading)}
+                disabled={microsoftLoading || isSubmitting}
+                loading={microsoftLoading}
+              />
+            </div>
 
             <p className="text-center text-sm text-muted-foreground">
               Already have an account?{' '}

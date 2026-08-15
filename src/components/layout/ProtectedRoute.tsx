@@ -1,13 +1,9 @@
-// Path: src/components/layout/ProtectedRoute.tsx
-// Protected Route — validates via cookie + /auth/me, no localStorage
-
-'use client';
-
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import { UserRole } from '@/features/auth/services/auth.service';
 import { redirectWithPolicyCheck } from '@/lib/auth/policyRedirect';
+import { sessionStore } from '@/lib/store/sessionStore';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -20,13 +16,14 @@ export default function ProtectedRoute({
   allowedRoles,
   redirectTo = '/login',
 }: ProtectedRouteProps) {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading, hasV2Session } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
     if (isLoading) return;
 
-    if (!isAuthenticated) {
+    const hasBearer = Boolean(sessionStore.getBearerToken());
+    if (!isAuthenticated || !hasV2Session || !hasBearer) {
       router.push(redirectTo);
       return;
     }
@@ -35,7 +32,7 @@ export default function ProtectedRoute({
       const dest = user.role === 'ADMIN' ? '/admin/dashboard' : '/dashboard';
       redirectWithPolicyCheck(router.push.bind(router), dest);
     }
-  }, [isLoading, isAuthenticated, user, allowedRoles, router, redirectTo]);
+  }, [isLoading, isAuthenticated, hasV2Session, user, allowedRoles, router, redirectTo]);
 
   // Loading spinner
   if (isLoading) {
@@ -52,8 +49,8 @@ export default function ProtectedRoute({
     );
   }
 
-  // Not authenticated
-  if (!isAuthenticated) return null;
+  // Not authenticated or missing V2 bearer session
+  if (!isAuthenticated || !hasV2Session || !sessionStore.getBearerToken()) return null;
 
   // Wrong role
   if (allowedRoles && user && !allowedRoles.includes(user.role)) return null;

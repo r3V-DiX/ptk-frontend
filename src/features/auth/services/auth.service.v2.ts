@@ -81,18 +81,34 @@ function mapV2Status(status: string): AccountStatus {
  * Map a V2 IdentityResponse onto the legacy V1 UserProfile so existing pages
  * keep rendering unchanged. Field-by-field mapping is documented on each line.
  */
-export function mapV2IdentityToProfile(identity: V2Identity, memberships?: V2MeResponse['memberships'], activeOrgId?: string | null): UserProfile {
+export function mapV2IdentityToProfile(
+  identity: V2Identity,
+  memberships?: V2MeResponse['memberships'],
+  activeOrgId?: string | null,
+  activeWorkspaceId?: string | null,
+): UserProfile {
   const { first, last } = splitDisplayName(identity.display_name);
 
-  // Derive role: check active organization membership or any admin/owner role
+  // Derive role: check platform role > active organization membership > any org owner/admin role
   let role: 'ADMIN' | 'USER' = 'USER';
-  if (memberships && memberships.length > 0) {
+  if (identity.role === 'ADMIN') {
+    role = 'ADMIN';
+  } else if (memberships && memberships.length > 0) {
     const activeMembership = activeOrgId
       ? memberships.find((m) => m.org_id === activeOrgId)
-      : memberships[0];
-    const roleId = activeMembership?.role_id?.toLowerCase() || '';
-    if (roleId.includes('admin') || roleId.includes('owner')) {
+      : null;
+    const activeRoleId = activeMembership?.role_id?.toLowerCase() || '';
+    if (activeRoleId.includes('admin') || activeRoleId.includes('owner')) {
       role = 'ADMIN';
+    } else {
+      // Check if identity has admin/owner privileges in any of their memberships
+      const hasAnyAdminOrOwner = memberships.some((m) => {
+        const r = m.role_id?.toLowerCase() || '';
+        return r.includes('admin') || r.includes('owner');
+      });
+      if (hasAnyAdminOrOwner) {
+        role = 'ADMIN';
+      }
     }
   }
 
@@ -111,6 +127,10 @@ export function mapV2IdentityToProfile(identity: V2Identity, memberships?: V2MeR
     // OAuth linkage is a V2 credentials-inventory concern, not on the identity.
     isGoogleLinked: false,
     isMicrosoftLinked: false,
+    accountType: identity.account_type,
+    activeOrgId: activeOrgId ?? null,
+    activeWorkspaceId: activeWorkspaceId ?? null,
+    memberships: memberships ?? [],
     createdAt: identity.created_at ?? undefined,
     updatedAt: identity.updated_at ?? undefined,
   };
@@ -234,7 +254,7 @@ class AuthServiceV2 {
       active_org_id: me.active_org_id ?? null,
       active_workspace_id: me.active_workspace_id ?? null,
     });
-    return mapV2IdentityToProfile(me.identity, me.memberships, me.active_org_id);
+    return mapV2IdentityToProfile(me.identity, me.memberships, me.active_org_id, me.active_workspace_id);
   }
 
   /**

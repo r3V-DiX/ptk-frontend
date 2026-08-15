@@ -179,8 +179,8 @@ export const sessionStore = {
       pending: null, // a completed session consumes the OTP challenge
     });
     setSessionMarker();
-    if (input.active_org_id) orgStore.setOrgId(input.active_org_id);
-    if (input.active_workspace_id) orgStore.setWorkspaceId(input.active_workspace_id);
+    if (input.active_org_id !== undefined) orgStore.setOrgId(input.active_org_id ?? null);
+    if (input.active_workspace_id !== undefined) orgStore.setWorkspaceId(input.active_workspace_id ?? null);
   },
 
   // ── Context (active org / workspace) ─────────────────────────────────────
@@ -198,13 +198,15 @@ export const sessionStore = {
     active_org_id?: string | null;
     active_workspace_id?: string | null;
   }): void {
+    const nextOrgId = input.active_org_id !== undefined ? input.active_org_id : _state.active_org_id;
+    const nextWsId = input.active_workspace_id !== undefined ? input.active_workspace_id : _state.active_workspace_id;
     commit({
       ..._state,
-      active_org_id: input.active_org_id ?? _state.active_org_id,
-      active_workspace_id: input.active_workspace_id ?? _state.active_workspace_id,
+      active_org_id: nextOrgId,
+      active_workspace_id: nextWsId,
     });
-    if (input.active_org_id) orgStore.setOrgId(input.active_org_id);
-    if (input.active_workspace_id) orgStore.setWorkspaceId(input.active_workspace_id);
+    if (input.active_org_id !== undefined) orgStore.setOrgId(input.active_org_id);
+    if (input.active_workspace_id !== undefined) orgStore.setWorkspaceId(input.active_workspace_id);
   },
 
   // ── Pending OTP verification ─────────────────────────────────────────────

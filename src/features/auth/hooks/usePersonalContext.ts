@@ -4,41 +4,82 @@ import { useAuth } from './use-auth';
 import { useMemo } from 'react';
 
 /**
- * Personal context detection for V2.
+ * Authoritative Personal vs. Organization Multi-Context hook for V2.
  *
- * A "personal" user is an identity that has NO organization membership.
- * This is detected by: activeOrgId === null && activeWorkspaceId === null
+ * Distinguishes:
+ * 1. PERSONAL identity with no organization memberships
+ * 2. PERSONAL identity with one or more organization memberships
+ * 3. BUSINESS identity with organization membership
+ * 4. BUSINESS identity without organization membership / onboarding
  *
- * The backend (Part 1) already returns:
- * - 200 + empty list for list endpoints
- * - 404 NOT_FOUND for detail/mutation endpoints
+ * Core rule:
+ * account_type != active organization context.
+ * A PERSONAL identity can hold organization memberships and switch to an org
+ * context without mutating account_type.
  *
- * This hook centralizes that detection so every consumer (Targets, Findings,
- * Scans pages, OrgSwitcher, Sidebar) uses the same logic.
+ * Active context:
+ * - activeOrgId === null => Personal Context (activeWorkspaceId = personal workspace)
+ * - activeOrgId !== null => Organization Context (activeWorkspaceId = org workspace)
  */
 export function usePersonalContext() {
-  const { activeOrgId, activeWorkspaceId, hasV2Session, identityId } = useAuth();
+  const { activeOrgId, activeWorkspaceId, hasV2Session, identityId, user } = useAuth();
 
-  // Personal user = V2 session exists BUT no org/workspace context
-  const isPersonal = useMemo(
-    () => hasV2Session && activeOrgId === null && activeWorkspaceId === null,
-    [hasV2Session, activeOrgId, activeWorkspaceId]
+  const rawAccountType = user?.accountType ?? null;
+  const isPersonalIdentity = useMemo(
+    () => rawAccountType === null || rawAccountType.toUpperCase() === 'PERSONAL' || rawAccountType.toLowerCase() === 'individual',
+    [rawAccountType]
+  );
+  const isBusinessIdentity = useMemo(
+    () => rawAccountType !== null && (rawAccountType.toUpperCase() === 'BUSINESS' || rawAccountType.toLowerCase() === 'business'),
+    [rawAccountType]
   );
 
-  // Member user = V2 session exists AND has org context (regardless of workspace)
-  const isOrgMember = useMemo(
+  const memberships = useMemo(() => user?.memberships ?? [], [user?.memberships]);
+  const hasOrgMemberships = useMemo(() => memberships.length > 0, [memberships]);
+
+  // Context-level flags (current active selection)
+  const isPersonalContext = useMemo(
+    () => hasV2Session && activeOrgId === null,
+    [hasV2Session, activeOrgId]
+  );
+  const isOrgContext = useMemo(
     () => hasV2Session && activeOrgId !== null,
     [hasV2Session, activeOrgId]
   );
 
-  // No session at all (should redirect to sign-in, but handled upstream)
+  // Identity + Membership combinations
+  const isPersonalOnly = useMemo(
+    () => isPersonalIdentity && !hasOrgMemberships,
+    [isPersonalIdentity, hasOrgMemberships]
+  );
+  const isPersonalWithOrg = useMemo(
+    () => isPersonalIdentity && hasOrgMemberships,
+    [isPersonalIdentity, hasOrgMemberships]
+  );
+  const isBusinessWithOrg = useMemo(
+    () => isBusinessIdentity && hasOrgMemberships,
+    [isBusinessIdentity, hasOrgMemberships]
+  );
+  const isBusinessNoOrg = useMemo(
+    () => isBusinessIdentity && !hasOrgMemberships,
+    [isBusinessIdentity, hasOrgMemberships]
+  );
+
+  // UI display helpers
+  const shouldShowOrgSwitcher = useMemo(
+    () => hasV2Session && hasOrgMemberships,
+    [hasV2Session, hasOrgMemberships]
+  );
+  const shouldHideOrgUI = useMemo(
+    () => isPersonalContext,
+    [isPersonalContext]
+  );
+
+  // Backwards compatibility flags for existing callers
+  const isPersonal = isPersonalContext;
+  const isOrgMember = isOrgContext;
   const hasNoSession = !hasV2Session;
-
-  // Convenience: should we show empty states (personal user viewing list pages)
-  const shouldShowEmptyState = isPersonal;
-
-  // Convenience: should we hide org-level UI (OrgSwitcher, org settings, member mgmt)
-  const shouldHideOrgUI = isPersonal;
+  const shouldShowEmptyState = isPersonalContext;
 
   return {
     // Raw values
@@ -46,13 +87,33 @@ export function usePersonalContext() {
     activeWorkspaceId,
     identityId,
     hasV2Session,
+    accountType: rawAccountType,
+    memberships,
 
-    // Derived flags
+    // Identity flags
+    isPersonalIdentity,
+    isBusinessIdentity,
+    hasOrgMemberships,
+
+    // Active Context flags
+    isPersonalContext,
+    isOrgContext,
+
+    // Compound states
+    isPersonalOnly,
+    isPersonalWithOrg,
+    isBusinessWithOrg,
+    isBusinessNoOrg,
+
+    // UI visibility helpers
+    shouldShowOrgSwitcher,
+    shouldHideOrgUI,
+
+    // Legacy compatibility aliases
     isPersonal,
     isOrgMember,
     hasNoSession,
     shouldShowEmptyState,
-    shouldHideOrgUI,
   };
 }
 

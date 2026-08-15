@@ -260,6 +260,26 @@ export function OrgSettingsPage() {
     </div>
   );
 
+  if (!orgId) {
+    return (
+      <div style={{ maxWidth: 520, margin: '48px auto', padding: '0 16px', textAlign: 'center' }}>
+        <div style={{ padding: '32px 24px', borderRadius: 'var(--radius-xl)', background: 'var(--bg-card)', border: '1px solid var(--border-default)' }}>
+          <Building2 size={36} style={{ color: 'var(--text-muted)', marginBottom: 12 }} />
+          <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 8px', color: 'var(--text-primary)' }}>Organization Context Required</h2>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '0 0 20px', lineHeight: 1.5 }}>
+            You are currently viewing your Personal Workspace. To access organization settings and team management, switch to an organization context using the switcher above.
+          </p>
+          <a
+            href="/dashboard"
+            style={{ display: 'inline-flex', padding: '8px 18px', background: 'var(--accent-primary)', color: 'var(--text-inverse)', borderRadius: 'var(--radius-md)', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}
+          >
+            Back to Dashboard
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   if (error || !org) return (
     <div style={{ maxWidth: 520, margin: '48px auto', padding: '0 16px' }}>
       <div style={{ padding: '20px 24px', borderRadius: 'var(--radius-lg)', background: 'var(--bg-card)', border: '1px solid var(--sev-high-border)', color: 'var(--sev-high-text)', fontSize: 13 }}>

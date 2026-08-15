@@ -175,9 +175,11 @@ export function useAuth(): UseAuthReturn {
             if (seq !== refreshSeq.current) return; // stale
             setUser(null);
             setFeatures([]);
-            sessionStore.clear();
-            syncSession();
             const status = getErrorStatus(err);
+            if (status === 401) {
+                sessionStore.clear();
+                syncSession();
+            }
             if (status !== 401 && status !== 0) {
                 setError(getErrorMessage(err, 'Failed to fetch user'));
             }
@@ -447,7 +449,11 @@ export function useAuth(): UseAuthReturn {
         } finally {
             setUser(null);
             syncSession();
-            router.push('/login');
+            if (typeof window !== 'undefined') {
+                window.location.href = '/login';
+            } else {
+                router.push('/login');
+            }
         }
     }, [router, syncSession]);
 
@@ -459,7 +465,11 @@ export function useAuth(): UseAuthReturn {
         } finally {
             setUser(null);
             syncSession();
-            router.push('/login');
+            if (typeof window !== 'undefined') {
+                window.location.href = '/login';
+            } else {
+                router.push('/login');
+            }
         }
     }, [router, syncSession]);
 

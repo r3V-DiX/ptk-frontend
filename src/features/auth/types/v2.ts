@@ -141,6 +141,7 @@ export interface V2Identity {
   primary_email: string;
   account_type: string;
   status: string;
+  role?: string | null;
   display_name?: string | null;
   avatar_url?: string | null;
   locale?: string | null;

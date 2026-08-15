@@ -903,22 +903,7 @@ export default function TargetsPage() {
 
                 {/* Zero state */}
                 {!loading && apiTargets.length === 0 && !error && (
-                    isPersonal ? (
-                        <PersonalEmptyState
-                            title="No targets yet"
-                            description="You don't have an organization yet. Create one to add targets and start scanning."
-                            ctaLabel="Create organization"
-                            onCreateOrg={(orgId) => {
-                                // After org creation, refresh will pick up the new org context
-                                window.location.reload();
-                            }}
-                            secondaryCta="Learn more"
-                            secondaryHref="https://docs.rivedix.com/organizations"
-                            icon={<Shield size={40} strokeWidth={1} style={{ color: 'var(--border-strong)' }} />}
-                        />
-                    ) : (
-                        <ZeroState onAdd={() => setShowInventory(true)} onImport={() => setShowBulk(true)} />
-                    )
+                    <ZeroState onAdd={() => setShowInventory(true)} onImport={() => setShowBulk(true)} />
                 )}
 
                 {/* Table */}

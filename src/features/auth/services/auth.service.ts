@@ -6,6 +6,8 @@ import { orgStore } from '@/lib/store/orgStore';
 import { sessionStore } from '@/lib/store/sessionStore';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 
+import type { V2Membership } from '@/features/auth/types/v2';
+
 // ============================================
 // TYPES
 // ============================================
@@ -26,6 +28,10 @@ export interface UserProfile {
     profileImage?: string | null;
     isGoogleLinked: boolean;
     isMicrosoftLinked: boolean;
+    accountType?: string;
+    activeOrgId?: string | null;
+    activeWorkspaceId?: string | null;
+    memberships?: V2Membership[];
     createdAt?: string;
     updatedAt?: string;
 }
@@ -173,43 +179,189 @@ class AuthService {
 
     // ── Google OAuth ──────────────────────────────────────────────────────────
 
-    async getGoogleAuthUrl(): Promise<GoogleAuthUrlResponse> {
-        const res = await authClient.get(API_ENDPOINTS.AUTH.GOOGLE.AUTHORIZE);
+    async getGoogleAuthUrl(accountType?: 'PERSONAL' | 'BUSINESS' | string): Promise<GoogleAuthUrlResponse> {
+        const params = accountType ? { account_type: accountType } : undefined;
+        const res = await authClient.get(API_ENDPOINTS.AUTH.GOOGLE.AUTHORIZE, { params });
         return unwrap<GoogleAuthUrlResponse>(res);
     }
 
     // ── Microsoft OAuth ───────────────────────────────────────────────────────
 
-    async getMicrosoftAuthUrl(): Promise<{ url: string }> {
-        const res = await authClient.get(API_ENDPOINTS.AUTH.MICROSOFT.AUTHORIZE);
+    async getMicrosoftAuthUrl(accountType?: 'PERSONAL' | 'BUSINESS' | string): Promise<{ url: string }> {
+        const params = accountType ? { account_type: accountType } : undefined;
+        const res = await authClient.get(API_ENDPOINTS.AUTH.MICROSOFT.AUTHORIZE, { params });
         return unwrap<{ url: string }>(res);
     }
 
     // ── Session ───────────────────────────────────────────────────────────────
 
     /**
-     * Dual-mode (FI-A3.0): V2-first, V1 cookie fallback.
-     *  - If a V2 session is established (identity_id in sessionStore), refresh
-     *    from GET /auth/me (identity resolved from the bearer session, FI-A3.1)
+     * Dual-mode (FI-A3.0 + V2-AUTH-IMPLEMENT-2): V2-first, V1 cookie upgrade.
+     *  - If a V2 session is established (identity_id AND bearer_token in sessionStore),
+     *    refresh from GET /auth/me (identity resolved from the bearer session, FI-A3.1)
      *    and sync the resolved context.
-     *  - Otherwise fall back to the V1 cookie session (/api/v1/auth/me) for
-     *    existing production sessions that predate Auth V2.
+     *  - Otherwise, probe V1 cookie session (/api/v1/auth/me) and automatically
+     *    upgrade it to a full V2 bearer session via POST /api/v1/auth/session/upgrade.
      */
     async getCurrentUser(): Promise<UserProfile> {
         const identityId = sessionStore.getIdentityId();
-        if (identityId) {
+        const bearerToken = sessionStore.getBearerToken();
+        if (identityId && bearerToken) {
             try {
                 return await authServiceV2.getV2UserProfile();
-            } catch {
-                // V2 refresh failed — fall through to the V1 cookie path rather
-                // than break the page.
+            } catch (err: unknown) {
+                const e = err as {
+                    response?: { status?: number; data?: { error?: { code?: string } } };
+                    error?: { code?: string; status_code?: number };
+                    meta?: { request_id?: string };
+                };
+                const status = e?.response?.status ?? e?.error?.status_code ?? 0;
+                const code = e?.response?.data?.error?.code ?? e?.error?.code ?? '';
+
+                // If this is a network/connection error (status 0), do not attempt V1 fallback
+                if (status === 0 || code === 'NETWORK_ERROR') {
+                    console.warn('[auth] Network error during V2 user profile refresh', {
+                        stage: 'refresh_user',
+                        error_code: code || 'NETWORK_ERROR',
+                        request_id: e?.meta?.request_id ?? null,
+                    });
+                    throw err;
+                }
+
+                // If V2 returned 401 (session revoked/expired), check if legacy V1 cookie exists
+                if (status === 401) {
+                    console.info('[auth] V2 bearer session invalid or expired, probing V1 cookie', {
+                        stage: 'refresh_user',
+                        error_code: code || 'V2_EXPIRED',
+                        request_id: e?.meta?.request_id ?? null,
+                    });
+                } else {
+                    console.warn('[auth] V2 user profile refresh returned error, probing V1 cookie', {
+                        stage: 'refresh_user',
+                        error_code: code || 'V2_ME_FAILED',
+                        http_status: status,
+                        request_id: e?.meta?.request_id ?? null,
+                    });
+                }
+                // Fall through to V1 cookie / upgrade path below
             }
         }
-        const res  = await authClient.get(API_ENDPOINTS.AUTH.ME);
-        const raw  = unwrap<{ active_org?: { org_id?: string } | null }>(res);
-        // Seed orgStore from /me only if nothing is persisted yet (e.g. first login).
-        // If the user already switched to a different org it lives in localStorage
-        // and must not be stomped on reload.
+
+        // 1. Probe V1 cookie session
+        let raw: { active_org?: { org_id?: string } | null; id?: string; email?: string } | null = null;
+        try {
+            const res = await authClient.get(API_ENDPOINTS.AUTH.ME);
+            raw = unwrap<{ active_org?: { org_id?: string } | null; id?: string; email?: string }>(res);
+            console.info('[auth] Valid V1 cookie session detected', {
+                stage: 'v1_session_detected',
+                identity_id: raw?.id ?? null,
+            });
+        } catch (err: unknown) {
+            const e = err as {
+                response?: { status?: number; data?: { error?: { code?: string } } };
+                error?: { code?: string; status_code?: number };
+                meta?: { request_id?: string };
+            };
+            const status = e?.response?.status ?? e?.error?.status_code ?? 0;
+            if (status === 401) {
+                // Expected when user is not authenticated or has no legacy cookie
+                console.info('[auth] No legacy V1 cookie session found', {
+                    stage: 'v1_session_probe',
+                });
+            } else {
+                console.warn('[auth] V1 cookie session probe error', {
+                    stage: 'v1_session_probe',
+                    error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'V1_AUTH_FAILED',
+                    http_status: status,
+                    request_id: e?.meta?.request_id ?? null,
+                });
+            }
+            throw err;
+        }
+
+        // 2. Upgrade V1 cookie session to V2 bearer session
+        console.info('[auth] Initiating V1 to V2 session upgrade', {
+            stage: 'v1_session_upgrade_start',
+            identity_id: raw?.id ?? null,
+        });
+
+        try {
+            const upgradeRes = await authClient.post('/api/v1/auth/session/upgrade');
+            const upgradeData = unwrap<{
+                identity_id: string;
+                session_id: string;
+                access_token: string;
+                active_org_id?: string | null;
+                active_workspace_id?: string | null;
+            }>(upgradeRes);
+
+            if (!upgradeData?.access_token || !upgradeData?.identity_id) {
+                console.error('[auth] V1 to V2 upgrade returned invalid payload', {
+                    stage: 'v1_session_upgrade_failed',
+                    error_code: 'V1_TO_V2_UPGRADE_FAILED',
+                });
+                throw new Error('V1_TO_V2_UPGRADE_FAILED');
+            }
+
+            try {
+                sessionStore.applySession({
+                    identity_id: upgradeData.identity_id,
+                    session_id: upgradeData.session_id,
+                    bearer_token: upgradeData.access_token,
+                    active_org_id: upgradeData.active_org_id ?? null,
+                    active_workspace_id: upgradeData.active_workspace_id ?? null,
+                    remember_me: false,
+                });
+                console.info('[auth] V2 session applied from upgrade', {
+                    stage: 'v2_session_applied',
+                    identity_id: upgradeData.identity_id,
+                });
+            } catch {
+                console.error('[auth] Failed to apply V2 session store state', {
+                    stage: 'v1_session_upgrade_failed',
+                    error_code: 'V2_SESSION_APPLY_FAILED',
+                    identity_id: upgradeData.identity_id,
+                });
+                throw new Error('V2_SESSION_APPLY_FAILED');
+            }
+
+            // 3. Load V2 profile with the new bearer session
+            try {
+                const v2Profile = await authServiceV2.getV2UserProfile();
+                console.info('[auth] V2 session ready and profile resolved', {
+                    stage: 'v2_session_ready',
+                    identity_id: upgradeData.identity_id,
+                });
+                return v2Profile;
+            } catch (err: unknown) {
+                const e = err as {
+                    response?: { status?: number; data?: { error?: { code?: string } } };
+                    error?: { code?: string; status_code?: number };
+                    meta?: { request_id?: string };
+                };
+                console.warn('[auth] V2 user profile fetch failed after upgrade, using mapped V1 data', {
+                    stage: 'v2_session_ready',
+                    error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'V2_ME_FAILED',
+                    http_status: e?.response?.status ?? e?.error?.status_code ?? null,
+                    request_id: e?.meta?.request_id ?? null,
+                    identity_id: upgradeData.identity_id,
+                });
+            }
+        } catch (upgradeErr: unknown) {
+            const e = upgradeErr as {
+                response?: { status?: number; data?: { error?: { code?: string } } };
+                error?: { code?: string; status_code?: number };
+                meta?: { request_id?: string };
+            };
+            console.error('[auth] V1 to V2 session upgrade failed', {
+                stage: 'v1_session_upgrade_failed',
+                error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'V1_TO_V2_UPGRADE_FAILED',
+                http_status: e?.response?.status ?? e?.error?.status_code ?? null,
+                request_id: e?.meta?.request_id ?? null,
+            });
+            throw upgradeErr;
+        }
+
         if (!orgStore.getOrgId()) {
             const orgId = raw?.active_org?.org_id ?? null;
             if (orgId) orgStore.setOrgId(orgId);
@@ -241,11 +393,16 @@ class AuthService {
             } catch {
                 // Best-effort server revoke — still clear local state below.
             }
-            sessionStore.clear();
-            orgStore.clear();
-            return;
         }
-        await authClient.post(API_ENDPOINTS.AUTH.LOGOUT);
+        try {
+            await authClient.post(API_ENDPOINTS.AUTH.LOGOUT);
+        } catch {
+            // Best-effort V1 cookie clear
+        }
+        if (typeof document !== 'undefined') {
+            document.cookie = 'r_suite_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+            document.cookie = 'ptk_v2_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+        }
         sessionStore.clear();
         orgStore.clear();
     }
@@ -262,11 +419,16 @@ class AuthService {
             } catch {
                 // Best-effort — still clear local state.
             }
-            sessionStore.clear();
-            orgStore.clear();
-            return;
         }
-        await authClient.post(API_ENDPOINTS.AUTH.LOGOUT_ALL);
+        try {
+            await authClient.post(API_ENDPOINTS.AUTH.LOGOUT_ALL);
+        } catch {
+            // Best-effort V1 cookie clear
+        }
+        if (typeof document !== 'undefined') {
+            document.cookie = 'r_suite_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+            document.cookie = 'ptk_v2_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+        }
         sessionStore.clear();
         orgStore.clear();
     }

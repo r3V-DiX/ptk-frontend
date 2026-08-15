@@ -22,7 +22,9 @@ interface PersonalEmptyStateProps {
   title: string;
   description: string;
   ctaLabel: string;
-  onCreateOrg: (orgId: string) => void;
+  onCreateOrg?: (orgId: string) => void;
+  onAction?: () => void;
+  actionHref?: string;
   secondaryCta?: string;
   secondaryHref?: string;
   icon?: React.ReactNode;
@@ -34,6 +36,8 @@ export function PersonalEmptyState({
   description,
   ctaLabel,
   onCreateOrg,
+  onAction,
+  actionHref,
   secondaryCta,
   secondaryHref,
   icon: Icon = <Users size={48} style={{ color: 'var(--text-muted)' }} />,
@@ -43,7 +47,15 @@ export function PersonalEmptyState({
 
   const handleCreated = (orgId: string) => {
     setShowModal(false);
-    onCreateOrg(orgId);
+    if (onCreateOrg) onCreateOrg(orgId);
+  };
+
+  const handlePrimaryClick = () => {
+    if (onAction) {
+      onAction();
+    } else if (onCreateOrg) {
+      setShowModal(true);
+    }
   };
 
   return (
@@ -70,17 +82,31 @@ export function PersonalEmptyState({
       </p>
 
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-        <button
-          onClick={() => setShowModal(true)}
-          style={{
-            padding: '10px 20px', fontSize: 13, fontWeight: 500, borderRadius: 'var(--radius-md)',
-            border: 'none', background: 'var(--accent-primary)', color: 'var(--text-inverse)',
-            cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6,
-          }}
-        >
-          <Plus size={14} />
-          {ctaLabel}
-        </button>
+        {actionHref ? (
+          <a
+            href={actionHref}
+            style={{
+              padding: '10px 20px', fontSize: 13, fontWeight: 500, borderRadius: 'var(--radius-md)',
+              border: 'none', background: 'var(--accent-primary)', color: 'var(--text-inverse)',
+              cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none',
+            }}
+          >
+            <Plus size={14} />
+            {ctaLabel}
+          </a>
+        ) : (
+          <button
+            onClick={handlePrimaryClick}
+            style={{
+              padding: '10px 20px', fontSize: 13, fontWeight: 500, borderRadius: 'var(--radius-md)',
+              border: 'none', background: 'var(--accent-primary)', color: 'var(--text-inverse)',
+              cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6,
+            }}
+          >
+            <Plus size={14} />
+            {ctaLabel}
+          </button>
+        )}
 
         {secondaryCta && secondaryHref && (
           <a
