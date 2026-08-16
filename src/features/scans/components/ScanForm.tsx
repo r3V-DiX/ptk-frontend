@@ -6,6 +6,7 @@ import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ptkClient } from '@/lib/api/client';
+import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import {
     getTool,
     getToolDefaults,
@@ -389,11 +390,12 @@ export default function ScanForm() {
         if (!selected.length) { setError('Select at least one tool.'); return; }
         setLoading(true);
         try {
-            const res = await ptkClient.post('/api/v1/bulk-scans', {
-                targets: bulkTargets, tools: selected,
+            const res = await bulkScansAPI.create({
+                targets: bulkTargets,
+                tools: selected,
                 ...(buildOptions() ? { options: buildOptions() } : {}),
             });
-            const id = res.data?.bulk_scan_id ?? res.data?.id;
+            const id = res.bulk_scan_id ?? res.id;
             router.push(id ? `/dashboard/scans/bulk/${id}` : '/dashboard/scans');
         } catch (e) { setError(extractErrorMessage(e)); }
         finally { setLoading(false); }

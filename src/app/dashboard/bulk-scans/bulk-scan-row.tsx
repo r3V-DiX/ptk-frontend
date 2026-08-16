@@ -5,20 +5,9 @@ import React from 'react';
 import Link from 'next/link';
 import { timeAgo } from '@/lib/utils/time';
 export { timeAgo } from '@/lib/utils/time';
+import type { BulkScanItem } from '@/features/bulk-scans/types';
 
-export interface BulkScanRow {
-  id:                string;
-  status:            string;
-  total_targets:     number;
-  completed_targets: number;
-  failed_targets:    number;
-  total_findings:    number;
-  tools:             string[];
-  parent_target:     string | null;
-  created_at:        string;
-  started_at?:       string;
-  completed_at?:     string;
-}
+export type BulkScanRow = BulkScanItem;
 
 const STATUS_CFG: Record<string, { color: string; bg: string; border: string }> = {
   completed: { color: 'var(--accent-primary)',    bg: 'var(--accent-subtle)',      border: 'var(--accent-border)'      },

@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ptkClient } from '@/lib/api/client';
+import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { useAuth } from '@/contexts/auth-context';
 import { BulkScanRow, BulkScanRowComponent, timeAgo } from './bulk-scan-row';
 
@@ -48,14 +48,10 @@ export function BulkScansPage() {
 
   const fetchBulkScans = useCallback(async () => {
     try {
-      const res  = await ptkClient.get('/api/v1/bulk-scans', { params: { limit: 50, offset: 0 } });
-      const data = res.data;
-      const list: BulkScanRow[] = Array.isArray(data)
-        ? data
-        : data?.items ?? data?.bulk_scans ?? [];
-      setBulkScans(list);
+      const res = await bulkScansAPI.list({ limit: 50, offset: 0 });
+      setBulkScans(res.items);
       setFetchError('');
-      setTotal(data?.total ?? list.length);
+      setTotal(res.total);
     } catch {
       setFetchError('Failed to load bulk scans.');
     } finally {

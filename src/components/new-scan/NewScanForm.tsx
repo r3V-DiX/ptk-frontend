@@ -16,6 +16,7 @@ import {
 } from '@phosphor-icons/react';
 import { ptkClient } from '@/lib/api/client';
 import { targetsAPI } from '@/features/targets/services/targets.service';
+import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { extractError } from './shared';
 import { useToast } from '@/contexts/toast-context';
 import { type ScanMode } from './components/ModeSwitcher';
@@ -303,12 +304,12 @@ export default function NewScanForm() {
         const toolsToUse = isCustomPreset
           ? toolsState.selectedTools
           : resolvePresetTools(currentPreset);
-        const res = await ptkClient.post('/api/v1/bulk-scans', {
+        const res = await bulkScansAPI.create({
           targets: targetList,
           tools:   toolsToUse,
           ...(filteredOptions ? { options: filteredOptions } : {}),
         });
-        const bid = res.data?.bulk_scan_id ?? res.data?.id;
+        const bid = res.bulk_scan_id ?? res.id;
         if (saveAsTargets && targetList.length > 0) {
           const tags = targetTag.trim()
             ? targetTag.split(',').map(t => t.trim()).filter(Boolean)

@@ -4,10 +4,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ptkClient } from '@/lib/api/client';
 import { useAuth } from '@/contexts/auth-context';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { Finding, findingsAPI } from '@/features/findings/services/findings.service';
+import { bulkScansAPI, BulkScanDetail } from '@/features/bulk-scans/services/bulk-scans.service';
 import FindingDetailModal from '@/components/findings/FindingDetailModal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { BulkScanHeader } from './bulk-scan-header';
@@ -15,19 +15,6 @@ import { BulkScanTargets, ChildScan } from './bulk-scan-targets';
 import { BulkScanFindings } from './bulk-scan-findings';
 
 const sans: React.CSSProperties = { fontFamily: 'var(--font-sans)' };
-
-interface BulkScanDetail {
-  id?: string;
-  bulk_scan_id?: string;
-  status: string;
-  tools: string[];
-  total_targets: number;
-  completed_targets: number;
-  failed_targets: number;
-  started_at: string;
-  completed_at?: string;
-  scans?: ChildScan[];
-}
 
 export default function BulkScanDetailPage() {
   const params = useParams();
@@ -63,10 +50,10 @@ export default function BulkScanDetailPage() {
   const fetchBulk = useCallback(async () => {
     setBulkFetchError(false);
     try {
-      const res = await ptkClient.get(`/api/v1/bulk-scans/${bulkId}`);
-      setBulk(res.data);
+      const res = await bulkScansAPI.getById(bulkId);
+      setBulk(res);
     } catch (e: any) {
-      if (e?.response?.status === 404) {
+      if (e?.response?.status === 404 || e?.status_code === 404) {
         setBulk(null);
       } else {
         setBulkFetchError(true);
@@ -79,14 +66,8 @@ export default function BulkScanDetailPage() {
     setFindLoading(true);
     setFindingsError(false);
     try {
-      const res = await ptkClient.get(`/api/v2/bulk-scans/${bulkId}/findings`);
-      const data = res.data;
-      const list = Array.isArray(data) ? data
-        : Array.isArray(data?.data) ? data.data
-        : Array.isArray(data?.items) ? data.items
-        : Array.isArray(data?.findings) ? data.findings
-        : [];
-      setFindings(list);
+      const res = await bulkScansAPI.getFindings(bulkId);
+      setFindings(res.items);
     } catch { setFindingsError(true); }
     finally { setFindLoading(false); }
   }, [bulkId]);
@@ -96,11 +77,23 @@ export default function BulkScanDetailPage() {
   useEffect(() => {
     if (!bulk) return;
     const isActive = bulk.status === 'running' || bulk.status === 'queued' ||
-                     (bulk.scans ?? []).some(s => s.status === 'running' || s.status === 'queued');
+                     (bulk.child_scans ?? bulk.scans ?? []).some(s => s.status === 'running' || s.status === 'queued');
     if (!isActive) return;
-    const t = setInterval(() => { fetchBulk(); fetchFindings(); }, 4000);
+
+    // Lightweight status polling
+    const t = setInterval(async () => {
+      try {
+        const st = await bulkScansAPI.getStatus(bulkId);
+        if (st.status !== bulk.status || st.progress_percent !== bulk.progress_percent || st.completed_targets !== bulk.completed_targets) {
+          fetchBulk();
+          fetchFindings();
+        }
+      } catch {
+        fetchBulk();
+      }
+    }, 4000);
     return () => clearInterval(t);
-  }, [bulk, fetchBulk, fetchFindings]);
+  }, [bulk, bulkId, fetchBulk, fetchFindings]);
 
   const handleStatusChange = async (id: string, status: Finding['status']) => {
     try {
@@ -117,7 +110,7 @@ export default function BulkScanDetailPage() {
   const handleCancel = async () => {
     setIsCancelling(true);
     try {
-      await ptkClient.post(`/api/v1/bulk-scans/${bulkId}/cancel`);
+      await bulkScansAPI.cancel(bulkId);
       fetchBulk();
     } catch { setActionError('Failed to cancel bulk scan'); }
     finally { setIsCancelling(false); }
@@ -152,7 +145,7 @@ export default function BulkScanDetailPage() {
     );
   }
 
-  const childScans = bulk.scans ?? [];
+  const childScans = (bulk.child_scans ?? bulk.scans ?? []) as unknown as ChildScan[];
   const isActive = bulk.status === 'running' || bulk.status === 'queued';
   const completedPct = bulk.total_targets > 0
     ? Math.round((bulk.completed_targets / bulk.total_targets) * 100) : 0;

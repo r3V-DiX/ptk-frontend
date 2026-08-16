@@ -71,12 +71,12 @@ export async function getScanReport(scanId: string, includeRaw = false): Promise
 // ─────────────────────────────────────────────────────────────────────────────
 
 export async function getBulkReport(bulkScanId: string): Promise<BulkScanReport> {
-    const res = await ptkClient.get(`/api/v1/bulk-scans/${bulkScanId}/report`);
-    return res.data;
+    const res = await ptkClient.get(`/api/v2/bulk-scans/${bulkScanId}/report`);
+    return res.data?.data ?? res.data;
 }
 
 export async function downloadBulkReport(bulkScanId: string, format: 'csv' | 'html'): Promise<void> {
-    const res = await ptkClient.get(`/api/v1/bulk-scans/${bulkScanId}/export`, {
+    const res = await ptkClient.get(`/api/v2/bulk-scans/${bulkScanId}/export`, {
         params:       { format },
         responseType: 'blob',
         timeout:      120_000,

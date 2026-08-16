@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { formatDate } from '@/features/findings/services/findings.service';
-import { ptkClient } from '@/lib/api/client';
+import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 
 const mono: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
 const card: React.CSSProperties = { backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '2px' };
@@ -65,50 +65,8 @@ export function BulkReportHeader({
     setExportOpen(false);
     setExportError(null);
     try {
-      if (fmt === 'html') {
-        const res = await ptkClient.get(
-          `/api/v1/bulk-scans/${bulkId}/export?format=html`,
-          { responseType: 'blob', maxRedirects: 5 }
-        );
-        const url = URL.createObjectURL(new Blob([res.data], { type: 'text/html' }));
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `bulk-scan-${bulkId.slice(0, 8)}-report.html`;
-        a.click();
-        URL.revokeObjectURL(url);
-      } else if (fmt === 'pdf') {
-        const pdfWindow = window.open('', '_blank', 'noopener');
-        if (pdfWindow) {
-          pdfWindow.document.write(
-            '<html><body style="font-family:sans-serif;padding:40px;color:#666">Preparing PDF...</body></html>'
-          );
-        }
-        try {
-          const res = await ptkClient.get(`/api/v1/bulk-scans/${bulkId}/export?format=pdf`);
-          const url = typeof res.data === 'string' ? res.data : res.data?.url ?? null;
-          if (url && pdfWindow) {
-            pdfWindow.location.href = url;
-          } else if (pdfWindow) {
-            pdfWindow.close();
-            throw new Error('No PDF URL received');
-          }
-        } catch (e) {
-          if (pdfWindow) pdfWindow.close();
-          throw e;
-        }
-      } else if (fmt === 'csv') {
-        const headers = ['severity', 'title', 'target', 'tool', 'status', 'description'];
-        const rows = allFindings.map(f => headers.map(h => {
-          const val = h === 'target' ? ((f as any).target ?? '') : (f as any)[h] ?? '';
-          return `"${String(val).replace(/"/g, '""')}"`;
-        }).join(','));
-        const csv = [headers.join(','), ...rows].join('\n');
-        const blob = new Blob([csv], { type: 'text/csv' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `bulk-scan-${bulkId.slice(0, 8)}-findings.csv`;
-        a.click();
-        URL.revokeObjectURL(a.href);
+      if (fmt === 'html' || fmt === 'pdf' || fmt === 'csv') {
+        await bulkScansAPI.downloadExport(bulkId, fmt);
       }
     } catch { setExportError(`Failed to export ${fmt.toUpperCase()}`); }
     finally { setExporting(null); }

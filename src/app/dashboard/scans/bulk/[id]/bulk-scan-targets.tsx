@@ -39,9 +39,9 @@ export interface ChildScan {
   target:           string;
   status:           string;
   findings_count?:  number;
-  duration_seconds?: number;
-  started_at?:      string;
-  completed_at?:    string;
+  duration_seconds?: number | null;
+  started_at?:      string | null;
+  completed_at?:    string | null;
   error?:           string | null;
   tool_statuses?:   Record<string, string> | null;
   tools?:           string[];

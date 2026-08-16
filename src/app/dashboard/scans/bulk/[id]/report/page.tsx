@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ptkClient } from '@/lib/api/client';
+import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { useAuth } from '@/contexts/auth-context';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { Finding, findingsAPI } from '@/features/findings/services/findings.service';
@@ -46,16 +46,11 @@ export default function BulkScanReportPage() {
   const fetchReport = useCallback(async () => {
     try {
       const [rRes, fRes] = await Promise.all([
-        ptkClient.get(`/api/v1/bulk-scans/${bulkId}`),
-        ptkClient.get(`/api/v2/bulk-scans/${bulkId}/findings`),
+        bulkScansAPI.getById(bulkId, 200),
+        bulkScansAPI.getFindings(bulkId, { limit: 500 }),
       ]);
-      setReport(rRes.data);
-      const list = Array.isArray(fRes.data) ? fRes.data
-        : Array.isArray(fRes.data?.data) ? fRes.data.data
-        : Array.isArray(fRes.data?.items) ? fRes.data.items
-        : Array.isArray(fRes.data?.findings) ? fRes.data.findings
-        : [];
-      setFindings(list);
+      setReport(rRes as unknown as BulkReport);
+      setFindings(fRes.items);
     } catch { /* silently handle */ }
     finally { setLoading(false); }
   }, [bulkId]);

@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Trash2 } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { extractApiError } from '@/lib/utils/api-error';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { StatusPill, CategoryBadge, PresetBadge, AiBadge, BulkProgressBar } from './ScanBadges';
@@ -49,7 +50,7 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
         setDeleting(true);
         try {
             if (isBulk && item.bulk) {
-                await ptkClient.delete(`/api/v1/bulk-scans/${item.bulk.id}`);
+                await bulkScansAPI.delete(item.bulk.id);
             } else if (item.single) {
                 await ptkClient.delete(`/api/v2/scans/${item.single.id}`);
             }

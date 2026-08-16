@@ -6,6 +6,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { X } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 
 const NMAP_PROFILES = [
   {
@@ -73,14 +74,14 @@ export default function NmapBulkModal({ subdomains, parentTarget, onClose, onLau
     setError(null);
     setLoading(true);
     try {
-      const res = await ptkClient.post('/api/v1/bulk-scans', {
+      const res = await bulkScansAPI.create({
         targets,
         tools: ['nmap'],
         options: { nmap: { profile } },
         parent_target: parentTarget,
         group_id: `auto:${parentTarget}`,
       });
-      const id = res.data?.bulk_scan_id ?? res.data?.id;
+      const id = res.bulk_scan_id ?? res.id;
       if (onLaunched && id) onLaunched(id);
       router.push(id ? `/dashboard/scans/bulk/${id}` : '/dashboard/scans');
     } catch (e) {

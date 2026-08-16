@@ -81,16 +81,16 @@ export const API_ENDPOINTS = {
     },
 
     BULK_SCANS: {
-        LIST: '/api/v1/bulk-scans',
-        CREATE: '/api/v1/bulk-scans',
-        UPLOAD: '/api/v1/bulk-scans/upload',
-        GET: (id: string) => `/api/v1/bulk-scans/${id}`,
-        STATUS: (id: string) => `/api/v1/bulk-scans/${id}/status`,
-        SCANS: (id: string) => `/api/v1/bulk-scans/${id}/scans`,
-        CANCEL: (id: string) => `/api/v1/bulk-scans/${id}/cancel`,
-        DELETE: (id: string) => `/api/v1/bulk-scans/${id}`,
-        REPORT: (id: string) => `/api/v1/bulk-scans/${id}/report`,
-        EXPORT: (id: string, format: string) => `/api/v1/bulk-scans/${id}/export?format=${format}`,
+        LIST: '/api/v2/bulk-scans',
+        CREATE: '/api/v2/bulk-scans',
+        UPLOAD: '/api/v2/bulk-scans/upload',
+        GET: (id: string) => `/api/v2/bulk-scans/${id}`,
+        STATUS: (id: string) => `/api/v2/bulk-scans/${id}/status`,
+        SCANS: (id: string) => `/api/v2/bulk-scans/${id}/scans`,
+        CANCEL: (id: string) => `/api/v2/bulk-scans/${id}/cancel`,
+        DELETE: (id: string) => `/api/v2/bulk-scans/${id}`,
+        REPORT: (id: string) => `/api/v2/bulk-scans/${id}/report`,
+        EXPORT: (id: string, format: string) => `/api/v2/bulk-scans/${id}/export?format=${format}`,
     },
 
     FINDINGS: {
@@ -175,3 +175,6 @@ export const API_ENDPOINTS = {
     },
 
 } as const;
+
+export const API = API_ENDPOINTS;
+export const API_ROUTES = API_ENDPOINTS;
