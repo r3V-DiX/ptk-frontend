@@ -87,8 +87,14 @@ export async function middleware(request: NextRequest) {
 
   // ── Auth routes (login, register) ─────────────────────────────────────────
   // If already logged in, bounce back to root (which redirects to dashboard).
+  // Never bounce when search params indicate explicit auth states (expired, error, registered).
 
-  if (AUTH_ROUTES.includes(pathname) && hasSession) {
+  const isExplicitAuthAction =
+    request.nextUrl.searchParams.has('expired') ||
+    request.nextUrl.searchParams.has('error') ||
+    request.nextUrl.searchParams.has('registered');
+
+  if (AUTH_ROUTES.includes(pathname) && hasSession && !isExplicitAuthAction) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 

@@ -309,7 +309,8 @@ ptkClient.interceptors.response.use(
     const isAuthPolling =
       requestUrl.includes('/auth/me') ||
       requestUrl.includes('/auth/session') ||
-      requestUrl.includes('/api/v2/sessions');
+      requestUrl.includes('/api/v2/sessions') ||
+      requestUrl.includes('/logout');
     // A 401 only means "session expired" on the auth plane — V2 auth + session
     // management + legacy V1 auth. A 401 on a legacy V1 RESOURCE endpoint
     // (/api/v1/dashboard, /targets, /notifications, /privacy, /organizations)

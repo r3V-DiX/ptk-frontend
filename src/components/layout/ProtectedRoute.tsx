@@ -58,8 +58,20 @@ export default function ProtectedRoute({
     );
   }
 
-  // Not authenticated or missing V2 bearer session
-  if (!isAuthenticated || !hasV2Session || !sessionStore.getBearerToken()) return null;
+  // Not authenticated or missing V2 bearer session — render spinner while redirecting
+  if (!isAuthenticated || !hasV2Session || !sessionStore.getBearerToken()) {
+    return (
+      <div
+        className="min-h-screen flex items-center justify-center"
+        style={{ backgroundColor: 'var(--bg-base)' }}
+      >
+        <div
+          className="w-8 h-8 border-2 rounded-full animate-spin"
+          style={{ borderColor: 'var(--accent)', borderTopColor: 'transparent' }}
+        />
+      </div>
+    );
+  }
 
   // Platform admin required but user is not platform admin
   if (requirePlatformAdmin && !isPlatformAdmin) return null;

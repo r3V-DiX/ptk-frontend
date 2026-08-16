@@ -388,7 +388,17 @@ class AuthService {
     async logout(): Promise<void> {
         const identityId = sessionStore.getIdentityId();
         const sessionId  = sessionStore.getSessionId();
-        if (identityId || sessionId) {
+
+        // 1. Clear local state and client presence cookies immediately
+        sessionStore.clear();
+        orgStore.clear();
+        if (typeof document !== 'undefined') {
+            document.cookie = 'r_suite_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+            document.cookie = 'ptk_v2_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+        }
+
+        // 2. Best-effort V2 session revocation
+        if (sessionId || identityId) {
             try {
                 if (sessionId) {
                     await authServiceV2.revokeV2Session(sessionId);
@@ -396,20 +406,16 @@ class AuthService {
                     await authServiceV2.revokeAllV2Sessions(identityId);
                 }
             } catch {
-                // Best-effort server revoke — still clear local state below.
+                // Best-effort
             }
         }
+
+        // 3. Best-effort V1 cookie clear
         try {
             await authClient.post(API_ENDPOINTS.AUTH.LOGOUT);
         } catch {
             // Best-effort V1 cookie clear
         }
-        if (typeof document !== 'undefined') {
-            document.cookie = 'r_suite_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
-            document.cookie = 'ptk_v2_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
-        }
-        sessionStore.clear();
-        orgStore.clear();
     }
 
     /**
@@ -418,24 +424,30 @@ class AuthService {
      */
     async logoutFromAllDevices(): Promise<void> {
         const identityId = sessionStore.getIdentityId();
+
+        // 1. Clear local state and client presence cookies immediately
+        sessionStore.clear();
+        orgStore.clear();
+        if (typeof document !== 'undefined') {
+            document.cookie = 'r_suite_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+            document.cookie = 'ptk_v2_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+        }
+
+        // 2. Best-effort V2 session revocation
         if (identityId) {
             try {
                 await authServiceV2.revokeAllV2Sessions(identityId);
             } catch {
-                // Best-effort — still clear local state.
+                // Best-effort
             }
         }
+
+        // 3. Best-effort V1 cookie clear
         try {
             await authClient.post(API_ENDPOINTS.AUTH.LOGOUT_ALL);
         } catch {
             // Best-effort V1 cookie clear
         }
-        if (typeof document !== 'undefined') {
-            document.cookie = 'r_suite_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
-            document.cookie = 'ptk_v2_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
-        }
-        sessionStore.clear();
-        orgStore.clear();
     }
 
     // ── Profile ───────────────────────────────────────────────────────────────
