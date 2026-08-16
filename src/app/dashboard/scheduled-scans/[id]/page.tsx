@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -9,9 +9,9 @@ import {
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scans/types';
-import { useAuth } from '@/contexts/auth-context';
 import ScheduledScanHistory from '@/components/scheduled-scans/ScheduledScanHistory';
 import { describeLocal } from '@/components/scheduled-scans/CronPreview';
+import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 
 const LABEL_STYLE: React.CSSProperties = {
   display: 'flex', alignItems: 'center', gap: 6, fontSize: 11,
@@ -62,9 +62,21 @@ function InfoCard({ scan, cronLabel }: { scan: ScheduledScan; cronLabel: string 
 
 export default function ScheduledScanDetailPage() {
   const { id } = useParams<{ id: string }>();
+
+  return (
+    <FeatureGate
+      feature="scheduled_scans"
+      featureName="Scheduled Scan Details"
+      description="Configure recurring automated security scan cadence and notifications."
+      requiredTier="pro"
+    >
+      <ScheduledScanDetailContent id={id} />
+    </FeatureGate>
+  );
+}
+
+function ScheduledScanDetailContent({ id }: { id: string }) {
   const router = useRouter();
-  const { user, hasFeature } = useAuth();
-  const isAdmin = user?.role === 'ADMIN';
 
   const [scan, setScan] = useState<ScheduledScan | null>(null);
   const [loading, setLoading] = useState(true);
@@ -74,28 +86,31 @@ export default function ScheduledScanDetailPage() {
 
   useSetBreadcrumb(id, (scan?.label ?? scan?.target) || undefined);
 
-  useEffect(() => {
-    if (!id) return;
-    scheduledScansAPI
-      .getById(id)
-      .then((data) => setScan(data))
-      .catch(() => setError('Failed to load scheduled scan'))
-      .finally(() => setLoading(false));
+  const fetchScan = useCallback(async () => {
+    try {
+      const data = await scheduledScansAPI.getById(id);
+      setScan(data);
+      setError(null);
+    } catch {
+      setError('Failed to load scheduled scan details.');
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useEffect(() => {
+    fetchScan();
+  }, [fetchScan]);
 
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => {
-      if (toast.type === 'success') {
-        setToast(null);
-      } else {
-        setToast(null);
-      }
+      setToast(null);
     }, 3000);
     return () => clearTimeout(timer);
   }, [toast]);
 
-  async function handleTrigger() {
+  async function handleRunNow() {
     if (!id) return;
     setTriggering(true);
     setToast(null);
@@ -111,15 +126,6 @@ export default function ScheduledScanDetailPage() {
     } finally {
       setTriggering(false);
     }
-  }
-
-  if (!isAdmin && !hasFeature('scheduled_scans')) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 12, fontFamily: 'var(--font-sans)' }}>
-        <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>Scheduled Scans not available</p>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Contact your admin to enable this feature.</p>
-      </div>
-    );
   }
 
   if (loading) {
@@ -224,7 +230,7 @@ export default function ScheduledScanDetailPage() {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {scan.is_active && (
             <button
-              onClick={handleTrigger}
+              onClick={handleRunNow}
               disabled={triggering}
               style={{
                 display: 'inline-flex',

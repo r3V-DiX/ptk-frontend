@@ -11,6 +11,7 @@ import { ArrowLeft, CalendarClock, Layers, Clock, FileBarChart, Download } from 
 import { useToast } from '@/contexts/toast-context';
 import { enterIn } from '@/lib/animations';
 import { useAuth } from '@/contexts/auth-context';
+import { useEntitlement } from '@/features/entitlements/hooks/use-organization-policy';
 import { downloadReport } from '@/features/reports/services/reports.service';
 import { useScanDetail }  from '@/features/scans/hooks/use-scan-detail';
 import { useScanActions } from '@/features/scans/hooks/use-scan-actions';
@@ -52,8 +53,8 @@ export default function ScanDetailPage() {
 
     useSetBreadcrumb(scanId, scan?.target ?? undefined);
 
-    const { user, hasFeature } = useAuth();
-    const isAdmin = user?.role === 'ADMIN';
+    const { isEntitled: canPdf } = useEntitlement('pdf_reports');
+    const { isEntitled: canCsv } = useEntitlement('csv_export');
     const { error: toastError } = useToast();
 
     const [downloading, setDownloading] = useState<Record<string, boolean>>({});
@@ -314,7 +315,7 @@ export default function ScanDetailPage() {
                         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.opacity = '1'; }}>
                         <FileBarChart size={12} /> {downloading['html'] ? 'Downloading…' : 'HTML Report'}
                     </button>
-                    {(isAdmin || hasFeature('pdf_reports')) && (
+                    {canPdf && (
                         <button onClick={() => handleDownload('pdf')} disabled={downloading['pdf']}
                             style={{ padding: '7px 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', cursor: downloading['pdf'] ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-sans)', opacity: downloading['pdf'] ? 0.7 : 1 }}
                             onMouseEnter={e => { if (!downloading['pdf']) { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-strong)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; } }}
@@ -322,7 +323,7 @@ export default function ScanDetailPage() {
                             <Download size={12} /> {downloading['pdf'] ? 'Downloading…' : 'PDF'}
                         </button>
                     )}
-                    {(isAdmin || hasFeature('csv_export')) && (
+                    {canCsv && (
                         <button onClick={() => handleDownload('csv')} disabled={downloading['csv']}
                             style={{ padding: '7px 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', cursor: downloading['csv'] ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-sans)', opacity: downloading['csv'] ? 0.7 : 1 }}
                             onMouseEnter={e => { if (!downloading['csv']) { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-strong)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; } }}

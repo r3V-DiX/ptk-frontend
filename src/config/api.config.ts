@@ -87,6 +87,12 @@ export const API_ENDPOINTS = {
         HEALTH: '/api/v2/admin/health',
     },
 
+    // ── Entitlements & Policy V2 (FE-V2-ENTITLEMENTS-2) ─────────────────────
+    ENTITLEMENTS_V2: {
+        POLICY: (orgId: string) => `/api/v2/organizations/${encodeURIComponent(orgId)}/policy`,
+        ENTITLEMENTS: (orgId: string) => `/api/v2/organizations/${encodeURIComponent(orgId)}/entitlements`,
+    },
+
     SCANS: {
         LIST: '/api/v2/scans',
         CREATE: '/api/v2/scans',

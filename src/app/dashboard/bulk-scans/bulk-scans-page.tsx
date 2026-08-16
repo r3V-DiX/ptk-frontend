@@ -5,8 +5,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
-import { useAuth } from '@/contexts/auth-context';
 import { BulkScanRow, BulkScanRowComponent, timeAgo } from './bulk-scan-row';
+import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 
 const card: React.CSSProperties = {
   backgroundColor: 'var(--bg-card)',
@@ -35,9 +35,20 @@ function StatCard({ label, value, color }: { label: string; value: number | stri
 }
 
 export function BulkScansPage() {
+  return (
+    <FeatureGate
+      feature="bulk_scans"
+      featureName="Bulk Scans"
+      description="Execute distributed security scans against multiple target endpoints simultaneously."
+      requiredTier="pro"
+    >
+      <BulkScansContent />
+    </FeatureGate>
+  );
+}
+
+function BulkScansContent() {
   const router = useRouter();
-  const { user, hasFeature } = useAuth();
-  const isAdmin = user?.role === 'ADMIN';
 
   const [bulkScans,    setBulkScans]    = useState<BulkScanRow[]>([]);
   const [loading,      setLoading]      = useState(true);
@@ -81,15 +92,6 @@ export function BulkScansPage() {
     }
     return true;
   });
-
-  if (!isAdmin && !hasFeature('bulk_scans')) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 12, fontFamily: 'var(--font-sans)' }}>
-        <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>Bulk Scans not available</p>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Contact your admin to enable this feature.</p>
-      </div>
-    );
-  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', fontFamily: 'var(--font-sans)' }}>

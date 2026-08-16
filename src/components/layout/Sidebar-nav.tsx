@@ -120,9 +120,9 @@ export function findNavItem(href: string): NavItem | undefined {
 // pinned) and renders the labelled structure. No inline style mutation.
 
 export function NavLink({
-  item, active, onNavigate,
+  item, active, onNavigate, locked,
 }: {
-  item: NavItem; active: boolean; onNavigate?: () => void;
+  item: NavItem; active: boolean; onNavigate?: () => void; locked?: boolean;
 }) {
   const pinned        = useSidebarStore(s => s.isFavorite(item.href));
   const toggleFavorite = useSidebarStore(s => s.toggleFavorite);
@@ -132,13 +132,18 @@ export function NavLink({
       <Link
         href={item.href}
         onClick={onNavigate}
-        className={`sh-nav-link${active ? ' sh-nav-link--active' : ''}`}
+        className={`sh-nav-link${active ? ' sh-nav-link--active' : ''}${locked ? ' sh-nav-link--locked' : ''}`}
         aria-current={active ? 'page' : undefined}
       >
         {active && <span className="sh-nav-link__indicator" aria-hidden="true" />}
         <span className="sh-nav-link__icon">{item.icon}</span>
-        <span className="sh-nav-link__label">{item.label}</span>
-        <span className="sh-nav-link__tooltip" aria-hidden="true">{item.label}</span>
+        <span className="sh-nav-link__label flex items-center justify-between flex-1 pr-1">
+          <span>{item.label}</span>
+          {locked && <span className="text-[10px] opacity-75" title="Locked feature — Upgrade required">🔒</span>}
+        </span>
+        <span className="sh-nav-link__tooltip" aria-hidden="true">
+          {item.label} {locked ? '(Locked)' : ''}
+        </span>
       </Link>
       <button
         type="button"

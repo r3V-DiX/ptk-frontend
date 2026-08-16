@@ -299,19 +299,26 @@ function ConfirmDelete({ client, onConfirm, onCancel }: { client: Client; onConf
   );
 }
 
+import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
+
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function ClientsPage() {
-  const router = useRouter();
-  const { user, hasFeature } = useAuth();
-  const { error: toastError, success: toastSuccess } = useToast();
-  const isAdmin = user?.role === 'ADMIN';
+  return (
+    <FeatureGate
+      feature="clients"
+      featureName="Client Management"
+      description="Track client organizations, assign assessment scopes, and manage dedicated engagement findings."
+      requiredTier="enterprise"
+    >
+      <ClientsContent />
+    </FeatureGate>
+  );
+}
 
-  useEffect(() => {
-    if (!isAdmin && !hasFeature('clients')) {
-      router.replace('/dashboard');
-    }
-  }, [isAdmin, hasFeature, router]);
+function ClientsContent() {
+  const router = useRouter();
+  const { error: toastError, success: toastSuccess } = useToast();
 
   const [clients,       setClients]       = useState<Client[]>([]);
   const [loading,       setLoading]       = useState(true);

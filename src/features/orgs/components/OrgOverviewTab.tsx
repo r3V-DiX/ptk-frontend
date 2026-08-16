@@ -9,15 +9,7 @@ import {
 import { orgService, type Org, type OrgStats, type OrgActivityEvent } from '../services/org.service';
 import { ActivityTimeline, relativeTime, type ActivityFilterId } from './OrgOverviewActivity';
 import { OrgOverviewSidebar } from './OrgOverviewSidebar';
-
-// ─── Plan limits (mirrors backend PLAN_DEFAULTS) ───────────────────────────────
-
-const PLAN_LIMITS: Record<string, { max_members: number | null; max_targets: number | null; max_scans: number | null }> = {
-  free:       { max_members: 3,    max_targets: 10,  max_scans: 50   },
-  pro:        { max_members: 10,   max_targets: 50,  max_scans: 500  },
-  team:       { max_members: 50,   max_targets: 200, max_scans: 2000 },
-  enterprise: { max_members: null, max_targets: null, max_scans: null },
-};
+import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 
 // ─── Layer 1: Workspace Hero ───────────────────────────────────────────────────
 
@@ -284,6 +276,8 @@ export function OrgOverviewTab({ org, myRole, onTabChange }: {
     orgService.getActivity(org.id, 30).then(setActivity).finally(() => setRefreshing(false));
   }, [org.id]);
 
+  const { data: policy } = useOrganizationPolicy(org.id);
+
   // Build attention items from live stats
   const attentionItems: AttentionItem[] = [];
   if (!loading && stats) {
@@ -294,9 +288,8 @@ export function OrgOverviewTab({ org, myRole, onTabChange }: {
     if (stats.pending_invites > 0 && canManage) {
       attentionItems.push({ level: 'warning', message: `${stats.pending_invites} invitation${stats.pending_invites !== 1 ? 's' : ''} pending — team members haven't accepted yet`, action: 'Manage', onAction: () => onTabChange?.('members') });
     }
-    const plan      = org.plan ?? 'free';
-    const limits    = PLAN_LIMITS[plan] ?? PLAN_LIMITS.free;
-    const maxMembers = org.limits?.max_members ?? limits.max_members;
+    const memberQuota = policy?.quotas?.members;
+    const maxMembers = memberQuota?.unlimited ? null : (memberQuota?.limit ?? org.limits?.max_members ?? null);
     if (maxMembers !== null && stats.members >= maxMembers) {
       attentionItems.push({ level: 'warning', message: `Member limit reached (${stats.members}/${maxMembers}) — upgrade to invite more people`, action: 'Upgrade', onAction: () => onTabChange?.('billing') });
     }

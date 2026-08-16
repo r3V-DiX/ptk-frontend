@@ -419,20 +419,27 @@ function EngagementCard({
   );
 }
 
+import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
+
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function EngagementsPage() {
+  return (
+    <FeatureGate
+      feature="engagements"
+      featureName="Security Engagements"
+      description="Coordinate penetration testing engagements, assign operational scopes, and track compliance deliverables."
+      requiredTier="enterprise"
+    >
+      <EngagementsContent />
+    </FeatureGate>
+  );
+}
+
+function EngagementsContent() {
   const router = useRouter();
-  const { user, hasFeature } = useAuth();
-  const isAdmin = user?.role === 'ADMIN';
   const searchParams = useSearchParams();
   const initialClientId = searchParams.get('client_id') ?? undefined;
-
-  useEffect(() => {
-    if (!isAdmin && !hasFeature('engagements')) {
-      router.replace('/dashboard');
-    }
-  }, [isAdmin, hasFeature, router]);
 
   const [engagements, setEngagements] = useState<Engagement[]>([]);
   const [clients,     setClients]     = useState<Client[]>([]);

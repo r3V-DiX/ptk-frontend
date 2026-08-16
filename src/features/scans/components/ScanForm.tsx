@@ -17,6 +17,9 @@ import {
     NumberField,
 } from '@/lib/config/tools';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
+import { useQuota } from '@/features/entitlements/hooks/use-organization-policy';
+import { ToolPolicyBadge } from '@/features/entitlements/components/ToolPolicyBadge';
+import type { EnrichedToolDefinition } from '@/types/entitlements.types';
 
 const mono: React.CSSProperties = { fontFamily: "'JetBrains Mono', 'Fira Code', monospace" };
 
@@ -121,22 +124,54 @@ function FieldView({ field, value, onChange }: { field: ToolOptionField; value: 
 // ── Tool row ──────────────────────────────────────────────────────────────────
 
 function ToolRow({ tool, selected, active, modified, onCheck, onOpen }: {
-    tool: ToolDefinition; selected: boolean; active: boolean; modified: boolean;
+    tool: EnrichedToolDefinition | ToolDefinition; selected: boolean; active: boolean; modified: boolean;
     onCheck: () => void; onOpen: () => void;
 }) {
     const [hov, setHov] = useState(false);
+    const enriched = 'allowed' in tool ? (tool as EnrichedToolDefinition) : null;
+    const isAllowed = enriched ? enriched.allowed : true;
+    const presentationState = enriched?.presentationState ?? 'AVAILABLE';
+
     return (
-        <div className="flex items-center gap-3 px-3 py-2.5 rounded-sm cursor-pointer transition-all"
+        <div className={`flex items-center gap-3 px-3 py-2.5 rounded-sm transition-all ${isAllowed ? 'cursor-pointer' : 'cursor-not-allowed opacity-70'}`}
             onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
-            style={{ border: `1px solid ${active ? 'var(--border-default)' : 'transparent'}`, backgroundColor: active ? 'var(--bg-card)' : hov ? 'var(--bg-hover)' : 'transparent', position: 'relative' }}>
+            style={{
+                border: `1px solid ${active ? 'var(--border-default)' : 'transparent'}`,
+                backgroundColor: active ? 'var(--bg-card)' : hov ? 'var(--bg-hover)' : 'transparent',
+                position: 'relative'
+            }}>
             {active && <div style={{ position: 'absolute', left: 0, top: 6, bottom: 6, width: 2, borderRadius: 1, backgroundColor: tool.color }} />}
-            <div onClick={e => { e.stopPropagation(); onCheck(); }} className="flex-shrink-0"
-                style={{ width: 14, height: 14, borderRadius: 2, border: `1.5px solid ${selected ? tool.color : 'var(--border-strong)'}`, backgroundColor: selected ? tool.color : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all .12s' }}>
+            <div
+                onClick={e => {
+                    e.stopPropagation();
+                    if (isAllowed) onCheck();
+                }}
+                className={`flex-shrink-0 ${isAllowed ? 'cursor-pointer' : 'cursor-not-allowed'}`}
+                style={{
+                    width: 14,
+                    height: 14,
+                    borderRadius: 2,
+                    border: `1.5px solid ${selected ? tool.color : isAllowed ? 'var(--border-strong)' : 'var(--border-subtle)'}`,
+                    backgroundColor: selected ? tool.color : 'transparent',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transition: 'all .12s'
+                }}>
                 {selected && <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1 4l2 2 4-4" stroke="var(--bg-base)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>}
             </div>
             <div className="flex-1 min-w-0" onClick={onOpen}>
-                <p className="text-xs font-semibold truncate" style={{ color: selected ? tool.color : hov ? 'var(--text-secondary)' : 'var(--text-muted)', ...mono }}>{tool.label}</p>
-                <p className="text-xs truncate mt-0.5" style={{ color: 'var(--text-faint)', ...mono, fontSize: 10 }}>{tool.desc}</p>
+                <div className="flex items-center justify-between gap-1">
+                    <p className="text-xs font-semibold truncate" style={{ color: selected ? tool.color : hov ? 'var(--text-secondary)' : 'var(--text-muted)', ...mono }}>
+                        {tool.label}
+                    </p>
+                    {presentationState !== 'AVAILABLE' && (
+                        <ToolPolicyBadge state={presentationState} showIcon={false} className="text-[9px] px-1 py-0" />
+                    )}
+                </div>
+                <p className="text-xs truncate mt-0.5" style={{ color: 'var(--text-faint)', ...mono, fontSize: 10 }} title={enriched?.stateDescription ?? tool.desc}>
+                    {enriched && !isAllowed ? enriched.stateDescription : tool.desc}
+                </p>
             </div>
             {modified && <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: 'var(--accent)' }} title="Customised" />}
             {selected && <span className="flex-shrink-0 text-xs" style={{ color: active ? 'var(--accent)' : 'var(--text-faint)', ...mono }}>›</span>}
@@ -206,7 +241,7 @@ function ConfigPanel({ tool, options, nonDefaultCount, onFieldChange }: {
 // ── Shared Tools Panel (used in both modes) ───────────────────────────────────
 
 function ToolsPanel({ tools, selected, activeTab, options, onCheck, onOpen, onSelectAll, onClearAll, getNonDefaults, onFieldChange }: {
-    tools: ToolDefinition[];
+    tools: (ToolDefinition | EnrichedToolDefinition)[];
     selected: string[];
     activeTab: string | null;
     options: Record<string, Record<string, any>>;
@@ -271,7 +306,7 @@ function ToolsPanel({ tools, selected, activeTab, options, onCheck, onOpen, onSe
 export default function ScanForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { tools: activeTools } = useActiveTools();
+    const { tools: activeTools, allowedToolIds } = useActiveTools();
 
     const [mode, setMode]               = useState<ScanMode>('single');
     const [target, setTarget]           = useState('');
@@ -334,6 +369,11 @@ export default function ScanForm() {
     }, [options]);
 
     const handleCheck = useCallback((id: string) => {
+        const toolDef = activeTools.find(t => t.id === id);
+        if (toolDef && !toolDef.allowed) {
+            setError(`${toolDef.label} is not available on your plan: ${toolDef.stateDescription}`);
+            return;
+        }
         setSelected(prev => {
             if (prev.includes(id)) {
                 const next = prev.filter(t => t !== id);
@@ -344,7 +384,7 @@ export default function ScanForm() {
             setActiveTab(id);
             return [...prev, id];
         });
-    }, []);
+    }, [activeTools]);
 
     const handleOpen = useCallback((id: string) => {
         if (!selected.includes(id)) setSelected(p => [...p, id]);
@@ -508,7 +548,10 @@ export default function ScanForm() {
                             tools={activeTools}
                             selected={selected} activeTab={activeTab} options={options}
                             onCheck={handleCheck} onOpen={handleOpen}
-                            onSelectAll={() => { setSelected(activeTools.map(t => t.id)); if (!activeTab) setActiveTab(activeTools[0]?.id ?? null); }}
+                            onSelectAll={() => {
+                                setSelected(allowedToolIds);
+                                if (!activeTab && allowedToolIds.length > 0) setActiveTab(allowedToolIds[0]);
+                            }}
                             onClearAll={() => { setSelected([]); setOptions({}); setActiveTab(null); }}
                             getNonDefaults={getNonDefaults} onFieldChange={handleFieldChange}
                         />
@@ -632,7 +675,10 @@ export default function ScanForm() {
                             tools={activeTools}
                             selected={selected} activeTab={activeTab} options={options}
                             onCheck={handleCheck} onOpen={handleOpen}
-                            onSelectAll={() => { setSelected(activeTools.map(t => t.id)); if (!activeTab) setActiveTab(activeTools[0]?.id ?? null); }}
+                            onSelectAll={() => {
+                                setSelected(allowedToolIds);
+                                if (!activeTab && allowedToolIds.length > 0) setActiveTab(allowedToolIds[0]);
+                            }}
                             onClearAll={() => { setSelected([]); setOptions({}); setActiveTab(null); }}
                             getNonDefaults={getNonDefaults} onFieldChange={handleFieldChange}
                         />

@@ -3,14 +3,7 @@
 import { ScanSearch, FileText, AlertTriangle, UserPlus, Target, TrendingUp, ChevronRight } from 'lucide-react';
 import type { Org, OrgStats } from '../services/org.service';
 
-// ─── Plan defaults ─────────────────────────────────────────────────────────────
-
-const PLAN_LIMITS: Record<string, { max_members: number | null; max_targets: number | null; max_scans: number | null }> = {
-  free:       { max_members: 3,    max_targets: 10,  max_scans: 50   },
-  pro:        { max_members: 10,   max_targets: 50,  max_scans: 500  },
-  team:       { max_members: 50,   max_targets: 200, max_scans: 2000 },
-  enterprise: { max_members: null, max_targets: null, max_scans: null },
-};
+import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 
 // ─── MiniUsageBar ──────────────────────────────────────────────────────────────
 
@@ -48,20 +41,20 @@ export function OrgOverviewSidebar({ org, stats, onTabChange }: {
   stats:        OrgStats | null;
   onTabChange?: (tab: string) => void;
 }) {
-  const plan        = (org.plan ?? 'free') as string;
-  const limits      = PLAN_LIMITS[plan] ?? PLAN_LIMITS.free;
-  const orgLimits   = org.limits;
+  const { data: policy } = useOrganizationPolicy(org.id);
+  const plan = policy?.plan?.tier ?? org.plan ?? 'free';
+  const quotas = policy?.quotas;
 
   const effectiveLimits = {
-    max_members: orgLimits?.max_members           ?? limits.max_members,
-    max_targets: orgLimits?.max_targets           ?? limits.max_targets,
-    max_scans:   orgLimits?.max_scans_per_month   ?? limits.max_scans,
+    max_members: quotas?.members?.unlimited ? null : (quotas?.members?.limit ?? org.limits?.max_members ?? null),
+    max_targets: quotas?.targets?.unlimited ? null : (quotas?.targets?.limit ?? org.limits?.max_targets ?? null),
+    max_scans:   quotas?.scans_per_month?.unlimited ? null : (quotas?.scans_per_month?.limit ?? org.limits?.max_scans_per_month ?? null),
   };
 
   const USAGE = [
-    { label: 'Members', used: stats?.members ?? 0, limit: effectiveLimits.max_members, color: 'var(--accent-primary)' },
-    { label: 'Targets', used: stats?.targets ?? 0, limit: effectiveLimits.max_targets, color: '#8b5cf6'              },
-    { label: 'Scans',   used: stats?.scans   ?? 0, limit: effectiveLimits.max_scans,   color: '#06b6d4'              },
+    { label: 'Members', used: quotas?.members?.used ?? stats?.members ?? 0, limit: effectiveLimits.max_members, color: 'var(--accent-primary)' },
+    { label: 'Targets', used: quotas?.targets?.used ?? stats?.targets ?? 0, limit: effectiveLimits.max_targets, color: '#8b5cf6'              },
+    { label: 'Scans',   used: quotas?.scans_per_month?.used ?? stats?.scans ?? 0, limit: effectiveLimits.max_scans, color: '#06b6d4'          },
   ];
 
   return (

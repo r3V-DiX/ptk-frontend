@@ -4,7 +4,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { useAuth } from '@/contexts/auth-context';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { Finding, findingsAPI } from '@/features/findings/services/findings.service';
 import { bulkScansAPI, BulkScanDetail } from '@/features/bulk-scans/services/bulk-scans.service';
@@ -13,26 +12,29 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { BulkScanHeader } from './bulk-scan-header';
 import { BulkScanTargets, ChildScan } from './bulk-scan-targets';
 import { BulkScanFindings } from './bulk-scan-findings';
+import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 
 const sans: React.CSSProperties = { fontFamily: 'var(--font-sans)' };
 
 export default function BulkScanDetailPage() {
   const params = useParams();
   const bulkId = params.id as string;
-  const { user, hasFeature } = useAuth();
-  const isAdmin = user?.role === 'ADMIN';
 
   useSetBreadcrumb(bulkId, 'Bulk Scan');
 
-  if (!isAdmin && !hasFeature('bulk_scans')) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 12, fontFamily: 'var(--font-sans)' }}>
-        <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>Bulk Scans not available</p>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Contact your admin to enable this feature.</p>
-      </div>
-    );
-  }
+  return (
+    <FeatureGate
+      feature="bulk_scans"
+      featureName="Bulk Scan Details"
+      description="View detailed execution progress and vulnerability findings across target batches."
+      requiredTier="pro"
+    >
+      <BulkScanDetailContent bulkId={bulkId} />
+    </FeatureGate>
+  );
+}
 
+function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
   const [bulk, setBulk]           = useState<BulkScanDetail | null>(null);
   const [loading, setLoading]     = useState(true);
   const [findings, setFindings]   = useState<Finding[]>([]);

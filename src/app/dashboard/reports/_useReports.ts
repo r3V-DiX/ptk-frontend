@@ -23,8 +23,10 @@ export interface UseReportsReturn {
     clearToast: () => void;
 }
 
+import { useEntitlement } from '@/features/entitlements/hooks/use-organization-policy';
+
 export function useReports(): UseReportsReturn {
-    const { user, hasFeature } = useAuth();
+    const { isEntitled: canBulk } = useEntitlement('bulk_scans');
     const [scans, setScans]           = useState<Scan[]>([]);
     const [bulkScans, setBulkScans]   = useState<BulkScan[]>([]);
     const [loading, setLoading]       = useState(true);
@@ -36,8 +38,6 @@ export function useReports(): UseReportsReturn {
     const [hasMoreScans, setHasMoreScans] = useState(false);
     const [hasMoreBulk, setHasMoreBulk]   = useState(false);
     const [toastMsg, setToastMsg]     = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
-
-    const canBulk = user?.role === 'ADMIN' || hasFeature('bulk_scans');
 
     const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
         setToastMsg({ msg, type });

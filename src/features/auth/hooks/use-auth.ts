@@ -127,23 +127,17 @@ export function useAuth(): UseAuthReturn {
     // ── Fetch current user on mount ──────────────────────────────────────────
 
     /**
-     * Dual-mode features (FI-A3.0): resolve via Auth V2 GET /auth/features
-     * when a V2 session exists (identity from the bearer session, FI-A3.1),
-     * else fall back to the legacy V1 preferences endpoint (legacy sessions).
+     * Features (Auth V2): resolve via Auth V2 GET /auth/features
+     * when a V2 session exists. Fail closed if not authenticated.
      */
     const fetchFeatures = useCallback(async () => {
         try {
             if (sessionStore.getIdentityId()) {
-                try {
-                    const res = await authServiceV2.getV2Features();
-                    setFeatures(res.features.filter(f => f.enabled).map(f => f.key));
-                    return;
-                } catch {
-                    // V2 /auth/features failed — fall back to V1 preferences below.
-                }
+                const res = await authServiceV2.getV2Features();
+                setFeatures(res.features.filter(f => f.enabled).map(f => f.key));
+                return;
             }
-            const res = await ptkClient.get('/api/v1/preferences');
-            setFeatures(res.data?.features_enabled ?? []);
+            setFeatures([]);
         } catch {
             setFeatures([]);
         }

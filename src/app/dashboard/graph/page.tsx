@@ -7,32 +7,27 @@ import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ThreatExposureGraph } from '@/features/graph';
 import { Network } from 'lucide-react';
-import { useAuth } from '@/contexts/auth-context';
+import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 
 function GraphPageContent() {
-    const searchParams        = useSearchParams();
-    const initialTarget       = searchParams.get('target') ?? undefined;
-    const { user, hasFeature } = useAuth();
-    const isAdmin             = user?.role === 'ADMIN';
-
-    if (!isAdmin && !hasFeature('threat_graph')) {
-        return (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 12, fontFamily: 'var(--font-sans)' }}>
-                <Network size={32} color="var(--text-muted)" strokeWidth={1.5} />
-                <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>Threat Graph not available</p>
-                <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>Contact your admin to enable this feature.</p>
-            </div>
-        );
-    }
+    const searchParams = useSearchParams();
+    const initialTarget = searchParams.get('target') ?? undefined;
 
     return (
-        <div style={{
-            display: 'flex', flexDirection: 'column',
-            height: 'calc(100vh - 56px)',   // 56px = topnav height
-            overflow: 'hidden',
-        }}>
-            <ThreatExposureGraph initialTargetId={initialTarget} />
-        </div>
+        <FeatureGate
+            feature="threat_graph"
+            featureName="Threat Exposure Graph"
+            description="Explore multidimensional attack surface graphs, threat topology, and vulnerability blast radius."
+            requiredTier="enterprise"
+        >
+            <div style={{
+                display: 'flex', flexDirection: 'column',
+                height: 'calc(100vh - 56px)',   // 56px = topnav height
+                overflow: 'hidden',
+            }}>
+                <ThreatExposureGraph initialTargetId={initialTarget} />
+            </div>
+        </FeatureGate>
     );
 }
 

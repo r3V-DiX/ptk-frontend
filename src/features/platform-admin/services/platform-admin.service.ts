@@ -213,7 +213,11 @@ export const platformAdminAPI = {
      */
     async list(): Promise<PlatformToolConfig[]> {
       const res = await ptkClient.get(API.ADMIN_V2.TOOLS.LIST);
-      return normalizeSingle<PlatformToolConfig[]>(res.data);
+      const raw = normalizeSingle<any>(res.data);
+      if (Array.isArray(raw)) return raw;
+      if (raw && Array.isArray(raw.tools)) return raw.tools;
+      if (raw && Array.isArray(raw.items)) return raw.items;
+      return [];
     },
 
     /**
@@ -236,7 +240,11 @@ export const platformAdminAPI = {
      */
     async list(): Promise<PlatformPlan[]> {
       const res = await ptkClient.get(API.ADMIN_V2.PLANS.LIST);
-      return normalizeSingle<PlatformPlan[]>(res.data);
+      const raw = normalizeSingle<any>(res.data);
+      if (Array.isArray(raw)) return raw;
+      if (raw && Array.isArray(raw.plans)) return raw.plans;
+      if (raw && Array.isArray(raw.items)) return raw.items;
+      return [];
     },
 
     /**

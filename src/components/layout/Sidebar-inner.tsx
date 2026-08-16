@@ -32,10 +32,15 @@ interface SidebarInnerProps {
 // Content-only. All chrome/state (width, hover-expand, labels, tooltips) lives
 // in shell.css + the <aside> wrapper in Sidebar.tsx. No inline style mutation.
 
+import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
+
 export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: SidebarInnerProps) {
-  const { user, isPlatformAdmin, logout, hasFeature } = useAuth();
+  const { user, isPlatformAdmin, logout } = useAuth();
   const isAdmin = isPlatformAdmin;
   const { isPersonal, isOrgMember } = usePersonalContext();
+  const { data: policy } = useOrganizationPolicy();
+  const entitlements = policy?.entitlements;
+  const isSuspended = policy?.is_suspended ?? false;
 
   const pathname = usePathname();
   const isActive = (href: string, exact?: boolean) =>
@@ -139,6 +144,12 @@ export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: Side
         <span className="sh-sidebar__label">New Scan</span>
       </Link>
 
+      {isSuspended && (
+        <div className="mx-3 my-1 p-2 bg-rose-500/15 border border-rose-500/30 rounded text-[11px] text-rose-400 text-center font-bold tracking-tight">
+          Organization Suspended
+        </div>
+      )}
+
       {/* ── Navigation ──────────────────────────────────────── */}
       <nav className="sh-sidebar__nav" aria-label="Primary">
         {/* Favorites — pinned from any nav row's star */}
@@ -157,44 +168,64 @@ export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: Side
           <NavLink key={item.href} item={item} active={isActive(item.href, item.exact)} onNavigate={onNavigate} />
         ))}
 
-        {/* Assets — Targets + Scans + Bulk (gated) + Scheduled (gated) */}
+        {/* Assets — Targets + Scans + Bulk (discoverable) + Scheduled (discoverable) */}
         <SectionLabel label="Assets" current={groupIsCurrent('Assets')} />
-        {NAV_ASSETS.filter(item => {
-          if (item.href.includes('bulk-scans'))      return isAdmin || hasFeature('bulk_scans');
-          if (item.href.includes('scheduled-scans')) return isAdmin || hasFeature('scheduled_scans');
-          return true;
-        }).map(item => (
-          <NavLink key={item.href} item={item} active={isActive(item.href)} onNavigate={onNavigate} />
-        ))}
+        {NAV_ASSETS.map(item => {
+          let locked = false;
+          if (item.href.includes('bulk-scans') && entitlements) locked = !entitlements.bulk_scans;
+          if (item.href.includes('scheduled-scans') && entitlements) locked = !entitlements.scheduled_scans;
+          return (
+            <NavLink
+              key={item.href}
+              item={item}
+              active={isActive(item.href)}
+              onNavigate={onNavigate}
+              locked={locked}
+            />
+          );
+        })}
 
-        {/* Vulnerabilities — Findings + Threat Graph (gated) */}
+        {/* Vulnerabilities — Findings + Threat Graph (discoverable) */}
         <SectionLabel label="Vulnerabilities" current={groupIsCurrent('Vulnerabilities')} />
-        {NAV_VULNS.filter(item => {
-          if (item.href.includes('graph')) return isAdmin || hasFeature('threat_graph');
-          return true;
-        }).map(item => (
-          <NavLink key={item.href} item={item} active={isActive(item.href)} onNavigate={onNavigate} />
-        ))}
+        {NAV_VULNS.map(item => {
+          let locked = false;
+          if (item.href.includes('graph') && entitlements) locked = !entitlements.threat_graph;
+          return (
+            <NavLink
+              key={item.href}
+              item={item}
+              active={isActive(item.href)}
+              onNavigate={onNavigate}
+              locked={locked}
+            />
+          );
+        })}
 
-        {/* Reporting — Reports + Engagements/Clients (gated) */}
+        {/* Reporting — Reports + Engagements/Clients (discoverable) */}
         <SectionLabel label="Reporting" current={groupIsCurrent('Reporting')} />
         {NAV_REPORTS.map(item => (
           <NavLink key={item.href} item={item} active={isActive(item.href)} onNavigate={onNavigate} />
         ))}
-        {NAV_MANAGE.filter(item => {
-          if (item.href.includes('engagements')) return isAdmin || hasFeature('engagements');
-          if (item.href.includes('clients'))     return isAdmin || hasFeature('clients');
-          return true;
-        }).map(item => (
-          <NavLink key={item.href} item={item} active={isActive(item.href)} onNavigate={onNavigate} />
-        ))}
+        {NAV_MANAGE.map(item => {
+          let locked = false;
+          if (item.href.includes('engagements') && entitlements) locked = !entitlements.engagements;
+          if (item.href.includes('clients') && entitlements) locked = !entitlements.clients;
+          return (
+            <NavLink
+              key={item.href}
+              item={item}
+              active={isActive(item.href)}
+              onNavigate={onNavigate}
+              locked={locked}
+            />
+          );
+        })}
 
-        {/* Administration — Tools (gated) + Org (org members only) + Profile + Settings */}
+        {/* Administration — Org (org members only) + Profile + Settings */}
         <SectionLabel label="Administration" current={groupIsCurrent('Administration')} />
         {NAV_SYSTEM.filter(item => {
           // Hide Organization settings for personal users (no org membership)
           if (item.href.includes('org-settings')) return isOrgMember;
-          if (item.href.includes('tools')) return isAdmin || hasFeature('tools');
           return true;
         }).map(item => (
           <NavLink key={item.href} item={item} active={isActive(item.href)} onNavigate={onNavigate} />

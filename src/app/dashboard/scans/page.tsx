@@ -9,6 +9,7 @@ import { ptkClient } from '@/lib/api/client';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
+import { useEntitlement } from '@/features/entitlements/hooks/use-organization-policy';
 import ScanRow from '@/features/scans/components/ScanRow';
 import ActiveScansSection from '@/features/scans/components/ActiveScansSection';
 import ScansFilterBar     from '@/features/scans/components/ScansFilterBar';
@@ -44,11 +45,7 @@ export default function ScansPage() {
     const prevStatuses = useRef<Record<string, string>>({});
     const { success, error: toastError } = useToast();
     const { isPersonal } = usePersonalContext();
-
-    const { user, hasFeature } = useAuth();
-    const isAdmin  = user?.role === 'ADMIN';
-    // bulk_scans is a gated feature — only fetch/merge bulk scans when it's enabled.
-    const canBulk  = isAdmin || hasFeature('bulk_scans');
+    const { isEntitled: canBulk } = useEntitlement('bulk_scans');
 
     // Merge polled items into existing list (upsert by id, prepend new ones)
     function mergeInto<T extends { id: string }>(existing: T[], fresh: T[]): T[] {

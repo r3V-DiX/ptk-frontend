@@ -7,6 +7,7 @@ import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled
 import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scans/types';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
+import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 import { isDueToday } from './ScheduledScansTable';
 import { ScheduledScansTable } from './ScheduledScansTable';
 import { ScheduledScanDrawer } from './ScheduledScanDrawer';
@@ -39,9 +40,19 @@ function getFrequency(scan: ScheduledScan): FreqFilter {
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 export default function ScheduledScansList() {
-  const { user, hasFeature } = useAuth();
-  const isAdmin = user?.role === 'ADMIN';
+  return (
+    <FeatureGate
+      feature="scheduled_scans"
+      featureName="Scheduled Scans"
+      description="Automate recurring vulnerability scans across your attack surface on custom schedules."
+      requiredTier="pro"
+    >
+      <ScheduledScansListContent />
+    </FeatureGate>
+  );
+}
 
+function ScheduledScansListContent() {
   const [scans,      setScans]      = useState<ScheduledScan[]>([]);
   const [loading,    setLoading]    = useState(true);
   const [error,      setError]      = useState<string | null>(null);
@@ -184,17 +195,6 @@ export default function ScheduledScansList() {
     setToolFilter('all');
     setSearch('');
   };
-
-  // ── Render ─────────────────────────────────────────────────────────────────
-
-  if (!isAdmin && !hasFeature('scheduled_scans')) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 12, fontFamily: 'var(--font-sans)' }}>
-        <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>Scheduled Scans not available</p>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Contact your admin to enable this feature.</p>
-      </div>
-    );
-  }
 
   return (
     <div style={{ padding: 'clamp(16px, 3vw, 24px)', display: 'flex', flexDirection: 'column', gap: 20 }}>

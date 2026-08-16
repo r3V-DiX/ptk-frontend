@@ -5,12 +5,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
-import { useAuth } from '@/contexts/auth-context';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { Finding, findingsAPI } from '@/features/findings/services/findings.service';
 import FindingDetailModal from '@/components/findings/FindingDetailModal';
 import { BulkReportHeader, BulkReport } from './bulk-report-header';
 import { BulkReportFindings, TargetSummary } from './bulk-report-findings';
+import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 
 const sans: React.CSSProperties = { fontFamily: 'var(--font-sans)' };
 
@@ -19,20 +19,22 @@ const SEVERITY_WEIGHT: Record<string, number> = { critical: 5, high: 4, medium: 
 export default function BulkScanReportPage() {
   const params = useParams();
   const bulkId = params.id as string;
-  const { user, hasFeature } = useAuth();
-  const isAdmin = user?.role === 'ADMIN';
 
   useSetBreadcrumb(bulkId, 'Bulk Scan');
 
-  if (!isAdmin && !hasFeature('bulk_scans')) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 12, fontFamily: 'var(--font-sans)' }}>
-        <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>Bulk Scans not available</p>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Contact your admin to enable this feature.</p>
-      </div>
-    );
-  }
+  return (
+    <FeatureGate
+      feature="bulk_scans"
+      featureName="Bulk Scan Report"
+      description="View executive vulnerability report and aggregated findings across targets."
+      requiredTier="pro"
+    >
+      <BulkScanReportContent bulkId={bulkId} />
+    </FeatureGate>
+  );
+}
 
+function BulkScanReportContent({ bulkId }: { bulkId: string }) {
   const [report, setReport]     = useState<BulkReport | null>(null);
   const [findings, setFindings] = useState<Finding[]>([]);
   const [loading, setLoading]   = useState(true);

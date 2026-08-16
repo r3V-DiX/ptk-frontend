@@ -7,6 +7,7 @@ import { AIAnalysisPanel } from '@/components/investigation/AIAnalysisPanel';
 import { FindingDetailModalHeader } from './FindingDetailModalHeader';
 import { useAuth } from '@/contexts/auth-context';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
+import { useEntitlement } from '@/features/entitlements/hooks/use-organization-policy';
 
 interface Props {
   finding: Finding;
@@ -16,8 +17,7 @@ interface Props {
 
 export default function FindingDetailModal({ finding, onClose, onStatusChange }: Props) {
   const router = useRouter();
-  const { user, hasFeature } = useAuth();
-  const canRemediate = user?.role === 'ADMIN' || hasFeature('ai_remediation');
+  const { isEntitled: canRemediate } = useEntitlement('ai_remediation');
   const [updating,      setUpdating]      = useState(false);
   const [currentStatus, setCurrentStatus] = useState(finding.status);
   const [statusError,   setStatusError]   = useState<string | null>(null);

@@ -348,11 +348,12 @@ function ComplianceSection({ finding }: { finding: Finding }) {
     );
 }
 
+import { useEntitlement } from '@/features/entitlements/hooks/use-organization-policy';
+
 // ── Main component ────────────────────────────────────────────────────────────
 
 export default function FindingDrawerDetail({ finding }: Props) {
-    const { user, hasFeature } = useAuth();
-    const canRemediate = user?.role === 'ADMIN' || hasFeature('ai_remediation');
+    const { isEntitled: canRemediate } = useEntitlement('ai_remediation');
     return (
         <div style={{ display: 'flex', flexDirection: 'column', paddingBottom: 24 }}>
             <StructuredInsights finding={finding} />
