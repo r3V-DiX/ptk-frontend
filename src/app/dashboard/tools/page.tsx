@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { RefreshCw, AlertTriangle, Wrench } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { platformAdminAPI } from '@/features/platform-admin/services/platform-admin.service';
 import { ToolEntry, CategorySection } from './tools-components';
 
 interface GroupedToolsData {
@@ -42,12 +43,10 @@ export default function ToolsPage() {
       return;
     }
 
-    // Try admin endpoint for disabled tools — fails silently for non-admins
+    // Try V2 platform admin tools list if user is a platform admin — fails silently for standard users
     try {
-      const adminRes = await ptkClient.get<AdminTool[]>('/api/v1/admin/tools/');
-      const adminData = adminRes.data;
-      const list = Array.isArray(adminData) ? adminData : ((adminData as any)?.items ?? []);
-      setDisabledTools(list.filter((t: AdminTool) => !t.is_enabled));
+      const list = await platformAdminAPI.tools.list();
+      setDisabledTools(list.filter((t) => !t.is_enabled));
     } catch {
       setDisabledTools([]);
     }

@@ -1,13 +1,11 @@
 import {
   SquaresFour,
   Users,
-  ShieldWarning,
-  ClipboardText,
-  Scan,
-  CalendarCheck,
-  LockKey,
-  Lightning,
+  Buildings,
   Wrench,
+  CreditCard,
+  ClipboardText,
+  Heartbeat,
 } from '@phosphor-icons/react';
 
 export interface AdminNavItem {
@@ -23,27 +21,20 @@ export interface AdminNavSection {
 
 export const NAV_SECTIONS: AdminNavSection[] = [
   {
-    label: 'Overview',
+    label: 'Platform Governance',
     items: [
-      { href: '/admin/dashboard', label: 'Dashboard',   icon: <SquaresFour size={16} weight="regular" /> },
+      { href: '/admin/dashboard',     label: 'Overview',             icon: <SquaresFour   size={16} weight="regular" /> },
+      { href: '/admin/users',         label: 'Users',                icon: <Users         size={16} weight="regular" /> },
+      { href: '/admin/organizations', label: 'Organizations',        icon: <Buildings     size={16} weight="regular" /> },
+      { href: '/admin/tools',         label: 'Scanner Fleet',        icon: <Wrench        size={16} weight="regular" /> },
+      { href: '/admin/plans',         label: 'Plans & Entitlements', icon: <CreditCard    size={16} weight="regular" /> },
     ],
   },
   {
-    label: 'Management',
+    label: 'Security & Operations',
     items: [
-      { href: '/admin/users',           label: 'Users',            icon: <Users         size={16} weight="regular" /> },
-      { href: '/admin/features',        label: 'Features',         icon: <Lightning     size={16} weight="regular" /> },
-      { href: '/admin/tools',           label: 'Tools',            icon: <Wrench        size={16} weight="regular" /> },
-      { href: '/admin/scans',           label: 'Scans',            icon: <Scan          size={16} weight="regular" /> },
-      { href: '/admin/scheduled-scans', label: 'Scheduled Scans',  icon: <CalendarCheck size={16} weight="regular" /> },
-    ],
-  },
-  {
-    label: 'Compliance',
-    items: [
-      { href: '/admin/privacy',     label: 'Privacy',     icon: <LockKey       size={16} weight="regular" /> },
-      { href: '/admin/audit-logs',  label: 'Audit Logs',  icon: <ClipboardText size={16} weight="regular" /> },
-      { href: '/admin/system-logs', label: 'System Logs', icon: <ShieldWarning size={16} weight="regular" /> },
+      { href: '/admin/audit-logs',    label: 'Audit & Security',     icon: <ClipboardText size={16} weight="regular" /> },
+      { href: '/admin/health',        label: 'System Health',        icon: <Heartbeat     size={16} weight="regular" /> },
     ],
   },
 ];

@@ -99,7 +99,7 @@ function QuickActions() {
 
 export function TopNavActions() {
   const router = useRouter();
-  const { user, logout }                      = useAuth();
+  const { user, isPlatformAdmin, orgRole, logout } = useAuth();
   const { openCommandPalette, toggleCopilot } = useShellStore();
 
   const [userMenuOpen,    setUserMenuOpen]    = useState(false);
@@ -109,7 +109,11 @@ export function TopNavActions() {
   const fullName = getFullName(user);
   const initials = fullName.trim().split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?';
   const email    = user?.email ?? '';
-  const role     = user?.role === 'ADMIN' ? 'Admin' : 'Member';
+  const role     = isPlatformAdmin
+    ? 'Platform Admin'
+    : orgRole
+    ? `Org ${orgRole.charAt(0).toUpperCase() + orgRole.slice(1)}`
+    : 'User';
 
   useEffect(() => {
     const onMouse = (e: MouseEvent) => {

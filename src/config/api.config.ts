@@ -52,14 +52,39 @@ export const API_ENDPOINTS = {
         },
     },
 
-    USERS: {
-        LIST: '/api/v1/admin/users',
-        GET: (id: string) => `/api/v1/admin/users/${id}`,
-        UPDATE_ME: '/api/v1/auth/me',
-        UPDATE: (id: string) => `/api/v1/admin/users/${id}`,
-        DELETE: (id: string) => `/api/v1/admin/users/${id}`,
-        UPDATE_STATUS: (id: string) => `/api/v1/admin/users/${id}/status`,
-        UPDATE_ROLE:   (id: string) => `/api/v1/admin/users/${id}/role`,
+    // ── Platform Admin V2 (FE-V2-PLATFORM-ADMIN-2) ───────────────────────────
+    ADMIN_V2: {
+        OVERVIEW: '/api/v2/admin/overview',
+        USERS: {
+            LIST: '/api/v2/admin/users',
+            GET: (id: string) => `/api/v2/admin/users/${id}`,
+            UPDATE_STATUS: (id: string) => `/api/v2/admin/users/${id}/status`,
+            UPDATE_ROLE: (id: string) => `/api/v2/admin/users/${id}/role`,
+            UPDATE_PLATFORM_ROLE: (id: string) => `/api/v2/admin/users/${id}/platform-role`,
+        },
+        ORGS: {
+            LIST: '/api/v2/admin/orgs',
+            GET: (id: string) => `/api/v2/admin/orgs/${id}`,
+            UPDATE_STATUS: (id: string) => `/api/v2/admin/orgs/${id}/status`,
+            UPDATE_PLAN: (id: string) => `/api/v2/admin/orgs/${id}/plan`,
+            ADD_MEMBER: (id: string) => `/api/v2/admin/orgs/${id}/members`,
+            UPDATE_MEMBER: (id: string, userId: string) => `/api/v2/admin/orgs/${id}/members/${userId}`,
+            REMOVE_MEMBER: (id: string, userId: string) => `/api/v2/admin/orgs/${id}/members/${userId}`,
+        },
+        TOOLS: {
+            LIST: '/api/v2/admin/tools',
+            UPDATE: (toolId: string) => `/api/v2/admin/tools/${toolId}`,
+        },
+        PLANS: {
+            LIST: '/api/v2/admin/plans',
+            CREATE: '/api/v2/admin/plans',
+            UPDATE: (planId: string) => `/api/v2/admin/plans/${planId}`,
+            UPDATE_ENTITLEMENTS: (planId: string) => `/api/v2/admin/plans/${planId}/entitlements`,
+        },
+        AUDIT_LOGS: {
+            LIST: '/api/v2/admin/audit-logs',
+        },
+        HEALTH: '/api/v2/admin/health',
     },
 
     SCANS: {
@@ -141,12 +166,6 @@ export const API_ENDPOINTS = {
     },
 
     TOOLS: { LIST: '/api/v1/tools' },
-
-    ADMIN_LOGS: {
-        LIST: '/api/v1/admin/logs',
-        STATS: '/api/v1/admin/logs/stats',
-        PURGE: '/api/v1/admin/logs',
-    },
 
     NOTIFICATIONS: {
         LIST:         '/api/v1/notifications/',

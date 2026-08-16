@@ -8,15 +8,17 @@ import { sessionStore } from '@/lib/store/sessionStore';
 interface ProtectedRouteProps {
   children: React.ReactNode;
   allowedRoles?: UserRole[];
+  requirePlatformAdmin?: boolean;
   redirectTo?: string;
 }
 
 export default function ProtectedRoute({
   children,
   allowedRoles,
+  requirePlatformAdmin = false,
   redirectTo = '/login',
 }: ProtectedRouteProps) {
-  const { user, isAuthenticated, isLoading, hasV2Session } = useAuth();
+  const { user, isPlatformAdmin, isAuthenticated, isLoading, hasV2Session } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -28,11 +30,18 @@ export default function ProtectedRoute({
       return;
     }
 
+    // Explicit Platform Admin requirement
+    if (requirePlatformAdmin && !isPlatformAdmin) {
+      redirectWithPolicyCheck(router.push.bind(router), '/dashboard');
+      return;
+    }
+
+    // Legacy role check
     if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-      const dest = user.role === 'ADMIN' ? '/admin/dashboard' : '/dashboard';
+      const dest = isPlatformAdmin ? '/admin/dashboard' : '/dashboard';
       redirectWithPolicyCheck(router.push.bind(router), dest);
     }
-  }, [isLoading, isAuthenticated, hasV2Session, user, allowedRoles, router, redirectTo]);
+  }, [isLoading, isAuthenticated, hasV2Session, user, isPlatformAdmin, requirePlatformAdmin, allowedRoles, router, redirectTo]);
 
   // Loading spinner
   if (isLoading) {
@@ -52,7 +61,10 @@ export default function ProtectedRoute({
   // Not authenticated or missing V2 bearer session
   if (!isAuthenticated || !hasV2Session || !sessionStore.getBearerToken()) return null;
 
-  // Wrong role
+  // Platform admin required but user is not platform admin
+  if (requirePlatformAdmin && !isPlatformAdmin) return null;
+
+  // Wrong role (legacy check)
   if (allowedRoles && user && !allowedRoles.includes(user.role)) return null;
 
   return <>{children}</>;

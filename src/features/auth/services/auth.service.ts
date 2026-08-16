@@ -13,6 +13,7 @@ import type { V2Membership } from '@/features/auth/types/v2';
 // ============================================
 
 export type UserRole = 'ADMIN' | 'USER';
+export type OrgRole = 'owner' | 'admin' | 'analyst' | 'member' | 'viewer' | null;
 export type AccountStatus = 'ACTIVE' | 'INACTIVE' | 'PENDING' | 'SUSPENDED';
 
 export interface UserProfile {
@@ -22,6 +23,8 @@ export interface UserProfile {
     lastName: string;
     phone?: string | null;
     role: UserRole;
+    isPlatformAdmin: boolean;
+    orgRole: OrgRole;
     status: AccountStatus;
     isEmailVerified: boolean;
     emailVerifiedAt?: string | null;   // FIX: was missing from type
@@ -139,7 +142,9 @@ function mapUser(raw: unknown): UserProfile {
         firstName: user.firstName as string,
         lastName: user.lastName as string,
         phone: (user.phone ?? null) as string | null,
-        role: user.role as UserRole,
+        role: (user.role ?? 'USER') as UserRole,
+        isPlatformAdmin: user.role === 'ADMIN',
+        orgRole: null,
         status: user.status as AccountStatus,
         isEmailVerified: user.isEmailVerified as boolean,
         emailVerifiedAt: user.emailVerifiedAt as string | null,
@@ -441,7 +446,7 @@ class AuthService {
         phone?: string;
         profileImage?: string;
     }): Promise<UserProfile> {
-        const res = await authClient.patch(API_ENDPOINTS.USERS.UPDATE_ME, data);
+        const res = await authClient.patch(API_ENDPOINTS.AUTH.ME, data);
         return mapUser(unwrap<unknown>(res));
     }
 }

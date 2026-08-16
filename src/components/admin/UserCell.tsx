@@ -1,8 +1,8 @@
 'use client';
 
-import { AdminUser } from '@/features/admin/services/admin.service';
+import { PlatformUser } from '@/features/platform-admin/types';
 
-export function getAdminUserInfo(userId: string, map: Map<string, AdminUser>) {
+export function getAdminUserInfo(userId: string, map: Map<string, PlatformUser>) {
   const u = map.get(userId);
   const firstName = u?.firstName ?? '';
   const lastName  = u?.lastName  ?? '';
@@ -18,7 +18,7 @@ export function getAdminUserInfo(userId: string, map: Map<string, AdminUser>) {
 
 export function UserCell({ userId, map }: {
   userId: string;
-  map: Map<string, AdminUser>;
+  map: Map<string, PlatformUser>;
 }) {
   const { displayName, email, initials } = getAdminUserInfo(userId, map);
   return (

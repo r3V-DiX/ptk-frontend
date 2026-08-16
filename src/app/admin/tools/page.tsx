@@ -1,263 +1,435 @@
+// Path: src/app/admin/tools/page.tsx
+// Authoritative Pentoolkit V2 Scanner Fleet Governance (FE-V2-PLATFORM-ADMIN-3)
+
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { RefreshCw, Wrench, CheckCircle2, XCircle, ChevronRight, Play, Minus } from 'lucide-react';
-import { adminService, AdminToolConfig } from '@/features/admin/services/admin.service';
+import React, { useState } from 'react';
+import {
+  Wrench,
+  Search,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  Settings,
+  RefreshCw,
+  Clock,
+  Layers,
+  Terminal,
+} from 'lucide-react';
+import {
+  usePlatformTools,
+  useUpdatePlatformTool,
+} from '@/features/platform-admin/hooks/use-platform-admin';
+import type { PlatformToolConfig } from '@/features/platform-admin/types';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/contexts/toast-context';
-import { StatCard } from '@/components/admin/StatCard';
-
-// ─── Sub-components ───────────────────────────────────────────────────────────
-
-function ToggleSwitch({ checked, onChange, disabled }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
-  return (
-    <button disabled={disabled} onClick={() => onChange(!checked)} style={{ width: 36, height: 20, borderRadius: 10, border: 'none', cursor: disabled ? 'not-allowed' : 'pointer', padding: 0, position: 'relative', flexShrink: 0, background: checked ? 'var(--admin-success)' : 'var(--admin-border-ui)', transition: 'background var(--transition-fast)', outline: 'none' }}>
-      <span style={{ position: 'absolute', top: 2, left: checked ? 18 : 2, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 180ms cubic-bezier(.4,0,.2,1)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
-    </button>
-  );
-}
-
-function BinaryStatus({ tool }: { tool: AdminToolConfig }) {
-  if (!tool.requires_binary) {
-    return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 'var(--text-xs)', color: 'var(--admin-text-disabled)' }}><Minus size={12} /> N/A</span>;
-  }
-  if (tool.binary_present === true) {
-    return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 'var(--text-xs)', color: 'var(--admin-success)', fontWeight: 'var(--font-semibold)' }}><CheckCircle2 size={13} /> Found</span>;
-  }
-  return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 'var(--text-xs)', color: 'var(--admin-error)', fontWeight: 'var(--font-semibold)' }}><XCircle size={13} /> Missing</span>;
-}
-
-// ─── Drawer ───────────────────────────────────────────────────────────────────
-
-function ToolDetailDrawer({ tool, onClose, onSave, onTest }: {
-  tool: AdminToolConfig;
-  onClose: () => void;
-  onSave: (id: string, data: { is_enabled?: boolean; binary_path_override?: string }) => Promise<void>;
-  onTest: (id: string) => Promise<{ healthy: boolean; path: string; error: string | null }>;
-}) {
-  const [enabled,    setEnabled]    = useState(tool.is_enabled);
-  const [binaryPath, setBinaryPath] = useState(tool.binary_path_override ?? '');
-  const [saving,     setSaving]     = useState(false);
-  const [testing,    setTesting]    = useState(false);
-  const [testResult, setTestResult] = useState<{ healthy: boolean; path: string; error: string | null } | null>(null);
-
-  const handleSave = async () => {
-    setSaving(true);
-    try { await onSave(tool.tool_id, { is_enabled: enabled, binary_path_override: binaryPath }); onClose(); }
-    finally { setSaving(false); }
-  };
-
-  const handleTest = async () => {
-    setTesting(true); setTestResult(null);
-    try { setTestResult(await onTest(tool.tool_id)); }
-    catch { setTestResult({ healthy: false, path: '', error: 'Test request failed' }); }
-    finally { setTesting(false); }
-  };
-
-  return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end' }}>
-      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'var(--admin-overlay)' }} />
-      <div className="admin-drawer" style={{ position: 'relative', zIndex: 'var(--z-modal)', width: 440, maxWidth: '100vw', height: '100vh', background: 'var(--admin-bg)', borderLeft: '1px solid var(--admin-border-ui)', display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
-        <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--admin-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-          <div>
-            <div style={{ fontSize: 'var(--text-base)', fontWeight: 'var(--font-semibold)', color: 'var(--admin-text-primary)', fontFamily: 'var(--font-mono)' }}>{tool.tool_id}</div>
-            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--admin-text-faint)', marginTop: 3 }}>
-              {tool.requires_binary ? 'Requires binary' : 'Pure Python — no binary needed'}
-            </div>
-          </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--admin-text-faint)', padding: 4, fontSize: 18, fontFamily: 'var(--font-sans)' }}>✕</button>
-        </div>
-
-        <div style={{ padding: '20px 24px', flex: 1 }}>
-          {/* Enable toggle */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid var(--admin-border)', marginBottom: 16 }}>
-            <div>
-              <div style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--font-semibold)', color: 'var(--admin-text-primary)' }}>Enabled</div>
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--admin-text-faint)', marginTop: 2 }}>Allow this tool to run in scans</div>
-            </div>
-            <ToggleSwitch checked={enabled} onChange={setEnabled} />
-          </div>
-
-          {/* Binary status card */}
-          {tool.requires_binary && (
-            <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-md)', marginBottom: 16, background: tool.binary_present ? 'color-mix(in srgb, var(--admin-success) 8%, var(--admin-surface))' : 'color-mix(in srgb, var(--admin-error) 8%, var(--admin-surface))', border: `1px solid color-mix(in srgb, ${tool.binary_present ? 'var(--admin-success)' : 'var(--admin-error)'} 20%, transparent)` }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: tool.resolved_path ? 6 : 0 }}>
-                {tool.binary_present
-                  ? <CheckCircle2 size={14} style={{ color: 'var(--admin-success)', flexShrink: 0 }} />
-                  : <XCircle      size={14} style={{ color: 'var(--admin-error)',   flexShrink: 0 }} />}
-                <span style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--font-semibold)', color: tool.binary_present ? 'var(--admin-success)' : 'var(--admin-error)' }}>
-                  {tool.binary_present ? 'Binary found' : 'Binary not found on server'}
-                </span>
-              </div>
-              {tool.resolved_path && (
-                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--admin-text-muted)', fontFamily: 'var(--font-mono)', marginTop: 2 }}>{tool.resolved_path}</div>
-              )}
-              {!tool.binary_present && (
-                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--admin-text-faint)', marginTop: 6, lineHeight: 1.5 }}>
-                  Install <code style={{ fontFamily: 'var(--font-mono)', background: 'var(--admin-surface-2)', padding: '1px 5px', borderRadius: 3 }}>{tool.binary_path_override || tool.tool_id}</code> on the server and restart, or set a binary path override below.
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Binary path override */}
-          {tool.requires_binary && (
-            <div style={{ marginBottom: 20 }}>
-              <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 'var(--font-semibold)', color: 'var(--admin-text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 6 }}>Binary Path Override</label>
-              <input value={binaryPath} onChange={e => setBinaryPath(e.target.value)}
-                placeholder={`Leave empty to use "${tool.tool_id}" from PATH`}
-                className="admin-input" style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'var(--font-mono)' }} />
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--admin-text-faint)', marginTop: 4 }}>Absolute path or command name resolvable from PATH</div>
-            </div>
-          )}
-
-          {/* Live test result */}
-          {testResult && (
-            <div style={{ marginBottom: 20, padding: '12px 14px', borderRadius: 'var(--radius-md)', background: testResult.healthy ? 'color-mix(in srgb, var(--admin-success) 8%, var(--admin-surface))' : 'color-mix(in srgb, var(--admin-error) 8%, var(--admin-surface))', border: `1px solid color-mix(in srgb, ${testResult.healthy ? 'var(--admin-success)' : 'var(--admin-error)'} 25%, transparent)` }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-sm)', fontWeight: 'var(--font-semibold)', color: testResult.healthy ? 'var(--admin-success)' : 'var(--admin-error)' }}>
-                {testResult.healthy ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
-                {testResult.healthy ? 'Test passed — binary found' : 'Test failed — binary not found'}
-              </div>
-              {testResult.path && <div style={{ fontSize: 'var(--text-xs)', color: 'var(--admin-text-muted)', fontFamily: 'var(--font-mono)', marginTop: 4 }}>{testResult.path}</div>}
-              {testResult.error && <div style={{ fontSize: 'var(--text-xs)', color: 'var(--admin-error)', marginTop: 4 }}>{testResult.error}</div>}
-            </div>
-          )}
-
-          {/* Stats */}
-          <div style={{ borderTop: '1px solid var(--admin-border)' }}>
-            {[
-              { label: 'Run Count',  value: String(tool.run_count) },
-              { label: 'Last Run',   value: tool.last_run_at ? new Date(tool.last_run_at).toLocaleString() : '—' },
-              { label: 'Last Error', value: tool.last_error ?? '—', error: !!tool.last_error },
-              { label: 'Updated',    value: tool.updated_at ? new Date(tool.updated_at).toLocaleString() : '—' },
-            ].map(f => (
-              <div key={f.label} style={{ padding: '10px 0', borderBottom: '1px solid var(--admin-border)', display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--font-semibold)', color: 'var(--admin-text-disabled)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>{f.label}</span>
-                <span style={{ fontSize: 'var(--text-sm)', color: f.error ? 'var(--admin-error)' : 'var(--admin-text-secondary)', wordBreak: 'break-all' }}>{f.value}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div style={{ padding: '16px 24px', borderTop: '1px solid var(--admin-border)', display: 'flex', gap: 'var(--space-sm)', flexShrink: 0 }}>
-          {tool.requires_binary && (
-            <button onClick={handleTest} disabled={testing} className="admin-btn admin-btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>
-              {testing ? <div className="admin-spinner" style={{ width: 14, height: 14 }} /> : <Play size={13} />}
-              Test Binary
-            </button>
-          )}
-          <button onClick={handleSave} disabled={saving} className="admin-btn admin-btn-accent" style={{ flex: 2, justifyContent: 'center' }}>
-            {saving ? <div className="admin-spinner" style={{ width: 14, height: 14, borderTopColor: '#fff' }} /> : null}
-            Save Changes
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function AdminToolsPage() {
-  const [tools,    setTools]    = useState<AdminToolConfig[]>([]);
-  const [loading,  setLoading]  = useState(true);
-  const [error,    setError]    = useState<string | null>(null);
-  const [selected, setSelected] = useState<AdminToolConfig | null>(null);
-  const { success } = useToast();
+  const { success, error: showError, info: showInfo, warning: showWarning } = useToast();
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
 
-  const load = useCallback(async () => {
-    setLoading(true); setError(null);
-    try { setTools(await adminService.listTools()); }
-    catch (err: unknown) { const e = err as { error?: { detail?: string }; message?: string }; setError(e?.error?.detail ?? e?.message ?? 'Failed to load tools'); }
-    finally { setLoading(false); }
-  }, []);
+  const { data: tools, isLoading, error, refetch } = usePlatformTools();
+  const updateToolMutation = useUpdatePlatformTool();
 
-  useEffect(() => { load(); }, [load]);
+  // Drawer / modal for tool custom configuration
+  const [editingTool, setEditingTool] = useState<PlatformToolConfig | null>(null);
+  const [maxConcurrent, setMaxConcurrent] = useState<number>(5);
+  const [timeoutSeconds, setTimeoutSeconds] = useState<number>(300);
 
-  const handleSave = async (id: string, data: { is_enabled?: boolean; binary_path_override?: string }) => {
-    const updated = await adminService.updateTool(id, data);
-    setTools(prev => prev.map(t => t.tool_id === id ? updated : t));
-    success('Tool config saved');
+  // Confirmation modal for fleet status modifications
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    tool?: PlatformToolConfig;
+    action?: 'enable' | 'disable' | 'maintenance';
+  }>({ open: false });
+
+  const handleExecuteAction = async () => {
+    if (!confirmDialog.tool || !confirmDialog.action) return;
+    const tool = confirmDialog.tool;
+
+    try {
+      if (confirmDialog.action === 'enable') {
+        await updateToolMutation.mutateAsync({
+          toolId: tool.tool_id,
+          payload: { is_enabled: true, is_maintenance: false, reason: 'Tool enabled via Platform Admin Console' },
+        });
+        success(`${tool.display_name || tool.tool_id} enabled for scan execution`);
+      } else if (confirmDialog.action === 'disable') {
+        await updateToolMutation.mutateAsync({
+          toolId: tool.tool_id,
+          payload: { is_enabled: false, is_maintenance: false, reason: 'Tool disabled via Platform Admin Console' },
+        });
+        showInfo(`${tool.display_name || tool.tool_id} disabled platform-wide`);
+      } else if (confirmDialog.action === 'maintenance') {
+        await updateToolMutation.mutateAsync({
+          toolId: tool.tool_id,
+          payload: { is_enabled: true, is_maintenance: true, reason: 'Tool placed into maintenance mode' },
+        });
+        showWarning(`${tool.display_name || tool.tool_id} switched to maintenance mode`);
+      }
+      setConfirmDialog({ open: false });
+    } catch (err: any) {
+      showError(err?.response?.data?.message || err?.message || 'Failed to update tool configuration');
+    }
   };
 
-  const handleTest = async (id: string) => {
-    const result = await adminService.testTool(id);
-    setTools(prev => prev.map(t => t.tool_id === id ? { ...t, is_healthy: result.healthy, binary_present: result.healthy, resolved_path: result.path || null } : t));
-    return result;
+  const handleSaveConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTool) return;
+
+    try {
+      await updateToolMutation.mutateAsync({
+        toolId: editingTool.tool_id,
+        payload: {
+          custom_config: {
+            ...editingTool.custom_config,
+            max_concurrent: maxConcurrent,
+            timeout_seconds: timeoutSeconds,
+          },
+          reason: 'Concurrency and timeout limits configured by Platform Admin',
+        },
+      });
+      success(`Updated limits for ${editingTool.display_name || editingTool.tool_id}`);
+      setEditingTool(null);
+    } catch (err: any) {
+      showError(err?.response?.data?.message || err?.message || 'Failed to update limits');
+    }
   };
 
-  const fmtDate = (d: string | null) => {
-    if (!d) return '—';
-    try { return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
-    catch { return d; }
-  };
+  const toolList = tools ?? [];
+  const categories = Array.from(new Set(toolList.map((t) => t.category).filter(Boolean)));
 
-  const enabled = tools.filter(t => t.is_enabled).length;
-  const needBinary = tools.filter(t => t.requires_binary);
-  const binaryOk   = needBinary.filter(t => t.binary_present).length;
-  const binaryMiss = needBinary.filter(t => t.binary_present === false).length;
+  const filteredTools = toolList.filter((t) => {
+    const matchesSearch =
+      !search ||
+      t.tool_id.toLowerCase().includes(search.toLowerCase()) ||
+      (t.display_name && t.display_name.toLowerCase().includes(search.toLowerCase())) ||
+      (t.category && t.category.toLowerCase().includes(search.toLowerCase()));
+
+    const matchesCat = categoryFilter === 'all' || t.category === categoryFilter;
+    return matchesSearch && matchesCat;
+  });
+
+  const totalCount = toolList.length;
+  const enabledCount = toolList.filter((t) => t.is_enabled && !t.is_maintenance).length;
+  const maintenanceCount = toolList.filter((t) => t.is_maintenance).length;
+  const disabledCount = toolList.filter((t) => !t.is_enabled).length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
+    <div className="space-y-6 p-6 max-w-7xl mx-auto">
+      {/* ── Header ────────────────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.025em' }}>Tools</h1>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '8px 0 0' }}>Scan tool health and binary status</p>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-text-primary">
+              Scanner Fleet Governance
+            </h1>
+            <span className="px-2.5 py-0.5 text-xs font-semibold rounded bg-surface-2 text-text-secondary border border-border">
+              {totalCount} Registered Tools
+            </span>
+          </div>
+          <p className="text-sm text-text-muted mt-1">
+            Global tool registry configuration, runtime execution parameters, maintenance mode, and fleet health.
+          </p>
         </div>
-        <button onClick={load} className="admin-btn admin-btn-ghost"><RefreshCw size={13} /> Refresh</button>
+
+        <button
+          onClick={() => refetch()}
+          className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md border border-border bg-card hover:bg-surface-2 transition text-text-secondary self-start sm:self-auto"
+        >
+          <RefreshCw size={13} className={isLoading ? 'animate-spin' : ''} />
+          Refresh
+        </button>
       </div>
 
-      {!loading && tools.length > 0 && (
-        <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
-          <StatCard label="Total"            value={tools.length} accentVar="var(--admin-info)" />
-          <StatCard label="Enabled"          value={enabled}      accentVar="var(--admin-success)" />
-          <StatCard label="Binaries OK"      value={binaryOk}     accentVar="var(--admin-success)" />
-          <StatCard label="Binaries Missing" value={binaryMiss}   accentVar={binaryMiss > 0 ? 'var(--admin-error)' : 'var(--admin-text-muted)'} />
+      {/* ── Summary Counters ──────────────────────────────── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="p-4 rounded-lg border border-border bg-card">
+          <div className="text-xs text-text-muted font-medium">Fleet Size</div>
+          <div className="text-2xl font-bold font-mono text-text-primary mt-1">{totalCount}</div>
+        </div>
+        <div className="p-4 rounded-lg border border-border bg-card">
+          <div className="text-xs text-emerald-400 font-medium flex items-center gap-1.5">
+            <CheckCircle2 size={13} /> Active & Enabled
+          </div>
+          <div className="text-2xl font-bold font-mono text-emerald-400 mt-1">{enabledCount}</div>
+        </div>
+        <div className="p-4 rounded-lg border border-border bg-card">
+          <div className="text-xs text-amber-400 font-medium flex items-center gap-1.5">
+            <AlertTriangle size={13} /> Maintenance Mode
+          </div>
+          <div className="text-2xl font-bold font-mono text-amber-400 mt-1">{maintenanceCount}</div>
+        </div>
+        <div className="p-4 rounded-lg border border-border bg-card">
+          <div className="text-xs text-rose-400 font-medium flex items-center gap-1.5">
+            <XCircle size={13} /> Disabled / Offline
+          </div>
+          <div className="text-2xl font-bold font-mono text-rose-400 mt-1">{disabledCount}</div>
+        </div>
+      </div>
+
+      {/* ── Filters & Search ──────────────────────────────── */}
+      <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
+        <div className="relative w-full md:w-80">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
+          <input
+            type="text"
+            placeholder="Search scanner tools..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full pl-9 pr-4 py-1.5 text-xs bg-card border border-border rounded-md text-text-primary focus:outline-none focus:border-primary"
+          />
+        </div>
+
+        <div className="flex items-center gap-3 w-full md:w-auto">
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="px-3 py-1.5 text-xs bg-card border border-border rounded-md text-text-secondary focus:outline-none focus:border-primary"
+          >
+            <option value="all">All Categories</option>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* ── Fleet Table ───────────────────────────────────── */}
+      <div className="rounded-lg border border-border bg-card overflow-hidden shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-surface-1 border-b border-border text-text-secondary uppercase text-[10px] tracking-wider font-semibold">
+              <tr>
+                <th className="py-3 px-4">Tool Identity</th>
+                <th className="py-3 px-4">Category</th>
+                <th className="py-3 px-4">Operational Status</th>
+                <th className="py-3 px-4">Execution Limits</th>
+                <th className="py-3 px-4 text-right">Fleet Controls</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {isLoading ? (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-text-muted">
+                    <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-primary" />
+                    Loading scanner fleet...
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan={5} className="py-8 text-center text-rose-400">
+                    Failed to load fleet configuration: {(error as any)?.message}
+                  </td>
+                </tr>
+              ) : filteredTools.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-text-muted">
+                    No scanner tools found matching query.
+                  </td>
+                </tr>
+              ) : (
+                filteredTools.map((tool) => {
+                  const isMaintenance = tool.is_maintenance;
+                  const isEnabled = tool.is_enabled && !isMaintenance;
+                  const maxConc = tool.custom_config?.max_concurrent ?? 5;
+                  const timeout = tool.custom_config?.timeout_seconds ?? 300;
+
+                  return (
+                    <tr key={tool.tool_id} className="hover:bg-surface-1/50 transition-colors">
+                      {/* Tool ID */}
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-text-primary flex items-center gap-2">
+                          <Terminal size={14} className="text-primary" />
+                          <span>{tool.display_name || tool.tool_id}</span>
+                        </div>
+                        <div className="text-[11px] text-text-muted font-mono">{tool.tool_id}</div>
+                      </td>
+
+                      {/* Category */}
+                      <td className="py-3 px-4">
+                        <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-surface-2 text-text-secondary border border-border">
+                          {tool.category || 'General'}
+                        </span>
+                      </td>
+
+                      {/* Operational Status */}
+                      <td className="py-3 px-4">
+                        {isMaintenance ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 uppercase tracking-wide">
+                            <AlertTriangle size={12} /> Maintenance
+                          </span>
+                        ) : isEnabled ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase tracking-wide">
+                            <CheckCircle2 size={12} /> Enabled
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20 uppercase tracking-wide">
+                            <XCircle size={12} /> Disabled
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Execution Limits */}
+                      <td className="py-3 px-4 text-text-muted font-mono text-[11px]">
+                        <span className="flex items-center gap-1">
+                          <Layers size={11} /> {maxConc} concurrent · <Clock size={11} /> {timeout}s timeout
+                        </span>
+                      </td>
+
+                      {/* Fleet Controls */}
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex items-center gap-1.5 justify-end">
+                          <button
+                            onClick={() => {
+                              setEditingTool(tool);
+                              setMaxConcurrent(tool.custom_config?.max_concurrent ?? 5);
+                              setTimeoutSeconds(tool.custom_config?.timeout_seconds ?? 300);
+                            }}
+                            className="p-1.5 rounded border border-border hover:bg-surface-2 text-text-secondary transition"
+                            title="Configure limits"
+                          >
+                            <Settings size={13} />
+                          </button>
+
+                          {isEnabled ? (
+                            <>
+                              <button
+                                onClick={() => setConfirmDialog({ open: true, tool, action: 'maintenance' })}
+                                className="px-2 py-1 text-[11px] rounded bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 font-medium transition"
+                              >
+                                Maintenance
+                              </button>
+                              <button
+                                onClick={() => setConfirmDialog({ open: true, tool, action: 'disable' })}
+                                className="px-2 py-1 text-[11px] rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-medium transition"
+                              >
+                                Disable
+                              </button>
+                            </>
+                          ) : isMaintenance ? (
+                            <>
+                              <button
+                                onClick={() => setConfirmDialog({ open: true, tool, action: 'enable' })}
+                                className="px-2 py-1 text-[11px] rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-medium transition"
+                              >
+                                Enable
+                              </button>
+                              <button
+                                onClick={() => setConfirmDialog({ open: true, tool, action: 'disable' })}
+                                className="px-2 py-1 text-[11px] rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-medium transition"
+                              >
+                                Disable
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              onClick={() => setConfirmDialog({ open: true, tool, action: 'enable' })}
+                              className="px-2.5 py-1 text-[11px] rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-medium transition"
+                            >
+                              Enable Tool
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* ── Edit Tool Limits Modal ────────────────────────── */}
+      {editingTool && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="bg-card border border-border rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl">
+            <h3 className="text-base font-bold text-text-primary">
+              Configure Execution Limits: {editingTool.display_name || editingTool.tool_id}
+            </h3>
+            <form onSubmit={handleSaveConfig} className="space-y-4 text-xs">
+              <div>
+                <label className="block text-text-secondary font-medium mb-1">Max Concurrency</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="100"
+                  value={maxConcurrent}
+                  onChange={(e) => setMaxConcurrent(Number(e.target.value))}
+                  className="w-full px-3 py-2 bg-surface-1 border border-border rounded text-text-primary focus:outline-none focus:border-primary font-mono"
+                />
+                <p className="text-[11px] text-text-muted mt-1">Maximum simultaneous scanner processes.</p>
+              </div>
+
+              <div>
+                <label className="block text-text-secondary font-medium mb-1">Execution Timeout (seconds)</label>
+                <input
+                  type="number"
+                  min="30"
+                  max="3600"
+                  value={timeoutSeconds}
+                  onChange={(e) => setTimeoutSeconds(Number(e.target.value))}
+                  className="w-full px-3 py-2 bg-surface-1 border border-border rounded text-text-primary focus:outline-none focus:border-primary font-mono"
+                />
+                <p className="text-[11px] text-text-muted mt-1">Hard timeout limit before job cancellation.</p>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingTool(null)}
+                  className="px-3 py-1.5 text-xs rounded border border-border hover:bg-surface-2 transition text-text-secondary"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={updateToolMutation.isPending}
+                  className="px-4 py-1.5 text-xs rounded bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition"
+                >
+                  {updateToolMutation.isPending ? 'Saving...' : 'Save Configuration'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
-      <div className="admin-card admin-table-card" style={{ overflow: 'hidden' }}>
-        {/* Grid: tool | enabled | binary | last run | runs | chevron */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 64px 110px 90px 50px 28px', columnGap: 'var(--space-md)', padding: 'var(--space-sm) var(--space-lg)', alignItems: 'center' }} className="admin-table-header">
-          <span>Tool</span>
-          <span>Enabled</span>
-          <span>Binary</span>
-          <span>Last Run</span>
-          <span>Runs</span>
-          <span />
-        </div>
-
-        {loading ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-sm)', padding: 'var(--space-2xl) 0' }}>
-            <div className="admin-spinner" /><span style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)' }}>Loading…</span>
-          </div>
-        ) : error ? (
-          <div style={{ padding: 'var(--space-md) var(--space-lg)', color: 'var(--admin-error)', fontSize: 'var(--text-sm)' }}>{error}</div>
-        ) : tools.length === 0 ? (
-          <div style={{ padding: 'var(--space-xl) var(--space-lg)', textAlign: 'center', color: 'var(--admin-text-disabled)', fontSize: 'var(--text-sm)' }}>
-            <Wrench size={32} style={{ display: 'block', margin: '0 auto 12px', opacity: 0.3 }} />No tools found
-          </div>
-        ) : tools.map(tool => (
-          <div key={tool.tool_id} onClick={() => setSelected(tool)}
-            style={{ display: 'grid', gridTemplateColumns: '1fr 64px 110px 90px 50px 28px', columnGap: 'var(--space-md)', padding: '10px var(--space-lg)', borderBottom: '1px solid var(--admin-border)', alignItems: 'center', cursor: 'pointer', fontSize: 'var(--text-sm)', transition: 'background var(--transition-fast)' }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--admin-surface-2)'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}>
-            <span style={{ color: 'var(--admin-text-primary)', fontWeight: 'var(--font-semibold)', fontFamily: 'var(--font-mono)', fontSize: 'var(--text-xs)' }}>{tool.tool_id}</span>
-            <div>{tool.is_enabled
-              ? <span className="admin-badge admin-badge-success">On</span>
-              : <span className="admin-badge admin-badge-neutral">Off</span>}
-            </div>
-            <div><BinaryStatus tool={tool} /></div>
-            <span style={{ color: 'var(--admin-text-faint)', fontSize: 'var(--text-xs)', fontFamily: 'var(--font-mono)' }}>{fmtDate(tool.last_run_at)}</span>
-            <span style={{ color: 'var(--admin-text-faint)', fontSize: 'var(--text-xs)' }}>{tool.run_count}</span>
-            <ChevronRight size={13} style={{ color: 'var(--admin-text-disabled)', flexShrink: 0 }} />
-          </div>
-        ))}
-      </div>
-
-      {selected && (
-        <ToolDetailDrawer tool={selected} onClose={() => setSelected(null)} onSave={handleSave} onTest={handleTest} />
+      {/* ── Confirmation Dialog for Fleet Status Changes ─── */}
+      {confirmDialog.open && confirmDialog.tool && (
+        <ConfirmDialog
+          open={confirmDialog.open}
+          title={
+            confirmDialog.action === 'disable'
+              ? `Disable Scanner Tool: ${confirmDialog.tool.display_name || confirmDialog.tool.tool_id}`
+              : confirmDialog.action === 'maintenance'
+              ? `Set Maintenance Mode: ${confirmDialog.tool.display_name || confirmDialog.tool.tool_id}`
+              : `Enable Scanner Tool: ${confirmDialog.tool.display_name || confirmDialog.tool.tool_id}`
+          }
+          message={
+            confirmDialog.action === 'disable'
+              ? 'WARNING: Disabling this tool affects scan execution platform-wide. Scans requesting this tool will fail closed or skip this engine.'
+              : confirmDialog.action === 'maintenance'
+              ? 'Placing this tool in maintenance mode will temporarily prevent new scan jobs from utilizing this tool engine across all organizations.'
+              : 'Enabling this tool will make it immediately available for scan execution platform-wide.'
+          }
+          confirmLabel={
+            confirmDialog.action === 'disable'
+              ? 'Disable Tool Platform-wide'
+              : confirmDialog.action === 'maintenance'
+              ? 'Enter Maintenance Mode'
+              : 'Enable Tool'
+          }
+          danger={confirmDialog.action === 'disable'}
+          loading={updateToolMutation.isPending}
+          onConfirm={handleExecuteAction}
+          onCancel={() => setConfirmDialog({ open: false })}
+        />
       )}
-
     </div>
   );
 }

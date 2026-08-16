@@ -1,182 +1,284 @@
+// Path: src/app/admin/audit-logs/page.tsx
+// Authoritative Pentoolkit V2 Immutable Audit & Security Operations (FE-V2-PLATFORM-ADMIN-3)
+
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { Search, RefreshCw, ClipboardList, Trash2 } from 'lucide-react';
-import { adminService, AuditLog } from '@/features/admin/services/admin.service';
-import { DetailPanel, AuditRow, FSelect, PagBtn } from './_components';
-import { useToast } from '@/contexts/toast-context';
+import React, { useState } from 'react';
+import {
+  ClipboardList,
+  Search,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  Eye,
+  ShieldCheck,
+  Calendar,
+} from 'lucide-react';
+import { usePlatformAuditLogs } from '@/features/platform-admin/hooks/use-platform-admin';
+import type { PlatformAuditLog } from '@/features/platform-admin/types';
+import { AuditSeverityBadge, AuditDetailDrawer } from './_components';
 
 const CATEGORIES = ['ALL', 'auth', 'scan', 'finding', 'target', 'report', 'admin', 'system'];
-const LEVELS     = ['ALL', 'info', 'warning', 'error', 'critical'];
-const PAGE_SIZE  = 50;
+const LEVELS = ['ALL', 'info', 'warning', 'error', 'critical'];
 
-export default function AuditLogsPage() {
-  const [logs, setLogs]       = useState<AuditLog[]>([]);
-  const [total, setTotal]     = useState(0);
-  const [offset, setOffset]   = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState<string | null>(null);
-  const [selected, setSelected] = useState<AuditLog | null>(null);
-  const [purging, setPurging]   = useState(false);
-  const [confirmPurge, setConfirmPurge] = useState(false);
-  const { success, error: showError } = useToast();
-
-  const [search, setSearch]     = useState('');
+export default function AdminAuditLogsPage() {
+  const [search, setSearch] = useState('');
   const [category, setCategory] = useState('ALL');
-  const [level, setLevel]       = useState('ALL');
+  const [level, setLevel] = useState('ALL');
   const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo]     = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [page, setPage] = useState(0);
+  const limit = 25;
 
-  const debounceRef = useRef<NodeJS.Timeout | null>(null);
+  const [selectedLog, setSelectedLog] = useState<PlatformAuditLog | null>(null);
 
-  const load = useCallback(async (off = 0) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await adminService.getAuditLogs({
-        search:    search    || undefined,
-        category:  category !== 'ALL' ? category : undefined,
-        level:     level    !== 'ALL' ? level    : undefined,
-        date_from: dateFrom  || undefined,
-        date_to:   dateTo    || undefined,
-        limit:     PAGE_SIZE,
-        offset:    off,
-      });
-      setLogs(res.items);
-      setTotal(res.total);
-      setOffset(off);
-    } catch (err: unknown) {
-      const e = err as { error?: { detail?: string }; message?: string };
-      setError(e?.error?.detail ?? e?.message ?? 'Failed to load audit logs');
-    } finally {
-      setLoading(false);
-    }
-  }, [search, category, level, dateFrom, dateTo]);
+  const {
+    data: auditData,
+    isLoading,
+    error,
+    refetch,
+  } = usePlatformAuditLogs({
+    search: search.trim() || undefined,
+    category: category !== 'ALL' ? category : undefined,
+    level: level !== 'ALL' ? level : undefined,
+    date_from: dateFrom || undefined,
+    date_to: dateTo || undefined,
+    limit,
+    offset: page * limit,
+  });
 
-  useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => load(0), search ? 400 : 0);
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
-  }, [load]);
-
-  const totalPages   = Math.ceil(total / PAGE_SIZE);
-  const currentPage  = Math.floor(offset / PAGE_SIZE) + 1;
-  const hasFilters   = !!(search || category !== 'ALL' || level !== 'ALL' || dateFrom || dateTo);
-
-  const handlePurge = async () => {
-    setPurging(true);
-    try {
-      const res = await adminService.purgeAuditLogs(90);
-      success(`Purged ${res.deleted_count} logs older than 90 days`);
-      setConfirmPurge(false);
-      load(0);
-    } catch (err: unknown) {
-      const e = err as { error?: { detail?: string } };
-      showError(e?.error?.detail ?? 'Purge failed');
-    } finally {
-      setPurging(false);
-    }
-  };
+  const logs = auditData?.items ?? [];
+  const total = auditData?.total ?? 0;
+  const totalPages = Math.ceil(total / limit) || 1;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
+    <div className="space-y-6 p-6 max-w-7xl mx-auto">
+      {/* ── Header ────────────────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--admin-text-primary)', margin: 0, letterSpacing: '-0.025em' }}>
-            Audit Logs
-          </h1>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)', margin: '8px 0 0' }}>
-            Platform actions, API calls, admin operations
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-text-primary">
+              Audit & Security Stream
+            </h1>
+            <span className="px-2.5 py-0.5 text-xs font-semibold rounded bg-surface-2 text-text-secondary border border-border">
+              Immutable Log Stream
+            </span>
+          </div>
+          <p className="text-sm text-text-muted mt-1">
+            Authoritative, append-only tamper-evident audit record of all authentication, administrative, scanner, and tenant events.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 'var(--space-xs)' }}>
-          <button onClick={() => load(offset)} className="admin-btn admin-btn-ghost">
-            <RefreshCw size={13} /> Refresh
-          </button>
-          {confirmPurge ? (
-            <button onClick={handlePurge} disabled={purging} className="admin-btn"
-              style={{ background: 'var(--admin-error)', color: '#fff', fontSize: 'var(--text-sm)' }}>
-              {purging ? <div className="admin-spinner" style={{ width: 13, height: 13 }} /> : <Trash2 size={13} />}
-              Confirm Purge (90 days)
-            </button>
-          ) : (
-            <button onClick={() => setConfirmPurge(true)} className="admin-btn admin-btn-ghost"
-              style={{ color: 'var(--admin-error)' }}>
-              <Trash2 size={13} /> Purge Old Logs
-            </button>
-          )}
+
+        <button
+          onClick={() => refetch()}
+          className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md border border-border bg-card hover:bg-surface-2 transition text-text-secondary self-start sm:self-auto"
+        >
+          <RefreshCw size={13} className={isLoading ? 'animate-spin' : ''} />
+          Refresh
+        </button>
+      </div>
+
+      {/* ── Filters Bar ───────────────────────────────────── */}
+      <div className="space-y-3">
+        <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
+          <div className="relative w-full md:w-80">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
+            <input
+              type="text"
+              placeholder="Search by action, actor, or message..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(0);
+              }}
+              className="w-full pl-9 pr-4 py-1.5 text-xs bg-card border border-border rounded-md text-text-primary focus:outline-none focus:border-primary"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+            {/* Category Filter */}
+            <select
+              value={category}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setPage(0);
+              }}
+              className="px-2.5 py-1.5 text-xs bg-card border border-border rounded-md text-text-secondary focus:outline-none focus:border-primary"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  Category: {c}
+                </option>
+              ))}
+            </select>
+
+            {/* Level Filter */}
+            <select
+              value={level}
+              onChange={(e) => {
+                setLevel(e.target.value);
+                setPage(0);
+              }}
+              className="px-2.5 py-1.5 text-xs bg-card border border-border rounded-md text-text-secondary focus:outline-none focus:border-primary"
+            >
+              {LEVELS.map((l) => (
+                <option key={l} value={l}>
+                  Severity: {l}
+                </option>
+              ))}
+            </select>
+
+            {/* Date from */}
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => {
+                setDateFrom(e.target.value);
+                setPage(0);
+              }}
+              className="px-2.5 py-1.5 text-xs bg-card border border-border rounded-md text-text-secondary focus:outline-none focus:border-primary"
+              title="From Date"
+            />
+
+            {/* Date to */}
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => {
+                setDateTo(e.target.value);
+                setPage(0);
+              }}
+              className="px-2.5 py-1.5 text-xs bg-card border border-border rounded-md text-text-secondary focus:outline-none focus:border-primary"
+              title="To Date"
+            />
+          </div>
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="admin-filter-bar">
-        <div style={{ position: 'relative', flex: '1 1 220px' }}>
-          <Search size={13} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: 'var(--admin-text-faint)', pointerEvents: 'none' }} />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search messages…"
-            className="admin-input" style={{ width: '100%', paddingLeft: 32, boxSizing: 'border-box' }} />
+      {/* ── Table Container ───────────────────────────────── */}
+      <div className="rounded-lg border border-border bg-card overflow-hidden shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-surface-1 border-b border-border text-text-secondary uppercase text-[10px] tracking-wider font-semibold">
+              <tr>
+                <th className="py-3 px-4">Timestamp</th>
+                <th className="py-3 px-4">Severity</th>
+                <th className="py-3 px-4">Category / Action</th>
+                <th className="py-3 px-4">Actor</th>
+                <th className="py-3 px-4">Summary</th>
+                <th className="py-3 px-4 text-right">Inspect</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {isLoading ? (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-text-muted">
+                    <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-primary" />
+                    Loading audit stream...
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-rose-400">
+                    Failed to load audit logs: {(error as any)?.message}
+                  </td>
+                </tr>
+              ) : logs.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-text-muted">
+                    No audit records found matching criteria.
+                  </td>
+                </tr>
+              ) : (
+                logs.map((log) => (
+                  <tr key={log.id} className="hover:bg-surface-1/50 transition-colors">
+                    {/* Timestamp */}
+                    <td className="py-3 px-4 font-mono text-text-muted whitespace-nowrap text-[11px]">
+                      {new Date(log.created_at).toLocaleString([], {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                      })}
+                    </td>
+
+                    {/* Severity */}
+                    <td className="py-3 px-4">
+                      <AuditSeverityBadge level={log.level} />
+                    </td>
+
+                    {/* Category & Action */}
+                    <td className="py-3 px-4">
+                      <div className="font-semibold text-text-primary uppercase tracking-wide text-[11px]">
+                        {log.action}
+                      </div>
+                      <div className="text-[10px] text-text-muted font-mono">{log.category}</div>
+                    </td>
+
+                    {/* Actor */}
+                    <td className="py-3 px-4 text-text-secondary font-medium">
+                      <div className="truncate max-w-[140px]">{log.user_email || log.user_id || 'System'}</div>
+                      {log.client_ip && <div className="text-[10px] text-text-muted font-mono">{log.client_ip}</div>}
+                    </td>
+
+                    {/* Summary */}
+                    <td className="py-3 px-4 text-text-primary font-medium max-w-xs truncate">
+                      {log.message}
+                    </td>
+
+                    {/* Inspect */}
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        onClick={() => setSelectedLog(log)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] rounded bg-surface-2 hover:bg-surface-3 text-text-secondary font-medium transition"
+                      >
+                        <Eye size={12} /> Detail
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-        <FSelect value={category} onChange={setCategory} opts={CATEGORIES} label="Category" />
-        <FSelect value={level}    onChange={setLevel}    opts={LEVELS}     label="Level"    />
-        <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="admin-input" style={{ colorScheme: 'light' }} />
-        <span className="admin-filter-date-sep" style={{ fontSize: 'var(--text-xs)', color: 'var(--admin-text-disabled)' }}>to</span>
-        <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="admin-input" style={{ colorScheme: 'light' }} />
-        {hasFilters && (
-          <button onClick={() => { setSearch(''); setCategory('ALL'); setLevel('ALL'); setDateFrom(''); setDateTo(''); }}
-            className="admin-btn admin-btn-ghost" style={{ color: 'var(--admin-text-faint)' }}>
-            Clear
-          </button>
+
+        {/* ── Pagination ──────────────────────────────────── */}
+        {total > limit && (
+          <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-surface-1 text-xs text-text-muted">
+            <div>
+              Showing <span className="font-medium text-text-primary">{page * limit + 1}</span> to{' '}
+              <span className="font-medium text-text-primary">{Math.min((page + 1) * limit, total)}</span> of{' '}
+              <span className="font-medium text-text-primary">{total}</span> audit records
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                disabled={page === 0}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                className="p-1 rounded border border-border disabled:opacity-40 hover:bg-surface-2 transition"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <span className="text-[11px]">
+                Page {page + 1} of {totalPages}
+              </span>
+              <button
+                disabled={page + 1 >= totalPages}
+                onClick={() => setPage((p) => p + 1)}
+                className="p-1 rounded border border-border disabled:opacity-40 hover:bg-surface-2 transition"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
         )}
       </div>
 
-      {/* Table */}
-      <div className="admin-card admin-table-card" style={{ overflow: 'hidden' }}>
-        <div className="admin-audit-grid admin-table-header">
-          <span className="admin-audit-hide-md">Time</span>
-          <span className="admin-audit-hide-sm">Level</span>
-          <span>Message</span>
-          <span className="admin-audit-hide-md">User</span>
-          <span>Category</span>
-          <span />
-        </div>
-
-        {loading ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-sm)', padding: 'var(--space-2xl) 0' }}>
-            <div className="admin-spinner" />
-            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)' }}>Loading…</span>
-          </div>
-        ) : error ? (
-          <div style={{ padding: 'var(--space-md) var(--space-lg)', color: 'var(--admin-error)', fontSize: 'var(--text-sm)' }}>{error}</div>
-        ) : logs.length === 0 ? (
-          <div style={{ padding: 'var(--space-xl) var(--space-lg)', textAlign: 'center', color: 'var(--admin-text-disabled)', fontSize: 'var(--text-sm)' }}>
-            <ClipboardList size={32} style={{ display: 'block', margin: '0 auto 12px', opacity: 0.3 }} />
-            No audit logs found
-          </div>
-        ) : (
-          logs.map(log => <AuditRow key={log.id} log={log} onClick={() => setSelected(log)} />)
-        )}
-      </div>
-
-      {/* Pagination */}
-      {!loading && total > PAGE_SIZE && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
-          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-faint)' }}>
-            {offset + 1}–{Math.min(offset + PAGE_SIZE, total)} of {total.toLocaleString()}
-          </span>
-          <div style={{ display: 'flex', gap: 'var(--space-xs)' }}>
-            {[
-              { label: 'First',  off: 0,                            dis: currentPage === 1 },
-              { label: '‹ Prev', off: offset - PAGE_SIZE,           dis: currentPage === 1 },
-              { label: 'Next ›', off: offset + PAGE_SIZE,           dis: currentPage === totalPages },
-              { label: 'Last',   off: (totalPages - 1) * PAGE_SIZE, dis: currentPage === totalPages },
-            ].map(b => (
-              <PagBtn key={b.label} disabled={b.dis} onClick={() => load(b.off)}>{b.label}</PagBtn>
-            ))}
-          </div>
-        </div>
+      {/* ── Detail Inspection Drawer ──────────────────────── */}
+      {selectedLog && (
+        <AuditDetailDrawer log={selectedLog} onClose={() => setSelectedLog(null)} />
       )}
-
-      {selected && <DetailPanel log={selected} onClose={() => setSelected(null)} />}
     </div>
   );
 }

@@ -1,89 +1,123 @@
+// Path: src/app/admin/audit-logs/_components.tsx
+// Authoritative Pentoolkit V2 Audit Logs Sub-components (FE-V2-PLATFORM-ADMIN-3)
+
 'use client';
 
-import { ChevronRight } from 'lucide-react';
-import { AuditLog } from '@/features/admin/services/admin.service';
-import { FSelect } from '@/components/admin/FSelect';
-import { PagBtn } from '@/components/admin/PagBtn';
+import React from 'react';
+import { X, ShieldAlert, ShieldCheck, Info, AlertTriangle, User, Globe, Hash } from 'lucide-react';
+import type { PlatformAuditLog } from '@/features/platform-admin/types';
 
-const LEVEL_VARS: Record<string, string> = {
-  info:     'var(--admin-info)',
-  warning:  'var(--admin-warning)',
-  error:    'var(--admin-error)',
-  critical: 'var(--admin-accent)',
-};
-
-// ─── Detail panel ─────────────────────────────────────────────────────────────
-
-export function DetailPanel({ log, onClose }: { log: AuditLog; onClose: () => void }) {
+export function AuditSeverityBadge({ level }: { level: string }) {
+  const l = (level || 'info').toLowerCase();
+  if (l === 'critical' || l === 'error') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-rose-500/15 text-rose-400 border border-rose-500/30">
+        <ShieldAlert size={11} /> {l}
+      </span>
+    );
+  }
+  if (l === 'warning') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-500/15 text-amber-400 border border-amber-500/30">
+        <AlertTriangle size={11} /> {l}
+      </span>
+    );
+  }
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end' }}>
-      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'var(--admin-overlay)' }} />
-      <div className="admin-drawer" style={{ position: 'relative', zIndex: 'var(--z-modal)', width: 400, maxWidth: '100vw', height: '100vh', background: 'var(--admin-bg)', borderLeft: '1px solid var(--admin-border-ui)', display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
-        <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--admin-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-          <div>
-            <div style={{ fontSize: 'var(--text-base)', fontWeight: 'var(--font-semibold)', color: 'var(--admin-text-primary)' }}>Audit Log Detail</div>
-            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--admin-text-faint)', marginTop: 3 }}>#{String(log.id).slice(0, 8)}</div>
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
+      <Info size={11} /> {l}
+    </span>
+  );
+}
+
+export function AuditDetailDrawer({
+  log,
+  onClose,
+}: {
+  log: PlatformAuditLog;
+  onClose: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs">
+      <div className="w-full max-w-xl bg-card border-l border-border h-full flex flex-col shadow-2xl overflow-y-auto">
+        {/* Drawer Header */}
+        <div className="p-5 border-b border-border flex items-center justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-text-primary">Audit Event Inspection</span>
+              <AuditSeverityBadge level={log.level} />
+            </div>
+            <p className="text-xs text-text-muted font-mono">{log.id}</p>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--admin-text-faint)', padding: 4, borderRadius: 'var(--radius-sm)', fontSize: 18, fontFamily: 'var(--font-sans)' }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--admin-text-primary)'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--admin-text-faint)'; }}>
-            ✕
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded hover:bg-surface-2 text-text-muted hover:text-text-primary transition"
+          >
+            <X size={16} />
           </button>
         </div>
 
-        <div style={{ padding: '0 24px', flex: 1 }}>
-          {[
-            { label: 'Category', value: log.category }, { label: 'Action', value: log.action },
-            { label: 'Level', value: log.level }, { label: 'Message', value: log.message },
-            { label: 'User', value: log.user_email ?? log.user_id ?? '—' },
-            { label: 'Path', value: log.path ?? '—' }, { label: 'Method', value: log.method ?? '—' },
-            { label: 'Status Code', value: log.status_code?.toString() ?? '—' },
-            { label: 'Timestamp', value: new Date(log.created_at).toLocaleString() },
-          ].map(f => (
-            <div key={f.label} style={{ padding: '13px 0', borderBottom: '1px solid var(--admin-border)', display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--font-semibold)', color: 'var(--admin-text-disabled)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>{f.label}</span>
-              <span style={{ fontSize: 'var(--text-sm)', color: 'var(--admin-text-secondary)', wordBreak: 'break-all' }}>{f.value}</span>
+        {/* Drawer Body */}
+        <div className="p-6 space-y-6 flex-1 text-xs">
+          {/* Summary Box */}
+          <div className="p-4 rounded-lg bg-surface-1 border border-border/60 space-y-2">
+            <div className="text-[11px] uppercase tracking-wider font-semibold text-text-muted">Event Summary</div>
+            <div className="text-sm font-semibold text-text-primary">{log.message}</div>
+            <div className="flex items-center gap-2 text-text-muted font-mono text-[11px]">
+              <span>Action: {log.action}</span>
+              <span>·</span>
+              <span>Category: {log.category}</span>
             </div>
-          ))}
-          {log.detail && Object.keys(log.detail).length > 0 && (
-            <div style={{ padding: '14px 0' }}>
-              <span style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 'var(--font-semibold)', color: 'var(--admin-text-disabled)', letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 8 }}>Detail</span>
-              <pre style={{ background: 'var(--admin-surface)', border: '1px solid var(--admin-border-ui)', borderRadius: 'var(--radius-md)', padding: '12px 14px', fontSize: 'var(--text-xs)', color: 'var(--admin-text-muted)', overflow: 'auto', margin: 0, lineHeight: 1.6 }}>
-                {JSON.stringify(log.detail, null, 2)}
-              </pre>
+          </div>
+
+          {/* Actor & Source Info */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="p-3 rounded bg-surface-1 border border-border/50 space-y-1">
+              <div className="text-text-muted flex items-center gap-1 font-medium">
+                <User size={12} /> Actor Identity
+              </div>
+              <div className="font-semibold text-text-primary truncate">{log.user_email || log.user_id || 'System'}</div>
             </div>
-          )}
+
+            <div className="p-3 rounded bg-surface-1 border border-border/50 space-y-1">
+              <div className="text-text-muted flex items-center gap-1 font-medium">
+                <Globe size={12} /> Client IP
+              </div>
+              <div className="font-mono text-text-primary truncate">{log.client_ip || 'N/A'}</div>
+            </div>
+          </div>
+
+          {/* Request ID & Timestamp */}
+          <div className="space-y-2">
+            <div className="flex justify-between text-text-muted">
+              <span>Timestamp:</span>
+              <span className="font-mono text-text-primary">{new Date(log.created_at).toISOString()}</span>
+            </div>
+            {log.request_id && (
+              <div className="flex justify-between text-text-muted">
+                <span>Request ID:</span>
+                <span className="font-mono text-text-primary">{log.request_id}</span>
+              </div>
+            )}
+            {log.org_id && (
+              <div className="flex justify-between text-text-muted">
+                <span>Organization ID:</span>
+                <span className="font-mono text-text-primary">{log.org_id}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Structured Event Payload / Detail */}
+          <div className="space-y-2 pt-2">
+            <div className="text-[11px] uppercase tracking-wider font-semibold text-text-muted">
+              Structured Event Payload (Read-Only)
+            </div>
+            <pre className="p-4 rounded-lg bg-surface-2 border border-border font-mono text-[11px] text-text-primary overflow-x-auto">
+              {JSON.stringify(log.detail || {}, null, 2)}
+            </pre>
+          </div>
         </div>
       </div>
     </div>
   );
 }
-
-// ─── Row ──────────────────────────────────────────────────────────────────────
-
-export function AuditRow({ log, onClick }: { log: AuditLog; onClick: () => void }) {
-  const lvlColor = LEVEL_VARS[log.level] ?? 'var(--admin-text-muted)';
-  const fmt = (d: string) => {
-    try { return new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
-    catch { return d; }
-  };
-  return (
-    <div onClick={onClick} className="admin-audit-grid"
-      style={{ padding: '12px var(--space-lg)', borderBottom: '1px solid var(--admin-border)', alignItems: 'center', cursor: 'pointer', fontSize: 'var(--text-sm)', transition: 'background var(--transition-fast)' }}
-      onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--admin-surface-2)'; }}
-      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}>
-      <span className="admin-audit-hide-md" style={{ color: 'var(--admin-text-faint)', fontSize: 'var(--text-xs)', fontFamily: 'var(--font-mono)', letterSpacing: '-0.01em' }}>{fmt(log.created_at)}</span>
-      <span className="admin-badge admin-audit-hide-sm" style={{ background: `color-mix(in srgb, ${lvlColor} 12%, transparent)`, color: lvlColor, textTransform: 'uppercase', border: `1px solid color-mix(in srgb, ${lvlColor} 20%, transparent)` }}>{log.level}</span>
-      <span style={{ color: 'var(--admin-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingRight: 12, fontWeight: 'var(--font-medium)' }}>{log.message}</span>
-      <span className="admin-audit-hide-md" style={{ color: 'var(--admin-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 'var(--text-xs)' }}>{log.user_email ?? log.user_id ?? '—'}</span>
-      <span className="admin-badge" style={{ background: 'var(--admin-info-subtle)', color: 'var(--admin-info)', textTransform: 'uppercase', border: '1px solid var(--admin-info-subtle)' }}>{log.category}</span>
-      <ChevronRight size={13} style={{ color: 'var(--admin-text-disabled)', flexShrink: 0 }} />
-    </div>
-  );
-}
-
-// ─── Re-exports from shared admin components ──────────────────────────────────
-// FSelect and PagBtn are now imported from @/components/admin and re-exported
-// so existing imports from this file still work.
-export { FSelect } from '@/components/admin/FSelect';
-export { PagBtn } from '@/components/admin/PagBtn';

@@ -7,7 +7,7 @@
 
 import ProtectedRoute from '@/components/layout/ProtectedRoute';
 import { AppShell } from '@/components/layout/AppShell';
-import Sidebar from '@/components/layout/Sidebar';
+import AdminSidebar from '@/components/layout/AdminSidebar';
 import TopNav from '@/components/layout/TopNav';
 import { BreadcrumbProvider } from '@/contexts/breadcrumb-context';
 import { ToastProvider } from '@/contexts/toast-context';
@@ -20,14 +20,14 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <ProtectedRoute allowedRoles={['ADMIN']}>
+    <ProtectedRoute requirePlatformAdmin>
       <ToastProvider>
         <ConsentProvider>
           <NotificationProvider>
             <BreadcrumbProvider>
               <AppShell
                 sidebar={(mobileOpen, setMobileOpen) => (
-                  <Sidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
+                  <AdminSidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
                 )}
                 topnav={(onMenuClick) => (
                   <TopNav onMenuClick={onMenuClick} />

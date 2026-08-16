@@ -27,7 +27,7 @@ import { API_ENDPOINTS } from '@/config/api.config';
 import { sessionStore } from '@/lib/store/sessionStore';
 import { createIdempotencyKey } from '@/features/auth/utils/idempotency';
 
-import type { AccountStatus, UserProfile } from './auth.service';
+import type { AccountStatus, OrgRole, UserProfile } from './auth.service';
 import type {
   AccountType,
   LoginBeginResponse,
@@ -77,9 +77,25 @@ function mapV2Status(status: string): AccountStatus {
   return 'ACTIVE';
 }
 
+function parseOrgRole(rawRole: string | null | undefined): OrgRole {
+  if (!rawRole) return null;
+  const normalized = rawRole.toLowerCase().replace(/^role_/, '').trim();
+  if (normalized === 'owner') return 'owner';
+  if (normalized === 'admin') return 'admin';
+  if (normalized === 'analyst') return 'analyst';
+  if (normalized === 'member') return 'member';
+  if (normalized === 'viewer') return 'viewer';
+  return null;
+}
+
 /**
  * Map a V2 IdentityResponse onto the legacy V1 UserProfile so existing pages
- * keep rendering unchanged. Field-by-field mapping is documented on each line.
+ * keep rendering unchanged.
+ *
+ * CRITICAL (FE-V2-PLATFORM-ADMIN-2 Phase 1):
+ * Platform Admin authority (isPlatformAdmin) is strictly derived from identity.role === 'ADMIN'.
+ * Organization roles (Owner, Admin, Analyst, Member, Viewer) are tenant-scoped and NEVER elevate
+ * or grant Platform Admin authority.
  */
 export function mapV2IdentityToProfile(
   identity: V2Identity,
@@ -89,27 +105,17 @@ export function mapV2IdentityToProfile(
 ): UserProfile {
   const { first, last } = splitDisplayName(identity.display_name);
 
-  // Derive role: check platform role > active organization membership > any org owner/admin role
-  let role: 'ADMIN' | 'USER' = 'USER';
-  if (identity.role === 'ADMIN') {
-    role = 'ADMIN';
-  } else if (memberships && memberships.length > 0) {
+  // Platform authority: strictly derived from identity.role === 'ADMIN'
+  const isPlatformAdmin = identity.role === 'ADMIN';
+  const role: 'ADMIN' | 'USER' = isPlatformAdmin ? 'ADMIN' : 'USER';
+
+  // Organization authority: strictly derived from active membership in activeOrgId (or first active membership)
+  let orgRole: OrgRole = null;
+  if (memberships && memberships.length > 0) {
     const activeMembership = activeOrgId
       ? memberships.find((m) => m.org_id === activeOrgId)
-      : null;
-    const activeRoleId = activeMembership?.role_id?.toLowerCase() || '';
-    if (activeRoleId.includes('admin') || activeRoleId.includes('owner')) {
-      role = 'ADMIN';
-    } else {
-      // Check if identity has admin/owner privileges in any of their memberships
-      const hasAnyAdminOrOwner = memberships.some((m) => {
-        const r = m.role_id?.toLowerCase() || '';
-        return r.includes('admin') || r.includes('owner');
-      });
-      if (hasAnyAdminOrOwner) {
-        role = 'ADMIN';
-      }
-    }
+      : memberships[0];
+    orgRole = parseOrgRole(activeMembership?.role_id);
   }
 
   return {
@@ -119,6 +125,8 @@ export function mapV2IdentityToProfile(
     lastName: last,
     phone: null,
     role,
+    isPlatformAdmin,
+    orgRole,
     status: mapV2Status(identity.status),
     // V2 /auth/me does not return email-verification state; treat as verified
     // (the identity only exists once its primary email was verified).

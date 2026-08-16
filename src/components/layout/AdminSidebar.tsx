@@ -67,26 +67,43 @@ function SidebarContent({ onToggleCollapse, onClose }: { onToggleCollapse?: () =
     <>
       {/* Logo */}
       <div style={{
-        display: 'flex', alignItems: 'center', gap: 10,
-        padding: collapsed ? 'var(--space-lg) 0' : 'var(--space-lg) 18px',
-        justifyContent: collapsed ? 'center' : 'flex-start',
-        borderBottom: '1px solid var(--admin-sidebar-border)', flexShrink: 0,
+        display: 'flex', flexDirection: 'column', gap: 6,
+        padding: collapsed ? 'var(--space-md) 0' : 'var(--space-md) 16px',
+        alignItems: collapsed ? 'center' : 'flex-start',
+        borderBottom: '1px solid var(--admin-sidebar-border, rgba(255,255,255,0.08))', flexShrink: 0,
       }}>
-        <Image
-          src="/logo.svg"
-          alt="Pentoolkit"
-          width={collapsed ? 28 : 120}
-          height={collapsed ? 28 : 41}
-          unoptimized
-          style={{ objectFit: 'contain', objectPosition: 'left center' }}
-        />
-        {onClose && (
-          <button onClick={onClose} aria-label="Close navigation menu" className="admin-icon-btn" style={{
-            marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', padding: 4,
+        <div style={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
+          <Image
+            src="/logo.svg"
+            alt="Pentoolkit"
+            width={collapsed ? 28 : 110}
+            height={collapsed ? 28 : 34}
+            unoptimized
+            style={{ objectFit: 'contain', objectPosition: 'left center' }}
+          />
+          {onClose && (
+            <button onClick={onClose} aria-label="Close navigation menu" className="admin-icon-btn" style={{
+              marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer',
+              display: 'flex', alignItems: 'center', padding: 4, color: 'var(--text-muted)',
+            }}>
+              <X size={16} weight="regular" />
+            </button>
+          )}
+        </div>
+        {!collapsed && (
+          <span style={{
+            fontSize: '10px',
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            letterSpacing: '0.08em',
+            color: 'var(--accent, #6366f1)',
+            backgroundColor: 'rgba(99, 102, 241, 0.12)',
+            padding: '2px 8px',
+            borderRadius: '4px',
+            display: 'inline-block',
           }}>
-            <X size={16} weight="regular" />
-          </button>
+            Platform Control Plane
+          </span>
         )}
       </div>
 

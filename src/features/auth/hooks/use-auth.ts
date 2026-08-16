@@ -4,7 +4,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { authService, UserProfile } from '../services/auth.service';
+import { authService, OrgRole, UserProfile } from '../services/auth.service';
 import { authServiceV2 } from '../services/auth.service.v2';
 import { SESSION_CLEARED_EVENT } from '@/lib/api/client';
 import ptkClient from '@/lib/api/client';
@@ -25,6 +25,8 @@ export interface UseAuthReturn {
     user: UserProfile | null;
     isAuthenticated: boolean;
     isLoading: boolean;
+    isPlatformAdmin: boolean;
+    orgRole: OrgRole;
 
     // Features
     features: string[];
@@ -478,10 +480,15 @@ export function useAuth(): UseAuthReturn {
     const hasFeature = useCallback((feature: string) => features.includes(feature), [features]);
     const clearError = useCallback(() => setError(null), []);
 
+    const isPlatformAdmin = Boolean(user?.isPlatformAdmin ?? (user?.role === 'ADMIN'));
+    const orgRole = user?.orgRole ?? null;
+
     return {
         user,
         isAuthenticated: !!user,
         isLoading,
+        isPlatformAdmin,
+        orgRole,
         features,
         hasFeature,
         requestLoginOTP,

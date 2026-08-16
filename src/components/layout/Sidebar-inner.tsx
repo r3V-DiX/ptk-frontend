@@ -33,8 +33,8 @@ interface SidebarInnerProps {
 // in shell.css + the <aside> wrapper in Sidebar.tsx. No inline style mutation.
 
 export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: SidebarInnerProps) {
-  const { user, logout, hasFeature } = useAuth();
-  const isAdmin = user?.role === 'ADMIN';
+  const { user, isPlatformAdmin, logout, hasFeature } = useAuth();
+  const isAdmin = isPlatformAdmin;
   const { isPersonal, isOrgMember } = usePersonalContext();
 
   const pathname = usePathname();

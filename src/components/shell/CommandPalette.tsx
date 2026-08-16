@@ -35,8 +35,8 @@ const WORKSPACE_ROUTES: Record<WorkspaceId, string> = {
 export function CommandPalette() {
   const router   = useRouter();
   const pathname = usePathname();
-  const { user } = useAuth();
-  const isAdmin  = user?.role === 'ADMIN';
+  const { user, isPlatformAdmin } = useAuth();
+  const isAdmin  = isPlatformAdmin;
   const { commandPaletteOpen, closeCommandPalette, openCopilot } = useShellStore();
   const setWorkspace = useWorkspaceStore(s => s.setActive);
 
