@@ -109,13 +109,16 @@ export const API_ENDPOINTS = {
     },
 
     SCHEDULED_SCANS: {
-        LIST: '/api/v1/scheduled-scans',
-        CREATE: '/api/v1/scheduled-scans',
-        GET: (id: string) => `/api/v1/scheduled-scans/${id}`,
-        UPDATE: (id: string) => `/api/v1/scheduled-scans/${id}`,
-        DELETE: (id: string) => `/api/v1/scheduled-scans/${id}`,
-        TOGGLE: (id: string) => `/api/v1/scheduled-scans/${id}/toggle`,
-        PRESETS: '/api/v1/scheduled-scans/presets',
+        LIST:    '/api/v2/scheduled-scans',
+        CREATE:  '/api/v2/scheduled-scans',
+        PRESETS: '/api/v2/scheduled-scans/presets',
+        GET:     (id: string) => `/api/v2/scheduled-scans/${id}`,
+        UPDATE:  (id: string) => `/api/v2/scheduled-scans/${id}`,
+        DELETE:  (id: string) => `/api/v2/scheduled-scans/${id}`,
+        PAUSE:   (id: string) => `/api/v2/scheduled-scans/${id}/pause`,
+        RESUME:  (id: string) => `/api/v2/scheduled-scans/${id}/resume`,
+        RUN_NOW: (id: string) => `/api/v2/scheduled-scans/${id}/run-now`,
+        HISTORY: (id: string) => `/api/v2/scheduled-scans/${id}/history`,
     },
 
     TARGETS: {

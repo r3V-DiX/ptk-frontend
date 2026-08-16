@@ -1,0 +1,112 @@
+// Path: src/features/scheduled-scans/types.ts
+// Authoritative V2 Scheduled Scans TypeScript definitions (FE-V2-SCHEDULED-SCANS-2)
+
+export type ScheduledScanExecutionStatus =
+  | 'QUEUED'
+  | 'RUNNING'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'CANCELLED';
+
+export interface SeveritySummary {
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  info: number;
+}
+
+export interface ScheduledScanV2 {
+  id: string;
+  org_id: string;
+  user_id: string;
+  label: string | null;
+  target: string | null;
+  target_group_id: string | null;
+  tools: string[];
+  options: Record<string, unknown> | null;
+  preset_key: string | null;
+  cron_expression: string;
+  cron_description: string | null;
+  timezone: string;
+  is_active: boolean;
+  notify_on_complete: boolean;
+  notify_on_failure: boolean;
+  next_run_at: string | null;
+  last_run_at: string | null;
+  last_scan_id: string | null;
+  run_count: number;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+// Alias for backward-compatibility with UI components
+export type ScheduledScan = ScheduledScanV2;
+
+export interface ScheduledScanHistoryItemV2 {
+  scan_id: string;
+  schedule_id: string;
+  status: ScheduledScanExecutionStatus;
+  target: string;
+  started_at: string | null;
+  completed_at: string | null;
+  duration_seconds: number | null;
+  findings_count: number;
+  severity_summary: SeveritySummary;
+}
+
+export type HistoryItem = ScheduledScanHistoryItemV2;
+
+export interface ScheduledScanPresetV2 {
+  key: string;
+  label: string;
+  cron: string;
+  description: string;
+}
+
+export interface CreateScheduledScanPayload {
+  label?: string | null;
+  target?: string | null;
+  target_group_id?: string | null;
+  tools: string[];
+  options?: Record<string, unknown> | null;
+  preset_key?: string | null;
+  cron_expression: string;
+  timezone?: string;
+  notify_on_complete?: boolean;
+  notify_on_failure?: boolean;
+}
+
+export interface UpdateScheduledScanPayload {
+  label?: string | null;
+  target?: string | null;
+  target_group_id?: string | null;
+  tools?: string[];
+  options?: Record<string, unknown> | null;
+  preset_key?: string | null;
+  cron_expression?: string;
+  timezone?: string;
+  notify_on_complete?: boolean;
+  notify_on_failure?: boolean;
+}
+
+export interface ScheduledScanListParams {
+  limit?: number;
+  offset?: number;
+  is_active?: boolean;
+  search?: string;
+}
+
+export interface ScheduledScanRunNowResponse {
+  scheduled_scan_id: string;
+  scan_id: string;
+  status: string;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
+}

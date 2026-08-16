@@ -2,27 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ptkClient } from '@/lib/api/client';
+import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
+import type { ScheduledScanHistoryItemV2 as HistoryItem } from '@/features/scheduled-scans/types';
 import { ScanStatusBadge } from '@/components/scans/ScanStatusBadge';
-
-interface SeveritySummary {
-  critical: number;
-  high: number;
-  medium: number;
-  low: number;
-  info: number;
-}
-
-interface HistoryItem {
-  scan_id: string;
-  status: string;
-  target: string;
-  started_at: string | null;
-  completed_at: string | null;
-  duration_seconds: number | null;
-  findings_count: number;
-  severity_summary: SeveritySummary;
-}
 
 interface Props {
   scheduledScanId: string;
@@ -62,11 +44,9 @@ export default function ScheduledScanHistory({ scheduledScanId }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    ptkClient
-      .get(`/api/v1/scheduled-scans/${scheduledScanId}/history`, {
-        params: { limit: 20, offset: 0 },
-      })
-      .then((r) => setItems(r.data.items ?? r.data))
+    scheduledScansAPI
+      .getHistory(scheduledScanId, { limit: 20, offset: 0 })
+      .then((res) => setItems(res.items))
       .catch(() => setError('Failed to load run history'))
       .finally(() => setLoading(false));
   }, [scheduledScanId]);

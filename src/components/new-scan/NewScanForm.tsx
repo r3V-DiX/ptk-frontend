@@ -17,6 +17,8 @@ import {
 import { ptkClient } from '@/lib/api/client';
 import { targetsAPI } from '@/features/targets/services/targets.service';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
+import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
+import type { CreateScheduledScanPayload } from '@/features/scheduled-scans/types';
 import { extractError } from './shared';
 import { useToast } from '@/contexts/toast-context';
 import { type ScanMode } from './components/ModeSwitcher';
@@ -330,17 +332,20 @@ export default function NewScanForm() {
         const toolsToUse = isCustomPreset
           ? toolsState.selectedTools
           : resolvePresetTools(currentPreset);
-        const payload: Record<string, unknown> = {
+        const cronExpr = selectedSchedulePreset !== 'custom'
+          ? (getActiveCron(selectedSchedulePreset, customCron) || '0 9 * * *')
+          : customCron.trim();
+        const payload: CreateScheduledScanPayload = {
           target:             target.trim(),
           tools:              toolsToUse,
           notify_on_complete: notifyComplete,
           notify_on_failure:  notifyFail,
           timezone:           Intl.DateTimeFormat().resolvedOptions().timeZone,
+          cron_expression:    cronExpr,
+          preset_key:         selectedSchedulePreset !== 'custom' ? selectedSchedulePreset : null,
           ...(filteredOptions ? { options: filteredOptions } : {}),
         };
-        if (selectedSchedulePreset !== 'custom') payload.preset_key      = selectedSchedulePreset;
-        else                                      payload.cron_expression = customCron.trim();
-        await ptkClient.post('/api/v1/scheduled-scans', payload);
+        await scheduledScansAPI.create(payload);
         router.push('/dashboard/scheduled-scans');
       }
     } catch (e) {

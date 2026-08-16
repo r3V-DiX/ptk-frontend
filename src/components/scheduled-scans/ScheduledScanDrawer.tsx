@@ -8,7 +8,7 @@ import {
   Calendar, Hash, PlayCircle, Globe, Layers, Settings2,
 } from 'lucide-react';
 import { deriveExecutionSummary } from '@/lib/utils/execution-coverage';
-import { ptkClient } from '@/lib/api/client';
+import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import { ScanStatusBadge } from '@/components/scans/ScanStatusBadge';
 import { describeLocal } from './CronPreview';
 import { timeAgo } from '@/lib/utils/time';
@@ -107,9 +107,9 @@ function DrawerHistory({ scheduledScanId }: { scheduledScanId: string }) {
   const load = () => {
     setLoading(true);
     setFetchError(false);
-    ptkClient
-      .get(`/api/v1/scheduled-scans/${scheduledScanId}/history`, { params: { limit: 10, offset: 0 } })
-      .then(r => setItems(r.data.items ?? r.data))
+    scheduledScansAPI
+      .getHistory(scheduledScanId, { limit: 10, offset: 0 })
+      .then(res => setItems(res.items))
       .catch(() => setFetchError(true))
       .finally(() => setLoading(false));
   };

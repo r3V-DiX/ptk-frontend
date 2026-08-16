@@ -3,14 +3,14 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { Plus, RefreshCw, Clock, Search, X } from 'lucide-react';
-import { ptkClient } from '@/lib/api/client';
-import { useToast } from '@/contexts/toast-context';
+import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
+import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scans/types';
 import { useAuth } from '@/contexts/auth-context';
+import { useToast } from '@/contexts/toast-context';
 import { isDueToday } from './ScheduledScansTable';
 import { ScheduledScansTable } from './ScheduledScansTable';
 import { ScheduledScanDrawer } from './ScheduledScanDrawer';
 import ConfirmDialog from '../ui/ConfirmDialog';
-import type { ScheduledScan } from './types';
 
 // ─── Filter types ─────────────────────────────────────────────────────────────
 
@@ -58,23 +58,16 @@ export default function ScheduledScansList() {
   const { success: toastSuccess, error: toastError } = useToast();
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
-  // Pass is_active to backend when a status filter is set (server-side).
-  // limit=200 fetches all records in a single call; users rarely have >200 schedules.
-
   const fetchScans = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     setError(null);
     try {
-      const params: Record<string, unknown> = { limit: 200, offset: 0 };
-      const { data } = await ptkClient.get('/api/v1/scheduled-scans', { params });
-      const raw = data?.data ?? data;
-      const items: ScheduledScan[] = Array.isArray(raw)
-        ? raw
-        : (raw?.items ?? raw?.scheduled_scans ?? []);
-      setScans(items);
+      const res = await scheduledScansAPI.list({ limit: 200, offset: 0 });
+      setScans(res.items);
     } catch (e: unknown) {
       if (!silent) {
         const msg =
+          (e as any)?.response?.data?.error?.detail ??
           (e as any)?.response?.data?.detail ??
           (e as any)?.error?.message ??
           (e instanceof Error ? e.message : 'Failed to load scheduled scans');
@@ -95,21 +88,26 @@ export default function ScheduledScansList() {
   // ── Actions ────────────────────────────────────────────────────────────────
 
   const handleToggle = async (id: string) => {
+    const targetScan = scans.find(s => s.id === id);
+    if (!targetScan) return;
     setToggling(id);
     try {
-      const { data } = await ptkClient.patch(`/api/v1/scheduled-scans/${id}/toggle`);
-      const responseData = data?.data ?? data;
+      const updated = targetScan.is_active
+        ? await scheduledScansAPI.pause(id)
+        : await scheduledScansAPI.resume(id);
+
       setScans(prev => prev.map(s =>
         s.id === id
-          ? { ...s, is_active: responseData.is_active, next_run_at: responseData.next_run_at ?? s.next_run_at }
+          ? { ...s, is_active: updated.is_active, next_run_at: updated.next_run_at ?? s.next_run_at }
           : s
       ));
     } catch (e: unknown) {
       const msg =
+        (e as any)?.response?.data?.error?.detail ??
         (e as any)?.response?.data?.detail ??
         (e as any)?.error?.message ??
-        'Could not toggle schedule';
-      toastError('Toggle failed', msg);
+        'Could not update schedule status';
+      toastError('Action failed', msg);
     } finally {
       setToggling(null);
     }
@@ -118,11 +116,12 @@ export default function ScheduledScansList() {
   const handleDelete = async (id: string) => {
     setDeleting(id);
     try {
-      await ptkClient.delete(`/api/v1/scheduled-scans/${id}`);
+      await scheduledScansAPI.delete(id);
       setScans(prev => prev.filter(s => s.id !== id));
       if (selectedId === id) setSelectedId(null);
     } catch (e: unknown) {
       const msg =
+        (e as any)?.response?.data?.error?.detail ??
         (e as any)?.response?.data?.detail ??
         (e as any)?.error?.message ??
         'Could not delete schedule';
@@ -135,15 +134,15 @@ export default function ScheduledScansList() {
   const handleTrigger = async (id: string, target: string) => {
     setTriggering(id);
     try {
-      const { data } = await ptkClient.post(`/api/v1/scheduled-scans/${id}/trigger`);
-      const responseData = data?.data ?? data;
+      const res = await scheduledScansAPI.runNow(id);
       toastSuccess('Scan triggered', `${target} — scan queued`);
-      const scanId = responseData?.scan_id;
+      const scanId = res?.scan_id;
       if (scanId) {
         setScans(prev => prev.map(s => s.id === id ? { ...s, last_scan_id: scanId } : s));
       }
     } catch (e: unknown) {
       const msg =
+        (e as any)?.response?.data?.error?.detail ??
         (e as any)?.response?.data?.detail ??
         (e instanceof Error ? e.message : null);
       toastError('Trigger failed', msg ?? target);

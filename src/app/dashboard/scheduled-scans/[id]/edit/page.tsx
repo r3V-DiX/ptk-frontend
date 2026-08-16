@@ -3,7 +3,8 @@
 
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { ptkClient } from '@/lib/api/client';
+import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
+import type { ScheduledScanV2 } from '@/features/scheduled-scans/types';
 import { useAuth } from '@/contexts/auth-context';
 import ScheduledScanForm from '@/components/scheduled-scans/ScheduledScanForm';
 
@@ -11,14 +12,15 @@ export default function EditScheduledScanPage() {
   const { id } = useParams<{ id: string }>();
   const { user, hasFeature } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<ScheduledScanV2 | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    ptkClient
-      .get(`/api/v1/scheduled-scans/${id}`)
-      .then(r => setData(r.data))
+    if (!id) return;
+    scheduledScansAPI
+      .getById(id)
+      .then(res => setData(res))
       .catch(() => setError('Failed to load scheduled scan'))
       .finally(() => setLoading(false));
   }, [id]);

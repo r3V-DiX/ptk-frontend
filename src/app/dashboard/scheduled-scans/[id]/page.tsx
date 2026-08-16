@@ -7,24 +7,11 @@ import {
   Play, Pencil, Clock, Target, Wrench, CalendarClock, Loader2, ArrowLeft,
 } from 'lucide-react';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
-import { ptkClient } from '@/lib/api/client';
+import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
+import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scans/types';
 import { useAuth } from '@/contexts/auth-context';
 import ScheduledScanHistory from '@/components/scheduled-scans/ScheduledScanHistory';
 import { describeLocal } from '@/components/scheduled-scans/CronPreview';
-
-interface ScheduledScan {
-  id: string;
-  label: string | null;
-  target: string;
-  tools: string[];
-  cron_expression: string;
-  cron_description: string | null;
-  is_active: boolean;
-  next_run_at: string | null;
-  last_run_at: string | null;
-  run_count: number;
-  created_at: string;
-}
 
 const LABEL_STYLE: React.CSSProperties = {
   display: 'flex', alignItems: 'center', gap: 6, fontSize: 11,
@@ -48,7 +35,7 @@ function InfoCard({ scan, cronLabel }: { scan: ScheduledScan; cronLabel: string 
       </div>
       <div>
         <div style={LABEL_STYLE}><Target size={12} />Target</div>
-        <p style={{ ...VAL_STYLE, fontFamily: 'var(--font-mono)' }}>{scan.target}</p>
+        <p style={{ ...VAL_STYLE, fontFamily: 'var(--font-mono)' }}>{scan.target ?? 'Target Group'}</p>
       </div>
       <div>
         <div style={LABEL_STYLE}><Wrench size={12} />Tools</div>
@@ -85,12 +72,13 @@ export default function ScheduledScanDetailPage() {
   const [triggering, setTriggering] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  useSetBreadcrumb(id, scan?.label ?? scan?.target);
+  useSetBreadcrumb(id, (scan?.label ?? scan?.target) || undefined);
 
   useEffect(() => {
-    ptkClient
-      .get(`/api/v1/scheduled-scans/${id}`)
-      .then((r) => setScan(r.data))
+    if (!id) return;
+    scheduledScansAPI
+      .getById(id)
+      .then((data) => setScan(data))
       .catch(() => setError('Failed to load scheduled scan'))
       .finally(() => setLoading(false));
   }, [id]);
@@ -108,11 +96,12 @@ export default function ScheduledScanDetailPage() {
   }, [toast]);
 
   async function handleTrigger() {
+    if (!id) return;
     setTriggering(true);
     setToast(null);
     try {
-      const res = await ptkClient.post(`/api/v1/scheduled-scans/${id}/trigger`);
-      const scanId = res.data.scan_id ?? res.data?.scan_id;
+      const res = await scheduledScansAPI.runNow(id);
+      const scanId = res.scan_id;
       setToast({ type: 'success', message: 'Scan started' });
       setTimeout(() => {
         router.push(`/dashboard/scans/${scanId}`);

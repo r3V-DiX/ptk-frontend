@@ -4,7 +4,8 @@ import React, { useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft, Loader2 } from 'lucide-react';
-import { ptkClient as apiClient } from '@/lib/api/client';
+import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
+import type { CreateScheduledScanPayload, UpdateScheduledScanPayload } from '@/features/scheduled-scans/types';
 import { useAuth } from '@/contexts/auth-context';
 import { getTool, getToolDefaults } from '@/lib/config/tools';
 
@@ -16,18 +17,22 @@ import ScheduleReviewStep from './components/ScheduleReviewStep';
 
 interface Props {
   existing?: {
-    id: string; label?: string; target: string; tools: string[];
-    options?: Record<string, Record<string, any>>;
-    preset_key?: string; cron_expression: string;
+    id: string; label?: string | null; target?: string | null; target_group_id?: string | null; tools: string[];
+    options?: Record<string, unknown> | null;
+    preset_key?: string | null; cron_expression: string; timezone?: string;
     notify_on_complete: boolean; notify_on_failure: boolean;
   };
 }
 
 function extractError(e: unknown): string {
-  const x = e as { error?: { detail?: unknown }; message?: string };
-  if (x?.error?.detail) {
-    const d = x.error.detail;
-    return Array.isArray(d) ? (d as Array<{ msg?: string }>).map(m => m.msg ?? '').join(', ') : String(d);
+  const x = e as any;
+  if (x?.response?.data?.error?.detail) {
+    const d = x.response.data.error.detail;
+    return Array.isArray(d) ? d.map((m: any) => m.msg ?? '').join(', ') : String(d);
+  }
+  if (x?.response?.data?.detail) {
+    const d = x.response.data.detail;
+    return Array.isArray(d) ? d.map((m: any) => m.msg ?? '').join(', ') : String(d);
   }
   return x?.message ?? (e instanceof Error ? e.message : 'Something went wrong');
 }
@@ -60,7 +65,7 @@ export default function ScheduledScanForm({ existing }: Props) {
   const [selectedTools, setSelectedTools] = useState<string[]>(
     existing?.tools ?? (paramTools.length > 0 ? paramTools : ['nmap'])
   );
-  const [options, setOptions] = useState<Record<string, Record<string, any>>>(existing?.options ?? {});
+  const [options, setOptions] = useState<Record<string, any>>((existing?.options as Record<string, any>) ?? {});
   const [notifyComplete, setNotifyComplete] = useState(existing?.notify_on_complete ?? true);
   const [notifyFail, setNotifyFail] = useState(existing?.notify_on_failure ?? true);
   const [loading, setLoading] = useState(false);
@@ -117,29 +122,37 @@ export default function ScheduledScanForm({ existing }: Props) {
     }));
   }, []);
 
+  // ── Submit ─────────────────────────────────────────────────────────────────
   const handleSubmit = async () => {
-    setSubmitError(null);
     setLoading(true);
+    setSubmitError(null);
     try {
       const filtered: Record<string, any> = {};
       for (const id of selectedTools) {
         const o = options[id];
         if (o && Object.keys(o).length) filtered[id] = o;
       }
-      const payload: Record<string, unknown> = {
-        label: label.trim() || undefined,
+      const cronExpr = selectedPreset !== 'custom'
+        ? (PRESETS.find(p => p.key === selectedPreset)?.cron ?? '0 9 * * *')
+        : customCron.trim();
+
+      const payload: CreateScheduledScanPayload = {
+        label: label.trim() || null,
         target: target.trim(),
         tools: selectedTools,
         notify_on_complete: notifyComplete,
         notify_on_failure: notifyFail,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timezone: existing?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+        cron_expression: cronExpr,
+        preset_key: selectedPreset !== 'custom' ? selectedPreset : null,
         ...(Object.keys(filtered).length ? { options: filtered } : {}),
       };
-      if (selectedPreset !== 'custom') payload.preset_key = selectedPreset;
-      else payload.cron_expression = customCron.trim();
 
-      if (isEdit) await apiClient.put(`/api/v1/scheduled-scans/${existing!.id}`, payload);
-      else await apiClient.post('/api/v1/scheduled-scans', payload);
+      if (isEdit) {
+        await scheduledScansAPI.update(existing!.id, payload as UpdateScheduledScanPayload);
+      } else {
+        await scheduledScansAPI.create(payload);
+      }
       router.push('/dashboard/scheduled-scans');
     } catch (e) {
       setSubmitError(extractError(e));
