@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react';
 import { Save, Globe, Tag, FileText, Building2, Lock } from 'lucide-react';
 import { orgService, type Org } from '../services/org.service';
 import { useToast } from '@/contexts/toast-context';
+import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 
 // ─── Shared primitives ────────────────────────────────────────────────────────
 
@@ -99,6 +100,7 @@ function ReadRow({ label, value, mono = false }: { label: string; value: string;
 
 function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void }) {
   const toast = useToast();
+  const { data: policy } = useOrganizationPolicy(org.id);
   const [name,        setName]        = useState(org.name);
   const [description, setDescription] = useState(org.description ?? '');
   const [website,     setWebsite]     = useState(org.website     ?? '');
@@ -155,7 +157,7 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
         <CardHeader title="Read-only fields" description="Managed by the platform — contact support to change" />
         <div style={{ padding: '4px 20px 8px' }}>
           <ReadRow label="Slug"    value={org.slug}            mono />
-          <ReadRow label="Plan"    value={org.plan.toUpperCase()} />
+          <ReadRow label="Plan"    value={policy?.plan?.name || org.plan.toUpperCase()} />
           <ReadRow label="Members" value={String(org.member_count ?? 1)} />
           <ReadRow label="ID"      value={org.id}              mono />
         </div>
@@ -191,13 +193,14 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
 // ─── Read-only view ───────────────────────────────────────────────────────────
 
 function ReadView({ org }: { org: Org }) {
+  const { data: policy } = useOrganizationPolicy(org.id);
   return (
     <Card>
       <CardHeader title="Organization details" />
       <div style={{ padding: '4px 20px 12px' }}>
         <ReadRow label="Name"        value={org.name} />
         <ReadRow label="Slug"        value={org.slug}            mono />
-        <ReadRow label="Plan"        value={org.plan.toUpperCase()} />
+        <ReadRow label="Plan"        value={policy?.plan?.name || org.plan.toUpperCase()} />
         <ReadRow label="Industry"    value={org.industry    ?? ''} />
         <ReadRow label="Website"     value={org.website     ?? ''} />
         <ReadRow label="Description" value={org.description ?? ''} />

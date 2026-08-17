@@ -42,7 +42,8 @@ export function OrgOverviewSidebar({ org, stats, onTabChange }: {
   onTabChange?: (tab: string) => void;
 }) {
   const { data: policy } = useOrganizationPolicy(org.id);
-  const plan = policy?.plan?.tier ?? org.plan ?? 'free';
+  const planName = policy?.plan?.name || (policy?.plan?.tier ? `${policy.plan.tier} Tier` : (org.plan ?? 'Free'));
+  const planTier = (policy?.plan?.tier ?? org.plan ?? 'free').toLowerCase();
   const quotas = policy?.quotas;
 
   const effectiveLimits = {
@@ -64,7 +65,7 @@ export function OrgOverviewSidebar({ org, stats, onTabChange }: {
       <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-xl)', overflow: 'hidden' }}>
         <div style={{ padding: '10px 14px 8px', borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span style={{ fontSize: 9, fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Plan usage</span>
-          <span style={{ fontSize: 9, fontWeight: 800, color: 'var(--accent-primary-text)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{plan}</span>
+          <span style={{ fontSize: 9, fontWeight: 800, color: 'var(--accent-primary-text)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{planName}</span>
         </div>
         <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
           {USAGE.map(u => (
@@ -79,7 +80,7 @@ export function OrgOverviewSidebar({ org, stats, onTabChange }: {
             </div>
           ))}
         </div>
-        {plan === 'free' && (
+        {planTier === 'free' && (
           <div style={{ padding: '0 14px 12px' }}>
             <button
               onClick={() => onTabChange?.('billing')}

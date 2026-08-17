@@ -18,13 +18,15 @@ function Dot() {
 }
 
 function WorkspaceHero({ org, myRole, stats }: { org: Org; myRole: string; stats: OrgStats | null }) {
+  const { data: policy } = useOrganizationPolicy(org.id);
   const lastActivity = stats?.last_scan_at;
-  const plan         = org.plan ?? 'free';
+  const planDisplay = policy?.plan?.name || (org.plan ? `${org.plan.toUpperCase()} PLAN` : 'FREE PLAN');
+  const planTier = (policy?.plan?.tier || org.plan || 'free').toLowerCase();
 
   const STATUS_COLOR: Record<string, string> = {
     free: '#94a3b8', pro: 'var(--accent-primary)', team: '#8b5cf6', enterprise: '#f59e0b',
   };
-  const planColor = STATUS_COLOR[plan] ?? '#94a3b8';
+  const planColor = STATUS_COLOR[planTier] ?? 'var(--accent-primary)';
 
   return (
     <div style={{ marginBottom: 24, paddingBottom: 20, borderBottom: '1px solid var(--border-subtle)' }}>
@@ -38,7 +40,9 @@ function WorkspaceHero({ org, myRole, stats }: { org: Org; myRole: string; stats
               <Shield size={11} strokeWidth={1.8} style={{ color: '#f59e0b' }} />{myRole}
             </span>
             <Dot />
-            <span style={{ fontSize: 12, fontWeight: 700, color: planColor, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{plan} plan</span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: planColor, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              {planDisplay}
+            </span>
             {org.industry && (<><Dot /><span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{org.industry}</span></>)}
             {lastActivity && (
               <><Dot />

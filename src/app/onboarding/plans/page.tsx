@@ -8,6 +8,7 @@ import { useOnboardingPlans } from '@/features/onboarding/plans';
 import { useOnboardingStore } from '@/features/onboarding/onboardingStore';
 import { ptkClient } from '@/lib/api/client';
 import { sessionStore } from '@/lib/store/sessionStore';
+import { orgStore } from '@/lib/store/orgStore';
 import type { OnboardingPlan } from '@/features/onboarding/onboardingTypes';
 
 export default function OnboardingPlansPage() {
@@ -21,10 +22,32 @@ export default function OnboardingPlansPage() {
   const handlePlanSelect = async (plan: OnboardingPlan) => {
     selectPlan(plan, currentIdentityId);
     try {
-      const sessionRes = await ptkClient.get('/api/v2/auth/session');
-      const activeOrgId = sessionRes.data?.data?.organization?.id;
-      if (activeOrgId) {
-        await ptkClient.post(`/api/v2/organizations/${activeOrgId}/plan`, { plan_id: plan.id });
+      // 1. Check active organization in store
+      let targetOrgId = sessionStore.getActiveOrgId() || orgStore.getOrgId();
+
+      // 2. If missing, look up accessible organizations
+      if (!targetOrgId) {
+        const orgsRes = await ptkClient.get('/api/v2/organizations');
+        const items = orgsRes.data?.data?.items || orgsRes.data?.items || [];
+        if (items.length > 0) {
+          targetOrgId = items[0]?.organization?.id || items[0]?.id;
+        }
+      }
+
+      // 3. If still missing, check session endpoint
+      if (!targetOrgId) {
+        const sessionRes = await ptkClient.get('/api/v2/auth/session');
+        targetOrgId =
+          sessionRes.data?.data?.organization?.id ||
+          sessionRes.data?.organization?.id ||
+          sessionRes.data?.data?.context?.organization_id;
+      }
+
+      // 4. Assign plan to the active organization
+      if (targetOrgId) {
+        await ptkClient.post(`/api/v2/organizations/${targetOrgId}/plan`, { plan_id: plan.id });
+        sessionStore.applyContext({ active_org_id: targetOrgId });
+        orgStore.setOrgId(targetOrgId);
       }
     } catch (err) {
       console.warn('[OnboardingPlansPage] Failed to assign plan to organization:', err);

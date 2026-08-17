@@ -127,12 +127,12 @@ export const orgService = {
   async getOrg(id: string): Promise<Org> {
     try {
       const res = await ptkClient.get<any>(`/api/v2/organizations/${encodeURIComponent(id)}`);
-      const orgData = res.data;
+      const orgData = res.data?.data || res.data;
       return {
-        id: orgData.id,
-        name: orgData.name,
-        slug: orgData.slug,
-        owner_id: orgData.owner_id,
+        id: orgData.id || id,
+        name: orgData.name || 'Organization',
+        slug: orgData.slug || '',
+        owner_id: orgData.owner_id || '',
         plan: (orgData.plan_id || 'free').toLowerCase(),
         is_active: orgData.is_active ?? true,
         created_at: orgData.created_at || new Date().toISOString(),

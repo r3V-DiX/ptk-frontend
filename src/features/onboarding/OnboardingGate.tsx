@@ -82,6 +82,7 @@ import { OrganizationSetupStep } from '@/components/onboarding/OrganizationSetup
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 import { ptkClient } from '@/lib/api/client';
 import { sessionStore } from '@/lib/store/sessionStore';
+import { orgStore } from '@/lib/store/orgStore';
 import { PlanStep } from './PlanStep';
 import { useOnboardingPlans } from './plans';
 import { useOnboardingStore } from './onboardingStore';
@@ -259,19 +260,41 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
   const handlePlanSelect = useCallback(
     async (plan: OnboardingPlan) => {
       selectPlan(plan, currentIdentityId);
-      const activeOrgId = sessionQuery.data?.organization?.id;
-      if (activeOrgId) {
-        try {
-          await ptkClient.post(`/api/v2/organizations/${activeOrgId}/plan`, { plan_id: plan.id });
+      try {
+        let targetOrgId =
+          sessionStore.getActiveOrgId() ||
+          orgStore.getOrgId() ||
+          sessionQuery.data?.organization?.id ||
+          (sessionQuery.data as any)?.data?.organization?.id;
+
+        if (!targetOrgId) {
+          const orgList = orgsQuery.data?.items || (orgsQuery.data as any)?.data?.items || [];
+          if (orgList.length > 0) {
+            targetOrgId = orgList[0]?.organization?.id || (orgList[0] as any)?.id;
+          }
+        }
+
+        if (!targetOrgId) {
+          const orgsRes = await ptkClient.get('/api/v2/organizations');
+          const items = orgsRes.data?.data?.items || orgsRes.data?.items || [];
+          if (items.length > 0) {
+            targetOrgId = items[0]?.organization?.id || items[0]?.id;
+          }
+        }
+
+        if (targetOrgId) {
+          await ptkClient.post(`/api/v2/organizations/${targetOrgId}/plan`, { plan_id: plan.id });
+          sessionStore.applyContext({ active_org_id: targetOrgId });
+          orgStore.setOrgId(targetOrgId);
           void queryClient.invalidateQueries({ queryKey: ONBOARDING_SESSION_KEY });
           void queryClient.invalidateQueries({ queryKey: ONBOARDING_ORGS_KEY });
-        } catch (err) {
-          console.warn('[OnboardingGate] Could not persist plan to organization:', err);
         }
+      } catch (err) {
+        console.warn('[OnboardingGate] Could not persist plan to organization:', err);
       }
       completeOnboarding(currentIdentityId);
     },
-    [selectPlan, completeOnboarding, currentIdentityId, sessionQuery.data?.organization?.id, queryClient],
+    [selectPlan, completeOnboarding, currentIdentityId, sessionQuery.data, orgsQuery.data, queryClient],
   );
 
   // Organization setup finished → OrganizationSetupStep already verified the

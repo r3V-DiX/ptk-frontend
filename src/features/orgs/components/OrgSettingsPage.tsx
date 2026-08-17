@@ -10,6 +10,7 @@ import { orgService, type Org } from '../services/org.service';
 import { orgStore } from '@/lib/store/orgStore';
 import { useOrgs } from '../hooks/useOrgs';
 import { useV2Capabilities, V2_PERMISSIONS } from '@/features/auth/hooks/useV2Permissions';
+import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { OrgOverviewTab } from './OrgOverviewTab';
 import { OrgGeneralTab  } from './OrgGeneralTab';
 import { OrgMembersTab  } from './OrgMembersTab';
@@ -50,11 +51,13 @@ function RoleBadge({ role }: { role: string }) {
   );
 }
 
-function PlanBadge({ plan }: { plan: string }) {
-  const paid = plan !== 'free';
+function PlanBadge({ plan, planName }: { plan: string; planName?: string }) {
+  const isFree = plan.toLowerCase() === 'free' && (!planName || planName.toLowerCase().includes('free'));
+  const paid = !isFree;
+  const label = planName || plan;
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', padding: '3px 8px', borderRadius: 4, fontSize: 9, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: paid ? 'var(--accent-primary-text)' : 'var(--text-muted)', background: paid ? 'var(--accent-subtle)' : 'var(--bg-elevated)', border: `1px solid ${paid ? 'var(--accent-border)' : 'var(--border-default)'}` }}>
-      {plan}
+      {label}
     </span>
   );
 }
@@ -92,6 +95,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 ];
 
 function SidebarNav({ active, onChange, myRole, org, canReadMembers }: { active: Tab; onChange: (t: Tab) => void; myRole: string; org: Org; canReadMembers: boolean }) {
+  const { data: policy } = useOrganizationPolicy(org.id);
   const h       = orgHue(org.name);
   const created = org.created_at ? new Date(org.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : null;
 
@@ -119,7 +123,7 @@ function SidebarNav({ active, onChange, myRole, org, canReadMembers }: { active:
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, paddingBottom: 12, borderBottom: '1px solid var(--border-subtle)', marginBottom: 12 }}>
           <RoleBadge role={myRole} />
-          <PlanBadge plan={org.plan} />
+          <PlanBadge plan={org.plan} planName={policy?.plan?.name} />
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
