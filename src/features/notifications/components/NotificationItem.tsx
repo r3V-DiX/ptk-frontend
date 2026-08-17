@@ -293,7 +293,7 @@ export function NotificationItem({
           )}
 
           {/* Workspace Scope Pill */}
-          {notification.org_id ? (
+          {notification.org_id && notification.org_id !== 'personal' ? (
             <span
               style={{
                 fontSize: 10,
