@@ -267,9 +267,9 @@ ptkClient.interceptors.request.use((config) => {
     url.startsWith('/api/v2/sessions');
 
   if (!isAuthLoginPath) {
-    const orgId = orgStore.getOrgId();
+    const orgId = sessionStore.getActiveOrgId() || orgStore.getOrgId();
     config.headers = config.headers ?? {};
-    if (orgId) {
+    if (orgId && orgId !== 'personal') {
       config.headers['X-Org-ID'] = orgId;
     } else {
       config.headers['X-Org-ID'] = 'personal';

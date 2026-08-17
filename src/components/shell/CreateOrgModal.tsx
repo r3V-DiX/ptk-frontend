@@ -4,6 +4,9 @@ import { useState, useRef, useCallback } from 'react';
 import { Loader2 } from 'lucide-react';
 import { orgService } from '@/features/orgs/services/org.service';
 
+import { useAuth } from '@/contexts/auth-context';
+import { isPublicEmailDomain } from '@/lib/auth/emailDomain';
+
 // ─── CreateOrgModal ──────────────────────────────────────────────────────────
 // Presentational modal that creates a V2 organization. Shared by OrgSwitcher
 // (member switching to a brand-new org) and the personal empty state (a user
@@ -17,13 +20,20 @@ interface CreateOrgModalProps {
 }
 
 export function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
+  const { user } = useAuth();
   const [name,    setName]    = useState('');
   const [saving,  setSaving]  = useState(false);
   const [err,     setErr]     = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
 
+  const isPublicEmail = isPublicEmailDomain(user?.email);
+
   const submit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPublicEmail) {
+      setErr('Creating a Business Organization requires a corporate work email (e.g. @yourcompany.com). Public email providers (@gmail.com, @yahoo.com, etc.) are restricted to Individual accounts.');
+      return;
+    }
     if (!name.trim()) return;
     setSaving(true);
     setErr(null);
@@ -43,7 +53,7 @@ export function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
     } finally {
       setSaving(false);
     }
-  }, [name, onCreated]);
+  }, [name, onCreated, isPublicEmail]);
 
   return (
     <div

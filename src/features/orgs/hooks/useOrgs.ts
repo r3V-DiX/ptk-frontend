@@ -70,6 +70,7 @@ export function useOrgs(): UseOrgsResult {
           active_workspace_id: null,
         });
       }
+      orgStore.setOrgId(orgId);
     }
     setActiveOrgId(orgId);
     if (typeof window !== 'undefined') {

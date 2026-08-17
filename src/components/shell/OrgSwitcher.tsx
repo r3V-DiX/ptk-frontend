@@ -10,6 +10,9 @@ import { CreateOrgModal } from '@/components/shell/CreateOrgModal';
 import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
 import { useV2Capabilities, V2_PERMISSIONS } from '@/features/auth/hooks/useV2Permissions';
 
+import { useAuth } from '@/contexts/auth-context';
+import { isPublicEmailDomain } from '@/lib/auth/emailDomain';
+
 // ─── Role badge ───────────────────────────────────────────────────────────────
 
 function RoleIcon({ role }: { role?: string }) {
@@ -24,6 +27,7 @@ function RoleIcon({ role }: { role?: string }) {
 // ─── OrgSwitcher ─────────────────────────────────────────────────────────────
 
 export function OrgSwitcher() {
+  const { user } = useAuth();
   const { orgs, activeOrg, loading, switchOrg, refresh } = useOrgs();
   const [open,       setOpen]       = useState(false);
   const [showCreate, setShowCreate] = useState(false);
@@ -36,6 +40,8 @@ export function OrgSwitcher() {
     shouldShowOrgSwitcher,
   } = usePersonalContext();
   const { can } = useV2Capabilities();
+
+  const isPublicEmail = isPublicEmailDomain(user?.email);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -70,8 +76,8 @@ export function OrgSwitcher() {
   const displayName = isPersonalActive ? 'Personal Workspace' : (activeOrg?.name ?? 'My Organization');
   const ActiveIcon = isPersonalActive ? Home : Building2;
 
-  // Can the user create organizations? (org.manage permission or personal user with orgs)
-  const canCreateOrg = can(V2_PERMISSIONS.ORG_MANAGE) || isPersonalIdentity;
+  // Can the user create organizations? (requires work email and org.manage permission or personal user with orgs)
+  const canCreateOrg = !isPublicEmail && (can(V2_PERMISSIONS.ORG_MANAGE) || isPersonalIdentity);
 
   return (
     <>

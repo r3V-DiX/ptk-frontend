@@ -8,6 +8,7 @@ import { CheckCircle, XCircle, Loader2, Building2, Users, ArrowRight, Mail, Shie
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { orgService } from '@/features/orgs/services/org.service';
 import { orgStore } from '@/lib/store/orgStore';
+import { sessionStore } from '@/lib/store/sessionStore';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -209,6 +210,7 @@ function JoinPageInner() {
     try {
       const result = await orgService.acceptInvitation(token);
       orgStore.setOrgId(result.org_id);
+      sessionStore.applyContext({ active_org_id: result.org_id });
       setState('success');
     } catch (err: unknown) {
       const detail =
