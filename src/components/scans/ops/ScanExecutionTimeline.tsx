@@ -74,7 +74,7 @@ export function ScanExecutionTimeline({
 
             {/* Activity */}
             {activeTab === 'activity' && (
-                <div style={{ padding: '8px 0' }}>
+                <div style={{ padding: '12px 16px' }}>
                     <ScanActivityFeed
                         scan={scan} findings={findings}
                         toolStatuses={toolStatuses} currentTool={currentTool}

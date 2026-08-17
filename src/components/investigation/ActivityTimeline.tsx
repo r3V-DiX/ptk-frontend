@@ -14,30 +14,6 @@ interface Props {
     compact?:    boolean;
 }
 
-function EventDot({ color }: { color?: string }) {
-    return (
-        <div style={{
-            width:       8,
-            height:      8,
-            borderRadius: '50%',
-            background:  color ?? 'var(--border-strong)',
-            flexShrink:  0,
-            marginTop:   3,
-        }} />
-    );
-}
-
-function EventLine() {
-    return (
-        <div style={{
-            flex:       1,
-            width:      1,
-            background: 'var(--border-default)',
-            margin:     '3px 0',
-        }} />
-    );
-}
-
 export function ActivityTimeline({ events, title = 'Timeline', emptyText = 'No timeline events.', compact = false }: Props) {
     if (events.length === 0) {
         return (
@@ -59,39 +35,95 @@ export function ActivityTimeline({ events, title = 'Timeline', emptyText = 'No t
             )}
 
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-                {events.map((ev, i) => (
-                    <div key={ev.id} style={{ display: 'flex', gap: 12, paddingBottom: i < events.length - 1 ? 10 : 0 }}>
-                        {/* Track */}
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 14 }}>
-                            <EventDot color={ev.color} />
-                            {i < events.length - 1 && <EventLine />}
-                        </div>
-
-                        {/* Content */}
-                        <div style={{ paddingBottom: i < events.length - 1 ? 4 : 0 }}>
-                            <p style={{
-                                fontSize:  compact ? 10 : 11,
-                                fontWeight: 600,
-                                color:      ev.color ?? 'var(--text-primary)',
-                                margin:    '0 0 2px',
-                            }}>
-                                {ev.label}
-                            </p>
-                            <p style={{ fontSize: 10, color: 'var(--text-muted)', margin: 0, fontFamily: 'var(--font-mono)' }}>
-                                {formatDate(ev.timestamp, true)}
-                            </p>
-                            {ev.meta && Object.keys(ev.meta).length > 0 && (
-                                <div style={{ marginTop: 4, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                                    {Object.entries(ev.meta).map(([k, v]) => (
-                                        <span key={k} style={{ fontSize: 9, color: 'var(--text-muted)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 3, padding: '1px 5px', fontFamily: 'var(--font-mono)' }}>
-                                            {k}: {v}
-                                        </span>
-                                    ))}
-                                </div>
+                {events.map((ev, i) => {
+                    const isLast = i === events.length - 1;
+                    return (
+                        <div
+                            key={ev.id}
+                            style={{
+                                position: 'relative',
+                                paddingBottom: isLast ? 0 : (compact ? 12 : 16),
+                            }}
+                        >
+                            {/* Seamless Continuous Rail Line */}
+                            {!isLast && (
+                                <div
+                                    aria-hidden="true"
+                                    style={{
+                                        position: 'absolute',
+                                        left: 4,
+                                        top: 10,
+                                        bottom: 0,
+                                        width: 1.5,
+                                        background: 'var(--border-default)',
+                                    }}
+                                />
                             )}
+
+                            {/* Center-Aligned Dot with Background Ring */}
+                            <div
+                                aria-hidden="true"
+                                style={{
+                                    position: 'absolute',
+                                    left: 0,
+                                    top: 3,
+                                    width: 9.5,
+                                    height: 9.5,
+                                    borderRadius: '50%',
+                                    background: ev.color ?? 'var(--border-strong)',
+                                    boxShadow: '0 0 0 2px var(--bg-card, var(--bg-surface, #fff))',
+                                    zIndex: 1,
+                                }}
+                            />
+
+                            {/* Event Content */}
+                            <div style={{ paddingLeft: 22 }}>
+                                <p style={{
+                                    fontSize:   compact ? 11 : 12,
+                                    fontWeight: 600,
+                                    lineHeight: 1.35,
+                                    color:      ev.color ?? 'var(--text-primary)',
+                                    margin:     '0 0 2px',
+                                }}>
+                                    {ev.label}
+                                </p>
+                                <p style={{
+                                    fontSize:   10,
+                                    color:      'var(--text-muted)',
+                                    margin:     0,
+                                    fontFamily: 'var(--font-mono)',
+                                    lineHeight: 1.3,
+                                }}>
+                                    {formatDate(ev.timestamp, true)}
+                                </p>
+                                {ev.meta && Object.keys(ev.meta).length > 0 && (
+                                    <div style={{ marginTop: 5, display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                                        {Object.entries(ev.meta).map(([k, v]) => (
+                                            <span
+                                                key={k}
+                                                style={{
+                                                    fontSize:     9.5,
+                                                    color:        'var(--text-secondary)',
+                                                    background:   'var(--bg-elevated)',
+                                                    border:       '1px solid var(--border-subtle)',
+                                                    borderRadius: 4,
+                                                    padding:      '2px 6px',
+                                                    fontFamily:   'var(--font-mono)',
+                                                    display:      'inline-flex',
+                                                    alignItems:   'center',
+                                                    gap:          3,
+                                                }}
+                                            >
+                                                <span style={{ color: 'var(--text-muted)' }}>{k}:</span>
+                                                <span style={{ fontWeight: 600 }}>{v}</span>
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                    </div>
-                ))}
+                    );
+                })}
             </div>
         </div>
     );
