@@ -9,6 +9,8 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, Copy, ExternalLink, Zap } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { CopilotAvatar } from './CopilotHeader';
 import type { Message, SuggestedAction, BriefingData, CopilotAction } from './copilot-types';
 import { sevColor, sevBg, sevBorder, sevDot } from './copilot-types';
@@ -183,38 +185,68 @@ function ActionExecutionCard({ action, onClose }: { action: CopilotAction; onClo
 // ─── Formatted Message Content ────────────────────────────────────────────────
 
 function FormattedContent({ text }: { text: string }) {
-  // Simple code block splitter ```language ... ```
-  if (text.includes('```')) {
-    const parts = text.split(/(```[\s\S]*?```)/g);
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        {parts.map((part, index) => {
-          if (part.startsWith('```') && part.endsWith('```')) {
-            const firstLineEnd = part.indexOf('\n');
-            const lang = firstLineEnd !== -1 ? part.slice(3, firstLineEnd).trim() : '';
-            const code = firstLineEnd !== -1 ? part.slice(firstLineEnd + 1, -3) : part.slice(3, -3);
-            return <CodeBlock key={index} code={code} language={lang} />;
-          }
-          return (
-            <p key={index} style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-primary)', lineHeight: 'var(--leading-relaxed)' }}>
-              {part}
-            </p>
-          );
-        })}
-      </div>
-    );
-  }
-
   return (
-    <p style={{
-      margin: 0,
+    <div style={{
       fontSize: 'var(--text-sm)',
       color: 'var(--text-primary)',
       lineHeight: 'var(--leading-relaxed)',
-      whiteSpace: 'pre-wrap',
     }}>
-      {text}
-    </p>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          h1: ({ ...props }) => (
+            <h1 style={{ fontSize: 15, fontWeight: 700, margin: '8px 0 4px', color: 'var(--text-primary)' }} {...props} />
+          ),
+          h2: ({ ...props }) => (
+            <h2 style={{ fontSize: 14, fontWeight: 700, margin: '6px 0 3px', color: 'var(--text-primary)' }} {...props} />
+          ),
+          h3: ({ ...props }) => (
+            <h3 style={{ fontSize: 13, fontWeight: 600, margin: '4px 0 2px', color: 'var(--text-primary)' }} {...props} />
+          ),
+          p: ({ ...props }) => (
+            <p style={{ margin: '0 0 6px 0', lineHeight: 1.6 }} {...props} />
+          ),
+          ul: ({ ...props }) => (
+            <ul style={{ margin: '4px 0 6px 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 3 }} {...props} />
+          ),
+          ol: ({ ...props }) => (
+            <ol style={{ margin: '4px 0 6px 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 3 }} {...props} />
+          ),
+          li: ({ ...props }) => (
+            <li style={{ margin: 0, lineHeight: 1.55 }} {...props} />
+          ),
+          strong: ({ ...props }) => (
+            <strong style={{ fontWeight: 600, color: 'var(--text-primary)' }} {...props} />
+          ),
+          a: ({ ...props }) => (
+            <a style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }} target="_blank" rel="noopener noreferrer" {...props} />
+          ),
+          code({ className, children, ...props }: any) {
+            const match = /language-(\w+)/.exec(className || '');
+            const codeString = String(children).replace(/\n$/, '');
+            const isMultiLine = codeString.includes('\n');
+            if (match || isMultiLine) {
+              return <CodeBlock code={codeString} language={match ? match[1] : undefined} />;
+            }
+            return (
+              <code style={{
+                background: 'var(--bg-elevated, rgba(255,255,255,0.06))',
+                padding: '2px 5px',
+                borderRadius: 'var(--radius-xs, 4px)',
+                fontSize: '0.88em',
+                fontFamily: 'var(--font-mono)',
+                color: 'var(--accent-primary, #60a5fa)',
+                border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+              }} {...props}>
+                {children}
+              </code>
+            );
+          },
+        }}
+      >
+        {text}
+      </ReactMarkdown>
+    </div>
   );
 }
 

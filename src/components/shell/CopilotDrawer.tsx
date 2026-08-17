@@ -253,8 +253,15 @@ export function CopilotDrawer() {
           if (!jsonStr) continue;
           try {
             const data = JSON.parse(jsonStr);
-            if (data.token) {
-              aiText += data.token;
+            if (data.token !== undefined && data.token !== null) {
+              const tokenText = typeof data.token === 'string'
+                ? data.token
+                : Array.isArray(data.token)
+                  ? data.token.map((t: any) => typeof t === 'string' ? t : (t?.text ?? t?.content ?? '')).join('')
+                  : typeof data.token === 'object'
+                    ? (data.token.text ?? data.token.content ?? JSON.stringify(data.token))
+                    : String(data.token);
+              aiText += tokenText;
               setMessages(prev => prev.map(m => m.id === aiId ? { ...m, text: aiText } : m));
               scrollToBottom();
             }
