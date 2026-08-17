@@ -2,23 +2,23 @@
  * src/features/notifications/components/NotificationItem.tsx
  *
  * Notification row component for Pentoolkit V2 (FE-V2-NOTIFICATIONS-1).
- * Renders server-authoritative notification data with safe report actions
- * and read/unread indicators.
+ * Renders server-authoritative notification data with safe report actions,
+ * read/unread indicators, and hover mark-as-read and delete buttons.
  */
 
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   FileCheck,
   FileText,
   FileX,
-  Lock,
   ShieldAlert,
+  Trash2,
   UserPlus,
   Users,
   UserX,
@@ -30,6 +30,7 @@ import type { Notification } from '../types';
 interface NotificationItemProps {
   notification: Notification;
   onMarkRead: (id: string) => void;
+  onDelete?: (id: string) => void;
   onCloseDropdown?: () => void;
 }
 
@@ -41,77 +42,77 @@ function getNotificationVisuals(notification: Notification) {
     case 'report_ready':
       return {
         icon: FileCheck,
-        color: 'var(--status-success)',
-        bg: 'var(--status-success-bg)',
+        color: 'var(--status-success, #4ade80)',
+        bg: 'var(--status-success-bg, rgba(74, 222, 128, 0.12))',
       };
     case 'report_failed':
       return {
         icon: FileX,
-        color: 'var(--status-error)',
-        bg: 'var(--status-error-bg)',
+        color: 'var(--status-error, #f87171)',
+        bg: 'var(--status-error-bg, rgba(248, 113, 113, 0.12))',
       };
     case 'report_blocked':
       return {
         icon: ShieldAlert,
-        color: 'var(--status-warning)',
-        bg: 'var(--status-warning-bg)',
+        color: 'var(--status-warning, #fbbf24)',
+        bg: 'var(--status-warning-bg, rgba(251, 191, 36, 0.12))',
       };
     case 'scan_completed':
       return {
         icon: CheckCircle2,
-        color: 'var(--status-success)',
-        bg: 'var(--status-success-bg)',
+        color: 'var(--status-success, #4ade80)',
+        bg: 'var(--status-success-bg, rgba(74, 222, 128, 0.12))',
       };
     case 'scan_failed':
       return {
         icon: XCircle,
-        color: 'var(--status-error)',
-        bg: 'var(--status-error-bg)',
+        color: 'var(--status-error, #f87171)',
+        bg: 'var(--status-error-bg, rgba(248, 113, 113, 0.12))',
       };
     case 'critical_finding':
       return {
         icon: AlertTriangle,
-        color: 'var(--sev-critical-text)',
-        bg: 'var(--sev-critical-bg)',
+        color: 'var(--sev-critical-text, #f87171)',
+        bg: 'var(--sev-critical-bg, rgba(248, 113, 113, 0.15))',
       };
     case 'org_member_removed':
       return {
         icon: UserX,
-        color: 'var(--sev-medium-text)',
-        bg: 'var(--sev-medium-bg)',
+        color: 'var(--sev-medium-text, #fb923c)',
+        bg: 'var(--sev-medium-bg, rgba(251, 146, 60, 0.12))',
       };
     case 'org_invite_sent':
     case 'org_invite_accepted':
       return {
         icon: UserPlus,
-        color: 'var(--accent-primary)',
-        bg: 'var(--accent-subtle)',
+        color: 'var(--accent-primary, #38bdf8)',
+        bg: 'var(--accent-subtle, rgba(56, 189, 248, 0.12))',
       };
     case 'org_member_joined':
       return {
         icon: Users,
-        color: 'var(--accent-primary)',
-        bg: 'var(--accent-subtle)',
+        color: 'var(--accent-primary, #38bdf8)',
+        bg: 'var(--accent-subtle, rgba(56, 189, 248, 0.12))',
       };
     default:
       if (sev === 'error' || sev === 'critical') {
         return {
           icon: AlertTriangle,
-          color: 'var(--status-error)',
-          bg: 'var(--status-error-bg)',
+          color: 'var(--status-error, #f87171)',
+          bg: 'var(--status-error-bg, rgba(248, 113, 113, 0.12))',
         };
       }
       if (sev === 'warning') {
         return {
           icon: ShieldAlert,
-          color: 'var(--status-warning)',
-          bg: 'var(--status-warning-bg)',
+          color: 'var(--status-warning, #fbbf24)',
+          bg: 'var(--status-warning-bg, rgba(251, 191, 36, 0.12))',
         };
       }
       return {
         icon: FileText,
-        color: 'var(--accent-primary)',
-        bg: 'var(--accent-subtle)',
+        color: 'var(--accent-primary, #38bdf8)',
+        bg: 'var(--accent-subtle, rgba(56, 189, 248, 0.12))',
       };
   }
 }
@@ -119,6 +120,7 @@ function getNotificationVisuals(notification: Notification) {
 export function NotificationItem({
   notification,
   onMarkRead,
+  onDelete,
   onCloseDropdown,
 }: NotificationItemProps) {
   const router = useRouter();
@@ -166,6 +168,11 @@ export function NotificationItem({
     }
   };
 
+  const handleActionClick = (e: React.MouseEvent, action: () => void) => {
+    e.stopPropagation();
+    action();
+  };
+
   const displayText = notification.body || notification.message;
 
   return (
@@ -176,20 +183,20 @@ export function NotificationItem({
         display: 'flex',
         alignItems: 'flex-start',
         gap: 12,
-        padding: '13px 16px',
-        borderBottom: '1px solid var(--border-subtle)',
+        padding: '12px 16px',
+        borderBottom: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.04))',
         borderLeft: notification.read ? '3px solid transparent' : `3px solid ${color}`,
-        backgroundColor: notification.read ? 'transparent' : 'var(--bg-subtle, rgba(255,255,255,0.02))',
-        cursor: scanId || isOrgNotification ? 'pointer' : 'default',
+        backgroundColor: notification.read ? 'transparent' : 'var(--bg-subtle, rgba(255, 255, 255, 0.02))',
+        cursor: scanId || isOrgNotification || isReportNotification ? 'pointer' : 'default',
         position: 'relative',
-        transition: 'background-color 0.15s ease',
       }}
     >
+      {/* Visual icon badge */}
       <div
         style={{
-          width: 34,
-          height: 34,
-          borderRadius: 'var(--radius-md, 6px)',
+          width: 32,
+          height: 32,
+          borderRadius: 'var(--radius-md, 7px)',
           backgroundColor: bg,
           display: 'flex',
           alignItems: 'center',
@@ -198,9 +205,10 @@ export function NotificationItem({
           marginTop: 1,
         }}
       >
-        <Icon size={16} style={{ color }} strokeWidth={1.75} />
+        <Icon size={15} style={{ color }} strokeWidth={1.8} />
       </div>
 
+      {/* Main body content */}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
           <p
@@ -208,7 +216,7 @@ export function NotificationItem({
               margin: 0,
               fontSize: 13,
               fontWeight: notification.read ? 400 : 600,
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary, #ffffff)',
               lineHeight: 1.4,
               flex: 1,
               overflow: 'hidden',
@@ -220,18 +228,44 @@ export function NotificationItem({
           >
             {notification.title}
           </p>
-          {!notification.read && (
-            <span
-              style={{
-                width: 7,
-                height: 7,
-                borderRadius: '50%',
-                backgroundColor: color,
-                flexShrink: 0,
-                marginTop: 5,
-              }}
-            />
-          )}
+
+          {/* Unread indicator / action buttons */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            {!notification.read && (
+              <span
+                style={{
+                  width: 7,
+                  height: 7,
+                  borderRadius: '50%',
+                  backgroundColor: color,
+                  flexShrink: 0,
+                }}
+              />
+            )}
+
+            <div className="notif-actions">
+              {!notification.read && (
+                <button
+                  type="button"
+                  className="notif-row-action-btn notif-row-action-btn--check"
+                  title="Mark as read"
+                  onClick={(e) => handleActionClick(e, () => onMarkRead(notification.id))}
+                >
+                  <Check size={13} strokeWidth={2.2} />
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  type="button"
+                  className="notif-row-action-btn notif-row-action-btn--delete"
+                  title="Delete notification"
+                  onClick={(e) => handleActionClick(e, () => onDelete(notification.id))}
+                >
+                  <Trash2 size={13} strokeWidth={1.75} />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
 
         {displayText && (
@@ -239,7 +273,7 @@ export function NotificationItem({
             style={{
               margin: '3px 0 0',
               fontSize: 12,
-              color: 'var(--text-muted)',
+              color: 'var(--text-muted, #94a3b8)',
               lineHeight: 1.5,
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -252,7 +286,7 @@ export function NotificationItem({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
           {notification.created_at && (
-            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+            <span style={{ fontSize: 11, color: 'var(--text-muted, #64748b)' }}>
               {timeAgo(notification.created_at)}
             </span>
           )}
@@ -261,7 +295,7 @@ export function NotificationItem({
               style={{
                 fontSize: 11,
                 fontWeight: 500,
-                color: 'var(--accent-primary)',
+                color: 'var(--accent-primary, #38bdf8)',
                 textDecoration: 'none',
               }}
             >
@@ -273,11 +307,23 @@ export function NotificationItem({
               style={{
                 fontSize: 11,
                 fontWeight: 500,
-                color: 'var(--accent-primary)',
+                color: 'var(--accent-primary, #38bdf8)',
                 textDecoration: 'none',
               }}
             >
               View org →
+            </span>
+          )}
+          {isReportNotification && (
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 500,
+                color: 'var(--accent-primary, #38bdf8)',
+                textDecoration: 'none',
+              }}
+            >
+              View reports →
             </span>
           )}
         </div>

@@ -67,6 +67,16 @@ export interface MarkAllReadResponse {
   updated_count: number;
 }
 
+export interface DeleteNotificationResponse {
+  success: boolean;
+  id: string;
+}
+
+export interface DeleteAllResponse {
+  success: boolean;
+  deleted_count: number;
+}
+
 export interface ListNotificationsOptions {
   unread_only?: boolean;
   limit?: number;

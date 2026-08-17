@@ -182,6 +182,8 @@ export const API_ENDPOINTS = {
         UNREAD_COUNT:  '/api/v2/notifications/unread-count',
         MARK_READ:     (id: string) => `/api/v2/notifications/${encodeURIComponent(id)}/read`,
         MARK_ALL_READ: '/api/v2/notifications/read-all',
+        DELETE:        (id: string) => `/api/v2/notifications/${encodeURIComponent(id)}`,
+        DELETE_ALL:    '/api/v2/notifications',
     },
 
     ORGS: {

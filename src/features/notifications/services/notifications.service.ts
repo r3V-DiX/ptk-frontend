@@ -92,6 +92,27 @@ export class NotificationsService {
     const response = await ptkClient.post<MarkAllReadResponse>(endpoint);
     return response.data ?? { success: true, updated_count: 0 };
   }
+
+  /**
+   * Delete a single notification.
+   */
+  static async deleteNotification(notificationId: string): Promise<{ success: boolean; id: string }> {
+    if (!notificationId) {
+      throw new Error('notificationId is required');
+    }
+    const endpoint = API_ENDPOINTS.NOTIFICATIONS_V2.DELETE(notificationId);
+    const response = await ptkClient.delete<{ success: boolean; id: string }>(endpoint);
+    return response.data ?? { success: true, id: notificationId };
+  }
+
+  /**
+   * Delete all notifications in active context.
+   */
+  static async deleteAllNotifications(): Promise<{ success: boolean; deleted_count: number }> {
+    const endpoint = API_ENDPOINTS.NOTIFICATIONS_V2.DELETE_ALL;
+    const response = await ptkClient.delete<{ success: boolean; deleted_count: number }>(endpoint);
+    return response.data ?? { success: true, deleted_count: 0 };
+  }
 }
 
 export const notificationsService = NotificationsService;

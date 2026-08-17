@@ -1397,59 +1397,166 @@
   text-align:    center;
 }
 
-/* ── Notification badge ─────────────────────────────────────── */
+/* ── Notification badge & bell animation ───────────────────── */
 .sh-notif-badge {
-  position:       absolute;
-  top:            -3px;
-  right:          -3px;
-  min-width:      17px;
-  height:         17px;
-  padding:        0 4px;
-  border-radius:  var(--radius-pill);
-  background:     var(--status-error);
-  color:          var(--text-inverse);
-  font-size:      9px;
-  font-weight:    700;
-  display:        flex;
-  align-items:    center;
-  justify-content: center;
-  border:         2px solid var(--bg-card);
+  position:        absolute;
+  top:             -3px;
+  right:           -3px;
+  min-width:       17px;
+  height:          17px;
+  padding:         0 4px;
+  border-radius:   var(--radius-pill);
+  background:      var(--status-error);
+  color:           var(--text-inverse);
+  font-size:       9px;
+  font-weight:     700;
+  display:         flex;
+  align-items:     center;
+  justify-content:  center;
+  border:          2px solid var(--bg-card);
+  animation:       sh-badge-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes sh-badge-pulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0);
+  }
+}
+
+.sh-icon-btn:hover .sh-bell-icon {
+  animation: sh-bell-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes sh-bell-shake {
+  0% { transform: rotate(0); }
+  15% { transform: rotate(14deg); }
+  30% { transform: rotate(-12deg); }
+  45% { transform: rotate(10deg); }
+  60% { transform: rotate(-8deg); }
+  75% { transform: rotate(4deg); }
+  100% { transform: rotate(0); }
+}
+
+/* ── Activity Center Header Action Buttons ─────────────────── */
+.sh-notif-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 500;
+  font-family: var(--font-sans);
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  background: var(--bg-card, #12141a);
+  color: var(--text-secondary, #94a3b8);
+  cursor: pointer;
+  transition: all var(--duration-150, 150ms) var(--ease-standard);
+  white-space: nowrap;
+}
+
+.sh-notif-btn:hover:not(:disabled) {
+  color: var(--text-primary, #ffffff);
+  background: var(--bg-hover, rgba(255, 255, 255, 0.06));
+  border-color: var(--border-strong, rgba(255, 255, 255, 0.2));
+  transform: translateY(-1px);
+}
+
+.sh-notif-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.sh-notif-btn--mark-read:hover:not(:disabled) {
+  color: var(--accent-primary, #38bdf8);
+  border-color: var(--accent-border, rgba(56, 189, 248, 0.3));
+  background: var(--accent-subtle, rgba(56, 189, 248, 0.08));
+}
+
+.sh-notif-btn--delete-all:hover:not(:disabled) {
+  color: var(--status-error, #f87171);
+  border-color: rgba(239, 68, 68, 0.3);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.sh-notif-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 /* ── Notification rows (inside the Activity Center) ─────────── */
 .notif-row {
-  transition: background var(--duration-150) var(--ease-standard);
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.04));
+  transition: all var(--duration-150, 150ms) var(--ease-standard);
+  animation: notif-fade-in 0.2s ease-out;
+}
+
+@keyframes notif-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .notif-row:hover {
-  background: var(--bg-hover);
+  background: var(--bg-hover, rgba(255, 255, 255, 0.03));
 }
 
 .notif-actions {
-  transition: opacity var(--duration-150) var(--ease-standard);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity var(--duration-150, 150ms) var(--ease-standard);
 }
 
 .notif-row:hover .notif-actions {
   opacity: 1 !important;
 }
 
-.notif-actions button {
-  display:         inline-flex;
-  align-items:     center;
+.notif-row-action-btn {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  background:      none;
-  border:          none;
-  cursor:          pointer;
-  padding:         3px;
-  color:           var(--text-muted);
-  border-radius:   var(--radius-xs);
-  transition:      color var(--duration-150) var(--ease-standard),
-                   background var(--duration-150) var(--ease-standard);
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-xs, 4px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+  transition: all var(--duration-150, 150ms) var(--ease-standard);
 }
 
-.notif-actions button:hover {
-  color:      var(--accent-primary);
-  background: var(--accent-subtle);
+.notif-row-action-btn:hover {
+  color: var(--text-primary, #ffffff);
+  background: var(--bg-hover, rgba(255, 255, 255, 0.08));
+  border-color: var(--border-default, rgba(255, 255, 255, 0.1));
+}
+
+.notif-row-action-btn--check:hover {
+  color: var(--accent-primary, #38bdf8);
+  background: var(--accent-subtle, rgba(56, 189, 248, 0.1));
+  border-color: var(--accent-border, rgba(56, 189, 248, 0.3));
+}
+
+.notif-row-action-btn--delete:hover {
+  color: var(--status-error, #f87171);
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
 }
 
 /* ── Session status dot ─────────────────────────────────────── */
