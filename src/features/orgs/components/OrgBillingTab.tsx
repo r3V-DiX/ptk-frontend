@@ -57,16 +57,17 @@ const PLAN_COMPARISON = [
   },
   {
     tier: 'pro' as PlanTier,
-    label: 'Pro',
-    price: '$29',
+    label: 'Business Pro',
+    price: '$99',
     priceNote: '/month',
     color: 'var(--accent-primary)',
     features: [
-      'Advanced scanners (Nuclei, ZAP, SQLMap, WPScan)',
+      '50 scans/day & 1,000 scans/month',
+      'Up to 10 team member seats',
+      'Advanced scanners (Nuclei, ZAP, SQLMap, SSLyze)',
       'Automated scheduled & bulk scans',
-      'AI insights & remediation guidance',
+      'AI findings analysis & remediation',
       'Executive PDF & CSV report exports',
-      'Priority email support',
     ],
   },
   {
