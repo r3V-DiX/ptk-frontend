@@ -4,28 +4,34 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Plus, CaretLeft, CaretRight, X, SignOut as LogOut, SidebarSimple } from '@phosphor-icons/react';
+import { Plus, CaretLeft, CaretRight, X, SignOut as LogOut, SidebarSimple, SquaresFour } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
 import { useSidebarStore } from '@/lib/store/sideBarStore';
 import { useWorkspaceStore } from '@/lib/store/workspaceStore';
 import { getWorkspaceMeta } from '@/lib/shell/workspaces';
-import { loadRecents, buildRecentItems, type RecentPage } from '@/lib/shell/palette-items';
 import { LogoutConfirmModal } from '@/components/ui/GlobalModals';
 import {
   NAV_MAIN, NAV_ASSETS, NAV_VULNS, NAV_REPORTS, NAV_MANAGE, NAV_SYSTEM, NAV_ADMIN,
-  NavLink, SectionLabel, findNavItem, type NavItem,
+  NavLink, SectionLabel, findNavItem, type NavItem, type NavWorkspace,
 } from './Sidebar-nav';
 import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface SidebarInnerProps {
-  isMobile:      boolean;
-  collapsed:     boolean;
+export interface SidebarInnerProps {
+  isMobile:              boolean;
+  collapsed:             boolean;
   /** True when the collapsed rail is hover-expanded into an overlay. */
-  expanded:      boolean;
-  onNavigate:    () => void;
+  expanded:              boolean;
+  onNavigate:            () => void;
+  navWorkspaces?:        NavWorkspace[];
+  brandHref?:            string;
+  showAdminBadge?:       boolean;
+  hideCta?:              boolean;
+  hideFavoritesRecents?: boolean;
+  showBackToDashboard?:  boolean;
+  allowPinning?:         boolean;
 }
 
 // ─── SidebarInner ─────────────────────────────────────────────────────────────
@@ -34,10 +40,22 @@ interface SidebarInnerProps {
 
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 
-export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: SidebarInnerProps) {
+export function SidebarInner({
+  isMobile,
+  collapsed,
+  expanded,
+  onNavigate,
+  navWorkspaces,
+  brandHref = '/dashboard',
+  showAdminBadge = false,
+  hideCta = false,
+  hideFavoritesRecents = false,
+  showBackToDashboard = false,
+  allowPinning = true,
+}: SidebarInnerProps) {
   const { user, isPlatformAdmin, logout } = useAuth();
   const isAdmin = isPlatformAdmin;
-  const { isPersonal, isOrgMember } = usePersonalContext();
+  const { isOrgMember } = usePersonalContext();
   const { data: policy } = useOrganizationPolicy();
   const entitlements = policy?.entitlements;
   const isSuspended = policy?.is_suspended ?? false;
@@ -56,11 +74,6 @@ export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: Side
   const activeWs     = useWorkspaceStore(s => s.active);
 
   const [showLogout, setShowLogout] = useState(false);
-
-  // Recents are recorded by the command palette on every route change;
-  // the sidebar just mirrors them on mount (lazy initializer — avoids a
-  // synchronous setState-in-effect cascade).
-  const [recents] = useState<RecentPage[]>(() => loadRecents());
 
   // Escape closes the mobile drawer.
   useEffect(() => {
@@ -82,13 +95,12 @@ export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: Side
     return () => window.removeEventListener('keydown', handler);
   }, [isMobile, setCollapsed]);
 
-  // Favorites + Recent sections only render when the rail is expanded enough
+  // Favorites section only renders when the rail is expanded enough
   // to read them (mobile drawer or hover-expanded overlay).
   const showExtras = isMobile || expanded;
   const favItems = favorites
     .map(findNavItem)
     .filter((i): i is NavItem => i !== undefined);
-  const recentItems = buildRecentItems(recents);
 
   const currentWsLabel = getWorkspaceMeta(activeWs).label;
   const groupIsCurrent = (label: string) => label === currentWsLabel;
@@ -96,53 +108,63 @@ export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: Side
   return (
     <div className="sh-sidebar__inner">
       {/* ── Header ──────────────────────────────────────────── */}
-      <div className="sh-sidebar__header">
-        <Link href="/dashboard" className="sh-sidebar__brand" aria-label="Pentoolkit Dashboard">
-          <Image
-            className="sh-sidebar__logo sh-sidebar__logo--full"
-            src="/logo.svg"
-            alt="Pentoolkit"
-            width={130}
-            height={36}
-            unoptimized
-          />
-          <Image
-            className="sh-sidebar__logo sh-sidebar__logo--icon"
-            src="/icon.svg"
-            alt="Pentoolkit"
-            width={28}
-            height={28}
-            unoptimized
-          />
-        </Link>
-        {!isMobile && (
-          <button
-            type="button"
-            className="sh-sidebar__toggle-btn"
-            onClick={toggle}
-            aria-label={collapsed ? 'Expand sidebar' : 'Minimize sidebar'}
-            title={collapsed ? 'Expand sidebar' : 'Minimize sidebar'}
-          >
-            <SidebarSimple size={16} />
-          </button>
-        )}
-        {isMobile && (
-          <button
-            type="button"
-            className="sh-icon-btn sh-sidebar__close"
-            onClick={onNavigate}
-            aria-label="Close menu"
-          >
-            <X size={18} />
-          </button>
+      <div className={`sh-sidebar__header${showAdminBadge ? ' sh-sidebar__header--admin' : ''}`}>
+        <div className="sh-sidebar__header-top">
+          <Link href={brandHref} className="sh-sidebar__brand" aria-label="Pentoolkit Dashboard">
+            <Image
+              className="sh-sidebar__logo sh-sidebar__logo--full"
+              src="/logo.svg"
+              alt="Pentoolkit"
+              width={130}
+              height={36}
+              unoptimized
+            />
+            <Image
+              className="sh-sidebar__logo sh-sidebar__logo--icon"
+              src="/icon.svg"
+              alt="Pentoolkit"
+              width={28}
+              height={28}
+              unoptimized
+            />
+          </Link>
+          {!isMobile && (
+            <button
+              type="button"
+              className="sh-sidebar__toggle-btn"
+              onClick={toggle}
+              aria-label={collapsed ? 'Expand sidebar' : 'Minimize sidebar'}
+              title={collapsed ? 'Expand sidebar' : 'Minimize sidebar'}
+            >
+              <SidebarSimple size={16} />
+            </button>
+          )}
+          {isMobile && (
+            <button
+              type="button"
+              className="sh-icon-btn sh-sidebar__close"
+              onClick={onNavigate}
+              aria-label="Close menu"
+            >
+              <X size={18} />
+            </button>
+          )}
+        </div>
+        {showAdminBadge && (
+          <div className="sh-sidebar__admin-badge">
+            <span className="sh-sidebar__admin-dot" />
+            <span>Platform Control Plane</span>
+          </div>
         )}
       </div>
 
-      {/* ── New Scan CTA ────────────────────────────────────── */}
-      <Link href="/dashboard/scans/new" onClick={onNavigate} className="sh-sidebar__cta">
-        <Plus size={15} strokeWidth={2} />
-        <span className="sh-sidebar__label">New Scan</span>
-      </Link>
+      {/* ── CTA ─────────────────────────────────────────────── */}
+      {!hideCta && (
+        <Link href="/dashboard/scans/new" onClick={onNavigate} className="sh-sidebar__cta">
+          <Plus size={15} strokeWidth={2} />
+          <span className="sh-sidebar__label">New Scan</span>
+        </Link>
+      )}
 
       {isSuspended && (
         <div className="mx-3 my-1 p-2 bg-rose-500/15 border border-rose-500/30 rounded text-[11px] text-rose-400 text-center font-bold tracking-tight">
@@ -153,85 +175,107 @@ export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: Side
       {/* ── Navigation ──────────────────────────────────────── */}
       <nav className="sh-sidebar__nav" aria-label="Primary">
         {/* Favorites — pinned from any nav row's star */}
-        {showExtras && favItems.length > 0 && (
+        {!hideFavoritesRecents && showExtras && favItems.length > 0 && (
           <>
             <SectionLabel label="Favorites" />
             {favItems.map(item => (
-              <NavLink key={item.href} item={item} active={isActive(item.href, item.exact)} onNavigate={onNavigate} />
+              <NavLink key={item.href} item={item} active={isActive(item.href, item.exact)} onNavigate={onNavigate} allowPinning={allowPinning} />
             ))}
           </>
         )}
 
-        {/* Overview */}
-        <SectionLabel label="Overview" current={groupIsCurrent('Overview')} />
-        {NAV_MAIN.map(item => (
-          <NavLink key={item.href} item={item} active={isActive(item.href, item.exact)} onNavigate={onNavigate} />
-        ))}
+        {navWorkspaces ? (
+          navWorkspaces.map(workspace => (
+            <div key={workspace.label}>
+              <SectionLabel label={workspace.label} current={groupIsCurrent(workspace.label)} />
+              {workspace.items.map(item => (
+                <NavLink
+                  key={item.href}
+                  item={item}
+                  active={isActive(item.href, item.exact)}
+                  onNavigate={onNavigate}
+                  allowPinning={allowPinning}
+                />
+              ))}
+            </div>
+          ))
+        ) : (
+          <>
+            {/* Overview */}
+            <SectionLabel label="Overview" current={groupIsCurrent('Overview')} />
+            {NAV_MAIN.map(item => (
+              <NavLink key={item.href} item={item} active={isActive(item.href, item.exact)} onNavigate={onNavigate} allowPinning={allowPinning} />
+            ))}
 
-        {/* Assets — Targets + Scans + Bulk (discoverable) + Scheduled (discoverable) */}
-        <SectionLabel label="Assets" current={groupIsCurrent('Assets')} />
-        {NAV_ASSETS.map(item => {
-          let locked = false;
-          if (item.href.includes('bulk-scans') && entitlements) locked = !entitlements.bulk_scans;
-          if (item.href.includes('scheduled-scans') && entitlements) locked = !entitlements.scheduled_scans;
-          return (
-            <NavLink
-              key={item.href}
-              item={item}
-              active={isActive(item.href)}
-              onNavigate={onNavigate}
-              locked={locked}
-            />
-          );
-        })}
+            {/* Assets — Targets + Scans + Bulk (discoverable) + Scheduled (discoverable) */}
+            <SectionLabel label="Assets" current={groupIsCurrent('Assets')} />
+            {NAV_ASSETS.map(item => {
+              let locked = false;
+              if (item.href.includes('bulk-scans') && entitlements) locked = !entitlements.bulk_scans;
+              if (item.href.includes('scheduled-scans') && entitlements) locked = !entitlements.scheduled_scans;
+              return (
+                <NavLink
+                  key={item.href}
+                  item={item}
+                  active={isActive(item.href)}
+                  onNavigate={onNavigate}
+                  locked={locked}
+                  allowPinning={allowPinning}
+                />
+              );
+            })}
 
-        {/* Vulnerabilities — Findings + Threat Graph (discoverable) */}
-        <SectionLabel label="Vulnerabilities" current={groupIsCurrent('Vulnerabilities')} />
-        {NAV_VULNS.map(item => {
-          let locked = false;
-          if (item.href.includes('graph') && entitlements) locked = !entitlements.threat_graph;
-          return (
-            <NavLink
-              key={item.href}
-              item={item}
-              active={isActive(item.href)}
-              onNavigate={onNavigate}
-              locked={locked}
-            />
-          );
-        })}
+            {/* Vulnerabilities — Findings + Threat Graph (discoverable) */}
+            <SectionLabel label="Vulnerabilities" current={groupIsCurrent('Vulnerabilities')} />
+            {NAV_VULNS.map(item => {
+              let locked = false;
+              if (item.href.includes('graph') && entitlements) locked = !entitlements.threat_graph;
+              return (
+                <NavLink
+                  key={item.href}
+                  item={item}
+                  active={isActive(item.href)}
+                  onNavigate={onNavigate}
+                  locked={locked}
+                  allowPinning={allowPinning}
+                />
+              );
+            })}
 
-        {/* Reporting — Reports + Engagements/Clients (discoverable) */}
-        <SectionLabel label="Reporting" current={groupIsCurrent('Reporting')} />
-        {NAV_REPORTS.map(item => (
-          <NavLink key={item.href} item={item} active={isActive(item.href)} onNavigate={onNavigate} />
-        ))}
-        {NAV_MANAGE.map(item => {
-          let locked = false;
-          if (item.href.includes('engagements') && entitlements) locked = !entitlements.engagements;
-          if (item.href.includes('clients') && entitlements) locked = !entitlements.clients;
-          return (
-            <NavLink
-              key={item.href}
-              item={item}
-              active={isActive(item.href)}
-              onNavigate={onNavigate}
-              locked={locked}
-            />
-          );
-        })}
+            {/* Reporting — Reports + Engagements/Clients (discoverable) */}
+            <SectionLabel label="Reporting" current={groupIsCurrent('Reporting')} />
+            {NAV_REPORTS.map(item => (
+              <NavLink key={item.href} item={item} active={isActive(item.href)} onNavigate={onNavigate} allowPinning={allowPinning} />
+            ))}
+            {NAV_MANAGE.map(item => {
+              let locked = false;
+              if (item.href.includes('engagements') && entitlements) locked = !entitlements.engagements;
+              if (item.href.includes('clients') && entitlements) locked = !entitlements.clients;
+              return (
+                <NavLink
+                  key={item.href}
+                  item={item}
+                  active={isActive(item.href)}
+                  onNavigate={onNavigate}
+                  locked={locked}
+                  allowPinning={allowPinning}
+                />
+              );
+            })}
 
-        {/* Administration — Org (org members only) + Profile + Settings */}
-        <SectionLabel label="Administration" current={groupIsCurrent('Administration')} />
-        {NAV_SYSTEM.filter(item => {
-          // Hide Organization settings for personal users (no org membership)
-          if (item.href.includes('org-settings')) return isOrgMember;
-          return true;
-        }).map(item => (
-          <NavLink key={item.href} item={item} active={isActive(item.href)} onNavigate={onNavigate} />
-        ))}
-        {isAdmin && (
-          <NavLink item={NAV_ADMIN} active={isActive('/admin')} onNavigate={onNavigate} />
+            {/* Administration — Org (org members only) + Profile + Settings */}
+            <SectionLabel label="Administration" current={groupIsCurrent('Administration')} />
+            {NAV_SYSTEM.filter(item => {
+              // Hide Organization settings for personal users (no org membership)
+              if (item.href.includes('org-settings')) return isOrgMember;
+              return true;
+            }).map(item => (
+              <NavLink key={item.href} item={item} active={isActive(item.href)} onNavigate={onNavigate} allowPinning={allowPinning} />
+            ))}
+            {isAdmin && (
+              <NavLink item={NAV_ADMIN} active={isActive('/admin')} onNavigate={onNavigate} allowPinning={allowPinning} />
+            )}
+          </>
         )}
 
         <div style={{ minHeight: 12 }} />
@@ -259,6 +303,18 @@ export function SidebarInner({ isMobile, collapsed, expanded, onNavigate }: Side
               <p className="sh-sidebar__user-email">{email}</p>
             </div>
           </div>
+        )}
+
+        {showBackToDashboard && (
+          <Link
+            href="/dashboard"
+            onClick={onNavigate}
+            className="sh-sidebar__back-btn"
+            title={collapsed && !expanded ? 'Back to User Dashboard' : undefined}
+          >
+            <SquaresFour size={15} strokeWidth={2} />
+            <span className="sh-sidebar__label">Back to User Dashboard</span>
+          </Link>
         )}
 
         <button

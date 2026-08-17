@@ -144,6 +144,31 @@ export default function AdminPlansPage() {
     }
   };
 
+  const handleSelectAll = () => {
+    const map: Record<string, boolean> = {};
+    KNOWN_FEATURES.forEach((f) => {
+      map[f.code] = true;
+    });
+    setActiveEntitlements(map);
+  };
+
+  const handleDeselectAll = () => {
+    const map: Record<string, boolean> = {};
+    KNOWN_FEATURES.forEach((f) => {
+      map[f.code] = false;
+    });
+    setActiveEntitlements(map);
+  };
+
+  const handleCoreBaseline = () => {
+    const coreCodes = new Set(['scanners.core', 'findings.retest', 'findings.export_csv', 'audit.immutable']);
+    const map: Record<string, boolean> = {};
+    KNOWN_FEATURES.forEach((f) => {
+      map[f.code] = coreCodes.has(f.code);
+    });
+    setActiveEntitlements(map);
+  };
+
   const planList = Array.isArray(plans) ? plans : [];
 
   return (
@@ -184,7 +209,7 @@ export default function AdminPlansPage() {
         </div>
       </div>
 
-      {/* ── 2. Plan Cards Grid ───────────────────────────────── */}
+      {/* ── 2. Active Subscription Tiers Grid ─────────────────── */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {isLoading ? (
           <div className="col-span-4 py-16 text-center text-text-muted">
@@ -201,32 +226,32 @@ export default function AdminPlansPage() {
           </div>
         ) : (
           planList.map((plan) => {
-            const isEnterprise = plan.tier?.toUpperCase() === 'ENTERPRISE';
-            const isPro = plan.tier?.toUpperCase() === 'PRO';
-            const activeCount = plan.entitlements?.filter((e) => e.is_enabled).length ?? 0;
+            const activeFeatures = (plan.entitlements || []).filter((e) => e.is_enabled).length;
 
             return (
               <div
                 key={plan.id}
-                className="p-5 rounded-xl border border-border bg-card flex flex-col justify-between shadow-sm space-y-4 hover:border-primary/50 hover:shadow-md transition-all group"
+                className="p-5 rounded-xl border border-border bg-card shadow-sm space-y-4 flex flex-col justify-between hover:border-primary/50 hover:shadow-md transition-all group"
               >
-                <div className="space-y-3.5">
+                <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span
-                      className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-sm ${
-                        isEnterprise
-                          ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
-                          : isPro
-                          ? 'bg-blue-500/15 text-blue-300 border-blue-500/30'
-                          : 'bg-surface-2 text-text-muted border-border'
+                      className={`px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${
+                        plan.tier === 'ENTERPRISE'
+                          ? 'bg-purple-500/15 text-purple-400 border-purple-500/30'
+                          : plan.tier === 'TEAM'
+                          ? 'bg-blue-500/15 text-blue-400 border-blue-500/30'
+                          : plan.tier === 'PRO'
+                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                          : 'bg-surface-2 text-text-secondary border-border'
                       }`}
                     >
                       {plan.tier}
                     </span>
                     <button
                       onClick={() => handleOpenEditModal(plan)}
-                      className="p-1.5 rounded-md text-text-muted hover:text-text-primary hover:bg-surface-2 transition"
-                      title="Edit Plan"
+                      className="p-1 rounded hover:bg-surface-2 text-text-muted hover:text-text-primary transition"
+                      title="Edit Plan Quotas"
                     >
                       <Edit2 size={13} />
                     </button>
@@ -234,36 +259,43 @@ export default function AdminPlansPage() {
 
                   <div>
                     <h3 className="text-base font-bold text-text-primary">{plan.name}</h3>
-                    <p className="text-[11px] text-text-muted font-mono">{plan.id}</p>
+                    <p className="text-xs text-text-muted font-mono mt-0.5">{plan.id}</p>
                   </div>
 
-                  <div className="space-y-2 text-xs text-text-secondary pt-3 border-t border-border/60">
-                    <div className="flex justify-between items-center">
-                      <span className="text-text-muted flex items-center gap-1.5">
-                        <Users size={12} /> Max Seats:
+                  <div className="pt-2 border-t border-border/60 space-y-2 text-xs">
+                    <div className="flex items-center justify-between text-text-muted">
+                      <span className="flex items-center gap-1.5">
+                        <Users size={13} /> Max Seats:
                       </span>
-                      <span className="font-bold font-mono text-text-primary">{plan.max_seats}</span>
+                      <span className="font-mono font-semibold text-text-primary">
+                        {plan.max_seats === -1 ? 'Unlimited' : plan.max_seats}
+                      </span>
                     </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-text-muted flex items-center gap-1.5">
-                        <Activity size={12} /> Scans / Month:
+                    <div className="flex items-center justify-between text-text-muted">
+                      <span className="flex items-center gap-1.5">
+                        <Activity size={13} /> Scans / Month:
                       </span>
-                      <span className="font-bold font-mono text-text-primary">{plan.max_scans_per_month}</span>
+                      <span className="font-mono font-semibold text-text-primary">
+                        {plan.max_scans_per_month === -1 ? 'Unlimited' : plan.max_scans_per_month}
+                      </span>
                     </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-text-muted flex items-center gap-1.5">
-                        <Zap size={12} /> Active Gates:
+                    <div className="flex items-center justify-between text-text-muted">
+                      <span className="flex items-center gap-1.5">
+                        <Zap size={13} /> Active Gates:
                       </span>
-                      <span className="font-bold font-mono text-primary">{activeCount} features</span>
+                      <span className="font-mono font-bold text-primary">
+                        {activeFeatures} features
+                      </span>
                     </div>
                   </div>
                 </div>
 
                 <button
                   onClick={() => handleOpenEntitlements(plan)}
-                  className="w-full py-2 px-3 text-xs font-semibold rounded-lg border border-border bg-surface-1 hover:bg-surface-2 hover:border-border-strong transition text-text-primary flex items-center justify-center gap-2 shadow-sm active:scale-95"
+                  className="w-full py-2 px-3 rounded-lg bg-surface-1 border border-border/80 hover:bg-surface-2 hover:border-border-strong text-xs font-semibold text-text-primary flex items-center justify-center gap-1.5 transition active:scale-98 shadow-xs"
                 >
-                  <Sliders size={13} /> <span>Configure Feature Matrix</span>
+                  <Sliders size={13} />
+                  <span>Configure Feature Matrix</span>
                 </button>
               </div>
             );
@@ -271,10 +303,10 @@ export default function AdminPlansPage() {
         )}
       </div>
 
-      {/* ── 3. Feature Entitlements Matrix (Global Overview) ──── */}
-      <div className="p-5 rounded-xl border border-border bg-card space-y-4 shadow-sm">
-        <div className="flex items-center gap-2.5 border-b border-border/60 pb-3">
-          <div className="p-1.5 rounded-md bg-primary/10 text-primary">
+      {/* ── 3. Global Entitlements Matrix Table ──────────────── */}
+      <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm space-y-4 p-5">
+        <div className="flex items-center gap-3">
+          <div className="size-8 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center">
             <Layers size={16} />
           </div>
           <div>
@@ -287,10 +319,10 @@ export default function AdminPlansPage() {
           <table className="w-full text-left text-xs">
             <thead className="bg-surface-1/90 border-b border-border text-text-secondary uppercase text-[10px] tracking-wider font-bold">
               <tr>
-                <th className="py-3.5 px-5">Feature Capability</th>
-                <th className="py-3.5 px-4">Category</th>
+                <th className="py-3 px-4">Feature Capability</th>
+                <th className="py-3 px-3">Category</th>
                 {planList.map((p) => (
-                  <th key={p.id} className="py-3.5 px-4 text-center">
+                  <th key={p.id} className="py-3 px-4 text-center">
                     {p.name}
                   </th>
                 ))}
@@ -299,27 +331,29 @@ export default function AdminPlansPage() {
             <tbody className="divide-y divide-border/50">
               {KNOWN_FEATURES.map((feat) => (
                 <tr key={feat.code} className="hover:bg-surface-1/60 transition-colors">
-                  <td className="py-3.5 px-5 font-medium text-text-primary">
+                  <td className="py-3 px-4">
                     <div className="font-semibold text-text-primary">{feat.label}</div>
                     <div className="text-[10px] text-text-muted font-mono">{feat.code}</div>
                   </td>
-                  <td className="py-3.5 px-4">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-surface-2 text-text-secondary border border-border">
+                  <td className="py-3 px-3">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-surface-2 text-text-muted border border-border uppercase">
                       {feat.category}
                     </span>
                   </td>
                   {planList.map((p) => {
-                    const isEnabled = p.entitlements?.find((e) => e.feature_code === feat.code)?.is_enabled ?? false;
+                    const ent = (p.entitlements || []).find((e) => e.feature_code === feat.code);
+                    const isEnabled = ent?.is_enabled ?? false;
+
                     return (
-                      <td key={p.id} className="py-3.5 px-4 text-center">
+                      <td key={p.id} className="py-3 px-4 text-center">
                         {isEnabled ? (
-                          <span className="inline-flex items-center justify-center size-6 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-sm">
-                            <Check size={13} strokeWidth={3} />
-                          </span>
+                          <div className="inline-flex size-6 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 items-center justify-center">
+                            <Check size={12} />
+                          </div>
                         ) : (
-                          <span className="inline-flex items-center justify-center size-6 rounded-full bg-surface-2 text-text-muted border border-border">
-                            <X size={13} />
-                          </span>
+                          <div className="inline-flex size-6 rounded-full bg-surface-2 text-text-muted/40 border border-border items-center justify-center">
+                            <X size={12} />
+                          </div>
                         )}
                       </td>
                     );
@@ -333,7 +367,7 @@ export default function AdminPlansPage() {
 
       {/* ── 4. Create / Edit Plan Modal ──────────────────────── */}
       {showPlanModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
           <div className="bg-card border border-border rounded-xl max-w-md w-full p-6 space-y-5 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-border/60 pb-3">
               <h3 className="text-sm font-bold text-text-primary">
@@ -342,8 +376,10 @@ export default function AdminPlansPage() {
             </div>
             <form onSubmit={handleSavePlan} className="space-y-4 text-xs">
               <div>
-                <label className="block text-text-secondary font-semibold mb-1.5">Plan Display Name</label>
+                <label htmlFor="admin-plan-name" className="block text-text-secondary font-semibold mb-1.5">Plan Display Name</label>
                 <input
+                  id="admin-plan-name"
+                  name="name"
                   type="text"
                   required
                   placeholder="e.g. Enterprise Advanced"
@@ -354,8 +390,10 @@ export default function AdminPlansPage() {
               </div>
 
               <div>
-                <label className="block text-text-secondary font-semibold mb-1.5">Pricing Tier</label>
+                <label htmlFor="admin-plan-tier" className="block text-text-secondary font-semibold mb-1.5">Pricing Tier</label>
                 <select
+                  id="admin-plan-tier"
+                  name="tier"
                   value={planTier}
                   onChange={(e) => setPlanTier(e.target.value)}
                   className="w-full px-3 py-2 bg-surface-1 border border-border/80 rounded-lg text-text-primary focus:outline-none focus:border-primary font-medium"
@@ -369,8 +407,10 @@ export default function AdminPlansPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-text-secondary font-semibold mb-1.5">Max Seats</label>
+                  <label htmlFor="admin-plan-max-seats" className="block text-text-secondary font-semibold mb-1.5">Max Seats</label>
                   <input
+                    id="admin-plan-max-seats"
+                    name="maxSeats"
                     type="number"
                     min="1"
                     value={maxSeats}
@@ -379,8 +419,10 @@ export default function AdminPlansPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-text-secondary font-semibold mb-1.5">Monthly Scans</label>
+                  <label htmlFor="admin-plan-max-scans" className="block text-text-secondary font-semibold mb-1.5">Monthly Scans</label>
                   <input
+                    id="admin-plan-max-scans"
+                    name="maxScans"
                     type="number"
                     min="0"
                     value={maxScans}
@@ -413,8 +455,8 @@ export default function AdminPlansPage() {
 
       {/* ── 5. Configure Entitlements Modal ──────────────────── */}
       {selectedPlanForEntitlements && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-card border border-border rounded-xl max-w-lg w-full p-6 space-y-5 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="bg-card border border-border rounded-xl max-w-lg w-full p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
             <div className="border-b border-border/60 pb-3">
               <h3 className="text-sm font-bold text-text-primary">
                 Configure Feature Entitlements: {selectedPlanForEntitlements.name}
@@ -424,12 +466,39 @@ export default function AdminPlansPage() {
               </p>
             </div>
 
+            {/* Presets Action Bar */}
+            <div className="flex items-center gap-2 pb-1 text-xs">
+              <span className="text-[11px] font-semibold text-text-muted">Presets:</span>
+              <button
+                type="button"
+                onClick={handleSelectAll}
+                className="px-2.5 py-1 text-[11px] font-semibold rounded bg-surface-2 hover:bg-surface-3 text-text-primary border border-border transition active:scale-95"
+              >
+                Select All
+              </button>
+              <button
+                type="button"
+                onClick={handleDeselectAll}
+                className="px-2.5 py-1 text-[11px] font-semibold rounded bg-surface-2 hover:bg-surface-3 text-text-primary border border-border transition active:scale-95"
+              >
+                Deselect All
+              </button>
+              <button
+                type="button"
+                onClick={handleCoreBaseline}
+                className="px-2.5 py-1 text-[11px] font-semibold rounded bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition active:scale-95"
+              >
+                Core Baseline
+              </button>
+            </div>
+
             <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-1">
               {KNOWN_FEATURES.map((feat) => {
                 const checked = activeEntitlements[feat.code] ?? false;
                 return (
                   <label
                     key={feat.code}
+                    htmlFor={`feat-${feat.code}`}
                     className="flex items-center justify-between p-3 rounded-lg bg-surface-1 border border-border/80 hover:border-primary/50 cursor-pointer text-xs transition"
                   >
                     <div>
@@ -437,6 +506,8 @@ export default function AdminPlansPage() {
                       <div className="text-[10px] text-text-muted font-mono">{feat.code}</div>
                     </div>
                     <input
+                      id={`feat-${feat.code}`}
+                      name={`feature-${feat.code}`}
                       type="checkbox"
                       checked={checked}
                       onChange={(e) =>

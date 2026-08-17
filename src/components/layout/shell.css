@@ -132,18 +132,60 @@
 
 .sh-sidebar__header {
   display:        flex;
-  align-items:    center;
-  gap:            var(--space-sm);
-  height:         var(--topnav-height);
-  padding:        0 var(--space-md);
+  flex-direction: column;
+  justify-content: center;
+  gap:            var(--space-xs);
+  min-height:     var(--topnav-height);
+  padding:        var(--space-xs) var(--space-md);
   border-bottom:  1px solid var(--border-subtle);
   flex-shrink:    0;
+}
+
+.sh-sidebar__header-top {
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  width:           100%;
+}
+
+.sh-sidebar__admin-badge {
+  display:         inline-flex;
+  align-items:     center;
+  gap:             6px;
+  font-size:       10px;
+  font-weight:     700;
+  text-transform:  uppercase;
+  letter-spacing:  0.07em;
+  color:           var(--accent-primary);
+  background:      var(--accent-subtle);
+  border:          1px solid var(--border-default);
+  padding:         2px 8px;
+  border-radius:   var(--radius-sm);
+  width:           fit-content;
+}
+
+.sh-sidebar__admin-dot {
+  width:            6px;
+  height:           6px;
+  border-radius:    50%;
+  background-color: var(--status-success);
+  box-shadow:       0 0 6px var(--status-success);
+  display:          inline-block;
+  flex-shrink:      0;
 }
 
 /* Collapsed & not hovered: center header */
 .sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__header {
   justify-content: center;
   padding:         0;
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__header-top {
+  justify-content: center;
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__admin-badge {
+  display:         none;
 }
 
 .sh-sidebar__brand {
@@ -467,7 +509,11 @@
   opacity:    1;
   background: var(--bg-hover);
   color:      var(--accent-primary);
-  transform:  scale(1.12);
+  transform:  translateY(-50%) scale(1.08);
+}
+
+.sh-nav-link__star:active {
+  transform:  translateY(-50%) scale(0.95);
 }
 
 .sh-nav-link__star--pinned {
@@ -544,6 +590,35 @@
 .sh-sidebar__collapse-btn:hover {
   background: var(--bg-elevated);
   color:      var(--text-secondary);
+}
+
+.sh-sidebar__back-btn {
+  display:         flex;
+  align-items:     center;
+  gap:             8px;
+  width:           100%;
+  height:          34px;
+  padding:         0 12px;
+  border-radius:   var(--radius-md);
+  background:      none;
+  border:          none;
+  text-decoration: none;
+  font-size:       12px;
+  font-family:     var(--font-sans);
+  font-weight:     500;
+  color:           var(--text-muted);
+  transition:      background var(--duration-150) var(--ease-standard),
+                   color var(--duration-150) var(--ease-standard);
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__back-btn {
+  justify-content: center;
+  padding:         0;
+}
+
+.sh-sidebar__back-btn:hover {
+  background: var(--bg-elevated);
+  color:      var(--text-primary);
 }
 
 .sh-sidebar__signout {
@@ -1408,50 +1483,6 @@
 }
 
 /* ──────────────────────────────────────────────────────────────
-   ADMIN SIDEBAR hover states
-   (CSS-driven replacements for the inline onMouseEnter/onMouseLeave
-   style-mutation anti-pattern that used to live in AdminSidebar.tsx)
-   ────────────────────────────────────────────────────────────── */
-
-.admin-nav-link {
-  background:  transparent;
-  color:       var(--admin-text-muted);
-  transition:  background var(--transition-fast),
-               color var(--transition-fast);
-}
-
-.admin-nav-link:hover {
-  background: var(--admin-sidebar-hover);
-  color:      var(--admin-text-secondary);
-}
-
-.admin-nav-link--active,
-.admin-nav-link--active:hover {
-  background: var(--admin-sidebar-active);
-  color:      var(--admin-text-primary);
-}
-
-.admin-icon-btn {
-  color:       var(--admin-text-faint);
-  transition:  color var(--transition-fast);
-}
-.admin-icon-btn:hover { color: var(--admin-text-muted); }
-
-.admin-foot-link {
-  color:       var(--admin-text-faint);
-  transition:  color var(--transition-fast);
-}
-.admin-foot-link:hover { color: var(--admin-text-muted); }
-
-.admin-foot-link--danger:hover { color: var(--admin-error); }
-
-.admin-collapse-btn {
-  color:       var(--admin-text-disabled);
-  transition:  color var(--transition-fast);
-}
-.admin-collapse-btn:hover { color: var(--admin-text-muted); }
-
-/* ──────────────────────────────────────────────────────────────
    ORGANIZATION SWITCHER
    (CSS-driven hover/open states replacing inline JS mutation)
    ────────────────────────────────────────────────────────────── */
@@ -1768,6 +1799,7 @@
   .sh-nav-link__star,
   .sh-nav-link__tooltip,
   .sh-sidebar__collapse-btn,
+  .sh-sidebar__back-btn,
   .sh-sidebar__signout,
   .sh-dropdown,
   .sh-dd-action,
@@ -1775,10 +1807,6 @@
   .notif-row,
   .notif-actions,
   .notif-actions button,
-  .admin-nav-link,
-  .admin-icon-btn,
-  .admin-foot-link,
-  .admin-collapse-btn,
   .sh-org-trigger,
   .sh-org-item,
   .sh-org-create {

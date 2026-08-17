@@ -202,6 +202,8 @@ export default function AdminToolsPage() {
         <div className="relative w-full md:w-88">
           <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
           <input
+            id="admin-tools-search"
+            name="search"
             type="text"
             placeholder="Search scanner tools by name, ID, or category..."
             value={search}
@@ -212,6 +214,8 @@ export default function AdminToolsPage() {
 
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           <select
+            id="admin-tools-category"
+            name="category"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label="Filter by tool category"
@@ -392,7 +396,7 @@ export default function AdminToolsPage() {
 
       {/* ── 5. Edit Tool Limits Modal ───────────────────────── */}
       {editingTool && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
           <div className="bg-card border border-border rounded-xl max-w-md w-full p-6 space-y-5 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-border/60 pb-3">
               <div className="flex items-center gap-2.5">
@@ -408,10 +412,12 @@ export default function AdminToolsPage() {
 
             <div className="space-y-4 text-xs">
               <div>
-                <label className="block text-text-secondary font-semibold mb-1.5">
+                <label htmlFor="admin-tool-max-concurrent" className="block text-text-secondary font-semibold mb-1.5">
                   Max Concurrent Instances ({maxConcurrent})
                 </label>
                 <input
+                  id="admin-tool-max-concurrent"
+                  name="maxConcurrent"
                   type="number"
                   min={1}
                   max={50}
@@ -423,10 +429,12 @@ export default function AdminToolsPage() {
               </div>
 
               <div>
-                <label className="block text-text-secondary font-semibold mb-1.5">
+                <label htmlFor="admin-tool-timeout" className="block text-text-secondary font-semibold mb-1.5">
                   Execution Timeout (Seconds: {timeoutSeconds}s)
                 </label>
                 <input
+                  id="admin-tool-timeout"
+                  name="timeoutSeconds"
                   type="number"
                   min={10}
                   max={7200}

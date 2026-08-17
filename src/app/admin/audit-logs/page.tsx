@@ -33,6 +33,7 @@ export default function AdminAuditLogsPage() {
   const [level, setLevel] = useState('ALL');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [timeFormat, setTimeFormat] = useState<'UTC' | 'LOCAL'>('UTC');
   const [page, setPage] = useState(0);
   const limit = 25;
 
@@ -52,6 +53,31 @@ export default function AdminAuditLogsPage() {
     limit,
     offset: page * limit,
   });
+
+  const handleClearFilters = () => {
+    setSearch('');
+    setCategory('ALL');
+    setLevel('ALL');
+    setDateFrom('');
+    setDateTo('');
+    setPage(0);
+  };
+
+  const isFiltered = search || category !== 'ALL' || level !== 'ALL' || dateFrom || dateTo;
+
+  const formatTimestamp = (dateStr: string) => {
+    const d = new Date(dateStr);
+    if (timeFormat === 'UTC') {
+      return d.toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
+    }
+    return d.toLocaleString([], {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  };
 
   const logs = auditData?.items ?? [];
   const total = auditData?.total ?? 0;
@@ -78,21 +104,51 @@ export default function AdminAuditLogsPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => refetch()}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-surface-2 hover:border-border-strong transition-all text-text-primary shadow-sm active:scale-95 self-start sm:self-auto"
-        >
-          <RefreshCw size={13} className={isLoading ? 'animate-spin text-primary' : 'text-text-muted'} />
-          <span>Refresh Stream</span>
-        </button>
+        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+          {/* UTC vs Local Time Toggle */}
+          <div className="inline-flex rounded-lg border border-border bg-surface-1 p-0.5 text-xs font-medium shadow-sm">
+            <button
+              type="button"
+              onClick={() => setTimeFormat('UTC')}
+              className={`px-2.5 py-1 rounded-md transition ${
+                timeFormat === 'UTC'
+                  ? 'bg-card text-text-primary font-bold shadow-xs border border-border/80'
+                  : 'text-text-muted hover:text-text-primary'
+              }`}
+            >
+              UTC
+            </button>
+            <button
+              type="button"
+              onClick={() => setTimeFormat('LOCAL')}
+              className={`px-2.5 py-1 rounded-md transition ${
+                timeFormat === 'LOCAL'
+                  ? 'bg-card text-text-primary font-bold shadow-xs border border-border/80'
+                  : 'text-text-muted hover:text-text-primary'
+              }`}
+            >
+              Local
+            </button>
+          </div>
+
+          <button
+            onClick={() => refetch()}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-surface-2 hover:border-border-strong transition-all text-text-primary shadow-sm active:scale-95"
+          >
+            <RefreshCw size={13} className={isLoading ? 'animate-spin text-primary' : 'text-text-muted'} />
+            <span>Refresh Stream</span>
+          </button>
+        </div>
       </div>
 
       {/* ── 2. Filters Bar ───────────────────────────────────── */}
       <div className="p-4 rounded-xl border border-border bg-card shadow-sm space-y-3">
         <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
-          <div className="relative w-full md:w-88">
+          <div className="relative w-full md:w-80">
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
             <input
+              id="admin-audit-search"
+              name="search"
               type="text"
               placeholder="Search by action, actor, or log message..."
               value={search}
@@ -107,6 +163,8 @@ export default function AdminAuditLogsPage() {
           <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
             {/* Category Filter */}
             <select
+              id="admin-audit-category"
+              name="category"
               value={category}
               onChange={(e) => {
                 setCategory(e.target.value);
@@ -124,6 +182,8 @@ export default function AdminAuditLogsPage() {
 
             {/* Level Filter */}
             <select
+              id="admin-audit-level"
+              name="level"
               value={level}
               onChange={(e) => {
                 setLevel(e.target.value);
@@ -141,6 +201,8 @@ export default function AdminAuditLogsPage() {
 
             {/* Date from */}
             <input
+              id="admin-audit-date-from"
+              name="dateFrom"
               type="date"
               value={dateFrom}
               onChange={(e) => {
@@ -153,6 +215,8 @@ export default function AdminAuditLogsPage() {
 
             {/* Date to */}
             <input
+              id="admin-audit-date-to"
+              name="dateTo"
               type="date"
               value={dateTo}
               onChange={(e) => {
@@ -162,6 +226,17 @@ export default function AdminAuditLogsPage() {
               className="px-3 py-2 text-xs bg-surface-1 border border-border/80 rounded-lg text-text-secondary focus:outline-none focus:border-primary transition"
               title="To Date"
             />
+
+            {/* Reset Filters button */}
+            {isFiltered && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="px-3 py-2 text-xs font-semibold rounded-lg bg-surface-2 text-text-secondary hover:text-text-primary border border-border hover:bg-surface-3 transition"
+              >
+                Clear Filters
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -207,14 +282,11 @@ export default function AdminAuditLogsPage() {
                 logs.map((log) => (
                   <tr key={log.id} className="hover:bg-surface-1/60 transition-colors group">
                     {/* Timestamp */}
-                    <td className="py-3.5 px-5 font-mono text-text-muted whitespace-nowrap text-[11px]">
-                      {new Date(log.created_at).toLocaleString([], {
-                        month: 'short',
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        second: '2-digit',
-                      })}
+                    <td
+                      className="py-3.5 px-5 font-mono text-text-muted whitespace-nowrap text-[11px] cursor-help"
+                      title={`ISO-8601: ${new Date(log.created_at).toISOString()}`}
+                    >
+                      {formatTimestamp(log.created_at)}
                     </td>
 
                     {/* Severity */}

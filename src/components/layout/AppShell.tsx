@@ -58,8 +58,8 @@ export function AppShell({
   rootProps,
   sessionGuard = true,
 }: AppShellProps) {
-  const [mobileOpen, setMobileOpen]       = useState(false);
-  const { setCollapsed, setAdminCollapsed } = useSidebarStore();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const setCollapsed = useSidebarStore(s => s.setCollapsed);
 
   // Drive responsive collapse from window width.
   // The persisted collapsed value in the store is the user's *preference* on desktop;
@@ -70,12 +70,11 @@ export function AppShell({
       setMobileOpen(false);
     } else if (w < BP_TABLET) {
       setCollapsed(true);
-      setAdminCollapsed(true);
     } else {
       // On full desktop, restore to whatever was persisted — don't force expand.
       // Only force-collapse when entering tablet zone.
     }
-  }, [setCollapsed, setAdminCollapsed]);
+  }, [setCollapsed]);
 
   useEffect(() => {
     // Deferred initial call avoids synchronous setState in effect body
@@ -87,13 +86,13 @@ export function AppShell({
       timer = setTimeout(() => {
         const w = window.innerWidth;
         if (w >= BP_MOBILE)                    setMobileOpen(false);
-        if (w >= BP_MOBILE && w < BP_TABLET) { setCollapsed(true); setAdminCollapsed(true); }
+        if (w >= BP_MOBILE && w < BP_TABLET) { setCollapsed(true); }
       }, 100);
     };
 
     window.addEventListener('resize', onResize);
     return () => { window.removeEventListener('resize', onResize); clearTimeout(timer); clearTimeout(init); };
-  }, [applyBreakpoint, setCollapsed, setAdminCollapsed]);
+  }, [applyBreakpoint, setCollapsed]);
 
   const { style: rootStyle, ...restRootProps } = rootProps ?? {};
 

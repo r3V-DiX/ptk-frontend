@@ -3,8 +3,9 @@
 
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import {
   Users,
   Search,
@@ -36,12 +37,25 @@ import { useToast } from '@/contexts/toast-context';
 
 export default function AdminUsersPage() {
   const { success, error: showError, info: showInfo } = useToast();
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [adminOnly, setAdminOnly] = useState(false);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const [search, setSearch] = useState(searchParams?.get('search') || '');
+  const [statusFilter, setStatusFilter] = useState<string>(searchParams?.get('status') || 'all');
+  const [adminOnly, setAdminOnly] = useState(searchParams?.get('is_platform_admin') === 'true');
   const [page, setPage] = useState(0);
   const [copiedEmail, setCopiedEmail] = useState<string | null>(null);
   const limit = 20;
+
+  const updateUrlParams = (newSearch: string, newStatus: string, newAdmin: boolean) => {
+    const params = new URLSearchParams();
+    if (newSearch.trim()) params.set('search', newSearch.trim());
+    if (newStatus !== 'all') params.set('status', newStatus);
+    if (newAdmin) params.set('is_platform_admin', 'true');
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname);
+  };
 
   const {
     data: usersData,
@@ -196,12 +210,16 @@ export default function AdminUsersPage() {
         <div className="relative w-full md:w-88">
           <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
           <input
+            id="admin-users-search"
+            name="search"
             type="text"
             placeholder="Search by user name or email address..."
             value={search}
             onChange={(e) => {
-              setSearch(e.target.value);
+              const val = e.target.value;
+              setSearch(val);
               setPage(0);
+              updateUrlParams(val, statusFilter, adminOnly);
             }}
             className="w-full pl-10 pr-4 py-2 text-xs bg-surface-1 border border-border/80 rounded-lg text-text-primary placeholder:text-text-muted focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition"
           />
@@ -210,10 +228,14 @@ export default function AdminUsersPage() {
         <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
           {/* Status Dropdown */}
           <select
+            id="admin-users-status"
+            name="status"
             value={statusFilter}
             onChange={(e) => {
-              setStatusFilter(e.target.value);
+              const val = e.target.value;
+              setStatusFilter(val);
               setPage(0);
+              updateUrlParams(search, val, adminOnly);
             }}
             aria-label="Filter by account status"
             className="px-3 py-2 text-xs bg-surface-1 border border-border/80 rounded-lg text-text-secondary focus:outline-none focus:border-primary transition font-medium"
@@ -229,8 +251,10 @@ export default function AdminUsersPage() {
           <button
             type="button"
             onClick={() => {
-              setAdminOnly(!adminOnly);
+              const next = !adminOnly;
+              setAdminOnly(next);
               setPage(0);
+              updateUrlParams(search, statusFilter, next);
             }}
             className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg border transition-all ${
               adminOnly

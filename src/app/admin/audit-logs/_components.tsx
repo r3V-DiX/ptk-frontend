@@ -38,7 +38,7 @@ export function AuditDetailDrawer({
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs">
+    <div className="fixed inset-0 z-[1100] flex justify-end bg-black/60 backdrop-blur-xs">
       <div className="w-full max-w-xl bg-card border-l border-border h-full flex flex-col shadow-2xl overflow-y-auto">
         {/* Drawer Header */}
         <div className="p-5 border-b border-border flex items-center justify-between">

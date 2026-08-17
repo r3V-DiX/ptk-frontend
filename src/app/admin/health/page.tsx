@@ -70,7 +70,9 @@ function SubsystemCard({
           <div className="text-right">
             <span className="text-[10px] text-text-muted uppercase font-semibold">Latency</span>
             <div className="font-mono font-bold text-xs text-text-primary">
-              {subsystem?.latency_ms !== undefined ? `${subsystem.latency_ms} ms` : 'Active (< 5ms)'}
+              {subsystem?.latency_ms !== undefined && subsystem?.latency_ms !== null
+                ? `${subsystem.latency_ms} ms`
+                : 'Active'}
             </div>
           </div>
         </div>
@@ -130,6 +132,8 @@ export default function AdminHealthPage() {
         <div className="flex items-center gap-3 self-start sm:self-auto">
           <label className="inline-flex items-center gap-2 text-xs font-medium text-text-secondary cursor-pointer bg-surface-1 px-3 py-2 border border-border rounded-lg shadow-sm">
             <input
+              id="admin-health-autopoll"
+              name="autopoll"
               type="checkbox"
               checked={autoRefresh}
               onChange={(e) => setAutoRefresh(e.target.checked)}

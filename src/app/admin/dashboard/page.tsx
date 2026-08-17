@@ -164,7 +164,7 @@ export default function AdminDashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Users */}
         <Link
-          href="/admin/users"
+          href={metrics?.suspended_users ? "/admin/users?status=SUSPENDED" : "/admin/users"}
           className="group relative block p-5 rounded-xl border border-border bg-card shadow-sm hover:border-primary/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
         >
           <div className="flex items-center justify-between text-text-muted">
@@ -193,7 +193,7 @@ export default function AdminDashboardPage() {
 
         {/* Organizations */}
         <Link
-          href="/admin/organizations"
+          href={metrics?.suspended_orgs ? "/admin/organizations?status=SUSPENDED" : "/admin/organizations"}
           className="group relative block p-5 rounded-xl border border-border bg-card shadow-sm hover:border-primary/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
         >
           <div className="flex items-center justify-between text-text-muted">

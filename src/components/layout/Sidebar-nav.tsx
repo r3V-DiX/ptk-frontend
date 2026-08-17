@@ -120,9 +120,9 @@ export function findNavItem(href: string): NavItem | undefined {
 // pinned) and renders the labelled structure. No inline style mutation.
 
 export function NavLink({
-  item, active, onNavigate, locked,
+  item, active, onNavigate, locked, allowPinning = true,
 }: {
-  item: NavItem; active: boolean; onNavigate?: () => void; locked?: boolean;
+  item: NavItem; active: boolean; onNavigate?: () => void; locked?: boolean; allowPinning?: boolean;
 }) {
   const pinned        = useSidebarStore(s => s.isFavorite(item.href));
   const toggleFavorite = useSidebarStore(s => s.toggleFavorite);
@@ -145,16 +145,18 @@ export function NavLink({
           {item.label} {locked ? '(Locked)' : ''}
         </span>
       </Link>
-      <button
-        type="button"
-        className={`sh-nav-link__star${pinned ? ' sh-nav-link__star--pinned' : ''}`}
-        onClick={(e) => { e.stopPropagation(); toggleFavorite(item.href); }}
-        aria-label={`${pinned ? 'Unpin' : 'Pin'} ${item.label}`}
-        aria-pressed={pinned}
-        title={pinned ? 'Unpin from favorites' : 'Pin to favorites'}
-      >
-        <Star size={14} weight={pinned ? 'fill' : 'regular'} />
-      </button>
+      {allowPinning && (
+        <button
+          type="button"
+          className={`sh-nav-link__star${pinned ? ' sh-nav-link__star--pinned' : ''}`}
+          onClick={(e) => { e.stopPropagation(); toggleFavorite(item.href); }}
+          aria-label={`${pinned ? 'Unpin' : 'Pin'} ${item.label}`}
+          aria-pressed={pinned}
+          title={pinned ? 'Unpin from favorites' : 'Pin to favorites'}
+        >
+          <Star size={14} weight={pinned ? 'fill' : 'regular'} />
+        </button>
+      )}
     </div>
   );
 }
