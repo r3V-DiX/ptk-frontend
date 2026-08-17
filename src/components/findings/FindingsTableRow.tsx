@@ -8,10 +8,13 @@ import { sevCfg, cvssColor } from './findings-shared';
 import { ageLabelCompact } from '@/lib/utils/time';
 
 interface Props {
-    finding:    Finding;
-    isSelected: boolean;
-    cols:       string;
-    onClick?:   () => void;
+    finding:        Finding;
+    isSelected:     boolean;
+    isFocused?:     boolean;
+    isChecked?:     boolean;
+    onToggleCheck?: (e: React.MouseEvent) => void;
+    cols:           string;
+    onClick?:       () => void;
 }
 
 const STATUS_PILL: Record<string, { color: string; bg: string; border: string; label: string }> = {
@@ -21,7 +24,7 @@ const STATUS_PILL: Record<string, { color: string; bg: string; border: string; l
     false_positive: { label: 'False +',  color: 'var(--text-muted)',    bg: 'var(--bg-elevated)',        border: 'var(--border-default)' },
 };
 
-export default function FindingsTableRow({ finding, isSelected, cols, onClick }: Props) {
+export default function FindingsTableRow({ finding, isSelected, isFocused, isChecked, onToggleCheck, cols, onClick }: Props) {
     const sev    = sevCfg(finding.severity);
     const target = finding.scan_info?.target || finding.target || '—';
     const tool   = finding.tool || '—';
@@ -47,18 +50,18 @@ export default function FindingsTableRow({ finding, isSelected, cols, onClick }:
     return (
         <div
             onClick={onClick}
-            className={`findings-row findings-tbl-row${isSelected ? ' findings-row--active' : ''}`}
+            className={`findings-row findings-tbl-row${isSelected ? ' findings-row--active' : ''}${isFocused ? ' ring-1 ring-inset ring-[var(--accent-primary)]' : ''}`}
             style={{
                 display:             'grid',
                 gridTemplateColumns: cols,
-                padding:             '0 24px',
+                padding:             '0 20px',
                 height:              46,
                 alignItems:          'center',
                 borderBottom:        '1px solid var(--border-subtle)',
                 cursor:              'pointer',
                 position:            'relative',
                 transition:          'background var(--transition-fast)',
-                background:          isSelected ? 'var(--accent-subtle)' : 'transparent',
+                background:          isChecked ? 'var(--accent-subtle)' : isSelected ? 'var(--accent-subtle)' : 'transparent',
                 gap:                 10,
             }}
         >
@@ -71,23 +74,48 @@ export default function FindingsTableRow({ finding, isSelected, cols, onClick }:
                     top:          0,
                     height:       '100%',
                     width:        3,
-                    background:   isSelected ? 'var(--accent-primary)' : sev.dot,
-                    opacity:      isSelected || ['critical', 'high'].includes(finding.severity ?? '') ? 1 : 0.35,
+                    background:   isSelected || isChecked ? 'var(--accent-primary)' : sev.dot,
+                    opacity:      isSelected || isChecked || ['critical', 'high'].includes(finding.severity ?? '') ? 1 : 0.35,
                     transition:   'opacity var(--transition-fast)',
                     borderRadius: '0 2px 2px 0',
                 }}
             />
 
-            {/* Col 1 — severity dot */}
-            <span style={{
-                width:           7,
-                height:          7,
-                borderRadius:    '50%',
-                backgroundColor: sev.dot,
-                display:         'block',
-                flexShrink:      0,
-                margin:          '0 auto',
-            }} />
+            {/* Col 1 — Checkbox / Severity dot */}
+            <div
+                onClick={e => {
+                    if (onToggleCheck) {
+                        e.stopPropagation();
+                        onToggleCheck(e);
+                    }
+                }}
+                style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: 20,
+                    height: 20,
+                    cursor: onToggleCheck ? 'pointer' : 'default',
+                }}
+            >
+                {isChecked ? (
+                    <input
+                        type="checkbox"
+                        checked={true}
+                        readOnly
+                        style={{ cursor: 'pointer', accentColor: 'var(--accent-primary)', width: 14, height: 14 }}
+                    />
+                ) : (
+                    <span style={{
+                        width:           7,
+                        height:          7,
+                        borderRadius:    '50%',
+                        backgroundColor: sev.dot,
+                        display:         'block',
+                        flexShrink:      0,
+                    }} />
+                )}
+            </div>
 
             {/* Col 2 — title + meta row */}
             <div style={{ minWidth: 0 }}>

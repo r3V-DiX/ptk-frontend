@@ -348,22 +348,52 @@ function ComplianceSection({ finding }: { finding: Finding }) {
     );
 }
 
-import { useEntitlement } from '@/features/entitlements/hooks/use-organization-policy';
+interface DetailProps {
+    finding: Finding;
+    mode?: 'all' | 'evidence' | 'comments' | 'remediation';
+}
 
-// ── Main component ────────────────────────────────────────────────────────────
+export default function FindingDrawerDetail({ finding, mode = 'all' }: DetailProps) {
+    if (mode === 'evidence') {
+        return (
+            <div style={{ display: 'flex', flexDirection: 'column', paddingBottom: 24, gap: 10 }}>
+                <EvidenceSection finding={finding} />
+                <StructuredInsights finding={finding} />
+                <TechMetadata finding={finding} />
+                <ComplianceSection finding={finding} />
+            </div>
+        );
+    }
 
-export default function FindingDrawerDetail({ finding }: Props) {
-    const { isEntitled: canRemediate } = useEntitlement('ai_remediation');
+    if (mode === 'comments') {
+        return (
+            <div style={{ display: 'flex', flexDirection: 'column', paddingBottom: 24, gap: 10 }}>
+                <TimelineSection />
+                <div style={{ margin: '10px 16px 0' }}>
+                    <FindingCommentsPanel findingId={finding.id} />
+                </div>
+            </div>
+        );
+    }
+
+    if (mode === 'remediation') {
+        return (
+            <div style={{ display: 'flex', flexDirection: 'column', paddingBottom: 24, gap: 10 }}>
+                <QuickFix finding={finding} />
+                <RemediationSection finding={finding} />
+            </div>
+        );
+    }
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', paddingBottom: 24 }}>
             <StructuredInsights finding={finding} />
             <EvidenceSection finding={finding} />
             <TechMetadata finding={finding} />
             <QuickFix finding={finding} />
-            {canRemediate && <RemediationSection finding={finding} />}
+            <RemediationSection finding={finding} />
             <TimelineSection />
             <ComplianceSection finding={finding} />
-            {/* Comments — placed after all investigation content in the scrollable drawer body */}
             <div style={{ margin: '10px 16px 0' }}>
                 <FindingCommentsPanel findingId={finding.id} />
             </div>

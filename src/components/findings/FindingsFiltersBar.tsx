@@ -41,7 +41,7 @@ export default function FindingsFiltersBar({
 }: Props) {
     return (
         <>
-            <div className="findings-tab-bar" style={{ height: 40, display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--border-default)', background: 'var(--bg-card)', flexShrink: 0, padding: '0 24px', overflowX: 'auto' }}>
+            <div className="findings-tab-bar" style={{ height: 40, display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--border-default)', background: 'var(--bg-card)', flexShrink: 0, padding: '0 20px' }}>
                 <Tabs value={activeTab} onValueChange={(val) => onTabChange(val as StatusTab)}>
                     <TabsList aria-label="Findings status filter" className="bg-transparent border-none p-0 gap-1">
                         {STATUS_TABS.map(t => {

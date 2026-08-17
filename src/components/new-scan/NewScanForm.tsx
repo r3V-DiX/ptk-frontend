@@ -4,7 +4,7 @@
 // Orchestrator only — state, handlers, step routing, submit.
 // All visual components imported from ./components/
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -86,65 +86,170 @@ function InlineModeToggle({ mode, onChange }: { mode: ScanMode; onChange: (m: Sc
   );
 }
 
-// ─── Step dots ────────────────────────────────────────────────────────────────
-
-function StepDots({ steps, current }: { steps: string[]; current: number }) {
+function StepBreadcrumbs({
+  steps,
+  current,
+  onStepClick,
+}: {
+  steps: string[];
+  current: number;
+  onStepClick: (idx: number) => void;
+}) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-      {steps.map((_, i) => {
-        const done   = i < current;
+    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+      {steps.map((label, i) => {
+        const done = i < current;
         const active = i === current;
         return (
-          <div key={i} style={{
-            width:           8,
-            height:          8,
-            borderRadius:    '50%',
-            backgroundColor: (done || active) ? 'var(--accent-primary)' : 'transparent',
-            border:          (done || active) ? 'none' : '1.5px solid var(--border-default)',
-            boxShadow:       active ? '0 0 0 2px var(--accent-subtle)' : 'none',
-            transition:      'all .2s',
-            flexShrink:      0,
-          }} />
+          <button
+            key={label}
+            type="button"
+            disabled={!done}
+            onClick={() => done && onStepClick(i)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              background: 'transparent',
+              border: 'none',
+              padding: '4px 6px',
+              borderRadius: 'var(--radius-sm)',
+              cursor: done ? 'pointer' : 'default',
+              opacity: done || active ? 1 : 0.4,
+              transition: 'all var(--transition-fast)',
+            }}
+            onMouseEnter={e => { if (done) (e.currentTarget as HTMLElement).style.background = 'var(--bg-elevated)'; }}
+            onMouseLeave={e => { if (done) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
+          >
+            <div
+              style={{
+                width: 7,
+                height: 7,
+                borderRadius: '50%',
+                backgroundColor: done || active ? 'var(--accent-primary)' : 'transparent',
+                border: done || active ? 'none' : '1.5px solid var(--border-default)',
+                boxShadow: active ? '0 0 0 2px var(--accent-subtle)' : 'none',
+                flexShrink: 0,
+              }}
+            />
+            <span
+              className="ns-step-name"
+              style={{
+                fontFamily: 'var(--font-sans)',
+                fontSize: 11,
+                fontWeight: active ? 600 : 500,
+                color: active ? 'var(--accent-primary)' : done ? 'var(--text-secondary)' : 'var(--text-muted)',
+              }}
+            >
+              {label}
+            </span>
+            {i < steps.length - 1 && (
+              <span style={{ fontSize: 10, color: 'var(--border-default)', marginLeft: 2 }}>›</span>
+            )}
+          </button>
         );
       })}
-      <span className="ns-step-label" style={{
-        fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)',
-        marginLeft: 4, whiteSpace: 'nowrap',
-      }}>
-        Step {current + 1} of {steps.length}
-      </span>
     </div>
   );
 }
 
-// ─── Context strip (shown in ActionBar area) ──────────────────────────────────
-
-function ContextStrip({ target, targets, mode, selectedTools }: {
-  target:        string;
-  targets:       string;
-  mode:          ScanMode;
+function ContextStrip({
+  target,
+  targets,
+  mode,
+  selectedTools,
+  preset,
+}: {
+  target: string;
+  targets: string;
+  mode: ScanMode;
   selectedTools: string[];
+  preset: string;
 }) {
-  const targetVal = mode === 'bulk'
-    ? `${targets.split('\n').filter(t => t.trim()).length} targets`
-    : (target || '—');
+  const toast = useToast();
+  const targetVal =
+    mode === 'bulk'
+      ? `${targets.split('\n').filter((t) => t.trim()).length} targets`
+      : target || '—';
   const toolsVal = selectedTools.length > 0 ? `${selectedTools.length} tools` : null;
 
+  const cliCmd = useMemo(() => {
+    if (mode === 'bulk') {
+      return `ptk scan bulk --targets "targets.txt" --preset ${preset}`;
+    }
+    if (mode === 'schedule') {
+      return `ptk schedule create --target "${target || 'example.com'}" --preset ${preset}`;
+    }
+    return `ptk scan create --target "${target || 'example.com'}" --preset ${preset}`;
+  }, [mode, target, preset]);
+
+  const copyCli = () => {
+    navigator.clipboard.writeText(cliCmd);
+    toast.success('CLI command copied to clipboard');
+  };
+
   return (
-    <div style={{
-      fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)',
-      display: 'flex', alignItems: 'center', gap: 8,
-    }}>
-      <span style={{ fontFamily: 'var(--font-mono)', color: target || targets.trim() ? 'var(--text-secondary)' : 'var(--text-muted)' }}>
+    <div
+      style={{
+        fontFamily: 'var(--font-sans)',
+        fontSize: 11,
+        color: 'var(--text-muted)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8,
+        flexWrap: 'wrap',
+      }}
+    >
+      <span
+        style={{
+          fontFamily: 'var(--font-mono)',
+          color: target || targets.trim() ? 'var(--text-primary)' : 'var(--text-muted)',
+          fontWeight: 600,
+        }}
+      >
         {targetVal}
       </span>
       <span>·</span>
-      <span>{mode}</span>
+      <span style={{ textTransform: 'capitalize' }}>{mode}</span>
+      <span>·</span>
+      <span style={{ color: 'var(--accent-primary)', fontWeight: 600 }}>{preset}</span>
       {toolsVal && (
         <>
           <span>·</span>
-          <span style={{ color: 'var(--accent-primary)', fontWeight: 500 }}>{toolsVal}</span>
+          <span>{toolsVal}</span>
         </>
+      )}
+
+      {target.trim() && (
+        <button
+          type="button"
+          onClick={copyCli}
+          title={`Copy CLI command:\n${cliCmd}`}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            marginLeft: 8,
+            padding: '2px 8px',
+            borderRadius: 'var(--radius-sm)',
+            background: 'var(--bg-elevated)',
+            border: '1px solid var(--border-default)',
+            color: 'var(--text-secondary)',
+            fontSize: 10,
+            fontFamily: 'var(--font-mono)',
+            cursor: 'pointer',
+          }}
+          onMouseEnter={(e) => {
+            (e.currentTarget as HTMLElement).style.borderColor = 'var(--accent-primary)';
+            (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)';
+          }}
+          onMouseLeave={(e) => {
+            (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)';
+            (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)';
+          }}
+        >
+          <span>$</span> copy CLI
+        </button>
       )}
     </div>
   );
@@ -444,6 +549,24 @@ export default function NewScanForm() {
     :                            '↳ Trivy image scan — enter a Docker image name, not a domain'
     : undefined;
 
+  // ── Global Keyboard Shortcuts ──────────────────────────────────────────
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Allow Enter to advance when not in textarea
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey || (e.target as HTMLElement)?.tagName === 'INPUT')) {
+        if (!nextDisabled) {
+          e.preventDefault();
+          handleNext();
+        }
+      } else if (e.key === 'Escape' && step > 0) {
+        e.preventDefault();
+        setStep(prev => Math.max(0, prev - 1));
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [nextDisabled, handleNext, step]);
+
   // ── Render ─────────────────────────────────────────────────────────────
   return (
     <>
@@ -458,7 +581,7 @@ export default function NewScanForm() {
           .ns-divider      { display: none !important; }
           .ns-mode-label   { display: none !important; }
           .ns-mode-btn     { padding: 0 10px !important; }
-          .ns-step-label   { display: none !important; }
+          .ns-step-name    { display: none !important; }
         }
         @media (max-width: 479px) {
           .ns-mode-btn     { height: 30px !important; padding: 0 8px !important; }
@@ -471,7 +594,7 @@ export default function NewScanForm() {
         flexDirection:   'column',
         height:          '100%',
         overflow:        'hidden',
-        backgroundColor: 'var(--bg-primary)',
+        backgroundColor: 'var(--bg-base)',
         fontFamily:      'var(--font-sans)',
       }}>
 
@@ -508,8 +631,8 @@ export default function NewScanForm() {
             <InlineModeToggle mode={mode} onChange={handleModeChange} />
           </div>
 
-          {/* Right: step dots */}
-          <StepDots steps={steps} current={step} />
+          {/* Right: interactive step breadcrumbs */}
+          <StepBreadcrumbs steps={steps} current={step} onStepClick={setStep} />
         </div>
 
         {/* ── Content area — fills remaining height ── */}
@@ -518,7 +641,7 @@ export default function NewScanForm() {
           {step === 0 && (
             <TargetStep
               mode={mode}
-              target={target}        setTarget={v => { setTarget(v); setTargetId(''); }}
+              target={target}        setTarget={setTarget}
               targets={targets}      setTargets={setTargets}
               error={targetError}    clearError={() => setTargetError(null)}
               onTargetSelect={(host, id) => { setTarget(host); setTargetId(id); }}
@@ -609,6 +732,7 @@ export default function NewScanForm() {
             targets={targets}
             mode={mode}
             selectedTools={toolsState.selectedTools}
+            preset={scanPreset}
           />
 
           {/* Submit error (preset step launches) */}

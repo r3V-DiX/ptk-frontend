@@ -4,9 +4,16 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  ArrowLeft, Play, Settings, Circle, ExternalLink, Loader2,
-  AlertTriangle, CheckCircle, Wrench,
-} from 'lucide-react';
+  ArrowLeft,
+  Play,
+  SlidersHorizontal,
+  Circle,
+  ArrowSquareOut,
+  WarningCircle,
+  CheckCircle,
+  Wrench,
+  ArrowClockwise,
+} from '@phosphor-icons/react';
 import { ptkClient } from '@/lib/api/client';
 import {
   getTool,
@@ -436,7 +443,7 @@ function LaunchForm({ tool, onLaunched }: { tool: ToolDefinition; onLaunched: (s
           padding: '10px 12px', borderRadius: 'var(--radius-sm)',
           border: '1px solid var(--danger-border)', backgroundColor: 'var(--status-error-bg)',
         }}>
-          <AlertTriangle size={13} color="var(--danger)" />
+          <WarningCircle size={13} color="var(--danger)" />
           <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--danger)' }}>
             {error}
           </span>
@@ -485,12 +492,12 @@ function LaunchForm({ tool, onLaunched }: { tool: ToolDefinition; onLaunched: (s
       >
         {launching ? (
           <>
-            <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />
+            <ArrowClockwise size={14} className="animate-spin" />
             Launching...
           </>
         ) : (
           <>
-            <Play size={13} fill="currentColor" />
+            <Play size={13} weight="fill" />
             Run Scan
           </>
         )}
@@ -629,7 +636,7 @@ export default function ToolDetailPage() {
                 padding: '3px 8px', borderRadius: 'var(--radius-sm)',
                 color: 'var(--accent-primary)', backgroundColor: 'var(--accent-subtle)',
               }}>
-                <Settings size={10} />
+                <SlidersHorizontal size={10} />
                 Configurable
               </span>
             )}
@@ -798,7 +805,7 @@ export default function ToolDetailPage() {
                     }}>
                       {formatDate(scan.created_at)}
                     </span>
-                    <ExternalLink size={12} color="var(--text-muted)" />
+                    <ArrowSquareOut size={12} color="var(--text-muted)" />
                   </div>
                 ))}
               </div>

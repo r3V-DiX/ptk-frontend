@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { MailPlus, Crown, Shield, Eye, UserMinus, X, RefreshCw, Clock, Users, RotateCcw } from 'lucide-react';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { orgService, type Org, type OrgMember } from '../services/org.service';
@@ -464,6 +464,18 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [org.id, load]);
 
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredMembers = useMemo(() => {
+    if (!searchQuery.trim()) return members;
+    const q = searchQuery.toLowerCase();
+    return members.filter(
+      m => (m.user_name && m.user_name.toLowerCase().includes(q)) ||
+           (m.user_email && m.user_email.toLowerCase().includes(q)) ||
+           m.role.toLowerCase().includes(q)
+    );
+  }, [members, searchQuery]);
+
   if (loading) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, gap: 10, color: 'var(--text-muted)', fontSize: 13 }}>
@@ -479,28 +491,72 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
 
       {/* Members list */}
       <div style={{ marginBottom: 24 }}>
-        <SectionHeader
-          title="Members"
-          count={members.length}
-          action={
-            <button onClick={load} title="Refresh" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4, display: 'flex', alignItems: 'center', borderRadius: 'var(--radius-sm)', transition: 'color 0.12s' }}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Team Members</span>
+            <span style={{ fontSize: 11, fontWeight: 600, padding: '1px 7px', borderRadius: 99, background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-muted)' }}>
+              {members.length}
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {members.length > 2 && (
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Search by name, email, or role…"
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--border-default)',
+                  background: 'var(--bg-card)',
+                  color: 'var(--text-primary)',
+                  fontSize: 12,
+                  fontFamily: 'var(--font-sans)',
+                  outline: 'none',
+                  width: 200,
+                }}
+              />
+            )}
+            <button
+              onClick={load}
+              title="Refresh"
+              style={{
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: 'var(--text-muted)',
+                padding: 4,
+                display: 'flex',
+                alignItems: 'center',
+                borderRadius: 'var(--radius-sm)',
+                transition: 'color 0.12s',
+              }}
               onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; }}>
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; }}
+            >
               <RefreshCw size={13} strokeWidth={1.5} />
             </button>
-          }
-        />
+          </div>
+        </div>
+
         {members.length > 0 && <TeamSummary members={members} />}
+
         <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
-          {members.length === 0 ? (
+          {filteredMembers.length === 0 ? (
             <div style={{ padding: '40px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center' }}>
               <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Users size={18} color="var(--text-muted)" strokeWidth={1.5} />
               </div>
-              <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>No members yet</p>
-              <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>Use the invite button above to add people</p>
+              <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+                {searchQuery ? `No members matching "${searchQuery}"` : 'No members yet'}
+              </p>
+              <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
+                {searchQuery ? 'Try adjusting your search query' : 'Use the invite button above to add people'}
+              </p>
             </div>
-          ) : members.map(m => (
+          ) : filteredMembers.map(m => (
             <MemberCard
               key={m.user_id} member={m}
               isMe={m.user_id === user?.id}

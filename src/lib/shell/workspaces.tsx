@@ -29,10 +29,10 @@ export const WORKSPACES: WorkspaceMeta[] = [
   },
   {
     id: 'assets',
-    label: 'Assets',
-    description: 'Targets, scans & schedules',
+    label: 'Assets & Operations',
+    description: 'Targets, scans, tools & schedules',
     icon: <Crosshair size={16} strokeWidth={1.5} />,
-    keywords: ['assets', 'targets', 'scans', 'exposure', 'schedules', 'bulk'],
+    keywords: ['assets', 'targets', 'scans', 'exposure', 'schedules', 'bulk', 'tools'],
   },
   {
     id: 'vulnerabilities',
@@ -43,17 +43,17 @@ export const WORKSPACES: WorkspaceMeta[] = [
   },
   {
     id: 'reporting',
-    label: 'Reporting',
-    description: 'Reports, engagements & clients',
+    label: 'Engagements & Reporting',
+    description: 'Engagements, clients & reports',
     icon: <FileBarChart size={16} strokeWidth={1.5} />,
     keywords: ['reporting', 'reports', 'engagements', 'clients', 'exports'],
   },
   {
     id: 'administration',
-    label: 'Administration',
-    description: 'Tools, org, profile & settings',
+    label: 'Configuration',
+    description: 'Organization & workspace settings',
     icon: <Settings size={16} strokeWidth={1.5} />,
-    keywords: ['administration', 'tools', 'organization', 'profile', 'settings', 'admin'],
+    keywords: ['configuration', 'organization', 'settings', 'admin', 'profile'],
   },
 ];
 

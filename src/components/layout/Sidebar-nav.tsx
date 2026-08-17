@@ -37,8 +37,8 @@ export interface NavWorkspace {
 }
 
 // ─── Product IA navigation structure ─────────────────────────────────────────
-// Groups: Overview → Assets → Vulnerabilities → Reporting → Administration
-// Routes are unchanged — only grouping/labels reflect product IA.
+// Groups: Overview → Assets & Operations → Vulnerabilities → Engagements & Reporting → Configuration
+// Routes are unchanged — grouping and labels reflect the Security Operations Lifecycle.
 
 export const NAV_WORKSPACES: NavWorkspace[] = [
   {
@@ -48,12 +48,13 @@ export const NAV_WORKSPACES: NavWorkspace[] = [
     ],
   },
   {
-    label: 'Assets',
+    label: 'Assets & Operations',
     items: [
-      { href: '/dashboard/targets',         label: 'Targets',    icon: <Crosshair     size={18} weight="regular" /> },
-      { href: '/dashboard/scans',           label: 'Scans',      icon: <Pulse         size={18} weight="regular" /> },
-      { href: '/dashboard/bulk-scans',      label: 'Bulk Scans', icon: <Stack         size={18} weight="regular" /> },
-      { href: '/dashboard/scheduled-scans', label: 'Scheduled',  icon: <CalendarCheck size={18} weight="regular" /> },
+      { href: '/dashboard/targets',         label: 'Targets',     icon: <Crosshair     size={18} weight="regular" /> },
+      { href: '/dashboard/scans',           label: 'Scans',       icon: <Pulse         size={18} weight="regular" /> },
+      { href: '/dashboard/bulk-scans',      label: 'Bulk Scans',  icon: <Stack         size={18} weight="regular" /> },
+      { href: '/dashboard/scheduled-scans', label: 'Scheduled',   icon: <CalendarCheck size={18} weight="regular" /> },
+      { href: '/dashboard/tools',           label: 'Tools',       icon: <Wrench        size={18} weight="regular" /> },
     ],
   },
   {
@@ -64,30 +65,30 @@ export const NAV_WORKSPACES: NavWorkspace[] = [
     ],
   },
   {
-    label: 'Reporting',
+    label: 'Engagements & Reporting',
     items: [
-      { href: '/dashboard/reports',     label: 'Reports',     icon: <ChartBar  size={18} weight="regular" /> },
       { href: '/dashboard/engagements', label: 'Engagements', icon: <Briefcase size={18} weight="regular" /> },
       { href: '/dashboard/clients',     label: 'Clients',     icon: <Users     size={18} weight="regular" /> },
+      { href: '/dashboard/reports',     label: 'Reports',     icon: <ChartBar  size={18} weight="regular" /> },
     ],
   },
   {
-    label: 'Administration',
+    label: 'Configuration',
     items: [
-      { href: '/dashboard/tools',        label: 'Tools',        icon: <Wrench    size={18} weight="regular" /> },
       { href: '/dashboard/org-settings', label: 'Organization', icon: <Buildings size={18} weight="regular" /> },
-      { href: '/dashboard/profile',      label: 'Profile',      icon: <User      size={18} weight="regular" /> },
       { href: '/dashboard/settings',     label: 'Settings',     icon: <Gear      size={18} weight="regular" /> },
     ],
   },
 ];
 
-export const NAV_MAIN    = NAV_WORKSPACES[0].items;
-export const NAV_ASSETS  = NAV_WORKSPACES[1].items;  // Targets, Scans, Bulk, Scheduled
-export const NAV_VULNS   = NAV_WORKSPACES[2].items;  // Findings, Threat Graph
-export const NAV_REPORTS = NAV_WORKSPACES[3].items.filter(i => i.href === '/dashboard/reports');
-export const NAV_MANAGE  = NAV_WORKSPACES[3].items.slice(1); // Engagements, Clients
-export const NAV_SYSTEM  = NAV_WORKSPACES[4].items;          // Tools, Organization, Profile, Settings
+export const NAV_MAIN        = NAV_WORKSPACES[0].items;
+export const NAV_ASSETS      = NAV_WORKSPACES[1].items;  // Targets, Scans, Bulk, Scheduled, Tools
+export const NAV_VULNS       = NAV_WORKSPACES[2].items;  // Findings, Threat Graph
+export const NAV_ENGAGEMENTS = NAV_WORKSPACES[3].items;  // Engagements, Clients, Reports
+export const NAV_REPORTS     = NAV_WORKSPACES[3].items.filter(i => i.href === '/dashboard/reports');
+export const NAV_MANAGE      = NAV_WORKSPACES[3].items.filter(i => i.href !== '/dashboard/reports'); // Engagements, Clients
+export const NAV_SYSTEM      = NAV_WORKSPACES[4].items;  // Organization, Settings
+export const NAV_CONFIG      = NAV_WORKSPACES[4].items;
 
 // Legacy aliases — kept so any external imports don't break
 export const NAV_EXPOSURE = NAV_ASSETS;
@@ -95,6 +96,10 @@ export const NAV_SECURITY = NAV_ASSETS;
 
 export const NAV_ADMIN: NavItem = {
   href: '/admin/dashboard', label: 'Admin Portal', icon: <ShieldCheck size={18} weight="regular" />,
+};
+
+export const NAV_PROFILE: NavItem = {
+  href: '/dashboard/profile', label: 'Profile', icon: <User size={18} weight="regular" />,
 };
 
 // Search item used in header quick-nav (future command palette)
@@ -108,6 +113,7 @@ export const NAV_SEARCH: NavItem = {
 
 export const NAV_ALL: NavItem[] = [
   ...NAV_WORKSPACES.flatMap(w => w.items),
+  NAV_PROFILE,
   NAV_ADMIN,
 ];
 

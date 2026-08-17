@@ -17,46 +17,19 @@ function Dot() {
   return <span style={{ width: 3, height: 3, borderRadius: '50%', background: 'var(--border-strong)', flexShrink: 0 }} />;
 }
 
-function WorkspaceHero({ org, myRole, stats }: { org: Org; myRole: string; stats: OrgStats | null }) {
-  const { data: policy } = useOrganizationPolicy(org.id);
+function WorkspaceHealthBar({ stats }: { stats: OrgStats | null }) {
   const lastActivity = stats?.last_scan_at;
-  const planDisplay = policy?.plan?.name || (org.plan ? `${org.plan.toUpperCase()} PLAN` : 'FREE PLAN');
-  const planTier = (policy?.plan?.tier || org.plan || 'free').toLowerCase();
-
-  const STATUS_COLOR: Record<string, string> = {
-    free: '#94a3b8', pro: 'var(--accent-primary)', team: '#8b5cf6', enterprise: '#f59e0b',
-  };
-  const planColor = STATUS_COLOR[planTier] ?? 'var(--accent-primary)';
-
   return (
-    <div style={{ marginBottom: 24, paddingBottom: 20, borderBottom: '1px solid var(--border-subtle)' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
-        <div>
-          <h1 style={{ margin: '0 0 6px', fontSize: 26, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.04em', lineHeight: 1.1, fontFamily: 'var(--font-sans)' }}>
-            {org.name}
-          </h1>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
-              <Shield size={11} strokeWidth={1.8} style={{ color: '#f59e0b' }} />{myRole}
-            </span>
-            <Dot />
-            <span style={{ fontSize: 12, fontWeight: 700, color: planColor, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              {planDisplay}
-            </span>
-            {org.industry && (<><Dot /><span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{org.industry}</span></>)}
-            {lastActivity && (
-              <><Dot />
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--text-muted)' }}>
-                <Activity size={10} strokeWidth={1.8} />Last activity {relativeTime(lastActivity)}
-              </span></>
-            )}
-          </div>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 99, flexShrink: 0 }}>
-          <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#34d399', boxShadow: '0 0 0 2px rgba(52,211,153,0.2)' }} />
-          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)' }}>Operational</span>
-        </div>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#34d399', boxShadow: '0 0 0 2px rgba(52,211,153,0.2)' }} />
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>Workspace Operational</span>
       </div>
+      {lastActivity && (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-muted)' }}>
+          <Activity size={12} strokeWidth={1.8} /> Last scan activity {relativeTime(lastActivity)}
+        </span>
+      )}
     </div>
   );
 }
@@ -301,8 +274,8 @@ export function OrgOverviewTab({ org, myRole, onTabChange }: {
 
   return (
     <div>
-      {/* Layer 1: Workspace Hero */}
-      <WorkspaceHero org={org} myRole={myRole} stats={stats} />
+      {/* Operational Health Bar */}
+      <WorkspaceHealthBar stats={stats} />
 
       {/* Two-column layout */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 236px', gap: 20, alignItems: 'start' }}>

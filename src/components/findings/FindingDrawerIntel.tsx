@@ -146,16 +146,17 @@ const FindingDrawerIntel = React.memo(function FindingDrawerIntel({ finding }: P
         finally { setInsightLoading(false); }
     }, [finding.id]);
 
+    // Reset insight state when switching findings without auto-firing network/AI requests
     useEffect(() => {
         setInsight(null);
-        loadInsight();
-    }, [finding.id]); // eslint-disable-line react-hooks/exhaustive-deps
+        setInsightLoading(false);
+    }, [finding.id]);
 
     const sevConfig   = useMemo(() => sevCfg(finding.severity),  [finding.severity]);
-    const priority    = useMemo(() => priorityLabel(finding),    [finding.severity]); // eslint-disable-line react-hooks/exhaustive-deps
-    const effort      = useMemo(() => effortLabel(finding),      [finding.title, finding.severity]); // eslint-disable-line react-hooks/exhaustive-deps
-    const attackSteps = useMemo(() => buildAttackSteps(finding), [finding.title, finding.id]); // eslint-disable-line react-hooks/exhaustive-deps
-    const impacts     = useMemo(() => buildImpactChips(finding), [finding.title, finding.severity]); // eslint-disable-line react-hooks/exhaustive-deps
+    const priority    = useMemo(() => priorityLabel(finding),    [finding.severity]);
+    const effort      = useMemo(() => effortLabel(finding),      [finding.title, finding.severity]);
+    const attackSteps = useMemo(() => buildAttackSteps(finding), [finding.title, finding.id]);
+    const impacts     = useMemo(() => buildImpactChips(finding), [finding.title, finding.severity]);
 
     const descText = finding.description && finding.description.trim().length >= 40
         ? finding.description
@@ -172,13 +173,7 @@ const FindingDrawerIntel = React.memo(function FindingDrawerIntel({ finding }: P
                 </div>
 
                 {/* Description */}
-                {insightLoading ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 12 }}>
-                        {[100, 85, 70].map(w => (
-                            <div key={w} style={{ height: 10, width: `${w}%`, borderRadius: 3, background: 'var(--bg-elevated)', animation: 'ptk-pulse 1.5s ease-in-out infinite' }} />
-                        ))}
-                    </div>
-                ) : descText ? (
+                {descText ? (
                     <p style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.7, margin: '0 0 12px' }}>
                         {descText}
                     </p>
@@ -201,7 +196,7 @@ const FindingDrawerIntel = React.memo(function FindingDrawerIntel({ finding }: P
                 </div>
             </div>
 
-            {/* ── AI Security Analysis ── */}
+            {/* ── AI Security Analysis (On-Demand) ── */}
             <div style={{ margin: '10px 16px 0', background: 'var(--bg-card)', border: '1px solid var(--accent-border)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
                 <button
                     onClick={() => setAiExpanded(v => !v)}
@@ -216,10 +211,10 @@ const FindingDrawerIntel = React.memo(function FindingDrawerIntel({ finding }: P
                 {aiExpanded && (
                     <div style={{ padding: '12px 14px' }}>
                         {insightLoading ? (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 0' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                                     <div style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid var(--accent-subtle)', borderTopColor: 'var(--accent-primary)', animation: 'ptk-spin 0.75s linear infinite', flexShrink: 0 }} />
-                                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic' }}>Analyzing with Claude…</span>
+                                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic' }}>Analyzing security context with AI…</span>
                                 </div>
                                 {[95, 80, 65, 50].map(w => (
                                     <div key={w} style={{ height: 10, width: `${w}%`, borderRadius: 3, background: 'var(--bg-elevated)', animation: 'ptk-pulse 1.5s ease-in-out infinite' }} />
@@ -247,23 +242,29 @@ const FindingDrawerIntel = React.memo(function FindingDrawerIntel({ finding }: P
                                         <p style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.7, margin: 0 }}>{insight.technical_context}</p>
                                     </div>
                                 )}
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                                    <Sparkles size={9} color="var(--accent-primary)" />
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
                                     <span style={{ fontSize: 10, color: 'var(--text-muted)', fontStyle: 'italic' }}>
                                         AI-generated{insight.cached ? ' · cached' : ' · live analysis'}
                                     </span>
+                                    <button
+                                        onClick={loadInsight}
+                                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: 10, fontWeight: 600, cursor: 'pointer' }}
+                                    >
+                                        <Zap size={10} /> Regenerate
+                                    </button>
                                 </div>
                             </div>
                         ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                                <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0, lineHeight: 1.6 }}>
-                                    AI analysis unavailable. Check your AI configuration or retry.
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '16px 12px', gap: 10, textAlign: 'center' }}>
+                                <Sparkles size={20} color="var(--accent-primary)" />
+                                <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0, lineHeight: 1.5, maxWidth: 320 }}>
+                                    Analyze root causes, business impact, and mitigation strategy on-demand.
                                 </p>
                                 <button
                                     onClick={loadInsight}
-                                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5, alignSelf: 'flex-start', height: 28, padding: '0 10px', fontSize: 11, fontWeight: 600, color: 'var(--accent-primary-text)', background: 'var(--accent-subtle)', border: '1px solid var(--accent-border)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}
+                                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 16px', fontSize: 11, fontWeight: 600, color: 'var(--text-inverse)', background: 'var(--accent-primary)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}
                                 >
-                                    <Zap size={11} /> Retry Analysis
+                                    <Zap size={12} /> Run AI Analysis
                                 </button>
                             </div>
                         )}

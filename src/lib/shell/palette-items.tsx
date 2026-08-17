@@ -7,7 +7,7 @@ import React from 'react';
 import {
   LayoutDashboard, Crosshair, AlertTriangle, Activity, Layers, Calendar,
   FileBarChart, Briefcase, Users, Wrench, User, Settings, ShieldCheck,
-  Plus, FileText, Target, Clock,
+  Plus, FileText, Target, Clock, Network, Building2,
 } from 'lucide-react';
 
 export type ItemCategory = 'context' | 'navigation' | 'action' | 'recent' | 'ai' | 'workspace';
@@ -28,16 +28,18 @@ export interface PaletteItem {
 export const NAV_ITEMS: PaletteItem[] = [
   { id: 'nav-dashboard',       label: 'Dashboard',       sublabel: 'Overview & security score',   category: 'navigation', href: '/dashboard',                  icon: <LayoutDashboard size={14} strokeWidth={1.5} />, keywords: ['home', 'overview', 'dashboard', 'score']              },
   { id: 'nav-targets',         label: 'Targets',         sublabel: 'Asset & exposure management', category: 'navigation', href: '/dashboard/targets',           icon: <Crosshair size={14} strokeWidth={1.5} />,       keywords: ['assets', 'hosts', 'domains', 'targets', 'exposure']   },
-  { id: 'nav-findings',        label: 'Findings',        sublabel: 'Vulnerabilities & issues',    category: 'navigation', href: '/dashboard/findings',          icon: <AlertTriangle size={14} strokeWidth={1.5} />,   keywords: ['vulnerabilities', 'issues', 'findings', 'cves', 'bugs'] },
   { id: 'nav-scans',           label: 'Scans',           sublabel: 'Security scan runs',          category: 'navigation', href: '/dashboard/scans',             icon: <Activity size={14} strokeWidth={1.5} />,        keywords: ['scans', 'scanning', 'runs', 'nmap', 'nuclei']         },
   { id: 'nav-bulk-scans',      label: 'Bulk Scans',      sublabel: 'Mass scanning operations',    category: 'navigation', href: '/dashboard/bulk-scans',        icon: <Layers size={14} strokeWidth={1.5} />,          keywords: ['bulk', 'mass', 'multiple scans', 'batch']             },
   { id: 'nav-scheduled',       label: 'Scheduled Scans', sublabel: 'Automated scan schedules',    category: 'navigation', href: '/dashboard/scheduled-scans',   icon: <Calendar size={14} strokeWidth={1.5} />,        keywords: ['schedule', 'cron', 'recurring', 'automated']          },
-  { id: 'nav-reports',         label: 'Reports',         sublabel: 'PDF, DOCX & CSV exports',     category: 'navigation', href: '/dashboard/reports',           icon: <FileBarChart size={14} strokeWidth={1.5} />,    keywords: ['reports', 'pdf', 'export', 'documents', 'download']   },
+  { id: 'nav-tools',           label: 'Tools',           sublabel: 'nmap, nuclei, and more',      category: 'navigation', href: '/dashboard/tools',             icon: <Wrench size={14} strokeWidth={1.5} />,          keywords: ['tools', 'nmap', 'nuclei', 'scanner', 'modules']       },
+  { id: 'nav-findings',        label: 'Findings',        sublabel: 'Vulnerabilities & issues',    category: 'navigation', href: '/dashboard/findings',          icon: <AlertTriangle size={14} strokeWidth={1.5} />,   keywords: ['vulnerabilities', 'issues', 'findings', 'cves', 'bugs'] },
+  { id: 'nav-threat-graph',    label: 'Threat Graph',    sublabel: 'Interactive attack topology', category: 'navigation', href: '/dashboard/graph',             icon: <Network size={14} strokeWidth={1.5} />,         keywords: ['threat graph', 'graph', 'topology', 'attack map']      },
   { id: 'nav-engagements',     label: 'Engagements',     sublabel: 'Pentest project scoping',     category: 'navigation', href: '/dashboard/engagements',       icon: <Briefcase size={14} strokeWidth={1.5} />,       keywords: ['engagements', 'projects', 'pentest', 'scope']         },
   { id: 'nav-clients',         label: 'Clients',         sublabel: 'Customer organizations',      category: 'navigation', href: '/dashboard/clients',           icon: <Users size={14} strokeWidth={1.5} />,           keywords: ['clients', 'customers', 'organizations', 'orgs']       },
-  { id: 'nav-tools',           label: 'Tools',           sublabel: 'nmap, nuclei, and more',      category: 'navigation', href: '/dashboard/tools',             icon: <Wrench size={14} strokeWidth={1.5} />,          keywords: ['tools', 'nmap', 'nuclei', 'scanner', 'modules']       },
-  { id: 'nav-profile',         label: 'Profile',         sublabel: 'Account settings',            category: 'navigation', href: '/dashboard/profile',           icon: <User size={14} strokeWidth={1.5} />,            keywords: ['profile', 'account', 'user', 'me', 'avatar']          },
+  { id: 'nav-reports',         label: 'Reports',         sublabel: 'PDF, DOCX & CSV exports',     category: 'navigation', href: '/dashboard/reports',           icon: <FileBarChart size={14} strokeWidth={1.5} />,    keywords: ['reports', 'pdf', 'export', 'documents', 'download']   },
+  { id: 'nav-organization',    label: 'Organization',    sublabel: 'Org policy, team & seats',    category: 'navigation', href: '/dashboard/org-settings',      icon: <Building2 size={14} strokeWidth={1.5} />,       keywords: ['org', 'organization', 'team', 'members', 'seats']      },
   { id: 'nav-settings',        label: 'Settings',        sublabel: 'App preferences',             category: 'navigation', href: '/dashboard/settings',          icon: <Settings size={14} strokeWidth={1.5} />,        keywords: ['settings', 'preferences', 'config', 'options']        },
+  { id: 'nav-profile',         label: 'Profile',         sublabel: 'Account settings',            category: 'navigation', href: '/dashboard/profile',           icon: <User size={14} strokeWidth={1.5} />,            keywords: ['profile', 'account', 'user', 'me', 'avatar']          },
   { id: 'nav-admin',           label: 'Admin Portal',    sublabel: 'User & feature management',   category: 'navigation', href: '/admin/dashboard',             icon: <ShieldCheck size={14} strokeWidth={1.5} />,     keywords: ['admin', 'administration', 'manage', 'portal', 'users'] },
 ];
 
