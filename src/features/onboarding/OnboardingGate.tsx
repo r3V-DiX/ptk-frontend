@@ -80,6 +80,7 @@ import { Loader2 } from 'lucide-react';
 import { OrgWorkspaceSetup } from '@/components/onboarding/OrgWorkspaceSetup';
 import { OrganizationSetupStep } from '@/components/onboarding/OrganizationSetupStep';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
+import { ptkClient } from '@/lib/api/client';
 import { sessionStore } from '@/lib/store/sessionStore';
 import { PlanStep } from './PlanStep';
 import { useOnboardingPlans } from './plans';
@@ -253,14 +254,24 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
     [completeOnboarding, queryClient, currentIdentityId],
   );
 
-  // Plan chosen (UI-only) → store the temporary selection + mark onboarding
+  // Plan chosen → persist plan to active organization + mark onboarding
   // complete; the derived stage then renders the application.
   const handlePlanSelect = useCallback(
-    (plan: OnboardingPlan) => {
+    async (plan: OnboardingPlan) => {
       selectPlan(plan, currentIdentityId);
+      const activeOrgId = sessionQuery.data?.organization?.id;
+      if (activeOrgId) {
+        try {
+          await ptkClient.post(`/api/v2/organizations/${activeOrgId}/plan`, { plan_id: plan.id });
+          void queryClient.invalidateQueries({ queryKey: ONBOARDING_SESSION_KEY });
+          void queryClient.invalidateQueries({ queryKey: ONBOARDING_ORGS_KEY });
+        } catch (err) {
+          console.warn('[OnboardingGate] Could not persist plan to organization:', err);
+        }
+      }
       completeOnboarding(currentIdentityId);
     },
-    [selectPlan, completeOnboarding, currentIdentityId],
+    [selectPlan, completeOnboarding, currentIdentityId, sessionQuery.data?.organization?.id, queryClient],
   );
 
   // Organization setup finished → OrganizationSetupStep already verified the

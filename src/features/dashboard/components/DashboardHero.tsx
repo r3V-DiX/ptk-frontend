@@ -11,9 +11,10 @@
 import Link from 'next/link';
 import {
   TrendingUp, TrendingDown, Minus, ShieldCheck, Play, ScanSearch,
-  Sparkles, ArrowUpRight, ArrowDownRight, Building2, Globe, ChevronRight,
+  Sparkles, ArrowUpRight, ArrowDownRight, Building2, Globe, ChevronRight, Home,
 } from 'lucide-react';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
+import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
 import { useShellStore } from '@/lib/store/shellStore';
@@ -134,6 +135,7 @@ function Coverage({ scanned, total }: { scanned: number; total: number }) {
 
 function OrgStrip({ lastScanAt }: { lastScanAt: string | null }) {
   const { activeOrg } = useOrgs();
+  const { isPersonalContext } = usePersonalContext();
   const ws = useWorkspaceStore((s) => s.active);
   const wsLabel = getWorkspaceMeta(ws)?.label;
   const plan = activeOrg?.plan
@@ -143,19 +145,28 @@ function OrgStrip({ lastScanAt }: { lastScanAt: string | null }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
       <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-        <ShieldCheck size={15} strokeWidth={2} className="text-[var(--accent-primary)]" />
-        {activeOrg?.name || 'Your organization'}
+        {isPersonalContext ? (
+          <>
+            <Home size={15} strokeWidth={2} className="text-[var(--accent-primary)]" />
+            Personal Workspace
+          </>
+        ) : (
+          <>
+            <ShieldCheck size={15} strokeWidth={2} className="text-[var(--accent-primary)]" />
+            {activeOrg?.name || 'Your organization'}
+          </>
+        )}
       </span>
 
-      {wsLabel && (
+      {!isPersonalContext && wsLabel && (
         <span className="inline-flex items-center gap-1 rounded-full border border-border bg-[var(--bg-elevated)] px-2 py-0.5 text-xs font-medium text-secondary-foreground">
           <Building2 size={12} strokeWidth={2} /> {wsLabel}
         </span>
       )}
 
-      {plan && (
+      {!isPersonalContext && plan && (
         <span className="inline-flex items-center gap-1 rounded-full border border-border bg-[var(--bg-elevated)] px-2 py-0.5 text-xs font-medium text-secondary-foreground">
-          <Globe size={12} strokeWidth={2} /> {plan}
+          <Globe size={12} strokeWidth={2} /> Plan: {plan}
         </span>
       )}
 

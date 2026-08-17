@@ -6,6 +6,7 @@ import { OnboardingHeader } from '@/components/onboarding/OnboardingHeader';
 import { PlanStep } from '@/features/onboarding/PlanStep';
 import { useOnboardingPlans } from '@/features/onboarding/plans';
 import { useOnboardingStore } from '@/features/onboarding/onboardingStore';
+import { ptkClient } from '@/lib/api/client';
 import { sessionStore } from '@/lib/store/sessionStore';
 import type { OnboardingPlan } from '@/features/onboarding/onboardingTypes';
 
@@ -17,8 +18,17 @@ export default function OnboardingPlansPage() {
   const currentIdentityId = sessionStore.getIdentityId();
   const backHref = accountType === 'business' ? '/onboarding/setup' : '/onboarding/consent';
 
-  const handlePlanSelect = (plan: OnboardingPlan) => {
+  const handlePlanSelect = async (plan: OnboardingPlan) => {
     selectPlan(plan, currentIdentityId);
+    try {
+      const sessionRes = await ptkClient.get('/api/v2/auth/session');
+      const activeOrgId = sessionRes.data?.data?.organization?.id;
+      if (activeOrgId) {
+        await ptkClient.post(`/api/v2/organizations/${activeOrgId}/plan`, { plan_id: plan.id });
+      }
+    } catch (err) {
+      console.warn('[OnboardingPlansPage] Failed to assign plan to organization:', err);
+    }
     completeOnboarding(currentIdentityId);
     router.push('/dashboard');
   };
