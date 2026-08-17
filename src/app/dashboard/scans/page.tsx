@@ -4,12 +4,12 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { Play, RefreshCw, Shield } from 'lucide-react';
+import { Play, RefreshCw, Shield, AlertTriangle } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
-import { useEntitlement } from '@/features/entitlements/hooks/use-organization-policy';
+import { useEntitlement, useQuota, useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import ScanRow from '@/features/scans/components/ScanRow';
 import ActiveScansSection from '@/features/scans/components/ActiveScansSection';
 import ScansFilterBar     from '@/features/scans/components/ScansFilterBar';
@@ -46,6 +46,16 @@ export default function ScansPage() {
     const { success, error: toastError } = useToast();
     const { isPersonal } = usePersonalContext();
     const { isEntitled: canBulk } = useEntitlement('bulk_scans');
+    const { quota: scanQuota } = useQuota('scans_per_month');
+    const { data: policy } = useOrganizationPolicy();
+
+    const isScanExceeded = Boolean(
+        scanQuota &&
+        !scanQuota.unlimited &&
+        scanQuota.remaining !== null &&
+        scanQuota.remaining <= 0
+    );
+    const planName = policy?.plan?.name ?? (policy?.plan?.tier ? policy.plan.tier.toUpperCase() : 'Starter');
 
     // Merge polled items into existing list (upsert by id, prepend new ones)
     function mergeInto<T extends { id: string }>(existing: T[], fresh: T[]): T[] {
@@ -340,6 +350,48 @@ export default function ScansPage() {
                     </Link>
                 </div>
             </div>
+
+            {/* ── QUOTA WARNING BANNER ────────────────────────────────────────── */}
+            {isScanExceeded && !loading && (
+                <div style={{
+                    padding: '12px 16px',
+                    backgroundColor: 'rgba(239,68,68,0.08)',
+                    border: '1px solid rgba(239,68,68,0.3)',
+                    borderRadius: 'var(--radius-sm)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    ...libEnterIn('fade-in', 200, 40)
+                }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <AlertTriangle size={18} color="#ef4444" style={{ flexShrink: 0 }} />
+                        <div>
+                            <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#ef4444' }}>
+                                Monthly Scan Quota Exceeded ({scanQuota?.used} / {scanQuota?.limit} used)
+                            </p>
+                            <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>
+                                Your organization on the <strong>{planName}</strong> plan has reached its monthly scan limit. Upgrade your subscription to launch new scans.
+                            </p>
+                        </div>
+                    </div>
+                    <Link
+                        href="/dashboard/org-settings?tab=billing"
+                        style={{
+                            padding: '6px 14px',
+                            fontSize: 12,
+                            fontWeight: 600,
+                            color: '#fff',
+                            backgroundColor: '#ef4444',
+                            borderRadius: 'var(--radius-sm)',
+                            textDecoration: 'none',
+                            flexShrink: 0,
+                        }}
+                    >
+                        Upgrade Plan
+                    </Link>
+                </div>
+            )}
 
             {/* ── STATS STRIP ─────────────────────────────────────────────────── */}
             {scanStats && !loading && (

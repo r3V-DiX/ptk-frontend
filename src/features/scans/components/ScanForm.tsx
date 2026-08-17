@@ -17,8 +17,9 @@ import {
     NumberField,
 } from '@/lib/config/tools';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
-import { useQuota } from '@/features/entitlements/hooks/use-organization-policy';
+import { useQuota, useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { ToolPolicyBadge } from '@/features/entitlements/components/ToolPolicyBadge';
+import { AlertTriangle } from 'lucide-react';
 import type { EnrichedToolDefinition } from '@/types/entitlements.types';
 
 const mono: React.CSSProperties = { fontFamily: "'JetBrains Mono', 'Fira Code', monospace" };
@@ -307,6 +308,16 @@ export default function ScanForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { tools: activeTools, allowedToolIds } = useActiveTools();
+    const { quota: scanQuota } = useQuota('scans_per_month');
+    const { data: policy } = useOrganizationPolicy();
+
+    const isScanExceeded = Boolean(
+        scanQuota &&
+        !scanQuota.unlimited &&
+        scanQuota.remaining !== null &&
+        scanQuota.remaining <= 0
+    );
+    const planName = policy?.plan?.name ?? (policy?.plan?.tier ? policy.plan.tier.toUpperCase() : 'Starter');
 
     const [mode, setMode]               = useState<ScanMode>('single');
     const [target, setTarget]           = useState('');
@@ -328,7 +339,7 @@ export default function ScanForm() {
         const t = searchParams.get('target');
         const tparam = searchParams.get('tools');
         const m      = searchParams.get('mode');
-        if (m === 'bulk') setMode('bulk');                 // ← ADD
+        if (m === 'bulk') setMode('bulk');
         if (!t && !tparam && m !== 'bulk') return;
         if (t) setTarget(t);
         if (tparam) {
@@ -357,8 +368,8 @@ export default function ScanForm() {
         setBulkTargets(parseLines(val));
     };
 
-    const canLaunchSingle = !loading && !!target.trim() && selected.length > 0;
-    const canLaunchBulk   = !loading && bulkTargets.length > 0 && selected.length > 0;
+    const canLaunchSingle = !loading && !isScanExceeded && !!target.trim() && selected.length > 0;
+    const canLaunchBulk   = !loading && !isScanExceeded && bulkTargets.length > 0 && selected.length > 0;
     const canLaunch = mode === 'single' ? canLaunchSingle : canLaunchBulk;
 
     const getNonDefaults = useCallback((id: string) => {
@@ -409,6 +420,10 @@ export default function ScanForm() {
 
     const handleSubmitSingle = async () => {
         setError(null);
+        if (isScanExceeded) {
+            setError(`Monthly scan quota exceeded (${scanQuota?.used}/${scanQuota?.limit}). Please upgrade your plan.`);
+            return;
+        }
         if (!target.trim()) { setError('Enter a target domain or IP address.'); return; }
         if (!selected.length) { setError('Select at least one tool.'); return; }
         setLoading(true);
@@ -426,6 +441,10 @@ export default function ScanForm() {
 
     const handleSubmitBulk = async () => {
         setError(null);
+        if (isScanExceeded) {
+            setError(`Monthly scan quota exceeded (${scanQuota?.used}/${scanQuota?.limit}). Please upgrade your plan.`);
+            return;
+        }
         if (!bulkTargets.length) { setError('Add at least one target.'); return; }
         if (!selected.length) { setError('Select at least one tool.'); return; }
         setLoading(true);
@@ -489,6 +508,53 @@ export default function ScanForm() {
                 </div>
             </div>
 
+            {/* Quota Exceeded Alert Banner */}
+            {isScanExceeded && (
+                <div
+                    className="mx-6 mt-4 p-3.5 rounded-sm flex items-center justify-between gap-4 flex-shrink-0"
+                    style={{
+                        backgroundColor: 'rgba(239,68,68,0.08)',
+                        border: '1px solid rgba(239,68,68,0.35)',
+                    }}
+                >
+                    <div className="flex items-center gap-3">
+                        <div
+                            style={{
+                                width: 30,
+                                height: 30,
+                                borderRadius: '50%',
+                                backgroundColor: 'rgba(239,68,68,0.15)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0,
+                            }}
+                        >
+                            <AlertTriangle size={15} color="#ef4444" />
+                        </div>
+                        <div>
+                            <p className="text-xs font-bold" style={{ color: '#ef4444', margin: 0 }}>
+                                Monthly Scan Limit Reached ({scanQuota?.used} / {scanQuota?.limit} scans used)
+                            </p>
+                            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)', margin: 0 }}>
+                                Your organization on the <strong>{planName}</strong> plan has utilized 100% of allocated monthly scans. Upgrade your plan to increase scan capacity.
+                            </p>
+                        </div>
+                    </div>
+                    <Link
+                        href="/dashboard/org-settings?tab=billing"
+                        className="px-3 py-1.5 text-xs font-semibold rounded-sm transition-opacity flex-shrink-0"
+                        style={{
+                            backgroundColor: '#ef4444',
+                            color: '#fff',
+                            textDecoration: 'none',
+                        }}
+                    >
+                        Upgrade Plan
+                    </Link>
+                </div>
+            )}
+
             {/* ══════════════════════════════════════════════════════════════════
                 SINGLE MODE — compact target bar on top, tools panel fills rest
             ══════════════════════════════════════════════════════════════════ */}
@@ -511,9 +577,17 @@ export default function ScanForm() {
                             </div>
                             <button type="button" onClick={handleSubmit} disabled={!canLaunch}
                                 className="flex items-center gap-2 px-5 py-2.5 text-xs font-bold tracking-wider uppercase rounded-sm transition-all flex-shrink-0"
-                                style={{ color: 'var(--accent)', backgroundColor: 'var(--accent-dim)', border: '1px solid var(--accent-border)', opacity: canLaunch ? 1 : 0.3, cursor: canLaunch ? 'pointer' : 'not-allowed' }}>
+                                style={{
+                                    color: isScanExceeded ? '#ef4444' : 'var(--accent)',
+                                    backgroundColor: isScanExceeded ? 'rgba(239,68,68,0.1)' : 'var(--accent-dim)',
+                                    border: `1px solid ${isScanExceeded ? 'rgba(239,68,68,0.3)' : 'var(--accent-border)'}`,
+                                    opacity: canLaunch ? 1 : 0.45,
+                                    cursor: canLaunch ? 'pointer' : 'not-allowed',
+                                }}>
                                 {loading
                                     ? <><span className="w-3 h-3 rounded-full animate-spin" style={{ borderWidth: 1.5, borderStyle: 'solid', borderTopColor: 'transparent', borderRightColor: 'var(--accent)', borderBottomColor: 'var(--accent)', borderLeftColor: 'var(--accent)' }} />Launching...</>
+                                    : isScanExceeded
+                                    ? <><AlertTriangle size={12} color="#ef4444" /> Quota Exceeded ({scanQuota?.used}/{scanQuota?.limit})</>
                                     : <><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polygon points="5 3 19 12 5 21 5 3" /></svg>{isRescan ? 'Re-launch' : 'Launch Scan'}</>}
                             </button>
                         </div>
@@ -660,9 +734,17 @@ export default function ScanForm() {
                             )}
                             <button type="button" onClick={handleSubmit} disabled={!canLaunch}
                                 className="w-full flex items-center justify-center gap-2 py-2.5 text-xs font-bold tracking-wider uppercase rounded-sm transition-all"
-                                style={{ color: 'var(--accent)', backgroundColor: 'var(--accent-dim)', border: '1px solid var(--accent-border)', opacity: canLaunch ? 1 : 0.3, cursor: canLaunch ? 'pointer' : 'not-allowed' }}>
+                                style={{
+                                    color: isScanExceeded ? '#ef4444' : 'var(--accent)',
+                                    backgroundColor: isScanExceeded ? 'rgba(239,68,68,0.1)' : 'var(--accent-dim)',
+                                    border: `1px solid ${isScanExceeded ? 'rgba(239,68,68,0.3)' : 'var(--accent-border)'}`,
+                                    opacity: canLaunch ? 1 : 0.45,
+                                    cursor: canLaunch ? 'pointer' : 'not-allowed',
+                                }}>
                                 {loading
                                     ? <><span className="w-3 h-3 rounded-full animate-spin" style={{ borderWidth: 1.5, borderStyle: 'solid', borderTopColor: 'transparent', borderRightColor: 'var(--accent)', borderBottomColor: 'var(--accent)', borderLeftColor: 'var(--accent)' }} />Launching...</>
+                                    : isScanExceeded
+                                    ? <><AlertTriangle size={12} color="#ef4444" /> Quota Exceeded ({scanQuota?.used}/{scanQuota?.limit})</>
                                     : <><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polygon points="5 3 19 12 5 21 5 3" /></svg>
                                     Launch {bulkTargets.length > 0 ? `${bulkTargets.length} ` : ''}Bulk Scan{bulkTargets.length !== 1 ? 's' : ''}</>}
                             </button>
