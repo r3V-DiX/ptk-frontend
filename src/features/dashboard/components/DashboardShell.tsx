@@ -17,6 +17,7 @@ import { ptkClient } from '@/lib/api/client';
 import { DashboardSkeleton, DashboardEmpty, DashboardNoWorkspace } from './DashboardSkeleton';
 import { DashboardHero } from './DashboardHero';
 import { QuickActions } from './QuickActions';
+import { PlanUsageCard } from './PlanUsageCard';
 import { SecurityKpis } from './SecurityKpis';
 import { RiskDistribution } from './RiskDistribution';
 import { LiveActivity } from './LiveActivity';
@@ -203,6 +204,9 @@ export function DashboardShell() {
 
       {/* 2 · What can I do right now? */}
       <QuickActions />
+
+      {/* Subscription & Live Usage Quotas */}
+      <PlanUsageCard />
 
       {/* 3 · At-a-glance numbers */}
       <SecurityKpis

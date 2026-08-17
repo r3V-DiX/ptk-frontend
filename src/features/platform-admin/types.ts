@@ -215,10 +215,19 @@ export interface PlatformPlan {
   id: string;
   name: string;
   tier: string;
-  is_active: boolean;
-  max_seats: number;
-  max_scans_per_month: number;
+  audience?: string;
+  tagline?: string | null;
+  description?: string | null;
+  price_monthly?: number | null;
+  is_default?: boolean;
+  is_active?: boolean;
+  seat_limit?: number | null;
+  max_seats?: number;
+  max_targets?: number | null;
+  max_scans_per_month?: number | null;
+  max_scans_per_day?: number | null;
   entitlements: PlatformEntitlement[];
+  active_org_count?: number;
   created_at?: string;
   updated_at?: string;
 }
@@ -226,8 +235,16 @@ export interface PlatformPlan {
 export interface CreatePlanPayload {
   name: string;
   tier: string;
+  audience?: string;
+  tagline?: string;
+  description?: string;
+  price_monthly?: number;
+  seat_limit?: number;
   max_seats?: number;
+  max_targets?: number;
   max_scans_per_month?: number;
+  max_scans_per_day?: number;
+  is_default?: boolean;
   is_active?: boolean;
   entitlements?: { feature_code: string; is_enabled: boolean }[];
 }
@@ -235,8 +252,16 @@ export interface CreatePlanPayload {
 export interface UpdatePlanPayload {
   name?: string;
   tier?: string;
+  audience?: string;
+  tagline?: string;
+  description?: string;
+  price_monthly?: number;
+  seat_limit?: number;
   max_seats?: number;
+  max_targets?: number;
   max_scans_per_month?: number;
+  max_scans_per_day?: number;
+  is_default?: boolean;
   is_active?: boolean;
 }
 

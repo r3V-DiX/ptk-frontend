@@ -9,6 +9,7 @@ const NAV_LINKS = [
   { label: 'Tools', hash: 'tools' },
   { label: 'AI', hash: 'ai' },
   { label: 'Compare', hash: 'comparison' },
+  { label: 'Pricing', href: '/pricing' },
 ];
 
 export default function Nav() {
@@ -29,8 +30,10 @@ export default function Nav() {
     return () => { document.body.style.overflow = ''; };
   }, [menuOpen]);
 
-  const getHref = (hash: string) =>
-    pathname === '/' ? `#${hash}` : `/#${hash}`;
+  const getHref = (link: { label: string; hash?: string; href?: string }) => {
+    if (link.href) return link.href;
+    return pathname === '/' ? `#${link.hash}` : `/#${link.hash}`;
+  };
 
   return (
     <>
@@ -79,15 +82,15 @@ export default function Nav() {
             display: 'flex', alignItems: 'center', gap: 2,
             listStyle: 'none', margin: 0, padding: 0,
           }} className="mk-nav-links">
-            {NAV_LINKS.map(({ label, hash }) => (
-              <li key={label}>
-                <a href={getHref(hash)} className="mk-nav-link" style={{
+            {NAV_LINKS.map((link) => (
+              <li key={link.label}>
+                <a href={getHref(link)} className="mk-nav-link" style={{
                   fontFamily: 'var(--mk-font-sans)', fontSize: 14, fontWeight: 500,
                   color: 'var(--mk-text-muted)', textDecoration: 'none',
                   padding: '7px 14px', borderRadius: 6,
                   transition: 'color 0.15s, background 0.15s',
                 }}>
-                  {label}
+                  {link.label}
                 </a>
               </li>
             ))}
@@ -138,7 +141,8 @@ export default function Nav() {
               alignItems: 'center', gap: 5,
               width: 36, height: 36,
               background: 'none', border: 'none',
-              cursor: 'pointer', padding: 8,
+              cursor: 'pointer',
+              padding: 0,
               borderRadius: 6,
               flexShrink: 0,
             }}
@@ -182,15 +186,17 @@ export default function Nav() {
           boxShadow: '0 8px 32px rgba(15, 23, 42, 0.1)',
         }}>
           <div style={{ padding: '0 16px' }}>
-            {NAV_LINKS.map(({ label, hash }) => (
+            {NAV_LINKS.map((link) => (
               <a
-                key={label}
-                href={getHref(hash)}
+                key={link.label}
+                href={getHref(link)}
                 onClick={() => setMenuOpen(false)}
                 className="mk-nav-link"
                 style={{
                   display: 'block',
-                  fontFamily: 'var(--mk-font-sans)', fontSize: 14, fontWeight: 500,
+                  fontFamily: 'var(--mk-font-sans)',
+                  fontSize: 14,
+                  fontWeight: 500,
                   color: 'var(--mk-text-muted)',
                   padding: '12px 12px',
                   borderRadius: 6,
@@ -198,7 +204,7 @@ export default function Nav() {
                   transition: 'color 0.15s, background 0.15s',
                 }}
               >
-                {label}
+                {link.label}
               </a>
             ))}
 

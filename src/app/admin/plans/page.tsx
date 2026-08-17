@@ -60,8 +60,12 @@ export default function AdminPlansPage() {
   const [editingPlan, setEditingPlan] = useState<PlatformPlan | null>(null);
   const [planName, setPlanName] = useState('');
   const [planTier, setPlanTier] = useState('FREE');
-  const [maxSeats, setMaxSeats] = useState(5);
-  const [maxScans, setMaxScans] = useState(100);
+  const [planAudience, setPlanAudience] = useState('individual');
+  const [priceMonthly, setPriceMonthly] = useState(0);
+  const [maxSeats, setMaxSeats] = useState(1);
+  const [maxScans, setMaxScans] = useState(50);
+  const [dailyScans, setDailyScans] = useState(4);
+  const [maxTargets, setMaxTargets] = useState(10);
 
   // Entitlements Matrix Modal State
   const [selectedPlanForEntitlements, setSelectedPlanForEntitlements] = useState<PlatformPlan | null>(null);
@@ -71,8 +75,12 @@ export default function AdminPlansPage() {
     setEditingPlan(null);
     setPlanName('');
     setPlanTier('FREE');
-    setMaxSeats(5);
-    setMaxScans(100);
+    setPlanAudience('individual');
+    setPriceMonthly(0);
+    setMaxSeats(1);
+    setMaxScans(50);
+    setDailyScans(4);
+    setMaxTargets(10);
     setShowPlanModal(true);
   };
 
@@ -80,8 +88,12 @@ export default function AdminPlansPage() {
     setEditingPlan(plan);
     setPlanName(plan.name);
     setPlanTier(plan.tier);
-    setMaxSeats(plan.max_seats);
-    setMaxScans(plan.max_scans_per_month);
+    setPlanAudience(plan.audience || (plan.seat_limit === 1 ? 'individual' : 'business'));
+    setPriceMonthly(plan.price_monthly ?? 0);
+    setMaxSeats(plan.seat_limit ?? plan.max_seats ?? 1);
+    setMaxScans(plan.max_scans_per_month ?? 50);
+    setDailyScans(plan.max_scans_per_day ?? 4);
+    setMaxTargets(plan.max_targets ?? 10);
     setShowPlanModal(true);
   };
 
@@ -105,8 +117,12 @@ export default function AdminPlansPage() {
           payload: {
             name: planName,
             tier: planTier,
-            max_seats: maxSeats,
+            audience: planAudience,
+            price_monthly: priceMonthly,
+            seat_limit: maxSeats,
             max_scans_per_month: maxScans,
+            max_scans_per_day: dailyScans,
+            max_targets: maxTargets,
           },
         });
         success(`Updated plan "${planName}"`);
@@ -114,8 +130,12 @@ export default function AdminPlansPage() {
         await createPlanMutation.mutateAsync({
           name: planName,
           tier: planTier,
-          max_seats: maxSeats,
+          audience: planAudience,
+          price_monthly: priceMonthly,
+          seat_limit: maxSeats,
           max_scans_per_month: maxScans,
+          max_scans_per_day: dailyScans,
+          max_targets: maxTargets,
         });
         success(`Created plan "${planName}"`);
       }
@@ -389,23 +409,51 @@ export default function AdminPlansPage() {
                 />
               </div>
 
-              <div>
-                <label htmlFor="admin-plan-tier" className="block text-text-secondary font-semibold mb-1.5">Pricing Tier</label>
-                <select
-                  id="admin-plan-tier"
-                  name="tier"
-                  value={planTier}
-                  onChange={(e) => setPlanTier(e.target.value)}
-                  className="w-full px-3 py-2 bg-surface-1 border border-border/80 rounded-lg text-text-primary focus:outline-none focus:border-primary font-medium"
-                >
-                  <option value="FREE">FREE</option>
-                  <option value="PRO">PRO</option>
-                  <option value="TEAM">TEAM</option>
-                  <option value="ENTERPRISE">ENTERPRISE</option>
-                </select>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="admin-plan-tier" className="block text-text-secondary font-semibold mb-1.5">Pricing Tier</label>
+                  <select
+                    id="admin-plan-tier"
+                    name="tier"
+                    value={planTier}
+                    onChange={(e) => setPlanTier(e.target.value)}
+                    className="w-full px-3 py-2 bg-surface-1 border border-border/80 rounded-lg text-text-primary focus:outline-none focus:border-primary font-medium"
+                  >
+                    <option value="FREE">FREE</option>
+                    <option value="PRO">PRO</option>
+                    <option value="TEAM">TEAM</option>
+                    <option value="ENTERPRISE">ENTERPRISE</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="admin-plan-audience" className="block text-text-secondary font-semibold mb-1.5">Audience</label>
+                  <select
+                    id="admin-plan-audience"
+                    name="audience"
+                    value={planAudience}
+                    onChange={(e) => setPlanAudience(e.target.value)}
+                    className="w-full px-3 py-2 bg-surface-1 border border-border/80 rounded-lg text-text-primary focus:outline-none focus:border-primary font-medium"
+                  >
+                    <option value="individual">Individual / Solo</option>
+                    <option value="business">Business / Team</option>
+                    <option value="all">All Audiences</option>
+                  </select>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="admin-plan-price" className="block text-text-secondary font-semibold mb-1.5">Price ($ / Month)</label>
+                  <input
+                    id="admin-plan-price"
+                    name="priceMonthly"
+                    type="number"
+                    min="0"
+                    value={priceMonthly}
+                    onChange={(e) => setPriceMonthly(Number(e.target.value))}
+                    className="w-full px-3 py-2 bg-surface-1 border border-border/80 rounded-lg text-text-primary font-mono focus:outline-none focus:border-primary"
+                  />
+                </div>
                 <div>
                   <label htmlFor="admin-plan-max-seats" className="block text-text-secondary font-semibold mb-1.5">Max Seats</label>
                   <input
@@ -418,6 +466,21 @@ export default function AdminPlansPage() {
                     className="w-full px-3 py-2 bg-surface-1 border border-border/80 rounded-lg text-text-primary font-mono focus:outline-none focus:border-primary"
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label htmlFor="admin-plan-daily-scans" className="block text-text-secondary font-semibold mb-1.5">Daily Scans</label>
+                  <input
+                    id="admin-plan-daily-scans"
+                    name="dailyScans"
+                    type="number"
+                    min="0"
+                    value={dailyScans}
+                    onChange={(e) => setDailyScans(Number(e.target.value))}
+                    className="w-full px-3 py-2 bg-surface-1 border border-border/80 rounded-lg text-text-primary font-mono focus:outline-none focus:border-primary"
+                  />
+                </div>
                 <div>
                   <label htmlFor="admin-plan-max-scans" className="block text-text-secondary font-semibold mb-1.5">Monthly Scans</label>
                   <input
@@ -427,6 +490,18 @@ export default function AdminPlansPage() {
                     min="0"
                     value={maxScans}
                     onChange={(e) => setMaxScans(Number(e.target.value))}
+                    className="w-full px-3 py-2 bg-surface-1 border border-border/80 rounded-lg text-text-primary font-mono focus:outline-none focus:border-primary"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="admin-plan-max-targets" className="block text-text-secondary font-semibold mb-1.5">Max Targets</label>
+                  <input
+                    id="admin-plan-max-targets"
+                    name="maxTargets"
+                    type="number"
+                    min="0"
+                    value={maxTargets}
+                    onChange={(e) => setMaxTargets(Number(e.target.value))}
                     className="w-full px-3 py-2 bg-surface-1 border border-border/80 rounded-lg text-text-primary font-mono focus:outline-none focus:border-primary"
                   />
                 </div>

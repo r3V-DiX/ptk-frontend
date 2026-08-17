@@ -169,6 +169,7 @@ export function NotificationItem({
   };
 
   const handleActionClick = (e: React.MouseEvent, action: () => void) => {
+    e.preventDefault();
     e.stopPropagation();
     action();
   };

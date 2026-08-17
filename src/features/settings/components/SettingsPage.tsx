@@ -1,10 +1,12 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ptkClient } from '@/lib/api/client';
 import { useAuth } from '@/contexts/auth-context';
 import { authService, SessionInfo } from '@/features/auth/services/auth.service';
 import type { UserProfile } from '@/features/auth/services/auth.service';
+import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import Link from 'next/link';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
 import {
@@ -17,6 +19,7 @@ import {
   SignOut as LogOut,
   Desktop as Monitor,
   Lock,
+  Lightning,
 } from '@phosphor-icons/react';
 import { timeAgo } from '@/lib/utils/time';
 import { useToast } from '@/contexts/toast-context';
@@ -37,7 +40,7 @@ interface PrefsResponse {
     updated_at: string | null;
 }
 
-type Section = 'notifications' | 'profile' | 'security' | 'privacy';
+type Section = 'notifications' | 'profile' | 'security' | 'privacy' | 'plan';
 
 const SEVERITY_OPTIONS = [
     { value: null, label: 'All findings', color: 'var(--text-muted)' },
@@ -448,6 +451,166 @@ function PrivacySection() {
     );
 }
 
+// ─── Plan & Quotas Section ───────────────────────────────────────────────────
+
+function PlanAndQuotasSection() {
+    const { isPlatformAdmin } = useAuth();
+    const { data: policy, isLoading, refetch } = useOrganizationPolicy();
+
+    const planTier = (policy?.plan?.tier ?? 'FREE').toUpperCase();
+    const planName = policy?.plan?.name ?? (planTier === 'FREE' ? 'Community Free' : `${planTier} Plan`);
+
+    const dailyQuota = policy?.quotas?.scans_per_day;
+    const monthlyQuota = policy?.quotas?.scans_per_month;
+    const targetQuota = policy?.quotas?.targets;
+    const memberQuota = policy?.quotas?.members;
+
+    const dailyUsed = dailyQuota?.used ?? 0;
+    const dailyLimit = dailyQuota?.limit ?? (planTier === 'FREE' ? 4 : planTier === 'PRO' ? 50 : null);
+    const dailyPct = dailyLimit ? Math.min(100, Math.round((dailyUsed / dailyLimit) * 100)) : 0;
+
+    const monthlyUsed = monthlyQuota?.used ?? 0;
+    const monthlyLimit = monthlyQuota?.limit ?? (planTier === 'FREE' ? 50 : planTier === 'PRO' ? 500 : null);
+    const monthlyPct = monthlyLimit ? Math.min(100, Math.round((monthlyUsed / monthlyLimit) * 100)) : 0;
+
+    const targetUsed = targetQuota?.used ?? 0;
+    const targetLimit = targetQuota?.limit ?? (planTier === 'FREE' ? 10 : planTier === 'PRO' ? 50 : null);
+    const targetPct = targetLimit ? Math.min(100, Math.round((targetUsed / targetLimit) * 100)) : 0;
+
+    const memberLimit = memberQuota?.limit ?? (planTier === 'FREE' ? 3 : planTier === 'PRO' ? 10 : null);
+
+    const entitlements = policy?.entitlements ?? {};
+
+    if (isPlatformAdmin) {
+        return (
+            <Card icon={<Shield size={14} />} title="Subscription & Limits" subtitle="Platform Administration">
+                <div style={{ padding: '8px 0 14px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', marginBottom: 14 }}>
+                        <div>
+                            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Platform Control Plane</div>
+                            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>You have unconstrained administrator access across all workspaces and features.</div>
+                        </div>
+                        <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 700, color: '#34d399', background: 'rgba(52, 211, 153, 0.15)', padding: '3px 8px', borderRadius: 4 }}>
+                            PLATFORM ADMIN
+                        </span>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                        <Link href="/admin/plans" style={{ textDecoration: 'none' }}>
+                            <Btn variant="accent" size="sm">Manage All Plans</Btn>
+                        </Link>
+                    </div>
+                </div>
+            </Card>
+        );
+    }
+
+    return (
+        <>
+            <Card
+                icon={<Shield size={14} />}
+                title="Current Plan"
+                subtitle="Your active subscription tier and quota allowances"
+                action={
+                    planTier !== 'ENTERPRISE' ? (
+                        <Link href="/pricing" style={{ textDecoration: 'none' }}>
+                            <Btn variant="accent" size="sm">Change / Upgrade Plan</Btn>
+                        </Link>
+                    ) : undefined
+                }
+            >
+                <div style={{ padding: '8px 0' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', marginBottom: 16 }}>
+                        <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{planName}</span>
+                                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: planTier === 'PRO' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255, 255, 255, 0.08)', color: planTier === 'PRO' ? '#60a5fa' : 'var(--text-secondary)' }}>
+                                    {planTier}
+                                </span>
+                            </div>
+                            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)' }}>
+                                {policy?.plan?.description || 'Standard personal and security researcher plan.'}
+                            </div>
+                        </div>
+                        <div style={{ textAlign: 'right' }}>
+                            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
+                                {policy?.plan?.price_monthly ? `$${policy.plan.price_monthly}/mo` : '$0/mo'}
+                            </div>
+                            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)' }}>Active Status</div>
+                        </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                        {/* Daily Scans Meter */}
+                        <div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
+                                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>Daily Scans Allowance</span>
+                                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-secondary)' }}>
+                                    {dailyLimit !== null ? `${dailyUsed} / ${dailyLimit} scans used` : `${dailyUsed} (Unlimited)`}
+                                </span>
+                            </div>
+                            <div style={{ height: 6, width: '100%', borderRadius: 3, background: 'var(--bg-surface-3)', overflow: 'hidden' }}>
+                                <div style={{ height: '100%', width: `${dailyLimit ? dailyPct : 10}%`, background: dailyPct >= 100 ? '#f43f5e' : dailyPct >= 75 ? '#f59e0b' : 'var(--accent-primary)', transition: 'width 0.3s' }} />
+                            </div>
+                            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 10, color: 'var(--text-muted)', marginTop: 4, display: 'inline-block' }}>
+                                Resets automatically every 24 hours at 00:00 UTC.
+                            </span>
+                        </div>
+
+                        {/* Monthly Scans Meter */}
+                        <div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
+                                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>Monthly Scans Allowance</span>
+                                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-secondary)' }}>
+                                    {monthlyLimit !== null ? `${monthlyUsed} / ${monthlyLimit} scans used` : `${monthlyUsed} (Unlimited)`}
+                                </span>
+                            </div>
+                            <div style={{ height: 6, width: '100%', borderRadius: 3, background: 'var(--bg-surface-3)', overflow: 'hidden' }}>
+                                <div style={{ height: '100%', width: `${monthlyLimit ? monthlyPct : 10}%`, background: monthlyPct >= 100 ? '#f43f5e' : monthlyPct >= 75 ? '#f59e0b' : '#3b82f6', transition: 'width 0.3s' }} />
+                            </div>
+                        </div>
+
+                        {/* Active Targets Meter */}
+                        <div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
+                                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>Active Targets Quota</span>
+                                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-secondary)' }}>
+                                    {targetLimit !== null ? `${targetUsed} / ${targetLimit} targets` : `${targetUsed} (Unlimited)`}
+                                </span>
+                            </div>
+                            <div style={{ height: 6, width: '100%', borderRadius: 3, background: 'var(--bg-surface-3)', overflow: 'hidden' }}>
+                                <div style={{ height: '100%', width: `${targetLimit ? targetPct : 10}%`, background: targetPct >= 100 ? '#f43f5e' : targetPct >= 75 ? '#f59e0b' : '#10b981', transition: 'width 0.3s' }} />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </Card>
+
+            <Card icon={<Shield size={14} />} title="Included Capabilities" subtitle="Features unlocked under your plan">
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10, padding: '6px 0 10px' }}>
+                    {[
+                        { name: 'Core Scanning Tools', enabled: true },
+                        { name: 'Live HTML Reports', enabled: true },
+                        { name: 'PDF Report Export', enabled: Boolean(entitlements['reports.export_pdf'] || entitlements['export_reports'] || planTier !== 'FREE') },
+                        { name: 'CSV Data Export', enabled: true },
+                        { name: 'AI Findings Remediation', enabled: Boolean(entitlements['ai_features'] || planTier !== 'FREE') },
+                        { name: 'Scheduled Automated Scans', enabled: Boolean(entitlements['scheduled_scans'] || planTier !== 'FREE') },
+                        { name: 'Bulk Multi-Target Scans', enabled: Boolean(entitlements['bulk_scans'] || planTier === 'ENTERPRISE') },
+                    ].map(feat => (
+                        <div key={feat.name} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 'var(--radius-sm)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
+                            <span style={{ color: feat.enabled ? '#10b981' : 'var(--text-muted)', fontSize: 14 }}>
+                                {feat.enabled ? '✓' : '✗'}
+                            </span>
+                            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: feat.enabled ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+                                {feat.name}
+                            </span>
+                        </div>
+                    ))}
+                </div>
+            </Card>
+        </>
+    );
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 export default function SettingsPage() {
@@ -518,6 +681,9 @@ export default function SettingsPage() {
                         <TabsTrigger value="notifications" icon={<Bell size={14} />} className="w-full justify-start py-2.5 px-3">
                             Notifications
                         </TabsTrigger>
+                        <TabsTrigger value="plan" icon={<Lightning size={14} />} className="w-full justify-start py-2.5 px-3">
+                            Plan & Quotas
+                        </TabsTrigger>
                         <TabsTrigger value="profile" icon={<User size={14} />} className="w-full justify-start py-2.5 px-3">
                             Profile
                         </TabsTrigger>
@@ -532,6 +698,9 @@ export default function SettingsPage() {
                     <div className="flex flex-col gap-4">
                         <TabsContent value="notifications">
                             <NotificationsSection prefs={prefs} loading={loading} saving={saving} profile={authUser} onToggle={togglePref} onSeverity={setSeverity} onReset={resetPrefs} />
+                        </TabsContent>
+                        <TabsContent value="plan">
+                            <PlanAndQuotasSection />
                         </TabsContent>
                         <TabsContent value="profile">
                             <ProfileSection profile={authUser} onToast={(msg, type) => type === 'success' ? success(msg) : toastError(msg)} />

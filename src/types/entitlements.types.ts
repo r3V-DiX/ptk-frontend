@@ -19,6 +19,9 @@ export interface EffectivePlan {
   tier: PlanTier | string;
   seat_limit: number | null;
   is_default: boolean;
+  description?: string | null;
+  price_monthly?: number | null;
+  max_scans_per_day?: number | null;
   features?: Record<string, unknown>;
 }
 
