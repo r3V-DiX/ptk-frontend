@@ -176,7 +176,7 @@ export function AiSummary({ className }: AiSummaryProps) {
     let cancelled = false;
 
     ptkClient
-      .get('/api/v1/dashboard/briefing', { timeout: 12000 })
+      .get('/api/v2/dashboard/briefing', { timeout: 12000 })
       .then((res) => {
         if (cancelled) return;
         setDismissed(briefIsDismissed());

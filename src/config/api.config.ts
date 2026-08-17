@@ -138,9 +138,10 @@ export const API_ENDPOINTS = {
     },
 
     DASHBOARD: {
-        BASE:     '/api/v1/dashboard',
-        INSIGHTS: '/api/v1/dashboard/insights',
-        BRIEFING: '/api/v1/dashboard/briefing',
+        BASE:          '/api/v2/dashboard',
+        INSIGHTS:      '/api/v2/dashboard/insights',
+        BRIEFING:      '/api/v2/dashboard/briefing',
+        BRIEFING_CHAT: '/api/v2/dashboard/briefing/chat',
     },
 
     SCHEDULED_SCANS: {

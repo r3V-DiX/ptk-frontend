@@ -146,7 +146,7 @@ export function CopilotDrawer() {
 
     try {
       const { data: res }: { data: BriefingResponse } = await ptkClient.get(
-        '/api/v1/dashboard/briefing', { signal: ac.signal }
+        '/api/v2/dashboard/briefing', { signal: ac.signal }
       );
 
       if (res.status === 'ready' && res.briefing) {
@@ -200,8 +200,9 @@ export function CopilotDrawer() {
       };
       const token = sessionStore.getBearerToken();
       if (token) headers['Authorization'] = `Bearer ${token}`;
-      const orgId = orgStore.getOrgId();
-      if (orgId) headers['X-Org-ID'] = orgId;
+      const orgId = sessionStore.getActiveOrgId() || orgStore.getOrgId();
+      if (orgId && orgId !== 'personal') headers['X-Org-ID'] = orgId;
+      else headers['X-Org-ID'] = 'personal';
 
       const response = await fetch(`${PTK_BASE_URL}/api/v1/copilot/chat`, {
         method: 'POST',
@@ -260,7 +261,6 @@ export function CopilotDrawer() {
             if (data.action) {
               aiAction = data.action;
               setMessages(prev => prev.map(m => m.id === aiId ? { ...m, action: data.action } : m));
-              // Auto-navigate to scan details page when a scan is initiated
               if (data.action.url) {
                 setTimeout(() => {
                   router.push(data.action.url);
@@ -268,7 +268,7 @@ export function CopilotDrawer() {
               }
             }
           } catch {
-            // Ignore parse errors on partial frames
+            // Ignore partial json parse errors
           }
         }
       }
@@ -284,10 +284,10 @@ export function CopilotDrawer() {
       const name = (err as { name?: string }).name;
       if (name === 'CanceledError' || name === 'AbortError') return;
 
-      // Fallback to legacy chat endpoint if copilot endpoint fails
+      // Fallback to briefing chat endpoint if copilot endpoint fails
       try {
         const { data: res }: { data: ChatResponse } = await ptkClient.post(
-          '/api/v1/dashboard/briefing/chat',
+          '/api/v2/dashboard/briefing/chat',
           { question },
           { signal: ac.signal },
         );
