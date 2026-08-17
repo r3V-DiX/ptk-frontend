@@ -177,11 +177,11 @@ export const API_ENDPOINTS = {
 
     TOOLS: { LIST: '/api/v1/tools' },
 
-    NOTIFICATIONS: {
-        LIST:         '/api/v1/notifications/',
-        COUNT:        '/api/v1/notifications/count',
-        MARK_READ:    '/api/v1/notifications/mark-read',
-        STREAM:       '/api/v1/notifications/stream',
+    NOTIFICATIONS_V2: {
+        LIST:          '/api/v2/notifications',
+        UNREAD_COUNT:  '/api/v2/notifications/unread-count',
+        MARK_READ:     (id: string) => `/api/v2/notifications/${encodeURIComponent(id)}/read`,
+        MARK_ALL_READ: '/api/v2/notifications/read-all',
     },
 
     ORGS: {
