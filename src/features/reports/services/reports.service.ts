@@ -69,24 +69,36 @@ export async function downloadReport(
 ): Promise<void> {
   const filename = `report_${scanId.slice(-8)}.${format}`;
 
-  // If a ready presigned URL is already available and format is html/pdf
-  if (reportUrl && format !== 'csv' && (reportUrl.startsWith('http://') || reportUrl.startsWith('https://'))) {
+  // 1. If a ready presigned URL is already available and format is html/pdf
+  if (reportUrl && format !== 'csv' && format !== 'json' && (reportUrl.startsWith('http://') || reportUrl.startsWith('https://'))) {
+    _triggerDirectUrlDownload(reportUrl, filename);
+    return;
+  }
+
+  // 2. For HTML/PDF, check report-status or generate to get the direct presigned URL
+  if (format === 'html' || format === 'pdf') {
     try {
-      const a = document.createElement('a');
-      a.href = reportUrl;
-      a.download = filename;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      return;
+      const statusData = await getReportStatus(scanId);
+      if (statusData.has_report && statusData.report_url) {
+        _triggerDirectUrlDownload(statusData.report_url, filename);
+        return;
+      }
     } catch {
-      // fallback to backend download endpoint
+      // Continue to generate
+    }
+
+    try {
+      const genData = await generateReport(scanId, format);
+      if (genData.report_url) {
+        _triggerDirectUrlDownload(genData.report_url, filename);
+        return;
+      }
+    } catch {
+      // Fall through to blob download
     }
   }
 
-  // Fetch blob via authenticated download endpoint (V2 with V1 fallback)
+  // 3. Fetch blob via authenticated download endpoint (for CSV/JSON or direct file streams)
   let res;
   try {
     res = await ptkClient.get(`/api/v2/scans/${encodeURIComponent(scanId)}/download`, {
@@ -119,6 +131,18 @@ export async function downloadReport(
   const match = disposition.match(/filename="?([^";\s]+)"?/);
   const resolvedFilename = match ? match[1] : filename;
   _triggerDownload(res.data, resolvedFilename, res.headers['content-type']);
+}
+
+function _triggerDirectUrlDownload(url: string, filename: string): void {
+  if (typeof document === 'undefined') return;
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 /**

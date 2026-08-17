@@ -118,6 +118,8 @@ export function SidebarInner({
               width={130}
               height={36}
               unoptimized
+              priority
+              loading="eager"
             />
             <Image
               className="sh-sidebar__logo sh-sidebar__logo--icon"
