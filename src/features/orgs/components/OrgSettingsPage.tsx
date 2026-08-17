@@ -28,6 +28,7 @@ import { useOrgs } from '../hooks/useOrgs';
 import { useV2Capabilities, V2_PERMISSIONS } from '@/features/auth/hooks/useV2Permissions';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { useToast } from '@/contexts/toast-context';
+import { useAuth } from '@/contexts/auth-context';
 import { OrgOverviewTab } from './OrgOverviewTab';
 import { OrgGeneralTab  } from './OrgGeneralTab';
 import { OrgMembersTab  } from './OrgMembersTab';
@@ -277,10 +278,12 @@ export function OrgSettingsPage() {
 
   const orgId = orgStore.getOrgId();
 
+  const { user } = useAuth();
   const { data: policy } = useOrganizationPolicy(orgId ?? undefined);
   const { can } = useV2Capabilities();
   const { orgs, switchOrg } = useOrgs();
 
+  const isOwner = myRole === 'owner' || user?.id === org?.owner_id;
   const canReadMembers = can(V2_PERMISSIONS.MEMBER_READ) || myRole !== 'viewer';
 
   // Compute Governance & Security Posture Score (0-100)
@@ -297,18 +300,23 @@ export function OrgSettingsPage() {
 
   // Sync tab with URL query parameter
   useEffect(() => {
-    if (rawTab && VALID_TABS.includes(rawTab) && rawTab !== tab) {
-      setTab(rawTab);
+    if (rawTab && VALID_TABS.includes(rawTab)) {
+      if (rawTab === 'danger' && !isOwner) {
+        setTab('overview');
+      } else if (rawTab !== tab) {
+        setTab(rawTab);
+      }
     }
-  }, [rawTab, tab]);
+  }, [rawTab, tab, isOwner]);
 
   const handleTabChange = useCallback((newTab: string) => {
     const valid = newTab as Tab;
+    if (valid === 'danger' && !isOwner) return;
     setTab(valid);
     const params = new URLSearchParams(window.location.search);
     params.set('tab', valid);
     router.replace(`/dashboard/org-settings?${params.toString()}`, { scroll: false });
-  }, [router]);
+  }, [isOwner, router]);
 
   // Global Keyboard Shortcuts
   useEffect(() => {
@@ -325,6 +333,7 @@ export function OrgSettingsPage() {
       if (TAB_SHORTCUTS[e.key]) {
         const targetTab = TAB_SHORTCUTS[e.key];
         if (targetTab === 'members' && !canReadMembers) return;
+        if (targetTab === 'danger' && !isOwner) return;
         e.preventDefault();
         handleTabChange(targetTab);
         toast.info(`Switched to ${targetTab.toUpperCase()} tab (Shortcut [${e.key}])`);
@@ -332,7 +341,7 @@ export function OrgSettingsPage() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [canReadMembers, handleTabChange, toast]);
+  }, [canReadMembers, handleTabChange, isOwner, toast]);
 
   const copySlug = () => {
     if (!org) return;
@@ -643,7 +652,9 @@ export function OrgSettingsPage() {
               <span><kbd style={{ background: 'var(--bg-card)', padding: '2px 5px', borderRadius: 3, border: '1px solid var(--border-default)' }}>2</kbd> General</span>
               <span><kbd style={{ background: 'var(--bg-card)', padding: '2px 5px', borderRadius: 3, border: '1px solid var(--border-default)' }}>3</kbd> Members</span>
               <span><kbd style={{ background: 'var(--bg-card)', padding: '2px 5px', borderRadius: 3, border: '1px solid var(--border-default)' }}>4</kbd> Billing</span>
-              <span><kbd style={{ background: 'var(--bg-card)', padding: '2px 5px', borderRadius: 3, border: '1px solid var(--border-default)' }}>5</kbd> Danger Zone</span>
+              {isOwner && (
+                <span><kbd style={{ background: 'var(--bg-card)', padding: '2px 5px', borderRadius: 3, border: '1px solid var(--border-default)' }}>5</kbd> Danger Zone</span>
+              )}
             </div>
             <button
               type="button"
@@ -682,9 +693,11 @@ export function OrgSettingsPage() {
             <TabsTrigger value="billing" icon={<CreditCard size={14} />} className="w-full justify-start py-2.5 px-3">
               Billing & Quotas
             </TabsTrigger>
-            <TabsTrigger value="danger" icon={<Warning size={14} />} className="w-full justify-start py-2.5 px-3 text-rose-400 hover:text-rose-300">
-              Danger Zone
-            </TabsTrigger>
+            {isOwner && (
+              <TabsTrigger value="danger" icon={<Warning size={14} />} className="w-full justify-start py-2.5 px-3 text-rose-400 hover:text-rose-300">
+                Danger Zone
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <div className="flex flex-col gap-4 min-w-0">
@@ -702,9 +715,11 @@ export function OrgSettingsPage() {
             <TabsContent value="billing">
               <OrgBillingTab org={org} myRole={myRole} />
             </TabsContent>
-            <TabsContent value="danger">
-              <OrgDangerTab org={org} myRole={myRole} onOrgGone={handleOrgGone} />
-            </TabsContent>
+            {isOwner && (
+              <TabsContent value="danger">
+                <OrgDangerTab org={org} myRole={myRole} onOrgGone={handleOrgGone} />
+              </TabsContent>
+            )}
           </div>
         </div>
       </Tabs>
