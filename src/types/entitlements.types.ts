@@ -17,6 +17,7 @@ export interface EffectivePlan {
   id: string;
   name: string;
   tier: PlanTier | string;
+  audience?: string | null;
   seat_limit: number | null;
   is_default: boolean;
   description?: string | null;
@@ -66,12 +67,14 @@ export type OrganizationEntitlements = Record<EntitlementFeatureCode, boolean>;
 
 export interface OrganizationQuotas {
   scans_per_month?: QuotaItem;
+  scans_per_day?: QuotaItem;
   targets?: QuotaItem;
   members?: QuotaItem;
   [key: string]: QuotaItem | undefined;
 }
 
 export interface EffectiveOrganizationPolicy {
+  scope?: 'organization' | 'personal';
   organization_id: string;
   organization_name: string;
   plan: EffectivePlan;

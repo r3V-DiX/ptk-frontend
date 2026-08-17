@@ -457,8 +457,12 @@ function PlanAndQuotasSection() {
     const { isPlatformAdmin } = useAuth();
     const { data: policy, isLoading, refetch } = useOrganizationPolicy();
 
+    const isOrgWorkspace = policy?.scope === 'organization' || (!policy?.scope && Boolean(policy?.organization_id && !policy?.organization_id.startsWith('personal')));
+    const scopeLabel = isOrgWorkspace ? (policy?.organization_name || 'Organization Workspace') : 'Personal Account';
+    const planAudience = isOrgWorkspace ? 'Team / Organization' : 'Individual';
+
     const planTier = (policy?.plan?.tier ?? 'FREE').toUpperCase();
-    const planName = policy?.plan?.name ?? (planTier === 'FREE' ? 'Community Free' : `${planTier} Plan`);
+    const planName = policy?.plan?.name ?? (planTier === 'FREE' ? (isOrgWorkspace ? 'Team Starter' : 'Community Free') : `${planTier} Plan`);
 
     const dailyQuota = policy?.quotas?.scans_per_day;
     const monthlyQuota = policy?.quotas?.scans_per_month;
@@ -466,18 +470,18 @@ function PlanAndQuotasSection() {
     const memberQuota = policy?.quotas?.members;
 
     const dailyUsed = dailyQuota?.used ?? 0;
-    const dailyLimit = dailyQuota?.limit ?? (planTier === 'FREE' ? 4 : planTier === 'PRO' ? 50 : null);
+    const dailyLimit = dailyQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 20 : 4) : planTier === 'PRO' ? 50 : null);
     const dailyPct = dailyLimit ? Math.min(100, Math.round((dailyUsed / dailyLimit) * 100)) : 0;
 
     const monthlyUsed = monthlyQuota?.used ?? 0;
-    const monthlyLimit = monthlyQuota?.limit ?? (planTier === 'FREE' ? 50 : planTier === 'PRO' ? 500 : null);
+    const monthlyLimit = monthlyQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 50 : 20) : planTier === 'PRO' ? (isOrgWorkspace ? 1000 : 500) : null);
     const monthlyPct = monthlyLimit ? Math.min(100, Math.round((monthlyUsed / monthlyLimit) * 100)) : 0;
 
     const targetUsed = targetQuota?.used ?? 0;
-    const targetLimit = targetQuota?.limit ?? (planTier === 'FREE' ? 10 : planTier === 'PRO' ? 50 : null);
+    const targetLimit = targetQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 5 : 2) : planTier === 'PRO' ? (isOrgWorkspace ? 50 : 25) : null);
     const targetPct = targetLimit ? Math.min(100, Math.round((targetUsed / targetLimit) * 100)) : 0;
 
-    const memberLimit = memberQuota?.limit ?? (planTier === 'FREE' ? 3 : planTier === 'PRO' ? 10 : null);
+    const memberLimit = memberQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 3 : 1) : planTier === 'PRO' ? (isOrgWorkspace ? 10 : 1) : null);
 
     const entitlements = policy?.entitlements ?? {};
 
@@ -508,8 +512,8 @@ function PlanAndQuotasSection() {
         <>
             <Card
                 icon={<Shield size={14} />}
-                title="Current Plan"
-                subtitle="Your active subscription tier and quota allowances"
+                title={isOrgWorkspace ? `Organization Plan (${scopeLabel})` : "Personal Account Plan"}
+                subtitle={isOrgWorkspace ? "Team-pooled subscription tier and workspace quotas" : "Your individual developer subscription tier and quota allowances"}
                 action={
                     planTier !== 'ENTERPRISE' ? (
                         <Link href="/pricing" style={{ textDecoration: 'none' }}>
@@ -524,11 +528,11 @@ function PlanAndQuotasSection() {
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                                 <span style={{ fontFamily: 'var(--font-sans)', fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{planName}</span>
                                 <span style={{ fontFamily: 'var(--font-sans)', fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: planTier === 'PRO' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255, 255, 255, 0.08)', color: planTier === 'PRO' ? '#60a5fa' : 'var(--text-secondary)' }}>
-                                    {planTier}
+                                    {planTier} ({planAudience})
                                 </span>
                             </div>
                             <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)' }}>
-                                {policy?.plan?.description || 'Standard personal and security researcher plan.'}
+                                {policy?.plan?.description || (isOrgWorkspace ? 'Multi-seat shared organization workspace.' : 'Standard personal and security researcher plan.')}
                             </div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
@@ -543,7 +547,9 @@ function PlanAndQuotasSection() {
                         {/* Daily Scans Meter */}
                         <div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
-                                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>Daily Scans Allowance</span>
+                                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
+                                    {isOrgWorkspace ? 'Organization Daily Scans' : 'Personal Daily Scans'}
+                                </span>
                                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-secondary)' }}>
                                     {dailyLimit !== null ? `${dailyUsed} / ${dailyLimit} scans used` : `${dailyUsed} (Unlimited)`}
                                 </span>
@@ -559,7 +565,9 @@ function PlanAndQuotasSection() {
                         {/* Monthly Scans Meter */}
                         <div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
-                                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>Monthly Scans Allowance</span>
+                                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
+                                    {isOrgWorkspace ? 'Organization Monthly Scans' : 'Personal Monthly Scans'}
+                                </span>
                                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-secondary)' }}>
                                     {monthlyLimit !== null ? `${monthlyUsed} / ${monthlyLimit} scans used` : `${monthlyUsed} (Unlimited)`}
                                 </span>
@@ -572,7 +580,9 @@ function PlanAndQuotasSection() {
                         {/* Active Targets Meter */}
                         <div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
-                                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>Active Targets Quota</span>
+                                <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
+                                    {isOrgWorkspace ? 'Organization Target Assets' : 'Personal Target Assets'}
+                                </span>
                                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-secondary)' }}>
                                     {targetLimit !== null ? `${targetUsed} / ${targetLimit} targets` : `${targetUsed} (Unlimited)`}
                                 </span>
