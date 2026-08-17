@@ -1,7 +1,6 @@
 // src/app/layout.tsx
 
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/lib/theme/ThemeProvider';
 import { AuthProvider } from '@/contexts/auth-context';
 import { QueryProvider } from '@/lib/query/QueryProvider';
@@ -10,40 +9,21 @@ import { DialogProvider } from '@/lib/dialog/DialogProvider';
 // globals.css already @imports themes.css — don't import themes.css here too
 import './globals.css';
 
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
-  weight: ['300', '400', '500', '600', '700'],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  variable: '--font-jetbrains',
-  display: 'swap',
-  weight: ['400', '500', '600'],
-});
-
 export const metadata: Metadata = {
   title: 'Pentoolkit',
   description: 'Security scanning platform',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  // Font variables must be on both <html> AND <body> so that var(--font-inter)
-  // resolves correctly for all elements including portals mounted on body.
-  const fontClasses = `${inter.variable} ${jetbrainsMono.variable}`;
-
-  // <html> carries NO static data-theme: the pre-paint theme script below is the
-  // single owner of that attribute (it must run before first paint to avoid a
-  // light/dark flash). Because that script mutates an attribute that the server
-  // render can't predict (stored/OS theme), suppressHydrationWarning is the
-  // documented React mechanism for this exact case — a hardcoded `data-theme`
-  // here caused a hydration mismatch on every page load for dark-theme users
-  // (SSR "light" vs pre-paint DOM "none").
   return (
-    <html lang="en" className={fontClasses} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+          rel="stylesheet"
+        />
         {/* Theme init — runs before paint to prevent a light/dark flash.
             Mirrors ThemeProvider's resolve logic; dark is the CSS :root default,
             light is [data-theme="light"] on <html>. This script is the only
@@ -54,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className={fontClasses}>
+      <body>
         <QueryProvider>
           <ThemeProvider>
             <KeyboardProvider>
