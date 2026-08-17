@@ -30,6 +30,8 @@ export interface Notification {
   user_id?: string | null;
   recipient_id?: string | null;
   org_id?: string | null;
+  org_name?: string | null;
+  scope?: 'organization' | 'personal';
   type: NotificationType | string;
   title: string;
   body?: string | null;

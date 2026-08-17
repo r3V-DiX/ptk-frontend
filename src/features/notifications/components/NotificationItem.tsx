@@ -291,6 +291,40 @@ export function NotificationItem({
               {timeAgo(notification.created_at)}
             </span>
           )}
+
+          {/* Workspace Scope Pill */}
+          {notification.org_id ? (
+            <span
+              style={{
+                fontSize: 10,
+                fontWeight: 600,
+                padding: '1px 6px',
+                borderRadius: 4,
+                backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                color: 'var(--accent-primary, #38bdf8)',
+                border: '1px solid rgba(56, 189, 248, 0.2)',
+                lineHeight: '14px',
+              }}
+            >
+              {notification.org_name || 'Org'}
+            </span>
+          ) : (
+            <span
+              style={{
+                fontSize: 10,
+                fontWeight: 500,
+                padding: '1px 6px',
+                borderRadius: 4,
+                backgroundColor: 'rgba(148, 163, 184, 0.1)',
+                color: 'var(--text-muted, #94a3b8)',
+                border: '1px solid rgba(148, 163, 184, 0.2)',
+                lineHeight: '14px',
+              }}
+            >
+              Personal
+            </span>
+          )}
+
           {scanId && (
             <span
               style={{
