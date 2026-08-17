@@ -259,14 +259,20 @@ ptkClient.interceptors.request.use((config) => {
     config.timeout = AI_TIMEOUT;
   }
 
-  // Inject active org header on every non-auth request so the backend
-  // can scope all resource queries to the correct org.
-  const isAuthPath = AUTH_PATH_PREFIXES.some(prefix => url.startsWith(prefix));
-  if (!isAuthPath) {
+  // Inject active org header so backend resolves the correct tenant/context.
+  const isAuthLoginPath =
+    url.startsWith('/api/v1/auth/login') ||
+    url.startsWith('/api/v1/auth/register') ||
+    url.startsWith('/api/v1/auth/session/upgrade') ||
+    url.startsWith('/api/v2/sessions');
+
+  if (!isAuthLoginPath) {
     const orgId = orgStore.getOrgId();
+    config.headers = config.headers ?? {};
     if (orgId) {
-      config.headers = config.headers ?? {};
       config.headers['X-Org-ID'] = orgId;
+    } else {
+      config.headers['X-Org-ID'] = 'personal';
     }
   }
 

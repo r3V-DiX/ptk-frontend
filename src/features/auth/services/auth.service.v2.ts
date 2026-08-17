@@ -258,14 +258,16 @@ class AuthServiceV2 {
    */
   async getV2UserProfile(): Promise<UserProfile> {
     const me = await this.getV2Me();
-    let resolvedOrgId = me.active_org_id ?? null;
-    if (resolvedOrgId && me.memberships && me.memberships.length > 0) {
-      const isMember = me.memberships.some(m => m.org_id === resolvedOrgId);
-      if (!isMember) {
-        resolvedOrgId = me.memberships[0].org_id;
-      }
-    } else if (!resolvedOrgId && me.memberships && me.memberships.length > 0) {
-      resolvedOrgId = me.memberships[0].org_id;
+    const storedOrgId = sessionStore.getActiveOrgId();
+
+    // If the stored selection is null (Personal Workspace context), preserve it
+    let resolvedOrgId: string | null = null;
+    if (storedOrgId !== null) {
+      const isMember = me.memberships && me.memberships.length > 0 && me.memberships.some(m => m.org_id === storedOrgId);
+      resolvedOrgId = isMember ? storedOrgId : (me.active_org_id ?? (me.memberships?.[0]?.org_id ?? null));
+    } else {
+      // Explicitly personal workspace context
+      resolvedOrgId = null;
     }
 
     sessionStore.applyContext({

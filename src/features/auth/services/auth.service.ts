@@ -367,7 +367,7 @@ class AuthService {
             throw upgradeErr;
         }
 
-        if (!orgStore.getOrgId()) {
+        if (!orgStore.getOrgId() && sessionStore.getActiveOrgId() !== null) {
             const orgId = raw?.active_org?.org_id ?? null;
             if (orgId) orgStore.setOrgId(orgId);
         }

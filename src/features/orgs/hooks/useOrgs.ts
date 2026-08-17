@@ -73,7 +73,11 @@ export function useOrgs(): UseOrgsResult {
     }
     setActiveOrgId(orgId);
     if (typeof window !== 'undefined') {
-      window.location.reload();
+      if (orgId === null && window.location.pathname.startsWith('/dashboard/org-settings')) {
+        window.location.href = '/dashboard';
+      } else {
+        window.location.reload();
+      }
     }
   }, []);
 
