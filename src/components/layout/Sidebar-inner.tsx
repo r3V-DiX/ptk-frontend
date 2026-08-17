@@ -293,13 +293,19 @@ export function SidebarInner({
         )}
 
         {showExtras && (
-          <div className="sh-sidebar__user">
+          <Link
+            href="/dashboard/profile"
+            onClick={onNavigate}
+            className="sh-sidebar__user"
+            style={{ textDecoration: 'none', cursor: 'pointer' }}
+            title="View Profile"
+          >
             <div className="sh-sidebar__avatar">{initials}</div>
             <div className="sh-sidebar__user-meta">
               <p className="sh-sidebar__user-name">{fullName || 'User'}</p>
               <p className="sh-sidebar__user-email">{email}</p>
             </div>
-          </div>
+          </Link>
         )}
 
         {showBackToDashboard && (
