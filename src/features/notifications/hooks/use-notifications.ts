@@ -26,7 +26,6 @@ export function useNotifications(options: ListNotificationsOptions = {}) {
   return useQuery<NotificationListResponse, Error>({
     queryKey: notificationKeys.list(orgId, options),
     queryFn: () => notificationsService.listNotifications(options),
-    enabled: Boolean(orgId),
-    staleTime: 10_000,
+    staleTime: 5_000,
   });
 }
