@@ -15,6 +15,7 @@ const PUBLIC_ROUTES = [
   '/login',
   '/register',
   '/register/business',
+  '/pricing',
   '/google',
   '/callback',
   '/policy',
