@@ -27,6 +27,16 @@ export interface SuggestedAction {
   prompt?: string;       // sends as follow-up chat question
 }
 
+export interface CopilotAction {
+  type?:        string;
+  action?:      string;
+  url?:         string;
+  scan_id?:     string;
+  target?:      string;
+  label?:       string;
+  message?:     string;
+}
+
 export interface Message {
   id:         string;
   role:       'user' | 'ai';
@@ -35,6 +45,7 @@ export interface Message {
   chat?:      boolean;
   streaming?: boolean;   // true while text is still being revealed
   actions?:   SuggestedAction[];
+  action?:    CopilotAction;
 }
 
 // ─── Score / severity helpers ─────────────────────────────────────────────────

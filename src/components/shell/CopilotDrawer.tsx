@@ -6,9 +6,11 @@
 // as natural continuations of each AI message.
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useShellStore } from '@/lib/store/shellStore';
 import { ptkClient } from '@/lib/api/client';
+import { sessionStore } from '@/lib/store/sessionStore';
+import { orgStore } from '@/lib/store/orgStore';
 import { parsePageContext } from '@/lib/shell/context-engine';
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
@@ -18,8 +20,10 @@ import { UserMessage, AIMessage } from './CopilotMessages';
 import { ThinkingSequence, ErrorMessage, NoDataMessage } from './CopilotStates';
 import { CopilotInput } from './CopilotInput';
 
-import type { BriefingData, Message, SuggestedAction } from './copilot-types';
+import type { BriefingData, Message, SuggestedAction, CopilotAction } from './copilot-types';
 import { getPagePrompts } from './copilot-types';
+
+const PTK_BASE_URL = process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
 
 // ─── Backend response types ───────────────────────────────────────────────────
 
@@ -81,6 +85,7 @@ export function CopilotDrawer() {
   const { copilotOpen, closeCopilot } = useShellStore();
   const { user }  = useAuth();
   const pathname  = usePathname();
+  const router    = useRouter();
   const pageCtx   = useMemo(() => parsePageContext(pathname), [pathname]);
   const prompts   = useMemo(() => getPagePrompts(pageCtx.kind), [pageCtx.kind]);
 
@@ -174,7 +179,7 @@ export function CopilotDrawer() {
     }
   }, [user, prompts]);
 
-  // ── Follow-up chat ────────────────────────────────────────────────────────
+  // ── Follow-up chat via SSE streaming ──────────────────────────────────────
   const sendChat = useCallback(async (question: string) => {
     abortRef.current?.abort();
     const ac = new AbortController(); abortRef.current = ac;
@@ -185,37 +190,128 @@ export function CopilotDrawer() {
     setThinkingStep(0);
     setErrMsg('');
 
-    try {
-      const { data: res }: { data: ChatResponse } = await ptkClient.post(
-        '/api/v1/dashboard/briefing/chat',
-        { question },
-        { signal: ac.signal },
-      );
+    const aiId = `ai-${++msgCountRef.current}`;
+    let aiText = '';
+    let aiAction: CopilotAction | undefined;
 
-      if (res.status === 'ready' && res.answer) {
-        const id = `ai-${++msgCountRef.current}`;
-        setMessages(prev => [...prev, {
-          id,
-          role:      'ai',
-          text:      res.answer!,
-          chat:      true,
-          streaming: true,
-          actions:   buildChatActions(prompts),
-        }]);
-        setLoadState('ready');
-      } else if (res.status === 'no_data') {
-        setLoadState('no_data');
-      } else {
-        setErrMsg(res.message ?? 'I could not answer that right now.');
-        setLoadState('error');
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      const token = sessionStore.getBearerToken();
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const orgId = orgStore.getOrgId();
+      if (orgId) headers['X-Org-ID'] = orgId;
+
+      const response = await fetch(`${PTK_BASE_URL}/api/v1/copilot/chat`, {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({
+          message: question,
+          history: messages.slice(-6).map(m => ({ role: m.role, content: m.text })),
+          page_context: pathname,
+        }),
+        signal: ac.signal,
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
       }
+
+      if (!response.body) {
+        throw new Error('No response body for streaming');
+      }
+
+      // Add placeholder AI message
+      setMessages(prev => [...prev, {
+        id: aiId,
+        role: 'ai',
+        text: '',
+        chat: true,
+        streaming: false,
+        actions: buildChatActions(prompts),
+      }]);
+      setLoadState('ready');
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith('data:')) continue;
+          const jsonStr = trimmed.slice(5).trim();
+          if (!jsonStr) continue;
+          try {
+            const data = JSON.parse(jsonStr);
+            if (data.token) {
+              aiText += data.token;
+              setMessages(prev => prev.map(m => m.id === aiId ? { ...m, text: aiText } : m));
+              scrollToBottom();
+            }
+            if (data.action) {
+              aiAction = data.action;
+              setMessages(prev => prev.map(m => m.id === aiId ? { ...m, action: data.action } : m));
+              // Auto-navigate to scan details page when a scan is initiated
+              if (data.action.url) {
+                setTimeout(() => {
+                  router.push(data.action.url);
+                }, 750);
+              }
+            }
+          } catch {
+            // Ignore parse errors on partial frames
+          }
+        }
+      }
+
+      // Finalize message state
+      setMessages(prev => prev.map(m => m.id === aiId ? {
+        ...m,
+        text: aiText || 'Response received.',
+        action: aiAction,
+      } : m));
+
     } catch (err: unknown) {
       const name = (err as { name?: string }).name;
       if (name === 'CanceledError' || name === 'AbortError') return;
-      setErrMsg("I couldn't complete my analysis. Please try again in a moment.");
-      setLoadState('error');
+
+      // Fallback to legacy chat endpoint if copilot endpoint fails
+      try {
+        const { data: res }: { data: ChatResponse } = await ptkClient.post(
+          '/api/v1/dashboard/briefing/chat',
+          { question },
+          { signal: ac.signal },
+        );
+
+        if (res.status === 'ready' && res.answer) {
+          setMessages(prev => [...prev, {
+            id: aiId,
+            role:      'ai',
+            text:      res.answer!,
+            chat:      true,
+            streaming: true,
+            actions:   buildChatActions(prompts),
+          }]);
+          setLoadState('ready');
+        } else {
+          setErrMsg(res.message ?? 'I could not answer that right now.');
+          setLoadState('error');
+        }
+      } catch {
+        setErrMsg("I couldn't complete my analysis. Please try again in a moment.");
+        setLoadState('error');
+      }
     }
-  }, [prompts]);
+  }, [messages, pathname, prompts, router, scrollToBottom]);
 
   // ── Auto-fetch on first open ──────────────────────────────────────────────
   useEffect(() => {

@@ -8,9 +8,9 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ExternalLink, Zap } from 'lucide-react';
+import { ArrowRight, Check, Copy, ExternalLink, Zap } from 'lucide-react';
 import { CopilotAvatar } from './CopilotHeader';
-import type { Message, SuggestedAction, BriefingData } from './copilot-types';
+import type { Message, SuggestedAction, BriefingData, CopilotAction } from './copilot-types';
 import { sevColor, sevBg, sevBorder, sevDot } from './copilot-types';
 
 // ─── User bubble ──────────────────────────────────────────────────────────────
@@ -32,8 +32,6 @@ export function UserMessage({ text }: { text: string }) {
 }
 
 // ─── Streaming text hook ──────────────────────────────────────────────────────
-// Reveals text character-by-character, then calls onDone when complete.
-// If streaming = false the full text is shown immediately.
 
 function useStreamText(full: string, streaming: boolean, onDone?: () => void) {
   const [shown, setShown] = useState(streaming ? '' : full);
@@ -44,9 +42,8 @@ function useStreamText(full: string, streaming: boolean, onDone?: () => void) {
     setShown('');
     doneRef.current = false;
     let i = 0;
-    // Adaptive speed: ~18ms per char gives natural feel ~55 wpm equivalent
     const tick = () => {
-      i += Math.ceil(full.length / 300) || 1; // chunk size scales with length
+      i += Math.ceil(full.length / 300) || 1;
       if (i >= full.length) {
         setShown(full);
         if (!doneRef.current) { doneRef.current = true; onDone?.(); }
@@ -55,13 +52,170 @@ function useStreamText(full: string, streaming: boolean, onDone?: () => void) {
       setShown(full.slice(0, i));
       timer = window.setTimeout(tick, 12);
     };
-    let timer = window.setTimeout(tick, 60); // small initial pause feels human
+    let timer = window.setTimeout(tick, 60);
     return () => window.clearTimeout(timer);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [full, streaming]);
+  }, [full, streaming, onDone]);
 
   const isDone = shown === full;
   return { shown, isDone };
+}
+
+// ─── Code Block with Copy ─────────────────────────────────────────────────────
+
+function CodeBlock({ code, language }: { code: string; language?: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div style={{
+      margin: '8px 0',
+      borderRadius: 'var(--radius-md)',
+      background: 'var(--bg-card, #0f172a)',
+      border: '1px solid var(--border-default)',
+      overflow: 'hidden',
+      fontSize: 11,
+      fontFamily: 'var(--font-mono)',
+    }}>
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '4px 10px',
+        background: 'var(--bg-elevated, #1e293b)',
+        borderBottom: '1px solid var(--border-subtle)',
+      }}>
+        <span style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+          {language || 'code'}
+        </span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: copied ? 'var(--status-success)' : 'var(--text-muted)',
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            fontSize: 10,
+            padding: '2px 6px',
+            borderRadius: 3,
+          }}
+        >
+          {copied ? <Check size={11} /> : <Copy size={11} />}
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <pre style={{
+        margin: 0,
+        padding: '8px 12px',
+        overflowX: 'auto',
+        color: 'var(--text-primary, #e2e8f0)',
+        lineHeight: 1.45,
+      }}>
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+}
+
+// ─── Action Execution Card ────────────────────────────────────────────────────
+
+function ActionExecutionCard({ action, onClose }: { action: CopilotAction; onClose: () => void }) {
+  const isScan = action.action === 'scan_started' || Boolean(action.scan_id);
+  if (!isScan && !action.url) return null;
+
+  return (
+    <div style={{
+      background: 'var(--bg-elevated)',
+      border: '1px solid var(--border-default)',
+      borderRadius: 'var(--radius-md)',
+      padding: '10px 12px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 8,
+      animation: 'ptk-slide-up 0.2s ease',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--status-success)', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--status-success)', animation: 'ptk-pulse 1.5s infinite' }} />
+          Scan Enqueued & Running
+        </span>
+        {action.target && (
+          <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+            {action.target}
+          </span>
+        )}
+      </div>
+      {action.url && (
+        <Link
+          href={action.url}
+          onClick={onClose}
+          style={{
+            background: 'var(--accent-primary)',
+            color: '#ffffff',
+            padding: '6px 12px',
+            borderRadius: 'var(--radius-sm)',
+            fontSize: 11,
+            fontWeight: 600,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            textDecoration: 'none',
+            transition: 'opacity 0.15s ease',
+          }}
+        >
+          <Zap size={12} />
+          View Live Scan Pipeline &rarr;
+        </Link>
+      )}
+    </div>
+  );
+}
+
+// ─── Formatted Message Content ────────────────────────────────────────────────
+
+function FormattedContent({ text }: { text: string }) {
+  // Simple code block splitter ```language ... ```
+  if (text.includes('```')) {
+    const parts = text.split(/(```[\s\S]*?```)/g);
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {parts.map((part, index) => {
+          if (part.startsWith('```') && part.endsWith('```')) {
+            const firstLineEnd = part.indexOf('\n');
+            const lang = firstLineEnd !== -1 ? part.slice(3, firstLineEnd).trim() : '';
+            const code = firstLineEnd !== -1 ? part.slice(firstLineEnd + 1, -3) : part.slice(3, -3);
+            return <CodeBlock key={index} code={code} language={lang} />;
+          }
+          return (
+            <p key={index} style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-primary)', lineHeight: 'var(--leading-relaxed)' }}>
+              {part}
+            </p>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <p style={{
+      margin: 0,
+      fontSize: 'var(--text-sm)',
+      color: 'var(--text-primary)',
+      lineHeight: 'var(--leading-relaxed)',
+      whiteSpace: 'pre-wrap',
+    }}>
+      {text}
+    </p>
+  );
 }
 
 // ─── AI Message ───────────────────────────────────────────────────────────────
@@ -89,14 +243,9 @@ export function AIMessage({ message, onClose, onAction, onStreamDone }: AIMessag
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 3 }}>
 
-        {/* Narrative text with streaming cursor */}
-        <p style={{
-          margin: 0,
-          fontSize: 'var(--text-sm)',
-          color: 'var(--text-primary)',
-          lineHeight: 'var(--leading-relaxed)',
-        }}>
-          {shown}
+        {/* Narrative text with code blocks and streaming cursor */}
+        <div>
+          <FormattedContent text={shown} />
           {!isDone && (
             <span style={{
               display: 'inline-block', width: 2, height: 14,
@@ -105,7 +254,12 @@ export function AIMessage({ message, onClose, onAction, onStreamDone }: AIMessag
               animation: 'ptk-pulse 0.8s ease infinite',
             }} />
           )}
-        </p>
+        </div>
+
+        {/* Action Card — triggered tool/scan outcome */}
+        {message.action && (
+          <ActionExecutionCard action={message.action} onClose={onClose} />
+        )}
 
         {/* InsightCards — only show once streaming is done */}
         {isDone && message.briefing && message.briefing.needs_attention?.length > 0 && (
