@@ -14,7 +14,9 @@ import type { OnboardingPlan } from '@/features/onboarding/onboardingTypes';
 export default function OnboardingPlansPage() {
   const router = useRouter();
   const { accountType, selectPlan, completeOnboarding } = useOnboardingStore();
-  const { plans, loading: plansLoading } = useOnboardingPlans();
+  const initialAudience = accountType === 'individual' ? 'individual' : 'business';
+  const [currentAudience, setCurrentAudience] = React.useState<'individual' | 'business'>(initialAudience);
+  const { plans, loading: plansLoading } = useOnboardingPlans(currentAudience);
 
   const currentIdentityId = sessionStore.getIdentityId();
   const backHref = accountType === 'business' ? '/onboarding/setup' : '/onboarding/consent';
@@ -72,6 +74,8 @@ export default function OnboardingPlansPage() {
         <PlanStep
           plans={plans}
           loading={plansLoading}
+          audience={currentAudience}
+          onAudienceChange={setCurrentAudience}
           onSelect={handlePlanSelect}
           onBack={handleBack}
         />

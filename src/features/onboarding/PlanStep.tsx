@@ -7,7 +7,7 @@
  * Hallmark-grade viewport-fitted design with refined Lucide iconography.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ArrowRight, Check, CheckCircle as CheckCircle2, Crown, SpinnerGap as Loader2, ShieldCheck, Sparkle as Sparkles, Lightning as Zap } from '@phosphor-icons/react';
 import { Button } from '@/features/auth/components/buttons';
 import { FormAlert } from '@/features/auth/components/feedback';
@@ -16,10 +16,14 @@ import { cn } from '@/lib/cn';
 import type { OnboardingPlan } from './onboardingTypes';
 
 export interface PlanStepProps {
-  /** Plans to present — fed by DUMMY_PLANS (plans.ts). */
+  /** Plans to present — fed by useOnboardingPlans */
   plans: OnboardingPlan[];
   /** Set while plan catalog loads. */
   loading?: boolean;
+  /** Active audience selection (individual | business). */
+  audience?: 'individual' | 'business';
+  /** Audience change callback. */
+  onAudienceChange?: (audience: 'individual' | 'business') => void;
   /** Called with the chosen plan. */
   onSelect: (plan: OnboardingPlan) => void;
   /** Optional back action. */
@@ -29,12 +33,27 @@ export interface PlanStepProps {
 function getPlanTierIcon(planId: string) {
   const id = planId.toLowerCase();
   if (id.includes('enterprise')) return Crown;
-  if (id.includes('pro') || id.includes('professional')) return ShieldCheck;
+  if (id.includes('pro') || id.includes('professional') || id.includes('researcher')) return ShieldCheck;
   return Zap;
 }
 
-export function PlanStep({ plans, loading = false, onSelect }: PlanStepProps) {
+export function PlanStep({
+  plans,
+  loading = false,
+  audience = 'business',
+  onAudienceChange,
+  onSelect,
+}: PlanStepProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // Default selection to highlighted or first plan when plans load or change
+  useEffect(() => {
+    if (plans.length > 0) {
+      const preferred = plans.find((p) => p.highlighted) || plans[0];
+      setSelectedId(preferred.id);
+    }
+  }, [plans]);
+
   const selected = plans.find((p) => p.id === selectedId) ?? null;
 
   return (
@@ -42,23 +61,55 @@ export function PlanStep({ plans, loading = false, onSelect }: PlanStepProps) {
       <div className="mx-auto w-full max-w-5xl">
         <AuthPanel className="p-4 sm:p-6 shadow-xl border-[var(--border-default)]">
           <AuthSection className="gap-4">
-            <div className="flex flex-col gap-1 text-center sm:text-left">
-              <div className="flex items-center gap-1.5 justify-center sm:justify-start text-[var(--accent-primary)]">
-                <Sparkles size={16} />
-                <span className="text-[10px] font-bold uppercase tracking-wider">
-                  Plan & Capacity
-                </span>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-center sm:text-left">
+              <div>
+                <div className="flex items-center gap-1.5 justify-center sm:justify-start text-[var(--accent-primary)]">
+                  <Sparkles size={16} />
+                  <span className="text-[10px] font-bold uppercase tracking-wider">
+                    Plan & Capacity
+                  </span>
+                </div>
+                <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl mt-0.5">
+                  Choose your plan
+                </h1>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Select your starting workspace tier — explore features with no upfront payment.
+                </p>
               </div>
-              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                Choose your plan
-              </h1>
-              <p className="text-xs text-muted-foreground">
-                Your workspace is ready. Choose a starting plan — activation and billing are handled later.
-              </p>
+
+              {/* Segmented audience switcher */}
+              {onAudienceChange && (
+                <div className="inline-flex self-center sm:self-auto rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)] p-1">
+                  <button
+                    type="button"
+                    onClick={() => onAudienceChange('individual')}
+                    className={cn(
+                      'rounded-md px-3 py-1.5 text-xs font-semibold transition-all',
+                      audience === 'individual'
+                        ? 'bg-[var(--accent-primary)] text-white shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    Individual
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onAudienceChange('business')}
+                    className={cn(
+                      'rounded-md px-3 py-1.5 text-xs font-semibold transition-all',
+                      audience === 'business'
+                        ? 'bg-[var(--accent-primary)] text-white shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    Teams & Business
+                  </button>
+                </div>
+              )}
             </div>
 
             <FormAlert variant="info" title="No billing today" className="py-2 text-xs">
-              Your selection is a temporary starting tier. No payment is required.
+              Your selection sets initial limits. You can adjust your plan at any time from Organization Settings.
             </FormAlert>
 
             {loading ? (
@@ -133,8 +184,8 @@ function PlanCard({ plan, selected, onSelect }: PlanCardProps) {
       )}
     >
       {plan.highlighted ? (
-        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-[var(--accent-primary)] px-2 py-0.5 text-[9px] font-semibold text-primary-foreground shadow-sm uppercase tracking-wide">
-          Most popular
+        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-[var(--accent-primary)] px-2.5 py-0.5 text-[9px] font-bold text-white shadow-sm uppercase tracking-wide">
+          Recommended
         </span>
       ) : null}
 
@@ -157,7 +208,7 @@ function PlanCard({ plan, selected, onSelect }: PlanCardProps) {
             </div>
           </div>
           {selected ? (
-            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-primary-foreground mt-1">
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-white mt-1">
               <Check size={10} strokeWidth={3} aria-hidden="true" />
             </span>
           ) : (

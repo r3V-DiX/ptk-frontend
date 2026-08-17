@@ -25,14 +25,20 @@
 // only reads these fields.
 
 export interface OnboardingPlan {
-  /** Stable plan id — the key the (future) real API would use. */
+  /** Stable plan id */
   id: string;
   name: string;
   tagline: string;
-  /** Display-only price label. Billing is NOT wired into onboarding. */
   priceLabel: string;
   description: string;
   features: string[];
+  audience?: 'individual' | 'business';
+  tier?: string;
+  priceMonthly?: number;
+  maxScansPerDay?: number | null;
+  maxScansPerMonth?: number | null;
+  maxTargets?: number | null;
+  seatLimit?: number | null;
   /** Middle/featured tier — rendered with a highlight treatment. */
   highlighted?: boolean;
 }
