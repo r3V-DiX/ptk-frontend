@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { CheckCircle, XCircle, Loader2, Building2, Users, ArrowRight, Mail, ShieldCheck } from 'lucide-react';
+import { CheckCircle, XCircle, Loader2, Building2, Users, ArrowRight, Mail, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { orgService } from '@/features/orgs/services/org.service';
 import { orgStore } from '@/lib/store/orgStore';
@@ -16,12 +16,14 @@ interface InvitePreview {
   org_name: string;
   org_slug: string;
   role: string;
+  email?: string;
   expires_at: string;
 }
 
 type State =
   | 'loading'       // fetching preview / auth resolving
   | 'preview'       // show confirm screen (authenticated)
+  | 'mismatch'      // logged in with different email
   | 'accepting'     // POST in progress
   | 'success'       // accepted
   | 'error'         // accept failed
@@ -156,7 +158,7 @@ function RoleBadge({ role }: { role: string }) {
 function JoinPageInner() {
   const router       = useRouter();
   const searchParams = useSearchParams();
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, logout } = useAuth();
 
   const token = searchParams.get('token');
 
@@ -171,10 +173,8 @@ function JoinPageInner() {
     orgService.previewInvitation(token)
       .then(data => {
         setPreview(data);
-        // Don't transition yet — wait for auth resolution
       })
       .catch((err: unknown) => {
-        // ptkClient rejects with normalized ErrorResponse (err.error.status_code), not axios err.response
         const statusCode = (err as any)?.error?.status_code ?? (err as any)?.response?.status;
         if (statusCode === 410) { setState('expired'); return; }
         const detail =
@@ -187,8 +187,7 @@ function JoinPageInner() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  // Step 2: once auth resolves, decide initial state (preview vs unauthenticated)
-  // Do NOT run once accepting/success/error is set — that would reset back to preview
+  // Step 2: once auth resolves, decide initial state (preview vs unauthenticated vs mismatch)
   useEffect(() => {
     if (authLoading) return;
     if (state === 'no_token' || state === 'expired' || state === 'error') return;
@@ -197,6 +196,8 @@ function JoinPageInner() {
 
     if (!user) {
       setState('unauthenticated');
+    } else if (preview.email && user.email && preview.email.trim().toLowerCase() !== user.email.trim().toLowerCase()) {
+      setState('mismatch');
     } else {
       setState('preview');
     }
@@ -217,6 +218,27 @@ function JoinPageInner() {
       setErrMsg(detail);
       setState('error');
     }
+  };
+
+  const handleSwitchToInvitedEmail = async () => {
+    try {
+      await logout();
+    } catch {
+      // ignore
+    }
+    const returnParam = encodeURIComponent(`/join?token=${token}`);
+    const emailParam = preview?.email ? `&email=${encodeURIComponent(preview.email)}` : '';
+    router.push(`/login?redirect=${returnParam}${emailParam}`);
+  };
+
+  const handleSwitchAccount = async () => {
+    try {
+      await logout();
+    } catch {
+      // ignore
+    }
+    const returnParam = encodeURIComponent(`/join?token=${token}`);
+    router.push(`/login?redirect=${returnParam}`);
   };
 
   // ── no token ────────────────────────────────────────────────────────────────
@@ -311,6 +333,65 @@ function JoinPageInner() {
           <p style={{ marginTop: 16, fontSize: 12, color: 'var(--text-muted)' }}>
             Your invitation is preserved after sign in.
           </p>
+        </div>
+      </Page>
+    );
+  }
+
+  // ── email mismatch ──────────────────────────────────────────────────────────
+  if (state === 'mismatch' && preview) {
+    return (
+      <Page>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ width: 56, height: 56, borderRadius: '50%', margin: '0 auto 20px', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <AlertTriangle size={26} color="#f59e0b" strokeWidth={1.5} />
+          </div>
+
+          <h1 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
+            Account Mismatch
+          </h1>
+
+          <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6 }}>
+            This invitation to join <strong style={{ color: 'var(--text-secondary)' }}>{preview.org_name}</strong> was sent to:
+          </p>
+
+          <div style={{ margin: '0 0 16px', padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Invited address</span>
+              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent-primary-text)', fontFamily: 'var(--font-mono)' }}>{preview.email}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Signed in as</span>
+              <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>{user?.email}</span>
+            </div>
+          </div>
+
+          <p style={{ margin: '0 0 20px', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+            To accept this invitation, please sign in with the invited email address.
+          </p>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {preview.email && (
+              <button
+                onClick={handleSwitchToInvitedEmail}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: 'var(--radius-md)', background: 'var(--accent-primary)', color: '#fff', fontSize: 14, fontWeight: 600, border: 'none', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}
+              >
+                Sign in as {preview.email} <ArrowRight size={15} />
+              </button>
+            )}
+            <button
+              onClick={handleSwitchAccount}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', border: '1px solid var(--border-default)', fontSize: 14, fontWeight: 500, cursor: 'pointer', fontFamily: 'var(--font-sans)' }}
+            >
+              Sign in with a different account
+            </button>
+            <button
+              onClick={() => router.push('/dashboard')}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 38, borderRadius: 'var(--radius-md)', background: 'transparent', color: 'var(--text-muted)', border: 'none', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'var(--font-sans)' }}
+            >
+              Back to dashboard
+            </button>
+          </div>
         </div>
       </Page>
     );

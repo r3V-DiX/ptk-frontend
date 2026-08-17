@@ -129,6 +129,17 @@ export function NotificationItem({
     (notification.meta?.scan_id as string | undefined) ||
     (notification.resource_type === 'scan' ? notification.resource_id : null);
 
+  const inviteUrl =
+    (notification.meta?.invite_url as string | undefined) ||
+    (notification.meta?.token ? `/join?token=${notification.meta.token}` : null);
+
+  const isReportNotification =
+    notification.type === 'report_ready' ||
+    notification.type === 'report_failed' ||
+    notification.type === 'report_blocked' ||
+    notification.resource_type === 'report' ||
+    !!notification.meta?.report_id;
+
   const isOrgNotification =
     notification.type === 'org_invite_sent' ||
     notification.type === 'org_invite_accepted' ||
@@ -144,8 +155,12 @@ export function NotificationItem({
     }
 
     // Safe navigation
-    if (scanId) {
+    if (inviteUrl) {
+      router.push(inviteUrl);
+    } else if (scanId) {
       router.push(`/dashboard/scans/${encodeURIComponent(scanId)}`);
+    } else if (isReportNotification) {
+      router.push('/dashboard/reports');
     } else if (isOrgNotification) {
       router.push('/dashboard/org-settings');
     }

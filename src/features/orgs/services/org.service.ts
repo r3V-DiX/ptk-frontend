@@ -220,9 +220,10 @@ export const orgService = {
     await ptkClient.post(API_ENDPOINTS.ORGS.RESEND_INVITATION(orgId, invId), {});
   },
 
-  async previewInvitation(token: string): Promise<{ org_id: string; org_name: string; org_slug: string; role: string; expires_at: string }> {
+  async previewInvitation(token: string): Promise<{ org_id: string; org_name: string; org_slug: string; role: string; email?: string; expires_at: string }> {
     const res = await ptkClient.get(API_ENDPOINTS.ORGS.PREVIEW_INVITATION(token));
-    return res.data as { org_id: string; org_name: string; org_slug: string; role: string; expires_at: string };
+    const payload = (res.data as any)?.data || res.data;
+    return payload as { org_id: string; org_name: string; org_slug: string; role: string; email?: string; expires_at: string };
   },
 
   async acceptInvitation(token: string): Promise<{ org_id: string; role: string }> {
