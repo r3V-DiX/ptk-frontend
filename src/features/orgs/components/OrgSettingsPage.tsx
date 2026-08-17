@@ -284,7 +284,7 @@ export function OrgSettingsPage() {
   const { orgs, switchOrg } = useOrgs();
 
   const isOwner = myRole === 'owner' || user?.id === org?.owner_id;
-  const canReadMembers = can(V2_PERMISSIONS.MEMBER_READ) || myRole !== 'viewer';
+  const canManageMembers = isOwner || myRole === 'admin' || can(V2_PERMISSIONS.MEMBER_MANAGE);
 
   // Compute Governance & Security Posture Score (0-100)
   const healthScore = useMemo(() => {
@@ -303,20 +303,23 @@ export function OrgSettingsPage() {
     if (rawTab && VALID_TABS.includes(rawTab)) {
       if (rawTab === 'danger' && !isOwner) {
         setTab('overview');
+      } else if (rawTab === 'members' && !canManageMembers) {
+        setTab('overview');
       } else if (rawTab !== tab) {
         setTab(rawTab);
       }
     }
-  }, [rawTab, tab, isOwner]);
+  }, [rawTab, tab, isOwner, canManageMembers]);
 
   const handleTabChange = useCallback((newTab: string) => {
     const valid = newTab as Tab;
     if (valid === 'danger' && !isOwner) return;
+    if (valid === 'members' && !canManageMembers) return;
     setTab(valid);
     const params = new URLSearchParams(window.location.search);
     params.set('tab', valid);
     router.replace(`/dashboard/org-settings?${params.toString()}`, { scroll: false });
-  }, [isOwner, router]);
+  }, [isOwner, canManageMembers, router]);
 
   // Global Keyboard Shortcuts
   useEffect(() => {
@@ -332,7 +335,7 @@ export function OrgSettingsPage() {
 
       if (TAB_SHORTCUTS[e.key]) {
         const targetTab = TAB_SHORTCUTS[e.key];
-        if (targetTab === 'members' && !canReadMembers) return;
+        if (targetTab === 'members' && !canManageMembers) return;
         if (targetTab === 'danger' && !isOwner) return;
         e.preventDefault();
         handleTabChange(targetTab);
@@ -341,7 +344,7 @@ export function OrgSettingsPage() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [canReadMembers, handleTabChange, isOwner, toast]);
+  }, [canManageMembers, handleTabChange, isOwner, toast]);
 
   const copySlug = () => {
     if (!org) return;
@@ -650,7 +653,9 @@ export function OrgSettingsPage() {
             <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
               <span><kbd style={{ background: 'var(--bg-card)', padding: '2px 5px', borderRadius: 3, border: '1px solid var(--border-default)' }}>1</kbd> Overview</span>
               <span><kbd style={{ background: 'var(--bg-card)', padding: '2px 5px', borderRadius: 3, border: '1px solid var(--border-default)' }}>2</kbd> General</span>
-              <span><kbd style={{ background: 'var(--bg-card)', padding: '2px 5px', borderRadius: 3, border: '1px solid var(--border-default)' }}>3</kbd> Members</span>
+              {canManageMembers && (
+                <span><kbd style={{ background: 'var(--bg-card)', padding: '2px 5px', borderRadius: 3, border: '1px solid var(--border-default)' }}>3</kbd> Members</span>
+              )}
               <span><kbd style={{ background: 'var(--bg-card)', padding: '2px 5px', borderRadius: 3, border: '1px solid var(--border-default)' }}>4</kbd> Billing</span>
               {isOwner && (
                 <span><kbd style={{ background: 'var(--bg-card)', padding: '2px 5px', borderRadius: 3, border: '1px solid var(--border-default)' }}>5</kbd> Danger Zone</span>
@@ -680,7 +685,7 @@ export function OrgSettingsPage() {
             <TabsTrigger value="general" icon={<Gear size={14} />} className="w-full justify-start py-2.5 px-3">
               General
             </TabsTrigger>
-            {canReadMembers && (
+            {canManageMembers && (
               <TabsTrigger
                 value="members"
                 icon={<Users size={14} />}
@@ -707,7 +712,7 @@ export function OrgSettingsPage() {
             <TabsContent value="general">
               <OrgGeneralTab org={org} myRole={myRole} onUpdated={setOrg} />
             </TabsContent>
-            {canReadMembers && (
+            {canManageMembers && (
               <TabsContent value="members">
                 <OrgMembersTab org={org} myRole={myRole} />
               </TabsContent>
