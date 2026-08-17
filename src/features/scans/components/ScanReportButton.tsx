@@ -61,27 +61,15 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
         setDropdownOpen(false);
         setActionError(null);
         setSelectedFormat(format);
+        setDownloading(true);
 
-        // If report is already READY and URL available, trigger direct download
-        if (isReady && reportUrl) {
-            setDownloading(true);
-            try {
-                await downloadReport(scanId, format, reportUrl);
-            } catch (err: unknown) {
-                const e = err as { message?: string };
-                setActionError(e?.message ?? `Failed to download ${format.toUpperCase()} report`);
-            } finally {
-                setDownloading(false);
-            }
-            return;
-        }
-
-        // Otherwise, trigger asynchronous V2 generation job
         try {
-            await generateMutation.mutateAsync({ scanId, format });
+            await downloadReport(scanId, format, isReady ? reportUrl : null);
         } catch (err: unknown) {
-            const e = err as { error?: { detail?: string }; message?: string };
-            setActionError(e?.error?.detail ?? e?.message ?? 'Failed to queue report generation');
+            const e = err as { message?: string };
+            setActionError(e?.message ?? `Failed to download ${format.toUpperCase()} report`);
+        } finally {
+            setDownloading(false);
         }
     };
 

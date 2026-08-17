@@ -95,15 +95,24 @@ export async function downloadReport(
       timeout: 120_000,
     });
   } catch (err: any) {
+    // If 404 on V2, try V1 fallback
     if (err?.response?.status === 404) {
-      res = await ptkClient.get(`/api/v1/reports/${encodeURIComponent(scanId)}/download`, {
-        params: { format },
-        responseType: 'blob',
-        timeout: 120_000,
-      });
+      try {
+        res = await ptkClient.get(`/api/v1/reports/${encodeURIComponent(scanId)}/download`, {
+          params: { format },
+          responseType: 'blob',
+          timeout: 120_000,
+        });
+      } catch (fallbackErr: any) {
+        await _extractAndThrowBlobError(fallbackErr);
+      }
     } else {
-      throw err;
+      await _extractAndThrowBlobError(err);
     }
+  }
+
+  if (!res) {
+    throw new Error('Download failed: server did not return a response');
   }
 
   const disposition = res.headers['content-disposition'] ?? '';
@@ -207,9 +216,24 @@ export async function downloadBulkReport(bulkScanId: string, format: 'csv' | 'ht
   _triggerDownload(res.data, filename, res.headers['content-type']);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// INTERNAL HELPERS
-// ─────────────────────────────────────────────────────────────────────────────
+async function _extractAndThrowBlobError(err: any): Promise<never> {
+  if (err?.response?.data instanceof Blob) {
+    try {
+      const text = await err.response.data.text();
+      const parsed = JSON.parse(text);
+      const detail = parsed?.error?.detail || parsed?.detail || parsed?.message;
+      if (detail) {
+        throw new Error(detail);
+      }
+    } catch (parseErr) {
+      if (parseErr instanceof Error && parseErr.message && !parseErr.message.includes('JSON')) {
+        throw parseErr;
+      }
+    }
+  }
+  const fallbackMessage = err?.error?.detail || err?.response?.data?.detail || err?.message || 'Download failed';
+  throw new Error(fallbackMessage);
+}
 
 function _triggerDownload(blob: Blob, filename: string, contentType?: string) {
   const url = window.URL.createObjectURL(new Blob([blob], { type: contentType }));

@@ -18,6 +18,7 @@ import type {
 } from '@/types/entitlements.types';
 import { TOOLS } from '@/lib/config/tools';
 import { sessionStore } from '@/lib/store/sessionStore';
+import { useAuth } from '@/contexts/auth-context';
 
 export const ENTITLEMENTS_QUERY_KEYS = {
   all: ['organization-entitlements'] as const,
@@ -52,9 +53,17 @@ export function useOrganizationPolicy(orgId?: string | null) {
  * Derive enriched scanner tool definitions from the server-authoritative organization policy.
  * Tools are combined with local metadata (display names, configuration fields) while
  * strict availability and lockout reasons are driven entirely by the backend policy.
+ * Platform administrators bypass all entitlement locks.
  */
 export function useEffectiveTools(orgId?: string | null) {
   const { data: policy, isLoading, isError, error, refetch } = useOrganizationPolicy(orgId);
+  let isPlatformAdmin = false;
+  try {
+    const auth = useAuth();
+    isPlatformAdmin = Boolean(auth.isPlatformAdmin || auth.user?.isPlatformAdmin);
+  } catch {
+    // Outside AuthProvider
+  }
 
   const enrichedTools: EnrichedToolDefinition[] = useMemo(() => {
     // If policy is not yet loaded, map static TOOLS to loading/pending safe defaults
@@ -63,6 +72,24 @@ export function useEffectiveTools(orgId?: string | null) {
     const isSuspended = policy?.is_suspended ?? false;
 
     return TOOLS.map((def) => {
+      // Platform admins have universal access
+      if (isPlatformAdmin) {
+        return {
+          id: def.id,
+          label: def.label,
+          displayName: def.displayName,
+          desc: def.desc,
+          color: def.color,
+          configurable: def.configurable,
+          allowed: true,
+          reason: null,
+          presentationState: 'AVAILABLE' as ToolPresentationState,
+          stateDescription: 'Available (Platform Admin)',
+          rateLimitPerMinute: 600,
+          fields: def.fields ?? [],
+        };
+      }
+
       const toolPolicy: EffectiveToolPolicy | undefined = policyTools[def.id];
 
       // If backend explicitly provided policy for this tool
@@ -130,7 +157,7 @@ export function useEffectiveTools(orgId?: string | null) {
         rateLimitPerMinute: rateLimit,
       };
     });
-  }, [policy]);
+  }, [policy, isPlatformAdmin]);
 
   const allowedToolIds = useMemo(
     () => enrichedTools.filter((t) => t.allowed).map((t) => t.id),
@@ -141,8 +168,8 @@ export function useEffectiveTools(orgId?: string | null) {
     tools: enrichedTools,
     allowedToolIds,
     policy,
-    isLoading,
-    isError,
+    isLoading: isPlatformAdmin ? false : isLoading,
+    isError: isPlatformAdmin ? false : isError,
     error,
     refetch,
   };
@@ -150,19 +177,28 @@ export function useEffectiveTools(orgId?: string | null) {
 
 /**
  * Check whether a specific feature is entitled for the active or given organization.
+ * Platform administrators always have all features unlocked.
  */
 export function useEntitlement(feature: string, orgId?: string | null) {
   const { data: policy, isLoading, isError } = useOrganizationPolicy(orgId);
+  let isPlatformAdmin = false;
+  try {
+    const auth = useAuth();
+    isPlatformAdmin = Boolean(auth.isPlatformAdmin || auth.user?.isPlatformAdmin);
+  } catch {
+    // Outside AuthProvider
+  }
 
   const isEntitled = useMemo(() => {
+    if (isPlatformAdmin) return true;
     if (!policy || !policy.entitlements) return false;
     return Boolean(policy.entitlements[feature]);
-  }, [policy, feature]);
+  }, [policy, feature, isPlatformAdmin]);
 
   return {
     isEntitled,
-    isLoading,
-    isError,
+    isLoading: isPlatformAdmin ? false : isLoading,
+    isError: isPlatformAdmin ? false : isError,
     plan: policy?.plan,
   };
 }
@@ -172,15 +208,29 @@ export function useEntitlement(feature: string, orgId?: string | null) {
  */
 export function useQuota(quotaKey: string, orgId?: string | null) {
   const { data: policy, isLoading, isError } = useOrganizationPolicy(orgId);
+  let isPlatformAdmin = false;
+  try {
+    const auth = useAuth();
+    isPlatformAdmin = Boolean(auth.isPlatformAdmin || auth.user?.isPlatformAdmin);
+  } catch {
+    // Outside AuthProvider
+  }
 
   const quota: QuotaItem | null = useMemo(() => {
+    if (isPlatformAdmin) {
+      return {
+        limit: null,
+        used: 0,
+        remaining: 999999,
+      } as QuotaItem;
+    }
     if (!policy || !policy.quotas) return null;
     return policy.quotas[quotaKey] ?? null;
-  }, [policy, quotaKey]);
+  }, [policy, quotaKey, isPlatformAdmin]);
 
   return {
     quota,
-    isLoading,
-    isError,
+    isLoading: isPlatformAdmin ? false : isLoading,
+    isError: isPlatformAdmin ? false : isError,
   };
 }
