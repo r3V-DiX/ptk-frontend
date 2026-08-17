@@ -67,40 +67,49 @@ export async function downloadReport(
   format: ReportFormat,
   reportUrl?: string | null
 ): Promise<void> {
-  let downloadUrl = reportUrl;
+  const filename = `report_${scanId.slice(-8)}.${format}`;
 
-  if (!downloadUrl) {
-    // Check report status to retrieve ready URL if available
-    const statusData = await getReportStatus(scanId);
-    if (statusData.status === 'READY' && statusData.report_url) {
-      downloadUrl = statusData.report_url;
-    } else {
-      throw new Error(
-        `Report for scan ${scanId} is not ready for download (current status: ${statusData.status})`
-      );
+  // If a ready presigned URL is already available and format is html/pdf
+  if (reportUrl && format !== 'csv' && (reportUrl.startsWith('http://') || reportUrl.startsWith('https://'))) {
+    try {
+      const a = document.createElement('a');
+      a.href = reportUrl;
+      a.download = filename;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      return;
+    } catch {
+      // fallback to backend download endpoint
     }
   }
 
-  const filename = `report_${scanId.slice(-8)}.${format}`;
-
-  // If downloadUrl is a presigned URL or direct relative URL
-  if (downloadUrl.startsWith('http://') || downloadUrl.startsWith('https://')) {
-    const a = document.createElement('a');
-    a.href = downloadUrl;
-    a.download = filename;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  } else {
-    // Fetch blob via authenticated client if relative endpoint
-    const res = await ptkClient.get(downloadUrl, {
+  // Fetch blob via authenticated download endpoint (V2 with V1 fallback)
+  let res;
+  try {
+    res = await ptkClient.get(`/api/v2/scans/${encodeURIComponent(scanId)}/download`, {
+      params: { format },
       responseType: 'blob',
       timeout: 120_000,
     });
-    _triggerDownload(res.data, filename, res.headers['content-type']);
+  } catch (err: any) {
+    if (err?.response?.status === 404) {
+      res = await ptkClient.get(`/api/v1/reports/${encodeURIComponent(scanId)}/download`, {
+        params: { format },
+        responseType: 'blob',
+        timeout: 120_000,
+      });
+    } else {
+      throw err;
+    }
   }
+
+  const disposition = res.headers['content-disposition'] ?? '';
+  const match = disposition.match(/filename="?([^";\s]+)"?/);
+  const resolvedFilename = match ? match[1] : filename;
+  _triggerDownload(res.data, resolvedFilename, res.headers['content-type']);
 }
 
 /**
@@ -155,6 +164,8 @@ export async function getScanReport(scanId: string): Promise<ScanReportData> {
     findingsByTool[tool].push(finding);
   }
 
+  const toolRawOutputs = (scan as any).tool_raw_outputs || {};
+
   return {
     scan_id: scan.id,
     target: scan.target,
@@ -171,7 +182,7 @@ export async function getScanReport(scanId: string): Promise<ScanReportData> {
     severity_counts: severityCounts,
     findings_by_tool: findingsByTool,
     findings: findingsList,
-    tool_raw_outputs: {},
+    tool_raw_outputs: toolRawOutputs,
   };
 }
 

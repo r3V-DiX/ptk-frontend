@@ -51,14 +51,8 @@ export default function ReportDetailPage() {
         const key = `${sid}-${format}`;
         setDownloading(prev => ({ ...prev, [key]: true }));
         try {
-            const status = await getReportStatus(sid);
-            if (status.status === 'READY' && status.report_url) {
-                await downloadReport(sid, format, status.report_url);
-                success(`${format.toUpperCase()} report downloaded`);
-            } else {
-                await generateReport(sid, format);
-                success(`${format.toUpperCase()} report generation queued`);
-            }
+            await downloadReport(sid, format, report?.report_url);
+            success(`${format.toUpperCase()} report downloaded`);
         }
         catch (err: unknown) {
             const errObj = err as { message?: string; error?: { detail?: string } };
