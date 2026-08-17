@@ -419,6 +419,7 @@ function EngagementCard({
   );
 }
 
+import { Suspense } from 'react';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
@@ -431,7 +432,9 @@ export default function EngagementsPage() {
       description="Coordinate penetration testing engagements, assign operational scopes, and track compliance deliverables."
       requiredTier="enterprise"
     >
-      <EngagementsContent />
+      <Suspense fallback={<div className="p-8 text-center text-sm text-[var(--text-muted)]">Loading engagements…</div>}>
+        <EngagementsContent />
+      </Suspense>
     </FeatureGate>
   );
 }

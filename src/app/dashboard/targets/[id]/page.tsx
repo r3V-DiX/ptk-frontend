@@ -4,7 +4,7 @@
 // Extends the existing target detail page with intelligence tabs.
 // All existing tabs (overview, findings, scans, surface, subdomains) are preserved unchanged.
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback, Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
@@ -98,7 +98,7 @@ function IntelRiskTabWrapper({ targetId }: { targetId: string }) {
     return <AssetRiskPanel risk={data.risk} />;
 }
 
-export default function TargetDetailPage() {
+function TargetDetailPageContent() {
     const params       = useParams();
     const router       = useRouter();
     const searchParams = useSearchParams();
@@ -295,5 +295,13 @@ export default function TargetDetailPage() {
                 />
             )}
         </div>
+    );
+}
+
+export default function TargetDetailPage() {
+    return (
+        <Suspense fallback={<div className="p-8 text-center text-sm text-[var(--text-muted)]">Loading target details…</div>}>
+            <TargetDetailPageContent />
+        </Suspense>
     );
 }

@@ -10,8 +10,22 @@
 // /register/business (the middleware lists /register and /register/business as
 // public auth routes).
 
+import { Suspense } from 'react';
 import { BusinessSignupContent } from './BusinessSignupContent';
 
+function CenteredSpinner() {
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-primary)' }}>
+      <div style={{ width: 24, height: 24, borderRadius: '50%', border: '2px solid var(--border-default)', borderTopColor: 'var(--accent-primary)', animation: 'spin 0.8s linear infinite' }} />
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    </div>
+  );
+}
+
 export default function BusinessSignupPage() {
-  return <BusinessSignupContent />;
+  return (
+    <Suspense fallback={<CenteredSpinner />}>
+      <BusinessSignupContent />
+    </Suspense>
+  );
 }

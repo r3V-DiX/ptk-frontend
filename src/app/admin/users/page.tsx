@@ -3,7 +3,7 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import {
@@ -35,7 +35,7 @@ import type { PlatformUser } from '@/features/platform-admin/types';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/contexts/toast-context';
 
-export default function AdminUsersPage() {
+function AdminUsersPageContent() {
   const { success, error: showError, info: showInfo } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -519,5 +519,13 @@ export default function AdminUsersPage() {
         onCancel={() => setConfirmDialog({ open: false })}
       />
     </div>
+  );
+}
+
+export default function AdminUsersPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-sm text-[var(--text-muted)]">Loading platform users…</div>}>
+      <AdminUsersPageContent />
+    </Suspense>
   );
 }

@@ -3,7 +3,7 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import {
@@ -31,7 +31,7 @@ import type { PlatformOrganization } from '@/features/platform-admin/types';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/contexts/toast-context';
 
-export default function AdminOrganizationsPage() {
+function AdminOrganizationsPageContent() {
   const { success, error: showError, info: showInfo } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -435,5 +435,13 @@ export default function AdminOrganizationsPage() {
         onCancel={() => setConfirmDialog({ open: false })}
       />
     </div>
+  );
+}
+
+export default function AdminOrganizationsPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-sm text-[var(--text-muted)]">Loading platform organizations…</div>}>
+      <AdminOrganizationsPageContent />
+    </Suspense>
   );
 }
