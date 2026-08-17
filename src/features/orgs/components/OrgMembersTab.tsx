@@ -401,10 +401,12 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
     try {
       const [m, inv] = await Promise.all([
         orgService.listMembers(org.id),
-        canManage ? orgService.listInvitations(org.id) : Promise.resolve([]),
+        canManage
+          ? orgService.listInvitations(org.id).catch(() => [])
+          : Promise.resolve([]),
       ]);
       setMembers(m);
-      setInvitations(inv as Invitation[]);
+      setInvitations((inv || []) as Invitation[]);
     } catch {
       toast.error('Failed to load members');
     } finally { setLoading(false); }

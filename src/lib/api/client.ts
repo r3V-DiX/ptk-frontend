@@ -219,8 +219,7 @@ const AI_TIMEOUT = 60000;
 // Auth endpoints must NOT carry X-Org-ID — they run before org context exists.
 // Both V1 (/api/v1/auth/*) and V2 (/api/v2/auth/* + /api/v2/sessions) are
 // identity-scoped: V2 identity is resolved from the bearer session (FI-A3.1),
-// so org scoping is the backend's job (context selection) rather than a header.
-const AUTH_PATH_PREFIXES = ['/api/v1/auth', '/api/v2'];
+const AUTH_PATH_PREFIXES = ['/api/v1/auth', '/api/v2/auth', '/api/v2/sessions'];
 
 // V2 endpoints are bearer-token authenticated. The token comes from
 // sessionStore.getBearerToken() — the real access_token delivered by the
