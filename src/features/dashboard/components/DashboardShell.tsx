@@ -231,8 +231,8 @@ export function DashboardShell() {
       />
 
       {/* 6 · What is happening now? + 7 · What should we do? */}
-      <div className="grid gap-4 lg:grid-cols-4 items-start">
-        <LiveActivity recentScans={recentScans} className="lg:col-span-3" />
+      <div className="grid gap-4 lg:grid-cols-2 items-start">
+        <LiveActivity recentScans={recentScans} className="lg:col-span-1" />
         <AiSummary className="lg:col-span-1" />
       </div>
 
