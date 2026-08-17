@@ -280,11 +280,21 @@ export function OrgSettingsPage() {
 
   const { user } = useAuth();
   const { data: policy } = useOrganizationPolicy(orgId ?? undefined);
-  const { can } = useV2Capabilities();
+  const { activeRoleId, memberships } = useV2Capabilities();
   const { orgs, switchOrg } = useOrgs();
 
-  const isOwner = myRole === 'owner' || user?.id === org?.owner_id;
-  const canManageMembers = isOwner || myRole === 'admin' || can(V2_PERMISSIONS.MEMBER_MANAGE);
+  // Resolve role from all authoritative sources
+  const effectiveRole = useMemo(() => {
+    if (org?.my_role) return org.my_role.toLowerCase();
+    const activeM = memberships.find((m) => m.org_id === orgId && m.status === 'ACTIVE');
+    if (activeM?.role_id) return activeM.role_id.replace('role_', '').toLowerCase();
+    if (activeRoleId) return activeRoleId.replace('role_', '').toLowerCase();
+    if (myRole) return myRole.toLowerCase();
+    return 'viewer';
+  }, [org?.my_role, memberships, orgId, activeRoleId, myRole]);
+
+  const isOwner = effectiveRole === 'owner' || (Boolean(user?.id) && Boolean(org?.owner_id) && user?.id === org?.owner_id);
+  const canManageMembers = isOwner || effectiveRole === 'admin';
 
   // Compute Governance & Security Posture Score (0-100)
   const healthScore = useMemo(() => {

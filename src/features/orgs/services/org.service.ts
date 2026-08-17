@@ -137,7 +137,7 @@ export const orgService = {
         is_active: orgData.is_active ?? true,
         created_at: orgData.created_at || new Date().toISOString(),
         member_count: orgData.member_count ?? 1,
-        my_role: orgData.my_role ?? 'owner',
+        my_role: orgData.my_role ?? 'viewer',
       };
     } catch {
       const res = await ptkClient.get<Org>(API_ENDPOINTS.ORGS.GET(id));
