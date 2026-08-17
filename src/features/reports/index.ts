@@ -1,4 +1,6 @@
 // src/features/reports/index.ts
-// Studio, wizard, builder, and related UI components have been removed (unused).
-// Only the reports service remains active.
+// Pentoolkit V2 Authoritative Reports Feature Module (FE-V2-REPORTS-1)
+export * from './types';
 export * from './services/reports.service';
+export * from './hooks/use-generate-report';
+export * from './hooks/use-report-status';

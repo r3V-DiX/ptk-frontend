@@ -258,11 +258,21 @@ class AuthServiceV2 {
    */
   async getV2UserProfile(): Promise<UserProfile> {
     const me = await this.getV2Me();
+    let resolvedOrgId = me.active_org_id ?? null;
+    if (resolvedOrgId && me.memberships && me.memberships.length > 0) {
+      const isMember = me.memberships.some(m => m.org_id === resolvedOrgId);
+      if (!isMember) {
+        resolvedOrgId = me.memberships[0].org_id;
+      }
+    } else if (!resolvedOrgId && me.memberships && me.memberships.length > 0) {
+      resolvedOrgId = me.memberships[0].org_id;
+    }
+
     sessionStore.applyContext({
-      active_org_id: me.active_org_id ?? null,
+      active_org_id: resolvedOrgId,
       active_workspace_id: me.active_workspace_id ?? null,
     });
-    return mapV2IdentityToProfile(me.identity, me.memberships, me.active_org_id, me.active_workspace_id);
+    return mapV2IdentityToProfile(me.identity, me.memberships, resolvedOrgId, me.active_workspace_id);
   }
 
   /**

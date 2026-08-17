@@ -11,8 +11,6 @@ import { ArrowLeft, CalendarClock, Layers, Clock, FileBarChart, Download } from 
 import { useToast } from '@/contexts/toast-context';
 import { enterIn } from '@/lib/animations';
 import { useAuth } from '@/contexts/auth-context';
-import { useEntitlement } from '@/features/entitlements/hooks/use-organization-policy';
-import { downloadReport } from '@/features/reports/services/reports.service';
 import { useScanDetail }  from '@/features/scans/hooks/use-scan-detail';
 import { useScanActions } from '@/features/scans/hooks/use-scan-actions';
 import FindingDetailModal  from '@/components/findings/FindingDetailModal';
@@ -21,6 +19,7 @@ import ScanInsightsCard    from '@/components/scans/ScanInsightsCard';
 import ConfirmDialog       from '@/components/ui/ConfirmDialog';
 import SubfinderNmapBanner from '@/features/scans/components/SubfinderNmapBanner';
 import ScanHeader          from '@/features/scans/components/ScanHeader';
+import { ScanReportButton } from '@/features/scans/components/ScanReportButton';
 import { ScanDelta }       from '@/components/scans/ScanDelta';
 import {
     ScanProgressBar,
@@ -52,24 +51,6 @@ export default function ScanDetailPage() {
     } = detail;
 
     useSetBreadcrumb(scanId, scan?.target ?? undefined);
-
-    const { isEntitled: canPdf } = useEntitlement('pdf_reports');
-    const { isEntitled: canCsv } = useEntitlement('csv_export');
-    const { error: toastError } = useToast();
-
-    const [downloading, setDownloading] = useState<Record<string, boolean>>({});
-    const handleDownload = async (fmt: 'html' | 'pdf' | 'csv') => {
-        if (downloading[fmt] || !scan) return;
-        setDownloading(prev => ({ ...prev, [fmt]: true }));
-        try {
-            await downloadReport(scanId, fmt);
-        } catch (err: unknown) {
-            const e = err as { error?: { detail?: string }; message?: string };
-            toastError(e?.error?.detail ?? e?.message ?? 'Report download failed. Please retry.');
-        } finally {
-            setDownloading(prev => ({ ...prev, [fmt]: false }));
-        }
-    };
 
     type ScanExt = typeof scan & { report_generated_at?: string | null };
     const scanExt = scan as ScanExt;
@@ -309,28 +290,7 @@ export default function ScanDetailPage() {
                         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; }}>
                         <CalendarClock size={12} /> Schedule recurring →
                     </Link>
-                    <button onClick={() => handleDownload('html')} disabled={downloading['html']}
-                        style={{ padding: '7px 14px', fontSize: 12, fontWeight: 600, borderRadius: 'var(--radius-sm)', color: 'white', backgroundColor: 'var(--accent-primary)', border: '1px solid var(--accent-primary)', cursor: downloading['html'] ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-sans)', opacity: downloading['html'] ? 0.7 : 1 }}
-                        onMouseEnter={e => { if (!downloading['html']) (e.currentTarget as HTMLElement).style.opacity = '0.86'; }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.opacity = '1'; }}>
-                        <FileBarChart size={12} /> {downloading['html'] ? 'Downloading…' : 'HTML Report'}
-                    </button>
-                    {canPdf && (
-                        <button onClick={() => handleDownload('pdf')} disabled={downloading['pdf']}
-                            style={{ padding: '7px 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', cursor: downloading['pdf'] ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-sans)', opacity: downloading['pdf'] ? 0.7 : 1 }}
-                            onMouseEnter={e => { if (!downloading['pdf']) { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-strong)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; } }}
-                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}>
-                            <Download size={12} /> {downloading['pdf'] ? 'Downloading…' : 'PDF'}
-                        </button>
-                    )}
-                    {canCsv && (
-                        <button onClick={() => handleDownload('csv')} disabled={downloading['csv']}
-                            style={{ padding: '7px 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', cursor: downloading['csv'] ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-sans)', opacity: downloading['csv'] ? 0.7 : 1 }}
-                            onMouseEnter={e => { if (!downloading['csv']) { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-strong)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; } }}
-                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}>
-                            <Download size={12} /> {downloading['csv'] ? 'Downloading…' : 'CSV'}
-                        </button>
-                    )}
+                    <ScanReportButton scanId={scanId} />
                 </div>
             )}
 

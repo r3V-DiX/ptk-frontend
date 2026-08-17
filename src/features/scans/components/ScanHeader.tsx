@@ -2,10 +2,9 @@
 // src/features/scans/components/ScanHeader.tsx
 
 import React from 'react';
-import { Trash2, RefreshCw, Download, FileText } from 'lucide-react';
+import { Trash2, RefreshCw, FileText } from 'lucide-react';
 import ScanStatusBadge from '@/components/scans/ScanStatusBadge';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
-import { downloadReport } from '@/features/reports/services/reports.service';
 import Link from 'next/link';
 import { ScanReportButton } from './ScanReportButton';
 
@@ -36,18 +35,10 @@ export default function ScanHeader({
     scanId, target, targetId, preset, tools, currentStatus,
     cancelling, rescanning, rescanError, hasReport, onCancelClick, onDeleteClick, onRescan,
 }: Props) {
-    const [exportLoading, setExportLoading] = React.useState(false);
-    const [actionError,   setActionError]   = React.useState<string | null>(null);
+    const [actionError, setActionError] = React.useState<string | null>(null);
 
     const isCompleted         = currentStatus === 'completed';
     const isCancelledOrFailed = currentStatus === 'cancelled' || currentStatus === 'failed' || currentStatus === 'timeout';
-
-    const handleExportCsv = async () => {
-        setExportLoading(true); setActionError(null);
-        try { await downloadReport(scanId, 'csv'); }
-        catch { setActionError('Failed to export CSV.'); }
-        finally { setExportLoading(false); }
-    };
 
     return (
         <div>
@@ -136,17 +127,6 @@ export default function ScanHeader({
                         >
                             <FileText size={12} /> View Report
                         </Link>
-                    )}
-
-                    {isCompleted && (
-                        <button onClick={handleExportCsv} disabled={exportLoading}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', cursor: exportLoading ? 'not-allowed' : 'pointer', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', opacity: exportLoading ? 0.6 : 1, fontFamily: 'var(--font-sans)', transition: 'all var(--transition-fast)' }}
-                            onMouseEnter={e => { if (!exportLoading) { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-primary)'; el.style.borderColor = 'var(--border-strong)'; } }}
-                            onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-secondary)'; el.style.borderColor = 'var(--border-default)'; }}>
-                            {exportLoading
-                                ? <><span style={{ width: 10, height: 10, borderRadius: '50%', border: '1.5px solid currentColor', borderTopColor: 'transparent', animation: 'sd-spin 0.7s linear infinite', display: 'inline-block' }} /> Exporting...</>
-                                : <><Download size={13} /> Export CSV</>}
-                        </button>
                     )}
                 </div>
             </div>

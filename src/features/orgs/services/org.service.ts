@@ -125,8 +125,24 @@ export const orgService = {
   },
 
   async getOrg(id: string): Promise<Org> {
-    const res = await ptkClient.get<Org>(API_ENDPOINTS.ORGS.GET(id));
-    return res.data;
+    try {
+      const res = await ptkClient.get<any>(`/api/v2/organizations/${encodeURIComponent(id)}`);
+      const orgData = res.data;
+      return {
+        id: orgData.id,
+        name: orgData.name,
+        slug: orgData.slug,
+        owner_id: orgData.owner_id,
+        plan: (orgData.plan_id || 'free').toLowerCase(),
+        is_active: orgData.is_active ?? true,
+        created_at: orgData.created_at || new Date().toISOString(),
+        member_count: orgData.member_count ?? 1,
+        my_role: orgData.my_role ?? 'owner',
+      };
+    } catch {
+      const res = await ptkClient.get<Org>(API_ENDPOINTS.ORGS.GET(id));
+      return res.data;
+    }
   },
 
   async createOrg(payload: CreateOrgPayload): Promise<Org> {

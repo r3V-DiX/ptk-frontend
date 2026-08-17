@@ -1,8 +1,14 @@
 'use client';
+// src/features/scans/components/ScanReportButton.tsx
+// Unified Pentoolkit V2 Asynchronous Report Action (FE-V2-REPORTS-1)
 
-import { useState, useEffect, useRef } from 'react';
-import { FileText, Loader2, Download, ChevronDown, Table } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { FileText, Loader2, Download, ChevronDown, Table, Lock, AlertCircle, RefreshCw } from 'lucide-react';
+import { useReportStatus } from '@/features/reports/hooks/use-report-status';
+import { useGenerateReport } from '@/features/reports/hooks/use-generate-report';
 import { downloadReport } from '@/features/reports/services/reports.service';
+import type { ReportFormat } from '@/features/reports/types';
+import { useEntitlement, useQuota } from '@/features/entitlements/hooks/use-organization-policy';
 
 interface ScanReportButtonProps {
     scanId:   string;
@@ -10,32 +16,83 @@ interface ScanReportButtonProps {
 }
 
 export function ScanReportButton({ scanId, compact = false }: ScanReportButtonProps) {
-    const [downloading,  setDownloading]  = useState<string | null>(null); // format being downloaded
-    const [error,        setError]        = useState<string | null>(null);
-    const [dropdownOpen, setDropdownOpen] = useState(false);
-    const dropdownRef = useRef<HTMLDivElement>(null);
+    const [selectedFormat, setSelectedFormat] = useState<ReportFormat>('html');
+    const [downloading, setDownloading]       = useState(false);
+    const [actionError, setActionError]       = useState<string | null>(null);
+    const [dropdownOpen, setDropdownOpen]     = useState(false);
+    const dropdownRef                         = useRef<HTMLDivElement>(null);
+
+    // V2 Authoritative Lifecycle Polling & Mutation
+    const {
+        reportStatus,
+        isQueued,
+        isRunning,
+        isReady,
+        isFailed,
+        isBlocked,
+        isProcessing,
+        reportUrl,
+    } = useReportStatus(scanId);
+
+    const generateMutation = useGenerateReport();
+
+    // UX-only Entitlements and Quotas
+    const entitleGenerate = useEntitlement('reports.generate');
+    const entitlePdf      = useEntitlement('reports.export_pdf');
+    const entitleCsv      = useEntitlement('reports.export_csv');
+    const { quota }       = useQuota('reports_per_month');
+
+    const isQuotaExhausted = Boolean(
+        quota && quota.limit !== null && quota.remaining !== null && quota.remaining <= 0
+    );
 
     useEffect(() => {
         if (!dropdownOpen) return;
         const handler = (e: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node))
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
                 setDropdownOpen(false);
+            }
         };
         document.addEventListener('mousedown', handler);
         return () => document.removeEventListener('mousedown', handler);
     }, [dropdownOpen]);
 
-    const handleDownload = async (format: 'html' | 'pdf' | 'csv') => {
+    const handleSelectAndGenerate = async (format: ReportFormat) => {
         setDropdownOpen(false);
-        setDownloading(format);
-        setError(null);
+        setActionError(null);
+        setSelectedFormat(format);
+
+        // If report is already READY and URL available, trigger direct download
+        if (isReady && reportUrl) {
+            setDownloading(true);
+            try {
+                await downloadReport(scanId, format, reportUrl);
+            } catch (err: unknown) {
+                const e = err as { message?: string };
+                setActionError(e?.message ?? `Failed to download ${format.toUpperCase()} report`);
+            } finally {
+                setDownloading(false);
+            }
+            return;
+        }
+
+        // Otherwise, trigger asynchronous V2 generation job
         try {
-            await downloadReport(scanId, format);
+            await generateMutation.mutateAsync({ scanId, format });
         } catch (err: unknown) {
             const e = err as { error?: { detail?: string }; message?: string };
-            setError(e?.error?.detail ?? e?.message ?? `Failed to download ${format.toUpperCase()} report`);
-        } finally {
-            setDownloading(null);
+            setActionError(e?.error?.detail ?? e?.message ?? 'Failed to queue report generation');
+        }
+    };
+
+    const handleMainClick = () => {
+        if (isProcessing) return;
+        if (isReady && reportUrl) {
+            handleSelectAndGenerate(selectedFormat);
+        } else if (isFailed) {
+            handleSelectAndGenerate(selectedFormat);
+        } else {
+            setDropdownOpen((o) => !o);
         }
     };
 
@@ -43,48 +100,107 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
     const fs = compact ? 12 : 13;
     const px = compact ? 10 : 14;
 
-    const busy = !!downloading;
+    const busy = isProcessing || generateMutation.isPending || downloading;
 
-    const formats: { key: 'html' | 'pdf' | 'csv'; label: string; icon: React.ReactNode }[] = [
-        { key: 'html', label: 'Download HTML', icon: <FileText size={12} /> },
-        { key: 'pdf',  label: 'Download PDF',  icon: <Download size={12} /> },
-        { key: 'csv',  label: 'Download CSV',  icon: <Table    size={12} /> },
+    const formats: {
+        key: ReportFormat;
+        label: string;
+        icon: React.ReactNode;
+        isEntitled: boolean;
+        lockReason?: string;
+    }[] = [
+        {
+            key: 'html',
+            label: 'HTML Report',
+            icon: <FileText size={12} />,
+            isEntitled: entitleGenerate.isEntitled,
+            lockReason: 'Requires report generation entitlement',
+        },
+        {
+            key: 'pdf',
+            label: 'PDF Document',
+            icon: <Download size={12} />,
+            isEntitled: entitleGenerate.isEntitled && entitlePdf.isEntitled,
+            lockReason: 'Requires Pro/Enterprise PDF export',
+        },
+        {
+            key: 'csv',
+            label: 'CSV Data Export',
+            icon: <Table size={12} />,
+            isEntitled: entitleGenerate.isEntitled && entitleCsv.isEntitled,
+            lockReason: 'Requires CSV export entitlement',
+        },
     ];
+
+    // Label for main button based on lifecycle
+    let buttonLabel = 'Generate Report';
+    let buttonIcon  = <FileText size={13} />;
+
+    if (downloading) {
+        buttonLabel = `Downloading ${selectedFormat.toUpperCase()}...`;
+        buttonIcon  = <Loader2 size={13} style={{ animation: 'sd-spin 0.7s linear infinite' }} />;
+    } else if (generateMutation.isPending || isQueued) {
+        buttonLabel = 'Report queued...';
+        buttonIcon  = <Loader2 size={13} style={{ animation: 'sd-spin 0.7s linear infinite' }} />;
+    } else if (isRunning) {
+        buttonLabel = 'Generating report...';
+        buttonIcon  = <Loader2 size={13} style={{ animation: 'sd-spin 0.7s linear infinite' }} />;
+    } else if (isReady) {
+        buttonLabel = 'Download Report';
+        buttonIcon  = <Download size={13} />;
+    } else if (isFailed) {
+        buttonLabel = 'Retry Report';
+        buttonIcon  = <RefreshCw size={13} />;
+    } else if (isBlocked) {
+        buttonLabel = 'Report Unavailable';
+        buttonIcon  = <AlertCircle size={13} />;
+    }
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? 0 : 4 }}>
             <div ref={dropdownRef} style={{ position: 'relative', display: 'inline-flex' }}>
 
-                {/* Main button */}
+                {/* Main Action Button */}
                 <button
-                    disabled={busy}
-                    onClick={() => setDropdownOpen(o => !o)}
+                    disabled={busy || isBlocked || (!isReady && isQuotaExhausted)}
+                    onClick={handleMainClick}
                     style={{
                         display: 'inline-flex', alignItems: 'center', gap: 6,
                         height: h, padding: `0 ${px}px`,
                         fontSize: fs, fontWeight: 500, fontFamily: 'var(--font-sans)',
-                        backgroundColor: 'var(--bg-elevated)',
-                        color: 'var(--accent-primary)',
-                        border: '1px solid var(--accent-border)',
+                        backgroundColor: isFailed ? 'var(--sev-high-bg)' : 'var(--bg-elevated)',
+                        color: isFailed ? 'var(--sev-high-text)' : 'var(--accent-primary)',
+                        border: `1px solid ${isFailed ? 'var(--sev-high-border)' : 'var(--accent-border)'}`,
                         borderRight: 'none',
                         borderRadius: 'var(--radius-sm) 0 0 var(--radius-sm)',
-                        cursor: busy ? 'not-allowed' : 'pointer',
-                        opacity: busy ? 0.7 : 1,
+                        cursor: (busy || isBlocked || (!isReady && isQuotaExhausted)) ? 'not-allowed' : 'pointer',
+                        opacity: (busy && !isProcessing && !downloading) ? 0.7 : 1,
                         transition: 'all var(--transition-fast)',
                     }}
-                    onMouseEnter={e => { if (!busy) (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-subtle)'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-elevated)'; }}
+                    onMouseEnter={(e) => {
+                        if (!busy && !isBlocked) {
+                            (e.currentTarget as HTMLElement).style.backgroundColor = isFailed
+                                ? 'var(--sev-high-bg)'
+                                : 'var(--accent-subtle)';
+                        }
+                    }}
+                    onMouseLeave={(e) => {
+                        (e.currentTarget as HTMLElement).style.backgroundColor = isFailed
+                            ? 'var(--sev-high-bg)'
+                            : 'var(--bg-elevated)';
+                    }}
                 >
-                    {busy
-                        ? <><Loader2 size={13} style={{ animation: 'sd-spin 0.7s linear infinite' }} /> Downloading {downloading?.toUpperCase()}…</>
-                        : <><FileText size={13} /> Download Report</>
-                    }
+                    {buttonIcon}
+                    <span>{buttonLabel}</span>
                 </button>
 
-                {/* Chevron */}
+                {/* Dropdown Toggle */}
                 <button
-                    onClick={e => { e.stopPropagation(); setDropdownOpen(o => !o); }}
-                    disabled={busy}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        if (!busy && !isBlocked) setDropdownOpen((o) => !o);
+                    }}
+                    disabled={busy || isBlocked}
                     style={{
                         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                         height: h, width: h,
@@ -93,54 +209,113 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
                         border: '1px solid var(--accent-border)',
                         borderLeft: '1px solid var(--accent-border)',
                         borderRadius: '0 var(--radius-sm) var(--radius-sm) 0',
-                        cursor: busy ? 'not-allowed' : 'pointer',
+                        cursor: (busy || isBlocked) ? 'not-allowed' : 'pointer',
                         transition: 'all var(--transition-fast)',
                     }}
-                    onMouseEnter={e => { if (!busy) (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-subtle)'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-elevated)'; }}
+                    onMouseEnter={(e) => {
+                        if (!busy && !isBlocked) (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-subtle)';
+                    }}
+                    onMouseLeave={(e) => {
+                        (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-elevated)';
+                    }}
+                    aria-label="Select report format"
                 >
-                    <ChevronDown size={13} style={{ transform: dropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+                    <ChevronDown
+                        size={13}
+                        style={{
+                            transform: dropdownOpen ? 'rotate(180deg)' : 'none',
+                            transition: 'transform 0.15s',
+                        }}
+                    />
                 </button>
 
-                {/* Dropdown */}
+                {/* Format Menu */}
                 {dropdownOpen && (
-                    <div style={{
-                        position: 'absolute', top: '100%', right: 0, marginTop: 4, zIndex: 50,
-                        backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)',
-                        borderRadius: 'var(--radius-sm)', boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
-                        minWidth: 180, overflow: 'hidden',
-                    }}>
-                        {formats.map((f, i) => (
-                            <button
-                                key={f.key}
-                                onClick={() => handleDownload(f.key)}
-                                disabled={busy}
+                    <div
+                        style={{
+                            position: 'absolute', top: '100%', right: 0, marginTop: 4, zIndex: 50,
+                            backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)',
+                            borderRadius: 'var(--radius-sm)', boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
+                            minWidth: 210, overflow: 'hidden',
+                        }}
+                    >
+                        {/* Quota Banner if present */}
+                        {quota && quota.limit !== null && (
+                            <div
                                 style={{
-                                    width: '100%', display: 'flex', alignItems: 'center', gap: 8,
-                                    padding: '9px 14px', fontSize: 12, fontFamily: 'var(--font-sans)',
-                                    color: 'var(--text-secondary)', backgroundColor: 'transparent',
-                                    border: 'none',
-                                    borderBottom: i < formats.length - 1 ? '1px solid var(--border-subtle)' : 'none',
-                                    cursor: busy ? 'not-allowed' : 'pointer',
-                                    textAlign: 'left', opacity: busy ? 0.5 : 1,
+                                    padding: '6px 12px',
+                                    fontSize: 10,
+                                    color: isQuotaExhausted ? 'var(--sev-high-text)' : 'var(--text-muted)',
+                                    backgroundColor: isQuotaExhausted ? 'var(--sev-high-bg)' : 'var(--bg-subtle)',
+                                    borderBottom: '1px solid var(--border-subtle)',
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    fontFamily: 'var(--font-sans)',
                                 }}
-                                onMouseEnter={e => { if (!busy) { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'var(--bg-elevated)'; el.style.color = 'var(--text-primary)'; }}}
-                                onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'transparent'; el.style.color = 'var(--text-secondary)'; }}
                             >
-                                {downloading === f.key
-                                    ? <Loader2 size={12} style={{ animation: 'sd-spin 0.7s linear infinite' }} />
-                                    : f.icon
-                                }
-                                {f.label}
-                            </button>
-                        ))}
+                                <span>Monthly Reports:</span>
+                                <span style={{ fontWeight: 600 }}>
+                                    {quota.used} / {quota.limit} ({quota.remaining} left)
+                                </span>
+                            </div>
+                        )}
+
+                        {formats.map((f, i) => {
+                            const disabled = !f.isEntitled || isQuotaExhausted;
+                            return (
+                                <button
+                                    key={f.key}
+                                    onClick={() => !disabled && handleSelectAndGenerate(f.key)}
+                                    disabled={disabled || busy}
+                                    style={{
+                                        width: '100%',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        padding: '9px 14px',
+                                        fontSize: 12,
+                                        fontFamily: 'var(--font-sans)',
+                                        color: disabled ? 'var(--text-faint)' : 'var(--text-secondary)',
+                                        backgroundColor: 'transparent',
+                                        border: 'none',
+                                        borderBottom: i < formats.length - 1 ? '1px solid var(--border-subtle)' : 'none',
+                                        cursor: (disabled || busy) ? 'not-allowed' : 'pointer',
+                                        textAlign: 'left',
+                                        opacity: disabled ? 0.6 : 1,
+                                    }}
+                                    title={!f.isEntitled ? f.lockReason : isQuotaExhausted ? 'Report quota reached' : undefined}
+                                    onMouseEnter={(e) => {
+                                        if (!disabled && !busy) {
+                                            const el = e.currentTarget as HTMLElement;
+                                            el.style.backgroundColor = 'var(--bg-elevated)';
+                                            el.style.color = 'var(--text-primary)';
+                                        }
+                                    }}
+                                    onMouseLeave={(e) => {
+                                        const el = e.currentTarget as HTMLElement;
+                                        el.style.backgroundColor = 'transparent';
+                                        el.style.color = disabled ? 'var(--text-faint)' : 'var(--text-secondary)';
+                                    }}
+                                >
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                        {f.icon}
+                                        <span>{f.label}</span>
+                                    </div>
+                                    {!f.isEntitled && (
+                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: 10, color: 'var(--accent-primary)' }}>
+                                            <Lock size={10} /> Upgrade
+                                        </span>
+                                    )}
+                                </button>
+                            );
+                        })}
                     </div>
                 )}
             </div>
 
-            {error && (
+            {actionError && (
                 <span style={{ fontSize: 11, color: 'var(--sev-high-text)', fontFamily: 'var(--font-sans)' }}>
-                    {error}
+                    {actionError}
                 </span>
             )}
         </div>

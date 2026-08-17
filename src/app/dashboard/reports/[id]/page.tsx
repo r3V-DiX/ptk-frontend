@@ -9,6 +9,8 @@ import ScanInsightsCard from '@/components/scans/ScanInsightsCard';
 import {
     getScanReport,
     downloadReport,
+    generateReport,
+    getReportStatus,
     type ScanReportData,
 } from '@/features/reports/services/reports.service';
 import ReportsExportButtons from '../ReportsExportButtons';
@@ -34,11 +36,11 @@ export default function ReportDetailPage() {
     const fetchReport = useCallback(async () => {
         setLoading(true); setError(null);
         try {
-            setReport(await getScanReport(scanId, true));
+            setReport(await getScanReport(scanId));
         } catch (err: unknown) {
-            const e = err as { error?: { status_code?: number; detail?: string } };
+            const e = err as { error?: { status_code?: number; detail?: string }; message?: string };
             const status = e?.error?.status_code;
-            setError(status === 404 ? 'Scan not found.' : status === 400 ? 'Scan is not completed yet.' : status === 403 ? 'Not authorized.' : 'Failed to load report.');
+            setError(status === 404 ? 'Scan not found.' : status === 400 ? 'Scan is not completed yet.' : status === 403 ? 'Not authorized.' : (e?.error?.detail ?? e?.message ?? 'Failed to load report.'));
         } finally { setLoading(false); }
     }, [scanId]);
 
@@ -48,8 +50,20 @@ export default function ReportDetailPage() {
         e.stopPropagation();
         const key = `${sid}-${format}`;
         setDownloading(prev => ({ ...prev, [key]: true }));
-        try { await downloadReport(sid, format); success(`${format.toUpperCase()} downloaded`); }
-        catch { toastError(`Failed to download ${format.toUpperCase()}`); }
+        try {
+            const status = await getReportStatus(sid);
+            if (status.status === 'READY' && status.report_url) {
+                await downloadReport(sid, format, status.report_url);
+                success(`${format.toUpperCase()} report downloaded`);
+            } else {
+                await generateReport(sid, format);
+                success(`${format.toUpperCase()} report generation queued`);
+            }
+        }
+        catch (err: unknown) {
+            const errObj = err as { message?: string; error?: { detail?: string } };
+            toastError(errObj?.error?.detail ?? errObj?.message ?? `Failed to export ${format.toUpperCase()}`);
+        }
         finally { setDownloading(prev => ({ ...prev, [key]: false })); }
     };
 

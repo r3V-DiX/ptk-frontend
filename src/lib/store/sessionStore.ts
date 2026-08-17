@@ -179,8 +179,8 @@ export const sessionStore = {
       pending: null, // a completed session consumes the OTP challenge
     });
     setSessionMarker();
-    if (input.active_org_id !== undefined) orgStore.setOrgId(input.active_org_id ?? null);
-    if (input.active_workspace_id !== undefined) orgStore.setWorkspaceId(input.active_workspace_id ?? null);
+    orgStore.setOrgId(input.active_org_id ?? null);
+    orgStore.setWorkspaceId(input.active_workspace_id ?? null);
   },
 
   // ── Context (active org / workspace) ─────────────────────────────────────

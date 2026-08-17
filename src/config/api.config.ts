@@ -101,14 +101,18 @@ export const API_ENDPOINTS = {
         DELETE: (id: string) => `/api/v2/scans/${id}`,
         STATUS: (id: string) => `/api/v2/scans/${id}/status`,
         CANCEL: (id: string) => `/api/v2/scans/${id}/cancel`,
-        FINDINGS: (id: string) => `/api/v2/scans/${id}/findings`,
-        REPORT: (id: string) => `/api/v2/scans/${id}/generate-report`,
+        FINDINGS: (id: string) => `/api/v2/scans/${encodeURIComponent(id)}/findings`,
+        REPORT: (id: string) => `/api/v2/scans/${encodeURIComponent(id)}/generate-report`,
+        REPORT_STATUS: (id: string) => `/api/v2/scans/${encodeURIComponent(id)}/report-status`,
         PRESETS: '/api/v2/scans/presets',
         STATS: '/api/v2/scans/stats/summary',
     },
 
-    REPORTS: {
-        GET: (id: string) => `/api/v1/reports/${id}`,
+    // ── Reports V2 (FE-V2-REPORTS-1) ──────────────────────────────────────────
+    // Asynchronous report generation pipeline with Celery execution
+    REPORTS_V2: {
+        GENERATE: (scanId: string) => `/api/v2/scans/${encodeURIComponent(scanId)}/generate-report`,
+        STATUS:   (scanId: string) => `/api/v2/scans/${encodeURIComponent(scanId)}/report-status`,
     },
 
     BULK_SCANS: {

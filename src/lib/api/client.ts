@@ -335,6 +335,13 @@ ptkClient.interceptors.response.use(
       dispatchConsentRequired(errorCode);
     }
 
+    // If an org-scoped request failed because the user is not a member of the cached org,
+    // clear the invalid org so subsequent requests don't loop with the stale X-Org-ID.
+    const errorMessage = String((errorDetail?.detail as string) || (errorDetail?.message as string) || '');
+    if (statusCode === 403 && (errorMessage.includes("not a member of this organization") || errorCode === "ORGANIZATION_NOT_IN_MEMBERSHIPS")) {
+      orgStore.setOrgId(null);
+    }
+
     return Promise.reject(error);
   }
 );

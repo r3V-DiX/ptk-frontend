@@ -1,103 +1,212 @@
+/**
+ * src/features/reports/services/reports.service.ts
+ *
+ * Authoritative V2 Reports Service (FE-V2-REPORTS-1).
+ * Interacts exclusively with V2 asynchronous reporting pipeline:
+ *   - POST /api/v2/scans/{scan_id}/generate-report
+ *   - GET  /api/v2/scans/{scan_id}/report-status
+ *
+ * Zero active dependencies on legacy /api/v1/reports/* endpoints.
+ */
+
 import { ptkClient } from '@/lib/api/client';
+import { API_ENDPOINTS } from '@/config/api.config';
 import type { BulkScanReport } from '@/lib/types';
+import type {
+  GenerateReportData,
+  GenerateReportResponse,
+  ReportFormat,
+  ReportStatusData,
+  ReportStatusResponse,
+  ScanReportData,
+  ReportFinding,
+} from '../types';
+import { getScan, getScanFindings } from '@/features/scans/services/scans.service';
 
-export type ReportFormat = 'html' | 'pdf' | 'csv';
+export type { ReportFormat, ReportFinding, ScanReportData } from '../types';
 
-export interface ReportFinding {
-    id:                string;
-    tool:              string;
-    severity:          string;
-    title:             string;
-    description:       string;
-    evidence:          string;
-    status:            string;
-    notes:             string | null;
-    is_false_positive: boolean;
-    created_at:        string | null;
+// ─────────────────────────────────────────────────────────────────────────────
+// V2 ASYNCHRONOUS REPORT METHODS
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Queue or reuse an asynchronous report generation job on the backend Celery pipeline.
+ * Does NOT perform synchronous rendering in the HTTP handler.
+ */
+export async function generateReport(
+  scanId: string,
+  format: ReportFormat = 'html'
+): Promise<GenerateReportData> {
+  const endpoint = API_ENDPOINTS.REPORTS_V2.GENERATE(scanId);
+  const response = await ptkClient.post<GenerateReportResponse>(
+    endpoint,
+    undefined,
+    {
+      params: { format },
+    }
+  );
+  return response.data?.data ?? (response.data as unknown as GenerateReportData);
 }
 
-export interface ScanReportData {
-    scan_id:             string;
-    target:              string;
-    tools:               string[];
-    status:              string;
-    findings_count:      number;
-    created_at:          string | null;
-    started_at:          string | null;
-    completed_at:        string | null;
-    report_generated_at: string | null;
-    has_report:          boolean;
-    ai_insights?:        unknown | null;
-    severity_counts: {
-        critical: number; high: number; medium: number; low: number; info: number;
-    };
-    findings_by_tool: Record<string, ReportFinding[]>;
-    findings:         ReportFinding[];
-    tool_raw_outputs?: Record<string, string>;
+/**
+ * Retrieve server-authoritative report lifecycle status.
+ * Returns safe state (QUEUED, RUNNING, READY, FAILED, BLOCKED) and presigned URL when ready.
+ */
+export async function getReportStatus(scanId: string): Promise<ReportStatusData> {
+  const endpoint = API_ENDPOINTS.REPORTS_V2.STATUS(scanId);
+  const response = await ptkClient.get<ReportStatusResponse>(endpoint);
+  return response.data?.data ?? (response.data as unknown as ReportStatusData);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DOWNLOAD  — one function, any format
-// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * Trigger file download for a generated report.
+ * Uses the backend-provided presigned URL without silently triggering a new generation job.
+ */
+export async function downloadReport(
+  scanId: string,
+  format: ReportFormat,
+  reportUrl?: string | null
+): Promise<void> {
+  let downloadUrl = reportUrl;
 
-export async function downloadReport(scanId: string, format: ReportFormat): Promise<void> {
-    const res = await ptkClient.get(`/api/v1/reports/${scanId}/download`, {
-        params:       { format },
-        responseType: 'blob',
-        timeout:      120_000,
-    });
+  if (!downloadUrl) {
+    // Check report status to retrieve ready URL if available
+    const statusData = await getReportStatus(scanId);
+    if (statusData.status === 'READY' && statusData.report_url) {
+      downloadUrl = statusData.report_url;
+    } else {
+      throw new Error(
+        `Report for scan ${scanId} is not ready for download (current status: ${statusData.status})`
+      );
+    }
+  }
 
-    const disposition = res.headers['content-disposition'] ?? '';
-    const match       = disposition.match(/filename="?([^";\s]+)"?/);
-    const ext         = format === 'html' ? 'html' : format === 'pdf' ? 'pdf' : 'csv';
-    const filename    = match ? match[1] : `report_${scanId.slice(-8)}.${ext}`;
+  const filename = `report_${scanId.slice(-8)}.${format}`;
 
-    _triggerDownload(res.data, filename, res.headers['content-type']);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// JSON report data (for interactive dashboard view — not a file download)
-// ─────────────────────────────────────────────────────────────────────────────
-
-export async function getScanReport(scanId: string, includeRaw = false): Promise<ScanReportData> {
-    const res = await ptkClient.get(`/api/v1/reports/${scanId}`, {
-        params: includeRaw ? { include_raw: true } : undefined,
-    });
-    return res.data?.data ?? res.data;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// BULK reports
-// ─────────────────────────────────────────────────────────────────────────────
-
-export async function getBulkReport(bulkScanId: string): Promise<BulkScanReport> {
-    const res = await ptkClient.get(`/api/v2/bulk-scans/${bulkScanId}/report`);
-    return res.data?.data ?? res.data;
-}
-
-export async function downloadBulkReport(bulkScanId: string, format: 'csv' | 'html'): Promise<void> {
-    const res = await ptkClient.get(`/api/v2/bulk-scans/${bulkScanId}/export`, {
-        params:       { format },
-        responseType: 'blob',
-        timeout:      120_000,
-    });
-    const disposition = res.headers['content-disposition'] ?? '';
-    const match       = disposition.match(/filename="?([^";\s]+)"?/);
-    const filename    = match ? match[1] : `bulk_${bulkScanId.slice(-8)}_report.${format}`;
-    _triggerDownload(res.data, filename, res.headers['content-type']);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// INTERNAL
-// ─────────────────────────────────────────────────────────────────────────────
-
-function _triggerDownload(blob: Blob, filename: string, contentType?: string) {
-    const url = window.URL.createObjectURL(new Blob([blob], { type: contentType }));
-    const a   = document.createElement('a');
-    a.href     = url;
+  // If downloadUrl is a presigned URL or direct relative URL
+  if (downloadUrl.startsWith('http://') || downloadUrl.startsWith('https://')) {
+    const a = document.createElement('a');
+    a.href = downloadUrl;
     a.download = filename;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
     document.body.appendChild(a);
     a.click();
     a.remove();
-    window.URL.revokeObjectURL(url);
+  } else {
+    // Fetch blob via authenticated client if relative endpoint
+    const res = await ptkClient.get(downloadUrl, {
+      responseType: 'blob',
+      timeout: 120_000,
+    });
+    _triggerDownload(res.data, filename, res.headers['content-type']);
+  }
+}
+
+/**
+ * Retrieve full scan report data for dashboard view using authoritative V2 scan & finding APIs.
+ * Eliminates legacy /api/v1/reports/{id} calls.
+ */
+export async function getScanReport(scanId: string): Promise<ScanReportData> {
+  const [scan, findingsRes, statusRes] = await Promise.all([
+    getScan(scanId),
+    getScanFindings(scanId, { limit: 500 }),
+    getReportStatus(scanId).catch(() => null),
+  ]);
+
+  const findingsList: ReportFinding[] = (findingsRes.items ?? []).map((f) => ({
+    id: f.id,
+    tool: f.tool,
+    severity: String(f.severity),
+    title: f.title,
+    description: f.description ?? '',
+    evidence: f.evidence ?? '',
+    status: String(f.status),
+    notes: null,
+    is_false_positive: String(f.status).toLowerCase() === 'false_positive',
+    created_at: f.created_at,
+    remediation:
+      typeof f.ai_remediation === 'string'
+        ? f.ai_remediation
+        : f.ai_remediation && typeof f.ai_remediation === 'object' && 'remediation' in f.ai_remediation
+        ? String((f.ai_remediation as Record<string, unknown>).remediation ?? '')
+        : null,
+  }));
+
+  const severityCounts = {
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0,
+    info: 0,
+  };
+
+  const findingsByTool: Record<string, ReportFinding[]> = {};
+
+  for (const finding of findingsList) {
+    const sev = finding.severity?.toLowerCase() as keyof typeof severityCounts;
+    if (sev in severityCounts) {
+      severityCounts[sev] += 1;
+    }
+    const tool = finding.tool || 'unknown';
+    if (!findingsByTool[tool]) {
+      findingsByTool[tool] = [];
+    }
+    findingsByTool[tool].push(finding);
+  }
+
+  return {
+    scan_id: scan.id,
+    target: scan.target,
+    tools: scan.tools ?? [],
+    status: scan.status,
+    findings_count: findingsList.length,
+    created_at: scan.created_at,
+    started_at: scan.started_at,
+    completed_at: scan.completed_at,
+    report_generated_at: statusRes?.report_generated_at ?? scan.report_generated_at ?? null,
+    has_report: statusRes?.has_report ?? Boolean(scan.report_path),
+    report_url: statusRes?.report_url ?? null,
+    ai_insights: scan.ai_insights ?? null,
+    severity_counts: severityCounts,
+    findings_by_tool: findingsByTool,
+    findings: findingsList,
+    tool_raw_outputs: {},
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BULK REPORTS (V2)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function getBulkReport(bulkScanId: string): Promise<BulkScanReport> {
+  const res = await ptkClient.get(`/api/v2/bulk-scans/${encodeURIComponent(bulkScanId)}/report`);
+  return res.data?.data ?? res.data;
+}
+
+export async function downloadBulkReport(bulkScanId: string, format: 'csv' | 'html'): Promise<void> {
+  const res = await ptkClient.get(`/api/v2/bulk-scans/${encodeURIComponent(bulkScanId)}/export`, {
+    params: { format },
+    responseType: 'blob',
+    timeout: 120_000,
+  });
+  const disposition = res.headers['content-disposition'] ?? '';
+  const match = disposition.match(/filename="?([^";\s]+)"?/);
+  const filename = match ? match[1] : `bulk_${bulkScanId.slice(-8)}_report.${format}`;
+  _triggerDownload(res.data, filename, res.headers['content-type']);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INTERNAL HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+
+function _triggerDownload(blob: Blob, filename: string, contentType?: string) {
+  const url = window.URL.createObjectURL(new Blob([blob], { type: contentType }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
 }
