@@ -50,6 +50,7 @@ export function FeatureGate({
 
     return (
       <UpgradePrompt
+        featureKey={feature}
         featureName={featureName ?? feature.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
         description={description}
         requiredTier={requiredTier}
