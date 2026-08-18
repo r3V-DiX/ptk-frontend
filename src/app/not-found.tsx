@@ -156,17 +156,17 @@ export default function NotFound() {
         {/* Security Status Pill */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs font-mono font-bold text-[var(--text-secondary)] mb-3 tracking-wider shadow-2xs">
           <span className="w-2 h-2 rounded-full bg-[var(--status-warning)] animate-pulse" />
-          <span>HTTP 404 · TARGET_ROUTE_NOT_FOUND</span>
+          <span>HTTP 404 · PACKET_DROPPED_IN_CYBERSPACE</span>
         </div>
 
         {/* Headline */}
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--text-primary)] m-0 leading-tight">
-          Target Route Not Found
+          Lost in Cyber Space?
         </h1>
 
         {/* Description */}
         <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-xl mt-2.5 mb-6">
-          The requested security endpoint or workspace view does not exist, has been reorganized, or requires higher tenant permissions.
+          Our reconnaissance probes scanned every subnet, but this endpoint vanished into the digital void (or never existed at all).
         </p>
 
         {/* Active Route Telemetry Bar */}
