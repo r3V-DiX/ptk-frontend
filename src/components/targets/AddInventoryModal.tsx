@@ -296,7 +296,7 @@ export default function AddInventoryModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                 <div className="space-y-2">
-                  <label htmlFor="inv-group-host" className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                  <label htmlFor="inv-group-host" className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] block">
                     Root Apex Domain <span className="text-[var(--sev-critical-text)]">*</span>
                   </label>
                   <input
@@ -307,15 +307,15 @@ export default function AddInventoryModal({
                     value={gHost}
                     onChange={(e) => setGHost(e.target.value)}
                     onKeyDown={handleEnter}
-                    className="w-full px-4 py-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs font-mono text-[var(--text-primary)] outline-none transition-colors shadow-2xs placeholder:text-[var(--text-muted)]"
+                    className="w-full h-12 px-4 py-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-sm sm:text-[15px] font-mono font-medium text-[var(--text-primary)] outline-none transition-all shadow-2xs placeholder:text-[var(--text-muted)] placeholder:font-mono placeholder:text-sm"
                   />
-                  <p className="text-[11px] text-[var(--text-muted)] m-0 pl-1">
+                  <p className="text-xs text-[var(--text-muted)] m-0 pl-1">
                     The primary apex identity of the organization or perimeter.
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <label htmlFor="inv-group-name" className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                  <label htmlFor="inv-group-name" className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] block">
                     Group Name / Project Alias <span className="font-normal lowercase opacity-70">(optional)</span>
                   </label>
                   <input
@@ -325,9 +325,9 @@ export default function AddInventoryModal({
                     value={gName}
                     onChange={(e) => setGName(e.target.value)}
                     onKeyDown={handleEnter}
-                    className="w-full px-4 py-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] outline-none transition-colors shadow-2xs placeholder:text-[var(--text-muted)]"
+                    className="w-full h-12 px-4 py-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-sm sm:text-[15px] text-[var(--text-primary)] font-medium outline-none transition-all shadow-2xs placeholder:text-[var(--text-muted)] placeholder:text-sm"
                   />
-                  <p className="text-[11px] text-[var(--text-muted)] m-0 pl-1">
+                  <p className="text-xs text-[var(--text-muted)] m-0 pl-1">
                     Human-readable label for dashboard and scan reports.
                   </p>
                 </div>
@@ -402,7 +402,7 @@ export default function AddInventoryModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label htmlFor="inv-asset-host" className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                    <label htmlFor="inv-asset-host" className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] block">
                       Target Host, Endpoint, or IP <span className="text-[var(--sev-critical-text)]">*</span>
                     </label>
                   </div>
@@ -418,38 +418,49 @@ export default function AddInventoryModal({
                         setError('');
                       }}
                       onKeyDown={handleEnter}
-                      className="w-full pl-4 pr-24 py-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs font-mono text-[var(--text-primary)] outline-none transition-colors shadow-2xs placeholder:text-[var(--text-muted)]"
+                      className="w-full h-12 pl-4 pr-24 py-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-sm sm:text-[15px] font-mono font-medium text-[var(--text-primary)] outline-none transition-all shadow-2xs placeholder:text-[var(--text-muted)] placeholder:font-mono placeholder:text-sm"
                     />
-                    <span className="absolute right-2.5 top-2.5 px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-[10px] font-mono font-bold text-[var(--accent-primary-text)] shadow-2xs">
+                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-xs font-mono font-bold text-[var(--accent-primary-text)] shadow-2xs pointer-events-none">
                       {currentType.badge}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[var(--text-muted)] font-mono m-0 pl-1">
-                    Example: <strong className="text-[var(--text-secondary)]">{currentType.example}</strong>
+                  <p className="text-xs text-[var(--text-muted)] font-mono m-0 pl-1">
+                    Example: <strong className="text-[var(--text-secondary)] font-semibold">{currentType.example}</strong>
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <label htmlFor="inv-asset-group" className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-                    Parent Project Scope <span className="font-normal lowercase opacity-70">(optional)</span>
-                  </label>
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="inv-asset-group" className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
+                      <Layers size={13} className="text-[var(--accent-primary-text)]" />
+                      <span>Parent Project Scope</span>
+                      <span className="text-[11px] font-normal lowercase opacity-70">(optional)</span>
+                    </label>
+                  </div>
                   <div className="relative">
+                    <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
+                      <FolderGit2 size={16} />
+                    </div>
                     <select
                       id="inv-asset-group"
                       value={aGroupId}
                       onChange={(e) => setAGroupId(e.target.value)}
-                      className="w-full pl-4 pr-9 py-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none cursor-pointer appearance-none transition-colors shadow-2xs"
+                      className="w-full h-12 pl-10 pr-10 py-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs sm:text-sm text-[var(--text-primary)] font-semibold outline-none cursor-pointer appearance-none transition-all shadow-2xs"
                     >
-                      <option value="">— Standalone Inventory Asset (No Group) —</option>
+                      <option value="" className="bg-[var(--bg-card)] text-[var(--text-primary)] py-1">
+                        — Standalone Inventory Asset (No Group) —
+                      </option>
                       {groups.map((g) => (
-                        <option key={g.id} value={g.id}>
-                          {g.host} {g.name ? `(${g.name})` : ''}
+                        <option key={g.id} value={g.id} className="bg-[var(--bg-card)] text-[var(--text-primary)] py-1 font-medium">
+                          📁 {g.host} {g.name ? `(${g.name})` : ''}
                         </option>
                       ))}
                     </select>
-                    <ChevronDown size={16} className="absolute right-3.5 top-3.5 text-[var(--text-muted)] pointer-events-none" />
+                    <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
+                      <ChevronDown size={16} />
+                    </div>
                   </div>
-                  <p className="text-[11px] text-[var(--text-muted)] m-0 pl-1">
+                  <p className="text-xs text-[var(--text-muted)] m-0 pl-1">
                     Assign to an existing boundary or keep standalone.
                   </p>
                 </div>
