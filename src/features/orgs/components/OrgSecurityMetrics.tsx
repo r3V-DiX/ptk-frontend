@@ -31,28 +31,29 @@ export function OrgSecurityMetrics({ stats, loading }: OrgSecurityMetricsProps) 
   const engagements = stats?.engagements ?? 0;
 
   return (
-    <section aria-labelledby="org-metrics-heading" className="space-y-3">
+    <section aria-labelledby="org-metrics-heading" className="space-y-4">
       {/* Primary Security Metrics Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Open Findings */}
         <Link
           href="/dashboard/findings"
-          className="group relative p-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:border-[var(--sev-critical-border)] hover:bg-[var(--bg-elevated)] transition-all shadow-xs overflow-hidden"
+          className="group relative p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:border-[var(--sev-critical-border)] hover:bg-[var(--bg-elevated)] transition-all shadow-xs overflow-hidden no-underline"
         >
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between mb-4">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
               Open Findings
             </span>
-            <div className="w-8 h-8 rounded-lg bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)] flex items-center justify-center">
-              <AlertTriangle size={15} strokeWidth={2} />
+            <div className="w-9 h-9 rounded-xl bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)] flex items-center justify-center shadow-2xs">
+              <AlertTriangle size={17} strokeWidth={2} />
             </div>
           </div>
           <div className="flex items-baseline justify-between">
-            <div className="text-3xl font-black text-[var(--text-primary)] font-mono tracking-tight">
+            <div className="text-3xl sm:text-4xl font-black text-[var(--text-primary)] font-mono tracking-tight">
               {findings.toLocaleString()}
             </div>
-            <span className="text-xs text-[var(--sev-critical-text)] font-semibold flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
-              View findings <ChevronRight size={12} strokeWidth={2.5} />
+            <span className="text-xs text-[var(--sev-critical-text)] font-bold flex items-center gap-1 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all">
+              <span>View findings</span>
+              <ChevronRight size={13} strokeWidth={2.5} />
             </span>
           </div>
         </Link>
@@ -60,22 +61,23 @@ export function OrgSecurityMetrics({ stats, loading }: OrgSecurityMetricsProps) 
         {/* Active Targets */}
         <Link
           href="/dashboard/targets"
-          className="group relative p-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:border-[var(--sev-low-border)] hover:bg-[var(--bg-elevated)] transition-all shadow-xs overflow-hidden"
+          className="group relative p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:border-[var(--sev-low-border)] hover:bg-[var(--bg-elevated)] transition-all shadow-xs overflow-hidden no-underline"
         >
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between mb-4">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
               Monitored Targets
             </span>
-            <div className="w-8 h-8 rounded-lg bg-[var(--sev-low-bg)] text-[var(--sev-low-text)] border border-[var(--sev-low-border)] flex items-center justify-center">
-              <Crosshair size={15} strokeWidth={2} />
+            <div className="w-9 h-9 rounded-xl bg-[var(--sev-low-bg)] text-[var(--sev-low-text)] border border-[var(--sev-low-border)] flex items-center justify-center shadow-2xs">
+              <Crosshair size={17} strokeWidth={2} />
             </div>
           </div>
           <div className="flex items-baseline justify-between">
-            <div className="text-3xl font-black text-[var(--text-primary)] font-mono tracking-tight">
+            <div className="text-3xl sm:text-4xl font-black text-[var(--text-primary)] font-mono tracking-tight">
               {targets.toLocaleString()}
             </div>
-            <span className="text-xs text-[var(--sev-low-text)] font-semibold flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
-              Manage scope <ChevronRight size={12} strokeWidth={2.5} />
+            <span className="text-xs text-[var(--sev-low-text)] font-bold flex items-center gap-1 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all">
+              <span>Manage scope</span>
+              <ChevronRight size={13} strokeWidth={2.5} />
             </span>
           </div>
         </Link>
@@ -83,52 +85,53 @@ export function OrgSecurityMetrics({ stats, loading }: OrgSecurityMetricsProps) 
         {/* Executed Scans */}
         <Link
           href="/dashboard/scans"
-          className="group relative p-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-elevated)] transition-all shadow-xs overflow-hidden"
+          className="group relative p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-elevated)] transition-all shadow-xs overflow-hidden no-underline"
         >
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between mb-4">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
               Executed Scans
             </span>
-            <div className="w-8 h-8 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] flex items-center justify-center">
-              <ScanSearch size={15} strokeWidth={2} />
+            <div className="w-9 h-9 rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] flex items-center justify-center shadow-2xs">
+              <ScanSearch size={17} strokeWidth={2} />
             </div>
           </div>
           <div className="flex items-baseline justify-between">
-            <div className="text-3xl font-black text-[var(--text-primary)] font-mono tracking-tight">
+            <div className="text-3xl sm:text-4xl font-black text-[var(--text-primary)] font-mono tracking-tight">
               {scans.toLocaleString()}
             </div>
-            <span className="text-xs text-[var(--accent-primary-text)] font-semibold flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
-              Scan history <ChevronRight size={12} strokeWidth={2.5} />
+            <span className="text-xs text-[var(--accent-primary-text)] font-bold flex items-center gap-1 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all">
+              <span>Scan history</span>
+              <ChevronRight size={13} strokeWidth={2.5} />
             </span>
           </div>
         </Link>
       </div>
 
       {/* Secondary Operational Assets Bar */}
-      <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] flex flex-wrap items-center justify-between gap-4 text-xs shadow-xs">
-        <div className="flex items-center gap-6 flex-wrap">
+      <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] flex flex-wrap items-center justify-between gap-4 text-xs shadow-xs">
+        <div className="flex items-center gap-6 sm:gap-8 flex-wrap">
           <div className="flex items-center gap-2 text-[var(--text-secondary)]">
-            <Users size={14} className="text-[var(--text-muted)]" />
-            <span>Team Members:</span>
-            <span className="font-bold text-[var(--text-primary)] font-mono">{members}</span>
+            <Users size={15} className="text-[var(--text-muted)]" />
+            <span className="font-medium">Team Members:</span>
+            <span className="font-black text-[var(--text-primary)] font-mono text-sm">{members}</span>
           </div>
 
           <div className="flex items-center gap-2 text-[var(--text-secondary)]">
-            <FileText size={14} className="text-[var(--text-muted)]" />
-            <span>Reports Generated:</span>
-            <span className="font-bold text-[var(--text-primary)] font-mono">{reports}</span>
+            <FileText size={15} className="text-[var(--text-muted)]" />
+            <span className="font-medium">Reports Generated:</span>
+            <span className="font-black text-[var(--text-primary)] font-mono text-sm">{reports}</span>
           </div>
 
           <div className="flex items-center gap-2 text-[var(--text-secondary)]">
-            <Briefcase size={14} className="text-[var(--text-muted)]" />
-            <span>Active Engagements:</span>
-            <span className="font-bold text-[var(--text-primary)] font-mono">{engagements}</span>
+            <Briefcase size={15} className="text-[var(--text-muted)]" />
+            <span className="font-medium">Active Engagements:</span>
+            <span className="font-black text-[var(--text-primary)] font-mono text-sm">{engagements}</span>
           </div>
         </div>
 
         {stats?.last_scan_tool && (
-          <div className="text-[var(--text-muted)]">
-            Engine: <span className="font-mono text-[var(--text-secondary)] font-medium">{stats.last_scan_tool}</span>
+          <div className="text-[var(--text-muted)] text-xs">
+            Engine: <span className="font-mono text-[var(--text-secondary)] font-bold">{stats.last_scan_tool}</span>
           </div>
         )}
       </div>

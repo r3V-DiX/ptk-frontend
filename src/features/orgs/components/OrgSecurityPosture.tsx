@@ -102,29 +102,29 @@ export function OrgSecurityPosture({ stats, policy, loading }: OrgSecurityPostur
   return (
     <section
       aria-labelledby="security-posture-heading"
-      className="p-6 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs transition-all"
+      className="p-6 sm:p-7 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs transition-all"
     >
       {/* Banner Top Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[var(--border-subtle)]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-[var(--border-subtle)]">
         <div>
-          <div className="flex items-center gap-2.5 mb-1.5">
+          <div className="flex items-center gap-3 mb-2">
             <span id="security-posture-heading" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
               Security Posture
             </span>
             <span
-              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold font-mono"
               style={{
                 color: statusState.color,
                 background: statusState.bg,
                 border: `1px solid ${statusState.border}`,
               }}
             >
-              <StatusIcon size={13} strokeWidth={2.2} />
+              <StatusIcon size={14} strokeWidth={2.4} />
               {statusState.label}
             </span>
           </div>
 
-          <p className="text-sm text-[var(--text-secondary)] m-0 leading-relaxed max-w-2xl">
+          <p className="text-xs sm:text-sm text-[var(--text-secondary)] m-0 leading-relaxed max-w-2xl">
             {statusState.subtext}
           </p>
         </div>
@@ -134,32 +134,35 @@ export function OrgSecurityPosture({ stats, policy, loading }: OrgSecurityPostur
           {hasCriticalOrHigh ? (
             <Link
               href="/dashboard/findings"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)] hover:bg-[var(--sev-critical-border)] hover:text-[var(--text-inverse)] transition-colors shadow-xs"
+              className="inline-flex items-center gap-2 h-11 px-5 rounded-xl text-xs sm:text-sm font-bold bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)] hover:bg-[var(--sev-critical-border)] hover:text-[var(--text-inverse)] transition-all shadow-xs no-underline"
             >
-              Review findings <ArrowRight size={13} />
+              <span>Review Findings</span>
+              <ArrowRight size={14} />
             </Link>
           ) : !hasScans ? (
             <Link
               href="/dashboard/scans/new"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-colors shadow-xs"
+              className="inline-flex items-center gap-2 h-11 px-6 rounded-xl text-xs sm:text-sm font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all shadow-xs no-underline"
             >
-              <ScanSearch size={14} /> Run first scan
+              <ScanSearch size={16} />
+              <span>Run First Scan</span>
             </Link>
           ) : (
             <Link
               href="/dashboard/findings"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-[var(--text-inverse)] transition-all"
+              className="inline-flex items-center gap-2 h-11 px-5 rounded-xl text-xs sm:text-sm font-bold text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-[var(--text-inverse)] transition-all no-underline shadow-2xs"
             >
-              Findings Repository <ArrowRight size={13} />
+              <span>Findings Repository</span>
+              <ArrowRight size={14} />
             </Link>
           )}
         </div>
       </div>
 
       {/* Severity Matrix Grid */}
-      <div className="pt-5">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+      <div className="pt-6">
+        <div className="flex items-center justify-between mb-3.5">
+          <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
             Vulnerability Severity Distribution
           </span>
           {stats?.last_scan_at && (
@@ -169,58 +172,58 @@ export function OrgSecurityPosture({ stats, policy, loading }: OrgSecurityPostur
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
           {/* Critical */}
-          <div className="p-3.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] flex flex-col justify-between">
+          <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] flex flex-col justify-between shadow-2xs">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[var(--sev-critical-text)] uppercase tracking-wider">Critical</span>
-              <span className="w-2 h-2 rounded-full bg-[var(--sev-critical)]" />
+              <span className="text-xs font-bold text-[var(--sev-critical-text)] uppercase tracking-wider">Critical</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--sev-critical)]" />
             </div>
-            <div className="text-2xl font-black text-[var(--text-primary)] font-mono tracking-tight">
+            <div className="text-2xl sm:text-3xl font-black text-[var(--text-primary)] font-mono tracking-tight">
               {stats ? severityCounts.critical : '—'}
             </div>
           </div>
 
           {/* High */}
-          <div className="p-3.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] flex flex-col justify-between">
+          <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] flex flex-col justify-between shadow-2xs">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[var(--sev-high-text)] uppercase tracking-wider">High</span>
-              <span className="w-2 h-2 rounded-full bg-[var(--sev-high)]" />
+              <span className="text-xs font-bold text-[var(--sev-high-text)] uppercase tracking-wider">High</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--sev-high)]" />
             </div>
-            <div className="text-2xl font-black text-[var(--text-primary)] font-mono tracking-tight">
+            <div className="text-2xl sm:text-3xl font-black text-[var(--text-primary)] font-mono tracking-tight">
               {stats ? severityCounts.high : '—'}
             </div>
           </div>
 
           {/* Medium */}
-          <div className="p-3.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] flex flex-col justify-between">
+          <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] flex flex-col justify-between shadow-2xs">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[var(--sev-medium-text)] uppercase tracking-wider">Medium</span>
-              <span className="w-2 h-2 rounded-full bg-[var(--sev-medium)]" />
+              <span className="text-xs font-bold text-[var(--sev-medium-text)] uppercase tracking-wider">Medium</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--sev-medium)]" />
             </div>
-            <div className="text-2xl font-black text-[var(--text-primary)] font-mono tracking-tight">
+            <div className="text-2xl sm:text-3xl font-black text-[var(--text-primary)] font-mono tracking-tight">
               {stats ? severityCounts.medium : '—'}
             </div>
           </div>
 
           {/* Low */}
-          <div className="p-3.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] flex flex-col justify-between">
+          <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] flex flex-col justify-between shadow-2xs">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[var(--sev-low-text)] uppercase tracking-wider">Low</span>
-              <span className="w-2 h-2 rounded-full bg-[var(--sev-low)]" />
+              <span className="text-xs font-bold text-[var(--sev-low-text)] uppercase tracking-wider">Low</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--sev-low)]" />
             </div>
-            <div className="text-2xl font-black text-[var(--text-primary)] font-mono tracking-tight">
+            <div className="text-2xl sm:text-3xl font-black text-[var(--text-primary)] font-mono tracking-tight">
               {stats ? severityCounts.low : '—'}
             </div>
           </div>
 
           {/* Info */}
-          <div className="p-3.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] col-span-2 sm:col-span-1 flex flex-col justify-between">
+          <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] col-span-2 sm:col-span-1 flex flex-col justify-between shadow-2xs">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Info</span>
-              <span className="w-2 h-2 rounded-full bg-[var(--text-muted)]" />
+              <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Info</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--text-muted)]" />
             </div>
-            <div className="text-2xl font-black text-[var(--text-primary)] font-mono tracking-tight">
+            <div className="text-2xl sm:text-3xl font-black text-[var(--text-primary)] font-mono tracking-tight">
               {stats ? severityCounts.info : '—'}
             </div>
           </div>

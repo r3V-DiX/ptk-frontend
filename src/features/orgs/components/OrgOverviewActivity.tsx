@@ -143,34 +143,34 @@ export function ActivityTimeline({ events, orgId, orgName, loading, filter, setF
   }
 
   return (
-    <section aria-labelledby="recent-activity-heading" className="p-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
+    <section aria-labelledby="recent-activity-heading" className="p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs">
       {/* Header with Title & Filter Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-[var(--border-subtle)]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[var(--border-subtle)]">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] block mb-0.5">
+          <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-0.5">
             Audit &amp; Security Stream
           </span>
-          <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">
+          <h3 className="text-sm sm:text-base font-black text-[var(--text-primary)] m-0">
             Recent Activity
           </h3>
         </div>
 
         {/* Subordinate Filter Controls */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <div className="flex items-center bg-[var(--bg-elevated)] p-0.5 rounded-lg border border-[var(--border-default)]">
-            {FILTER_TABS.map(t => {
-              const active = filter === t.id;
+          <div className="flex items-center bg-[var(--bg-elevated)] p-1 rounded-xl border border-[var(--border-default)] shadow-2xs">
+            {FILTER_TABS.map(tab => {
+              const active = filter === tab.id;
               return (
                 <button
-                  key={t.id}
-                  onClick={() => { setFilter(t.id); setShowAll(false); }}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                  key={tab.id}
+                  onClick={() => setFilter(tab.id as ActivityFilterId)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     active
-                      ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-xs'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-xs'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]/50'
                   }`}
                 >
-                  {t.label}
+                  {tab.label}
                 </button>
               );
             })}
@@ -178,47 +178,46 @@ export function ActivityTimeline({ events, orgId, orgName, loading, filter, setF
 
           <button
             onClick={onRefresh}
-            disabled={refreshing}
-            aria-label="Refresh activity stream"
-            title="Refresh stream"
-            className="p-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors disabled:opacity-50"
+            disabled={refreshing || loading}
+            title="Refresh activity"
+            className="p-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-40 transition-colors cursor-pointer shadow-2xs"
           >
-            <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
           </button>
         </div>
       </div>
 
-      {/* Timeline body */}
-      <div className="pt-2">
-        {loading || visible === null ? (
-          <div className="space-y-3 py-2">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="flex gap-3 items-center animate-pulse">
-                <div className="w-7 h-7 rounded-lg bg-[var(--bg-elevated)]" />
-                <div className="flex-1 space-y-1.5">
-                  <div className="h-3 w-4/5 bg-[var(--bg-elevated)] rounded" />
-                  <div className="h-2 w-1/3 bg-[var(--bg-elevated)] rounded" />
+      {/* Activity Timeline Events */}
+      <div className="pt-4">
+        {loading ? (
+          <div className="space-y-4 py-3">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="flex gap-3.5 items-start">
+                <div className="w-8 h-8 rounded-xl bg-[var(--bg-elevated)] animate-pulse flex-shrink-0" />
+                <div className="flex-1 space-y-2 py-1">
+                  <div className="h-3 w-3/4 bg-[var(--bg-elevated)] rounded" />
+                  <div className="h-2.5 w-1/3 bg-[var(--bg-elevated)] rounded" />
                 </div>
               </div>
             ))}
           </div>
-        ) : visible.length === 0 ? (
-          <div className="py-10 text-center flex flex-col items-center justify-center">
-            <div className="w-10 h-10 rounded-full bg-[var(--bg-elevated)] text-[var(--text-muted)] flex items-center justify-center mb-3">
-              <Zap size={18} strokeWidth={1.5} />
+        ) : visible?.length === 0 ? (
+          <div className="py-12 text-center flex flex-col items-center justify-center">
+            <div className="w-14 h-14 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] flex items-center justify-center mb-4 shadow-xs">
+              <Zap size={24} strokeWidth={2} />
             </div>
-            <p className="text-xs font-semibold text-[var(--text-primary)] m-0 mb-1">
-              No security activity recorded
-            </p>
-            <p className="text-xs text-[var(--text-muted)] m-0 max-w-sm mb-4">
+            <h4 className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0 mb-1">
+              No Security Activity Recorded Yet
+            </h4>
+            <p className="text-xs sm:text-sm text-[var(--text-muted)] m-0 max-w-sm mb-5 leading-relaxed">
               {filter !== 'all'
-                ? 'No events match the selected category.'
-                : 'Security scans, target updates, and member actions will be recorded here.'}
+                ? 'No events match the selected category filter.'
+                : 'Security scans, target inventory changes, and team member actions will appear here.'}
             </p>
             {filter === 'all' && (
               <Link
                 href="/dashboard/scans/new"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--accent-primary)] text-[var(--text-inverse)] hover:opacity-90 transition-opacity"
+                className="inline-flex items-center gap-2 h-11 px-6 rounded-xl text-xs sm:text-sm font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all shadow-xs no-underline"
               >
                 <ScanSearch size={13} /> Launch first scan
               </Link>
