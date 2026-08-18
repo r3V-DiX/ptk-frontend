@@ -1807,6 +1807,16 @@
   }
 }
 
+.sh-copilot-input-area,
+.sh-copilot-input-area:focus,
+.sh-copilot-input-area:focus-visible {
+  outline:         none !important;
+  outline-offset:  0 !important;
+  box-shadow:      none !important;
+  border:          none !important;
+  background:      transparent !important;
+}
+
 .sh-floating-copilot {
   position:        fixed;
   right:           max(var(--space-xl, 24px), env(safe-area-inset-right, 24px));

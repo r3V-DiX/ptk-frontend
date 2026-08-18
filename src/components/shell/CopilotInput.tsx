@@ -81,10 +81,12 @@ export function CopilotInput({
           aria-label={placeholder ?? 'Ask Copilot about security posture'}
           disabled={disabled}
           rows={1}
+          className="sh-copilot-input-area"
           style={{
             width: '100%',
             border: 'none',
             outline: 'none',
+            boxShadow: 'none',
             background: 'transparent',
             fontSize: '13px',
             lineHeight: '1.45',
