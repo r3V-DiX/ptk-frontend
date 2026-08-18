@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { ptkClient } from '@/lib/api/client';
-import { Search, Plus, Upload, Play, Trash2, ChevronDown, ChevronRight, X, AlertTriangle, Crosshair, Globe, Sparkles, Layers, FileSpreadsheet, ArrowRight } from 'lucide-react';
+import { Search, Plus, Upload, Play, Trash2, ChevronDown, ChevronRight, X, AlertTriangle, Crosshair, Globe, Sparkles, Layers, FileSpreadsheet, ArrowRight, Clock } from 'lucide-react';
 import type { ApiTarget } from './shared';
 import { riskMeta, timeAgo } from './shared';
 import TypeBadge from '@/components/targets/TypeBadge';
@@ -40,24 +40,35 @@ function StatsStrip({ targets }: { targets: ApiTarget[] }) {
     const gradeInfo = avgScore != null ? scoreToGrade(avgScore) : null;
 
     const cards = [
-        { label: 'Total Assets', value: String(totalAssets), color: 'var(--text-primary)', sub: `${targets.filter(t => t.is_group).length} groups` },
-        { label: 'At Risk', value: String(atRisk), color: atRisk > 0 ? 'var(--sev-high)' : 'var(--text-muted)', sub: 'grade C or below' },
-        { label: 'Critical + High', value: String(critHigh), color: critHigh > 0 ? 'var(--sev-critical)' : 'var(--text-muted)', sub: 'open findings' },
-        { label: 'Portfolio Grade', value: gradeInfo?.grade ?? '—', color: gradeInfo?.color ?? 'var(--text-muted)', sub: avgScore != null ? `avg score ${avgScore}` : 'no scans yet' },
+        { label: 'Total Assets', value: String(totalAssets), color: 'text-[var(--text-primary)]', sub: `${targets.filter(t => t.is_group).length} groups`, icon: Globe },
+        { label: 'At Risk', value: String(atRisk), color: atRisk > 0 ? 'text-[var(--sev-high-text)]' : 'text-[var(--text-muted)]', sub: 'grade C or below', icon: AlertTriangle },
+        { label: 'Critical + High', value: String(critHigh), color: critHigh > 0 ? 'text-[var(--sev-critical-text)]' : 'text-[var(--text-muted)]', sub: 'open findings', icon: Layers },
+        { label: 'Portfolio Grade', value: gradeInfo?.grade ?? '—', color: gradeInfo ? 'text-[var(--accent-primary-text)]' : 'text-[var(--text-muted)]', sub: avgScore != null ? `avg score ${avgScore}` : 'no scans yet', icon: Sparkles },
     ];
 
     return (
-        <div className="tgt-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, padding: '14px 0', borderBottom: '1px solid var(--border-subtle)' }}>
-            {cards.map(c => (
-                <div key={c.label} style={{
-                    padding: '10px 14px', borderRadius: 'var(--radius-sm)',
-                    backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
-                }}>
-                    <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', margin: '0 0 4px', fontFamily: 'var(--font-sans)' }}>{c.label}</p>
-                    <p style={{ fontSize: 22, fontWeight: 700, color: c.color, margin: 0, fontFamily: 'var(--font-sans)', lineHeight: 1 }}>{c.value}</p>
-                    <p style={{ fontSize: 10, color: 'var(--text-muted)', margin: '3px 0 0', fontFamily: 'var(--font-sans)' }}>{c.sub}</p>
-                </div>
-            ))}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 py-4">
+            {cards.map(c => {
+                const Icon = c.icon;
+                return (
+                    <div key={c.label} className="p-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xs flex items-center justify-between">
+                        <div>
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+                                {c.label}
+                            </span>
+                            <div className={`text-2xl sm:text-3xl font-black font-mono tracking-tight ${c.color}`}>
+                                {c.value}
+                            </div>
+                            <span className="text-[11px] text-[var(--text-muted)] block mt-1">
+                                {c.sub}
+                            </span>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+                            <Icon size={20} />
+                        </div>
+                    </div>
+                );
+            })}
         </div>
     );
 }
@@ -69,67 +80,65 @@ function FilterBar({
     typeFilter: string; onTypeFilter: (v: string) => void;
     riskFilter: string; onRiskFilter: (v: string) => void;
 }) {
-    const [focused, setFocused] = useState(false);
-
     return (
-        <div className="tgt-filterbar" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0' }}>
-            <div style={{ position: 'relative', flex: 1, maxWidth: 320 }}>
-                <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 py-2">
+            <div className="relative flex-1 max-w-md">
+                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
                 <input
                     id="tgt-search-input"
                     name="targetSearch"
                     value={search}
                     onChange={e => onSearch(e.target.value)}
-                    placeholder="Search targets..."
+                    placeholder="Search target domain, IP, or tags..."
                     aria-label="Search targets"
-                    onFocus={() => setFocused(true)}
-                    onBlur={() => setFocused(false)}
-                    style={{
-                        width: '100%', height: 34, padding: '0 32px 0 32px',
-                        backgroundColor: 'var(--bg-elevated)',
-                        border: `1px solid ${focused ? 'var(--accent-primary)' : 'var(--border-default)'}`,
-                        borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)',
-                        fontSize: 12, outline: 'none', transition: 'border-color 0.15s',
-                        fontFamily: 'var(--font-sans)',
-                    }}
+                    className="w-full h-11 pl-10 pr-9 rounded-xl bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-all shadow-2xs"
                 />
                 {search && (
-                    <button onClick={() => onSearch('')} aria-label="Clear search" style={{
-                        position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)',
-                        background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 2, display: 'flex',
-                    }}>
-                        <X size={12} />
+                    <button
+                        onClick={() => onSearch('')}
+                        aria-label="Clear search"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                    >
+                        <X size={14} />
                     </button>
                 )}
             </div>
 
-            <label htmlFor="tgt-filter-type" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap' }}>Filter by type</label>
-            <select id="tgt-filter-type" value={typeFilter} onChange={e => onTypeFilter(e.target.value)} style={{
-                height: 34, padding: '0 10px', fontSize: 12, fontFamily: 'var(--font-sans)',
-                backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)', cursor: 'pointer', outline: 'none',
-            }}>
-                <option value="">All Types</option>
-                <option value="domain">Domain</option>
-                <option value="subdomain">Subdomain</option>
-                <option value="ip">IP</option>
-                <option value="url">URL</option>
-                <option value="cidr">CIDR</option>
-            </select>
+            <div className="flex items-center gap-2.5">
+                <div className="relative">
+                    <select
+                        id="tgt-filter-type"
+                        value={typeFilter}
+                        onChange={e => onTypeFilter(e.target.value)}
+                        className="h-11 pl-3.5 pr-8 rounded-xl bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs sm:text-sm font-semibold text-[var(--text-primary)] outline-none cursor-pointer appearance-none transition-all shadow-2xs"
+                    >
+                        <option value="">All Types</option>
+                        <option value="domain">Domain</option>
+                        <option value="subdomain">Subdomain</option>
+                        <option value="ip">IP</option>
+                        <option value="url">URL</option>
+                        <option value="cidr">CIDR</option>
+                    </select>
+                    <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                </div>
 
-            <label htmlFor="tgt-filter-risk" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap' }}>Filter by risk</label>
-            <select id="tgt-filter-risk" value={riskFilter} onChange={e => onRiskFilter(e.target.value)} style={{
-                height: 34, padding: '0 10px', fontSize: 12, fontFamily: 'var(--font-sans)',
-                backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)', cursor: 'pointer', outline: 'none',
-            }}>
-                <option value="">All Risk</option>
-                <option value="critical">Critical</option>
-                <option value="high">High</option>
-                <option value="medium">Medium</option>
-                <option value="low">Low</option>
-                <option value="clean">Clean</option>
-            </select>
+                <div className="relative">
+                    <select
+                        id="tgt-filter-risk"
+                        value={riskFilter}
+                        onChange={e => onRiskFilter(e.target.value)}
+                        className="h-11 pl-3.5 pr-8 rounded-xl bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs sm:text-sm font-semibold text-[var(--text-primary)] outline-none cursor-pointer appearance-none transition-all shadow-2xs"
+                    >
+                        <option value="">All Risk</option>
+                        <option value="critical">Critical</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                        <option value="clean">Clean</option>
+                    </select>
+                    <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                </div>
+            </div>
         </div>
     );
 }
@@ -141,33 +150,28 @@ function MultiSelectBar({
 }) {
     if (count === 0) return null;
     return (
-        <div style={{
-            display: 'flex', alignItems: 'center', gap: 12,
-            padding: '8px 14px', marginBottom: 8,
-            backgroundColor: 'var(--accent-primary-muted)',
-            border: '1px solid var(--accent-primary)',
-            borderRadius: 'var(--radius-sm)',
-        }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent-primary)', fontFamily: 'var(--font-sans)' }}>
-                {count} selected
-            </span>
-            <button onClick={onDelete} style={{
-                display: 'flex', alignItems: 'center', gap: 4,
-                padding: '4px 10px', fontSize: 11, fontWeight: 500,
-                color: 'var(--sev-high-text)', backgroundColor: 'var(--sev-high-bg)',
-                border: '1px solid var(--sev-high-border)', borderRadius: 'var(--radius-sm)',
-                cursor: 'pointer', fontFamily: 'var(--font-sans)',
-            }}>
-                <Trash2 size={11} /> Delete
-            </button>
-            <button onClick={onClear} style={{
-                padding: '4px 10px', fontSize: 11, fontWeight: 500,
-                color: 'var(--text-muted)', backgroundColor: 'transparent',
-                border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)',
-                cursor: 'pointer', fontFamily: 'var(--font-sans)',
-            }}>
-                Clear
-            </button>
+        <div className="flex items-center justify-between gap-3 p-3 mb-3 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] shadow-xs animate-fadeUp">
+            <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[var(--accent-primary)] animate-pulse" />
+                <span className="text-xs font-bold text-[var(--accent-primary-text)] font-mono">
+                    {count} {count === 1 ? 'target' : 'targets'} selected
+                </span>
+            </div>
+            <div className="flex items-center gap-2">
+                <button
+                    onClick={onDelete}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-[var(--sev-critical-text)] bg-[var(--sev-critical-bg)] border border-[var(--sev-critical-border)] hover:bg-[var(--sev-critical-bg)]/80 transition-colors cursor-pointer shadow-2xs"
+                >
+                    <Trash2 size={12} />
+                    <span>Delete Selected</span>
+                </button>
+                <button
+                    onClick={onClear}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-colors cursor-pointer"
+                >
+                    Cancel
+                </button>
+            </div>
         </div>
     );
 }
@@ -179,16 +183,15 @@ function SortHeader({
 }) {
     const active = currentSort === sortKey;
     return (
-        <button onClick={() => onSort(sortKey)} style={{
-            display: 'flex', alignItems: 'center', gap: 3,
-            background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-            color: active ? 'var(--text-primary)' : 'var(--text-muted)',
-            fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em',
-            fontFamily: 'var(--font-sans)',
-        }}>
-            {label}
+        <button
+            onClick={() => onSort(sortKey)}
+            className={`inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                active ? 'text-[var(--accent-primary-text)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+            }`}
+        >
+            <span>{label}</span>
             {active && (
-                <span style={{ fontSize: 8 }}>{currentDir === 'asc' ? '▲' : '▼'}</span>
+                <span className="text-[9px]">{currentDir === 'asc' ? '▲' : '▼'}</span>
             )}
         </button>
     );
@@ -196,21 +199,23 @@ function SortHeader({
 
 function SeverityBar({ crit, high, med, low }: { crit: number; high: number; med: number; low: number }) {
     const total = crit + high + med + low;
-    if (total === 0) return <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>—</span>;
+    if (total === 0) return <span className="text-xs text-[var(--text-muted)] font-mono">—</span>;
     const segs = [
-        { val: crit, color: 'var(--sev-critical)' },
-        { val: high, color: 'var(--sev-high)' },
-        { val: med,  color: 'var(--sev-medium)' },
-        { val: low,  color: 'var(--sev-low)' },
+        { val: crit, color: 'bg-[var(--sev-critical)]' },
+        { val: high, color: 'bg-[var(--sev-high)]' },
+        { val: med,  color: 'bg-[var(--sev-medium)]' },
+        { val: low,  color: 'bg-[var(--sev-low)]' },
     ].filter(s => s.val > 0);
     return (
-        <div title={`C${crit} H${high} M${med} L${low}`} style={{ display: 'flex', flexDirection: 'column', gap: 3, width: '100%' }}>
-            <div style={{ display: 'flex', height: 5, borderRadius: 3, overflow: 'hidden', gap: 1 }}>
+        <div title={`Critical: ${crit}, High: ${high}, Med: ${med}, Low: ${low}`} className="flex flex-col gap-1.5 w-full max-w-[110px]">
+            <div className="flex h-2 rounded-full overflow-hidden gap-0.5 bg-[var(--bg-elevated)] p-0.5 border border-[var(--border-subtle)]">
                 {segs.map((s, i) => (
-                    <div key={i} style={{ flex: s.val / total, backgroundColor: s.color, minWidth: 3 }} />
+                    <div key={i} className={`h-full rounded-full ${s.color}`} style={{ flex: s.val / total }} />
                 ))}
             </div>
-            <span style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>{total} open</span>
+            <span className="text-[11px] font-bold font-mono text-[var(--text-secondary)]">
+                {total} open
+            </span>
         </div>
     );
 }
@@ -220,6 +225,7 @@ function TargetRow({
 }: {
     target: ApiTarget; selected: boolean; onSelect: (id: string) => void; onClick: (id: string) => void; onDelete: (id: string) => void;
 }) {
+    const router = useRouter();
     const [hover, setHover] = useState(false);
     const rawScore = target.stats?.score;
     const score = rawScore != null ? Math.round(rawScore) : null;
@@ -236,84 +242,99 @@ function TargetRow({
             onMouseEnter={() => setHover(true)}
             onMouseLeave={() => setHover(false)}
             onClick={() => onClick(target.id)}
-            className="tgt-tbl-row"
-            style={{
-                display: 'grid',
-                gridTemplateColumns: '32px 1fr 70px 110px 120px 80px',
-                alignItems: 'center',
-                gap: 8,
-                padding: '9px 14px 9px 11px',
-                cursor: 'pointer',
-                backgroundColor: selected ? 'var(--accent-primary-muted)' : hover ? 'var(--bg-elevated)' : 'transparent',
-                borderBottom: '1px solid var(--border-subtle)',
-                borderLeft: `3px solid ${accentColor}`,
-                transition: 'background 0.1s',
-            }}>
+            className={`grid grid-cols-[36px_1fr_80px_130px_120px_100px] items-center gap-4 px-5 py-4 border-b border-[var(--border-subtle)] transition-all cursor-pointer ${
+                selected
+                    ? 'bg-[var(--accent-subtle)]/60'
+                    : hover
+                    ? 'bg-[var(--bg-elevated)]'
+                    : 'bg-[var(--bg-card)]'
+            }`}
+            style={{ borderLeft: `3px solid ${accentColor}` }}
+        >
             {/* Checkbox */}
-            <div onClick={e => { e.stopPropagation(); onSelect(target.id); }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div style={{
-                    width: 16, height: 16, borderRadius: 'var(--radius-sm)',
-                    border: `1.5px solid ${selected ? 'var(--accent-primary)' : 'var(--border-strong)'}`,
-                    backgroundColor: selected ? 'var(--accent-primary)' : 'transparent',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    transition: 'all 0.12s', cursor: 'pointer',
-                }}>
+            <div onClick={e => { e.stopPropagation(); onSelect(target.id); }} className="flex items-center justify-center">
+                <div className={`w-4 h-4 rounded-md border flex items-center justify-center transition-all cursor-pointer ${
+                    selected
+                        ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white shadow-2xs'
+                        : 'border-[var(--border-strong)] hover:border-[var(--accent-primary)] bg-[var(--bg-elevated)]'
+                }`}>
                     {selected && (
                         <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                            <path d="M2 5l2.5 2.5L8 3" stroke="var(--text-inverse)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M2 5l2.5 2.5L8 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                     )}
                 </div>
             </div>
 
-            {/* Host + type */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, overflow: 'hidden' }}>
-                <span style={{
-                    fontSize: 12, fontWeight: 500, color: 'var(--text-primary)',
-                    fontFamily: 'var(--font-mono)', overflow: 'hidden',
-                    textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                }}>
+            {/* Host + Type Badge + Name */}
+            <div className="flex items-center gap-3 min-w-0 overflow-hidden">
+                <span className="text-sm sm:text-[15px] font-semibold font-mono text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors truncate">
                     {target.host}
                 </span>
                 {target.type && <TypeBadge type={target.type} size="sm" />}
                 {target.name && (
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', flexShrink: 0 }}>
-                        {target.name}
+                    <span className="text-xs text-[var(--text-muted)] truncate hidden sm:inline">
+                        ({target.name})
                     </span>
                 )}
             </div>
 
-            {/* Grade box */}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                width: 46, height: 40, borderRadius: 'var(--radius-sm)',
-                backgroundColor: gradeBg, border: `1px solid ${gradeColor}40` }}>
-                <span style={{ fontSize: 20, fontWeight: 800, color: gradeColor, lineHeight: 1, fontFamily: 'var(--font-sans)' }}>{grade}</span>
-                <span style={{ fontSize: 9, color: gradeColor, opacity: 0.7, fontFamily: 'var(--font-sans)' }}>{score ?? '—'}</span>
+            {/* Grade Box */}
+            <div
+                className="flex flex-col items-center justify-center w-12 h-11 rounded-xl border shadow-2xs"
+                style={{ backgroundColor: gradeBg, borderColor: `${gradeColor}40` }}
+            >
+                <span className="text-lg font-black leading-none" style={{ color: gradeColor }}>
+                    {grade}
+                </span>
+                <span className="text-[10px] font-mono font-bold mt-0.5 opacity-80" style={{ color: gradeColor }}>
+                    {score ?? '—'}
+                </span>
             </div>
 
-            {/* Severity bar */}
-            <div className="tgt-col-findings"><SeverityBar crit={crit} high={high} med={med} low={low} /></div>
+            {/* Severity Breakdown Bar */}
+            <div className="tgt-col-findings">
+                <SeverityBar crit={crit} high={high} med={med} low={low} />
+            </div>
 
-            {/* Last scanned */}
-            <span className="tgt-col-lastscan" style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                {timeAgo(target.last_scanned_at)}
-            </span>
+            {/* Last Scanned Timestamp */}
+            <div className="tgt-col-lastscan flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                <Clock size={13} className="opacity-60" />
+                <span>{timeAgo(target.last_scanned_at)}</span>
+            </div>
 
-            {/* Scans count / delete action */}
-            <div className="tgt-col-scans" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
+            {/* Quick Actions & Scans count */}
+            <div className="tgt-col-scans flex items-center justify-end gap-1.5" onClick={e => e.stopPropagation()}>
                 {hover ? (
-                    <button
-                        onClick={e => { e.stopPropagation(); onDelete(target.id); }}
-                        title={`Delete ${target.host}`}
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 'var(--radius-sm)', background: 'none', border: '1px solid var(--border-default)', cursor: 'pointer', color: 'var(--danger)', transition: 'all 0.1s' }}
-                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--danger-dim)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--danger-border)'; }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; }}
-                    >
-                        <Trash2 size={12} />
-                    </button>
+                    <div className="flex items-center gap-1.5 animate-fadeIn">
+                        <button
+                            type="button"
+                            onClick={() => router.push(`/dashboard/scans/new?target=${encodeURIComponent(target.host)}&preset=quick`)}
+                            title={`Run Quick Scan on ${target.host}`}
+                            className="p-1.5 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-white transition-all cursor-pointer shadow-2xs"
+                        >
+                            <Play size={13} className="fill-current" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => onDelete(target.id)}
+                            title={`Delete ${target.host}`}
+                            className="p-1.5 rounded-lg bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)] hover:bg-[var(--sev-critical)] hover:text-white transition-all cursor-pointer shadow-2xs"
+                        >
+                            <Trash2 size={13} />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => onClick(target.id)}
+                            title={`View Details for ${target.host}`}
+                            className="p-1.5 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer shadow-2xs"
+                        >
+                            <ChevronRight size={14} />
+                        </button>
+                    </div>
                 ) : (
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                        {target.stats?.total_scans ?? 0} scan{(target.stats?.total_scans ?? 0) !== 1 ? 's' : ''}
+                    <span className="text-xs font-mono font-medium text-[var(--text-muted)]">
+                        {target.stats?.total_scans ?? 0} { (target.stats?.total_scans ?? 0) === 1 ? 'scan' : 'scans' }
                     </span>
                 )}
             </div>
@@ -329,6 +350,7 @@ function GroupRow({
     onClick: (id: string) => void; onSelectChild: (id: string) => void; selectedIds: Set<string>;
     onDeleteChild?: (id: string) => void;
 }) {
+    const router = useRouter();
     const [hover, setHover] = useState(false);
     const rawScore = group.stats?.score;
     const score = rawScore != null ? Math.round(rawScore) : null;
@@ -346,88 +368,86 @@ function GroupRow({
             <div
                 onMouseEnter={() => setHover(true)}
                 onMouseLeave={() => setHover(false)}
-                className="tgt-tbl-row"
-                style={{
-                    display: 'grid',
-                    gridTemplateColumns: '32px 1fr 70px 110px 120px 80px',
-                    alignItems: 'center',
-                    gap: 8,
-                    padding: '9px 14px 9px 11px',
-                    cursor: 'pointer',
-                    backgroundColor: selected ? 'var(--accent-primary-muted)' : hover ? 'var(--bg-elevated)' : 'transparent',
-                    borderBottom: '1px solid var(--border-subtle)',
-                    borderLeft: `3px solid ${accentColor}`,
-                    transition: 'background 0.1s',
-                }}>
+                onClick={() => onClick(group.id)}
+                className={`grid grid-cols-[36px_1fr_80px_130px_120px_100px] items-center gap-4 px-5 py-4 border-b border-[var(--border-subtle)] transition-all cursor-pointer ${
+                    selected
+                        ? 'bg-[var(--accent-subtle)]/60'
+                        : hover
+                        ? 'bg-[var(--bg-elevated)]'
+                        : 'bg-[var(--bg-card)]'
+                }`}
+                style={{ borderLeft: `3px solid ${accentColor}` }}
+            >
                 {/* Checkbox */}
-                <div onClick={e => { e.stopPropagation(); onSelect(group.id); }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <div style={{
-                        width: 16, height: 16, borderRadius: 'var(--radius-sm)',
-                        border: `1.5px solid ${selected ? 'var(--accent-primary)' : 'var(--border-strong)'}`,
-                        backgroundColor: selected ? 'var(--accent-primary)' : 'transparent',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        transition: 'all 0.12s', cursor: 'pointer',
-                    }}>
+                <div onClick={e => { e.stopPropagation(); onSelect(group.id); }} className="flex items-center justify-center">
+                    <div className={`w-4 h-4 rounded-md border flex items-center justify-center transition-all cursor-pointer ${
+                        selected
+                            ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white shadow-2xs'
+                            : 'border-[var(--border-strong)] hover:border-[var(--accent-primary)] bg-[var(--bg-elevated)]'
+                    }`}>
                         {selected && (
                             <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                                <path d="M2 5l2.5 2.5L8 3" stroke="var(--text-inverse)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                <path d="M2 5l2.5 2.5L8 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                             </svg>
                         )}
                     </div>
                 </div>
 
-                {/* Group host + expand */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }} onClick={() => onClick(group.id)}>
-                    <button onClick={e => { e.stopPropagation(); onToggle(); }} style={{
-                        background: 'none', border: 'none', cursor: 'pointer', padding: 2, display: 'flex',
-                        color: 'var(--text-muted)',
-                    }}>
-                        {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                {/* Group Host + Expand Accordion */}
+                <div className="flex items-center gap-2.5 min-w-0" onClick={() => onClick(group.id)}>
+                    <button
+                        type="button"
+                        onClick={e => { e.stopPropagation(); onToggle(); }}
+                        className="p-1 rounded-md hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                    >
+                        {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                     </button>
-                    <span style={{
-                        fontSize: 12, fontWeight: 600, color: 'var(--text-primary)',
-                        fontFamily: 'var(--font-mono)', overflow: 'hidden',
-                        textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                    }}>
+                    <span className="text-sm sm:text-[15px] font-bold font-mono text-[var(--text-primary)] truncate">
                         {group.host}
                     </span>
-                    <span style={{
-                        fontSize: 9, fontWeight: 600, padding: '2px 6px', borderRadius: 'var(--radius-sm)',
-                        color: 'var(--accent-primary)', backgroundColor: 'var(--accent-primary-muted)',
-                        border: '1px solid var(--accent-primary)', fontFamily: 'var(--font-sans)', flexShrink: 0,
-                    }}>
+                    <span className="px-2 py-0.5 rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] text-[10px] font-mono font-bold flex-shrink-0">
                         GROUP
                     </span>
-                    <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', flexShrink: 0 }}>
-                        {childCount} asset{childCount !== 1 ? 's' : ''}
+                    <span className="text-xs text-[var(--text-muted)] flex-shrink-0">
+                        {childCount} {childCount === 1 ? 'asset' : 'assets'}
                     </span>
                 </div>
 
-                {/* Grade box */}
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                    width: 46, height: 40, borderRadius: 'var(--radius-sm)',
-                    backgroundColor: gradeBg, border: `1px solid ${gradeColor}40` }}>
-                    <span style={{ fontSize: 20, fontWeight: 800, color: gradeColor, lineHeight: 1, fontFamily: 'var(--font-sans)' }}>{grade}</span>
-                    <span style={{ fontSize: 9, color: gradeColor, opacity: 0.7, fontFamily: 'var(--font-sans)' }}>{score ?? '—'}</span>
+                {/* Grade Box */}
+                <div
+                    className="flex flex-col items-center justify-center w-12 h-11 rounded-xl border shadow-2xs"
+                    style={{ backgroundColor: gradeBg, borderColor: `${gradeColor}40` }}
+                >
+                    <span className="text-lg font-black leading-none" style={{ color: gradeColor }}>
+                        {grade}
+                    </span>
+                    <span className="text-[10px] font-mono font-bold mt-0.5 opacity-80" style={{ color: gradeColor }}>
+                        {score ?? '—'}
+                    </span>
                 </div>
 
-                {/* Severity bar */}
-                <div className="tgt-col-findings"><SeverityBar crit={crit} high={high} med={med} low={low} /></div>
+                {/* Severity Breakdown Bar */}
+                <div className="tgt-col-findings">
+                    <SeverityBar crit={crit} high={high} med={med} low={low} />
+                </div>
 
-                {/* Last scanned */}
-                <span className="tgt-col-lastscan" style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                    {timeAgo(group.last_scanned_at)}
-                </span>
+                {/* Last Scanned */}
+                <div className="tgt-col-lastscan flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                    <Clock size={13} className="opacity-60" />
+                    <span>{timeAgo(group.last_scanned_at)}</span>
+                </div>
 
-                {/* Scans */}
-                <span className="tgt-col-scans" style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', textAlign: 'right' }}>
-                    {group.stats?.total_scans ?? 0} scan{(group.stats?.total_scans ?? 0) !== 1 ? 's' : ''}
-                </span>
+                {/* Scans Count */}
+                <div className="tgt-col-scans flex items-center justify-end">
+                    <span className="text-xs font-mono font-medium text-[var(--text-muted)]">
+                        {group.stats?.total_scans ?? 0} { (group.stats?.total_scans ?? 0) === 1 ? 'scan' : 'scans' }
+                    </span>
+                </div>
             </div>
 
-            {/* Expanded children */}
+            {/* Expanded Child Targets */}
             {expanded && items.map(child => (
-                <div key={child.id} style={{ paddingLeft: 20 }}>
+                <div key={child.id} className="pl-6 bg-[var(--bg-elevated)]/30 border-b border-[var(--border-subtle)]">
                     <TargetRow
                         target={child}
                         selected={selectedIds.has(child.id)}
@@ -990,49 +1010,22 @@ export default function TargetsPage() {
                             onClear={() => setSelectedIds(new Set())}
                         />
 
-                        {/* Table header */}
-                        <div className="tgt-tbl-hdr" style={{
-                            display: 'grid',
-                            gridTemplateColumns: '32px 1fr 70px 110px 120px 80px',
-                            alignItems: 'center',
-                            gap: 8,
-                            padding: '8px 14px 8px 11px',
-                            borderBottom: '1px solid var(--border-default)',
-                            backgroundColor: 'var(--bg-elevated)',
-                            borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
-                            flexShrink: 0,
-                            borderLeft: '3px solid transparent',
-                        }}>
-                            <div />
-                            <SortHeader label="Target" sortKey="host" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
-                            <SortHeader label="Grade" sortKey="risk" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
-                            <div className="tgt-col-findings"><SortHeader label="Findings" sortKey="findings" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} /></div>
-                            <div className="tgt-col-lastscan"><SortHeader label="Last Scan" sortKey="lastScanned" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} /></div>
-                            <span className="tgt-col-scans" style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-sans)', textAlign: 'right' }}>Scans</span>
-                        </div>
+                        {/* Table Container Card */}
+                        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden flex flex-col flex-1 min-h-0 mb-6">
+                            {/* Table header */}
+                            <div className="tgt-tbl-hdr grid grid-cols-[36px_1fr_80px_130px_120px_100px] items-center gap-4 px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)] flex-shrink-0">
+                                <div />
+                                <SortHeader label="Target Scope" sortKey="host" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
+                                <SortHeader label="Grade" sortKey="risk" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} />
+                                <div className="tgt-col-findings"><SortHeader label="Findings" sortKey="findings" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} /></div>
+                                <div className="tgt-col-lastscan"><SortHeader label="Last Scan" sortKey="lastScanned" currentSort={sortKey} currentDir={sortDir} onSort={handleSort} /></div>
+                                <span className="tgt-col-scans text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider text-right">Scans</span>
+                            </div>
 
-                        {/* Table body */}
-                        <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', minHeight: 0 }}>
-                            {tab === 'groups' ? (
-                                sortedTargets.filter(t => t.is_group).map(group => (
-                                    <GroupRow
-                                        key={group.id}
-                                        group={group}
-                                        items={childrenByGroup[group.id] ?? []}
-                                        expanded={expandedGroups.has(group.id)}
-                                        onToggle={() => toggleGroup(group.id)}
-                                        selected={selectedIds.has(group.id)}
-                                        onSelect={toggleSelect}
-                                        onClick={handleRowClick}
-                                        onSelectChild={toggleSelect}
-                                        selectedIds={selectedIds}
-                                        onDeleteChild={id => setSingleDeleteId(id)}
-                                    />
-                                ))
-                            ) : (
-                                <>
-                                    {/* Groups first */}
-                                    {sortedTargets.filter(t => t.is_group).map(group => (
+                            {/* Table body */}
+                            <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 divide-y divide-[var(--border-subtle)]">
+                                {tab === 'groups' ? (
+                                    sortedTargets.filter(t => t.is_group).map(group => (
                                         <GroupRow
                                             key={group.id}
                                             group={group}
@@ -1046,35 +1039,54 @@ export default function TargetsPage() {
                                             selectedIds={selectedIds}
                                             onDeleteChild={id => setSingleDeleteId(id)}
                                         />
-                                    ))}
-                                    {/* Standalone targets */}
-                                    {sortedTargets.filter(t => !t.is_group && !t.parent_id).map(target => (
-                                        <TargetRow
-                                            key={target.id}
-                                            target={target}
-                                            selected={selectedIds.has(target.id)}
-                                            onSelect={toggleSelect}
-                                            onClick={handleRowClick}
-                                            onDelete={id => setSingleDeleteId(id)}
-                                        />
-                                    ))}
-                                </>
-                            )}
+                                    ))
+                                ) : (
+                                    <>
+                                        {/* Groups first */}
+                                        {sortedTargets.filter(t => t.is_group).map(group => (
+                                            <GroupRow
+                                                key={group.id}
+                                                group={group}
+                                                items={childrenByGroup[group.id] ?? []}
+                                                expanded={expandedGroups.has(group.id)}
+                                                onToggle={() => toggleGroup(group.id)}
+                                                selected={selectedIds.has(group.id)}
+                                                onSelect={toggleSelect}
+                                                onClick={handleRowClick}
+                                                onSelectChild={toggleSelect}
+                                                selectedIds={selectedIds}
+                                                onDeleteChild={id => setSingleDeleteId(id)}
+                                            />
+                                        ))}
+                                        {/* Standalone targets */}
+                                        {sortedTargets.filter(t => !t.is_group && !t.parent_id).map(target => (
+                                            <TargetRow
+                                                key={target.id}
+                                                target={target}
+                                                selected={selectedIds.has(target.id)}
+                                                onSelect={toggleSelect}
+                                                onClick={handleRowClick}
+                                                onDelete={id => setSingleDeleteId(id)}
+                                            />
+                                        ))}
+                                    </>
+                                )}
 
-                            {/* No results */}
-                            {sortedTargets.length === 0 && (search || typeFilter || riskFilter) && (
-                                <div style={{ padding: '40px 0', textAlign: 'center' }}>
-                                    <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0, fontFamily: 'var(--font-sans)' }}>
-                                        No targets match your filters
-                                    </p>
-                                    <button onClick={() => { setSearch(''); setTypeFilter(''); setRiskFilter(''); }} style={{
-                                        background: 'none', border: 'none', cursor: 'pointer',
-                                        color: 'var(--accent-primary)', fontSize: 12, marginTop: 8, fontFamily: 'var(--font-sans)',
-                                    }}>
-                                        Clear filters
-                                    </button>
-                                </div>
-                            )}
+                                {/* No results */}
+                                {sortedTargets.length === 0 && (search || typeFilter || riskFilter) && (
+                                    <div className="py-12 text-center">
+                                        <p className="text-sm text-[var(--text-muted)] m-0">
+                                            No targets match your filters
+                                        </p>
+                                        <button
+                                            onClick={() => { setSearch(''); setTypeFilter(''); setRiskFilter(''); }}
+                                            className="mt-2 text-xs font-bold text-[var(--accent-primary-text)] hover:underline cursor-pointer bg-transparent border-none"
+                                        >
+                                            Clear filters
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </>
                 )}
