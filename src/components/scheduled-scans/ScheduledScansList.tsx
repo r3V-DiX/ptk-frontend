@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { Plus, RefreshCw, Clock, Search, X, CalendarClock, Play, Pause, Activity, CalendarDays } from 'lucide-react';
+import { Plus, RefreshCw, Clock, Search, X, CalendarClock, Play, Pause, Activity, CalendarDays, ChevronDown } from 'lucide-react';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scans/types';
 import { useAuth } from '@/contexts/auth-context';
@@ -287,94 +287,121 @@ function ScheduledScansListContent() {
 
       {/* Filter Bar */}
       {!loading && scans.length > 0 && (
-        <div className="flex items-center justify-between gap-3 flex-wrap bg-[var(--bg-card)] p-3 sm:p-4 rounded-2xl border border-[var(--border-default)] shadow-2xs">
-          <div className="flex items-center gap-2.5 flex-wrap flex-1 min-w-[260px]">
-            {/* Search Input */}
-            <div className="relative flex-1 min-w-[200px] max-w-sm">
-              <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+        <div className="flex items-center justify-between gap-3.5 flex-wrap bg-[var(--bg-card)] p-3 sm:p-4 rounded-2xl border border-[var(--border-default)] shadow-xs">
+          <div className="flex items-center gap-3 flex-wrap flex-1 min-w-[300px]">
+            {/* Elevated Search Input */}
+            <div className="relative flex-1 min-w-[240px] max-w-md">
+              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search target hostname or label…"
-                className="w-full h-9 pl-9 pr-8 text-xs rounded-xl bg-[var(--bg-input)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] focus:outline-none text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all font-sans"
+                className="w-full h-10 pl-9 pr-9 text-xs rounded-xl bg-[var(--bg-input)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-primary)]/15 focus:outline-none text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all font-sans shadow-2xs"
               />
-              {search && (
+              {search ? (
                 <button
                   type="button"
                   onClick={() => setSearch('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-transparent border-none p-0 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-transparent border-none p-0 cursor-pointer"
                 >
-                  <X size={13} />
+                  <X size={14} />
                 </button>
+              ) : (
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono font-semibold text-[var(--text-muted)] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-default)] pointer-events-none">
+                  /
+                </span>
               )}
             </div>
 
-            {/* Segmented Status Pills */}
-            <div className="inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
-              {(['all', 'active', 'paused'] as StatusFilter[]).map((f) => {
-                const isActive = statusFilter === f;
+            {/* Segmented Status Tabs with Counts */}
+            <div className="inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs">
+              {[
+                { key: 'all', label: 'All', count: scans.length },
+                { key: 'active', label: 'Active', count: activeCount },
+                { key: 'paused', label: 'Paused', count: pausedCount },
+              ].map((tab) => {
+                const isActive = statusFilter === tab.key;
                 return (
                   <button
-                    key={f}
+                    key={tab.key}
                     type="button"
-                    onClick={() => setStatusFilter(f)}
-                    className={`px-3 py-1 text-xs font-semibold rounded-lg capitalize transition-all cursor-pointer border-none ${
+                    onClick={() => setStatusFilter(tab.key as StatusFilter)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer border-none ${
                       isActive
                         ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-2xs'
                         : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                     }`}
                   >
-                    {f}
+                    <span>{tab.label}</span>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                        isActive
+                          ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] font-black'
+                          : 'bg-[var(--bg-input)] text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
                   </button>
                 );
               })}
             </div>
 
             {/* Frequency Select */}
-            <select
-              value={freqFilter}
-              onChange={(e) => setFreqFilter(e.target.value as FreqFilter)}
-              className="h-9 px-3 text-xs rounded-xl bg-[var(--bg-input)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-[var(--text-secondary)] focus:text-[var(--text-primary)] focus:outline-none cursor-pointer font-sans"
-            >
-              <option value="all">All Frequencies</option>
-              <option value="hourly">Hourly</option>
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="custom">Custom Cron</option>
-            </select>
+            <div className="relative">
+              <select
+                value={freqFilter}
+                onChange={(e) => setFreqFilter(e.target.value as FreqFilter)}
+                className="appearance-none h-10 pl-3.5 pr-8 text-xs font-semibold rounded-xl bg-[var(--bg-input)] hover:bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-[var(--text-secondary)] focus:text-[var(--text-primary)] focus:outline-none cursor-pointer font-sans transition-all shadow-2xs"
+              >
+                <option value="all">All Frequencies</option>
+                <option value="hourly">Hourly</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+                <option value="custom">Custom Cron</option>
+              </select>
+              <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--text-muted)]">
+                <ChevronDown size={14} />
+              </div>
+            </div>
 
             {/* Tool Select */}
             {allTools.length > 0 && (
-              <select
-                value={toolFilter}
-                onChange={(e) => setToolFilter(e.target.value)}
-                className="h-9 px-3 text-xs rounded-xl bg-[var(--bg-input)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-[var(--text-secondary)] focus:text-[var(--text-primary)] focus:outline-none cursor-pointer font-sans"
-              >
-                <option value="all">All Tools</option>
-                {allTools.map((t) => (
-                  <option key={t} value={t}>
-                    {getToolDisplayName(t)}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={toolFilter}
+                  onChange={(e) => setToolFilter(e.target.value)}
+                  className="appearance-none h-10 pl-3.5 pr-8 text-xs font-semibold rounded-xl bg-[var(--bg-input)] hover:bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-[var(--text-secondary)] focus:text-[var(--text-primary)] focus:outline-none cursor-pointer font-sans transition-all shadow-2xs"
+                >
+                  <option value="all">All Tool Engines</option>
+                  {allTools.map((t) => (
+                    <option key={t} value={t}>
+                      {getToolDisplayName(t)}
+                    </option>
+                  ))}
+                </select>
+                <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--text-muted)]">
+                  <ChevronDown size={14} />
+                </div>
+              </div>
             )}
           </div>
 
           {/* Filter Result Counter & Reset */}
           {hasActiveFilters && (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 ml-auto">
               <span className="text-xs text-[var(--text-muted)] font-medium">
-                Showing <strong className="text-[var(--text-primary)]">{filtered.length}</strong> of {scans.length}
+                Showing <strong className="text-[var(--text-primary)] font-mono">{filtered.length}</strong> of {scans.length}
               </span>
               <button
                 type="button"
                 onClick={clearFilters}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] cursor-pointer transition-all shadow-2xs"
+                className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] cursor-pointer transition-all shadow-2xs"
               >
-                <X size={12} />
-                <span>Reset</span>
+                <X size={13} />
+                <span>Clear Filters</span>
               </button>
             </div>
           )}
