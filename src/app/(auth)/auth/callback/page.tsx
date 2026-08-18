@@ -1,12 +1,13 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState, useRef } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { redirectWithPolicyCheck } from '@/lib/auth/policyRedirect';
 import { resolvePostAuthDestination } from '@/lib/auth/postAuthDestination';
 import { authClient, ptkClient, unwrap } from '@/lib/api/client';
 import { sessionStore } from '@/lib/store/sessionStore';
+import { logger } from '@/lib/utils/logger';
 
 interface SessionSetPayload {
     id?: string;
@@ -24,8 +25,22 @@ function AuthCallbackContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const [error, setError] = useState<string | null>(null);
+    const processedRef = useRef(false);
 
     useEffect(() => {
+        if (processedRef.current) return;
+
+        const token = searchParams.get('token');
+        const oauthError = searchParams.get('error');
+
+        if (!token && !oauthError) return;
+        processedRef.current = true;
+
+        // Clean up URL query parameters from browser history to prevent token leakage
+        if (typeof window !== 'undefined' && window.location.search) {
+            window.history.replaceState({}, '', window.location.pathname);
+        }
+
         const run = async () => {
             const storedProvider = typeof window !== 'undefined'
                 ? sessionStorage.getItem('ptk_oauth_provider')
@@ -39,9 +54,8 @@ function AuthCallbackContent() {
             );
             const provider = isMicrosoft ? 'microsoft' : 'google';
 
-            const oauthError = searchParams.get('error');
             if (oauthError) {
-                console.error('[auth] OAuth callback returned error', {
+                logger.error('[auth] OAuth callback returned error', {
                     provider,
                     stage: 'oauth_callback',
                     error_code: oauthError,
@@ -51,9 +65,8 @@ function AuthCallbackContent() {
                 return;
             }
 
-            const token = searchParams.get('token');
             if (!token) {
-                console.error('[auth] OAuth callback missing token parameter', {
+                logger.error('[auth] OAuth callback missing token parameter', {
                     provider,
                     stage: 'oauth_callback',
                     error_code: 'MISSING_TOKEN',
@@ -73,7 +86,7 @@ function AuthCallbackContent() {
                     error?: { code?: string; status_code?: number };
                     meta?: { request_id?: string };
                 };
-                console.error('[auth] OAuth session set failed', {
+                logger.error('[auth] OAuth session set failed', {
                     provider,
                     stage: 'oauth_exchange',
                     error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'SESSION_SET_FAILED',
@@ -100,7 +113,7 @@ function AuthCallbackContent() {
                     remember_me: false,
                 });
             } catch {
-                console.error('[auth] OAuth session apply failed', {
+                logger.error('[auth] OAuth session apply failed', {
                     provider,
                     stage: 'session_apply',
                     error_code: 'SESSION_APPLY_FAILED',
@@ -118,7 +131,7 @@ function AuthCallbackContent() {
                     error?: { code?: string; status_code?: number };
                     meta?: { request_id?: string };
                 };
-                console.error('[auth] OAuth refresh user failed', {
+                logger.error('[auth] OAuth refresh user failed', {
                     provider,
                     stage: 'refresh_user',
                     error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'REFRESH_USER_FAILED',

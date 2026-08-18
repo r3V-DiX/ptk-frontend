@@ -1,10 +1,9 @@
 'use client';
-// src/app/dashboard/targets/page.tsx
 
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { ptkClient } from '@/lib/api/client';
-import { Search, Plus, Upload, Play, Trash2, ChevronDown, ChevronRight, X, AlertTriangle, Shield } from 'lucide-react';
+import { Search, Plus, Upload, Play, Trash2, ChevronDown, ChevronRight, X, AlertTriangle, Crosshair, Globe, Sparkles, Layers, FileSpreadsheet, ArrowRight } from 'lucide-react';
 import type { ApiTarget } from './shared';
 import { riskMeta, timeAgo } from './shared';
 import TypeBadge from '@/components/targets/TypeBadge';
@@ -323,9 +322,9 @@ function TargetRow({
 }
 
 function GroupRow({
-    group, children, expanded, onToggle, selected, onSelect, onClick, onSelectChild, selectedIds, onDeleteChild,
+    group, items, expanded, onToggle, selected, onSelect, onClick, onSelectChild, selectedIds, onDeleteChild,
 }: {
-    group: ApiTarget; children: ApiTarget[]; expanded: boolean;
+    group: ApiTarget; items: ApiTarget[]; expanded: boolean;
     onToggle: () => void; selected: boolean; onSelect: (id: string) => void;
     onClick: (id: string) => void; onSelectChild: (id: string) => void; selectedIds: Set<string>;
     onDeleteChild?: (id: string) => void;
@@ -336,7 +335,7 @@ function GroupRow({
     const gradeInfo = score != null ? scoreToGrade(score) : null;
     const { grade, color: gradeColor, bg: gradeBg } = gradeInfo ?? { grade: '?', color: 'var(--text-muted)', bg: 'var(--bg-elevated)' };
     const { color: accentColor } = score != null ? riskMeta(score) : { color: 'transparent' };
-    const childCount = children.length || group.stats?.child_count || 0;
+    const childCount = items.length || group.stats?.child_count || 0;
     const crit = group.stats?.open_by_severity?.critical ?? 0;
     const high = group.stats?.open_by_severity?.high ?? 0;
     const med  = group.stats?.open_by_severity?.medium ?? 0;
@@ -427,7 +426,7 @@ function GroupRow({
             </div>
 
             {/* Expanded children */}
-            {expanded && children.map(child => (
+            {expanded && items.map(child => (
                 <div key={child.id} style={{ paddingLeft: 20 }}>
                     <TargetRow
                         target={child}
@@ -444,37 +443,105 @@ function GroupRow({
 
 function ZeroState({ onAdd, onImport }: { onAdd: () => void; onImport: () => void }) {
     return (
-        <div style={{
-            flex: 1, display: 'flex', flexDirection: 'column',
-            alignItems: 'center', justifyContent: 'center',
-            gap: 12, padding: 60,
-        }}>
-            <Shield size={40} strokeWidth={1} style={{ color: 'var(--border-strong)' }} />
-            <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-sans)' }}>
-                No targets yet
-            </p>
-            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0, textAlign: 'center', maxWidth: 300, fontFamily: 'var(--font-sans)' }}>
-                Add targets to start scanning for vulnerabilities and track your security posture.
-            </p>
-            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                <button onClick={onImport} style={{
-                    display: 'flex', alignItems: 'center', gap: 5,
-                    padding: '8px 14px', fontSize: 12, fontWeight: 500,
-                    color: 'var(--text-secondary)', backgroundColor: 'transparent',
-                    border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)',
-                    cursor: 'pointer', fontFamily: 'var(--font-sans)',
-                }}>
-                    <Upload size={12} /> Import
-                </button>
-                <button onClick={onAdd} style={{
-                    display: 'flex', alignItems: 'center', gap: 5,
-                    padding: '8px 14px', fontSize: 12, fontWeight: 600,
-                    color: 'var(--text-inverse)', backgroundColor: 'var(--accent-primary)',
-                    border: '1px solid var(--accent-primary)', borderRadius: 'var(--radius-sm)',
-                    cursor: 'pointer', fontFamily: 'var(--font-sans)',
-                }}>
-                    <Plus size={12} /> Add Target
-                </button>
+        <div className="flex-1 w-full max-w-5xl mx-auto py-10 px-4 flex flex-col items-center justify-center">
+            {/* Center Hero Banner */}
+            <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-8 shadow-xs text-center relative overflow-hidden mb-8">
+                <div className="relative z-10 max-w-xl mx-auto flex flex-col items-center">
+                    <div className="w-16 h-16 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] mb-5 shadow-2xs">
+                        <Crosshair size={30} strokeWidth={2.2} />
+                    </div>
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-3 shadow-2xs">
+                        <Sparkles size={12} className="text-[var(--accent-primary-text)]" />
+                        <span>Attack Surface Inventory</span>
+                    </div>
+                    <h2 className="text-2xl font-black text-[var(--text-primary)] m-0 tracking-tight">
+                        No Target Assets Configured
+                    </h2>
+                    <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-2 mb-6 leading-relaxed">
+                        Catalog your external assets, root domains, CIDR network subnets, and host endpoints to enable automated vulnerability scanning and perimeter tracking.
+                    </p>
+                    <div className="flex items-center justify-center flex-wrap gap-3">
+                        <button
+                            type="button"
+                            onClick={onAdd}
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all cursor-pointer shadow-xs"
+                        >
+                            <Plus size={14} strokeWidth={2.5} />
+                            <span>Add Single Target</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onImport}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-xs"
+                        >
+                            <Upload size={14} />
+                            <span>Bulk CSV/Text Import</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {/* 3 Guidance Cards */}
+            <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div
+                    onClick={onAdd}
+                    className="p-5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-border)] transition-all cursor-pointer shadow-2xs group flex flex-col justify-between"
+                >
+                    <div>
+                        <div className="w-9 h-9 rounded-lg bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] mb-3 group-hover:scale-105 transition-transform">
+                            <Globe size={18} />
+                        </div>
+                        <h3 className="text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors m-0">
+                            Root Domains &amp; Web Apps
+                        </h3>
+                        <p className="text-[11px] text-[var(--text-muted)] mt-1.5 leading-relaxed m-0">
+                            Track apex domains and web applications for sub-domain enumeration, DNS records, and SSL/TLS checks.
+                        </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent-primary-text)] mt-4">
+                        Add Domain <ArrowRight size={11} className="group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                </div>
+
+                <div
+                    onClick={onAdd}
+                    className="p-5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-border)] transition-all cursor-pointer shadow-2xs group flex flex-col justify-between"
+                >
+                    <div>
+                        <div className="w-9 h-9 rounded-lg bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] mb-3 group-hover:scale-105 transition-transform">
+                            <Layers size={18} />
+                        </div>
+                        <h3 className="text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors m-0">
+                            CIDR IP Ranges &amp; Subnets
+                        </h3>
+                        <p className="text-[11px] text-[var(--text-muted)] mt-1.5 leading-relaxed m-0">
+                            Define network subnets (e.g. <span className="font-mono text-[var(--text-secondary)]">192.168.1.0/24</span>) to automatically discover and audit responsive hosts.
+                        </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent-primary-text)] mt-4">
+                        Define Subnet <ArrowRight size={11} className="group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                </div>
+
+                <div
+                    onClick={onImport}
+                    className="p-5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-border)] transition-all cursor-pointer shadow-2xs group flex flex-col justify-between"
+                >
+                    <div>
+                        <div className="w-9 h-9 rounded-lg bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] mb-3 group-hover:scale-105 transition-transform">
+                            <FileSpreadsheet size={18} />
+                        </div>
+                        <h3 className="text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors m-0">
+                            Bulk Asset Upload
+                        </h3>
+                        <p className="text-[11px] text-[var(--text-muted)] mt-1.5 leading-relaxed m-0">
+                            Paste hundreds of target hostnames, IP addresses, or upload raw discovery files in seconds.
+                        </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent-primary-text)] mt-4">
+                        Import List <ArrowRight size={11} className="group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                </div>
             </div>
         </div>
     );
@@ -943,7 +1010,7 @@ export default function TargetsPage() {
                                     <GroupRow
                                         key={group.id}
                                         group={group}
-                                        children={childrenByGroup[group.id] ?? []}
+                                        items={childrenByGroup[group.id] ?? []}
                                         expanded={expandedGroups.has(group.id)}
                                         onToggle={() => toggleGroup(group.id)}
                                         selected={selectedIds.has(group.id)}
@@ -961,7 +1028,7 @@ export default function TargetsPage() {
                                         <GroupRow
                                             key={group.id}
                                             group={group}
-                                            children={childrenByGroup[group.id] ?? []}
+                                            items={childrenByGroup[group.id] ?? []}
                                             expanded={expandedGroups.has(group.id)}
                                             onToggle={() => toggleGroup(group.id)}
                                             selected={selectedIds.has(group.id)}

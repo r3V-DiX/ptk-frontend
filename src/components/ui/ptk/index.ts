@@ -45,6 +45,10 @@ export { StickyHeader } from './typography/StickyHeader';
 // ── Badges ────────────────────────────────────────────────────────────────────
 export { RiskBadge } from './badges/RiskBadge';
 export type { RiskLevel } from './badges/RiskBadge';
+export { RoleBadge, PlanBadge } from './badges/OrgBadges';
+
+// ── Org Primitives ────────────────────────────────────────────────────────────
+export { OrgAvatar } from './OrgAvatar';
 
 // ── Tables / Timeline ─────────────────────────────────────────────────────────
 export { Timeline, TimelineItem } from './tables/TimelineItem';

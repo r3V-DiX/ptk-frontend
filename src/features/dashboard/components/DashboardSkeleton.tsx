@@ -4,8 +4,26 @@
 // executive layout and are built purely from Tailwind utilities + FI-1
 // tokens (animate-pulse is reduced-motion gated by the global block).
 
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  Play,
+  Plus,
+  Users,
+  Calendar,
+  CheckCircle2,
+  Circle,
+  Sparkles,
+  Sliders,
+  Crosshair,
+  ScanSearch,
+  FileText,
+  Layers,
+  ChevronRight,
+} from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { useAuth } from '@/contexts/auth-context';
 
 function SkeletonBlock({ className }: { className?: string }) {
   return <div aria-hidden="true" className={cn('animate-pulse rounded-md bg-[var(--bg-elevated)]', className)} />;
@@ -47,31 +65,21 @@ export function DashboardSkeleton() {
   );
 }
 
-/**
- * V2-CONTEXT-BOOTSTRAP — shown instead of the normal dashboard when the
- * identity has no active V2 organization/workspace context (GET /auth/session
- * resolved organization/workspace to null — e.g. a personal user who hasn't
- * created or joined an organization). Distinct from DashboardEmpty (which
- * means "you have a workspace, just no scans yet") — this means workspace-
- * scoped data (targets, scans, findings) isn't reachable at all until an
- * organization exists, so GET /api/v2/targets is never fired for this state
- * (see DashboardShell) rather than being allowed to 404 WORKSPACE_NOT_FOUND.
- */
 export function DashboardNoWorkspace({ fullName }: { fullName: string }) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-lg border border-border bg-card p-6 shadow-card">
-        <h1 className="text-xl font-bold tracking-[-0.01em] text-foreground">
-          Welcome, <span className="text-[var(--accent-primary)]">{fullName || 'operator'}</span>
+      <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 shadow-xs">
+        <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
+          Welcome, <span className="text-[var(--accent-primary)]">{fullName || 'Operator'}</span>
         </h1>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-xs text-[var(--text-muted)]">
           You don&apos;t have an active organization workspace yet, so there&apos;s nothing to scan against.
         </p>
       </div>
 
-      <div className="flex flex-col gap-2 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-subtle)] p-6 shadow-card">
-        <h2 className="text-sm font-semibold text-foreground">No active workspace</h2>
-        <p className="text-xs leading-relaxed text-muted-foreground">
+      <div className="flex flex-col gap-2 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] p-6 shadow-xs">
+        <h2 className="text-sm font-semibold text-[var(--text-primary)]">No active workspace</h2>
+        <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
           Targets, scans, and findings are scoped to an organization workspace. Create or join an
           organization to start tracking assets.
         </p>
@@ -79,11 +87,6 @@ export function DashboardNoWorkspace({ fullName }: { fullName: string }) {
     </div>
   );
 }
-
-import { useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/contexts/auth-context';
-import { Shield, Play, Plus, Users, Calendar, ArrowRight, CheckCircle2, Circle, Sparkles, Sliders } from 'lucide-react';
 
 export function DashboardEmpty({ fullName }: { fullName: string }) {
   const router = useRouter();
@@ -99,189 +102,221 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
   };
 
   return (
-    <div className="flex flex-col gap-6 max-w-5xl">
-      {/* 1. Guided Hero Surface with Inline Scanner */}
-      <div className="rounded-xl border border-border bg-card p-6 md:p-8 shadow-card relative overflow-hidden">
-        <div className="relative z-10 flex flex-col gap-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] text-xs font-semibold uppercase tracking-wider mb-3">
-                <Sparkles size={12} /> Guided Setup
-              </div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                Welcome to Pentoolkit, <span className="text-[var(--accent-primary)]">{fullName || 'Operator'}</span>
-              </h1>
-              <p className="mt-1 text-sm text-muted-foreground max-w-2xl leading-relaxed">
-                Start your vulnerability assessment in seconds. Enter a domain or IP below to launch your first automated security scan.
-              </p>
+    <div className="flex flex-col gap-6 w-full">
+      {/* ── 1. Hero Command Center Surface ── */}
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-8 shadow-xs relative overflow-hidden">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[var(--border-subtle)]">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] text-[11px] font-bold uppercase tracking-wider mb-2.5">
+              <Sparkles size={12} />
+              <span>Cybersecurity Operations Center</span>
             </div>
-            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-md bg-[var(--bg-elevated)] border border-border text-xs text-muted-foreground self-start">
-              <span className="w-2 h-2 rounded-full bg-[var(--status-success)]" />
-              Role: <span className="font-semibold text-foreground">{isAdmin ? 'Administrator' : 'Member'}</span>
-            </div>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--text-primary)] m-0">
+              Welcome to Pentoolkit, <span className="text-[var(--accent-primary)]">{fullName || 'Operator'}</span>
+            </h1>
+            <p className="mt-1.5 text-xs sm:text-sm text-[var(--text-secondary)] max-w-2xl leading-relaxed">
+              Automated penetration testing and attack surface monitoring. Enter a domain, hostname, or IP address to launch your first vulnerability scan.
+            </p>
           </div>
 
-          {/* Direct Inline Scanner Input */}
-          <form onSubmit={handleQuickScan} className="flex flex-col sm:flex-row gap-3 pt-2">
+          <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-muted)] self-start shadow-2xs">
+            <span className="w-2 h-2 rounded-full bg-[var(--status-success)] animate-pulse" />
+            <span className="text-[var(--text-secondary)] font-medium">RBAC Role:</span>
+            <span className="font-bold text-[var(--text-primary)]">{isAdmin ? 'Administrator' : 'Security Analyst'}</span>
+          </div>
+        </div>
+
+        {/* Direct Fast-Launch Input */}
+        <div className="pt-6">
+          <form onSubmit={handleQuickScan} className="flex flex-col sm:flex-row gap-3 items-stretch">
             <div className="relative flex-1">
-              <label htmlFor="dash-quick-scan-input" className="sr-only">Target host or domain to scan</label>
+              <label htmlFor="dash-quick-scan-input" className="sr-only">
+                Target host or domain to scan
+              </label>
+              <div className="absolute left-3.5 top-3 text-[var(--text-muted)]">
+                <Crosshair size={17} />
+              </div>
               <input
                 id="dash-quick-scan-input"
                 name="quickScanTarget"
                 type="text"
                 value={quickTarget}
                 onChange={(e) => setQuickTarget(e.target.value)}
-                placeholder="Enter domain, IP, or URL (e.g. example.com or 192.168.1.1)"
-                className="w-full h-11 px-4 text-sm font-mono bg-[var(--bg-elevated)] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:border-[var(--accent-primary)] focus:outline-none transition-colors"
+                placeholder="Enter domain, IP, or URL (e.g. app.example.com or 192.168.1.1)"
+                className="w-full h-11 pl-10 pr-4 text-xs sm:text-sm font-mono bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors shadow-2xs"
               />
             </div>
             <button
               type="submit"
               disabled={!quickTarget.trim()}
-              className="inline-flex items-center justify-center gap-2 h-11 px-6 text-sm font-semibold rounded-lg bg-[var(--accent-primary)] text-[var(--text-inverse)] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity whitespace-nowrap shadow-sm"
+              className="inline-flex items-center justify-center gap-2 h-11 px-6 text-xs sm:text-sm font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap shadow-xs flex-shrink-0"
             >
               <Play size={14} className="fill-current" />
-              Launch Scan
+              <span>Launch Assessment</span>
             </button>
           </form>
         </div>
       </div>
 
-      {/* 2. Onboarding Progress Milestone Rail */}
-      <div className="rounded-xl border border-border bg-card p-6 shadow-card">
-        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">
-          Onboarding Checklist
-        </h2>
-        <div className="grid gap-4 md:grid-cols-3">
-          {/* Step 1 */}
-          <div className="flex items-start gap-3 p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-border">
-            <CheckCircle2 size={20} className="text-[var(--status-success)] shrink-0 mt-0.5" />
+      {/* ── 2. Onboarding Workflow Milestones ── */}
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 shadow-xs space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+          <div className="flex items-center gap-2">
+            <Layers size={15} className="text-[var(--accent-primary-text)]" />
+            <h2 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider m-0">
+              Security Setup Checklist
+            </h2>
+          </div>
+          <span className="text-[11px] font-mono text-[var(--text-muted)]">Step 2 of 3</span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Step 1: Configured */}
+          <div className="flex items-start gap-3.5 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs">
+            <div className="p-1.5 rounded-lg bg-[var(--status-success-bg)] text-[var(--status-success)] flex-shrink-0 mt-0.5 border border-[var(--status-success)]">
+              <CheckCircle2 size={16} strokeWidth={2.5} />
+            </div>
             <div>
-              <p className="text-xs font-semibold text-foreground">1. Workspace Configured</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Authenticated and ready for security tasks.</p>
+              <p className="text-xs font-bold text-[var(--text-primary)] m-0">1. Workspace Configured</p>
+              <p className="text-[11px] text-[var(--text-muted)] mt-1 leading-relaxed m-0">
+                Organization tenancy authenticated and ready for security workloads.
+              </p>
             </div>
           </div>
-          {/* Step 2 */}
-          <div className="flex items-start gap-3 p-3.5 rounded-lg bg-[var(--accent-subtle)] border border-[var(--accent-border)]">
-            <Circle size={20} className="text-[var(--accent-primary)] shrink-0 mt-0.5 animate-pulse" />
+
+          {/* Step 2: First Scan Active */}
+          <div className="flex items-start gap-3.5 p-4 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] ring-1 ring-[var(--accent-primary)] shadow-2xs">
+            <div className="p-1.5 rounded-lg bg-[var(--accent-primary)] text-[var(--text-inverse)] flex-shrink-0 mt-0.5">
+              <ScanSearch size={16} strokeWidth={2.5} />
+            </div>
             <div>
-              <p className="text-xs font-semibold text-foreground">2. First Scan Assessment</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Input target above to trigger automated discovery.</p>
+              <p className="text-xs font-bold text-[var(--accent-primary-text)] m-0">2. Launch First Scan</p>
+              <p className="text-[11px] text-[var(--text-secondary)] mt-1 leading-relaxed m-0">
+                Input your target above to run automated reconnaissance and vulnerability probing.
+              </p>
             </div>
           </div>
-          {/* Step 3 */}
-          <div className="flex items-start gap-3 p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-border opacity-70">
-            <Circle size={20} className="text-muted-foreground shrink-0 mt-0.5" />
+
+          {/* Step 3: Triage */}
+          <div className="flex items-start gap-3.5 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] opacity-70">
+            <div className="p-1.5 rounded-lg bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-default)] flex-shrink-0 mt-0.5">
+              <Circle size={16} />
+            </div>
             <div>
-              <p className="text-xs font-semibold text-foreground">3. Triage & Security Score</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Review CVSS findings and remediation guides.</p>
+              <p className="text-xs font-bold text-[var(--text-primary)] m-0">3. Review Security Score</p>
+              <p className="text-[11px] text-[var(--text-muted)] mt-1 leading-relaxed m-0">
+                Triage detected CVE vulnerabilities, CVSS scores, and automated remediation playbooks.
+              </p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 3. Role-Aware Exploration Shortcuts */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* ── 3. Quick Security Operations Modules ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {/* Module 1: Inventory */}
         <Link
           href="/dashboard/targets"
-          className="group flex flex-col justify-between p-5 rounded-xl border border-border bg-card hover:border-[var(--border-strong)] hover:shadow-md transition-all no-underline"
+          className="group flex flex-col justify-between p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-elevated)] transition-all shadow-xs no-underline"
         >
           <div>
-            <div className="w-9 h-9 rounded-lg bg-[var(--accent-subtle)] flex items-center justify-center text-[var(--accent-primary)] mb-3">
-              <Plus size={18} />
+            <div className="w-10 h-10 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] mb-4 group-hover:scale-105 transition-transform">
+              <Plus size={18} strokeWidth={2.5} />
             </div>
-            <h3 className="text-sm font-semibold text-foreground group-hover:text-[var(--accent-primary)] transition-colors">
-              Add to Inventory
+            <h3 className="text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors m-0">
+              Scope Inventory
             </h3>
-            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-              Track domains, CIDR subnets, and host assets in your permanent monitoring inventory.
+            <p className="text-xs text-[var(--text-muted)] mt-2 leading-relaxed m-0">
+              Catalog domains, CIDR subnets, web applications, and network host assets for continuous monitoring.
             </p>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)] mt-4">
-            Manage Targets <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-primary-text)] mt-5 group-hover:text-[var(--accent-primary)]">
+            Manage Targets <ChevronRight size={13} strokeWidth={2.5} className="group-hover:translate-x-0.5 transition-transform" />
           </span>
         </Link>
 
+        {/* Module 2: Tools / Schedules */}
         {isAdmin ? (
           <Link
             href="/dashboard/scheduled-scans"
-            className="group flex flex-col justify-between p-5 rounded-xl border border-border bg-card hover:border-[var(--border-strong)] hover:shadow-md transition-all no-underline"
+            className="group flex flex-col justify-between p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-elevated)] transition-all shadow-xs no-underline"
           >
             <div>
-              <div className="w-9 h-9 rounded-lg bg-[var(--accent-subtle)] flex items-center justify-center text-[var(--accent-primary)] mb-3">
-                <Calendar size={18} />
+              <div className="w-10 h-10 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] mb-4 group-hover:scale-105 transition-transform">
+                <Calendar size={18} strokeWidth={2.5} />
               </div>
-              <h3 className="text-sm font-semibold text-foreground group-hover:text-[var(--accent-primary)] transition-colors">
-                Scheduled Scans
+              <h3 className="text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors m-0">
+                Continuous Schedules
               </h3>
-              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                Set up automated recurring scans on daily, weekly, or custom cron schedules.
+              <p className="text-xs text-[var(--text-muted)] mt-2 leading-relaxed m-0">
+                Configure automated recurring security scans on daily, weekly, or cron intervals.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)] mt-4">
-              Configure Schedules <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-primary-text)] mt-5 group-hover:text-[var(--accent-primary)]">
+              Configure Schedules <ChevronRight size={13} strokeWidth={2.5} className="group-hover:translate-x-0.5 transition-transform" />
             </span>
           </Link>
         ) : (
           <Link
             href="/dashboard/tools"
-            className="group flex flex-col justify-between p-5 rounded-xl border border-border bg-card hover:border-[var(--border-strong)] hover:shadow-md transition-all no-underline"
+            className="group flex flex-col justify-between p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-elevated)] transition-all shadow-xs no-underline"
           >
             <div>
-              <div className="w-9 h-9 rounded-lg bg-[var(--accent-subtle)] flex items-center justify-center text-[var(--accent-primary)] mb-3">
-                <Sliders size={18} />
+              <div className="w-10 h-10 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] mb-4 group-hover:scale-105 transition-transform">
+                <Sliders size={18} strokeWidth={2.5} />
               </div>
-              <h3 className="text-sm font-semibold text-foreground group-hover:text-[var(--accent-primary)] transition-colors">
-                Security Tools
+              <h3 className="text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors m-0">
+                Scanner Engines
               </h3>
-              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                Explore supported scanners (Nmap, Nuclei, Nikto, SSLyze) and active plugins.
+              <p className="text-xs text-[var(--text-muted)] mt-2 leading-relaxed m-0">
+                Inspect supported scanning engines (Nuclei, Nmap, ZAP, SQLMap, SSLyze) and plugin configurations.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)] mt-4">
-              Explore Tools <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-primary-text)] mt-5 group-hover:text-[var(--accent-primary)]">
+              Explore Tools <ChevronRight size={13} strokeWidth={2.5} className="group-hover:translate-x-0.5 transition-transform" />
             </span>
           </Link>
         )}
 
+        {/* Module 3: Organization / Reports */}
         {isAdmin ? (
           <Link
             href="/dashboard/org-settings"
-            className="group flex flex-col justify-between p-5 rounded-xl border border-border bg-card hover:border-[var(--border-strong)] hover:shadow-md transition-all no-underline"
+            className="group flex flex-col justify-between p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-elevated)] transition-all shadow-xs no-underline"
           >
             <div>
-              <div className="w-9 h-9 rounded-lg bg-[var(--accent-subtle)] flex items-center justify-center text-[var(--accent-primary)] mb-3">
-                <Users size={18} />
+              <div className="w-10 h-10 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] mb-4 group-hover:scale-105 transition-transform">
+                <Users size={18} strokeWidth={2.5} />
               </div>
-              <h3 className="text-sm font-semibold text-foreground group-hover:text-[var(--accent-primary)] transition-colors">
-                Organization & Team
+              <h3 className="text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors m-0">
+                Organization &amp; Team
               </h3>
-              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                Invite security analysts, configure RBAC permissions, and manage integrations.
+              <p className="text-xs text-[var(--text-muted)] mt-2 leading-relaxed m-0">
+                Invite security analysts, configure RBAC permissions, review subscription quotas, and access audit logs.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)] mt-4">
-              Team Settings <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-primary-text)] mt-5 group-hover:text-[var(--accent-primary)]">
+              Workspace Settings <ChevronRight size={13} strokeWidth={2.5} className="group-hover:translate-x-0.5 transition-transform" />
             </span>
           </Link>
         ) : (
           <Link
             href="/dashboard/reports"
-            className="group flex flex-col justify-between p-5 rounded-xl border border-border bg-card hover:border-[var(--border-strong)] hover:shadow-md transition-all no-underline"
+            className="group flex flex-col justify-between p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-elevated)] transition-all shadow-xs no-underline"
           >
             <div>
-              <div className="w-9 h-9 rounded-lg bg-[var(--accent-subtle)] flex items-center justify-center text-[var(--accent-primary)] mb-3">
-                <Shield size={18} />
+              <div className="w-10 h-10 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] mb-4 group-hover:scale-105 transition-transform">
+                <FileText size={18} strokeWidth={2.5} />
               </div>
-              <h3 className="text-sm font-semibold text-foreground group-hover:text-[var(--accent-primary)] transition-colors">
-                Audit Reports
+              <h3 className="text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors m-0">
+                Executive Reports
               </h3>
-              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                Generate and review executive summary and technical security deliverables.
+              <p className="text-xs text-[var(--text-muted)] mt-2 leading-relaxed m-0">
+                Generate and download executive summaries, technical CVSS breakdowns, and PDF/CSV compliance exports.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)] mt-4">
-              View Reports <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-primary-text)] mt-5 group-hover:text-[var(--accent-primary)]">
+              View Reports <ChevronRight size={13} strokeWidth={2.5} className="group-hover:translate-x-0.5 transition-transform" />
             </span>
           </Link>
         )}
@@ -289,4 +324,3 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
     </div>
   );
 }
-

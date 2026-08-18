@@ -42,9 +42,9 @@
 
 .app-shell-content {
   width:           100%;
-  max-width:       var(--content-max-width-wide, 1440px);
-  margin:          0 auto;
-  padding:         var(--space-xl) var(--page-padding-x, var(--space-xl)) var(--space-3xl);
+  max-width:       100%;
+  margin:          0;
+  padding:         var(--space-md) var(--page-padding-x, var(--space-xl)) var(--space-3xl);
   box-sizing:      border-box;
 }
 

@@ -1,159 +1,34 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Crown, Trash2, LogOut, AlertTriangle, ChevronDown, CheckCircle2, XCircle } from 'lucide-react';
+import { Crown, Trash2, LogOut, ChevronDown, CheckCircle2, XCircle, AlertOctagon, ShieldAlert, Info } from 'lucide-react';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { orgService, type Org, type OrgMember } from '../services/org.service';
 import { orgStore } from '@/lib/store/orgStore';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useToast } from '@/contexts/toast-context';
 
-// ─── Shared primitives ────────────────────────────────────────────────────────
-
-function ActionCard({ children, variant = 'danger' }: { children: React.ReactNode; variant?: 'danger' | 'warning' | 'neutral' }) {
-  const borderColor = variant === 'danger'
-    ? 'var(--sev-high-border)'
-    : variant === 'warning'
-    ? 'var(--sev-medium-border)'
-    : 'var(--border-default)';
-  return (
-    <div style={{
-      background: 'var(--bg-card)', border: `1px solid ${borderColor}`,
-      borderRadius: 'var(--radius-lg)', overflow: 'hidden', marginBottom: 20,
-      boxShadow: 'var(--shadow-xs)',
-    }}>
-      {children}
-    </div>
-  );
-}
-
-function ActionCardHeader({
-  icon, title, description, variant = 'danger',
-}: { icon: React.ReactNode; title: string; description: string; variant?: 'danger' | 'warning' | 'neutral' }) {
-  const color = variant === 'danger'
-    ? 'var(--sev-high-text)'
-    : variant === 'warning'
-    ? 'var(--sev-medium-text)'
-    : 'var(--text-primary)';
-  const bg = variant === 'danger'
-    ? 'rgba(234,88,12,0.05)'
-    : variant === 'warning'
-    ? 'rgba(217,119,6,0.05)'
-    : 'var(--bg-elevated)';
-  const border = variant === 'danger'
-    ? 'var(--sev-high-border)'
-    : variant === 'warning'
-    ? 'var(--sev-medium-border)'
-    : 'var(--border-default)';
-
-  return (
-    <div style={{
-      padding: '16px 20px', display: 'flex', alignItems: 'flex-start', gap: 12,
-      background: bg, borderBottom: `1px solid ${border}`,
-    }}>
-      <div style={{ marginTop: 1, color, flexShrink: 0 }}>{icon}</div>
-      <div>
-        <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color, letterSpacing: '-0.01em' }}>{title}</p>
-        <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>{description}</p>
-      </div>
-    </div>
-  );
-}
-
-function CardBody({ children }: { children: React.ReactNode }) {
-  return <div style={{ padding: '18px 20px' }}>{children}</div>;
-}
-
-function FieldLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>
-      {children}
-    </label>
-  );
-}
-
-function TextInput({ value, onChange, placeholder, disabled }: {
-  value: string; onChange: (v: string) => void; placeholder?: string; disabled?: boolean;
-}) {
-  return (
-    <input
-      type="text" value={value} disabled={disabled}
-      onChange={e => onChange(e.target.value)}
-      placeholder={placeholder}
-      style={{
-        width: '100%', boxSizing: 'border-box', padding: '8px 11px',
-        borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)',
-        background: disabled ? 'var(--bg-elevated)' : 'var(--bg-card)',
-        color: disabled ? 'var(--text-muted)' : 'var(--text-primary)',
-        fontSize: 13, fontFamily: 'var(--font-sans)', outline: 'none',
-        transition: 'border-color 0.12s',
-      }}
-      onFocus={e => { (e.target as HTMLInputElement).style.borderColor = 'var(--sev-high-border)'; }}
-      onBlur={e  => { (e.target as HTMLInputElement).style.borderColor = 'var(--border-default)'; }}
-    />
-  );
-}
-
-function ActionButton({
-  children, onClick, disabled, loading, icon, variant = 'danger',
-}: {
-  children: React.ReactNode; onClick: () => void;
-  disabled?: boolean; loading?: boolean; icon?: React.ReactNode;
-  variant?: 'danger' | 'warning';
-}) {
-  const borderColor = variant === 'danger' ? 'var(--sev-high-border)' : 'var(--sev-medium-border)';
-  const textColor   = variant === 'danger' ? 'var(--sev-high-text)'   : 'var(--sev-medium-text)';
-  const bgColor     = variant === 'danger' ? 'var(--sev-high-bg)'     : 'var(--sev-medium-bg)';
-  const spinBorder  = variant === 'danger' ? 'rgba(234,88,12,0.3)'    : 'rgba(217,119,6,0.3)';
-
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled || loading}
-      style={{
-        display: 'flex', alignItems: 'center', gap: 7,
-        padding: '9px 20px', borderRadius: 'var(--radius-sm)',
-        border: `1px solid ${borderColor}`,
-        background: disabled || loading ? 'var(--bg-elevated)' : bgColor,
-        color: disabled || loading ? 'var(--text-muted)' : textColor,
-        fontSize: 13, fontWeight: 600,
-        cursor: disabled || loading ? 'not-allowed' : 'pointer',
-        fontFamily: 'var(--font-sans)', transition: 'opacity 0.12s',
-        opacity: disabled || loading ? 0.55 : 1,
-      }}
-      onMouseEnter={e => { if (!disabled && !loading) (e.currentTarget as HTMLElement).style.opacity = '0.75'; }}
-      onMouseLeave={e => { if (!disabled && !loading) (e.currentTarget as HTMLElement).style.opacity = '1'; }}
-    >
-      {loading
-        ? <span style={{ width: 11, height: 11, borderRadius: '50%', border: `2px solid ${spinBorder}`, borderTopColor: textColor, animation: 'ptk-spin 0.7s linear infinite', display: 'inline-block' }} />
-        : icon
-      }
-      {children}
-    </button>
-  );
-}
-
 // ─── Transfer ownership ───────────────────────────────────────────────────────
 
 function TransferSection({ org }: { org: Org }) {
   const { user } = useAuth();
-  const toast    = useToast();
+  const toast = useToast();
 
-  const [members,      setMembers]      = useState<OrgMember[]>([]);
-  const [loadingM,     setLoadingM]     = useState(true);
-  const [newOwnerId,   setNewOwnerId]   = useState('');
-  const [confirm,      setConfirm]      = useState(false);
+  const [members, setMembers] = useState<OrgMember[]>([]);
+  const [loadingM, setLoadingM] = useState(true);
+  const [newOwnerId, setNewOwnerId] = useState('');
+  const [confirm, setConfirm] = useState(false);
   const [transferring, setTransferring] = useState(false);
 
   useEffect(() => {
-    orgService.listMembers(org.id)
-      .then(ms => setMembers(ms.filter(m => m.user_id !== user?.id && m.role !== 'owner')))
+    orgService
+      .listMembers(org.id)
+      .then((ms) => setMembers(ms.filter((m) => m.user_id !== user?.id && m.role !== 'owner')))
       .catch(() => setMembers([]))
       .finally(() => setLoadingM(false));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [org.id]);
+  }, [org.id, user?.id]);
 
-  const selected = members.find(m => m.user_id === newOwnerId);
+  const selected = members.find((m) => m.user_id === newOwnerId);
 
   const doTransfer = useCallback(async () => {
     setTransferring(true);
@@ -164,76 +39,92 @@ function TransferSection({ org }: { org: Org }) {
     } catch (e: unknown) {
       const ee = e as { error?: { detail?: string }; message?: string };
       toast.error(ee?.error?.detail ?? ee?.message ?? 'Transfer failed');
-    } finally { setTransferring(false); setConfirm(false); }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [org.id, newOwnerId]);
+    } finally {
+      setTransferring(false);
+      setConfirm(false);
+    }
+  }, [org.id, newOwnerId, toast]);
 
   return (
     <>
-      <ActionCard variant="warning">
-        <ActionCardHeader
-          icon={<Crown size={15} strokeWidth={1.5} />}
-          title="Transfer ownership"
-          description="The new owner receives full administrative control. You will be downgraded to admin and cannot undo this from the UI."
-          variant="warning"
-        />
-        <CardBody>
+      <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-start gap-3.5">
+          <div className="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--status-warning)] flex-shrink-0 mt-0.5 shadow-2xs">
+            <Crown size={18} />
+          </div>
+          <div>
+            <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">
+              Transfer Organization Ownership
+            </h4>
+            <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
+              Designate another active team member as the primary workspace owner. You will retain administrator privileges.
+            </p>
+          </div>
+        </div>
+
+        <div className="p-5 space-y-4">
           {loadingM ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 12, marginBottom: 14 }}>
-              <span style={{ width: 12, height: 12, borderRadius: '50%', border: '2px solid var(--border-default)', borderTopColor: 'var(--accent-primary)', animation: 'ptk-spin 0.7s linear infinite', display: 'inline-block' }} />
-              Loading members…
+            <div className="p-6 flex items-center justify-center gap-2 text-xs text-[var(--text-muted)] animate-pulse">
+              <span className="w-3.5 h-3.5 rounded-full border-2 border-transparent border-t-[var(--accent-primary)] animate-spin" />
+              <span>Checking workspace member roster...</span>
             </div>
           ) : members.length === 0 ? (
-            <div style={{ marginBottom: 14, padding: '10px 14px', borderRadius: 'var(--radius-sm)', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', fontSize: 12, color: 'var(--text-muted)' }}>
-              No eligible members. Invite a member first before transferring ownership.
+            <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-start gap-3 text-xs text-[var(--text-secondary)]">
+              <Info size={16} className="text-[var(--accent-primary-text)] flex-shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="font-bold text-[var(--text-primary)] block">No eligible transfer candidates</span>
+                <p className="text-xs text-[var(--text-muted)] m-0">
+                  You are currently the sole team member in this organization. To transfer ownership, first add a colleague in the <span className="font-semibold text-[var(--text-primary)]">Members</span> tab.
+                </p>
+              </div>
             </div>
           ) : (
-            <div style={{ marginBottom: 14 }}>
-              <FieldLabel>Transfer to</FieldLabel>
-              <div style={{ position: 'relative' }}>
+            <div className="space-y-2 max-w-xl">
+              <label className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider block">
+                Select Successor Member
+              </label>
+              <div className="relative">
                 <select
-                  value={newOwnerId} disabled={transferring}
-                  onChange={e => setNewOwnerId(e.target.value)}
-                  style={{
-                    width: '100%', padding: '8px 36px 8px 11px',
-                    borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)',
-                    background: 'var(--bg-card)', color: newOwnerId ? 'var(--text-primary)' : 'var(--text-muted)',
-                    fontSize: 13, fontFamily: 'var(--font-sans)', outline: 'none',
-                    cursor: transferring ? 'not-allowed' : 'pointer',
-                    appearance: 'none', WebkitAppearance: 'none',
-                  }}
+                  value={newOwnerId}
+                  disabled={transferring}
+                  onChange={(e) => setNewOwnerId(e.target.value)}
+                  className="w-full pl-3.5 pr-9 py-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none cursor-pointer appearance-none transition-colors"
                 >
-                  <option value="">Select a member…</option>
-                  {members.map(m => (
+                  <option value="">Choose an eligible member...</option>
+                  {members.map((m) => (
                     <option key={m.user_id} value={m.user_id}>
                       {m.user_name ? `${m.user_name} (${m.user_email})` : m.user_email} · {m.role}
                     </option>
                   ))}
                 </select>
-                <ChevronDown size={13} strokeWidth={1.5} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--text-muted)' }} />
+                <ChevronDown
+                  size={14}
+                  className="absolute right-3 top-3.5 text-[var(--text-muted)] pointer-events-none"
+                />
               </div>
             </div>
           )}
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <ActionButton
-              variant="warning"
-              icon={<Crown size={13} strokeWidth={1.5} />}
-              disabled={!newOwnerId.trim() || loadingM}
-              loading={transferring}
+
+          <div className="pt-3 flex justify-end border-t border-[var(--border-subtle)]">
+            <button
+              type="button"
+              disabled={!newOwnerId.trim() || loadingM || transferring}
               onClick={() => setConfirm(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
             >
-              Transfer ownership
-            </ActionButton>
+              <Crown size={14} className="text-[var(--status-warning)]" />
+              <span>Transfer Ownership</span>
+            </button>
           </div>
-        </CardBody>
-      </ActionCard>
+        </div>
+      </div>
 
       <ConfirmDialog
         open={confirm}
-        title="Transfer organization ownership"
-        message={`Transfer ownership of "${org.name}" to ${selected?.user_name || selected?.user_email || newOwnerId}?`}
-        detail="You will become an admin. The new owner will have full control. This cannot be undone from the UI."
-        confirmLabel="Transfer"
+        title="Transfer Organization Ownership"
+        message={`Transfer primary ownership of "${org.name}" to ${selected?.user_name || selected?.user_email || newOwnerId}?`}
+        detail="Your role will be converted to Administrator. The new owner will have full authority over billing, quotas, and workspace deletion."
+        confirmLabel="Transfer Ownership"
         variant="warning"
         loading={transferring}
         onConfirm={doTransfer}
@@ -248,61 +139,87 @@ function TransferSection({ org }: { org: Org }) {
 function DeleteSection({ org, onDeleted }: { org: Org; onDeleted: () => void }) {
   const toast = useToast();
   const [confirmInput, setConfirmInput] = useState('');
-  const [confirm,      setConfirm]      = useState(false);
-  const [deleting,     setDeleting]     = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const isMatched = confirmInput.trim().toLowerCase() === org.name.trim().toLowerCase();
 
   const doDelete = useCallback(async () => {
     setDeleting(true);
     try {
       await orgService.deleteOrg(org.id);
       if (orgStore.getOrgId() === org.id) orgStore.clear();
-      toast.success(`"${org.name}" has been deleted`);
+      toast.success(`"${org.name}" has been permanently deleted`);
       onDeleted();
     } catch (e: unknown) {
       const ee = e as { error?: { detail?: string }; message?: string };
-      toast.error(ee?.error?.detail ?? ee?.message ?? 'Delete failed');
-    } finally { setDeleting(false); setConfirm(false); }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [org.id, org.name, onDeleted]);
+      toast.error(ee?.error?.detail ?? ee?.message ?? 'Delete operation failed');
+    } finally {
+      setDeleting(false);
+      setConfirm(false);
+    }
+  }, [org.id, org.name, onDeleted, toast]);
 
   return (
     <>
-      <ActionCard variant="danger">
-        <ActionCardHeader
-          icon={<Trash2 size={15} strokeWidth={1.5} />}
-          title="Delete organization"
-          description="Permanently removes all members, scans, findings, targets, and reports. This action cannot be undone."
-          variant="danger"
-        />
-        <CardBody>
-          <div style={{ marginBottom: 16 }}>
-            <FieldLabel>
-              Type{' '}
-              <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--text-primary)', fontSize: 11, letterSpacing: 0 }}>
-                {org.name}
-              </span>
-              {' '}to confirm
-            </FieldLabel>
-            <TextInput value={confirmInput} onChange={setConfirmInput} placeholder={org.name} disabled={deleting} />
+      <div className="rounded-xl border border-[var(--sev-critical-border)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--sev-critical-bg)] flex items-start gap-3.5">
+          <div className="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--sev-critical-border)] text-[var(--sev-critical-text)] flex-shrink-0 mt-0.5 shadow-2xs">
+            <AlertOctagon size={18} />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <ActionButton
-              icon={<Trash2 size={13} strokeWidth={1.5} />}
-              disabled={confirmInput !== org.name}
-              loading={deleting}
+          <div>
+            <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">
+              Delete Organization Workspace
+            </h4>
+            <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+              Permanently purge this organization along with all monitored targets, vulnerability scans, findings repositories, team memberships, and generated reports. This action is irreversible.
+            </p>
+          </div>
+        </div>
+
+        <div className="p-5 space-y-4">
+          <div className="space-y-2 max-w-xl">
+            <label className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider block">
+              To verify deletion, type <span className="font-mono text-[var(--sev-critical-text)] font-bold">{org.name}</span> below:
+            </label>
+            <input
+              type="text"
+              value={confirmInput}
+              onChange={(e) => setConfirmInput(e.target.value)}
+              placeholder={`Type "${org.name}" to unlock`}
+              disabled={deleting}
+              className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--sev-critical-border)] text-xs text-[var(--text-primary)] font-mono outline-none transition-colors"
+            />
+          </div>
+
+          <div className="pt-3 flex justify-end border-t border-[var(--border-subtle)]">
+            <button
+              type="button"
+              disabled={!isMatched || deleting}
               onClick={() => setConfirm(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[var(--sev-critical-bg)] hover:bg-[var(--sev-critical-border)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
             >
-              Delete organization
-            </ActionButton>
+              {deleting ? (
+                <>
+                  <span className="w-3 h-3 rounded-full border-2 border-transparent border-t-white animate-spin" />
+                  <span>Purging...</span>
+                </>
+              ) : (
+                <>
+                  <Trash2 size={14} />
+                  <span>Delete Organization Workspace</span>
+                </>
+              )}
+            </button>
           </div>
-        </CardBody>
-      </ActionCard>
+        </div>
+      </div>
 
       <ConfirmDialog
         open={confirm}
-        title={`Delete "${org.name}"`}
-        message="All organization data will be permanently deleted. This action cannot be undone."
-        confirmLabel="Delete permanently"
+        title={`Permanently delete "${org.name}"?`}
+        message="All targets, scans, reports, and findings associated with this tenant will be permanently wiped. This operation cannot be reversed."
+        confirmLabel="Permanently Delete"
         variant="danger"
         loading={deleting}
         onConfirm={doDelete}
@@ -328,63 +245,66 @@ function LeaveSection({ org, onLeft }: { org: Org; onLeft: () => void }) {
       onLeft();
     } catch (e: unknown) {
       const ee = e as { error?: { detail?: string }; message?: string };
-      toast.error(ee?.error?.detail ?? ee?.message ?? 'Failed to leave');
-    } finally { setLeaving(false); setConfirm(false); }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [org.id, onLeft]);
+      toast.error(ee?.error?.detail ?? ee?.message ?? 'Failed to leave organization');
+    } finally {
+      setLeaving(false);
+      setConfirm(false);
+    }
+  }, [org.id, onLeft, toast]);
 
   return (
     <>
-      <ActionCard variant="neutral">
-        <ActionCardHeader
-          icon={<LogOut size={15} strokeWidth={1.5} />}
-          title={`Leave ${org.name}`}
-          description="You can leave this organization at any time. Your personal account is not affected."
-          variant="neutral"
-        />
-        <CardBody>
-          {/* What happens list */}
-          <div style={{ marginBottom: 18 }}>
-            <p style={{ margin: '0 0 10px', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
-              What happens when you leave
+      <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-start gap-3.5">
+          <div className="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--text-secondary)] flex-shrink-0 mt-0.5 shadow-2xs">
+            <LogOut size={18} />
+          </div>
+          <div>
+            <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">
+              Leave {org.name} Workspace
+            </h4>
+            <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
+              Relinquish your member access to this workspace. Your personal profile and other organization memberships remain intact.
             </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-              {[
-                { ok: false, text: 'Lose access to all scans, findings, targets, and reports in this organization' },
-                { ok: false, text: 'Lose access immediately — no grace period' },
-                { ok: true,  text: 'Your personal workspace and data remain untouched' },
-                { ok: true,  text: 'You can request a new invitation to rejoin later' },
-              ].map((item, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                  {item.ok
-                    ? <CheckCircle2 size={14} strokeWidth={2} style={{ color: 'var(--status-success)', flexShrink: 0, marginTop: 1 }} />
-                    : <XCircle      size={14} strokeWidth={2} style={{ color: 'var(--text-muted)',     flexShrink: 0, marginTop: 1 }} />
-                  }
-                  <span style={{ fontSize: 12, color: item.ok ? 'var(--text-secondary)' : 'var(--text-muted)', lineHeight: 1.55 }}>
-                    {item.text}
-                  </span>
-                </div>
-              ))}
+          </div>
+        </div>
+
+        <div className="p-5 space-y-4">
+          <div className="space-y-2">
+            <span className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider block">
+              Workspace Access Policy
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center gap-2.5 text-[var(--text-secondary)]">
+                <XCircle size={15} className="text-[var(--sev-critical-text)] flex-shrink-0" />
+                <span>Immediate revocation of scans &amp; findings access</span>
+              </div>
+              <div className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center gap-2.5 text-[var(--text-secondary)]">
+                <CheckCircle2 size={15} className="text-[var(--status-success)] flex-shrink-0" />
+                <span>Personal scans and workspaces remain intact</span>
+              </div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <ActionButton
-              variant="danger"
-              icon={<LogOut size={13} strokeWidth={1.5} />}
+          <div className="pt-3 flex justify-end border-t border-[var(--border-subtle)]">
+            <button
+              type="button"
+              disabled={leaving}
               onClick={() => setConfirm(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-xs"
             >
-              Leave organization
-            </ActionButton>
+              <LogOut size={14} />
+              <span>Leave Organization</span>
+            </button>
           </div>
-        </CardBody>
-      </ActionCard>
+        </div>
+      </div>
 
       <ConfirmDialog
         open={confirm}
         title={`Leave "${org.name}"?`}
-        message="You will immediately lose access to all organization resources. You can rejoin only if an admin invites you again."
-        confirmLabel="Leave organization"
+        message="You will lose access to all scans and reports within this tenant. You will need a new administrator invitation to rejoin."
+        confirmLabel="Confirm Leave"
         variant="warning"
         loading={leaving}
         onConfirm={doLeave}
@@ -394,21 +314,38 @@ function LeaveSection({ org, onLeft }: { org: Org; onLeft: () => void }) {
   );
 }
 
-// ─── Export ───────────────────────────────────────────────────────────────────
+// ─── Main Danger Tab ──────────────────────────────────────────────────────────
 
-export function OrgDangerTab({ org, myRole, onOrgGone }: {
-  org: Org; myRole: string; onOrgGone: () => void;
+export function OrgDangerTab({
+  org,
+  myRole,
+  onOrgGone,
+}: {
+  org: Org;
+  myRole: string;
+  onOrgGone: () => void;
 }) {
-  if (myRole === 'owner') {
-    return (
-      <>
-        <TransferSection org={org} />
-        <DeleteSection   org={org} onDeleted={onOrgGone} />
-      </>
-    );
-  }
+  return (
+    <div className="space-y-6">
+      <div className="pb-1">
+        <h3 className="text-sm font-bold text-[var(--sev-critical-text)] m-0 flex items-center gap-2">
+          <ShieldAlert size={16} /> Danger Zone &amp; Destructive Operations
+        </h3>
+        <p className="text-xs text-[var(--text-muted)] mt-1">
+          Root administrative actions and irreversible tenant lifecycle procedures.
+        </p>
+      </div>
 
-  // admin: can leave (admins don't own, they can exit)
-  // analyst / viewer: can leave
-  return <LeaveSection org={org} onLeft={onOrgGone} />;
+      {myRole === 'owner' ? (
+        <div className="space-y-6">
+          <TransferSection org={org} />
+          <DeleteSection org={org} onDeleted={onOrgGone} />
+        </div>
+      ) : (
+        <LeaveSection org={org} onLeft={onOrgGone} />
+      )}
+    </div>
+  );
 }
+
+export default OrgDangerTab;

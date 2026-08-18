@@ -12,16 +12,15 @@
 import React from 'react';
 import {
   Zap,
-  Users,
-  Target,
-  Activity,
-  Check,
   Lock,
   ArrowUpRight,
   RefreshCw,
   Sparkles,
   ShieldCheck,
   AlertTriangle,
+  Layers,
+  Gauge,
+  CheckCircle2,
 } from 'lucide-react';
 import { Spinner } from '@/components/ui/design-system';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
@@ -38,50 +37,54 @@ interface Props {
 const TIER_COLORS: Record<string, string> = {
   free: 'var(--text-muted)',
   pro: 'var(--accent-primary)',
-  enterprise: '#f59e0b',
+  enterprise: 'var(--status-warning)',
 };
 
 const PLAN_COMPARISON = [
   {
     tier: 'free' as PlanTier,
-    label: 'Free',
+    label: 'Community Free',
     price: '$0',
     priceNote: 'forever',
     color: 'var(--text-muted)',
+    badge: 'Included',
     features: [
-      'Core vulnerability scanners',
-      'Basic scan reporting',
-      'Single target reconnaissance',
-      'Community support',
+      'Core vulnerability scanner engines',
+      'Basic scan reporting & issue export',
+      'Single active target scope',
+      'Community documentation & updates',
     ],
   },
   {
     tier: 'pro' as PlanTier,
-    label: 'Business Pro',
+    label: 'Security Pro',
     price: '$99',
     priceNote: '/month',
     color: 'var(--accent-primary)',
+    badge: 'Most Popular',
     features: [
       '50 scans/day & 1,000 scans/month',
-      'Up to 10 team member seats',
+      'Up to 10 collaborative team seats',
       'Advanced scanners (Nuclei, ZAP, SQLMap, SSLyze)',
-      'Automated scheduled & bulk scans',
-      'AI findings analysis & remediation',
-      'Executive PDF & CSV report exports',
+      'Automated scheduled & multi-target bulk scans',
+      'AI findings remediation playbooks',
+      'Executive PDF, DOCX & CSV report exports',
     ],
   },
   {
     tier: 'enterprise' as PlanTier,
-    label: 'Enterprise',
+    label: 'Enterprise Shield',
     price: 'Custom',
-    priceNote: '',
-    color: '#f59e0b',
+    priceNote: 'tailored SLA',
+    color: 'var(--status-warning)',
+    badge: 'Dedicated Control',
     features: [
-      'Unlimited monthly scans & targets',
+      'Unlimited monthly scans & custom targets',
       'Adaptive reconnaissance engine',
-      'Threat graph & cross-scan correlation',
-      'Centralized client & engagement management',
-      'Custom integrations, SLA & 24/7 dedicated support',
+      'Interactive threat graph & cross-scan correlation',
+      'Client asset groups & engagement workspaces',
+      'On-premise execution nodes & SSO / SAML 2.0',
+      'Dedicated compliance SLA & 24/7 priority support',
     ],
   },
 ];
@@ -92,26 +95,26 @@ export function OrgBillingTab({ org, myRole }: Props) {
 
   if (isLoading) {
     return (
-      <div className="p-12 bg-bg-card border border-border-default rounded-2xl flex items-center justify-center gap-3 text-text-muted text-sm">
-        <Spinner size={16} /> Loading organization entitlements & quotas...
+      <div className="p-12 bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl flex items-center justify-center gap-3 text-[var(--text-muted)] text-xs">
+        <Spinner size={16} /> Loading organization entitlements &amp; quotas...
       </div>
     );
   }
 
   if (isError || !policy) {
     return (
-      <div className="p-8 bg-bg-card border border-rose-500/20 rounded-2xl flex flex-col items-center justify-center gap-3 text-center">
-        <div className="w-10 h-10 rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center">
+      <div className="p-8 bg-[var(--bg-card)] border border-[var(--sev-critical-border)] rounded-xl flex flex-col items-center justify-center gap-3 text-center">
+        <div className="w-10 h-10 rounded-full bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] flex items-center justify-center">
           <AlertTriangle size={20} />
         </div>
-        <h3 className="text-sm font-semibold text-text-primary">Unable to load organization policy</h3>
-        <p className="text-xs text-text-muted max-w-sm">
+        <h3 className="text-sm font-bold text-[var(--text-primary)]">Unable to load organization policy</h3>
+        <p className="text-xs text-[var(--text-muted)] max-w-sm">
           {error?.message || 'Failed to retrieve server-authoritative entitlements. Actions fail closed.'}
         </p>
         <button
           type="button"
           onClick={() => refetch()}
-          className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 bg-bg-elevated hover:bg-bg-hover text-text-primary text-xs font-medium rounded-lg border border-border-default transition-colors"
+          className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] text-xs font-semibold rounded-lg border border-[var(--border-default)] transition-colors cursor-pointer"
         >
           <RefreshCw size={12} /> Retry
         </button>
@@ -138,192 +141,216 @@ export function OrgBillingTab({ org, myRole }: Props) {
   ];
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header notice for non-owners */}
+    <div className="space-y-6">
+      {/* Notice for non-owners */}
       {!isOwner && (
-        <div className="p-3 bg-bg-elevated border border-border-default rounded-xl text-xs text-text-muted flex items-center gap-2">
-          <Lock size={13} className="text-text-muted flex-shrink-0" />
-          Only organization owners can modify subscription tiers or manage billing contracts.
+        <div className="p-3 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg text-xs text-[var(--text-secondary)] flex items-center gap-2">
+          <Lock size={13} className="text-[var(--text-muted)] flex-shrink-0" />
+          <span>Only organization owners can modify subscription tiers or manage billing contracts.</span>
         </div>
       )}
 
-      {/* Top Row: Current Plan Card & Included Entitlements */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Column: Authoritative Current Plan & Live Quotas */}
-        <div className="lg:col-span-6 bg-bg-card border border-border-default rounded-2xl p-6 relative overflow-hidden space-y-6">
-          {/* Top accent bar */}
+      {/* ── Top Row: Equal-Height Aligned Cards (6 cols / 6 cols) ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Left Column (6 cols): Current Plan & Live Resource Meters */}
+        <div className="lg:col-span-6 bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl p-6 relative overflow-hidden flex flex-col justify-between shadow-xs">
+          {/* Top accent line */}
           <div
             className="absolute top-0 left-0 right-0 h-1"
             style={{ backgroundColor: planColor }}
           />
 
-          <div className="flex items-start justify-between">
-            <div>
-              <span
-                className="text-[11px] font-bold tracking-wider uppercase block mb-1"
-                style={{ color: planColor }}
-              >
-                Current Plan
-              </span>
-              <h2 className="text-2xl font-extrabold text-text-primary tracking-tight">
-                {policy.plan?.name || currentTier.toUpperCase()}
-              </h2>
-              <p className="text-xs text-text-muted mt-0.5">
-                Active tenant subscription for <span className="text-text-secondary font-medium">{policy.organization_name}</span>
-              </p>
+          <div>
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
+              <div>
+                <span
+                  className="text-[10px] font-bold tracking-widest uppercase block mb-1"
+                  style={{ color: planColor }}
+                >
+                  Current Subscription
+                </span>
+                <h2 className="text-2xl font-black text-[var(--text-primary)] tracking-tight">
+                  {policy.plan?.name || currentTier.toUpperCase()}
+                </h2>
+                <p className="text-xs text-[var(--text-muted)] mt-1">
+                  Active tenant workspace: <span className="text-[var(--text-secondary)] font-medium">{policy.organization_name}</span>
+                </p>
+              </div>
+
+              {currentTier !== 'enterprise' && (
+                <a
+                  href="mailto:sales@rkavach.com?subject=Pentoolkit%20Plan%20Upgrade"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[var(--accent-subtle)] hover:bg-[var(--accent-primary)] text-[var(--accent-primary-text)] hover:text-[var(--text-inverse)] border border-[var(--accent-border)] rounded-lg text-xs font-semibold transition-all shadow-xs flex-shrink-0"
+                >
+                  <Zap size={12} /> Upgrade Plan
+                </a>
+              )}
             </div>
 
-            {currentTier !== 'enterprise' && (
-              <a
-                href="mailto:sales@rkavach.com?subject=Pentoolkit%20Plan%20Upgrade"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-lg text-xs font-semibold transition-colors"
-              >
-                <Zap size={12} /> Upgrade Plan
-              </a>
-            )}
+            {/* Live Quota Consumption Meters */}
+            <div className="space-y-4 pt-5">
+              <div className="flex items-center gap-2">
+                <Gauge size={14} className="text-[var(--accent-primary-text)]" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0">
+                  Live Resource Consumption
+                </h3>
+              </div>
+
+              <div className="space-y-4">
+                <QuotaProgressBar
+                  quota={quotas.scans_per_month}
+                  label="Monthly Security Scans"
+                  unit="scans"
+                />
+
+                <QuotaProgressBar
+                  quota={quotas.targets}
+                  label="Monitored Scope Targets"
+                  unit="targets"
+                />
+
+                <QuotaProgressBar
+                  quota={quotas.members}
+                  label="Active Team Members"
+                  unit="seats"
+                />
+
+                {quotas.ai_requests && (
+                  <QuotaProgressBar
+                    quota={quotas.ai_requests}
+                    label="AI Analysis Engine"
+                    unit="queries"
+                  />
+                )}
+              </div>
+            </div>
           </div>
 
-          {/* Live Quota Consumption Meters */}
-          <div className="space-y-4 pt-2 border-t border-border-subtle">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-text-muted">
-              Live Quota Consumption
-            </h3>
-
-            <QuotaProgressBar
-              quota={quotas.scans_per_month}
-              label="Monthly Scans"
-              unit="scans"
-            />
-
-            <QuotaProgressBar
-              quota={quotas.targets}
-              label="Active Targets"
-              unit="targets"
-            />
-
-            <QuotaProgressBar
-              quota={quotas.members}
-              label="Team Members"
-              unit="members"
-            />
-
-            {quotas.ai_requests && (
-              <QuotaProgressBar
-                quota={quotas.ai_requests}
-                label="AI Analysis Quota"
-                unit="requests"
-              />
-            )}
+          <div className="pt-4 mt-4 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-muted)]">
+            <span>Billing cycle resets monthly</span>
+            <span className="font-mono text-[11px] text-[var(--text-secondary)]">Authoritative Quota Policy</span>
           </div>
         </div>
 
-        {/* Right Column: Feature Entitlements Matrix */}
-        <div className="lg:col-span-6 bg-bg-card border border-border-default rounded-2xl p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-text-muted">
-              Active Entitlements Matrix
-            </h3>
-            <span className="text-[11px] text-text-muted flex items-center gap-1">
-              <ShieldCheck size={12} className="text-emerald-400" /> Server Verified
-            </span>
-          </div>
-
-          <div className="divide-y divide-border-subtle">
-            {ENTITLEMENT_DISPLAY_LIST.map((item) => (
-              <FeatureStatus
-                key={item.key}
-                name={item.label}
-                enabled={Boolean(entitlements[item.key])}
-                requiredTier={item.requiredTier}
-              />
-            ))}
-          </div>
-
-          {currentTier !== 'enterprise' && (
-            <div className="pt-3 text-[11px] text-text-muted border-t border-border-subtle">
-              Need additional capacity or advanced scanning features? Upgrade your plan below.
+        {/* Right Column (6 cols): Active Entitlements Matrix */}
+        <div className="lg:col-span-6 bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl p-6 flex flex-col justify-between shadow-xs">
+          <div>
+            <div className="flex items-center justify-between pb-3.5 border-b border-[var(--border-subtle)]">
+              <div className="flex items-center gap-2">
+                <Layers size={14} className="text-[var(--accent-primary-text)]" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0">
+                  Active Entitlements Matrix
+                </h3>
+              </div>
+              <span className="text-[11px] text-[var(--status-success)] font-semibold flex items-center gap-1 bg-[var(--status-success-bg)] px-2.5 py-0.5 rounded-full border border-[var(--status-success)]">
+                <ShieldCheck size={12} /> Server Verified
+              </span>
             </div>
-          )}
+
+            <div className="divide-y divide-[var(--border-subtle)] pt-1">
+              {ENTITLEMENT_DISPLAY_LIST.map((item) => (
+                <FeatureStatus
+                  key={item.key}
+                  name={item.label}
+                  enabled={Boolean(entitlements[item.key])}
+                  requiredTier={item.requiredTier}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-3 mt-3 text-[11px] text-[var(--text-muted)] border-t border-[var(--border-subtle)]">
+            {currentTier !== 'enterprise' ? (
+              <span>Need higher scanner volume or enterprise features? Select an upgrade tier below.</span>
+            ) : (
+              <span>All enterprise cybersecurity engines and unrestricted scan scopes active.</span>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Plan Comparison Grid */}
-      <div className="space-y-3">
+      {/* ── Plan Comparison Grid ── */}
+      <div className="space-y-4 pt-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-text-primary tracking-tight">
-            Subscription Tier Comparison
-          </h3>
-          <span className="text-xs text-text-muted">
-            Authoritative V2 Subscription Architecture
+          <div>
+            <h3 className="text-sm font-bold text-[var(--text-primary)] tracking-tight m-0">
+              Subscription Tiers &amp; Capabilities
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              Select a tier that matches your security testing workload and compliance requirements.
+            </p>
+          </div>
+          <span className="text-[11px] font-mono text-[var(--text-muted)]">
+            V2 Entitlements Architecture
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
           {PLAN_COMPARISON.map((planDef) => {
             const isCurrent = planDef.tier === currentTier;
             return (
               <div
                 key={planDef.tier}
-                className={`p-5 rounded-2xl border flex flex-col justify-between relative transition-all ${
+                className={`p-6 rounded-xl border flex flex-col justify-between relative transition-all shadow-xs ${
                   isCurrent
-                    ? 'bg-primary/5 border-primary/40 shadow-sm'
-                    : 'bg-bg-card border-border-default'
+                    ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]'
+                    : 'bg-[var(--bg-card)] border-[var(--border-default)] hover:border-[var(--border-strong)]'
                 }`}
               >
+                {/* Active Plan Pill */}
                 {isCurrent && (
-                  <span className="absolute top-3 right-3 text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/30">
-                    Active Plan
+                  <span className="absolute top-4 right-4 text-[9px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-xs">
+                    Current Plan
                   </span>
                 )}
 
-                <div className="space-y-3">
+                <div className="space-y-4">
                   <div>
                     <span
-                      className="text-[10px] font-bold uppercase tracking-wider block"
+                      className="text-[10px] font-bold uppercase tracking-widest block"
                       style={{ color: planDef.color }}
                     >
                       {planDef.label}
                     </span>
-                    <div className="text-xl font-black text-text-primary tracking-tight mt-0.5">
+                    <div className="text-2xl font-black text-[var(--text-primary)] font-mono tracking-tight mt-1">
                       {planDef.price}
-                      <span className="text-xs font-normal text-text-muted ml-1">
+                      <span className="text-xs font-normal text-[var(--text-muted)] ml-1.5 font-sans">
                         {planDef.priceNote}
                       </span>
                     </div>
                   </div>
 
-                  <ul className="space-y-2 text-xs text-text-secondary pt-1">
+                  <ul className="space-y-2.5 text-xs text-[var(--text-secondary)] pt-2 border-t border-[var(--border-subtle)]">
                     {planDef.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2">
-                        <Check
-                          size={12}
-                          className="mt-0.5 flex-shrink-0"
-                          style={{ color: planDef.color }}
+                      <li key={feat} className="flex items-start gap-2 leading-snug">
+                        <CheckCircle2
+                          size={14}
+                          className="mt-0.5 flex-shrink-0 text-[var(--status-success)]"
                         />
-                        <span className="text-[11px] leading-tight">{feat}</span>
+                        <span className="text-[11px] text-[var(--text-secondary)]">{feat}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="pt-4 mt-4 border-t border-border-subtle">
+                <div className="pt-5 mt-5 border-t border-[var(--border-subtle)]">
                   {isCurrent ? (
-                    <div className="w-full py-1.5 text-center text-xs font-medium text-text-muted bg-bg-elevated rounded-lg">
-                      Current Plan
+                    <div className="w-full py-2 text-center text-xs font-semibold text-[var(--accent-primary-text)] bg-[var(--bg-card)] border border-[var(--accent-border)] rounded-lg">
+                      Active Workspace Tier
                     </div>
                   ) : planDef.tier === 'enterprise' ? (
                     <a
                       href="mailto:sales@rkavach.com?subject=Pentoolkit%20Enterprise%20Plan"
-                      className="w-full py-1.5 flex items-center justify-center gap-1 text-xs font-semibold text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded-lg transition-colors"
+                      className="w-full py-2 flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--status-warning)] bg-[var(--warning-dim)] hover:bg-[var(--warning-border)] border border-[var(--warning-border)] rounded-lg transition-colors"
                     >
-                      Contact Sales <ArrowUpRight size={12} />
+                      Contact Enterprise Sales <ArrowUpRight size={13} />
                     </a>
                   ) : (
                     <a
                       href="mailto:sales@rkavach.com?subject=Pentoolkit%20Plan%20Upgrade"
-                      className="w-full py-1.5 flex items-center justify-center gap-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 border border-primary/30 rounded-lg transition-colors"
+                      className="w-full py-2 flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--text-inverse)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] rounded-lg transition-colors shadow-xs"
                     >
-                      Upgrade <ArrowUpRight size={12} />
+                      Upgrade to Pro <ArrowUpRight size={13} />
                     </a>
                   )}
                 </div>
@@ -333,19 +360,19 @@ export function OrgBillingTab({ org, myRole }: Props) {
         </div>
       </div>
 
-      {/* Enterprise Custom SLA Banner */}
-      <div className="p-6 bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/20 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      {/* ── Enterprise Custom SLA Banner ── */}
+      <div className="p-6 bg-[var(--bg-card)] border border-[var(--warning-border)] rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 shadow-xs">
         <div>
-          <h4 className="text-sm font-bold text-amber-400 flex items-center gap-1.5">
-            <Sparkles size={14} /> Enterprise Program & Custom Controls
+          <h4 className="text-sm font-bold text-[var(--status-warning)] flex items-center gap-2 m-0">
+            <Sparkles size={15} /> Enterprise Custom Controls &amp; Dedicated Infrastructure
           </h4>
-          <p className="text-xs text-text-muted mt-1 max-w-xl">
-            Need custom rate limits, on-premise execution nodes, SSO integration, or dedicated security compliance SLA?
+          <p className="text-xs text-[var(--text-secondary)] mt-1.5 max-w-2xl leading-relaxed">
+            Need custom scanner concurrency, dedicated private execution nodes, SSO / SAML integration, or custom compliance data residency?
           </p>
         </div>
         <a
           href="mailto:sales@rkavach.com?subject=Pentoolkit%20Enterprise%20Inquiry"
-          className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold rounded-lg transition-colors flex-shrink-0 flex items-center gap-1.5"
+          className="px-4 py-2.5 bg-[var(--status-warning)] hover:opacity-90 text-[var(--bg-primary)] text-xs font-bold rounded-lg transition-all flex-shrink-0 flex items-center gap-1.5 shadow-sm"
         >
           Contact Enterprise Sales <ArrowUpRight size={13} />
         </a>

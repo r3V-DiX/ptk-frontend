@@ -1,159 +1,18 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import { FloppyDisk, Globe, Tag, FileText, Buildings, Check, ArrowCounterClockwise } from '@phosphor-icons/react';
+import {
+  FloppyDisk,
+  Buildings,
+  ArrowCounterClockwise,
+  ShieldCheck,
+  Fingerprint,
+  Check,
+  Copy,
+} from '@phosphor-icons/react';
 import { orgService, type Org } from '../services/org.service';
 import { useToast } from '@/contexts/toast-context';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
-
-// ─── Shared primitives ────────────────────────────────────────────────────────
-
-function Card({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      style={{
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border-default)',
-        borderRadius: 'var(--radius-md)',
-        overflow: 'hidden',
-        marginBottom: 16,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-function CardHeader({ title, description }: { title: string; description?: string }) {
-  return (
-    <div
-      style={{
-        padding: '14px 20px',
-        borderBottom: '1px solid var(--border-subtle)',
-        background: 'var(--bg-elevated)',
-      }}
-    >
-      <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-        {title}
-      </p>
-      {description && <p style={{ margin: '3px 0 0', fontSize: 11, color: 'var(--text-muted)' }}>{description}</p>}
-    </div>
-  );
-}
-
-function FieldGroup({ children }: { children: React.ReactNode }) {
-  return <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>{children}</div>;
-}
-
-function FieldRow({ children }: { children: React.ReactNode }) {
-  return <div className="org-field-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>{children}</div>;
-}
-
-interface FieldProps {
-  label: string;
-  hint?: string;
-  icon?: React.ReactNode;
-  children: React.ReactNode;
-}
-
-function Field({ label, hint, icon, children }: FieldProps) {
-  return (
-    <div>
-      <label
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 5,
-          fontSize: 11,
-          fontWeight: 600,
-          color: 'var(--text-secondary)',
-          marginBottom: 6,
-          textTransform: 'uppercase',
-          letterSpacing: '0.05em',
-        }}
-      >
-        {icon && <span style={{ color: 'var(--text-muted)' }}>{icon}</span>}
-        {label}
-      </label>
-      {children}
-      {hint && <p style={{ margin: '5px 0 0', fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5 }}>{hint}</p>}
-    </div>
-  );
-}
-
-function TextInput({
-  value,
-  onChange,
-  placeholder,
-  disabled,
-  type = 'text',
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  disabled?: boolean;
-  type?: string;
-}) {
-  return (
-    <input
-      type={type}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      disabled={disabled}
-      style={{
-        width: '100%',
-        boxSizing: 'border-box',
-        padding: '9px 12px',
-        borderRadius: 'var(--radius-sm)',
-        border: '1px solid var(--border-default)',
-        background: disabled ? 'var(--bg-elevated)' : 'var(--bg-input)',
-        color: disabled ? 'var(--text-muted)' : 'var(--text-primary)',
-        fontSize: 13,
-        fontFamily: 'var(--font-sans)',
-        outline: 'none',
-        transition: 'border-color var(--transition-fast)',
-      }}
-      onFocus={(e) => {
-        (e.target as HTMLInputElement).style.borderColor = 'var(--accent-primary)';
-      }}
-      onBlur={(e) => {
-        (e.target as HTMLInputElement).style.borderColor = 'var(--border-default)';
-      }}
-    />
-  );
-}
-
-function ReadRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'baseline',
-        gap: 16,
-        padding: '11px 0',
-        borderBottom: '1px solid var(--border-subtle)',
-      }}
-    >
-      <span
-        style={{
-          width: 100,
-          flexShrink: 0,
-          fontSize: 11,
-          fontWeight: 600,
-          textTransform: 'uppercase',
-          letterSpacing: '0.05em',
-          color: 'var(--text-muted)',
-        }}
-      >
-        {label}
-      </span>
-      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontFamily: mono ? 'var(--font-mono)' : 'var(--font-sans)' }}>
-        {value || '—'}
-      </span>
-    </div>
-  );
-}
 
 // ─── Edit form ────────────────────────────────────────────────────────────────
 
@@ -166,6 +25,7 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
   const [industry, setIndustry] = useState(org.industry ?? '');
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState(false);
 
   const dirty =
     name !== org.name ||
@@ -182,6 +42,13 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
     toast.info('Changes discarded');
   };
 
+  const copyWorkspaceId = () => {
+    navigator.clipboard.writeText(org.id);
+    setCopiedId(true);
+    toast.success('Workspace ID copied to clipboard');
+    setTimeout(() => setCopiedId(false), 2000);
+  };
+
   const save = useCallback(async () => {
     if (!name.trim()) return;
     setSaving(true);
@@ -194,7 +61,7 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
         industry,
       });
       onUpdated(updated);
-      toast.success('Organization updated successfully');
+      toast.success('Organization profile updated successfully');
     } catch (e: unknown) {
       const ee = e as { error?: { detail?: string }; message?: string };
       setErr(ee?.error?.detail ?? ee?.message ?? 'Failed to update organization');
@@ -218,168 +85,253 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
   }, [dirty, saving, name, save]);
 
   return (
-    <>
+    <div className="space-y-6">
       {err && (
-        <div
-          style={{
-            marginBottom: 16,
-            padding: '10px 14px',
-            borderRadius: 'var(--radius-sm)',
-            background: 'var(--sev-high-bg)',
-            border: '1px solid var(--sev-high-border)',
-            color: 'var(--sev-high-text)',
-            fontSize: 12,
-          }}
-        >
-          {err}
+        <div className="p-4 rounded-xl bg-[var(--sev-high-bg)] border border-[var(--sev-high-border)] text-xs text-[var(--sev-high-text)] flex items-center justify-between">
+          <span>{err}</span>
         </div>
       )}
 
-      <Card>
-        <CardHeader title="Organization Profile" description="Public branding, name, and industry classification" />
-        <FieldGroup>
-          <FieldRow>
-            <Field label="Organization Name" icon={<Buildings size={13} />}>
-              <TextInput value={name} onChange={setName} placeholder="Acme Security" disabled={saving} />
-            </Field>
-            <Field label="Industry Sector" icon={<Tag size={13} />}>
-              <TextInput value={industry} onChange={setIndustry} placeholder="Fintech, Healthcare, Defense…" disabled={saving} />
-            </Field>
-          </FieldRow>
-          <Field label="Description" icon={<FileText size={13} />}>
-            <TextInput value={description} onChange={setDescription} placeholder="Brief summary of organization security scope" disabled={saving} />
-          </Field>
-          <Field label="Official Website" icon={<Globe size={13} />} hint="Referenced in generated pentest reports and client deliverables">
-            <TextInput type="url" value={website} onChange={setWebsite} placeholder="https://acmesecurity.com" disabled={saving} />
-          </Field>
-        </FieldGroup>
-      </Card>
-
-      <Card>
-        <CardHeader title="Platform Identifiers & Metadata" description="Managed server identifiers and active subscription tier" />
-        <div style={{ padding: '4px 20px 8px' }}>
-          <ReadRow label="Slug" value={org.slug} mono />
-          <ReadRow label="Plan" value={policy?.plan?.name || org.plan.toUpperCase()} />
-          <ReadRow label="Active Members" value={String(org.member_count ?? 1)} />
-          <ReadRow label="Workspace ID" value={org.id} mono />
+      {/* ── Section 1: Security Workspace Identity ── */}
+      <div className="p-6 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-5">
+        <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
+          <div>
+            <h3 className="text-sm font-bold text-[var(--text-primary)] m-0 flex items-center gap-2">
+              <Buildings size={16} className="text-[var(--accent-primary-text)]" /> Organization Profile &amp; Branding
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] mt-1">
+              Public branding, sector classification, and scope referenced across penetration testing reports.
+            </p>
+          </div>
+          <span className="text-[11px] text-[var(--text-muted)] font-mono">
+            ID: {org.slug}
+          </span>
         </div>
-      </Card>
 
-      {/* Floating Unsaved Changes Dock */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {/* Org Name */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider block">
+              Organization Name
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Acme Security Corp"
+                disabled={saving}
+                className="w-full px-3.5 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none transition-colors"
+              />
+            </div>
+            <p className="text-[11px] text-[var(--text-muted)] m-0">
+              Primary organization identifier shown on executive dashboards.
+            </p>
+          </div>
+
+          {/* Industry Sector */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider block">
+              Industry Sector
+            </label>
+            <input
+              type="text"
+              value={industry}
+              onChange={(e) => setIndustry(e.target.value)}
+              placeholder="Fintech, Healthcare, Defense, SaaS..."
+              disabled={saving}
+              className="w-full px-3.5 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none transition-colors"
+            />
+            <p className="text-[11px] text-[var(--text-muted)] m-0">
+              Used for compliance benchmarking and vulnerability severity baselines.
+            </p>
+          </div>
+
+          {/* Website */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider block">
+              Official Website
+            </label>
+            <div className="relative">
+              <input
+                type="url"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                placeholder="https://example.com"
+                disabled={saving}
+                className="w-full px-3.5 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none transition-colors"
+              />
+            </div>
+            <p className="text-[11px] text-[var(--text-muted)] m-0">
+              Referenced in client deliverables and vulnerability verification proofs.
+            </p>
+          </div>
+
+          {/* Description */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider block">
+              Security Scope Description
+            </label>
+            <input
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Brief summary of target security perimeter & assets"
+              disabled={saving}
+              className="w-full px-3.5 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none transition-colors"
+            />
+            <p className="text-[11px] text-[var(--text-muted)] m-0">
+              Summary of engagement boundaries and testing guidelines.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Section 2: Platform Identifiers & Telemetry Metadata ── */}
+      <div className="p-6 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+          <div>
+            <h3 className="text-sm font-bold text-[var(--text-primary)] m-0 flex items-center gap-2">
+              <Fingerprint size={16} className="text-[var(--accent-primary-text)]" /> Platform Identifiers &amp; System Metadata
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] mt-1">
+              Authoritative server-side tenant identifiers and RBAC context.
+            </p>
+          </div>
+          <span className="text-[11px] text-[var(--status-success)] font-semibold flex items-center gap-1 bg-[var(--status-success-bg)] px-2 py-0.5 rounded-full border border-[var(--status-success)]">
+            <ShieldCheck size={12} /> Active Scope
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
+          <div className="p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+              Tenant Slug
+            </span>
+            <div className="text-xs font-mono font-bold text-[var(--text-primary)] truncate">
+              /{org.slug}
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+              Active Tier
+            </span>
+            <div className="text-xs font-bold text-[var(--text-primary)]">
+              {policy?.plan?.name || org.plan.toUpperCase()}
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+              Active Members
+            </span>
+            <div className="text-xs font-bold text-[var(--text-primary)] font-mono">
+              {org.member_count ?? 1} members
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-between">
+            <div className="min-w-0 flex-1 pr-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+                Workspace ID
+              </span>
+              <div className="text-xs font-mono text-[var(--text-secondary)] truncate" title={org.id}>
+                {org.id}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={copyWorkspaceId}
+              title="Copy Workspace ID"
+              className="p-1.5 rounded bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+            >
+              {copiedId ? <Check size={13} className="text-[var(--status-success)]" /> : <Copy size={13} />}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Floating Unsaved Changes Pill (Positioned bottom-center to avoid floating copilot) */}
       {dirty && (
         <div
-          style={{
-            position: 'fixed',
-            bottom: 24,
-            right: 28,
-            zIndex: 50,
-            background: 'var(--bg-elevated)',
-            border: '1px solid var(--border-strong)',
-            borderRadius: 'var(--radius-pill)',
-            padding: '8px 14px 8px 18px',
-            boxShadow: '0 8px 30px rgba(0,0,0,0.3)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            animation: 'ptk-fade-in 0.2s ease-out',
-          }}
+          className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[350] bg-[var(--bg-elevated)] border border-[var(--border-strong)] rounded-full px-5 py-2.5 shadow-2xl flex items-center gap-4 animate-fadeUp backdrop-blur-md"
         >
-          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
+          <span className="text-xs font-bold text-[var(--text-primary)]">
             Unsaved changes
           </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={discard}
               disabled={saving}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                padding: '6px 12px',
-                borderRadius: 'var(--radius-pill)',
-                background: 'transparent',
-                border: '1px solid var(--border-default)',
-                color: 'var(--text-secondary)',
-                fontSize: 12,
-                fontWeight: 500,
-                cursor: 'pointer',
-              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-default)] cursor-pointer transition-colors"
             >
-              <ArrowCounterClockwise size={12} />
-              Discard
+              <ArrowCounterClockwise size={12} /> Discard
             </button>
             <button
               type="button"
               onClick={save}
               disabled={saving || !name.trim()}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '6px 16px',
-                borderRadius: 'var(--radius-pill)',
-                background: 'var(--accent-primary)',
-                border: 'none',
-                color: 'var(--text-inverse)',
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: saving ? 'wait' : 'pointer',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
-              }}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] cursor-pointer transition-colors shadow-xs disabled:opacity-50"
             >
               {saving ? (
                 <>
-                  <span
-                    style={{
-                      width: 11,
-                      height: 11,
-                      borderRadius: '50%',
-                      border: '2px solid rgba(255,255,255,0.3)',
-                      borderTopColor: '#fff',
-                      animation: 'ptk-spin 0.7s linear infinite',
-                      display: 'inline-block',
-                    }}
-                  />
+                  <span className="w-2.5 h-2.5 rounded-full border-2 border-transparent border-t-white animate-spin" />
                   Saving…
                 </>
               ) : (
                 <>
-                  <FloppyDisk size={13} weight="bold" />
-                  Save Changes <span style={{ opacity: 0.7, fontSize: 10 }}>⌘S</span>
+                  <FloppyDisk size={13} weight="bold" /> Save Changes <span className="opacity-70 font-mono text-[10px]">⌘S</span>
                 </>
               )}
             </button>
           </div>
         </div>
       )}
-
-      <style>{`
-        @media (max-width: 640px) {
-          .org-field-row { grid-template-columns: 1fr !important; }
-        }
-      `}</style>
-    </>
+    </div>
   );
 }
 
-// ─── Read-only view ───────────────────────────────────────────────────────────
+// ─── Read-only view (for Viewers) ─────────────────────────────────────────────
 
 function ReadView({ org }: { org: Org }) {
-  const { data: policy } = useOrganizationPolicy(org.id);
+
   return (
-    <Card>
-      <CardHeader title="Organization Details" description="View-only mode — administrator permissions required to modify" />
-      <div style={{ padding: '4px 20px 12px' }}>
-        <ReadRow label="Name" value={org.name} />
-        <ReadRow label="Slug" value={org.slug} mono />
-        <ReadRow label="Plan" value={policy?.plan?.name || org.plan.toUpperCase()} />
-        <ReadRow label="Industry" value={org.industry ?? ''} />
-        <ReadRow label="Website" value={org.website ?? ''} />
-        <ReadRow label="Description" value={org.description ?? ''} />
-        <ReadRow label="Active Members" value={String(org.member_count ?? 1)} />
+    <div className="space-y-6">
+      <div className="p-6 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-4">
+        <div className="pb-3 border-b border-[var(--border-subtle)]">
+          <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">
+            Organization Profile
+          </h3>
+          <p className="text-xs text-[var(--text-muted)] mt-1">
+            View-only access — administrator privileges required to edit organization attributes.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">Name</span>
+            <span className="font-semibold text-[var(--text-primary)]">{org.name}</span>
+          </div>
+
+          <div className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">Sector</span>
+            <span className="font-semibold text-[var(--text-primary)]">{org.industry || '—'}</span>
+          </div>
+
+          <div className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">Website</span>
+            <span className="font-semibold text-[var(--text-primary)]">{org.website || '—'}</span>
+          </div>
+
+          <div className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">Description</span>
+            <span className="font-semibold text-[var(--text-primary)]">{org.description || '—'}</span>
+          </div>
+        </div>
       </div>
-    </Card>
+    </div>
   );
 }
 
