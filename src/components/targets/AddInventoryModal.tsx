@@ -6,315 +6,569 @@ import { ptkClient } from '@/lib/api/client';
 import type { ApiTarget } from '@/app/dashboard/targets/shared';
 import { extractApiError } from '@/lib/utils/api-error';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
-
-const inputStyle: React.CSSProperties = {
-    width: '100%', padding: '9px 12px', boxSizing: 'border-box',
-    backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
-    borderRadius: 'var(--radius-sm)', color: 'var(--text-primary)', fontSize: 12,
-    outline: 'none', fontFamily: 'var(--font-sans)',
-};
-
-const lbl: React.CSSProperties = {
-    display: 'block', fontSize: 10, color: 'var(--text-faint)',
-    marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.08em', fontFamily: 'var(--font-sans)',
-};
-
-const onFocus = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) =>
-    (e.target.style.borderColor = 'var(--accent-primary)');
-const onBlur = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) =>
-    (e.target.style.borderColor = 'var(--border-default)');
+import {
+  Globe,
+  Server,
+  Network,
+  Layers,
+  AppWindow,
+  FolderKanban,
+  Target,
+  Plus,
+  X,
+  ChevronDown,
+  Tag,
+  FileText,
+  Check,
+  Shield,
+  HelpCircle,
+  FolderGit2,
+} from 'lucide-react';
 
 type AssetType = 'domain' | 'subdomain' | 'ip' | 'cidr' | 'url';
 
-const ASSET_TYPES: { key: AssetType; label: string; placeholder: string; hint: string }[] = [
-    { key: 'domain',    label: 'Domain',    placeholder: 'example.com',           hint: 'Root domain'            },
-    { key: 'subdomain', label: 'Subdomain', placeholder: 'api.example.com',       hint: 'Sub-level host'         },
-    { key: 'ip',        label: 'IP',        placeholder: '192.168.1.1',           hint: 'IPv4 address'           },
-    { key: 'cidr',      label: 'CIDR',      placeholder: '10.0.0.0/24',           hint: 'IP range'               },
-    { key: 'url',       label: 'URL',       placeholder: 'https://example.com/api', hint: 'Specific endpoint'    },
+interface AssetTypeOption {
+  key: AssetType;
+  label: string;
+  badge: string;
+  placeholder: string;
+  hint: string;
+  example: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+}
+
+const ASSET_TYPES: AssetTypeOption[] = [
+  {
+    key: 'domain',
+    label: 'Apex Domain',
+    badge: 'DOMAIN',
+    placeholder: 'example.com',
+    hint: 'Root apex domain for perimeter reconnaissance & DNS discovery',
+    example: 'acme.org',
+    icon: Globe,
+  },
+  {
+    key: 'subdomain',
+    label: 'Subdomain / Host',
+    badge: 'HOST',
+    placeholder: 'api.example.com',
+    hint: 'Dedicated service endpoint, auth portal, or API microservice',
+    example: 'auth.acme.org',
+    icon: Server,
+  },
+  {
+    key: 'ip',
+    label: 'IPv4 Address',
+    badge: 'IP',
+    placeholder: '192.168.1.100',
+    hint: 'Single dedicated public/private IP address for direct port audits',
+    example: '203.0.113.15',
+    icon: Network,
+  },
+  {
+    key: 'cidr',
+    label: 'CIDR Subnet',
+    badge: 'CIDR',
+    placeholder: '10.0.0.0/24',
+    hint: 'Classless network block for multi-host sweep & live asset mapping',
+    example: '192.168.10.0/24',
+    icon: Layers,
+  },
+  {
+    key: 'url',
+    label: 'Web Application',
+    badge: 'URL',
+    placeholder: 'https://example.com/api/v1',
+    hint: 'Specific HTTP/HTTPS web application URL path for DAST testing',
+    example: 'https://app.acme.org',
+    icon: AppWindow,
+  },
 ];
 
-const TYPE_COLOR: Record<AssetType, string> = {
-    domain:    'var(--accent-primary)',
-    subdomain: 'var(--sev-info-text)',
-    ip:        'var(--sev-medium-text)',
-    cidr:      'var(--sev-high-text)',
-    url:       'var(--sev-low-text)',
-};
-
-type Mode = 'group' | 'asset';
+type Mode = 'asset' | 'group';
 
 interface Props {
-    groups:            ApiTarget[];
-    initialMode?:      Mode;
-    preselectedGroup?: ApiTarget | null;
-    onClose:           () => void;
-    onCreated:         (t: ApiTarget) => void;
+  groups: ApiTarget[];
+  initialMode?: Mode;
+  preselectedGroup?: ApiTarget | null;
+  onClose: () => void;
+  onCreated: (t: ApiTarget) => void;
 }
 
 export default function AddInventoryModal({
-    groups,
-    initialMode = 'asset',
-    preselectedGroup,
-    onClose,
-    onCreated,
+  groups,
+  initialMode = 'asset',
+  preselectedGroup,
+  onClose,
+  onCreated,
 }: Props) {
-    const [mode,     setMode]     = useState<Mode>(initialMode);
-    const [saving,   setSaving]   = useState(false);
-    const [error,    setError]    = useState('');
-    const [showMore, setShowMore] = useState(false);
-    const trapRef = useFocusTrap(true);
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [showMore, setShowMore] = useState(false);
+  const trapRef = useFocusTrap(true);
 
-    const [gHost, setGHost] = useState('');
-    const [gName, setGName] = useState('');
+  // Group form state
+  const [gHost, setGHost] = useState('');
+  const [gName, setGName] = useState('');
 
-    const [assetType, setAssetType] = useState<AssetType>('domain');
-    const [aHost,     setAHost]     = useState('');
-    const [aGroupId,  setAGroupId]  = useState(preselectedGroup?.id ?? '');
-    const [aLabel,    setALabel]    = useState('');
-    const [aTags,     setATags]     = useState('');
+  // Asset form state
+  const [assetType, setAssetType] = useState<AssetType>('domain');
+  const [aHost, setAHost] = useState('');
+  const [aGroupId, setAGroupId] = useState(preselectedGroup?.id ?? '');
+  const [aLabel, setALabel] = useState('');
+  const [aTags, setATags] = useState('');
 
-    useEffect(() => {
-        if (preselectedGroup) {
-            setMode('asset');
-            setAGroupId(preselectedGroup.id);
-        }
-    }, [preselectedGroup]);
+  useEffect(() => {
+    if (preselectedGroup) {
+      setMode('asset');
+      setAGroupId(preselectedGroup.id);
+    }
+  }, [preselectedGroup]);
 
-    useEffect(() => {
-        const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-        window.addEventListener('keydown', h);
-        return () => window.removeEventListener('keydown', h);
-    }, [onClose]);
-
-    const switchMode = (m: Mode) => { setMode(m); setError(''); };
-
-    const submitGroup = async () => {
-        const h = gHost.trim();
-        if (!h) { setError('Root domain is required'); return; }
-        setSaving(true); setError('');
-        try {
-            const res = await ptkClient.post('/api/v2/targets', {
-                host: h, name: gName.trim() || null, is_group: true,
-            });
-            onCreated(res.data as ApiTarget);
-            onClose();
-        } catch (e: unknown) {
-            setError(extractApiError(e, 'Failed to create group'));
-        } finally { setSaving(false); }
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
     };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
-    const submitAsset = async () => {
-        const h = aHost.trim();
-        if (!h) { setError('Host is required'); return; }
-        setSaving(true); setError('');
-        try {
-            const res = await ptkClient.post('/api/v2/targets', {
-                host:      h,
-                name:      aLabel.trim() || null,
-                tags:      aTags.split(',').map(t => t.trim()).filter(Boolean),
-                is_group:  false,
-                parent_id: aGroupId || null,
-                type:      assetType,
-            });
-            onCreated(res.data as ApiTarget);
-            onClose();
-        } catch (e: unknown) {
-            setError(extractApiError(e, 'Failed to add asset'));
-        } finally { setSaving(false); }
-    };
+  const switchMode = (m: Mode) => {
+    setMode(m);
+    setError('');
+  };
 
-    const handleSubmit = () => mode === 'group' ? submitGroup() : submitAsset();
-    const handleEnter  = (e: React.KeyboardEvent) => { if (e.key === 'Enter') handleSubmit(); };
+  const submitGroup = async () => {
+    const h = gHost.trim();
+    if (!h) {
+      setError('Root domain is required');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      const res = await ptkClient.post('/api/v2/targets', {
+        host: h,
+        name: gName.trim() || null,
+        is_group: true,
+      });
+      onCreated(res.data as ApiTarget);
+      onClose();
+    } catch (e: unknown) {
+      setError(extractApiError(e, 'Failed to create group'));
+    } finally {
+      setSaving(false);
+    }
+  };
 
-    const currentType = ASSET_TYPES.find(t => t.key === assetType)!;
-    const typeColor   = TYPE_COLOR[assetType];
+  const submitAsset = async () => {
+    const h = aHost.trim();
+    if (!h) {
+      setError('Target host or IP address is required');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      const res = await ptkClient.post('/api/v2/targets', {
+        host: h,
+        name: aLabel.trim() || null,
+        tags: aTags
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean),
+        is_group: false,
+        parent_id: aGroupId || null,
+        type: assetType,
+      });
+      onCreated(res.data as ApiTarget);
+      onClose();
+    } catch (e: unknown) {
+      setError(extractApiError(e, 'Failed to add asset'));
+    } finally {
+      setSaving(false);
+    }
+  };
 
-    return (
-        <div
-            onClick={e => { if (e.target === e.currentTarget) onClose(); }}
-            style={{ position: 'fixed', inset: 0, zIndex: 1000, backgroundColor: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(3px)' }}>
+  const handleSubmit = () => (mode === 'group' ? submitGroup() : submitAsset());
+  const handleEnter = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') handleSubmit();
+  };
 
-            <div
-                ref={trapRef as React.Ref<HTMLDivElement>}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="add-inventory-title"
-                style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', width: '100%', maxWidth: 480, overflow: 'hidden', boxShadow: '0 24px 48px rgba(0,0,0,0.4)' }}>
+  const currentType = ASSET_TYPES.find((t) => t.key === assetType)!;
 
-                {/* Header with mode toggle */}
-                <div style={{ borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px 0' }}>
-                        <span id="add-inventory-title" style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>Add to Inventory</span>
-                        <button onClick={onClose} aria-label="Close add inventory" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-faint)', fontSize: 18, lineHeight: 1 }}>×</button>
-                    </div>
-
-                    <div style={{ display: 'flex', padding: '10px 20px 0', gap: 2 }}>
-                        {(['group', 'asset'] as Mode[]).map(m => (
-                            <button key={m} onClick={() => switchMode(m)} style={{
-                                padding: '7px 18px', fontSize: 11, fontWeight: mode === m ? 600 : 500,
-                                borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0', cursor: 'pointer', border: 'none',
-                                color:           mode === m ? 'var(--accent-primary)' : 'var(--text-muted)',
-                                backgroundColor: mode === m ? 'var(--bg-card)' : 'transparent',
-                                borderBottom:    mode === m ? '2px solid var(--accent-primary)' : '2px solid transparent',
-                                transition: 'all 0.12s', fontFamily: 'var(--font-sans)',
-                            }}>
-                                {m === 'group' ? 'Group' : 'Asset'}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                {/* Body */}
-                <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-
-                    {mode === 'group' && (
-                        <>
-                            <div style={{ padding: '10px 12px', backgroundColor: 'var(--accent-primary-muted)', border: '1px solid var(--accent-primary)', borderRadius: 'var(--radius-sm)', fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.6 }}>
-                                A group organises multiple assets under one project. Scanning a group scans all its assets.
-                            </div>
-
-                            <div>
-                                <label htmlFor="inv-group-host" style={lbl}>Root Domain *</label>
-                                <input id="inv-group-host" autoFocus type="text" placeholder="example.com"
-                                    value={gHost} onChange={e => setGHost(e.target.value)}
-                                    onKeyDown={handleEnter} style={inputStyle}
-                                    onFocus={onFocus} onBlur={onBlur} />
-                            </div>
-
-                            <div>
-                                <label htmlFor="inv-group-name" style={lbl}>Group Name <span style={{ color: 'var(--text-faint)' }}>(optional)</span></label>
-                                <input id="inv-group-name" type="text" placeholder="Acme Corp Infrastructure"
-                                    value={gName} onChange={e => setGName(e.target.value)}
-                                    onKeyDown={handleEnter} style={inputStyle}
-                                    onFocus={onFocus} onBlur={onBlur} />
-                            </div>
-                        </>
-                    )}
-
-                    {mode === 'asset' && (
-                        <>
-                            <div>
-                                <label id="inv-asset-type-label" style={lbl}>Asset Type</label>
-                                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                                    {ASSET_TYPES.map(t => {
-                                        const active = assetType === t.key;
-                                        const c      = TYPE_COLOR[t.key];
-                                        return (
-                                            <button key={t.key} onClick={() => { setAssetType(t.key); setError(''); }}
-                                                style={{
-                                                    padding: '6px 14px', fontSize: 11, fontWeight: active ? 600 : 500,
-                                                    borderRadius: 'var(--radius-sm)', cursor: 'pointer', transition: 'all 0.12s', fontFamily: 'var(--font-sans)',
-                                                    color:           active ? c : 'var(--text-muted)',
-                                                    backgroundColor: active ? `color-mix(in srgb, ${c} 10%, transparent)` : 'var(--bg-elevated)',
-                                                    border:          active ? `1px solid color-mix(in srgb, ${c} 35%, transparent)` : '1px solid var(--border-default)',
-                                                }}>
-                                                {t.label}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                                <div style={{ fontSize: 10, color: 'var(--text-faint)', marginTop: 6, fontFamily: 'var(--font-sans)' }}>
-                                    {currentType.hint}
-                                </div>
-                            </div>
-
-                            <div>
-                                <label htmlFor="inv-asset-host" style={lbl}>Host *</label>
-                                <div style={{ position: 'relative' }}>
-                                    <input
-                                        id="inv-asset-host"
-                                        autoFocus={!preselectedGroup} type="text"
-                                        placeholder={currentType.placeholder}
-                                        value={aHost}
-                                        onChange={e => { setAHost(e.target.value); setError(''); }}
-                                        onKeyDown={handleEnter}
-                                        style={{ ...inputStyle, paddingRight: 70 }}
-                                        onFocus={onFocus} onBlur={onBlur}
-                                    />
-                                    <span style={{
-                                        position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
-                                        fontSize: 9, fontWeight: 700, letterSpacing: '0.06em',
-                                        color: typeColor, padding: '2px 6px', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-sans)',
-                                        backgroundColor: `color-mix(in srgb, ${typeColor} 10%, transparent)`,
-                                        border: `1px solid color-mix(in srgb, ${typeColor} 30%, transparent)`,
-                                    }}>{assetType.toUpperCase()}</span>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label htmlFor="inv-asset-group" style={lbl}>Add to Group <span style={{ color: 'var(--text-faint)' }}>(optional)</span></label>
-                                <select id="inv-asset-group" value={aGroupId} onChange={e => setAGroupId(e.target.value)}
-                                    style={{ ...inputStyle, cursor: 'pointer' }}
-                                    onFocus={onFocus} onBlur={onBlur}>
-                                    <option value="">— Standalone (no group) —</option>
-                                    {groups.map(g => (
-                                        <option key={g.id} value={g.id}>
-                                            {g.host}{g.name ? ` — ${g.name}` : ''}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            <button onClick={() => setShowMore(v => !v)} style={{
-                                background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-                                display: 'flex', alignItems: 'center', gap: 6,
-                                color: 'var(--text-faint)', fontSize: 11, fontFamily: 'var(--font-sans)', width: 'fit-content',
-                            }}>
-                                <span style={{ fontSize: 9, transition: 'transform 0.15s', display: 'inline-block', transform: showMore ? 'rotate(90deg)' : 'none' }}>▶</span>
-                                {showMore ? 'Hide' : 'More options'}
-                                <span style={{ fontSize: 9, color: 'var(--text-faint)' }}>label, tags</span>
-                            </button>
-
-                            {showMore && (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '12px', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)' }}>
-                                    <div>
-                                        <label htmlFor="inv-asset-label" style={lbl}>Label <span style={{ color: 'var(--text-faint)' }}>(optional)</span></label>
-                                        <input id="inv-asset-label" type="text" placeholder="Production API"
-                                            value={aLabel} onChange={e => setALabel(e.target.value)}
-                                            style={inputStyle} onFocus={onFocus} onBlur={onBlur} />
-                                    </div>
-                                    <div>
-                                        <label htmlFor="inv-asset-tags" style={lbl}>Tags <span style={{ color: 'var(--text-faint)' }}>(comma separated)</span></label>
-                                        <input id="inv-asset-tags" type="text" placeholder="production, critical"
-                                            value={aTags} onChange={e => setATags(e.target.value)}
-                                            style={inputStyle} onFocus={onFocus} onBlur={onBlur} />
-                                        {aTags.trim() && (
-                                            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>
-                                                {aTags.split(',').map(t => t.trim()).filter(Boolean).map(tag => (
-                                                    <span key={tag} style={{ fontSize: 10, padding: '2px 7px', color: 'var(--accent-primary)', backgroundColor: 'var(--accent-primary-muted)', border: '1px solid var(--accent-primary)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-sans)' }}>{tag}</span>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            )}
-                        </>
-                    )}
-
-                    {error && (
-                        <div style={{ padding: '8px 12px', fontSize: 11, color: 'var(--sev-high-text)', backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-sans)' }}>
-                            {error}
-                        </div>
-                    )}
-                </div>
-
-                {/* Footer */}
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '14px 20px', borderTop: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
-                    <button onClick={onClose} style={{ padding: '8px 16px', fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', backgroundColor: 'transparent', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>
-                        Cancel
-                    </button>
-                    <button onClick={handleSubmit} disabled={saving || (mode === 'group' ? !gHost.trim() : !aHost.trim())} style={{
-                        padding: '8px 20px', fontSize: 12, fontWeight: 600, borderRadius: 'var(--radius-sm)', transition: 'all 0.15s', fontFamily: 'var(--font-sans)',
-                        cursor:          saving ? 'not-allowed' : 'pointer',
-                        color:           (saving || (mode === 'group' ? !gHost.trim() : !aHost.trim())) ? 'var(--text-faint)' : 'var(--text-inverse)',
-                        backgroundColor: (saving || (mode === 'group' ? !gHost.trim() : !aHost.trim())) ? 'var(--bg-elevated)' : 'var(--accent-primary)',
-                        border:          `1px solid ${(saving || (mode === 'group' ? !gHost.trim() : !aHost.trim())) ? 'var(--border-default)' : 'var(--accent-primary)'}`,
-                    }}>
-                        {saving ? 'Adding…' : mode === 'group' ? 'Create Group' : '+ Add Asset'}
-                    </button>
-                </div>
+  return (
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[1000] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 animate-fadeUp"
+    >
+      <div
+        ref={trapRef as React.Ref<HTMLDivElement>}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-inventory-title"
+        className="w-full max-w-4xl h-[650px] rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden flex flex-col transition-all"
+      >
+        {/* Modal Header */}
+        <div className="px-8 py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-3.5">
+            <div className="p-2.5 rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-2xs">
+              <Shield size={20} strokeWidth={2.2} />
             </div>
+            <div>
+              <div className="flex items-center gap-2.5">
+                <h2 id="add-inventory-title" className="text-base sm:text-lg font-black text-[var(--text-primary)] m-0 leading-tight">
+                  Register Attack Surface Target
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-card)] border border-[var(--border-default)] text-[10px] font-mono font-bold text-[var(--text-secondary)]">
+                  SCOPE CONFIG
+                </span>
+              </div>
+              <p className="text-xs text-[var(--text-muted)] m-0 mt-1 leading-normal">
+                Add target assets to enable automated vulnerability scans, port mapping, and compliance audits.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close dialog"
+            className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer border border-transparent hover:border-[var(--border-default)]"
+          >
+            <X size={18} />
+          </button>
         </div>
-    );
+
+        {/* Scope Mode Segment Bar with Active Indicator */}
+        <div className="px-8 pt-5 pb-2 bg-[var(--bg-card)] flex-shrink-0">
+          <div className="relative grid grid-cols-2 gap-2 p-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs">
+            <button
+              type="button"
+              onClick={() => switchMode('asset')}
+              className={`relative z-10 py-2.5 px-4 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 ${
+                mode === 'asset'
+                  ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-md shadow-[var(--accent-primary)]/25'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-[var(--bg-card)]/40'
+              }`}
+            >
+              <Target size={15} className={mode === 'asset' ? 'text-[var(--text-inverse)]' : 'text-[var(--text-muted)]'} />
+              <span>Single Target Asset</span>
+              {mode === 'asset' && (
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => switchMode('group')}
+              className={`relative z-10 py-2.5 px-4 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 ${
+                mode === 'group'
+                  ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-md shadow-[var(--accent-primary)]/25'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-[var(--bg-card)]/40'
+              }`}
+            >
+              <FolderKanban size={15} className={mode === 'group' ? 'text-[var(--text-inverse)]' : 'text-[var(--text-muted)]'} />
+              <span>Project / Group Scope</span>
+              {mode === 'group' && (
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Modal Scrollable Form Body with Smooth Transition */}
+        <div className="px-8 py-5 space-y-6 overflow-y-auto flex-1 transition-all duration-200">
+          {mode === 'group' && (
+            <div className="space-y-5 animate-fadeIn">
+              <div className="p-4 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-xs text-[var(--text-secondary)] leading-relaxed flex items-start gap-3">
+                <div className="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--accent-primary)] mt-0.5 flex-shrink-0">
+                  <FolderGit2 size={18} />
+                </div>
+                <div>
+                  <span className="font-bold text-[var(--text-primary)] block mb-1">Group &amp; Project Scope Boundary</span>
+                  A target group aggregates root domains, CIDR subnets, and host components under a single organizational boundary for aggregated executive reporting and automated scans.
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                <div className="space-y-2">
+                  <label htmlFor="inv-group-host" className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                    Root Apex Domain <span className="text-[var(--sev-critical-text)]">*</span>
+                  </label>
+                  <input
+                    id="inv-group-host"
+                    autoFocus
+                    type="text"
+                    placeholder="e.g. acme-corp.com"
+                    value={gHost}
+                    onChange={(e) => setGHost(e.target.value)}
+                    onKeyDown={handleEnter}
+                    className="w-full px-4 py-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs font-mono text-[var(--text-primary)] outline-none transition-colors shadow-2xs placeholder:text-[var(--text-muted)]"
+                  />
+                  <p className="text-[11px] text-[var(--text-muted)] m-0 pl-1">
+                    The primary apex identity of the organization or perimeter.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="inv-group-name" className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                    Group Name / Project Alias <span className="font-normal lowercase opacity-70">(optional)</span>
+                  </label>
+                  <input
+                    id="inv-group-name"
+                    type="text"
+                    placeholder="e.g. Acme Production Infrastructure"
+                    value={gName}
+                    onChange={(e) => setGName(e.target.value)}
+                    onKeyDown={handleEnter}
+                    className="w-full px-4 py-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] outline-none transition-colors shadow-2xs placeholder:text-[var(--text-muted)]"
+                  />
+                  <p className="text-[11px] text-[var(--text-muted)] m-0 pl-1">
+                    Human-readable label for dashboard and scan reports.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {mode === 'asset' && (
+            <div className="space-y-6 animate-fadeIn">
+              {/* Asset Type Selector Cards (3 Columns with Distinct Professional Icons) */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                    Asset Classification &amp; Format
+                  </label>
+                  <span className="text-xs font-bold text-[var(--accent-primary-text)]">
+                    Active: {currentType.badge}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {ASSET_TYPES.map((t) => {
+                    const active = assetType === t.key;
+                    const Icon = t.icon;
+                    return (
+                      <button
+                        key={t.key}
+                        type="button"
+                        onClick={() => {
+                          setAssetType(t.key);
+                          setError('');
+                        }}
+                        className={`p-3.5 rounded-xl border text-left flex items-start gap-3 transition-all duration-150 cursor-pointer shadow-2xs ${
+                          active
+                            ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] ring-2 ring-[var(--accent-primary)] text-[var(--text-primary)]'
+                            : 'bg-[var(--bg-elevated)] border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-card)] text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        <div
+                          className={`p-2 rounded-lg flex-shrink-0 mt-0.5 transition-colors ${
+                            active
+                              ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-xs'
+                              : 'bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--text-muted)]'
+                          }`}
+                        >
+                          <Icon size={16} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-bold block truncate text-[var(--text-primary)]">
+                              {t.label}
+                            </span>
+                            <span className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded ${
+                              active
+                                ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)]'
+                                : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
+                            }`}>
+                              {t.badge}
+                            </span>
+                          </div>
+                          <span className="text-[11px] text-[var(--text-muted)] leading-tight block mt-1.5 line-clamp-2">
+                            {t.hint}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Target Host/IP Address Input + Parent Scope in Balanced Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="inv-asset-host" className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                      Target Host, Endpoint, or IP <span className="text-[var(--sev-critical-text)]">*</span>
+                    </label>
+                  </div>
+                  <div className="relative">
+                    <input
+                      id="inv-asset-host"
+                      autoFocus={!preselectedGroup}
+                      type="text"
+                      placeholder={`e.g. ${currentType.placeholder}`}
+                      value={aHost}
+                      onChange={(e) => {
+                        setAHost(e.target.value);
+                        setError('');
+                      }}
+                      onKeyDown={handleEnter}
+                      className="w-full pl-4 pr-24 py-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs font-mono text-[var(--text-primary)] outline-none transition-colors shadow-2xs placeholder:text-[var(--text-muted)]"
+                    />
+                    <span className="absolute right-2.5 top-2.5 px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-[10px] font-mono font-bold text-[var(--accent-primary-text)] shadow-2xs">
+                      {currentType.badge}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[var(--text-muted)] font-mono m-0 pl-1">
+                    Example: <strong className="text-[var(--text-secondary)]">{currentType.example}</strong>
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="inv-asset-group" className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                    Parent Project Scope <span className="font-normal lowercase opacity-70">(optional)</span>
+                  </label>
+                  <div className="relative">
+                    <select
+                      id="inv-asset-group"
+                      value={aGroupId}
+                      onChange={(e) => setAGroupId(e.target.value)}
+                      className="w-full pl-4 pr-9 py-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none cursor-pointer appearance-none transition-colors shadow-2xs"
+                    >
+                      <option value="">— Standalone Inventory Asset (No Group) —</option>
+                      {groups.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.host} {g.name ? `(${g.name})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown size={16} className="absolute right-3.5 top-3.5 text-[var(--text-muted)] pointer-events-none" />
+                  </div>
+                  <p className="text-[11px] text-[var(--text-muted)] m-0 pl-1">
+                    Assign to an existing boundary or keep standalone.
+                  </p>
+                </div>
+              </div>
+
+              {/* Advanced Metadata Accordion */}
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowMore((v) => !v)}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-primary-text)] hover:underline cursor-pointer"
+                >
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform duration-150 ${showMore ? 'rotate-180' : ''}`}
+                  />
+                  <span>{showMore ? 'Hide Advanced Attributes' : 'Configure Custom Labels & Security Tags'}</span>
+                </button>
+
+                {showMore && (
+                  <div className="mt-3.5 p-5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] space-y-4 shadow-2xs animate-fadeUp">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label htmlFor="inv-asset-label" className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1">
+                          <FileText size={12} />
+                          <span>Display Alias / Asset Name</span>
+                        </label>
+                        <input
+                          id="inv-asset-label"
+                          type="text"
+                          placeholder="e.g. Production Payment Gateway"
+                          value={aLabel}
+                          onChange={(e) => setALabel(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] outline-none transition-colors"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label htmlFor="inv-asset-tags" className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1">
+                          <Tag size={12} />
+                          <span>Security Tags (comma separated)</span>
+                        </label>
+                        <input
+                          id="inv-asset-tags"
+                          type="text"
+                          placeholder="e.g. production, critical-infra, pci-dss"
+                          value={aTags}
+                          onChange={(e) => setATags(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] outline-none transition-colors"
+                        />
+                      </div>
+                    </div>
+
+                    {aTags.trim() && (
+                      <div className="flex gap-1.5 flex-wrap pt-1">
+                        {aTags
+                          .split(',')
+                          .map((t) => t.trim())
+                          .filter(Boolean)
+                          .map((tag) => (
+                            <span
+                              key={tag}
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]"
+                            >
+                              <Check size={10} />
+                              {tag}
+                            </span>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {error && (
+            <div className="p-4 rounded-xl bg-[var(--sev-critical-bg)] border border-[var(--sev-critical-border)] text-xs text-[var(--sev-critical-text)] font-semibold leading-relaxed">
+              {error}
+            </div>
+          )}
+        </div>
+
+        {/* Modal Footer Controls */}
+        <div className="px-8 py-5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between flex-shrink-0">
+          <div className="hidden sm:flex items-center gap-2 text-xs text-[var(--text-muted)]">
+            <HelpCircle size={14} />
+            <span>Target assets are verified before scanning</span>
+          </div>
+
+          <div className="flex items-center gap-3 ml-auto">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-5 py-2.5 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-colors cursor-pointer shadow-2xs"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={saving || (mode === 'group' ? !gHost.trim() : !aHost.trim())}
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shadow-xs"
+            >
+              {saving ? (
+                <>
+                  <span className="w-3.5 h-3.5 rounded-full border-2 border-transparent border-t-white animate-spin" />
+                  <span>Registering...</span>
+                </>
+              ) : (
+                <>
+                  <Plus size={15} strokeWidth={2.5} />
+                  <span>{mode === 'group' ? 'Create Project Scope' : 'Add Target Asset'}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }

@@ -1,24 +1,19 @@
 'use client';
-// src/app/dashboard/scans/page.tsx
-// Unified scan history — single, scheduled, and bulk in one chronological list.
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { Play, RefreshCw, Shield, AlertTriangle } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { Play, RefreshCw, AlertTriangle, Radar, ArrowRight, Sparkles, Layers, Terminal } from 'lucide-react';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
-import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
 import { useEntitlement, useQuota, useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
+
 import ScanRow from '@/features/scans/components/ScanRow';
 import ActiveScansSection from '@/features/scans/components/ActiveScansSection';
 import ScansFilterBar     from '@/features/scans/components/ScansFilterBar';
 import { SkeletonRow }    from '@/features/scans/components/ScanBadges';
 import { TABLE_COLS, isActiveStatus, getScanCategory, type SingleScan, type BulkScan, type UnifiedScan, type ScanCategory } from '@/features/scans/components/scans-shared';
 import { enterIn as libEnterIn, staggerIn as libStaggerIn } from '@/lib/animations';
-import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
-import { PersonalEmptyState } from '@/components/shell/PersonalEmptyState';
-
 const PAGE_SIZE  = 50;   // history page size
 const POLL_LIMIT = 25;   // poll fetches only the most recent 25 (always covers active scans)
 
@@ -44,7 +39,6 @@ export default function ScansPage() {
     const pollRef      = useRef<ReturnType<typeof setInterval> | null>(null);
     const prevStatuses = useRef<Record<string, string>>({});
     const { success, error: toastError } = useToast();
-    const { isPersonal } = usePersonalContext();
     const { isEntitled: canBulk } = useEntitlement('bulk_scans');
     const { quota: scanQuota } = useQuota('scans_per_month');
     const { data: policy } = useOrganizationPolicy();
@@ -261,158 +255,96 @@ export default function ScansPage() {
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingBottom: 40 }}>
 
-            {/* ── HEADER ─────────────────────────────────────────────────────── */}
-            <div
-                style={{
-                    display: 'flex', alignItems: 'flex-start',
-                    justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
-                    borderBottom: '1px solid var(--border-default)', paddingBottom: 16,
-                    marginBottom: 4,
-                    ...libEnterIn('slide-down', 250),
-                }}
-            >
-                <div>
-                    <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 4px', lineHeight: 1.2 }}>
-                        Scans
-                    </h1>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        {loading ? (
-                            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Loading…</span>
-                        ) : (
-                            <>
-                                <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                                    {singlesTotal + bulksTotal} total
+            {/* ── TOP CONTROL CARD ───────────────────────────────────────────── */}
+            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 sm:p-6 shadow-xs">
+                {/* Upper Row: Title + Stats + Action Buttons */}
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+                    <div className="flex items-center gap-3.5">
+                        <div className="p-2.5 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] shadow-2xs">
+                            <Radar size={20} strokeWidth={2.2} />
+                        </div>
+                        <div>
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                                <h1 className="text-base sm:text-lg font-black tracking-tight text-[var(--text-primary)] m-0">
+                                    Vulnerability &amp; Security Scans
+                                </h1>
+                                <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-[10px] font-bold text-[var(--text-secondary)] shadow-2xs">
+                                    {singlesTotal + bulksTotal} Total Operations
                                 </span>
-                                <span style={{ color: 'var(--border-strong)', fontSize: 12 }}>·</span>
-                                <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                                    {completedCount} completed
-                                </span>
-                                {runningCount > 0 && (
-                                    <>
-                                        <span style={{ color: 'var(--border-strong)', fontSize: 12 }}>·</span>
-                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, color: 'var(--accent-primary)', fontWeight: 500 }}>
-                                            <span style={{ position: 'relative', width: 7, height: 7 }}>
-                                                <span style={{
-                                                    position: 'absolute', inset: 0, borderRadius: '50%',
-                                                    backgroundColor: 'var(--accent-primary)',
-                                                    animation: 'scans-ping 1.2s ease-out infinite',
-                                                    opacity: 0.5,
-                                                }} />
-                                                <span style={{ position: 'relative', display: 'block', width: 7, height: 7, borderRadius: '50%', backgroundColor: 'var(--accent-primary)' }} />
-                                            </span>
-                                            {runningCount} running
-                                        </span>
-                                    </>
-                                )}
-                            </>
-                        )}
+                            </div>
+                            <p className="text-xs text-[var(--text-muted)] mt-1 m-0 leading-normal">
+                                Automated DAST, network port auditing, sub-domain recon, and perimeter sweeps.
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Actions Group */}
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                        <button
+                            type="button"
+                            onClick={handleManualRefresh}
+                            disabled={refreshing}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                        >
+                            <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+                            <span>Refresh</span>
+                        </button>
+                        <Link
+                            href="/dashboard/scans/new"
+                            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all cursor-pointer shadow-xs no-underline"
+                        >
+                            <Play size={13} className="fill-current" />
+                            <span>New Scan</span>
+                        </Link>
                     </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
-                    <button
-                        onClick={handleManualRefresh}
-                        disabled={refreshing}
-                        style={{
-                            display: 'flex', alignItems: 'center', gap: 6,
-                            padding: '8px 14px', fontSize: 13, fontWeight: 500,
-                            color: 'var(--text-secondary)',
-                            backgroundColor: 'transparent',
-                            border: '1px solid var(--border-default)',
-                            borderRadius: 'var(--radius-sm)',
-                            cursor: refreshing ? 'not-allowed' : 'pointer',
-                            opacity: refreshing ? 0.6 : 1,
-                            transition: 'all var(--transition-fast)',
-                        }}
-                        onMouseEnter={e => { if (!refreshing) { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-strong)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; } }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}
-                    >
-                        <RefreshCw size={14} style={{ animation: refreshing ? 'scans-spin 0.7s linear infinite' : 'none' }} />
-                        <span className="scans-btn-label">Refresh</span>
-                    </button>
-                    <Link
-                        href="/dashboard/scans/new"
-                        style={{
-                            display: 'inline-flex', alignItems: 'center', gap: 6,
-                            padding: '8px 16px', fontSize: 13, fontWeight: 600,
-                            color: 'var(--text-inverse)',
-                            backgroundColor: 'var(--accent-primary)',
-                            border: '1px solid var(--accent-primary)',
-                            borderRadius: 'var(--radius-sm)',
-                            textDecoration: 'none',
-                            transition: 'background-color var(--transition-fast)',
-                        }}
-                        onMouseEnter={e => (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary-hover)'}
-                        onMouseLeave={e => (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary)'}
-                    >
-                        <Play size={13} fill="currentColor" />
-                        <span className="scans-btn-label">New Scan</span>
-                    </Link>
+                {/* Bottom Metric Badges Row */}
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-4 border-t border-[var(--border-subtle)]">
+                    {[
+                        { label: 'Total Scans', value: scanStats?.total ?? (singlesTotal + bulksTotal), color: 'text-[var(--text-primary)]', bg: 'bg-[var(--bg-elevated)]' },
+                        { label: 'Completed', value: scanStats?.completed ?? completedCount, color: 'text-[var(--status-success)]', bg: 'bg-[var(--status-success)]/10' },
+                        { label: 'In Progress', value: scanStats?.running ?? runningCount, color: 'text-[var(--accent-primary)]', bg: 'bg-[var(--accent-subtle)]' },
+                        { label: 'Queued', value: scanStats?.queued ?? 0, color: 'text-[var(--text-secondary)]', bg: 'bg-[var(--bg-elevated)]' },
+                        { label: 'Failed / Error', value: scanStats?.failed ?? 0, color: 'text-[var(--sev-critical-text)]', bg: 'bg-[var(--sev-critical-bg)]' },
+                    ].map((s) => (
+                        <div
+                            key={s.label}
+                            className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs text-center flex flex-col items-center justify-center"
+                        >
+                            <span className={`text-xl font-black font-mono leading-none ${s.color}`}>
+                                {s.value}
+                            </span>
+                            <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] tracking-wider mt-1.5">
+                                {s.label}
+                            </span>
+                        </div>
+                    ))}
                 </div>
             </div>
 
             {/* ── QUOTA WARNING BANNER ────────────────────────────────────────── */}
             {isScanExceeded && !loading && (
-                <div style={{
-                    padding: '12px 16px',
-                    backgroundColor: 'rgba(239,68,68,0.08)',
-                    border: '1px solid rgba(239,68,68,0.3)',
-                    borderRadius: 'var(--radius-sm)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 12,
-                    ...libEnterIn('fade-in', 200, 40)
-                }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <AlertTriangle size={18} color="#ef4444" style={{ flexShrink: 0 }} />
+                <div className="p-4 rounded-2xl bg-[var(--sev-critical-bg)] border border-[var(--sev-critical-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                    <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-xl bg-[var(--bg-card)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)]">
+                            <AlertTriangle size={18} />
+                        </div>
                         <div>
-                            <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#ef4444' }}>
+                            <p className="text-xs sm:text-sm font-bold text-[var(--sev-critical-text)] m-0">
                                 Monthly Scan Quota Exceeded ({scanQuota?.used} / {scanQuota?.limit} used)
                             </p>
-                            <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>
-                                Your organization on the <strong>{planName}</strong> plan has reached its monthly scan limit. Upgrade your subscription to launch new scans.
+                            <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5">
+                                Your organization on the <strong className="text-[var(--text-primary)]">{planName}</strong> plan has reached its limit.
                             </p>
                         </div>
                     </div>
                     <Link
                         href="/dashboard/org-settings?tab=billing"
-                        style={{
-                            padding: '6px 14px',
-                            fontSize: 12,
-                            fontWeight: 600,
-                            color: '#fff',
-                            backgroundColor: '#ef4444',
-                            borderRadius: 'var(--radius-sm)',
-                            textDecoration: 'none',
-                            flexShrink: 0,
-                        }}
+                        className="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--sev-critical-text)] text-white hover:opacity-90 transition-opacity no-underline self-start sm:self-auto"
                     >
                         Upgrade Plan
                     </Link>
-                </div>
-            )}
-
-            {/* ── STATS STRIP ─────────────────────────────────────────────────── */}
-            {scanStats && !loading && (
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', ...libEnterIn('fade-in', 250, 60) }}>
-                    {[
-                        { label: 'Total',     value: scanStats.total,     color: 'var(--text-primary)' },
-                        { label: 'Completed', value: scanStats.completed, color: 'var(--status-success)' },
-                        { label: 'Running',   value: scanStats.running,   color: 'var(--accent-primary)' },
-                        { label: 'Queued',    value: scanStats.queued,    color: 'var(--text-secondary)' },
-                        { label: 'Failed',    value: scanStats.failed,    color: 'var(--danger)' },
-                    ].map(s => (
-                        <div key={s.label} style={{
-                            display: 'flex', flexDirection: 'column', alignItems: 'center',
-                            padding: '8px 16px', borderRadius: 'var(--radius-sm)',
-                            backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
-                            minWidth: 72,
-                        }}>
-                            <span style={{ fontSize: 18, fontWeight: 700, color: s.color, lineHeight: 1, fontFamily: 'var(--font-sans)' }}>{s.value}</span>
-                            <span style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3, textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'var(--font-sans)' }}>{s.label}</span>
-                        </div>
-                    ))}
                 </div>
             )}
 
@@ -484,30 +416,93 @@ export default function ScansPage() {
                     </div>
                 ))}
 
-                {/* Empty state — only show when no error */}
+                {/* Empty state — Full Width Security Launchpad */}
                 {!loading && !loadError && filtered.length === 0 && (
-                    <div style={{
-                        display: 'flex', flexDirection: 'column', alignItems: 'center',
-                        justifyContent: 'center', padding: '64px 24px', gap: 12,
-                    }}>
-                        <div style={{
-                            width: 56, height: 56, borderRadius: 'var(--radius-lg)',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            backgroundColor: 'var(--bg-elevated)',
-                            border: '1px solid var(--border-default)',
-                        }}>
-                            <Shield size={24} color="var(--text-muted)" />
+                    <div className="p-8 sm:p-12 flex flex-col items-center justify-center text-center">
+                        <div className="w-16 h-16 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] flex items-center justify-center mb-5 shadow-xs">
+                            <Radar size={32} strokeWidth={2.2} />
                         </div>
-                        <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>
-                            {hasFilters ? 'No scans match your filters' : 'No scans yet'}
+                        <h2 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-primary)] m-0">
+                            {hasFilters ? 'No Matching Scans Found' : 'No Security Scans Executed Yet'}
+                        </h2>
+                        <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-2 max-w-lg mx-auto leading-relaxed">
+                            {hasFilters
+                                ? 'No execution history matches your search keyword or selected category filter. Try clearing filters.'
+                                : 'Launch an automated vulnerability audit against your configured targets, domain perimeters, or web applications.'}
                         </p>
-                        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
-                            {hasFilters ? 'Try adjusting or clearing your filters.' : 'Run your first security scan on a target.'}
-                        </p>
+
                         {!hasFilters && (
-                            <Link href="/dashboard/scans/new" className="sh-sidebar__cta" style={{ marginTop: 8, display: 'inline-flex', padding: '8px 16px', borderRadius: 'var(--radius-md)' }}>
-                                New Scan
-                            </Link>
+                            <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-4xl text-left">
+                                <Link
+                                    href="/dashboard/scans/new?preset=quick"
+                                    className="p-5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer group shadow-2xs no-underline block"
+                                >
+                                    <div className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--accent-primary)] w-fit mb-3.5 shadow-2xs group-hover:scale-105 transition-transform">
+                                        <Sparkles size={18} />
+                                    </div>
+                                    <h3 className="text-sm font-bold text-[var(--text-primary)] m-0 group-hover:text-[var(--accent-primary)] transition-colors">
+                                        Quick Vulnerability Scan
+                                    </h3>
+                                    <p className="text-xs text-[var(--text-muted)] mt-1 m-0 leading-normal">
+                                        Fast perimeter check with essential port auditing, SSL/TLS analysis, and security header checks.
+                                    </p>
+                                    <span className="text-xs font-bold text-[var(--accent-primary-text)] inline-flex items-center gap-1 mt-4">
+                                        <span>Start Quick Scan</span>
+                                        <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
+                                    </span>
+                                </Link>
+
+                                <Link
+                                    href="/dashboard/scans/new?preset=full"
+                                    className="p-5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer group shadow-2xs no-underline block"
+                                >
+                                    <div className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--status-info)] w-fit mb-3.5 shadow-2xs group-hover:scale-105 transition-transform">
+                                        <Terminal size={18} />
+                                    </div>
+                                    <h3 className="text-sm font-bold text-[var(--text-primary)] m-0 group-hover:text-[var(--accent-primary)] transition-colors">
+                                        Comprehensive Deep Audit
+                                    </h3>
+                                    <p className="text-xs text-[var(--text-muted)] mt-1 m-0 leading-normal">
+                                        Full multi-module DAST scan including CVE scanning, SQLi, XSS heuristics, and API fuzzing.
+                                    </p>
+                                    <span className="text-xs font-bold text-[var(--accent-primary-text)] inline-flex items-center gap-1 mt-4">
+                                        <span>Launch Full Audit</span>
+                                        <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
+                                    </span>
+                                </Link>
+
+                                <Link
+                                    href="/dashboard/scans/new?type=bulk"
+                                    className="p-5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer group shadow-2xs no-underline block"
+                                >
+                                    <div className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--status-success)] w-fit mb-3.5 shadow-2xs group-hover:scale-105 transition-transform">
+                                        <Layers size={18} />
+                                    </div>
+                                    <h3 className="text-sm font-bold text-[var(--text-primary)] m-0 group-hover:text-[var(--accent-primary)] transition-colors">
+                                        Bulk Perimeter Sweep
+                                    </h3>
+                                    <p className="text-xs text-[var(--text-muted)] mt-1 m-0 leading-normal">
+                                        Concurrently audit up to hundreds of subnets, root domains, or external perimeter endpoints.
+                                    </p>
+                                    <span className="text-xs font-bold text-[var(--accent-primary-text)] inline-flex items-center gap-1 mt-4">
+                                        <span>Run Bulk Sweep</span>
+                                        <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
+                                    </span>
+                                </Link>
+                            </div>
+                        )}
+
+                        {hasFilters && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSearch('');
+                                    setFilter('all');
+                                }}
+                                className="mt-5 px-5 py-2.5 rounded-xl text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] transition-colors cursor-pointer shadow-2xs"
+                            >
+                                Clear All Search &amp; Category Filters
+                            </button>
                         )}
                     </div>
                 )}
