@@ -9,6 +9,8 @@ import {
   CreditCard,
   ClipboardList,
   HeartPulse,
+  Activity,
+  ShieldAlert,
 } from 'lucide-react';
 import type { NavWorkspace } from './Sidebar-nav';
 
@@ -19,14 +21,21 @@ export const ADMIN_NAV_WORKSPACES: NavWorkspace[] = [
       { href: '/admin/dashboard',     label: 'Overview',             exact: true, icon: <LayoutGrid    size={17} strokeWidth={2.2} /> },
       { href: '/admin/users',         label: 'Users',                icon: <Users         size={17} strokeWidth={2.2} /> },
       { href: '/admin/organizations', label: 'Organizations',        icon: <Building2     size={17} strokeWidth={2.2} /> },
-      { href: '/admin/tools',         label: 'Scanner Fleet',        icon: <Wrench        size={17} strokeWidth={2.2} /> },
       { href: '/admin/plans',         label: 'Plans & Entitlements', icon: <CreditCard    size={17} strokeWidth={2.2} /> },
     ],
   },
   {
-    label: 'Security & Operations',
+    label: 'Fleet & Execution',
+    items: [
+      { href: '/admin/scans',         label: 'Cluster Scans & Queue', icon: <Activity      size={17} strokeWidth={2.2} /> },
+      { href: '/admin/tools',         label: 'Scanner Fleet',        icon: <Wrench        size={17} strokeWidth={2.2} /> },
+    ],
+  },
+  {
+    label: 'Security & Compliance',
     items: [
       { href: '/admin/audit-logs',    label: 'Audit & Security',     icon: <ClipboardList size={17} strokeWidth={2.2} /> },
+      { href: '/admin/privacy',       label: 'DPDP & Privacy',       icon: <ShieldAlert   size={17} strokeWidth={2.2} /> },
       { href: '/admin/health',        label: 'System Health',        icon: <HeartPulse    size={17} strokeWidth={2.2} /> },
     ],
   },

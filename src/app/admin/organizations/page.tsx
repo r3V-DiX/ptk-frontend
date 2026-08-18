@@ -29,6 +29,7 @@ import {
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { PlatformOrganization } from '@/features/platform-admin/types';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
 
 function AdminOrganizationsPageContent() {
@@ -104,9 +105,9 @@ function AdminOrganizationsPageContent() {
         success(`Organization plan changed to ${confirmDialog.newPlan}`);
       }
       setConfirmDialog({ open: false });
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Operation failed.';
-      showError(msg);
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      showError('Action Failed', e?.response?.data?.message || e?.message || 'Failed to update organization');
     }
   };
 
@@ -119,82 +120,82 @@ function AdminOrganizationsPageContent() {
   const enterpriseOrgs = orgs.filter((o) => o.plan?.toUpperCase() === 'ENTERPRISE').length;
 
   return (
-    <div className="space-y-6 p-6 max-w-7xl mx-auto pb-16">
-      {/* ── 1. Header ────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/80 pb-5">
+    <div className="flex flex-col gap-6 w-full pb-16">
+      {/* ── 1. Organizations Header ─────────────────────────── */}
+      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-text-primary">
-              Platform Organizations Governance
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="size-8 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] shadow-2xs">
+              <Building size={18} strokeWidth={2.2} />
+            </div>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-primary)] m-0">
+              Platform Organizations Matrix
             </h1>
-            <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-surface-2 text-text-secondary border border-border shadow-sm">
-              {total} Tenant Organizations
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] shadow-2xs">
+              Tenancy Realm
             </span>
-            <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
-              Tenant Realm
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+              <span className="size-1.5 rounded-full bg-emerald-500" />
+              {total} Total Tenants
             </span>
           </div>
-          <p className="text-sm text-text-muted mt-1.5">
-            Tenant lifecycle administration, subscription tier provisioning, and tenant status enforcement across Pentoolkit.
+          <p className="text-xs text-[var(--text-muted)] mt-1.5 m-0 leading-relaxed max-w-2xl">
+            Multi-tenant organization lifecycle management, seat entitlements, tier assignment, and administrative tenant isolation controls.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={() => refetch()}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-surface-2 hover:border-border-strong transition-all text-text-primary shadow-sm active:scale-95 self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer self-start sm:self-auto"
         >
-          <RefreshCw size={13} className={isLoading ? 'animate-spin text-primary' : 'text-text-muted'} />
+          <RefreshCw size={13} strokeWidth={2.2} className={isLoading ? 'animate-spin text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'} />
           <span>Refresh Organizations</span>
         </button>
       </div>
 
-      {/* ── 2. Quick KPI Chips ──────────────────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3.5 rounded-xl border border-border bg-card shadow-sm flex items-center justify-between">
-          <div>
-            <div className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">Total Tenants</div>
-            <div className="text-xl font-bold font-mono text-text-primary mt-0.5">{total}</div>
+      {/* ── 2. Quick KPI Strip (Divided 4-Cell) ─────────────── */}
+      <section aria-labelledby="orgs-kpi-title" className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+        <h2 id="orgs-kpi-title" className="sr-only">Organization Metrics</h2>
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
+          <div className="p-5 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/40 transition-colors">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Total Tenants</span>
+            <div className="mt-3 font-mono text-3xl font-black text-[var(--text-primary)]">
+              <CountUp target={total} />
+            </div>
+            <span className="mt-1 text-[10px] text-[var(--text-muted)]">Registered organizations</span>
           </div>
-          <div className="size-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
-            <Building size={16} />
-          </div>
-        </div>
 
-        <div className="p-3.5 rounded-xl border border-border bg-card shadow-sm flex items-center justify-between">
-          <div>
-            <div className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">Active Status</div>
-            <div className="text-xl font-bold font-mono text-emerald-400 mt-0.5">{activeOrgs}</div>
+          <div className="p-5 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/40 transition-colors">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Active Status</span>
+            <div className="mt-3 font-mono text-3xl font-black text-emerald-400">
+              <CountUp target={activeOrgs} />
+            </div>
+            <span className="mt-1 text-[10px] text-[var(--text-muted)]">Operational tenants</span>
           </div>
-          <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-            <CheckCircle2 size={16} />
-          </div>
-        </div>
 
-        <div className="p-3.5 rounded-xl border border-border bg-card shadow-sm flex items-center justify-between">
-          <div>
-            <div className="text-[11px] font-semibold text-rose-400 uppercase tracking-wider">Suspended</div>
-            <div className="text-xl font-bold font-mono text-rose-400 mt-0.5">{suspendedOrgs}</div>
+          <div className="p-5 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/40 transition-colors">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-rose-400">Suspended</span>
+            <div className="mt-3 font-mono text-3xl font-black text-rose-400">
+              <CountUp target={suspendedOrgs} />
+            </div>
+            <span className="mt-1 text-[10px] text-[var(--text-muted)]">Isolated accounts</span>
           </div>
-          <div className="size-8 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center">
-            <XCircle size={16} />
-          </div>
-        </div>
 
-        <div className="p-3.5 rounded-xl border border-border bg-card shadow-sm flex items-center justify-between">
-          <div>
-            <div className="text-[11px] font-semibold text-purple-400 uppercase tracking-wider">Enterprise Tiers</div>
-            <div className="text-xl font-bold font-mono text-purple-400 mt-0.5">{enterpriseOrgs}</div>
-          </div>
-          <div className="size-8 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center">
-            <Sparkles size={16} />
+          <div className="p-5 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/40 transition-colors">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-purple-400">Enterprise Tiers</span>
+            <div className="mt-3 font-mono text-3xl font-black text-purple-400">
+              <CountUp target={enterpriseOrgs} />
+            </div>
+            <span className="mt-1 text-[10px] text-[var(--text-muted)]">Dedicated SLAs</span>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* ── 3. Filters & Search Bar ─────────────────────────── */}
-      <div className="p-4 rounded-xl border border-border bg-card shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
+      <div className="p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col md:flex-row gap-3 items-center justify-between">
         <div className="relative w-full md:w-88">
-          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
+          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             id="admin-orgs-search"
             name="search"
@@ -204,45 +205,45 @@ function AdminOrganizationsPageContent() {
             onChange={(e) => {
               const val = e.target.value;
               setSearch(val);
-              setPage(0);
               updateUrlParams(val, statusFilter);
+              setPage(0);
             }}
-            className="w-full pl-10 pr-4 py-2 text-xs bg-surface-1 border border-border/80 rounded-lg text-text-primary placeholder:text-text-muted focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition"
+            className="w-full pl-10 pr-4 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+        <div className="flex items-center gap-2.5 w-full md:w-auto">
           <select
-            id="admin-orgs-status"
-            name="status"
+            id="admin-orgs-status-filter"
+            name="statusFilter"
             value={statusFilter}
             onChange={(e) => {
               const val = e.target.value;
               setStatusFilter(val);
-              setPage(0);
               updateUrlParams(search, val);
+              setPage(0);
             }}
-            aria-label="Filter by tenant status"
-            className="px-3 py-2 text-xs bg-surface-1 border border-border/80 rounded-lg text-text-secondary focus:outline-none focus:border-primary transition font-medium"
+            aria-label="Filter by organization status"
+            className="px-3 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)] focus:outline-none focus:border-[var(--accent-primary)] transition font-bold"
           >
-            <option value="all">All Tenant Statuses</option>
+            <option value="all">All Organization Statuses</option>
             <option value="active">Active Only</option>
             <option value="suspended">Suspended Only</option>
           </select>
         </div>
       </div>
 
-      {/* ── 4. Enhanced Organization Table ──────────────────── */}
-      <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
+      {/* ── 4. Organizations Data Table ─────────────────────── */}
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-surface-1/90 border-b border-border text-text-secondary uppercase text-[10px] tracking-wider font-bold">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead className="bg-[var(--bg-elevated)]/50 border-b border-[var(--border-subtle)] text-[var(--text-muted)] uppercase text-[10px] tracking-wider font-bold">
               <tr>
-                <th className="py-3.5 px-5">Organization</th>
-                <th className="py-3.5 px-4">Tenant Status</th>
-                <th className="py-3.5 px-4">Subscription Tier</th>
+                <th className="py-3.5 px-5">Organization & Identity</th>
+                <th className="py-3.5 px-4">Tenancy Status</th>
+                <th className="py-3.5 px-4">Subscription Plan</th>
                 <th className="py-3.5 px-4">Members</th>
-                <th className="py-3.5 px-4">Provisioned Date</th>
+                <th className="py-3.5 px-4">Created Date</th>
                 <th className="py-3.5 px-5 text-right">Governance Actions</th>
               </tr>
             </thead>
@@ -258,7 +259,7 @@ function AdminOrganizationsPageContent() {
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-rose-400">
                     <AlertTriangle size={24} className="mx-auto mb-2 text-rose-400" />
-                    Failed to load organizations: {(error as any)?.message}
+                    Failed to load organizations: {error instanceof Error ? error.message : 'Unknown error'}
                   </td>
                 </tr>
               ) : orgs.length === 0 ? (

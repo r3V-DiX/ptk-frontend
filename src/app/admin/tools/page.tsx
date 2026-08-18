@@ -28,6 +28,7 @@ import {
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { PlatformToolConfig } from '@/features/platform-admin/types';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
 
 export default function AdminToolsPage() {
@@ -125,120 +126,119 @@ export default function AdminToolsPage() {
   const disabledCount = toolList.filter((t) => !t.is_enabled).length;
 
   return (
-    <div className="space-y-6 p-6 max-w-7xl mx-auto pb-16">
-      {/* ── 1. Header ────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/80 pb-5">
+    <div className="flex flex-col gap-6 w-full pb-16">
+      {/* ── 1. Scanner Fleet Header ─────────────────────────── */}
+      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-text-primary">
-              Scanner Fleet Governance
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="size-8 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] shadow-2xs">
+              <Wrench size={18} strokeWidth={2.2} />
+            </div>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-primary)] m-0">
+              Platform Scanner Fleet
             </h1>
-            <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-surface-2 text-text-secondary border border-border shadow-sm">
-              {totalCount} Registered Scanners
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] shadow-2xs">
+              Execution Realm
             </span>
-            <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              Fleet Operational
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+              <span className="size-1.5 rounded-full bg-emerald-500" />
+              {totalCount} Registered Engines
             </span>
           </div>
-          <p className="text-sm text-text-muted mt-1.5">
+          <p className="text-xs text-[var(--text-muted)] mt-1.5 m-0 leading-relaxed max-w-2xl">
             Global tool registry configuration, execution concurrency, timeout thresholds, maintenance mode, and fleet health.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={() => refetch()}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-surface-2 hover:border-border-strong transition-all text-text-primary shadow-sm active:scale-95 self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer self-start sm:self-auto"
         >
-          <RefreshCw size={13} className={isLoading ? 'animate-spin text-primary' : 'text-text-muted'} />
+          <RefreshCw size={13} strokeWidth={2.2} className={isLoading ? 'animate-spin text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'} />
           <span>Refresh Fleet</span>
         </button>
       </div>
 
-      {/* ── 2. Summary KPI Counters ─────────────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3.5 rounded-xl border border-border bg-card shadow-sm flex items-center justify-between">
-          <div>
-            <div className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">Fleet Size</div>
-            <div className="text-xl font-bold font-mono text-text-primary mt-0.5">{totalCount}</div>
+      {/* ── 2. Summary KPI Strip (Divided 4-Cell) ────────────── */}
+      <section aria-labelledby="fleet-kpi-title" className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+        <h2 id="fleet-kpi-title" className="sr-only">Scanner Fleet Metrics</h2>
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
+          <div className="p-5 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/40 transition-colors">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Fleet Size</span>
+            <div className="mt-3 font-mono text-3xl font-black text-[var(--text-primary)]">
+              <CountUp target={totalCount} />
+            </div>
+            <span className="mt-1 text-[10px] text-[var(--text-muted)]">Registered scanner engines</span>
           </div>
-          <div className="size-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
-            <Wrench size={16} />
-          </div>
-        </div>
 
-        <div className="p-3.5 rounded-xl border border-border bg-card shadow-sm flex items-center justify-between">
-          <div>
-            <div className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">Online & Active</div>
-            <div className="text-xl font-bold font-mono text-emerald-400 mt-0.5">{enabledCount}</div>
+          <div className="p-5 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/40 transition-colors">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Online & Active</span>
+            <div className="mt-3 font-mono text-3xl font-black text-emerald-400">
+              <CountUp target={enabledCount} />
+            </div>
+            <span className="mt-1 text-[10px] text-[var(--text-muted)]">Ready for execution</span>
           </div>
-          <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-            <CheckCircle2 size={16} />
-          </div>
-        </div>
 
-        <div className="p-3.5 rounded-xl border border-border bg-card shadow-sm flex items-center justify-between">
-          <div>
-            <div className="text-[11px] font-semibold text-amber-400 uppercase tracking-wider">Maintenance</div>
-            <div className="text-xl font-bold font-mono text-amber-400 mt-0.5">{maintenanceCount}</div>
+          <div className="p-5 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/40 transition-colors">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">Maintenance</span>
+            <div className="mt-3 font-mono text-3xl font-black text-amber-400">
+              <CountUp target={maintenanceCount} />
+            </div>
+            <span className="mt-1 text-[10px] text-[var(--text-muted)]">Temporarily paused</span>
           </div>
-          <div className="size-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
-            <AlertTriangle size={16} />
-          </div>
-        </div>
 
-        <div className="p-3.5 rounded-xl border border-border bg-card shadow-sm flex items-center justify-between">
-          <div>
-            <div className="text-[11px] font-semibold text-rose-400 uppercase tracking-wider">Disabled / Offline</div>
-            <div className="text-xl font-bold font-mono text-rose-400 mt-0.5">{disabledCount}</div>
-          </div>
-          <div className="size-8 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center">
-            <XCircle size={16} />
+          <div className="p-5 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/40 transition-colors">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-rose-400">Disabled / Offline</span>
+            <div className="mt-3 font-mono text-3xl font-black text-rose-400">
+              <CountUp target={disabledCount} />
+            </div>
+            <span className="mt-1 text-[10px] text-[var(--text-muted)]">Decommissioned engines</span>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* ── 3. Filters & Category Tabs ──────────────────────── */}
-      <div className="p-4 rounded-xl border border-border bg-card shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
+      <div className="p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col md:flex-row gap-3 items-center justify-between">
         <div className="relative w-full md:w-88">
-          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
+          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             id="admin-tools-search"
             name="search"
             type="text"
-            placeholder="Search scanner tools by name, ID, or category..."
+            placeholder="Search scanners by name, category, or engine..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 text-xs bg-surface-1 border border-border/80 rounded-lg text-text-primary placeholder:text-text-muted focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition"
+            className="w-full pl-10 pr-4 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-          <select
-            id="admin-tools-category"
-            name="category"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            aria-label="Filter by tool category"
-            className="px-3 py-2 text-xs bg-surface-1 border border-border/80 rounded-lg text-text-secondary focus:outline-none focus:border-primary transition font-medium"
-          >
-            <option value="all">All Tool Categories ({totalCount})</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
+        {/* Category Filter Pills */}
+        <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto">
+          {['all', 'dast', 'sast', 'network', 'cloud', 'recon', 'infra'].map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategoryFilter(cat)}
+              className={`px-3 py-1.5 text-xs font-bold rounded-xl border transition-all cursor-pointer ${
+                categoryFilter === cat
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border-[var(--accent-border)] shadow-2xs'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:bg-[var(--bg-hover)]'
+              }`}
+            >
+              {cat.toUpperCase()}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* ── 4. Enhanced Fleet Table ─────────────────────────── */}
-      <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
+      {/* ── 4. Scanner Fleet Table ──────────────────────────── */}
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-surface-1/90 border-b border-border text-text-secondary uppercase text-[10px] tracking-wider font-bold">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead className="bg-[var(--bg-elevated)]/50 border-b border-[var(--border-subtle)] text-[var(--text-muted)] uppercase text-[10px] tracking-wider font-bold">
               <tr>
-                <th className="py-3.5 px-5">Scanner Tool Identity</th>
-                <th className="py-3.5 px-4">Category</th>
+                <th className="py-3.5 px-5">Scanner Engine</th>
                 <th className="py-3.5 px-4">Operational Status</th>
                 <th className="py-3.5 px-4">Execution Limits</th>
                 <th className="py-3.5 px-5 text-right">Fleet Controls</th>

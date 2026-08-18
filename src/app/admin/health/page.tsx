@@ -30,46 +30,46 @@ function SubsystemCard({
   description,
 }: {
   title: string;
-  icon: React.ComponentType<{ size: number; className?: string }>;
+  icon: React.ComponentType<{ size: number; className?: string; strokeWidth?: number }>;
   subsystem?: PlatformHealthSubsystem;
   description: string;
 }) {
   const status = (subsystem?.status ?? 'healthy').toLowerCase();
 
   return (
-    <div className="p-5 rounded-xl border border-border bg-card shadow-sm space-y-4 flex flex-col justify-between hover:border-primary/50 hover:shadow-md transition-all group">
+    <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-4 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/40 transition-all group">
       <div className="space-y-3.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="size-9 rounded-lg bg-surface-2 border border-border/80 flex items-center justify-center text-primary shrink-0 group-hover:border-primary/40 transition">
-              <Icon size={18} />
+            <div className="size-9 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] shrink-0 shadow-2xs">
+              <Icon size={18} strokeWidth={2.2} />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-text-primary">{title}</h3>
-              <p className="text-[11px] text-text-muted mt-0.5">{description}</p>
+              <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">{title}</h3>
+              <p className="text-[11px] text-[var(--text-muted)] mt-0.5 m-0">{description}</p>
             </div>
           </div>
         </div>
 
         <div className="flex items-center justify-between pt-2">
           {status === 'healthy' ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 uppercase tracking-wide">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 uppercase tracking-wide">
               <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
               Healthy
             </span>
           ) : status === 'degraded' ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/25 uppercase tracking-wide">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 uppercase tracking-wide">
               <AlertTriangle size={12} /> Degraded
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/25 uppercase tracking-wide">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 uppercase tracking-wide">
               <XCircle size={12} /> Critical
             </span>
           )}
 
           <div className="text-right">
-            <span className="text-[10px] text-text-muted uppercase font-semibold">Latency</span>
-            <div className="font-mono font-bold text-xs text-text-primary">
+            <span className="text-[10px] text-[var(--text-muted)] uppercase font-semibold">Latency</span>
+            <div className="font-mono font-bold text-xs text-[var(--text-primary)]">
               {subsystem?.latency_ms !== undefined && subsystem?.latency_ms !== null
                 ? `${subsystem.latency_ms} ms`
                 : 'Active'}
@@ -78,15 +78,15 @@ function SubsystemCard({
         </div>
       </div>
 
-      <div className="pt-3 border-t border-border/60 text-xs text-text-secondary">
+      <div className="pt-3 border-t border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
         {subsystem?.message ? (
-          <div className="p-2 rounded-lg bg-surface-1 border border-border/50 text-[11px] text-text-muted font-mono truncate">
+          <div className="p-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] font-mono truncate">
             {subsystem.message}
           </div>
         ) : (
-          <div className="flex items-center justify-between text-[11px] text-text-muted">
-            <span>Cluster telemetry status</span>
-            <span className="text-emerald-400 font-medium font-mono">OK</span>
+          <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+            <span>Telemetry link</span>
+            <span className="text-emerald-400 font-bold font-mono">ONLINE</span>
           </div>
         )}
       </div>
@@ -103,51 +103,53 @@ export default function AdminHealthPage() {
   const overallStatus = (health?.status ?? 'healthy').toLowerCase();
 
   return (
-    <div className="space-y-6 p-6 max-w-7xl mx-auto pb-16">
-      {/* ── 1. Header ────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/80 pb-5">
+    <div className="flex flex-col gap-6 w-full pb-16">
+      {/* ── 1. Header Banner ────────────────────────────────── */}
+      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-text-primary">
-              System Infrastructure Telemetry
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="size-8 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] shadow-2xs">
+              <Activity size={18} strokeWidth={2.2} />
+            </div>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-primary)] m-0">
+              Infrastructure Telemetry &amp; Health
             </h1>
             <span
-              className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-full border shadow-sm ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider rounded-md border shadow-2xs ${
                 overallStatus === 'healthy'
                   ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
                   : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
               }`}
             >
-              Status: {overallStatus === 'healthy' ? 'Healthy & Operational' : health?.status ?? 'Polling'}
-            </span>
-            <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-surface-2 text-text-secondary border border-border shadow-sm">
-              Live Probes (15s)
+              <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              {overallStatus === 'healthy' ? 'Cluster Healthy' : health?.status ?? 'Polling'}
             </span>
           </div>
-          <p className="text-sm text-text-muted mt-1.5">
+          <p className="text-xs text-[var(--text-muted)] mt-1.5 m-0 leading-relaxed max-w-2xl">
             Realtime operational telemetry, database latency, worker queue heartbeat, and infrastructure sub-system status.
           </p>
         </div>
 
         <div className="flex items-center gap-3 self-start sm:self-auto">
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-text-secondary cursor-pointer bg-surface-1 px-3 py-2 border border-border rounded-lg shadow-sm">
+          <label className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-secondary)] cursor-pointer bg-[var(--bg-elevated)] px-3 py-2 border border-[var(--border-default)] rounded-xl shadow-2xs">
             <input
               id="admin-health-autopoll"
               name="autopoll"
               type="checkbox"
               checked={autoRefresh}
               onChange={(e) => setAutoRefresh(e.target.checked)}
-              className="rounded border-border text-primary focus:ring-0 cursor-pointer"
+              className="rounded border-[var(--border-default)] text-[var(--accent-primary)] focus:ring-0 cursor-pointer"
             />
             <span>Auto-poll (15s)</span>
           </label>
 
           <button
+            type="button"
             onClick={() => refetch()}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-surface-2 hover:border-border-strong transition-all text-text-primary shadow-sm active:scale-95"
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer"
           >
-            <RefreshCw size={13} className={isLoading ? 'animate-spin text-primary' : 'text-text-muted'} />
-            <span>Probe Now</span>
+            <RefreshCw size={13} strokeWidth={2.2} className={isLoading ? 'animate-spin text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'} />
+            <span>Poll Now</span>
           </button>
         </div>
       </div>
