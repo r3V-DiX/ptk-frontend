@@ -138,13 +138,12 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                         onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
                         style={{ ...rowBase, display: 'grid', gridTemplateColumns: TABLE_COLS, alignItems: 'center', gap: 16, padding: '14px 20px', borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent' }}>
                         <div style={{ minWidth: 0 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3, flexWrap: 'wrap' }}>
-                                <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...mono }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...mono }}>
                                     {target}
                                 </span>
                                 <PresetBadge preset={b.preset} tools={tools} />
                             </div>
-                            <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>…{b.id.slice(-8)}</span>
                         </div>
                         <div><CategoryBadge category="bulk" /></div>
                         <div><StatusPill status={b.status} /></div>
@@ -242,14 +241,13 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
 
                     {/* TARGET */}
                     <div style={{ minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                             <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...mono }}>
                                 {s.target}
                             </span>
                             <PresetBadge preset={s.preset} tools={tools} />
                             {Boolean(s.ai_insights) && <AiBadge />}
                         </div>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>…{s.id.slice(-8)}</span>
                     </div>
 
                     {/* TYPE */}

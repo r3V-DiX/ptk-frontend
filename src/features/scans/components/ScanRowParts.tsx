@@ -13,17 +13,20 @@ export const SEV_DOTS = [
     { key: 'info',     dot: 'var(--sev-info-dot)',     text: 'var(--sev-info-text)'     },
 ] as const;
 
+import { getToolDisplayName } from '@/lib/config/tools';
+
 export function ToolPill({ name }: { name: string }) {
+    const displayName = getToolDisplayName(name);
     return (
         <span style={{
-            padding: '2px 6px', fontSize: 10,
+            padding: '3px 8px', fontSize: 11, fontWeight: 600,
             color: 'var(--text-secondary)',
             backgroundColor: 'var(--bg-elevated)',
             border: '1px solid var(--border-default)',
-            borderRadius: 'var(--radius-xs)',
-            whiteSpace: 'nowrap', ...mono,
+            borderRadius: 'var(--radius-sm)',
+            whiteSpace: 'nowrap',
         }}>
-            {name}
+            {displayName}
         </span>
     );
 }

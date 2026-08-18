@@ -41,6 +41,9 @@ interface BulkScanRowProps {
   onRowClick: (id: string) => void;
 }
 
+import { getToolDisplayName } from '@/lib/config/tools';
+import { ArrowRight } from 'lucide-react';
+
 export function BulkScanRowComponent({ scan, isLast, onRowClick }: BulkScanRowProps) {
   const tools        = scan.tools ?? [];
   const visibleTools = tools.slice(0, 3);
@@ -48,59 +51,66 @@ export function BulkScanRowComponent({ scan, isLast, onRowClick }: BulkScanRowPr
 
   return (
     <tr
-      style={{ borderBottom: isLast ? 'none' : '1px solid var(--border-subtle)', cursor: 'pointer', transition: 'background 0.1s' }}
+      className={`hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer ${isLast ? '' : 'border-b border-[var(--border-subtle)]'}`}
       onClick={() => onRowClick(scan.id)}
-      onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--bg-elevated)')}
-      onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
     >
       {/* Targets */}
-      <td style={{ padding: '14px 20px' }}>
-        <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', fontFamily: scan.parent_target ? 'var(--font-mono)' : 'var(--font-sans)' }}>
+      <td className="px-6 py-4">
+        <div className="font-bold text-sm text-[var(--text-primary)] font-mono">
           {scan.parent_target ?? `${scan.total_targets} target${scan.total_targets !== 1 ? 's' : ''}`}
         </div>
         {scan.parent_target && scan.total_targets > 1 && (
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2, fontFamily: 'var(--font-sans)' }}>
-            +{scan.total_targets - 1} more
+          <div className="text-xs text-[var(--text-muted)] mt-0.5">
+            +{scan.total_targets - 1} more sub-targets
           </div>
         )}
       </td>
 
       {/* Status */}
-      <td style={{ padding: '14px 20px' }}><StatusPill status={scan.status} /></td>
+      <td className="px-6 py-4"><StatusPill status={scan.status} /></td>
 
       {/* Findings */}
-      <td className="bsl-col-findings" style={{ padding: '14px 20px' }}>
-        <span style={{ fontWeight: 700, fontSize: 15, color: findingsColor(scan.total_findings), fontFamily: 'var(--font-sans)' }}>
+      <td className="px-6 py-4">
+        <span
+          className="font-black text-sm font-mono"
+          style={{ color: findingsColor(scan.total_findings) }}
+        >
           {scan.total_findings}
         </span>
       </td>
 
       {/* Tools */}
-      <td className="bsl-col-tools" style={{ padding: '14px 20px' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+      <td className="px-6 py-4">
+        <div className="flex flex-wrap gap-1.5">
           {visibleTools.map(t => (
-            <span key={t} style={{ fontSize: 11, padding: '2px 6px', borderRadius: 2, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)' }}>{t}</span>
+            <span
+              key={t}
+              className="text-xs font-semibold px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]"
+            >
+              {getToolDisplayName(t)}
+            </span>
           ))}
           {extraTools > 0 && (
-            <span style={{ fontSize: 11, padding: '2px 6px', borderRadius: 2, fontFamily: 'var(--font-sans)', color: 'var(--text-muted)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)' }}>+{extraTools}</span>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-muted)]">
+              +{extraTools}
+            </span>
           )}
         </div>
       </td>
 
       {/* Date */}
-      <td className="bsl-col-date" style={{ padding: '14px 20px', color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', fontSize: 12, whiteSpace: 'nowrap' }}>
+      <td className="px-6 py-4 text-xs font-medium text-[var(--text-muted)] whitespace-nowrap">
         {timeAgo(scan.created_at)}
       </td>
 
       {/* Actions */}
-      <td style={{ padding: '14px 16px', textAlign: 'right' }} onClick={e => e.stopPropagation()}>
+      <td className="px-6 py-4 text-right" onClick={e => e.stopPropagation()}>
         <Link
           href={`/dashboard/scans/bulk/${encodeURIComponent(scan.id)}`}
-          style={{ display: 'inline-block', fontSize: 12, fontWeight: 600, padding: '5px 12px', borderRadius: 2, color: 'var(--accent-primary)', backgroundColor: 'var(--accent-subtle)', border: '1px solid var(--accent-border)', textDecoration: 'none', fontFamily: 'var(--font-sans)' }}
-          onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '0.7')}
-          onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-white transition-all no-underline shadow-2xs"
         >
-          View →
+          <span>View Batch</span>
+          <ArrowRight size={12} />
         </Link>
       </td>
     </tr>
