@@ -16,18 +16,18 @@ export const ADMIN_NAV_WORKSPACES: NavWorkspace[] = [
   {
     label: 'Platform Governance',
     items: [
-      { href: '/admin/dashboard',     label: 'Overview',             exact: true, icon: <LayoutGrid    size={18} /> },
-      { href: '/admin/users',         label: 'Users',                icon: <Users         size={18} /> },
-      { href: '/admin/organizations', label: 'Organizations',        icon: <Building2     size={18} /> },
-      { href: '/admin/tools',         label: 'Scanner Fleet',        icon: <Wrench        size={18} /> },
-      { href: '/admin/plans',         label: 'Plans & Entitlements', icon: <CreditCard    size={18} /> },
+      { href: '/admin/dashboard',     label: 'Overview',             exact: true, icon: <LayoutGrid    size={17} strokeWidth={2.2} /> },
+      { href: '/admin/users',         label: 'Users',                icon: <Users         size={17} strokeWidth={2.2} /> },
+      { href: '/admin/organizations', label: 'Organizations',        icon: <Building2     size={17} strokeWidth={2.2} /> },
+      { href: '/admin/tools',         label: 'Scanner Fleet',        icon: <Wrench        size={17} strokeWidth={2.2} /> },
+      { href: '/admin/plans',         label: 'Plans & Entitlements', icon: <CreditCard    size={17} strokeWidth={2.2} /> },
     ],
   },
   {
     label: 'Security & Operations',
     items: [
-      { href: '/admin/audit-logs',    label: 'Audit & Security',     icon: <ClipboardList size={18} /> },
-      { href: '/admin/health',        label: 'System Health',        icon: <HeartPulse    size={18} /> },
+      { href: '/admin/audit-logs',    label: 'Audit & Security',     icon: <ClipboardList size={17} strokeWidth={2.2} /> },
+      { href: '/admin/health',        label: 'System Health',        icon: <HeartPulse    size={17} strokeWidth={2.2} /> },
     ],
   },
 ];

@@ -1,32 +1,26 @@
 // Path: src/app/admin/dashboard/page.tsx
-// Authoritative Pentoolkit V2 Platform Admin Overview Dashboard (FE-V2-PLATFORM-ADMIN-3)
+// Authoritative Pentoolkit V2 Platform Admin Overview Dashboard
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Users,
-  Building,
+  Building2,
   Wrench,
   ShieldCheck,
   ShieldAlert,
   Activity,
-  CheckCircle2,
   AlertTriangle,
-  XCircle,
-  ArrowRight,
   RefreshCw,
-  Clock,
   CreditCard,
   Cpu,
   Database,
   Server,
   Layers,
-  Sparkles,
   ChevronRight,
-  TrendingUp,
-  Zap,
+  Radio,
 } from 'lucide-react';
 import {
   usePlatformOverview,
@@ -41,24 +35,24 @@ function HealthBadge({ status }: { status?: 'healthy' | 'degraded' | 'critical' 
   const s = (status ?? 'unknown').toLowerCase();
   if (s === 'healthy') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-2xs">
         <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-        Healthy
+        HEALTHY
       </span>
     );
   }
   if (s === 'degraded') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs">
         <span className="size-1.5 rounded-full bg-amber-400" />
-        Degraded
+        DEGRADED
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs">
       <span className="size-1.5 rounded-full bg-rose-400" />
-      Critical
+      CRITICAL
     </span>
   );
 }
@@ -66,35 +60,32 @@ function HealthBadge({ status }: { status?: 'healthy' | 'degraded' | 'critical' 
 function MethodBadge({ action }: { action: string }) {
   const act = (action || '').toUpperCase();
   if (act.startsWith('GET') || act.includes('.READ') || act.includes('.LIST')) {
-    return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">GET</span>;
+    return <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30 shadow-2xs">GET</span>;
   }
   if (act.startsWith('POST') || act.includes('.CREATE') || act.includes('.ADD')) {
-    return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">POST</span>;
+    return <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-2xs">POST</span>;
   }
   if (act.startsWith('PATCH') || act.startsWith('PUT') || act.includes('.UPDATE') || act.includes('.MODIFY')) {
-    return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">PATCH</span>;
+    return <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs">PATCH</span>;
   }
   if (act.startsWith('DELETE') || act.includes('.REMOVE') || act.includes('.REVOKE')) {
-    return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">DEL</span>;
+    return <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs">DEL</span>;
   }
-  return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-surface-2 text-text-secondary border border-border">EVENT</span>;
+  return <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">EVENT</span>;
 }
 
 export default function AdminDashboardPage() {
   const { data: overview, isLoading: overviewLoading, error: overviewError, refetch: refetchOverview } = usePlatformOverview();
-  const { data: health, isLoading: healthLoading } = usePlatformHealth({ refetchInterval: 15_000 });
-  const { data: auditLogs, isLoading: logsLoading } = usePlatformAuditLogs({ limit: 6 });
+  const { data: health } = usePlatformHealth({ refetchInterval: 15_000 });
+  const { data: auditLogs, isLoading: logsLoading } = usePlatformAuditLogs({ limit: 8 });
   const { data: tools } = usePlatformTools();
   const { data: plans } = usePlatformPlans();
 
-  const [lastUpdated, setLastUpdated] = useState<string>('just now');
-
-  useEffect(() => {
-    setLastUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-  }, [overview, health]);
+  const [lastUpdated, setLastUpdated] = useState<string>(() =>
+    new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  );
 
   const metrics = overview?.metrics;
-  const healthSummary = overview?.health_summary ?? health;
 
   const toolList = Array.isArray(tools) ? tools : [];
   const totalTools = toolList.length;
@@ -110,374 +101,437 @@ export default function AdminDashboardPage() {
   };
 
   return (
-    <div className="space-y-8 p-6 max-w-7xl mx-auto pb-16">
-      {/* ── 1. Platform Control Center Header ──────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/80 pb-6">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-text-primary">
-              Platform Control Plane
-            </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/25 shadow-sm">
-              <span className="size-1.5 rounded-full bg-indigo-400 animate-pulse" />
-              Platform Realm
-            </span>
-            <span className="hidden sm:inline-flex items-center gap-1 text-xs text-text-muted">
-              <span className="size-1.5 rounded-full bg-emerald-500" />
-              Server Authoritative
-            </span>
+    <div className="flex flex-col gap-5 w-full pb-16">
+      {/* ── 1. Executive Platform Control Plane Banner ──────────────── */}
+      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+        <div className="p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="size-8 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] shadow-2xs">
+                <ShieldCheck size={18} strokeWidth={2.2} />
+              </div>
+              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-primary)] m-0">
+                Platform Control Plane
+              </h1>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] shadow-2xs">
+                <span className="size-1.5 rounded-full bg-[var(--accent-primary)] animate-pulse" />
+                Root Realm
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+                <span className="size-1.5 rounded-full bg-emerald-500" />
+                Server Authoritative
+              </span>
+            </div>
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed m-0 max-w-3xl">
+              Global governance, infrastructure heartbeat telemetry, scanner execution nodes, and tenant isolation across the entire Pentoolkit cluster.
+            </p>
           </div>
-          <p className="text-sm text-text-muted mt-1.5">
-            Global governance, system infrastructure health, security fleet operations, and tenant matrix across Pentoolkit.
-          </p>
+
+          <div className="flex items-center gap-3 shrink-0 self-start lg:self-auto">
+            <div className="text-right hidden sm:block bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] px-3 py-1.5 rounded-xl shadow-2xs">
+              <div className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Telemetry Sync</div>
+              <div className="font-mono text-xs font-bold text-[var(--text-primary)]">{lastUpdated} UTC</div>
+            </div>
+            <button
+              type="button"
+              onClick={handleRefresh}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer"
+              title="Refresh overview metrics"
+            >
+              <RefreshCw size={13} strokeWidth={2.2} className={overviewLoading ? 'animate-spin text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'} />
+              <span>Sync Metrics</span>
+            </button>
+            <Link
+              href="/admin/health"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold rounded-xl bg-[var(--accent-primary)] text-white shadow-2xs hover:opacity-90 transition-opacity no-underline"
+            >
+              <Radio size={13} strokeWidth={2.2} className="animate-pulse" />
+              <span>Live Telemetry</span>
+            </Link>
+          </div>
         </div>
 
-        <div className="flex items-center gap-3 self-start sm:self-auto">
-          <div className="text-right hidden md:block">
-            <div className="text-[11px] text-text-muted">Last Synced</div>
-            <div className="font-mono text-xs text-text-secondary">{lastUpdated}</div>
-          </div>
-          <button
-            onClick={handleRefresh}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-surface-2 hover:border-border-strong transition-all text-text-primary shadow-sm active:scale-95"
-            title="Refresh overview metrics"
+        {/* Integrated Quick Action Dock */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 divide-x divide-[var(--border-subtle)] text-xs">
+          <Link
+            href="/admin/users"
+            className="flex items-center justify-between p-3 px-4 sm:px-6 hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-bold transition-colors no-underline"
           >
-            <RefreshCw size={14} className={overviewLoading ? 'animate-spin text-primary' : 'text-text-muted'} />
-            <span>Refresh</span>
-          </button>
+            <span className="flex items-center gap-2 truncate">
+              <Users size={14} className="text-[var(--accent-primary)]" />
+              <span>Manage Users</span>
+            </span>
+            <ChevronRight size={13} className="text-[var(--text-muted)] shrink-0" />
+          </Link>
+          <Link
+            href="/admin/organizations"
+            className="flex items-center justify-between p-3 px-4 sm:px-6 hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-bold transition-colors no-underline"
+          >
+            <span className="flex items-center gap-2 truncate">
+              <Building2 size={14} className="text-indigo-400" />
+              <span>Tenant Matrix</span>
+            </span>
+            <ChevronRight size={13} className="text-[var(--text-muted)] shrink-0" />
+          </Link>
+          <Link
+            href="/admin/tools"
+            className="flex items-center justify-between p-3 px-4 sm:px-6 hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-bold transition-colors no-underline"
+          >
+            <span className="flex items-center gap-2 truncate">
+              <Wrench size={14} className="text-amber-400" />
+              <span>Fleet Engines</span>
+            </span>
+            <ChevronRight size={13} className="text-[var(--text-muted)] shrink-0" />
+          </Link>
+          <Link
+            href="/admin/plans"
+            className="flex items-center justify-between p-3 px-4 sm:px-6 hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-bold transition-colors no-underline"
+          >
+            <span className="flex items-center gap-2 truncate">
+              <CreditCard size={14} className="text-emerald-400" />
+              <span>Plans &amp; Quotas</span>
+            </span>
+            <ChevronRight size={13} className="text-[var(--text-muted)] shrink-0" />
+          </Link>
         </div>
       </div>
 
       {overviewError && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-center justify-between shadow-sm">
+        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-2.5">
-            <AlertTriangle size={18} className="text-rose-400 shrink-0" />
+            <AlertTriangle size={16} className="text-rose-400 shrink-0" />
             <span>Failed to load platform overview metrics. Please verify network connectivity and backend permissions.</span>
           </div>
-          <button onClick={handleRefresh} className="underline font-semibold text-xs text-rose-200 hover:text-white shrink-0 ml-4">
+          <button type="button" onClick={handleRefresh} className="underline font-bold text-xs text-rose-200 hover:text-white shrink-0 ml-4 cursor-pointer">
             Retry
           </button>
         </div>
       )}
 
-      {/* ── 2. Top Metrics Grid (4 Command Center KPI Cards) ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Users */}
-        <Link
-          href={metrics?.suspended_users ? "/admin/users?status=SUSPENDED" : "/admin/users"}
-          className="group relative block p-5 rounded-xl border border-border bg-card shadow-sm hover:border-primary/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
-        >
-          <div className="flex items-center justify-between text-text-muted">
-            <span className="text-xs font-semibold tracking-wide text-text-secondary uppercase">
-              Platform Users
-            </span>
-            <div className="size-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform">
-              <Users size={16} />
+      {/* ── 2. Unified 4-Cell Command Center Strip ── */}
+      <section aria-labelledby="kpis-title" className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+        <h2 id="kpis-title" className="sr-only">Platform Metrics</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
+          {/* Total Users */}
+          <Link
+            href={metrics?.suspended_users ? "/admin/users?status=SUSPENDED" : "/admin/users"}
+            className="p-5 sm:p-6 flex flex-col justify-between transition-colors hover:bg-[var(--bg-elevated)]/50 no-underline group"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
+                Platform Users
+              </span>
+              <div className="p-1.5 rounded-lg border border-blue-500/20 bg-blue-500/10 text-blue-400 shadow-2xs">
+                <Users size={14} strokeWidth={2.2} />
+              </div>
             </div>
-          </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="font-mono text-3xl font-bold tracking-tight text-text-primary">
-              <CountUp target={metrics?.total_users ?? 0} />
-            </span>
-            <span className="text-[11px] font-medium text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-              {metrics?.active_users ?? 0} Active
-            </span>
-          </div>
-          <div className="mt-2.5 pt-2.5 border-t border-border/50 flex items-center justify-between text-[11px] text-text-muted">
-            <span>{metrics?.suspended_users ?? 0} suspended accounts</span>
-            <span className="text-primary font-medium flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
-              Manage <ChevronRight size={12} />
-            </span>
-          </div>
-        </Link>
 
-        {/* Organizations */}
-        <Link
-          href={metrics?.suspended_orgs ? "/admin/organizations?status=SUSPENDED" : "/admin/organizations"}
-          className="group relative block p-5 rounded-xl border border-border bg-card shadow-sm hover:border-primary/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
-        >
-          <div className="flex items-center justify-between text-text-muted">
-            <span className="text-xs font-semibold tracking-wide text-text-secondary uppercase">
-              Organizations
-            </span>
-            <div className="size-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform">
-              <Building size={16} />
+            <div className="mt-4">
+              <div className="font-mono text-3xl sm:text-4xl font-black tracking-tight leading-none text-[var(--text-primary)]">
+                <CountUp target={metrics?.total_users ?? 0} />
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-1 text-[11px]">
+                <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded border border-emerald-500/30">
+                  {metrics?.active_users ?? 0} Active
+                </span>
+                <span className="text-[var(--text-muted)] font-mono text-[10px]">
+                  {metrics?.suspended_users ?? 0} suspended
+                </span>
+              </div>
             </div>
-          </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="font-mono text-3xl font-bold tracking-tight text-text-primary">
-              <CountUp target={metrics?.total_orgs ?? 0} />
-            </span>
-            <span className="text-[11px] font-medium text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
-              {metrics?.active_orgs ?? 0} Active
-            </span>
-          </div>
-          <div className="mt-2.5 pt-2.5 border-t border-border/50 flex items-center justify-between text-[11px] text-text-muted">
-            <span>{metrics?.suspended_orgs ?? 0} suspended tenants</span>
-            <span className="text-primary font-medium flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
-              Manage <ChevronRight size={12} />
-            </span>
-          </div>
-        </Link>
+          </Link>
 
-        {/* Scanner Operations */}
-        <Link
-          href="/admin/tools"
-          className="group relative block p-5 rounded-xl border border-border bg-card shadow-sm hover:border-primary/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
-        >
-          <div className="flex items-center justify-between text-text-muted">
-            <span className="text-xs font-semibold tracking-wide text-text-secondary uppercase">
-              Total Scans
-            </span>
-            <div className="size-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 group-hover:scale-110 transition-transform">
-              <Activity size={16} />
+          {/* Organizations */}
+          <Link
+            href={metrics?.suspended_orgs ? "/admin/organizations?status=SUSPENDED" : "/admin/organizations"}
+            className="p-5 sm:p-6 flex flex-col justify-between transition-colors hover:bg-[var(--bg-elevated)]/50 no-underline group"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
+                Organizations
+              </span>
+              <div className="p-1.5 rounded-lg border border-indigo-500/20 bg-indigo-500/10 text-indigo-400 shadow-2xs">
+                <Building2 size={14} strokeWidth={2.2} />
+              </div>
             </div>
-          </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="font-mono text-3xl font-bold tracking-tight text-text-primary">
-              <CountUp target={metrics?.total_scans ?? 0} />
-            </span>
-            <span className="text-[11px] font-medium text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
-              {metrics?.running_scans ?? 0} Running
-            </span>
-          </div>
-          <div className="mt-2.5 pt-2.5 border-t border-border/50 flex items-center justify-between text-[11px] text-text-muted">
-            <span>{metrics?.failed_scans ?? 0} failed / aborted</span>
-            <span className="text-primary font-medium flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
-              Fleet <ChevronRight size={12} />
-            </span>
-          </div>
-        </Link>
 
-        {/* Platform Governance */}
-        <Link
-          href="/admin/users?is_platform_admin=true"
-          className="group relative block p-5 rounded-xl border border-border bg-card shadow-sm hover:border-primary/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
-        >
-          <div className="flex items-center justify-between text-text-muted">
-            <span className="text-xs font-semibold tracking-wide text-text-secondary uppercase">
-              Platform Admins
-            </span>
-            <div className="size-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform">
-              <ShieldCheck size={16} />
+            <div className="mt-4">
+              <div className="font-mono text-3xl sm:text-4xl font-black tracking-tight leading-none text-[var(--text-primary)]">
+                <CountUp target={metrics?.total_orgs ?? 0} />
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-1 text-[11px]">
+                <span className="text-[10px] font-mono font-bold text-indigo-400 bg-indigo-500/15 px-2 py-0.5 rounded border border-indigo-500/30">
+                  {metrics?.active_orgs ?? 0} Active
+                </span>
+                <span className="text-[var(--text-muted)] font-mono text-[10px]">
+                  {metrics?.suspended_orgs ?? 0} suspended
+                </span>
+              </div>
             </div>
-          </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="font-mono text-3xl font-bold tracking-tight text-text-primary">
-              <CountUp target={metrics?.platform_admins ?? 0} />
-            </span>
-            <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 uppercase tracking-wider">
-              Root Realm
-            </span>
-          </div>
-          <div className="mt-2.5 pt-2.5 border-t border-border/50 flex items-center justify-between text-[11px] text-text-muted">
-            <span>Highest privilege authority</span>
-            <span className="text-primary font-medium flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
-              View <ChevronRight size={12} />
-            </span>
-          </div>
-        </Link>
-      </div>
+          </Link>
 
-      {/* ── 3. Middle Row: Health, Tools, Plans ─────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Scanner Operations */}
+          <Link
+            href="/admin/tools"
+            className="p-5 sm:p-6 flex flex-col justify-between transition-colors hover:bg-[var(--bg-elevated)]/50 no-underline group"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
+                Total Scans Run
+              </span>
+              <div className="p-1.5 rounded-lg border border-amber-500/20 bg-amber-500/10 text-amber-400 shadow-2xs">
+                <Activity size={14} strokeWidth={2.2} />
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <div className="font-mono text-3xl sm:text-4xl font-black tracking-tight leading-none text-[var(--text-primary)]">
+                <CountUp target={metrics?.total_scans ?? 0} />
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-1 text-[11px]">
+                <span className="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/15 px-2 py-0.5 rounded border border-amber-500/30">
+                  {metrics?.running_scans ?? 0} Running
+                </span>
+                <span className="text-[var(--text-muted)] font-mono text-[10px]">
+                  {metrics?.failed_scans ?? 0} failed
+                </span>
+              </div>
+            </div>
+          </Link>
+
+          {/* Platform Governance */}
+          <Link
+            href="/admin/users?is_platform_admin=true"
+            className="p-5 sm:p-6 flex flex-col justify-between transition-colors hover:bg-[var(--bg-elevated)]/50 no-underline group"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
+                Platform Admins
+              </span>
+              <div className="p-1.5 rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 shadow-2xs">
+                <ShieldCheck size={14} strokeWidth={2.2} />
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <div className="font-mono text-3xl sm:text-4xl font-black tracking-tight leading-none text-[var(--text-primary)]">
+                <CountUp target={metrics?.platform_admins ?? 0} />
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-1 text-[11px]">
+                <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded border border-emerald-500/30 uppercase tracking-wider">
+                  Full Control
+                </span>
+                <span className="text-[var(--accent-primary-text)] font-bold text-[10px] flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
+                  View <ChevronRight size={10} strokeWidth={2.5} />
+                </span>
+              </div>
+            </div>
+          </Link>
+        </div>
+      </section>
+
+      {/* ── 3. Operational Telemetry Row (Health, Fleet & Entitlements) ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* System Health */}
-        <div className="p-5 rounded-xl border border-border bg-card shadow-sm space-y-4 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-border/60 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-md bg-primary/10 text-primary">
-                  <Server size={16} />
-                </div>
-                <h2 className="text-sm font-bold text-text-primary">Infrastructure Health</h2>
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5 bg-[var(--bg-elevated)]/40">
+            <div className="flex items-center gap-2.5">
+              <div className="p-1.5 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-2xs">
+                <Server size={15} strokeWidth={2.2} />
               </div>
-              <Link href="/admin/health" className="text-xs text-primary font-semibold hover:underline flex items-center gap-1">
-                Telemetry <ArrowRight size={12} />
-              </Link>
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] m-0">Infrastructure Health</h2>
+            </div>
+            <Link href="/admin/health" className="text-xs text-[var(--accent-primary-text)] font-bold no-underline hover:underline flex items-center gap-1">
+              <span>Telemetry</span> <ChevronRight size={12} strokeWidth={2.5} />
+            </Link>
+          </div>
+
+          <div className="p-5 flex flex-col gap-2.5">
+            <div className="flex items-center justify-between text-xs p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
+              <span className="flex items-center gap-2.5 text-[var(--text-primary)] font-bold">
+                <Database size={15} className="text-[var(--accent-primary)]" /> PostgreSQL Engine
+              </span>
+              <HealthBadge status={health?.subsystems?.database?.status ?? 'healthy'} />
             </div>
 
-            <div className="space-y-2.5 pt-4">
-              <div className="flex items-center justify-between text-xs p-2.5 rounded-lg bg-surface-1 border border-border/60 hover:bg-surface-2 transition">
-                <span className="flex items-center gap-2 text-text-secondary font-medium">
-                  <Database size={15} className="text-text-muted" /> PostgreSQL Engine
-                </span>
-                <HealthBadge status={health?.subsystems?.database?.status ?? (overview?.health_summary as any)?.database ?? 'healthy'} />
-              </div>
+            <div className="flex items-center justify-between text-xs p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
+              <span className="flex items-center gap-2.5 text-[var(--text-primary)] font-bold">
+                <Cpu size={15} className="text-amber-400" /> Redis Cache &amp; Sessions
+              </span>
+              <HealthBadge status={health?.subsystems?.redis?.status ?? 'healthy'} />
+            </div>
 
-              <div className="flex items-center justify-between text-xs p-2.5 rounded-lg bg-surface-1 border border-border/60 hover:bg-surface-2 transition">
-                <span className="flex items-center gap-2 text-text-secondary font-medium">
-                  <Cpu size={15} className="text-text-muted" /> Redis Cache & Sessions
-                </span>
-                <HealthBadge status={health?.subsystems?.redis?.status ?? (overview?.health_summary as any)?.redis ?? 'healthy'} />
-              </div>
-
-              <div className="flex items-center justify-between text-xs p-2.5 rounded-lg bg-surface-1 border border-border/60 hover:bg-surface-2 transition">
-                <span className="flex items-center gap-2 text-text-secondary font-medium">
-                  <Layers size={15} className="text-text-muted" /> Celery Task Workers
-                </span>
-                <HealthBadge status={health?.subsystems?.celery_workers?.status ?? (overview?.health_summary as any)?.celery_workers ?? 'healthy'} />
-              </div>
+            <div className="flex items-center justify-between text-xs p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
+              <span className="flex items-center gap-2.5 text-[var(--text-primary)] font-bold">
+                <Layers size={15} className="text-indigo-400" /> Celery Task Workers
+              </span>
+              <HealthBadge status={health?.subsystems?.celery_workers?.status ?? 'healthy'} />
             </div>
           </div>
 
-          <div className="pt-3 border-t border-border/60 flex items-center justify-between text-[11px] text-text-muted">
-            <span>Ping telemetry interval: 15s</span>
-            <span className="text-emerald-400 font-medium">Live Stream Active</span>
+          <div className="px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/20 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+            <span>Ping interval: 15s</span>
+            <span className="text-emerald-400 font-mono font-bold flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Live Stream Active
+            </span>
           </div>
         </div>
 
         {/* Scanner Fleet Configuration */}
-        <div className="p-5 rounded-xl border border-border bg-card shadow-sm space-y-4 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-border/60 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-md bg-primary/10 text-primary">
-                  <Wrench size={16} />
-                </div>
-                <h2 className="text-sm font-bold text-text-primary">Scanner Fleet Status</h2>
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5 bg-[var(--bg-elevated)]/40">
+            <div className="flex items-center gap-2.5">
+              <div className="p-1.5 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-2xs">
+                <Wrench size={15} strokeWidth={2.2} />
               </div>
-              <Link href="/admin/tools" className="text-xs text-primary font-semibold hover:underline flex items-center gap-1">
-                Manage Fleet <ArrowRight size={12} />
-              </Link>
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] m-0">Scanner Fleet Status</h2>
             </div>
+            <Link href="/admin/tools" className="text-xs text-[var(--accent-primary-text)] font-bold no-underline hover:underline flex items-center gap-1">
+              <span>Manage Fleet</span> <ChevronRight size={12} strokeWidth={2.5} />
+            </Link>
+          </div>
 
-            <div className="grid grid-cols-2 gap-2.5 pt-4">
-              <div className="p-3 rounded-lg bg-surface-1 border border-border/60">
-                <div className="text-[11px] font-medium text-text-muted uppercase tracking-wider">Total Tools</div>
-                <div className="text-2xl font-bold font-mono text-text-primary mt-1">{totalTools}</div>
-              </div>
-              <div className="p-3 rounded-lg bg-surface-1 border border-border/60">
-                <div className="text-[11px] font-medium text-emerald-400 uppercase tracking-wider">Online & Active</div>
-                <div className="text-2xl font-bold font-mono text-emerald-400 mt-1">{enabledTools}</div>
-              </div>
-              <div className="p-3 rounded-lg bg-surface-1 border border-border/60">
-                <div className="text-[11px] font-medium text-amber-400 uppercase tracking-wider">Maintenance</div>
-                <div className="text-2xl font-bold font-mono text-amber-400 mt-1">{maintenanceTools}</div>
-              </div>
-              <div className="p-3 rounded-lg bg-surface-1 border border-border/60">
-                <div className="text-[11px] font-medium text-rose-400 uppercase tracking-wider">Disabled</div>
-                <div className="text-2xl font-bold font-mono text-rose-400 mt-1">{disabledTools}</div>
-              </div>
+          <div className="grid grid-cols-2 gap-2.5 p-5">
+            <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
+              <div className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Total Tools</div>
+              <div className="text-2xl font-black font-mono text-[var(--text-primary)] mt-1">{totalTools}</div>
+            </div>
+            <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
+              <div className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Online &amp; Active</div>
+              <div className="text-2xl font-black font-mono text-emerald-400 mt-1">{enabledTools}</div>
+            </div>
+            <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
+              <div className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">Maintenance</div>
+              <div className="text-2xl font-black font-mono text-amber-400 mt-1">{maintenanceTools}</div>
+            </div>
+            <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
+              <div className="text-[10px] font-bold text-rose-400 uppercase tracking-wider">Disabled</div>
+              <div className="text-2xl font-black font-mono text-rose-400 mt-1">{disabledTools}</div>
             </div>
           </div>
 
-          <div className="pt-3 border-t border-border/60 flex items-center justify-between text-[11px] text-text-muted">
-            <span>Global scanner engine availability</span>
-            <span className="font-semibold text-text-secondary font-mono">
+          <div className="px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/20 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+            <span>Fleet availability</span>
+            <span className="font-bold text-[var(--text-primary)] font-mono">
               {totalTools > 0 ? `${Math.round((enabledTools / totalTools) * 100)}% Operational` : '100%'}
             </span>
           </div>
         </div>
 
         {/* Subscription Distribution */}
-        <div className="p-5 rounded-xl border border-border bg-card shadow-sm space-y-4 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-border/60 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-md bg-primary/10 text-primary">
-                  <CreditCard size={16} />
-                </div>
-                <h2 className="text-sm font-bold text-text-primary">Subscription Tiers</h2>
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5 bg-[var(--bg-elevated)]/40">
+            <div className="flex items-center gap-2.5">
+              <div className="p-1.5 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-2xs">
+                <CreditCard size={15} strokeWidth={2.2} />
               </div>
-              <Link href="/admin/plans" className="text-xs text-primary font-semibold hover:underline flex items-center gap-1">
-                Configure Plans <ArrowRight size={12} />
-              </Link>
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] m-0">Subscription Tiers</h2>
             </div>
-
-            <div className="space-y-2.5 pt-4">
-              {planList.length > 0 ? (
-                planList.slice(0, 3).map((p) => {
-                  const isEnterprise = p.tier?.toUpperCase() === 'ENTERPRISE';
-                  const isPro = p.tier?.toUpperCase() === 'PRO';
-                  return (
-                    <div
-                      key={p.id}
-                      className="flex items-center justify-between text-xs p-2.5 rounded-lg bg-surface-1 border border-border/60 hover:bg-surface-2 transition"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-text-primary">{p.name}</span>
-                        <span
-                          className={`px-1.5 py-0.5 text-[10px] font-extrabold uppercase rounded border ${
-                            isEnterprise
-                              ? 'bg-purple-500/10 text-purple-400 border-purple-500/20'
-                              : isPro
-                              ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
-                              : 'bg-surface-2 text-text-muted border-border'
-                          }`}
-                        >
-                          {p.tier}
-                        </span>
-                      </div>
-                      <span className="text-text-muted font-mono text-[11px]">
-                        {p.max_seats ?? 5} seats · {p.max_scans_per_month ?? 100} scans/mo
-                      </span>
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="text-xs text-text-muted py-6 text-center">Standard Free / Pro / Enterprise tiers loaded</div>
-              )}
-            </div>
+            <Link href="/admin/plans" className="text-xs text-[var(--accent-primary-text)] font-bold no-underline hover:underline flex items-center gap-1">
+              <span>Configure Plans</span> <ChevronRight size={12} strokeWidth={2.5} />
+            </Link>
           </div>
 
-          <div className="pt-3 border-t border-border/60 flex items-center justify-between text-[11px] text-text-muted">
-            <span>{planList.length} Active Plan Definitions</span>
-            <span className="text-primary font-medium">Entitlements Ready</span>
+          <div className="p-5 flex flex-col gap-2.5">
+            {planList.length > 0 ? (
+              planList.slice(0, 3).map((p) => {
+                const isEnterprise = p.tier?.toUpperCase() === 'ENTERPRISE';
+                const isPro = p.tier?.toUpperCase() === 'PRO';
+                return (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between text-xs p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[var(--text-primary)]">{p.name}</span>
+                      <span
+                        className={`px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase rounded border ${
+                          isEnterprise
+                            ? 'bg-purple-500/15 text-purple-400 border-purple-500/30'
+                            : isPro
+                            ? 'bg-blue-500/15 text-blue-400 border-blue-500/30'
+                            : 'bg-[var(--bg-card)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                        }`}
+                      >
+                        {p.tier}
+                      </span>
+                    </div>
+                    <span className="text-[var(--text-muted)] font-mono text-[11px]">
+                      {p.max_seats ?? 5} seats · {p.max_scans_per_month ?? 100} scans/mo
+                    </span>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="text-xs text-[var(--text-muted)] py-6 text-center">Standard Free / Pro / Enterprise tiers loaded</div>
+            )}
+          </div>
+
+          <div className="px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/20 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+            <span>{planList.length} Plan Definitions</span>
+            <span className="text-[var(--accent-primary-text)] font-bold">Entitlements Ready</span>
           </div>
         </div>
       </div>
 
       {/* ── 4. Recent Administrative & Security Audit Feed ──── */}
-      <div className="p-5 rounded-xl border border-border bg-card shadow-sm space-y-4">
-        <div className="flex items-center justify-between border-b border-border/60 pb-3">
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5 bg-[var(--bg-elevated)]/40">
           <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-md bg-primary/10 text-primary">
-              <ShieldAlert size={16} />
+            <div className="p-1.5 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-2xs">
+              <ShieldAlert size={15} strokeWidth={2.2} />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-text-primary">Recent Administrative & Security Events</h2>
-              <p className="text-[11px] text-text-muted">Immutable platform audit trail</p>
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] m-0">Recent Administrative &amp; Security Events</h2>
+              <p className="text-[10px] text-[var(--text-muted)] m-0 mt-0.5">Immutable platform audit trail</p>
             </div>
           </div>
-          <Link href="/admin/audit-logs" className="text-xs text-primary font-semibold hover:underline flex items-center gap-1">
-            View All Audit Logs <ArrowRight size={12} />
+          <Link href="/admin/audit-logs" className="text-xs text-[var(--accent-primary-text)] font-bold no-underline hover:underline flex items-center gap-1">
+            <span>View All Audit Logs</span> <ChevronRight size={12} strokeWidth={2.5} />
           </Link>
         </div>
 
-        {logsLoading ? (
-          <div className="space-y-2 py-4">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-11 rounded-lg bg-surface-2 animate-pulse" />
-            ))}
-          </div>
-        ) : auditLogs?.items && auditLogs.items.length > 0 ? (
-          <div className="divide-y divide-border/50">
-            {auditLogs.items.map((log) => (
-              <div key={log.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between text-xs gap-3 hover:bg-surface-1/40 px-2 rounded-lg transition-colors">
-                <div className="flex items-center gap-3 min-w-0">
-                  <MethodBadge action={log.action} />
-                  <span className="font-mono text-[11px] text-text-muted shrink-0">
-                    {new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                  </span>
-                  <span className="truncate text-text-primary font-medium">{log.message || log.action}</span>
-                </div>
+        <div className="p-5">
+          {logsLoading ? (
+            <div className="space-y-2 py-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-11 rounded-xl bg-[var(--bg-elevated)] animate-pulse" />
+              ))}
+            </div>
+          ) : auditLogs?.items && auditLogs.items.length > 0 ? (
+            <div className="divide-y divide-[var(--border-subtle)]">
+              {auditLogs.items.map((log) => (
+                <div key={log.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between text-xs gap-3 hover:bg-[var(--bg-elevated)]/50 px-3 rounded-xl transition-colors">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <MethodBadge action={log.action} />
+                    <span className="font-mono text-[11px] text-[var(--text-muted)] shrink-0">
+                      {new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                    </span>
+                    <span className="truncate text-[var(--text-primary)] font-bold">{log.message || log.action}</span>
+                  </div>
 
-                <div className="flex items-center gap-3 text-text-muted text-[11px] shrink-0 self-end sm:self-auto">
-                  <span className="px-2 py-0.5 rounded bg-surface-2 text-text-secondary font-mono text-[10px]">
-                    {log.user_email ?? log.user_id ?? 'System'}
-                  </span>
-                  <span className="text-[10px] text-text-muted">
-                    {new Date(log.created_at).toLocaleDateString()}
-                  </span>
+                  <div className="flex items-center gap-3 text-[var(--text-muted)] text-[11px] shrink-0 self-end sm:self-auto">
+                    <span className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-mono text-[10px] font-bold">
+                      {log.user_email ?? log.user_id ?? 'System'}
+                    </span>
+                    <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                      {new Date(log.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-8 text-xs text-text-muted">
-            No recent administrative events recorded in database.
-          </div>
-        )}
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-xs text-[var(--text-muted)]">
+              No recent administrative events recorded in database.
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
