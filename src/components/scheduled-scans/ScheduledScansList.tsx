@@ -198,7 +198,7 @@ function ScheduledScansListContent() {
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 flex flex-col gap-6 max-w-7xl mx-auto w-full">
+    <div className="p-4 sm:p-6 lg:p-8 flex flex-col gap-6 w-full">
 
       {/* Header Banner */}
       <div className="p-6 sm:p-7 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
