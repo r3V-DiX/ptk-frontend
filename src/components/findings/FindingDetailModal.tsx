@@ -309,44 +309,62 @@ function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) 
 
 // ── Meta chips (CVE, CVSS, CWE, OWASP) ───────────────────────────────────────
 function MetaChips({ finding }: { finding: Finding }) {
-  const chips: { label: string; value: string; color: string; bg: string; border: string }[] = [];
+  const hasCve = !!finding.cve_ids?.length;
+  const hasCvss = finding.cvss_score != null;
+  const hasCwe = !!finding.cwe_id;
+  const hasOwasp = !!finding.owasp_category;
 
-  if (finding.cve_ids?.length) {
-    for (const cve of finding.cve_ids) {
-      chips.push({ label: 'CVE', value: cve, color: 'var(--sev-high-text)', bg: 'var(--sev-high-bg)', border: 'var(--sev-high-border)' });
-    }
-  }
-  if (finding.cvss_score != null) {
-    const score = Number(finding.cvss_score).toFixed(1);
-    const severity =
-      Number(score) >= 9 ? { color: 'var(--sev-critical-text)', bg: 'var(--sev-critical-bg)', border: 'var(--sev-critical-border)' }
-      : Number(score) >= 7 ? { color: 'var(--sev-high-text)', bg: 'var(--sev-high-bg)', border: 'var(--sev-high-border)' }
-      : Number(score) >= 4 ? { color: 'var(--sev-medium-text)', bg: 'var(--sev-medium-bg)', border: 'var(--sev-medium-border)' }
-      : { color: 'var(--sev-low-text)', bg: 'var(--sev-low-bg)', border: 'var(--sev-low-border)' };
-    chips.push({ label: 'CVSS', value: score, ...severity });
-  }
-  if (finding.cwe_id) {
-    chips.push({ label: 'CWE', value: finding.cwe_id, color: 'var(--text-secondary)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' });
-  }
-  if (finding.owasp_category) {
-    chips.push({ label: 'OWASP', value: finding.owasp_category, color: 'var(--text-secondary)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' });
-  }
+  if (!hasCve && !hasCvss && !hasCwe && !hasOwasp) return null;
 
-  if (!chips.length) return null;
+  const score = hasCvss ? Number(finding.cvss_score).toFixed(1) : null;
+  const scoreNum = score ? Number(score) : 0;
+  const cvssSeverity =
+    scoreNum >= 9 ? { color: 'var(--sev-critical-text)', bg: 'var(--sev-critical-bg)', border: 'var(--sev-critical-border)' }
+    : scoreNum >= 7 ? { color: 'var(--sev-high-text)', bg: 'var(--sev-high-bg)', border: 'var(--sev-high-border)' }
+    : scoreNum >= 4 ? { color: 'var(--sev-medium-text)', bg: 'var(--sev-medium-bg)', border: 'var(--sev-medium-border)' }
+    : { color: 'var(--sev-low-text)', bg: 'var(--sev-low-bg)', border: 'var(--sev-low-border)' };
 
   return (
-    <Section icon={<Tag size={13} />} title="Security Identifiers">
-      <div className="flex flex-wrap gap-2">
-        {chips.map((chip, i) => (
+    <Section icon={<Tag size={14} weight="bold" />} title="Security Identifiers">
+      <div className="flex flex-wrap items-center gap-2">
+        {score !== null && (
+          <span
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold"
+            style={{ color: cvssSeverity.color, background: cvssSeverity.bg, border: `1px solid ${cvssSeverity.border}` }}
+          >
+            <span className="opacity-75 text-[10px] font-bold uppercase tracking-wider">CVSS</span>
+            <span className="font-mono font-bold">{score}</span>
+          </span>
+        )}
+
+        {finding.cve_ids?.map((cve, i) => (
           <span
             key={i}
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold"
-            style={{ color: chip.color, background: chip.bg, border: `1px solid ${chip.border}` }}
+            style={{ color: 'var(--sev-high-text)', background: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)' }}
           >
-            <span className="opacity-70 text-[10px] font-bold uppercase">{chip.label}</span>
-            <span className="font-mono">{chip.value}</span>
+            <span className="font-mono font-bold">{cve.toUpperCase()}</span>
           </span>
         ))}
+
+        {finding.cwe_id && (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
+            <span className="opacity-75 text-[10px] font-bold uppercase text-[var(--accent-primary-text)]">CWE</span>
+            <span className="font-mono font-bold">
+              {finding.cwe_id.replace(/^CWE-?/i, '')}
+            </span>
+          </span>
+        )}
+
+        {finding.owasp_category && (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
+            <span className="opacity-75 text-[10px] font-bold uppercase text-[var(--sev-medium-text)]">OWASP</span>
+            <span className="font-mono font-semibold">
+              {finding.owasp_category.replace(/^OWASP-?/i, '')}
+            </span>
+          </span>
+        )}
+
         {finding.cvss_vector && (
           <span className="px-2.5 py-1 rounded-md text-[10px] font-mono text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-default)] break-all">
             {finding.cvss_vector}
@@ -609,8 +627,8 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-3xl bg-[var(--bg-primary)] border border-[var(--border-default)] rounded-2xl overflow-hidden flex flex-col shadow-2xl animate-fadeUp font-sans"
         style={{
-          height: 'min(740px, calc(100vh - 48px))',
-          maxHeight: 'min(740px, calc(100vh - 48px))',
+          minHeight: '460px',
+          maxHeight: 'min(84vh, 740px)',
         }}
       >
         {/* ── Header with Navigation Tabs ── */}
@@ -628,8 +646,8 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
           onOpenInvestigation={openInFindingsWorkspace}
         />
 
-        {/* ── Body (Tabbed Views with Stable Fixed Height) ── */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 flex flex-col gap-3.5 bg-[var(--bg-primary)]">
+        {/* ── Body (Tabbed Views with Stable Min Height) ── */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 flex flex-col gap-3.5 bg-[var(--bg-primary)] min-h-[320px]">
           {/* TAB 1: OVERVIEW & REMEDIATION */}
           {activeTab === 'overview' && (
             <>

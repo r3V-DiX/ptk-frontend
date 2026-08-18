@@ -383,10 +383,10 @@ export function AIAnalysisPanel({ findingId, initialData = null, compact = false
   return (
     <div
       style={{
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border-default)',
-        borderRadius: 'var(--radius-md)',
-        padding: compact ? 12 : 18,
+        background: compact ? 'transparent' : 'var(--bg-card)',
+        border: compact ? 'none' : '1px solid var(--border-default)',
+        borderRadius: compact ? 0 : 'var(--radius-md)',
+        padding: compact ? 0 : 18,
       }}
     >
       {/* Header */}
