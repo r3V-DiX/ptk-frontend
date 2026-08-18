@@ -117,9 +117,9 @@ export function CopilotHeader({
       </div>
 
       {/* Right: window actions */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
         <HdrBtn onClick={onRefresh} disabled={isThinking} title="Reset & refresh analysis" aria-label="Refresh">
-          <RefreshCw size={12} strokeWidth={1.5}
+          <RefreshCw size={14} strokeWidth={1.75}
             style={{ animation: isThinking ? 'ptk-spin 0.8s linear infinite' : 'none' }} />
         </HdrBtn>
         {onToggleExpand && (
@@ -128,11 +128,11 @@ export function CopilotHeader({
             title={isExpanded ? 'Restore compact window' : 'Expand window'}
             aria-label={isExpanded ? 'Restore window' : 'Expand window'}
           >
-            {isExpanded ? <Minimize2 size={12} strokeWidth={1.5} /> : <Maximize2 size={12} strokeWidth={1.5} />}
+            {isExpanded ? <Minimize2 size={14} strokeWidth={1.75} /> : <Maximize2 size={14} strokeWidth={1.75} />}
           </HdrBtn>
         )}
-        <HdrBtn onClick={onClose} title="Minimize / Close" aria-label="Close copilot">
-          <X size={13} strokeWidth={1.5} />
+        <HdrBtn onClick={onClose} title="Close window" aria-label="Close copilot">
+          <X size={15} strokeWidth={1.75} />
         </HdrBtn>
       </div>
     </div>
@@ -149,15 +149,25 @@ function HdrBtn({ onClick, disabled, title, 'aria-label': ariaLabel, children }:
   const [hov, setHov] = useState(false);
   return (
     <button
-      onClick={onClick} disabled={disabled} title={title} aria-label={ariaLabel}
-      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      aria-label={ariaLabel}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
       style={{
-        width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)',
+        width: 28,
+        height: 28,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: 6,
+        border: 'none',
         background: hov ? 'var(--bg-hover)' : 'transparent',
         color: hov ? 'var(--text-primary)' : 'var(--text-muted)',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        transition: 'all var(--transition-fast)', opacity: disabled ? 0.45 : 1,
+        transition: 'all 0.12s ease',
+        opacity: disabled ? 0.4 : 1,
         flexShrink: 0,
       }}
     >
