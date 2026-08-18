@@ -301,3 +301,160 @@ export interface PlatformAuditLogListParams {
   limit?: number;
   offset?: number;
 }
+
+// ─── Platform Cluster Scans (FE-V2-ADMIN-PARITY-1) ────────────────────────────
+
+export interface PlatformScanItem {
+  id: string;
+  user_id: string;
+  org_id?: string | null;
+  target: string;
+  status: string;
+  tools: string[];
+  preset?: string | null;
+  findings_count: number;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string | null;
+  duration_seconds?: number | null;
+}
+
+export interface PlatformScanListParams {
+  search?: string;
+  status?: string;
+  org_id?: string;
+  user_id?: string;
+  limit?: number;
+  offset?: number;
+}
+
+// ─── Platform Scheduled Scans (FE-V2-ADMIN-PARITY-1) ──────────────────────────
+
+export interface PlatformScheduledScanItem {
+  id: string;
+  user_id: string;
+  org_id: string;
+  target: string;
+  tool: string;
+  cron_expression: string;
+  is_active: boolean;
+  next_run_at: string | null;
+  last_run_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface PlatformScheduledScanListParams {
+  search?: string;
+  is_active?: boolean;
+  org_id?: string;
+  user_id?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface UpdateScheduledScanStatusPayload {
+  is_active: boolean;
+  reason?: string;
+}
+
+// ─── Platform Severity Rules (FE-V2-ADMIN-PARITY-1) ───────────────────────────
+
+export interface PlatformSeverityRule {
+  id: string;
+  name: string;
+  priority: number;
+  condition_field: 'title' | 'tool' | 'cwe_id' | 'owasp_category' | 'all' | string;
+  condition_operator: 'contains' | 'equals' | 'starts_with' | string;
+  condition_value: string;
+  new_severity: 'critical' | 'high' | 'medium' | 'low' | 'info' | string;
+  tag_cwe_id?: string | null;
+  tag_owasp_category?: string | null;
+  is_active: boolean;
+  created_by?: string | null;
+  created_at: string;
+}
+
+export interface PlatformSeverityRuleListParams {
+  search?: string;
+  is_active?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export interface CreateSeverityRulePayload {
+  name: string;
+  priority?: number;
+  condition_field: string;
+  condition_operator: string;
+  condition_value: string;
+  new_severity: string;
+  tag_cwe_id?: string | null;
+  tag_owasp_category?: string | null;
+  is_active?: boolean;
+}
+
+export interface UpdateSeverityRulePayload {
+  name?: string;
+  priority?: number;
+  condition_field?: string;
+  condition_operator?: string;
+  condition_value?: string;
+  new_severity?: string;
+  tag_cwe_id?: string | null;
+  tag_owasp_category?: string | null;
+  is_active?: boolean;
+}
+
+export interface ApplySeverityRulesResult {
+  scan_id: string;
+  org_id?: string;
+  applied: number;
+  cleared: number;
+  total: number;
+}
+
+// ─── Platform Privacy & Data Subject Requests (FE-V2-ADMIN-PARITY-1) ─────────
+
+export interface PlatformPrivacyRequestItem {
+  id: string;
+  user_id: string;
+  email: string;
+  request_type: 'export' | 'delete' | 'correct' | 'withdraw' | string;
+  status: 'pending' | 'processing' | 'completed' | 'rejected' | string;
+  notes?: string | null;
+  admin_notes?: string | null;
+  resolved_by?: string | null;
+  deletion_scheduled_at?: string | null;
+  due_at?: string | null;
+  days_remaining?: number;
+  is_overdue?: boolean;
+  created_at: string;
+  completed_at?: string | null;
+}
+
+export interface PlatformPrivacyRequestListParams {
+  search?: string;
+  status?: string;
+  request_type?: string;
+  user_id?: string;
+  overdue_only?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export interface UpdatePrivacyRequestPayload {
+  status?: 'pending' | 'processing' | 'completed' | 'rejected' | string;
+  admin_notes?: string;
+}
+
+export interface PlatformPrivacyStats {
+  total_consents: number;
+  active_consents: number;
+  withdrawals: number;
+  total_requests: number;
+  pending_requests: number;
+  processing_requests: number;
+  completed_requests: number;
+  overdue_requests: number;
+}

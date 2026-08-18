@@ -52,7 +52,7 @@ export const API_ENDPOINTS = {
         },
     },
 
-    // ── Platform Admin V2 (FE-V2-PLATFORM-ADMIN-2) ───────────────────────────
+    // ── Platform Admin V2 (FE-V2-PLATFORM-ADMIN-2 & FE-V2-ADMIN-PARITY-1) ──
     ADMIN_V2: {
         OVERVIEW: '/api/v2/admin/overview',
         USERS: {
@@ -80,6 +80,27 @@ export const API_ENDPOINTS = {
             CREATE: '/api/v2/admin/plans',
             UPDATE: (planId: string) => `/api/v2/admin/plans/${planId}`,
             UPDATE_ENTITLEMENTS: (planId: string) => `/api/v2/admin/plans/${planId}/entitlements`,
+        },
+        SCANS: {
+            LIST: '/api/v2/admin/scans',
+        },
+        SCHEDULED_SCANS: {
+            LIST: '/api/v2/admin/scheduled-scans',
+            UPDATE_STATUS: (id: string) => `/api/v2/admin/scheduled-scans/${encodeURIComponent(id)}/status`,
+        },
+        SEVERITY_RULES: {
+            LIST: '/api/v2/admin/severity-rules',
+            CREATE: '/api/v2/admin/severity-rules',
+            UPDATE: (ruleId: string) => `/api/v2/admin/severity-rules/${encodeURIComponent(ruleId)}`,
+            DELETE: (ruleId: string) => `/api/v2/admin/severity-rules/${encodeURIComponent(ruleId)}`,
+            APPLY: (scanId: string) => `/api/v2/admin/severity-rules/apply/${encodeURIComponent(scanId)}`,
+        },
+        PRIVACY: {
+            LIST: '/api/v2/admin/privacy/requests',
+            GET: (id: string) => `/api/v2/admin/privacy/requests/${encodeURIComponent(id)}`,
+            UPDATE: (id: string) => `/api/v2/admin/privacy/requests/${encodeURIComponent(id)}`,
+            PROCESS: (id: string) => `/api/v2/admin/privacy/requests/${encodeURIComponent(id)}/process`,
+            STATS: '/api/v2/admin/privacy/stats',
         },
         AUDIT_LOGS: {
             LIST: '/api/v2/admin/audit-logs',

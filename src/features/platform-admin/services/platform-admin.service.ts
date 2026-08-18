@@ -288,4 +288,157 @@ export const platformAdminAPI = {
       return normalizePaginated<PlatformAuditLog>(res.data, params?.limit ?? 50, params?.offset ?? 0);
     },
   },
+
+  /**
+   * Cluster-wide Scans governance (FE-V2-ADMIN-PARITY-1).
+   */
+  scans: {
+    /**
+     * List cluster-wide scans with status, org, user, and search filters.
+     * GET /api/v2/admin/scans
+     */
+    async list(params?: import('../types').PlatformScanListParams): Promise<PaginatedResult<import('../types').PlatformScanItem>> {
+      const res = await ptkClient.get(API.ADMIN_V2.SCANS.LIST, { params });
+      return normalizePaginated<import('../types').PlatformScanItem>(res.data, params?.limit ?? 50, params?.offset ?? 0);
+    },
+  },
+
+  /**
+   * Scheduled Scan Fleet oversight & emergency control (FE-V2-ADMIN-PARITY-1).
+   */
+  scheduledScans: {
+    /**
+     * List scheduled recurring scans across all tenants.
+     * GET /api/v2/admin/scheduled-scans
+     */
+    async list(
+      params?: import('../types').PlatformScheduledScanListParams,
+    ): Promise<PaginatedResult<import('../types').PlatformScheduledScanItem>> {
+      const res = await ptkClient.get(API.ADMIN_V2.SCHEDULED_SCANS.LIST, { params });
+      return normalizePaginated<import('../types').PlatformScheduledScanItem>(res.data, params?.limit ?? 50, params?.offset ?? 0);
+    },
+
+    /**
+     * Emergency pause/resume of a scheduled scan.
+     * PATCH /api/v2/admin/scheduled-scans/{id}/status
+     */
+    async updateStatus(
+      id: string,
+      payload: import('../types').UpdateScheduledScanStatusPayload,
+    ): Promise<import('../types').PlatformScheduledScanItem> {
+      const res = await ptkClient.patch(API.ADMIN_V2.SCHEDULED_SCANS.UPDATE_STATUS(id), payload);
+      return normalizeSingle<import('../types').PlatformScheduledScanItem>(res.data);
+    },
+  },
+
+  /**
+   * Severity Rules & Normalization Engine governance (FE-V2-ADMIN-PARITY-1).
+   */
+  severityRules: {
+    /**
+     * List severity rules in deterministic priority order.
+     * GET /api/v2/admin/severity-rules
+     */
+    async list(
+      params?: import('../types').PlatformSeverityRuleListParams,
+    ): Promise<PaginatedResult<import('../types').PlatformSeverityRule>> {
+      const res = await ptkClient.get(API.ADMIN_V2.SEVERITY_RULES.LIST, { params });
+      return normalizePaginated<import('../types').PlatformSeverityRule>(res.data, params?.limit ?? 100, params?.offset ?? 0);
+    },
+
+    /**
+     * Create a new finding severity override rule.
+     * POST /api/v2/admin/severity-rules
+     */
+    async create(payload: import('../types').CreateSeverityRulePayload): Promise<import('../types').PlatformSeverityRule> {
+      const res = await ptkClient.post(API.ADMIN_V2.SEVERITY_RULES.CREATE, payload);
+      return normalizeSingle<import('../types').PlatformSeverityRule>(res.data);
+    },
+
+    /**
+     * Update an existing severity rule.
+     * PATCH /api/v2/admin/severity-rules/{rule_id}
+     */
+    async update(
+      ruleId: string,
+      payload: import('../types').UpdateSeverityRulePayload,
+    ): Promise<import('../types').PlatformSeverityRule> {
+      const res = await ptkClient.patch(API.ADMIN_V2.SEVERITY_RULES.UPDATE(ruleId), payload);
+      return normalizeSingle<import('../types').PlatformSeverityRule>(res.data);
+    },
+
+    /**
+     * Delete a severity rule.
+     * DELETE /api/v2/admin/severity-rules/{rule_id}
+     */
+    async delete(ruleId: string): Promise<{ id: string; deleted: boolean }> {
+      const res = await ptkClient.delete(API.ADMIN_V2.SEVERITY_RULES.DELETE(ruleId));
+      return normalizeSingle<{ id: string; deleted: boolean }>(res.data);
+    },
+
+    /**
+     * Re-evaluate and apply active severity rules to all findings in a specific scan.
+     * POST /api/v2/admin/severity-rules/apply/{scan_id}
+     */
+    async applyToScan(scanId: string): Promise<import('../types').ApplySeverityRulesResult> {
+      const res = await ptkClient.post(API.ADMIN_V2.SEVERITY_RULES.APPLY(scanId));
+      return normalizeSingle<import('../types').ApplySeverityRulesResult>(res.data);
+    },
+  },
+
+  /**
+   * DPDP & Privacy / Data Subject Requests governance (FE-V2-ADMIN-PARITY-1).
+   */
+  privacy: {
+    /**
+     * List platform privacy requests with SLA calculations.
+     * GET /api/v2/admin/privacy/requests
+     */
+    async list(
+      params?: import('../types').PlatformPrivacyRequestListParams,
+    ): Promise<PaginatedResult<import('../types').PlatformPrivacyRequestItem>> {
+      const res = await ptkClient.get(API.ADMIN_V2.PRIVACY.LIST, { params });
+      return normalizePaginated<import('../types').PlatformPrivacyRequestItem>(res.data, params?.limit ?? 50, params?.offset ?? 0);
+    },
+
+    /**
+     * Inspect specific privacy request detail.
+     * GET /api/v2/admin/privacy/requests/{id}
+     */
+    async getById(id: string): Promise<import('../types').PlatformPrivacyRequestItem> {
+      const res = await ptkClient.get(API.ADMIN_V2.PRIVACY.GET(id));
+      return normalizeSingle<import('../types').PlatformPrivacyRequestItem>(res.data);
+    },
+
+    /**
+     * Update privacy request status or admin notes.
+     * PATCH /api/v2/admin/privacy/requests/{id}
+     */
+    async update(
+      id: string,
+      payload: import('../types').UpdatePrivacyRequestPayload,
+    ): Promise<import('../types').PlatformPrivacyRequestItem> {
+      const res = await ptkClient.patch(API.ADMIN_V2.PRIVACY.UPDATE(id), payload);
+      return normalizeSingle<import('../types').PlatformPrivacyRequestItem>(res.data);
+    },
+
+    /**
+     * Trigger immediate administrative data erasure or export processing.
+     * POST /api/v2/admin/privacy/requests/{id}/process
+     */
+    async process(id: string): Promise<import('../types').PlatformPrivacyRequestItem> {
+      const res = await ptkClient.post(API.ADMIN_V2.PRIVACY.PROCESS(id));
+      return normalizeSingle<import('../types').PlatformPrivacyRequestItem>(res.data);
+    },
+
+    /**
+     * Platform-wide consent telemetry and request queue counts.
+     * GET /api/v2/admin/privacy/stats
+     */
+    async stats(): Promise<import('../types').PlatformPrivacyStats> {
+      const res = await ptkClient.get(API.ADMIN_V2.PRIVACY.STATS);
+      return normalizeSingle<import('../types').PlatformPrivacyStats>(res.data);
+    },
+  },
 };
+

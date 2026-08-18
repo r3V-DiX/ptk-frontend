@@ -31,6 +31,12 @@ export const platformAdminKeys = {
   organization: (id: string) => [...platformAdminKeys.all, 'organization', id] as const,
   tools: () => [...platformAdminKeys.all, 'tools'] as const,
   plans: () => [...platformAdminKeys.all, 'plans'] as const,
+  scans: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'scans', params] as const,
+  scheduledScans: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'scheduled-scans', params] as const,
+  severityRules: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'severity-rules', params] as const,
+  privacyRequests: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'privacy', 'requests', params] as const,
+  privacyRequest: (id: string) => [...platformAdminKeys.all, 'privacy', 'request', id] as const,
+  privacyStats: () => [...platformAdminKeys.all, 'privacy', 'stats'] as const,
   auditLogs: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'audit-logs', params] as const,
 };
 
@@ -341,5 +347,204 @@ export function useUpdatePlanEntitlements() {
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
     },
+  });
+}
+
+// ─── Scans & Fleet Hooks (FE-V2-ADMIN-PARITY-1) ───────────────────────────────
+
+/**
+ * Fetch cluster-wide scans with filters.
+ */
+export function usePlatformScans(params?: import('../types').PlatformScanListParams, options?: { refetchInterval?: number | false }) {
+  return useQuery({
+    queryKey: platformAdminKeys.scans((params ?? {}) as Record<string, unknown>),
+    queryFn: () => platformAdminAPI.scans.list(params),
+    staleTime: 10_000,
+    refetchInterval: options?.refetchInterval ?? 15_000,
+  });
+}
+
+/**
+ * Fetch scheduled recurring scan fleet.
+ */
+export function usePlatformScheduledScans(
+  params?: import('../types').PlatformScheduledScanListParams,
+  options?: { refetchInterval?: number | false },
+) {
+  return useQuery({
+    queryKey: platformAdminKeys.scheduledScans((params ?? {}) as Record<string, unknown>),
+    queryFn: () => platformAdminAPI.scheduledScans.list(params),
+    staleTime: 15_000,
+    refetchInterval: options?.refetchInterval ?? 20_000,
+  });
+}
+
+/**
+ * Emergency pause or resume of scheduled scan schedule.
+ */
+export function useUpdateScheduledScanStatus() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: import('../types').UpdateScheduledScanStatusPayload }) =>
+      platformAdminAPI.scheduledScans.updateStatus(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScans() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+// ─── Severity Rules Hooks (FE-V2-ADMIN-PARITY-1) ──────────────────────────────
+
+/**
+ * Fetch severity normalization rules in priority order.
+ */
+export function usePlatformSeverityRules(params?: import('../types').PlatformSeverityRuleListParams) {
+  return useQuery({
+    queryKey: platformAdminKeys.severityRules((params ?? {}) as Record<string, unknown>),
+    queryFn: () => platformAdminAPI.severityRules.list(params),
+    staleTime: 30_000,
+  });
+}
+
+/**
+ * Create a new severity normalization rule.
+ */
+export function useCreatePlatformSeverityRule() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: import('../types').CreateSeverityRulePayload) =>
+      platformAdminAPI.severityRules.create(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.severityRules() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Update an existing severity normalization rule.
+ */
+export function useUpdatePlatformSeverityRule() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ ruleId, payload }: { ruleId: string; payload: import('../types').UpdateSeverityRulePayload }) =>
+      platformAdminAPI.severityRules.update(ruleId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.severityRules() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Delete a severity normalization rule.
+ */
+export function useDeletePlatformSeverityRule() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (ruleId: string) => platformAdminAPI.severityRules.delete(ruleId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.severityRules() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Re-evaluate and apply active severity rules to a specific scan.
+ */
+export function useApplySeverityRules() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (scanId: string) => platformAdminAPI.severityRules.applyToScan(scanId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scans() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+// ─── Privacy & DPDP Hooks (FE-V2-ADMIN-PARITY-1) ──────────────────────────────
+
+/**
+ * Fetch platform privacy requests with SLA calculations.
+ */
+export function usePlatformPrivacyRequests(
+  params?: import('../types').PlatformPrivacyRequestListParams,
+  options?: { refetchInterval?: number | false },
+) {
+  return useQuery({
+    queryKey: platformAdminKeys.privacyRequests((params ?? {}) as Record<string, unknown>),
+    queryFn: () => platformAdminAPI.privacy.list(params),
+    staleTime: 15_000,
+    refetchInterval: options?.refetchInterval ?? 30_000,
+  });
+}
+
+/**
+ * Fetch single privacy request detail.
+ */
+export function usePlatformPrivacyRequest(id: string | null | undefined) {
+  return useQuery({
+    queryKey: platformAdminKeys.privacyRequest(id ?? ''),
+    queryFn: () => platformAdminAPI.privacy.getById(id!),
+    enabled: Boolean(id),
+    staleTime: 15_000,
+  });
+}
+
+/**
+ * Update privacy request status or admin notes.
+ */
+export function useUpdatePlatformPrivacyRequest() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: import('../types').UpdatePrivacyRequestPayload }) =>
+      platformAdminAPI.privacy.update(id, payload),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.privacyRequests() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.privacyRequest(id) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.privacyStats() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Trigger immediate administrative erasure or export processing.
+ */
+export function useProcessPlatformPrivacyRequest() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => platformAdminAPI.privacy.process(id),
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.privacyRequests() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.privacyRequest(id) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.privacyStats() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scans() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Fetch platform-wide consent telemetry and privacy request queue counts.
+ */
+export function usePlatformPrivacyStats() {
+  return useQuery({
+    queryKey: platformAdminKeys.privacyStats(),
+    queryFn: () => platformAdminAPI.privacy.stats(),
+    staleTime: 30_000,
   });
 }
