@@ -2,7 +2,7 @@
 // src/components/investigation/AIAnalysisPanel.tsx
 // Unified AI panel — on-demand LLM execution, zero auto-consumption
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   Sparkle,
   ArrowClockwise,
@@ -11,6 +11,7 @@ import {
   Terminal,
   Lightning,
   ShieldCheck,
+  HardDrives,
 } from '@phosphor-icons/react';
 import { findingsAPI } from '@/features/findings/services/findings.service';
 
@@ -74,9 +75,10 @@ function parseCodeBlocks(text: string): Array<{ type: 'text' | 'code'; content: 
   return parts;
 }
 
-function CopyBtn({ text, size = 12 }: { text: string; size?: number }) {
+function CopyBtn({ text, label, size = 12 }: { text: string; label?: string; size?: number }) {
   const [copied, setCopied] = useState(false);
-  const handle = async () => {
+  const handle = async (e: React.MouseEvent) => {
+    e.stopPropagation();
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -89,6 +91,7 @@ function CopyBtn({ text, size = 12 }: { text: string; size?: number }) {
     <button
       type="button"
       onClick={handle}
+      title={label || 'Copy to clipboard'}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -107,14 +110,101 @@ function CopyBtn({ text, size = 12 }: { text: string; size?: number }) {
       }}
     >
       {copied ? <Check size={size} weight="bold" /> : <Copy size={size} />}
-      <span>{copied ? 'Copied' : 'Copy'}</span>
+      <span>{copied ? 'Copied!' : (label || 'Copy')}</span>
     </button>
   );
 }
 
-function CodeBlock({ code }: { code: string }) {
+// ── Smart Verification Command Parser ─────────────────────────────────────────
+
+interface ParsedVerification {
+  commands: string[];
+  explanation: string;
+}
+
+function parseVerification(raw: string): ParsedVerification {
+  const text = raw.trim();
+  const commands: string[] = [];
+
+  // 1. Check for fenced code blocks ```bash ... ```
+  const codeBlockRegex = /```(?:bash|sh|shell|zsh)?\n?([\s\S]*?)```/g;
+  let match: RegExpExecArray | null;
+  let remainingText = text;
+
+  while ((match = codeBlockRegex.exec(text)) !== null) {
+    const cmd = match[1].trim();
+    if (cmd) commands.push(cmd);
+    remainingText = remainingText.replace(match[0], '').trim();
+  }
+
+  if (commands.length > 0) {
+    return { commands, explanation: remainingText };
+  }
+
+  // 2. Check for inline backtick commands `...`
+  const backtickRegex = /`([^`]+)`/g;
+  const backtickMatches: string[] = [];
+  while ((match = backtickRegex.exec(text)) !== null) {
+    const candidate = match[1].trim();
+    const isCommand =
+      /^(?:curl|dig|nmap|openssl|nc|netcat|nslookup|host|ping|traceroute|git|docker|kubectl|python|node|npm|go|cat|grep|awk|sed|find|chmod|chown|ss|netstat|lsof|systemctl|service|nginx|apache2|httpd|wfuzz|nikto|sqlmap|ffuf|gobuster|dirb|sublist3r|amass|nuclei|httpx|masscan|snmpwalk|whois|tcpdump|tshark)\b/i.test(
+        candidate
+      ) ||
+      candidate.includes(' ') ||
+      candidate.startsWith('-') ||
+      candidate.includes('|') ||
+      candidate.includes('>');
+
+    if (isCommand) {
+      backtickMatches.push(candidate);
+    }
+  }
+
+  if (backtickMatches.length > 0) {
+    const cleanedExplanation = text
+      .replace(/`([^`]+)`/g, (_m, p1) => {
+        if (backtickMatches.includes(p1.trim())) {
+          return '';
+        }
+        return `\`${p1}\``;
+      })
+      .replace(/\s+/g, ' ')
+      .replace(/^Run\s+/i, '')
+      .replace(/^\(\s*\)/, '')
+      .trim();
+
+    return {
+      commands: backtickMatches,
+      explanation: cleanedExplanation,
+    };
+  }
+
+  // 3. Direct CLI Command without conversational words
+  const isDirectCommand = /^(?:curl|dig|nmap|openssl|nc|nslookup|host|ping|git|docker|kubectl|python|cat|grep|nginx|apache2|httpd|wfuzz|nikto|sqlmap|ffuf|nuclei|httpx|masscan)\b/i.test(
+    text
+  );
+  if (isDirectCommand) {
+    return {
+      commands: [text],
+      explanation: '',
+    };
+  }
+
+  // Fallback
+  return {
+    commands: [text],
+    explanation: '',
+  };
+}
+
+function CodeBlock({ code, hideCopy = false }: { code: string; hideCopy?: boolean }) {
+  const [hovered, setHovered] = useState(false);
   return (
-    <div style={{ position: 'relative', margin: '4px 0 8px' }}>
+    <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{ position: 'relative', margin: '4px 0 8px' }}
+    >
       <pre
         style={{
           background: 'var(--bg-base)',
@@ -133,8 +223,156 @@ function CodeBlock({ code }: { code: string }) {
       >
         {code}
       </pre>
-      <div style={{ position: 'absolute', top: 6, right: 6 }}>
-        <CopyBtn text={code} />
+      {!hideCopy && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 6,
+            right: 6,
+            opacity: hovered ? 1 : 0,
+            pointerEvents: hovered ? 'auto' : 'none',
+            transition: 'opacity 0.15s ease-in-out',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+            borderRadius: 'var(--radius-sm)',
+          }}
+        >
+          <CopyBtn text={code} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Verification Command View ─────────────────────────────────────────────────
+
+function VerificationCommandView({ rawVerify }: { rawVerify: string }) {
+  const { commands, explanation } = useMemo(() => parseVerification(rawVerify), [rawVerify]);
+
+  return (
+    <div
+      style={{
+        padding: '12px 14px',
+        borderRadius: 'var(--radius-md)',
+        backgroundColor: 'var(--bg-elevated)',
+        border: '1px solid var(--border-default)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 8,
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <Terminal size={14} color="var(--status-success)" weight="bold" />
+        <span
+          style={{
+            fontSize: 10.5,
+            fontWeight: 800,
+            color: 'var(--status-success)',
+            textTransform: 'uppercase',
+            letterSpacing: '0.06em',
+          }}
+        >
+          Verification Command
+        </span>
+      </div>
+
+      {/* Explanatory instruction if extracted */}
+      {explanation && explanation.length > 0 && (
+        <p style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
+          {parseInlineCode(explanation)}
+        </p>
+      )}
+
+      {/* Executable Terminal Command Boxes */}
+      {commands.map((cmd, idx) => (
+        <div
+          key={idx}
+          style={{
+            borderRadius: 'var(--radius-sm)',
+            backgroundColor: 'var(--bg-base)',
+            border: '1px solid var(--border-default)',
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '4px 8px 4px 10px',
+              backgroundColor: 'var(--bg-card)',
+              borderBottom: '1px solid var(--border-subtle)',
+            }}
+          >
+            <span style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Terminal Shell
+            </span>
+            <CopyBtn text={cmd} label="Copy Command" size={11} />
+          </div>
+          <div style={{ padding: '8px 12px', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+            <span style={{ color: 'var(--status-success)', fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 700, userSelect: 'none' }}>
+              $
+            </span>
+            <code
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: 11.5,
+                color: 'var(--text-primary)',
+                lineHeight: 1.6,
+                wordBreak: 'break-all',
+                whiteSpace: 'pre-wrap',
+                flex: 1,
+              }}
+            >
+              {cmd}
+            </code>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── Container Note View ───────────────────────────────────────────────────────
+
+function ContainerNoteView({ rawNote }: { rawNote: string }) {
+  const parts = parseCodeBlocks(rawNote);
+  return (
+    <div
+      style={{
+        padding: '12px 14px',
+        borderRadius: 'var(--radius-md)',
+        backgroundColor: 'var(--bg-elevated)',
+        border: '1px solid var(--border-default)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6,
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <HardDrives size={13} color="var(--text-muted)" weight="bold" />
+        <span
+          style={{
+            fontSize: 10,
+            fontWeight: 700,
+            color: 'var(--text-muted)',
+            textTransform: 'uppercase',
+            letterSpacing: '0.06em',
+          }}
+        >
+          Container &amp; Orchestration Note
+        </span>
+      </div>
+
+      <div>
+        {parts.map((p, i) =>
+          p.type === 'code' ? (
+            <CodeBlock key={i} code={p.content} />
+          ) : (
+            <p key={i} style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 4px' }}>
+              {parseInlineCode(p.content.trim())}
+            </p>
+          )
+        )}
       </div>
     </div>
   );
@@ -247,60 +485,9 @@ function StructuredRemediation({ data, compact }: { data: RemediationData; compa
         </div>
       )}
 
-      {data.verify && (
-        <div
-          style={{
-            padding: 12,
-            borderRadius: 'var(--radius-sm)',
-            backgroundColor: 'var(--bg-elevated)',
-            border: '1px solid var(--border-default)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Terminal size={13} color="var(--status-success)" weight="bold" />
-              <span
-                style={{
-                  fontSize: 10,
-                  fontWeight: 700,
-                  color: 'var(--status-success)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.06em',
-                }}
-              >
-                Verification Command
-              </span>
-            </div>
-            <CopyBtn text={data.verify} />
-          </div>
-          <CodeBlock code={data.verify} />
-        </div>
-      )}
+      {data.verify && <VerificationCommandView rawVerify={data.verify} />}
 
-      {data.docker_note && (
-        <div
-          style={{
-            padding: 12,
-            borderRadius: 'var(--radius-sm)',
-            backgroundColor: 'var(--bg-elevated)',
-            border: '1px solid var(--border-default)',
-          }}
-        >
-          <p
-            style={{
-              fontSize: 10,
-              fontWeight: 700,
-              color: 'var(--text-muted)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.06em',
-              margin: '0 0 6px',
-            }}
-          >
-            Container & Orchestration Note
-          </p>
-          <CodeBlock code={data.docker_note} />
-        </div>
-      )}
+      {data.docker_note && <ContainerNoteView rawNote={data.docker_note} />}
 
       {!compact && (
         <div

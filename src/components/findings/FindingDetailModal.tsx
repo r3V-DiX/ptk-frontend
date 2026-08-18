@@ -710,7 +710,7 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
                 </div>
               )}
 
-              {/* 2. AI Remediation Fix Plan */}
+              {/* 2. AI Remediation Fix Plan (Scrollable Container) */}
               <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--bg-card)] shadow-2xs overflow-hidden flex flex-col">
                 <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[var(--accent-border)] bg-[color-mix(in_srgb,var(--accent-primary)_4%,transparent)] flex-shrink-0">
                   <Sparkle size={14} weight="fill" className="text-[var(--accent-primary)]" />
@@ -728,7 +728,13 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
                     )}
                   </span>
                 </div>
-                <div className="px-4 py-4">
+                <div
+                  className="px-4 py-4 overflow-y-auto max-h-[320px] sm:max-h-[380px] overscroll-contain"
+                  style={{
+                    scrollbarWidth: 'thin',
+                    scrollbarColor: 'var(--border-default) transparent',
+                  }}
+                >
                   <AIAnalysisPanel findingId={finding.id} initialData={existingRemediation} compact />
                 </div>
               </div>
