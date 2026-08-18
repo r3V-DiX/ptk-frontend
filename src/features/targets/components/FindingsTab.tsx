@@ -1,5 +1,5 @@
 'use client';
-// src/features/targets/components/FindingsTab.tsx
+// src/features/targets/components/FindingsTab.tsx — Modernized Target Findings Explorer
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { ptkClient } from '@/lib/api/client';
@@ -7,15 +7,10 @@ import FindingDetailModal from '@/components/findings/FindingDetailModal';
 import ToolPill from '@/components/ui/ToolPill';
 import type { Finding } from '@/features/findings/services/findings.service';
 import { timeAgo } from '@/lib/utils/time';
-
-const card = (extra?: React.CSSProperties): React.CSSProperties => ({
-    backgroundColor: 'var(--bg-card)',
-    border: '1px solid var(--border-default)',
-    borderRadius: 'var(--radius-md)',
-    ...extra,
-});
+import { Search, X, ShieldAlert, ChevronLeft, ChevronRight, Filter, AlertCircle, Clock } from 'lucide-react';
 
 function SeverityBadge({ severity }: { severity: string }) {
+    const sev = severity?.toLowerCase() || 'info';
     const cfg: Record<string, { color: string; bg: string; border: string }> = {
         critical: { color: 'var(--sev-critical-text)', bg: 'var(--sev-critical-bg)', border: 'var(--sev-critical-border)' },
         high:     { color: 'var(--sev-high-text)',     bg: 'var(--sev-high-bg)',     border: 'var(--sev-high-border)'     },
@@ -23,17 +18,13 @@ function SeverityBadge({ severity }: { severity: string }) {
         low:      { color: 'var(--sev-low-text)',      bg: 'var(--sev-low-bg)',      border: 'var(--sev-low-border)'      },
         info:     { color: 'var(--sev-info-text)',     bg: 'var(--sev-info-bg)',     border: 'var(--sev-info-border)'     },
     };
-    const c = cfg[severity] ?? { color: 'var(--text-muted)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' };
+    const c = cfg[sev] ?? { color: 'var(--text-muted)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' };
     return (
-        <span style={{
-            display: 'inline-flex', alignItems: 'center', gap: 4,
-            padding: '2px 7px', fontSize: 10, fontWeight: 700,
-            letterSpacing: '0.06em', textTransform: 'uppercase',
-            color: c.color, backgroundColor: c.bg,
-            border: `1px solid ${c.border}`, borderRadius: 'var(--radius-sm)',
-            fontFamily: 'var(--font-sans)',
-        }}>
-            {severity}
+        <span
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-mono font-bold tracking-wider uppercase rounded-lg shadow-2xs"
+            style={{ color: c.color, backgroundColor: c.bg, border: `1px solid ${c.border}` }}
+        >
+            {sev}
         </span>
     );
 }
@@ -86,128 +77,211 @@ export function FindingsTab({ targetId }: FindingsTabProps) {
             setFindings(prev => prev.map(f => f.id === id ? { ...f, status } : f));
             if (selected?.id === id) setSelected(prev => prev ? { ...prev, status } : null);
             return { success: true };
-        } catch (e: any) {
-            return { success: false, error: e?.message ?? 'Failed' };
+        } catch (e: unknown) {
+            const msg = e instanceof Error ? e.message : 'Failed';
+            return { success: false, error: msg };
         }
     };
 
     const totalPages = Math.ceil(total / PAGE_SIZE);
 
-    const sevBtnStyle = (active: boolean, sev: string): React.CSSProperties => ({
-        padding: '4px 10px', fontSize: 11, fontWeight: 500, borderRadius: 'var(--radius-sm)',
-        cursor: 'pointer', transition: 'all 0.15s', minHeight: 28, fontFamily: 'var(--font-sans)',
-        color: active ? (sev ? `var(--sev-${sev}-text)` : 'var(--accent-primary)') : 'var(--text-muted)',
-        backgroundColor: active ? (sev ? `var(--sev-${sev}-bg)` : 'var(--accent-primary-muted)') : 'var(--bg-elevated)',
-        border: `1px solid ${active ? (sev ? `var(--sev-${sev}-border)` : 'var(--accent-primary)') : 'var(--border-default)'}`,
-    });
-
-    const statusBtnStyle = (active: boolean): React.CSSProperties => ({
-        padding: '4px 10px', fontSize: 11, fontWeight: 500, borderRadius: 'var(--radius-sm)',
-        cursor: 'pointer', transition: 'all 0.15s', minHeight: 28, fontFamily: 'var(--font-sans)',
-        color: active ? 'var(--text-primary)' : 'var(--text-muted)',
-        backgroundColor: active ? 'var(--bg-elevated)' : 'transparent',
-        border: `1px solid ${active ? 'var(--border-strong)' : 'var(--border-default)'}`,
-    });
-
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {/* Filters */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
-                    {['', 'critical', 'high', 'medium', 'low', 'info'].map(s => (
-                        <button key={s}
-                            onClick={() => { setSeverityF(s); fetchFindings(0, s, statusF, search); }}
-                            style={sevBtnStyle(severityF === s, s)}>
-                            {s || 'All'}
-                        </button>
-                    ))}
+        <div className="flex flex-col gap-4 font-sans animate-fadeIn">
+            {/* Filter Control Bar */}
+            <div className="p-4 sm:p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-col gap-3.5">
+                {/* Search & Status Row */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    {/* Search Input */}
+                    <div className="relative flex-1">
+                        <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                            onKeyDown={e => {
+                                if (e.key === 'Enter') fetchFindings(0, severityF, statusF, e.currentTarget.value);
+                                if (e.key === 'Escape') { setSearch(''); fetchFindings(0, severityF, statusF, ''); }
+                            }}
+                            placeholder="Search findings by vulnerability name, path, or CVE..."
+                            className="w-full h-10 pl-10 pr-9 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-all shadow-2xs"
+                        />
+                        {search && (
+                            <button
+                                onClick={() => { setSearch(''); fetchFindings(0, severityF, statusF, ''); }}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                            >
+                                <X size={13} />
+                            </button>
+                        )}
+                    </div>
+
+                    {/* Status Pill Group */}
+                    <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs overflow-x-auto">
+                        {[
+                            { id: 'open', label: 'Open' },
+                            { id: 'fixed', label: 'Fixed' },
+                            { id: 'accepted_risk', label: 'Accepted' },
+                            { id: 'false_positive', label: 'FP' },
+                            { id: '', label: 'All Statuses' },
+                        ].map(s => {
+                            const active = statusF === s.id;
+                            return (
+                                <button
+                                    key={s.id}
+                                    type="button"
+                                    onClick={() => { setStatusF(s.id); fetchFindings(0, severityF, s.id, search); }}
+                                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                                        active
+                                            ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-2xs border border-[var(--border-strong)]'
+                                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                    }`}
+                                >
+                                    {s.label}
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
-                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                    {['open', 'fixed', 'accepted_risk', 'false_positive', ''].map(s => (
-                        <button key={s}
-                            onClick={() => { setStatusF(s); fetchFindings(0, severityF, s, search); }}
-                            style={statusBtnStyle(statusF === s)}>
-                            {s || 'All'}
-                        </button>
-                    ))}
-                </div>
-                <input type="text" value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    onKeyDown={e => {
-                        if (e.key === 'Enter') fetchFindings(0, severityF, statusF, e.currentTarget.value);
-                        if (e.key === 'Escape') { setSearch(''); fetchFindings(0, severityF, statusF, ''); }
-                    }}
-                    placeholder="Search findings…"
-                    style={{ padding: '5px 10px', fontSize: 12, borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-primary)', outline: 'none', minWidth: 0, flex: '1 1 140px', fontFamily: 'var(--font-sans)' }}
-                    onFocus={e => (e.target.style.borderColor = 'var(--accent-primary)')}
-                    onBlur={e  => (e.target.style.borderColor = 'var(--border-default)')}
-                />
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
-                    {statusF && statusF !== '' && (
-                        <span style={{ fontSize: 10, color: 'var(--text-muted)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', padding: '2px 6px', fontFamily: 'var(--font-sans)' }}>
-                            filtered: {statusF}
+
+                {/* Severity Pills & Counter */}
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mr-1 flex items-center gap-1">
+                            <Filter size={12} />
+                            <span>Severity:</span>
                         </span>
-                    )}
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                        {total} finding{total !== 1 ? 's' : ''}
-                    </span>
+                        {[
+                            { id: '', label: 'All Severities' },
+                            { id: 'critical', label: 'Critical', color: 'var(--sev-critical-text)', bg: 'var(--sev-critical-bg)' },
+                            { id: 'high', label: 'High', color: 'var(--sev-high-text)', bg: 'var(--sev-high-bg)' },
+                            { id: 'medium', label: 'Medium', color: 'var(--sev-medium-text)', bg: 'var(--sev-medium-bg)' },
+                            { id: 'low', label: 'Low', color: 'var(--sev-low-text)', bg: 'var(--sev-low-bg)' },
+                            { id: 'info', label: 'Info', color: 'var(--sev-info-text)', bg: 'var(--sev-info-bg)' },
+                        ].map(s => {
+                            const active = severityF === s.id;
+                            return (
+                                <button
+                                    key={s.id}
+                                    type="button"
+                                    onClick={() => { setSeverityF(s.id); fetchFindings(0, s.id, statusF, search); }}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                                        active
+                                            ? 'bg-[var(--accent-primary)] text-white shadow-2xs'
+                                            : 'bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                                    }`}
+                                >
+                                    {s.color && <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: active ? 'white' : s.color }} />}
+                                    <span>{s.label}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] self-end sm:self-center font-mono">
+                        <span className="font-bold text-[var(--text-primary)]">{total}</span>
+                        <span>{total === 1 ? 'finding' : 'findings'} loaded</span>
+                    </div>
                 </div>
             </div>
 
-            <div style={card({ overflow: 'auto' })}>
+            {/* Findings Table Card */}
+            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
                 {loading ? (
-                    <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-faint)', fontSize: 12, fontFamily: 'var(--font-sans)' }}>Loading findings…</div>
+                    <div className="p-12 text-center text-xs text-[var(--text-muted)] flex flex-col items-center justify-center gap-2">
+                        <span className="w-5 h-5 rounded-full border-2 border-[var(--accent-primary)] border-t-transparent animate-spin" />
+                        <span>Querying target vulnerabilities…</span>
+                    </div>
                 ) : error ? (
-                    <div style={{ padding: '40px', textAlign: 'center', color: 'var(--status-warning)', fontSize: 12, fontFamily: 'var(--font-sans)' }}>Failed to load findings — check connection</div>
+                    <div className="p-8 text-center text-xs text-[var(--sev-high-text)] bg-[var(--sev-high-bg)] flex items-center justify-center gap-2">
+                        <AlertCircle size={15} />
+                        <span>Failed to load findings — check backend connectivity.</span>
+                    </div>
                 ) : findings.length === 0 ? (
-                    <div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-faint)', fontSize: 12, fontFamily: 'var(--font-sans)' }}>No findings match these filters</div>
+                    <div className="p-12 text-center flex flex-col items-center justify-center gap-2">
+                        <ShieldAlert size={32} className="text-[var(--text-muted)] opacity-50 mb-1" />
+                        <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">No Matching Findings</h3>
+                        <p className="text-xs text-[var(--text-muted)] m-0">No security issues found matching your active filter criteria.</p>
+                    </div>
                 ) : (
-                    <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-                    <table style={{ width: '100%', minWidth: 520, fontSize: 12, borderCollapse: 'collapse' }}>
-                        <thead>
-                            <tr style={{ borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
-                                {['SEV', 'TITLE', 'TOOL', 'STATUS', 'DATE'].map(h => (
-                                    <th key={h} style={{ padding: '8px 14px', textAlign: 'left', fontSize: 9, fontWeight: 600, letterSpacing: '0.08em', color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>{h}</th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {findings.map((f, i) => (
-                                <tr key={f.id} onClick={() => setSelected(f)}
-                                    style={{ borderBottom: i < findings.length - 1 ? '1px solid var(--border-subtle)' : 'none', cursor: 'pointer', transition: 'background 0.1s' }}
-                                    onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--bg-elevated)')}
-                                    onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}>
-                                    <td style={{ padding: '10px 14px' }}><SeverityBadge severity={f.severity} /></td>
-                                    <td style={{ padding: '10px 14px', maxWidth: 320 }}>
-                                        <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontFamily: 'var(--font-sans)' }}>{f.title}</div>
-                                        {f.description && <div style={{ fontSize: 10, color: 'var(--text-faint)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontFamily: 'var(--font-sans)' }}>{f.description}</div>}
-                                    </td>
-                                    <td style={{ padding: '10px 14px' }}><ToolPill name={f.tool} /></td>
-                                    <td style={{ padding: '10px 14px' }}>
-                                        <span style={{ fontSize: 10, fontFamily: 'var(--font-sans)', color: f.status === 'open' ? 'var(--sev-medium-text)' : f.status === 'fixed' ? 'var(--status-success)' : 'var(--text-muted)' }}>{f.status}</span>
-                                    </td>
-                                    <td style={{ padding: '10px 14px', color: 'var(--text-faint)', fontSize: 11, whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)' }}>{timeAgo(f.created_at)}</td>
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-[640px] text-xs border-collapse">
+                            <thead>
+                                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
+                                    <th className="px-5 py-3 text-left text-[10px] font-bold tracking-wider text-[var(--text-muted)] uppercase">SEV</th>
+                                    <th className="px-5 py-3 text-left text-[10px] font-bold tracking-wider text-[var(--text-muted)] uppercase">VULNERABILITY &amp; DETAILS</th>
+                                    <th className="px-5 py-3 text-left text-[10px] font-bold tracking-wider text-[var(--text-muted)] uppercase">SCAN ENGINE</th>
+                                    <th className="px-5 py-3 text-left text-[10px] font-bold tracking-wider text-[var(--text-muted)] uppercase">STATUS</th>
+                                    <th className="px-5 py-3 text-left text-[10px] font-bold tracking-wider text-[var(--text-muted)] uppercase">DISCOVERED</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody className="divide-y divide-[var(--border-subtle)]">
+                                {findings.map(f => (
+                                    <tr
+                                        key={f.id}
+                                        onClick={() => setSelected(f)}
+                                        className="hover:bg-[var(--bg-elevated)] cursor-pointer transition-colors"
+                                    >
+                                        <td className="px-5 py-3.5 whitespace-nowrap align-middle">
+                                            <SeverityBadge severity={f.severity} />
+                                        </td>
+                                        <td className="px-5 py-3.5 max-w-md">
+                                            <div className="font-semibold text-sm text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors truncate">
+                                                {f.title}
+                                            </div>
+                                            {f.description && (
+                                                <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate max-w-md">
+                                                    {f.description}
+                                                </div>
+                                            )}
+                                        </td>
+                                        <td className="px-5 py-3.5 whitespace-nowrap align-middle">
+                                            <ToolPill name={f.tool} />
+                                        </td>
+                                        <td className="px-5 py-3.5 whitespace-nowrap align-middle">
+                                            <span className={`font-mono font-bold text-[11px] uppercase ${
+                                                f.status === 'open' ? 'text-[var(--sev-medium-text)]' : f.status === 'fixed' ? 'text-[var(--status-success)]' : 'text-[var(--text-muted)]'
+                                            }`}>
+                                                {f.status}
+                                            </span>
+                                        </td>
+                                        <td className="px-5 py-3.5 text-[11px] text-[var(--text-muted)] whitespace-nowrap align-middle">
+                                            <div className="flex items-center gap-1.5">
+                                                <Clock size={12} className="opacity-60" />
+                                                <span>{timeAgo(f.created_at)}</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                    <div className="flex items-center justify-between px-5 py-3 border-t border-[var(--border-default)] bg-[var(--bg-elevated)]">
+                        <button
+                            disabled={page === 0}
+                            onClick={() => fetchFindings(page - 1)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] disabled:opacity-40 disabled:cursor-not-allowed border border-[var(--border-default)] text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
+                        >
+                            <ChevronLeft size={13} />
+                            <span>Previous</span>
+                        </button>
+                        <span className="text-xs font-mono text-[var(--text-muted)]">
+                            Page {page + 1} of {totalPages}
+                        </span>
+                        <button
+                            disabled={page >= totalPages - 1}
+                            onClick={() => fetchFindings(page + 1)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] disabled:opacity-40 disabled:cursor-not-allowed border border-[var(--border-default)] text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
+                        >
+                            <span>Next</span>
+                            <ChevronRight size={13} />
+                        </button>
                     </div>
                 )}
             </div>
-
-            {totalPages > 1 && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                    <button disabled={page === 0} onClick={() => fetchFindings(page - 1)}
-                        style={{ padding: '5px 12px', fontSize: 11, borderRadius: 'var(--radius-sm)', cursor: page === 0 ? 'not-allowed' : 'pointer', color: page === 0 ? 'var(--text-faint)' : 'var(--text-muted)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', minHeight: 32, fontFamily: 'var(--font-sans)' }}>
-                        Prev
-                    </button>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>{page + 1} / {totalPages}</span>
-                    <button disabled={page >= totalPages - 1} onClick={() => fetchFindings(page + 1)}
-                        style={{ padding: '5px 12px', fontSize: 11, borderRadius: 'var(--radius-sm)', cursor: page >= totalPages - 1 ? 'not-allowed' : 'pointer', color: page >= totalPages - 1 ? 'var(--text-faint)' : 'var(--text-muted)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', minHeight: 32, fontFamily: 'var(--font-sans)' }}>
-                        Next
-                    </button>
-                </div>
-            )}
 
             {selected && (
                 <FindingDetailModal finding={selected} onClose={() => setSelected(null)} onStatusChange={handleStatusChange} />

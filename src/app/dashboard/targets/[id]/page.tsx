@@ -204,22 +204,22 @@ function TargetDetailPageContent() {
         ];
 
     return (
-        <div style={{ padding: 'clamp(12px, 3vw, 24px)', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-5 pb-16 flex flex-col gap-4 font-sans animate-fadeIn">
 
             {/* Back + Breadcrumb */}
-            <div style={{ ...enterIn('fade-in', 200), display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div className="flex items-center gap-3">
                 <button
                     onClick={() => router.push('/dashboard/targets')}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 'var(--radius-sm)', backgroundColor: 'transparent', border: '1px solid var(--border-default)', cursor: 'pointer', color: 'var(--text-muted)', transition: 'all 0.12s', flexShrink: 0 }}
-                    onMouseEnter={e => { const el = e.currentTarget; el.style.borderColor = 'var(--accent-primary)'; el.style.color = 'var(--accent-primary)'; el.style.backgroundColor = 'var(--accent-primary-muted)'; }}
-                    onMouseLeave={e => { const el = e.currentTarget; el.style.borderColor = 'var(--border-default)'; el.style.color = 'var(--text-muted)'; el.style.backgroundColor = 'transparent'; }}>
+                    title="Back to Target Inventory"
+                    className="flex items-center justify-center w-8 h-8 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-all cursor-pointer shadow-2xs flex-shrink-0"
+                >
                     <ArrowLeft size={14} />
                 </button>
                 <TargetBreadcrumb target={target} />
             </div>
 
             {/* Header card */}
-            <div style={enterIn('slide-down', 300, 50)}>
+            <div>
                 <TargetHeader
                     target={target}
                     tabs={TABS}

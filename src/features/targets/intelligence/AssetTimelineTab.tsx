@@ -1,7 +1,5 @@
 'use client';
-// AssetTimelineTab.tsx — Phase 5 (Sprint 6.1): Historical Timeline with event filtering
-// Reuses ActivityTimeline. Adds filter pills for event type.
-// Shows scan history, score changes, and inventory events.
+// AssetTimelineTab.tsx — Historical Timeline & Scan Audit Activity with event filtering
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -9,15 +7,7 @@ import { ActivityTimeline } from '@/components/investigation/ActivityTimeline';
 import type { TimelineEvent } from '@/contexts/investigation-context';
 import type { AssetIntelligenceProfile } from './types';
 import { timeAgo } from '@/lib/utils/time';
-
-const card: React.CSSProperties = {
-    backgroundColor: 'var(--bg-card)',
-    border: '1px solid var(--border-default)',
-    borderRadius: 'var(--radius-md)',
-    overflow: 'hidden',
-};
-
-// ── Event type definitions ─────────────────────────────────────────────────────
+import { Clock, History, Play } from 'lucide-react';
 
 type EventFilter = 'all' | 'scans' | 'risk' | 'inventory';
 
@@ -35,7 +25,7 @@ const FILTER_LABELS: Record<EventFilter, string> = {
     inventory: 'Inventory',
 };
 
-// ── Recent scans table ────────────────────────────────────────────────────────
+// ── Recent Scans Table ────────────────────────────────────────────────────────
 
 function RecentScansTable({ intel }: { intel: AssetIntelligenceProfile }) {
     const scans = intel.recent_scans;
@@ -50,49 +40,57 @@ function RecentScansTable({ intel }: { intel: AssetIntelligenceProfile }) {
     };
 
     return (
-        <div style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-                    Scan History
+        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
+                <span className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-2">
+                    <History size={14} className="text-[var(--accent-primary)]" />
+                    <span>Scan History</span>
                 </span>
-                <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{intel.total_scans} total</span>
+                <span className="text-xs font-mono text-[var(--text-muted)]">{intel.total_scans} total</span>
             </div>
-            <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', minWidth: 440, borderCollapse: 'collapse', fontSize: 12 }}>
+            <div className="overflow-x-auto">
+                <table className="w-full min-w-[500px] text-xs border-collapse">
                     <thead>
-                        <tr style={{ borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
-                            {['STATUS', 'TOOLS', 'FINDINGS', 'STARTED', 'DURATION'].map(h => (
-                                <th key={h} style={{ padding: '7px 14px', textAlign: 'left', fontSize: 9, fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.06em', whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)' }}>{h}</th>
-                            ))}
+                        <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
+                            <th className="px-5 py-2.5 text-left text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">STATUS</th>
+                            <th className="px-5 py-2.5 text-left text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">TOOLS</th>
+                            <th className="px-5 py-2.5 text-left text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">FINDINGS</th>
+                            <th className="px-5 py-2.5 text-left text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">STARTED</th>
+                            <th className="px-5 py-2.5 text-left text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">DURATION</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        {scans.slice(0, 15).map((s, i) => {
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
+                        {scans.slice(0, 15).map(s => {
                             const statusColor = STATUS_COLOR[s.status] ?? 'var(--text-muted)';
                             const dur = s.duration_seconds != null
                                 ? (s.duration_seconds >= 60 ? `${Math.floor(s.duration_seconds / 60)}m ${Math.round(s.duration_seconds % 60)}s` : `${Math.round(s.duration_seconds)}s`)
                                 : '—';
                             return (
-                                <tr key={s.id}
-                                    style={{ borderBottom: i < scans.length - 1 ? '1px solid var(--border-subtle)' : 'none', transition: 'background 0.1s' }}
-                                    onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--bg-elevated)')}
-                                    onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}>
-                                    <td style={{ padding: '9px 14px' }}>
-                                        <Link href={`/dashboard/scans/${s.id}`}
-                                            style={{ fontSize: 10, fontWeight: 600, color: statusColor, textDecoration: 'none', textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'var(--font-sans)' }}>
+                                <tr
+                                    key={s.id}
+                                    className="hover:bg-[var(--bg-elevated)] transition-colors"
+                                >
+                                    <td className="px-5 py-3">
+                                        <Link
+                                            href={`/dashboard/scans/${s.id}`}
+                                            className="text-[11px] font-mono font-bold tracking-wider uppercase hover:underline"
+                                            style={{ color: statusColor }}
+                                        >
                                             {s.status}
                                         </Link>
                                     </td>
-                                    <td style={{ padding: '9px 14px', color: 'var(--text-muted)', fontSize: 10, fontFamily: 'var(--font-mono)' }}>
+                                    <td className="px-5 py-3 text-[11px] font-mono text-[var(--text-muted)]">
                                         {s.tools.slice(0, 4).join(', ')}{s.tools.length > 4 ? ` +${s.tools.length - 4}` : ''}
                                     </td>
-                                    <td style={{ padding: '9px 14px', color: s.findings_count > 0 ? 'var(--sev-high-text)' : 'var(--text-muted)', fontWeight: s.findings_count > 0 ? 700 : 400, fontFamily: 'var(--font-mono)' }}>
-                                        {s.findings_count}
+                                    <td className="px-5 py-3 font-mono">
+                                        <span className={s.findings_count > 0 ? 'text-[var(--sev-high-text)] font-bold' : 'text-[var(--text-muted)]'}>
+                                            {s.findings_count}
+                                        </span>
                                     </td>
-                                    <td style={{ padding: '9px 14px', color: 'var(--text-muted)', fontSize: 11 }}>
+                                    <td className="px-5 py-3 text-[11px] text-[var(--text-muted)]">
                                         {s.started_at ? timeAgo(s.started_at) : '—'}
                                     </td>
-                                    <td style={{ padding: '9px 14px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>
+                                    <td className="px-5 py-3 text-[11px] font-mono text-[var(--text-muted)]">
                                         {dur}
                                     </td>
                                 </tr>
@@ -118,46 +116,41 @@ function buildAssetTimeline(intel: AssetIntelligenceProfile): TimelineEvent[] {
             const curr  = history[i].score;
             const delta = curr - prev;
             if (Math.abs(delta) >= 5) {
+                const improved = delta > 0;
                 events.push({
-                    id:        `score-${i}`,
-                    type:      delta > 0 ? 'score_change' : 'finding_detected',
-                    label:     `Risk score ${delta > 0 ? 'improved' : 'worsened'} by ${Math.abs(delta).toFixed(0)} points (${prev.toFixed(0)} → ${curr.toFixed(0)})`,
+                    id:        `score-change-${i}`,
+                    type:      'score_change',
+                    label:     improved
+                        ? `Security score improved by +${delta} pts (${prev} → ${curr})`
+                        : `Security score dropped by ${delta} pts (${prev} → ${curr})`,
                     timestamp: history[i].recorded_at,
-                    color:     delta > 0 ? 'var(--status-success)' : 'var(--sev-high-text)',
+                    color:     improved ? 'var(--status-success)' : 'var(--sev-high-text)',
                 });
             }
         }
     }
 
-    // Scan events
-    for (const s of intel.recent_scans) {
-        if (!s.started_at) continue;
-        if (s.status === 'completed') {
+    // Recent scans
+    for (const scan of intel.recent_scans) {
+        if (scan.started_at) {
             events.push({
-                id:        `scan-${s.id}`,
-                type:      'scan_completed',
-                label:     `Scan completed — ${s.findings_count} finding${s.findings_count !== 1 ? 's' : ''} (${s.tools.length} tool${s.tools.length !== 1 ? 's' : ''})`,
-                timestamp: s.completed_at ?? s.started_at,
-                color:     s.findings_count > 0 ? 'var(--sev-medium-text)' : 'var(--text-muted)',
-                meta:      { scan_id: s.id },
-            });
-        } else if (s.status === 'failed') {
-            events.push({
-                id:        `scan-fail-${s.id}`,
-                type:      'scan_failed',
-                label:     'Scan failed',
-                timestamp: s.completed_at ?? s.started_at,
-                color:     'var(--sev-critical-text)',
+                id:        `scan-${scan.id}`,
+                type:      scan.status === 'completed' ? 'scan_completed' : 'scan_failed',
+                label:     scan.status === 'completed'
+                    ? `Scan completed · ${scan.findings_count} finding${scan.findings_count !== 1 ? 's' : ''} detected (${scan.tools.slice(0, 3).join(', ')})`
+                    : `Scan failed or cancelled (${scan.tools.slice(0, 2).join(', ')})`,
+                timestamp: scan.started_at,
+                color:     scan.status === 'completed' ? 'var(--status-success)' : 'var(--sev-critical-text)',
             });
         }
     }
 
-    // Inventory event
+    // Asset created
     if (intel.target.created_at) {
         events.push({
-            id:        'created',
+            id:        'asset-created',
             type:      'scan_queued',
-            label:     'Asset added to inventory',
+            label:     'Asset registered in target inventory',
             timestamp: intel.target.created_at,
             color:     'var(--text-muted)',
         });
@@ -178,7 +171,6 @@ export function AssetTimelineTab({ intel }: { intel: AssetIntelligenceProfile })
         return allEvents.filter(e => types.includes(e.type));
     }, [allEvents, filter]);
 
-    // Count per filter for badges
     const counts = useMemo(() => {
         const result: Partial<Record<EventFilter, number>> = {};
         for (const [key, types] of Object.entries(FILTER_TYPES) as [EventFilter, string[]][]) {
@@ -189,16 +181,18 @@ export function AssetTimelineTab({ intel }: { intel: AssetIntelligenceProfile })
     }, [allEvents]);
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="flex flex-col gap-4 font-sans animate-fadeIn">
             <RecentScansTable intel={intel} />
 
-            <div style={card}>
+            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
                 {/* Header + filter pills */}
-                <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.07em', flexShrink: 0 }}>
-                        Risk Timeline
+                <div className="px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3 flex-wrap">
+                    <span className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-2">
+                        <Clock size={14} className="text-[var(--accent-primary)]" />
+                        <span>Security Event Timeline</span>
                     </span>
-                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginLeft: 4 }}>
+
+                    <div className="flex items-center gap-1.5 flex-wrap">
                         {(Object.keys(FILTER_LABELS) as EventFilter[]).map(f => {
                             const count = f === 'all' ? allEvents.length : (counts[f] ?? 0);
                             const active = filter === f;
@@ -206,24 +200,21 @@ export function AssetTimelineTab({ intel }: { intel: AssetIntelligenceProfile })
                                 <button
                                     key={f}
                                     onClick={() => setFilter(f)}
-                                    style={{
-                                        display: 'inline-flex', alignItems: 'center', gap: 4,
-                                        height: 22, padding: '0 8px', borderRadius: 'var(--radius-pill)',
-                                        fontSize: 10, fontWeight: 600, cursor: 'pointer', transition: 'all 0.12s',
-                                        border: `1px solid ${active ? 'var(--accent-primary)' : 'var(--border-default)'}`,
-                                        backgroundColor: active ? 'var(--accent-primary-muted)' : 'transparent',
-                                        color: active ? 'var(--accent-primary)' : 'var(--text-muted)',
-                                        fontFamily: 'var(--font-sans)',
-                                    }}>
-                                    {FILTER_LABELS[f]}
-                                    {count > 0 && <span style={{ fontSize: 9, opacity: 0.8 }}>({count})</span>}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                                        active
+                                            ? 'bg-[var(--accent-primary)] text-white shadow-2xs'
+                                            : 'bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--border-default)]'
+                                    }`}
+                                >
+                                    <span>{FILTER_LABELS[f]}</span>
+                                    {count > 0 && <span className="font-mono text-[10px] opacity-80">({count})</span>}
                                 </button>
                             );
                         })}
                     </div>
                 </div>
 
-                <div style={{ padding: '10px 0' }}>
+                <div className="p-5 sm:p-6">
                     <ActivityTimeline
                         events={filteredEvents}
                         emptyText={filter === 'all'
