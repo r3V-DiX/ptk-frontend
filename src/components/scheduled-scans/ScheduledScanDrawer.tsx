@@ -14,6 +14,7 @@ import { describeLocal } from './CronPreview';
 import { timeAgo } from '@/lib/utils/time';
 import { statusInfo, formatNextRun } from './ScheduledScansTable';
 import type { ScheduledScan } from './types';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 // ─── History types ────────────────────────────────────────────────────────────
 
@@ -361,12 +362,12 @@ export function ScheduledScanDrawer({ scan, onClose }: DrawerProps) {
                       {scan.tools.map(t => (
                         <span key={t} style={{
                           padding:         '2px 8px', borderRadius: 'var(--radius-pill)',
-                          fontSize:        11, fontFamily: 'var(--font-mono)',
+                          fontSize:        11,
                           color:           'var(--accent-primary-text)',
                           backgroundColor: 'var(--accent-subtle)',
                           border:          '1px solid var(--accent-border)',
                         }}>
-                          {t}
+                          {getToolDisplayName(t)}
                         </span>
                       ))}
                     </div>
@@ -398,8 +399,8 @@ export function ScheduledScanDrawer({ scan, onClose }: DrawerProps) {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 2 }}>
                         {Object.entries(scan.options).map(([tool, opts]) => (
                           <div key={tool} style={{ fontFamily: 'var(--font-sans)', fontSize: 12 }}>
-                            <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-primary-text)', marginRight: 6 }}>
-                              {tool}
+                            <span style={{ color: 'var(--accent-primary-text)', marginRight: 6, fontWeight: 600 }}>
+                              {getToolDisplayName(tool)}
                             </span>
                             <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>
                               {JSON.stringify(opts)}

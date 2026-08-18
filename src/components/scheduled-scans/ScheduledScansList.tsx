@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { Plus, RefreshCw, Clock, Search, X } from 'lucide-react';
+import { Plus, RefreshCw, Clock, Search, X, CalendarClock, Play, Pause, Activity, CalendarDays } from 'lucide-react';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scans/types';
 import { useAuth } from '@/contexts/auth-context';
@@ -12,6 +12,7 @@ import { isDueToday } from './ScheduledScansTable';
 import { ScheduledScansTable } from './ScheduledScansTable';
 import { ScheduledScanDrawer } from './ScheduledScanDrawer';
 import ConfirmDialog from '../ui/ConfirmDialog';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 // ─── Filter types ─────────────────────────────────────────────────────────────
 
@@ -197,69 +198,72 @@ function ScheduledScansListContent() {
   };
 
   return (
-    <div style={{ padding: 'clamp(16px, 3vw, 24px)', display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className="p-4 sm:p-6 lg:p-8 flex flex-col gap-6 max-w-7xl mx-auto w-full">
 
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+      {/* Header Banner */}
+      <div className="p-6 sm:p-7 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 style={{ fontFamily: 'var(--font-sans)', fontSize: 20, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 4px' }}>
-            Scheduled Scans
-          </h1>
-          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
-            {loading
-              ? 'Loading…'
-              : `${scans.length} schedule${scans.length !== 1 ? 's' : ''} · ${activeCount} active`}
+          <div className="flex items-center gap-2.5 mb-1.5">
+            <div className="w-9 h-9 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary-text)]">
+              <CalendarClock size={18} />
+            </div>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-primary)] m-0">
+              Scheduled Scans
+            </h1>
+          </div>
+          <p className="text-xs sm:text-sm text-[var(--text-secondary)] m-0">
+            {loading ? (
+              'Synchronizing active scan schedules…'
+            ) : (
+              <span>
+                Automating recurring security audits across <strong className="text-[var(--text-primary)]">{scans.length} schedule{scans.length !== 1 ? 's' : ''}</strong> ({activeCount} active, {pausedCount} paused)
+              </span>
+            )}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+
+        <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => fetchScans()}
-            title="Refresh"
+            title="Refresh schedules"
             disabled={loading}
-            style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              width: 36, height: 36, borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-card)',
-              color: 'var(--text-muted)', cursor: loading ? 'default' : 'pointer',
-              opacity: loading ? 0.5 : 1,
-            }}
+            className="w-10 h-10 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-all cursor-pointer disabled:opacity-50 shadow-2xs"
           >
-            <RefreshCw size={14} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
           <Link
             href="/dashboard/scheduled-scans/new"
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '0 14px', height: 36, borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',
-              textDecoration: 'none', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600,
-            }}
+            className="inline-flex items-center justify-center gap-2 h-10 px-4 text-xs font-bold rounded-xl bg-[var(--accent-primary)] hover:opacity-90 text-white transition-all no-underline shadow-xs cursor-pointer"
           >
-            <Plus size={14} /> New Schedule
+            <Plus size={15} strokeWidth={2.5} />
+            <span>New Schedule</span>
           </Link>
         </div>
       </div>
 
-      {/* Stats strip */}
+      {/* Stats Cards */}
       {!loading && scans.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[
-            { label: 'Total',     value: scans.length,  color: 'var(--text-primary)'   },
-            { label: 'Active',    value: activeCount,   color: 'var(--status-success)' },
-            { label: 'Paused',    value: pausedCount,   color: 'var(--text-muted)'     },
-            { label: 'Due Today', value: dueTodayCount, color: 'var(--accent-primary)' },
-          ].map(s => (
-            <div key={s.label} style={{
-              padding: '10px 14px', borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-subtle)',
-            }}>
-              <p style={{
-                fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em',
-                color: 'var(--text-muted)', margin: '0 0 4px', fontFamily: 'var(--font-sans)',
-              }}>
-                {s.label}
-              </p>
-              <p style={{ fontSize: 22, fontWeight: 700, color: s.color, margin: 0, fontFamily: 'var(--font-sans)', lineHeight: 1 }}>
+            { label: 'Total Schedules', value: scans.length, icon: Activity, color: 'text-[var(--text-primary)]', bg: 'bg-[var(--bg-elevated)]' },
+            { label: 'Active Schedules', value: activeCount, icon: Play, color: 'text-[var(--status-success)]', bg: 'bg-[var(--status-success-bg)]' },
+            { label: 'Paused Schedules', value: pausedCount, icon: Pause, color: 'text-[var(--text-muted)]', bg: 'bg-[var(--bg-elevated)]' },
+            { label: 'Due Today', value: dueTodayCount, icon: CalendarDays, color: 'text-[var(--accent-primary-text)]', bg: 'bg-[var(--accent-subtle)]' },
+          ].map((s) => (
+            <div
+              key={s.label}
+              className="p-4 sm:p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xs flex flex-col justify-between"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  {s.label}
+                </span>
+                <div className={`w-7 h-7 rounded-lg ${s.bg} flex items-center justify-center ${s.color}`}>
+                  <s.icon size={13} />
+                </div>
+              </div>
+              <p className={`text-2xl sm:text-3xl font-black font-mono tracking-tight m-0 ${s.color}`}>
                 {s.value}
               </p>
             </div>
@@ -269,200 +273,163 @@ function ScheduledScansListContent() {
 
       {/* Error */}
       {error && (
-        <div style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-          padding: '12px 16px', borderRadius: 'var(--radius-sm)',
-          border: '1px solid var(--danger-border)', backgroundColor: 'var(--danger-dim)',
-          fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--danger)',
-        }}>
+        <div className="flex items-center justify-between gap-3 p-4 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-dim)] text-xs font-semibold text-[var(--danger)]">
           <span>{error}</span>
           <button
+            type="button"
             onClick={() => fetchScans()}
-            style={{
-              padding: '4px 12px', borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--danger-border)', backgroundColor: 'transparent',
-              color: 'var(--danger)', cursor: 'pointer', fontSize: 12,
-              fontFamily: 'var(--font-sans)', fontWeight: 500,
-            }}
+            className="px-3 py-1.5 rounded-lg border border-[var(--danger-border)] bg-transparent text-[var(--danger)] text-xs font-bold cursor-pointer"
           >
             Retry
           </button>
         </div>
       )}
 
-      {/* Filter bar */}
+      {/* Filter Bar */}
       {!loading && scans.length > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div className="flex items-center justify-between gap-3 flex-wrap bg-[var(--bg-card)] p-3 sm:p-4 rounded-2xl border border-[var(--border-default)] shadow-2xs">
+          <div className="flex items-center gap-2.5 flex-wrap flex-1 min-w-[260px]">
+            {/* Search Input */}
+            <div className="relative flex-1 min-w-[200px] max-w-sm">
+              <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search target hostname or label…"
+                className="w-full h-9 pl-9 pr-8 text-xs rounded-xl bg-[var(--bg-input)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] focus:outline-none text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all font-sans"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-transparent border-none p-0 cursor-pointer"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
 
-          {/* Search */}
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 8,
-            width: 220, padding: '7px 12px', borderRadius: 'var(--radius-sm)',
-            border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-input)',
-          }}>
-            <Search size={13} color="var(--text-muted)" style={{ flexShrink: 0 }} />
-            <input
-              type="text" value={search} onChange={e => setSearch(e.target.value)}
-              placeholder="Search target or label…"
-              style={{
-                flex: 1, border: 'none', outline: 'none', background: 'transparent',
-                fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-primary)',
-              }}
-            />
-            {search && (
-              <button onClick={() => setSearch('')} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--text-muted)', display: 'flex' }}>
-                <X size={12} />
-              </button>
+            {/* Segmented Status Pills */}
+            <div className="inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+              {(['all', 'active', 'paused'] as StatusFilter[]).map((f) => {
+                const isActive = statusFilter === f;
+                return (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setStatusFilter(f)}
+                    className={`px-3 py-1 text-xs font-semibold rounded-lg capitalize transition-all cursor-pointer border-none ${
+                      isActive
+                        ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-2xs'
+                        : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {f}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Frequency Select */}
+            <select
+              value={freqFilter}
+              onChange={(e) => setFreqFilter(e.target.value as FreqFilter)}
+              className="h-9 px-3 text-xs rounded-xl bg-[var(--bg-input)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-[var(--text-secondary)] focus:text-[var(--text-primary)] focus:outline-none cursor-pointer font-sans"
+            >
+              <option value="all">All Frequencies</option>
+              <option value="hourly">Hourly</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+              <option value="custom">Custom Cron</option>
+            </select>
+
+            {/* Tool Select */}
+            {allTools.length > 0 && (
+              <select
+                value={toolFilter}
+                onChange={(e) => setToolFilter(e.target.value)}
+                className="h-9 px-3 text-xs rounded-xl bg-[var(--bg-input)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-[var(--text-secondary)] focus:text-[var(--text-primary)] focus:outline-none cursor-pointer font-sans"
+              >
+                <option value="all">All Tools</option>
+                {allTools.map((t) => (
+                  <option key={t} value={t}>
+                    {getToolDisplayName(t)}
+                  </option>
+                ))}
+              </select>
             )}
           </div>
 
-          {/* Status pills */}
-          <div style={{ display: 'flex', gap: 4 }}>
-            {(['all', 'active', 'paused'] as StatusFilter[]).map(f => (
+          {/* Filter Result Counter & Reset */}
+          {hasActiveFilters && (
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-[var(--text-muted)] font-medium">
+                Showing <strong className="text-[var(--text-primary)]">{filtered.length}</strong> of {scans.length}
+              </span>
               <button
-                key={f} onClick={() => setStatusFilter(f)}
-                style={{
-                  padding: '5px 11px', borderRadius: 'var(--radius-pill)',
-                  border: `1px solid ${statusFilter === f ? 'var(--accent-primary)' : 'var(--border-default)'}`,
-                  backgroundColor: statusFilter === f ? 'var(--accent-subtle)' : 'transparent',
-                  color: statusFilter === f ? 'var(--accent-primary)' : 'var(--text-muted)',
-                  cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 12,
-                  fontWeight: 500, textTransform: 'capitalize',
-                }}
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] cursor-pointer transition-all shadow-2xs"
               >
-                {f}
+                <X size={12} />
+                <span>Reset</span>
               </button>
-            ))}
-          </div>
-
-          {/* Frequency select */}
-          <select
-            value={freqFilter}
-            onChange={e => setFreqFilter(e.target.value as FreqFilter)}
-            style={{
-              padding: '5px 10px', borderRadius: 'var(--radius-sm)',
-              border: `1px solid ${freqFilter !== 'all' ? 'var(--accent-primary)' : 'var(--border-default)'}`,
-              backgroundColor: freqFilter !== 'all' ? 'var(--accent-subtle)' : 'var(--bg-input)',
-              color: freqFilter !== 'all' ? 'var(--accent-primary)' : 'var(--text-secondary)',
-              fontFamily: 'var(--font-sans)', fontSize: 12, cursor: 'pointer',
-              outline: 'none',
-            }}
-          >
-            <option value="all">All frequencies</option>
-            <option value="hourly">Hourly</option>
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
-            <option value="monthly">Monthly</option>
-            <option value="custom">Custom</option>
-          </select>
-
-          {/* Tool select — only shown when there are tools to filter */}
-          {allTools.length > 0 && (
-            <select
-              value={toolFilter}
-              onChange={e => setToolFilter(e.target.value)}
-              style={{
-                padding: '5px 10px', borderRadius: 'var(--radius-sm)',
-                border: `1px solid ${toolFilter !== 'all' ? 'var(--accent-primary)' : 'var(--border-default)'}`,
-                backgroundColor: toolFilter !== 'all' ? 'var(--accent-subtle)' : 'var(--bg-input)',
-                color: toolFilter !== 'all' ? 'var(--accent-primary)' : 'var(--text-secondary)',
-                fontFamily: 'var(--font-sans)', fontSize: 12, cursor: 'pointer',
-                outline: 'none',
-              }}
-            >
-              <option value="all">All tools</option>
-              {allTools.map(t => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-          )}
-
-          {/* Clear filters */}
-          {hasActiveFilters && (
-            <button
-              onClick={clearFilters}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 4,
-                padding: '5px 10px', borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--border-default)', backgroundColor: 'transparent',
-                color: 'var(--text-muted)', cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 12,
-              }}
-            >
-              <X size={11} /> Clear
-            </button>
-          )}
-
-          {/* Result count */}
-          {hasActiveFilters && (
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)' }}>
-              {filtered.length} of {scans.length}
-            </span>
+            </div>
           )}
         </div>
       )}
 
-      {/* Loading skeleton */}
+      {/* Loading Skeleton */}
       {loading && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {[...Array(5)].map((_, i) => (
+        <div className="flex flex-col gap-3">
+          {[...Array(4)].map((_, i) => (
             <div
               key={i}
-              className="ptk-skeleton"
-              style={{ height: 48, borderRadius: 'var(--radius-sm)', opacity: 1 - i * 0.18 }}
+              className="h-16 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] animate-pulse"
+              style={{ opacity: 1 - i * 0.2 }}
             />
           ))}
         </div>
       )}
 
-      {/* Empty state — no schedules at all */}
+      {/* Empty State — No Schedules */}
       {!loading && !error && scans.length === 0 && (
-        <div style={{
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          padding: '60px 24px', gap: 12,
-          backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)',
-          borderRadius: 'var(--radius-md)',
-        }}>
-          <Clock size={40} color="var(--border-strong)" strokeWidth={1.2} />
-          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
-            No scheduled scans yet
-          </p>
-          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-muted)', margin: 0, textAlign: 'center', maxWidth: 320 }}>
-            Automate your security scanning on a recurring cron schedule. Set it once — Pentoolkit runs it for you.
-          </p>
+        <div className="p-12 sm:p-16 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-col items-center justify-center text-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary-text)]">
+            <CalendarClock size={28} />
+          </div>
+          <div>
+            <h3 className="text-base sm:text-lg font-black text-[var(--text-primary)] m-0 mb-1">
+              No Scheduled Scans Configured
+            </h3>
+            <p className="text-xs sm:text-sm text-[var(--text-muted)] m-0 max-w-md">
+              Automate continuous attack surface audits on a recurring hourly, daily, or weekly cron schedule.
+            </p>
+          </div>
           <Link
             href="/dashboard/scheduled-scans/new"
-            style={{
-              marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '8px 16px', borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',
-              textDecoration: 'none', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600,
-            }}
+            className="inline-flex items-center gap-2 h-10 px-5 text-xs font-bold rounded-xl bg-[var(--accent-primary)] hover:opacity-90 text-white transition-all no-underline shadow-xs cursor-pointer mt-2"
           >
-            <Plus size={14} /> New Schedule
+            <Plus size={15} strokeWidth={2.5} />
+            <span>Create First Schedule</span>
           </Link>
         </div>
       )}
 
-      {/* Empty state — no results after filtering */}
+      {/* Empty State — Filter Zero */}
       {!loading && scans.length > 0 && filtered.length === 0 && (
-        <div style={{
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          padding: '40px 24px', gap: 10,
-          backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)',
-          borderRadius: 'var(--radius-md)',
-        }}>
-          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
-            No schedules match your filters
+        <div className="p-10 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-col items-center justify-center text-center gap-3">
+          <p className="text-sm font-bold text-[var(--text-primary)] m-0">
+            No scheduled scans match your active filters
           </p>
           <button
+            type="button"
             onClick={clearFilters}
-            style={{
-              padding: '6px 14px', borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--border-default)', backgroundColor: 'transparent',
-              color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 13,
-            }}
+            className="px-4 py-2 text-xs font-bold rounded-xl text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-white cursor-pointer transition-all shadow-2xs"
           >
-            Clear filters
+            Clear All Filters
           </button>
         </div>
       )}
@@ -475,25 +442,25 @@ function ScheduledScansListContent() {
           toggling={toggling}
           deleting={deleting}
           triggering={triggering}
-          onSelect={id => setSelectedId(prev => prev === id ? null : id)}
+          onSelect={(id) => setSelectedId((prev) => (prev === id ? null : id))}
           onToggle={handleToggle}
-          onDelete={id => setDeleteId(id)}
+          onDelete={(id) => setDeleteId(id)}
           onTrigger={handleTrigger}
         />
       )}
 
-      {/* Detail drawer */}
+      {/* Detail Drawer */}
       <ScheduledScanDrawer
         scan={selectedScan}
         onClose={() => setSelectedId(null)}
       />
 
-      {/* Delete confirmation */}
+      {/* Delete Confirmation */}
       <ConfirmDialog
         open={!!deleteId}
-        title="Delete schedule"
-        message="This schedule will stop running permanently."
-        detail="Past scans from this schedule are not affected."
+        title="Delete scan schedule"
+        message="This recurring schedule will be terminated permanently."
+        detail="Previously completed scan runs and security findings generated by this schedule remain preserved in your history."
         confirmLabel="Delete Schedule"
         variant="danger"
         onConfirm={async () => {

@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import {
-  Clock, Pencil, Trash2, ExternalLink, Play, Bell, BellOff,
+  Clock, Pencil, Trash2, ExternalLink, Play, Bell, BellOff, CheckCircle2, PauseCircle, AlertTriangle,
 } from 'lucide-react';
 import { describeLocal } from './CronPreview';
 import { timeAgo } from '@/lib/utils/time';
 import type { ScheduledScan } from './types';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -67,112 +68,77 @@ export function ScheduledScanRow({
   return (
     <tr
       onClick={onSelect}
-      style={{
-        cursor:          'pointer',
-        borderBottom:    '1px solid var(--border-subtle)',
-        backgroundColor: selected ? 'var(--accent-subtle)' : 'transparent',
-        transition:      'background 0.1s',
-      }}
-      onMouseEnter={e => {
-        if (!selected) e.currentTarget.style.backgroundColor = 'var(--bg-elevated)';
-      }}
-      onMouseLeave={e => {
-        if (!selected) e.currentTarget.style.backgroundColor = 'transparent';
-      }}
+      className={`group cursor-pointer border-b border-[var(--border-subtle)] transition-colors ${
+        selected ? 'bg-[var(--accent-subtle)]' : 'hover:bg-[var(--bg-elevated)] bg-transparent'
+      }`}
     >
-      {/* Status dot + label */}
-      <td style={{ padding: '11px 16px', whiteSpace: 'nowrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-          <span style={{
-            width:           7, height: 7, borderRadius: '50%', flexShrink: 0,
-            backgroundColor: color,
-            boxShadow:       urgent ? `0 0 0 3px var(--danger-dim)` : undefined,
-          }} />
-          <span style={{
-            fontSize:   11, fontWeight: 600, fontFamily: 'var(--font-sans)',
-            color, textTransform: 'uppercase' as const, letterSpacing: '0.05em',
-          }}>
-            {label}
-          </span>
+      {/* Status Pill */}
+      <td className="px-4 py-3.5 whitespace-nowrap">
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase"
+          style={{
+            backgroundColor: scan.is_active ? (urgent ? 'var(--danger-dim)' : 'var(--status-success-bg)') : 'var(--bg-elevated)',
+            color: color,
+            border: `1px solid ${scan.is_active ? (urgent ? 'var(--danger-border)' : 'var(--success-border)') : 'var(--border-default)'}`,
+          }}
+        >
+          <span
+            className={`w-2 h-2 rounded-full ${scan.is_active ? (urgent ? 'animate-ping' : 'animate-pulse') : ''}`}
+            style={{ backgroundColor: color }}
+          />
+          <span>{label}</span>
         </div>
       </td>
 
-      {/* Target */}
-      <td style={{ padding: '11px 16px', maxWidth: 220 }}>
-        <div style={{
-          fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 500,
-          color: 'var(--text-primary)', whiteSpace: 'nowrap',
-          overflow: 'hidden', textOverflow: 'ellipsis',
-        }}>
+      {/* Target Hostname */}
+      <td className="px-4 py-3.5 max-w-[240px]">
+        <div className="font-mono text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
           {scan.target ?? (
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11 }}>
-              Group scan
+            <span className="font-sans text-xs font-semibold text-[var(--text-secondary)]">
+              Group Scan
             </span>
           )}
         </div>
         {scan.label && (
-          <div style={{
-            fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)',
-            marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-          }}>
+          <div className="font-sans text-[11px] text-[var(--text-muted)] truncate mt-0.5">
             {scan.label}
           </div>
         )}
         {!scan.target && scan.target_group_id && (
-          <div style={{
-            fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)',
-            marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-          }}>
+          <div className="font-mono text-[10px] text-[var(--text-muted)] truncate mt-0.5">
             {scan.target_group_id}
           </div>
         )}
       </td>
 
-      {/* Schedule */}
-      <td style={{ padding: '11px 16px', whiteSpace: 'nowrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          <Clock size={11} color="var(--text-muted)" style={{ flexShrink: 0 }} />
-          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-secondary)' }}>
-            {schedule}
-          </span>
+      {/* Schedule Interval */}
+      <td className="px-4 py-3.5 whitespace-nowrap">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
+          <Clock size={12} className="text-[var(--text-muted)] flex-shrink-0" />
+          <span>{schedule}</span>
         </div>
-        <div style={{
-          fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)',
-          marginTop: 2,
-        }}>
+        <div className="font-mono text-[10px] text-[var(--text-muted)] mt-0.5">
           {scan.cron_expression}
         </div>
       </td>
 
       {/* Tools */}
-      <td style={{ padding: '11px 16px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'nowrap' }}>
-          {scan.tools.slice(0, 3).map(t => (
-            <span key={t} style={{
-              padding:         '2px 7px', borderRadius: 'var(--radius-pill)',
-              fontSize:        10, fontFamily: 'var(--font-mono)',
-              color:           'var(--accent-primary-text)',
-              backgroundColor: 'var(--accent-subtle)',
-              border:          '1px solid var(--accent-border)',
-              whiteSpace:      'nowrap',
-            }}>
-              {t}
+      <td className="px-4 py-3.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {scan.tools.slice(0, 3).map((t) => (
+            <span
+              key={t}
+              className="px-2 py-0.5 rounded-md text-[11px] font-semibold text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] whitespace-nowrap"
+            >
+              {getToolDisplayName(t)}
             </span>
           ))}
           {scan.tools.length > 3 && (
-            <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', whiteSpace: 'nowrap' }}>
+            <span className="text-[10px] font-semibold text-[var(--text-muted)] whitespace-nowrap">
               +{scan.tools.length - 3}
             </span>
           )}
           {scan.preset_key && (
-            <span style={{
-              padding:         '2px 7px', borderRadius: 'var(--radius-pill)',
-              fontSize:        10, fontFamily: 'var(--font-sans)', fontWeight: 500,
-              color:           '#8B5CF6',
-              backgroundColor: 'rgba(139,92,246,0.10)',
-              border:          '1px solid rgba(139,92,246,0.25)',
-              whiteSpace:      'nowrap', textTransform: 'capitalize' as const,
-            }}>
+            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold text-purple-400 bg-purple-500/10 border border-purple-500/20 capitalize whitespace-nowrap">
               {scan.preset_key.replace(/_/g, ' ')}
             </span>
           )}
@@ -180,44 +146,47 @@ export function ScheduledScanRow({
       </td>
 
       {/* Next run */}
-      <td style={{ padding: '11px 16px', whiteSpace: 'nowrap' }}>
+      <td className="px-4 py-3.5 whitespace-nowrap">
         {scan.is_active ? (
-          <span style={{
-            fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: urgent ? 700 : 400,
-            color: urgent ? 'var(--danger)' : today ? 'var(--status-warning)' : 'var(--text-secondary)',
-          }}>
+          <span
+            className="text-xs"
+            style={{
+              fontWeight: urgent ? 700 : 500,
+              color: urgent ? 'var(--danger)' : today ? 'var(--status-warning)' : 'var(--text-secondary)',
+            }}
+          >
             {nextLabel}
           </span>
         ) : (
-          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)' }}>—</span>
+          <span className="text-xs text-[var(--text-muted)]">—</span>
         )}
       </td>
 
       {/* Runs / last run */}
-      <td style={{ padding: '11px 16px', whiteSpace: 'nowrap' }}>
-        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-secondary)' }}>
+      <td className="px-4 py-3.5 whitespace-nowrap">
+        <div className="text-xs text-[var(--text-secondary)] font-medium">
           {scan.last_run_at ? timeAgo(scan.last_run_at) : 'Never'}
         </div>
-        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 10, color: 'var(--text-muted)', marginTop: 1 }}>
+        <div className="text-[10px] text-[var(--text-muted)] mt-0.5">
           {scan.run_count > 0 ? `${scan.run_count} run${scan.run_count !== 1 ? 's' : ''}` : 'No runs yet'}
         </div>
       </td>
 
       {/* Notify indicators */}
-      <td style={{ padding: '11px 16px' }}>
-        <div style={{ display: 'flex', gap: 4 }}>
+      <td className="px-4 py-3.5">
+        <div className="flex items-center gap-2">
           <span title={scan.notify_on_complete ? 'Notifies on complete' : 'No completion notification'}>
             <Bell
-              size={13}
-              color={scan.notify_on_complete ? 'var(--status-success)' : 'var(--border-strong)'}
-              strokeWidth={1.5}
+              size={14}
+              className={scan.notify_on_complete ? 'text-[var(--status-success)]' : 'text-[var(--border-strong)]'}
+              strokeWidth={1.75}
             />
           </span>
           <span title={scan.notify_on_failure ? 'Notifies on failure' : 'No failure notification'}>
             <BellOff
-              size={13}
-              color={scan.notify_on_failure ? 'var(--status-warning)' : 'var(--border-strong)'}
-              strokeWidth={1.5}
+              size={14}
+              className={scan.notify_on_failure ? 'text-[var(--status-warning)]' : 'text-[var(--border-strong)]'}
+              strokeWidth={1.75}
             />
           </span>
         </div>
@@ -225,79 +194,73 @@ export function ScheduledScanRow({
 
       {/* Actions */}
       <td
-        style={{ padding: '11px 12px' }}
-        onClick={e => e.stopPropagation()}
+        className="px-4 py-3.5 text-right"
+        onClick={(e) => e.stopPropagation()}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          {/* Toggle switch */}
+        <div className="flex items-center justify-end gap-1.5">
+          {/* Toggle Switch */}
           <button
+            type="button"
             onClick={onToggle}
             disabled={toggling}
-            title={scan.is_active ? 'Pause' : 'Resume'}
+            title={scan.is_active ? 'Pause recurring schedule' : 'Resume recurring schedule'}
+            className="relative w-8 h-5 rounded-full transition-all cursor-pointer disabled:opacity-50 flex-shrink-0"
             style={{
-              position:        'relative', width: 32, height: 17,
-              borderRadius:    999,
               backgroundColor: scan.is_active ? 'var(--status-success)' : 'var(--bg-elevated)',
-              border:          `1px solid ${scan.is_active ? 'var(--status-success)' : 'var(--border-strong)'}`,
-              cursor:          toggling ? 'wait' : 'pointer',
-              transition:      'all 0.2s', opacity: toggling ? 0.5 : 1,
-              marginRight:     4,
-              flexShrink:      0,
+              border: `1px solid ${scan.is_active ? 'var(--status-success)' : 'var(--border-strong)'}`,
             }}
           >
-            <span style={{
-              position:        'absolute', top: 2,
-              left:            scan.is_active ? 14 : 2,
-              width:           11, height: 11, borderRadius: '50%',
-              backgroundColor: scan.is_active ? '#fff' : 'var(--text-muted)',
-              transition:      'left 0.2s',
-            }} />
+            <span
+              className="absolute top-0.5 w-3.5 h-3.5 rounded-full bg-white transition-all shadow-2xs"
+              style={{
+                left: scan.is_active ? 14 : 2,
+                backgroundColor: scan.is_active ? '#fff' : 'var(--text-muted)',
+              }}
+            />
           </button>
 
-          <ActionBtn title="Edit" href={`/dashboard/scheduled-scans/${scan.id}/edit`}>
-            <Pencil size={12} />
-          </ActionBtn>
+          {/* Edit Button */}
+          <Link
+            href={`/dashboard/scheduled-scans/${scan.id}/edit`}
+            title="Edit schedule parameters"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] border border-transparent hover:border-[var(--border-default)] transition-all no-underline"
+          >
+            <Pencil size={13} />
+          </Link>
 
+          {/* Trigger Scan Button */}
           {scan.is_active && (
             <button
+              type="button"
               onClick={onTrigger}
               disabled={triggering}
-              title="Run now"
-              style={actionBtnStyle(triggering ? 0.4 : 1)}
-              onMouseEnter={e => {
-                (e.currentTarget as HTMLElement).style.color = 'var(--status-success)';
-                (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--status-success-bg)';
-              }}
-              onMouseLeave={e => {
-                (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)';
-                (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
-              }}
+              title="Run schedule immediately"
+              className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-success)] hover:bg-[var(--status-success-bg)] border border-transparent hover:border-[var(--success-border)] transition-all cursor-pointer disabled:opacity-40"
             >
-              <Play size={12} />
+              <Play size={13} />
             </button>
           )}
 
+          {/* View Last Scan Link */}
           {scan.last_scan_id && (
-            <ActionBtn title="View last scan" href={`/dashboard/scans/${scan.last_scan_id}`} hoverColor="var(--accent-primary)">
-              <ExternalLink size={12} />
-            </ActionBtn>
+            <Link
+              href={`/dashboard/scans/${scan.last_scan_id}`}
+              title="View latest scan results"
+              className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-primary-text)] hover:bg-[var(--accent-subtle)] border border-transparent hover:border-[var(--accent-border)] transition-all no-underline"
+            >
+              <ExternalLink size={13} />
+            </Link>
           )}
 
+          {/* Delete Button */}
           <button
+            type="button"
             onClick={onDelete}
             disabled={deleting}
-            title="Delete"
-            style={actionBtnStyle(deleting ? 0.4 : 1)}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLElement).style.color = 'var(--danger)';
-              (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--danger-dim)';
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)';
-              (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
-            }}
+            title="Delete schedule"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--danger-dim)] border border-transparent hover:border-[var(--danger-border)] transition-all cursor-pointer disabled:opacity-40"
           >
-            <Trash2 size={12} />
+            <Trash2 size={13} />
           </button>
         </div>
       </td>
@@ -305,9 +268,9 @@ export function ScheduledScanRow({
   );
 }
 
-// ─── Table shell ──────────────────────────────────────────────────────────────
+// ─── Table Shell ──────────────────────────────────────────────────────────────
 
-const COLS = ['Status', 'Target', 'Schedule', 'Tools', 'Next Run', 'Last Run', 'Notify', 'Actions'];
+const COLS = ['Status', 'Target Host', 'Schedule', 'Tool Engine', 'Next Run', 'Last Run', 'Notify', 'Actions'];
 
 interface TableProps {
   scans:      ScheduledScan[];
@@ -326,46 +289,35 @@ export function ScheduledScansTable({
   onSelect, onToggle, onDelete, onTrigger,
 }: TableProps) {
   return (
-    <div style={{
-      backgroundColor: 'var(--bg-card)',
-      border:          '1px solid var(--border-default)',
-      borderRadius:    'var(--radius-md)',
-      overflow:        'hidden',
-    }}>
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+    <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl overflow-hidden shadow-xs">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse table-fixed">
           <colgroup>
-            <col style={{ width: 90  }} />
-            <col style={{ width: 200 }} />
-            <col style={{ width: 180 }} />
+            <col style={{ width: 110 }} />
             <col style={{ width: 220 }} />
-            <col style={{ width: 90  }} />
+            <col style={{ width: 190 }} />
+            <col style={{ width: 230 }} />
             <col style={{ width: 100 }} />
-            <col style={{ width: 70  }} />
-            <col style={{ width: 140 }} />
+            <col style={{ width: 110 }} />
+            <col style={{ width: 80  }} />
+            <col style={{ width: 150 }} />
           </colgroup>
           <thead>
-            <tr style={{ borderBottom: '1px solid var(--border-default)' }}>
-              {COLS.map(h => (
-                <th key={h} style={{
-                  padding:         '10px 16px',
-                  textAlign:       'left',
-                  fontSize:        10,
-                  fontWeight:      600,
-                  textTransform:   'uppercase' as const,
-                  letterSpacing:   '0.07em',
-                  color:           'var(--text-muted)',
-                  backgroundColor: 'var(--bg-elevated)',
-                  whiteSpace:      'nowrap',
-                  fontFamily:      'var(--font-sans)',
-                }}>
+            <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
+              {COLS.map((h, idx) => (
+                <th
+                  key={h}
+                  className={`px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-sans whitespace-nowrap ${
+                    idx === COLS.length - 1 ? 'text-right' : 'text-left'
+                  }`}
+                >
                   {h}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {scans.map(scan => (
+            {scans.map((scan) => (
               <ScheduledScanRow
                 key={scan.id}
                 scan={scan}
@@ -383,44 +335,5 @@ export function ScheduledScansTable({
         </table>
       </div>
     </div>
-  );
-}
-
-// ─── Shared action button helpers ─────────────────────────────────────────────
-
-function actionBtnStyle(opacity: number): React.CSSProperties {
-  return {
-    display:         'flex', alignItems: 'center', justifyContent: 'center',
-    width:           26, height: 26, borderRadius: 'var(--radius-xs)',
-    color:           'var(--text-muted)', background: 'none', border: 'none',
-    cursor:          'pointer', transition: 'all 0.12s', opacity,
-  };
-}
-
-function ActionBtn({
-  href, title, children, hoverColor = 'var(--text-primary)',
-}: {
-  href: string; title: string; children: React.ReactNode; hoverColor?: string;
-}) {
-  return (
-    <Link
-      href={href}
-      title={title}
-      style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        width: 26, height: 26, borderRadius: 'var(--radius-xs)',
-        color: 'var(--text-muted)', textDecoration: 'none', transition: 'all 0.12s',
-      }}
-      onMouseEnter={e => {
-        (e.currentTarget as HTMLElement).style.color = hoverColor;
-        (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-elevated)';
-      }}
-      onMouseLeave={e => {
-        (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)';
-        (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
-      }}
-    >
-      {children}
-    </Link>
   );
 }
