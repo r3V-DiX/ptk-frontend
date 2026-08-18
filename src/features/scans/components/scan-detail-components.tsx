@@ -62,6 +62,7 @@ function formatDuration(seconds: number): string {
 
 import type { ToolStatus } from '@/features/scans/hooks/use-scan-polling';
 import { deriveExecutionSummary } from '@/lib/utils/execution-coverage';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 const TOOL_META_STYLES: Partial<Record<ToolStatus, { bg: string; color: string; border: string; label?: string }>> = {
     failed:    { bg: 'var(--sev-critical-bg)', color: 'var(--sev-critical-text)', border: 'var(--sev-critical-border)', label: 'failed' },
@@ -122,8 +123,8 @@ export function ScanMetaGrid({ tools, toolStatuses, startedAt, durationSeconds, 
                         const sty   = ts ? TOOL_META_STYLES[ts] : undefined;
                         const count = findingsByTool?.[t];
                         return (
-                            <span key={t} title={sty?.label ? `${t}: ${sty.label}` : undefined} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 8px', borderRadius: 'var(--radius-sm)', fontSize: 11, fontFamily: 'var(--font-mono)', backgroundColor: sty?.bg ?? 'var(--bg-elevated)', border: `1px solid ${sty?.border ?? 'var(--border-default)'}`, color: sty?.color ?? 'var(--text-secondary)' }}>
-                                {t}
+                            <span key={t} title={sty?.label ? `${getToolDisplayName(t)}: ${sty.label}` : undefined} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 8px', borderRadius: 'var(--radius-sm)', fontSize: 11, fontFamily: 'var(--font-mono)', backgroundColor: sty?.bg ?? 'var(--bg-elevated)', border: `1px solid ${sty?.border ?? 'var(--border-default)'}`, color: sty?.color ?? 'var(--text-secondary)' }}>
+                                {getToolDisplayName(t)}
                                 {sty?.label && <span style={{ fontSize: 9, opacity: 0.8 }}>·{sty.label[0]}</span>}
                                 {count !== undefined && count > 0 && (
                                     <span style={{ fontSize: 9, fontWeight: 700, backgroundColor: 'var(--bg-card)', color: 'var(--text-muted)', border: '1px solid var(--border-default)', borderRadius: 3, padding: '0 4px', lineHeight: 1.7 }}>{count}</span>

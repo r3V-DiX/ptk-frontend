@@ -41,68 +41,84 @@ export default function ScanHeader({
     const isCancelledOrFailed = currentStatus === 'cancelled' || currentStatus === 'failed' || currentStatus === 'timeout';
 
     return (
-        <div>
-
+        <div className="flex flex-col gap-4">
             {/* Title row */}
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: actionError ? 16 : 0 }}>
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                 <div>
-                    {preset && preset !== 'custom' && (
-                        <div style={{ marginBottom: 6 }}>
-                            <span style={{ fontSize: 10, fontWeight: 600, padding: '3px 8px', borderRadius: 'var(--radius-pill)', color: 'var(--accent-primary)', backgroundColor: 'var(--accent-primary-muted)', border: '1px solid var(--accent-primary)', fontFamily: 'var(--font-sans)' }}>
-                                {PRESET_ICONS[preset] ?? ''} {PRESET_LABELS[preset] ?? preset}
+                    <div className="flex items-center gap-2.5 mb-2 flex-wrap">
+                        {preset && preset !== 'custom' && (
+                            <span className="px-2.5 py-1 rounded-full bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-xs font-bold text-[var(--accent-primary-text)] inline-flex items-center gap-1.5 shadow-2xs">
+                                <span>{PRESET_ICONS[preset] ?? '⚡'}</span>
+                                <span>{PRESET_LABELS[preset] ?? preset}</span>
                             </span>
-                        </div>
-                    )}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
-                        {targetId ? (
-                        <Link href={`/dashboard/targets/${targetId}`}
-                            style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)',
-                            margin: '0 0 4px 0', textDecoration: 'none', display: 'inline-block', fontFamily: 'var(--font-mono)' }}
-                            onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--accent-primary)')}
-                            onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'var(--text-primary)')}>
-                            {target} <span style={{ fontSize: 12, opacity: 0.5 }}>↗</span>
-                        </Link>
-                        ) : (
-                        <h1 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 4px 0', fontFamily: 'var(--font-mono)' }}>{target}</h1>
                         )}
                         <ScanStatusBadge status={currentStatus} />
                     </div>
-                    <p style={{ fontSize: 10, color: 'var(--text-faint)', margin: 0, fontFamily: 'var(--font-mono)' }}>{scanId}</p>
+
+                    <div className="flex items-center gap-3 flex-wrap">
+                        {targetId ? (
+                            <Link
+                                href={`/dashboard/targets/${targetId}`}
+                                className="text-xl sm:text-2xl font-black font-mono text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors no-underline inline-flex items-center gap-1.5"
+                            >
+                                <span>{target}</span>
+                                <span className="text-xs opacity-50">↗</span>
+                            </Link>
+                        ) : (
+                            <h1 className="text-xl sm:text-2xl font-black font-mono text-[var(--text-primary)] m-0">
+                                {target}
+                            </h1>
+                        )}
+                    </div>
                 </div>
 
                 {/* Action buttons */}
-                <div className="scan-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-
+                <div className="scan-header-actions flex items-center gap-2.5 flex-wrap self-start lg:self-auto">
                     {(currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing') && (
-                        <button onClick={onCancelClick} disabled={cancelling}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', cursor: cancelling ? 'not-allowed' : 'pointer', color: 'var(--sev-critical-text)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--sev-critical-border)', opacity: cancelling ? 0.5 : 1, fontFamily: 'var(--font-sans)', transition: 'all var(--transition-fast)' }}
-                            onMouseEnter={e => { if (!cancelling) (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--sev-critical-bg)'; }}
-                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-elevated)'; }}>
+                        <button
+                            type="button"
+                            onClick={onCancelClick}
+                            disabled={cancelling}
+                            className="inline-flex items-center justify-center gap-2 h-10 px-4 text-xs font-bold rounded-xl border border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical)] hover:text-white transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                        >
                             {cancelling ? 'Cancelling...' : '✕ Cancel Scan'}
                         </button>
                     )}
 
-                    <button onClick={onDeleteClick}
+                    <button
+                        type="button"
+                        onClick={onDeleteClick}
                         disabled={currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing' || currentStatus === 'cancelling'}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', cursor: 'pointer', color: 'var(--text-secondary)', backgroundColor: 'transparent', border: '1px solid var(--border-default)', opacity: (currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing' || currentStatus === 'cancelling') ? 0.5 : 1, fontFamily: 'var(--font-sans)', transition: 'all var(--transition-fast)' }}
-                        onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--sev-high-text)'; el.style.borderColor = 'var(--sev-high-border)'; el.style.backgroundColor = 'var(--sev-high-bg)'; }}
-                        onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-secondary)'; el.style.borderColor = 'var(--border-default)'; el.style.backgroundColor = 'transparent'; }}>
-                        <Trash2 size={13} /> Delete
+                        className="inline-flex items-center justify-center gap-2 h-10 px-4 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--sev-critical-bg)] hover:border-[var(--sev-critical-border)] text-[var(--text-secondary)] hover:text-[var(--sev-critical-text)] transition-all cursor-pointer shadow-2xs disabled:opacity-40"
+                    >
+                        <Trash2 size={13} />
+                        <span>Delete</span>
                     </button>
 
                     {(isCompleted || isCancelledOrFailed) && target && (
-                        <button onClick={onRescan} disabled={rescanning}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', cursor: rescanning ? 'not-allowed' : 'pointer', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', transition: 'all 0.15s', fontFamily: 'var(--font-sans)', opacity: rescanning ? 0.6 : 1 }}
-                            onMouseEnter={e => { if (!rescanning) { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--accent-primary)'; el.style.borderColor = 'var(--accent-primary)'; el.style.backgroundColor = 'var(--accent-primary-muted)'; } }}
-                            onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-secondary)'; el.style.borderColor = 'var(--border-default)'; el.style.backgroundColor = 'var(--bg-elevated)'; }}
-                            title={preset && preset !== 'custom' ? `Scan again with ${PRESET_LABELS[preset] ?? preset}` : 'Re-scan with same tools'}>
-                            {rescanning
-                                ? <><span style={{ width: 10, height: 10, borderRadius: '50%', border: '1.5px solid currentColor', borderTopColor: 'transparent', animation: 'sd-spin 0.7s linear infinite', display: 'inline-block' }} /> Rescanning...</>
-                                : <><RefreshCw size={13} /> {preset && preset !== 'custom' ? 'Scan Again' : 'Re-scan'}</>}
+                        <button
+                            type="button"
+                            onClick={onRescan}
+                            disabled={rescanning}
+                            className="inline-flex items-center justify-center gap-2 h-10 px-4 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                            title={preset && preset !== 'custom' ? `Scan again with ${PRESET_LABELS[preset] ?? preset}` : 'Re-scan with same tools'}
+                        >
+                            {rescanning ? (
+                                <>
+                                    <span className="w-3 h-3 rounded-full border-2 border-current border-t-transparent animate-spin inline-block" />
+                                    <span>Rescanning...</span>
+                                </>
+                            ) : (
+                                <>
+                                    <RefreshCw size={13} />
+                                    <span>{preset && preset !== 'custom' ? 'Scan Again' : 'Re-scan'}</span>
+                                </>
+                            )}
                         </button>
                     )}
+
                     {rescanError && (
-                        <span style={{ fontSize: 11, color: 'var(--sev-high-text)', fontFamily: 'var(--font-sans)' }}>{rescanError}</span>
+                        <span className="text-xs font-semibold text-[var(--sev-high-text)]">{rescanError}</span>
                     )}
 
                     {isCompleted && (
@@ -112,20 +128,10 @@ export default function ScanHeader({
                     {isCompleted && hasReport && (
                         <Link
                             href={`/dashboard/reports/${scanId}`}
-                            style={{
-                                display: 'inline-flex', alignItems: 'center', gap: 6,
-                                height: 32, padding: '0 14px',
-                                fontSize: 12, fontWeight: 600, fontFamily: 'var(--font-sans)',
-                                color: 'var(--accent-primary)',
-                                backgroundColor: 'var(--accent-primary-muted)',
-                                border: '1px solid var(--accent-border)',
-                                borderRadius: 'var(--radius-sm)',
-                                textDecoration: 'none', transition: 'all var(--transition-fast)',
-                            }}
-                            onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'var(--accent-subtle)'; el.style.borderColor = 'var(--accent-primary)'; }}
-                            onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'var(--accent-primary-muted)'; el.style.borderColor = 'var(--accent-border)'; }}
+                            className="inline-flex items-center justify-center gap-2 h-10 px-4 text-xs font-bold rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary)] hover:text-white transition-all no-underline shadow-2xs"
                         >
-                            <FileText size={12} /> View Report
+                            <FileText size={13} />
+                            <span>View Report</span>
                         </Link>
                     )}
                 </div>
@@ -133,9 +139,15 @@ export default function ScanHeader({
 
             {/* Error banner */}
             {actionError && (
-                <div style={{ marginBottom: 16, padding: '8px 14px', borderRadius: 'var(--radius-sm)', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderLeft: '3px solid var(--sev-high-text)', color: 'var(--sev-high-text)', fontFamily: 'var(--font-sans)' }}>
+                <div className="p-3 rounded-xl text-xs font-semibold flex items-center justify-between bg-[var(--sev-high-bg)] border border-[var(--sev-high-border)] text-[var(--sev-high-text)]">
                     <span>{actionError}</span>
-                    <button onClick={() => setActionError(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--sev-high-text)', fontSize: 13, marginLeft: 12, fontFamily: 'var(--font-sans)' }}>✕</button>
+                    <button
+                        type="button"
+                        onClick={() => setActionError(null)}
+                        className="text-xs font-bold text-[var(--sev-high-text)] bg-transparent border-none cursor-pointer"
+                    >
+                        ✕
+                    </button>
                 </div>
             )}
         </div>

@@ -140,12 +140,7 @@ export default function ScanDetailPage() {
             )}
 
             {/* ══ HEADER CARD ═══════════════════════════════════════════ */}
-            <div style={{
-                backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-md)', padding: '20px 24px',
-                display: 'flex', flexDirection: 'column', gap: 14,
-                ...enterIn('slide-up', 300, 80),
-            }}>
+            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-6 sm:p-7 shadow-xs flex flex-col gap-4">
                 <ScanHeader
                     scanId={scanId} target={scan.target} preset={preset} tools={tools}
                     currentStatus={currentStatus} cancelling={cancelling}
@@ -184,21 +179,15 @@ export default function ScanDetailPage() {
 
             {/* ══ MAIN WORKSPACE — 70/30 split ═════════════════════════ */}
             <div
-                className="scan-workspace-grid"
-                style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 320px',
-                    gap: 16,
-                    alignItems: 'start',
-                    ...enterIn('slide-up', 300, 100),
-                }}
+                className="scan-workspace-grid grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start"
+                style={enterIn('slide-up', 300, 100)}
             >
                 {/* ── LEFT 70%: Findings workspace ─────────────────── */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
+                <div className="flex flex-col gap-4 min-w-0">
 
                     {/* Live findings (running scan only) */}
                     {currentStatus === 'running' && (
-                        <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
+                        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
                             <ScanLiveFindings
                                 findings={findings} findingsLoading={findingsLoading}
                                 scanStatus={currentStatus}
@@ -212,19 +201,17 @@ export default function ScanDetailPage() {
 
                     {/* Full findings table */}
                     {(isCompleted || findings.length > 0) && (
-                        <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
-                            <ScanFindingsTable
-                                findings={findings} filteredFindings={filteredFindings}
-                                findingsLoading={findingsLoading} findingsError={findingsError}
-                                severityFilter={severityFilter} currentStatus={currentStatus}
-                                toolStatuses={toolStatuses as Record<string, string> | undefined}
-                                tools={tools}
-                                onClearFilter={() => setSeverityFilter('all')}
-                                onRefresh={detail.fetchFindings}
-                                onSelectFinding={setSelectedFinding}
-                                onExclusionChange={handleToggleExclusion}
-                            />
-                        </div>
+                        <ScanFindingsTable
+                            findings={findings} filteredFindings={filteredFindings}
+                            findingsLoading={findingsLoading} findingsError={findingsError}
+                            severityFilter={severityFilter} currentStatus={currentStatus}
+                            toolStatuses={toolStatuses as Record<string, string> | undefined}
+                            tools={tools}
+                            onClearFilter={() => setSeverityFilter('all')}
+                            onRefresh={detail.fetchFindings}
+                            onSelectFinding={setSelectedFinding}
+                            onExclusionChange={handleToggleExclusion}
+                        />
                     )}
 
                     {/* Compliance risk */}
@@ -237,13 +224,13 @@ export default function ScanDetailPage() {
                 </div>
 
                 {/* ── RIGHT 30%: Execution + Intelligence ──────────── */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div className="flex flex-col gap-4">
 
                     {/* AI Insights */}
                     <ScanInsightsCard scanId={scanId} initialInsights={scan.ai_insights ?? null} />
 
                     {/* Execution Timeline (Pipeline + Activity + Logs) */}
-                    <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
+                    <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
                         <ScanExecutionTimeline
                             scan={scan} findings={findings} tools={tools}
                             toolStatuses={toolStatuses} currentTool={currentTool}
@@ -252,7 +239,7 @@ export default function ScanDetailPage() {
                     </div>
 
                     {/* Metadata */}
-                    <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', padding: '14px 16px' }}>
+                    <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 sm:p-6 shadow-xs">
                         <ScanMetaGrid
                             tools={tools} toolStatuses={toolStatuses}
                             startedAt={scan.started_at} durationSeconds={scan.duration_seconds}
@@ -267,28 +254,31 @@ export default function ScanDetailPage() {
 
             {/* ══ FOOTER — completion actions ══════════════════════════ */}
             {isCompleted && (
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', ...enterIn('fade-in', 200) }}>
+                <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 sm:p-5 shadow-xs flex items-center gap-3 flex-wrap animate-fadeUp">
                     {scan.target_id && (
-                        <Link href={`/dashboard/targets/${scan.target_id}`}
-                            style={{ padding: '7px 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', color: 'var(--accent-primary)', backgroundColor: 'var(--accent-primary-muted)', border: '1px solid var(--accent-border)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-subtle)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--accent-primary)'; }}
-                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary-muted)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--accent-border)'; }}>
-                            View Target Profile →
+                        <Link
+                            href={`/dashboard/targets/${scan.target_id}`}
+                            className="inline-flex items-center gap-2 h-10 px-4 text-xs font-bold rounded-xl text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-white transition-all no-underline shadow-2xs"
+                        >
+                            <span>View Target Profile</span>
+                            <span className="text-xs">→</span>
                         </Link>
                     )}
                     {findings.length > 0 && (
-                        <Link href={`/dashboard/findings?scan_id=${scanId}`}
-                            style={{ padding: '7px 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-strong)'; }}
-                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; }}>
-                            All Findings →
+                        <Link
+                            href={`/dashboard/findings?scan_id=${scanId}`}
+                            className="inline-flex items-center gap-2 h-10 px-4 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all no-underline shadow-2xs"
+                        >
+                            <span>All Findings</span>
+                            <span className="text-xs">→</span>
                         </Link>
                     )}
-                    <Link href={`/dashboard/scheduled-scans/new?target=${encodeURIComponent(scan.target)}&tools=${encodeURIComponent(tools.join(','))}`}
-                        style={{ padding: '7px 14px', fontSize: 12, fontWeight: 500, borderRadius: 'var(--radius-sm)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-strong)'; }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; }}>
-                        <CalendarClock size={12} /> Schedule recurring →
+                    <Link
+                        href={`/dashboard/scheduled-scans/new?target=${encodeURIComponent(scan.target)}&tools=${encodeURIComponent(tools.join(','))}`}
+                        className="inline-flex items-center gap-2 h-10 px-4 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all no-underline shadow-2xs"
+                    >
+                        <CalendarClock size={13} />
+                        <span>Schedule Recurring</span>
                     </Link>
                     <ScanReportButton scanId={scanId} />
                 </div>

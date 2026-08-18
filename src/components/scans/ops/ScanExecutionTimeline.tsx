@@ -33,28 +33,19 @@ export function ScanExecutionTimeline({
     ] as const).filter((t): t is { key: Tab; label: string } => t !== null);
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-
+        <div className="flex flex-col">
             {/* Tab strip */}
-            <div style={{
-                display: 'flex', background: 'var(--bg-elevated)',
-                borderBottom: '1px solid var(--border-default)',
-            }}>
+            <div className="flex items-center gap-1 p-2 bg-[var(--bg-elevated)] border-b border-[var(--border-default)]">
                 {tabs.map(tab => (
                     <button
                         key={tab.key}
+                        type="button"
                         onClick={() => setActiveTab(tab.key)}
-                        style={{
-                            padding: '8px 14px', fontSize: 11, fontFamily: 'var(--font-sans)',
-                            fontWeight: activeTab === tab.key ? 700 : 500,
-                            color: activeTab === tab.key ? 'var(--text-primary)' : 'var(--text-muted)',
-                            background: 'transparent', border: 'none', cursor: 'pointer',
-                            letterSpacing: '0.03em', transition: 'color 0.1s',
-                            borderBottom: activeTab === tab.key
-                                ? '2px solid var(--accent-primary)'
-                                : '2px solid transparent',
-                            marginBottom: -1,
-                        }}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                            activeTab === tab.key
+                                ? 'bg-[var(--bg-card)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] shadow-2xs'
+                                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]/50'
+                        }`}
                     >
                         {tab.label}
                     </button>

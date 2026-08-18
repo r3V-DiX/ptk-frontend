@@ -349,52 +349,30 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
 
   if (uiState === 'idle') {
     return (
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '16px 20px', borderRadius: 'var(--radius-lg)',
-        backgroundColor: 'var(--bg-card)',
-        border: '1px solid var(--border-default)',
-        gap: 16, flexWrap: 'wrap',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{
-            width: 36, height: 36, borderRadius: 'var(--radius-md)',
-            backgroundColor: 'var(--accent-subtle)',
-            border: '1px solid var(--accent-border)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            flexShrink: 0,
-          }}>
-            <Sparkles size={16} color="var(--accent-primary)" />
+      <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="p-3 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] shadow-2xs">
+            <Sparkles size={22} strokeWidth={2.2} />
           </div>
           <div>
-            <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 2px' }}>
+            <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0">
               AI Security Analysis
-            </p>
-            <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
-              Get an AI-powered security briefing for this scan
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] mt-1 m-0">
+              Generate an automated executive risk briefing powered by Claude AI.
             </p>
           </div>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flexShrink: 0 }}>
+        <div className="flex flex-col sm:items-end gap-1.5 flex-shrink-0">
           <button
+            type="button"
             onClick={handleGenerate}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '9px 18px', fontSize: 13, fontWeight: 600,
-              borderRadius: 'var(--radius-md)', cursor: 'pointer',
-              color: 'var(--text-inverse)',
-              backgroundColor: 'var(--accent-primary)',
-              border: '1px solid var(--accent-primary)',
-              transition: 'opacity 0.15s',
-              fontFamily: 'var(--font-sans)',
-            }}
-            onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '0.88')}
-            onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}
+            className="inline-flex items-center justify-center gap-2 h-10 px-5 text-xs font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all cursor-pointer shadow-md shadow-[var(--accent-primary)]/20"
           >
             <Sparkles size={14} />
-            Generate Analysis
+            <span>Generate Analysis</span>
           </button>
-          <span style={{ fontSize: 10, color: 'var(--text-faint)' }}>
+          <span className="text-[10px] text-[var(--text-muted)] font-mono">
             Powered by Claude AI
           </span>
         </div>

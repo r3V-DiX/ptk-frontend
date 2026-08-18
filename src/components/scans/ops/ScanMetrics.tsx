@@ -18,24 +18,21 @@ interface MetricCardProps {
 
 export function MetricCard({ label, value, sub, color, loading = false }: MetricCardProps) {
     return (
-        <div style={{
-            padding: '14px 16px',
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-default)',
-            borderRadius: 'var(--radius-md)',
-            display: 'flex', flexDirection: 'column', gap: 3,
-        }}>
-            <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-muted)' }}>
+        <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs flex flex-col justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
                 {label}
             </span>
             {loading ? (
-                <div style={{ height: 24, width: 40, borderRadius: 4, background: 'var(--bg-elevated)', animation: 'ops-pulse 1.5s ease-in-out infinite' }} />
+                <div className="h-7 w-20 rounded-md bg-[var(--bg-hover)] animate-pulse" />
             ) : (
-                <span style={{ fontSize: 24, fontWeight: 800, lineHeight: 1, color: color ?? 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
+                <span
+                    className="text-2xl sm:text-3xl font-black font-mono tracking-tight"
+                    style={{ color: color ?? 'var(--text-primary)' }}
+                >
                     {value}
                 </span>
             )}
-            {sub && <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{sub}</span>}
+            {sub && <span className="text-xs text-[var(--text-muted)] mt-1">{sub}</span>}
         </div>
     );
 }
@@ -47,7 +44,7 @@ const SEV_CFG: Record<string, { color: string; bg: string; border: string }> = {
     high:     { color: 'var(--sev-high-text)',     bg: 'var(--sev-high-bg)',     border: 'var(--sev-high-border)'     },
     medium:   { color: 'var(--sev-medium-text)',   bg: 'var(--sev-medium-bg)',   border: 'var(--sev-medium-border)'   },
     low:      { color: 'var(--sev-low-text)',      bg: 'var(--sev-low-bg)',      border: 'var(--sev-low-border)'      },
-    info:     { color: 'var(--sev-info-text)',     bg: 'var(--sev-info-bg)',     border: 'var(--border-subtle)'       },
+    info:     { color: 'var(--sev-info-text)',     bg: 'var(--sev-info-bg)',     border: 'var(--border-default)'      },
 };
 
 interface SevCardProps {
@@ -61,35 +58,25 @@ export function SeverityMetricCard({ severity, count, active, onClick }: SevCard
     const cfg = SEV_CFG[severity] ?? SEV_CFG.info;
     return (
         <button
+            type="button"
             onClick={onClick}
             disabled={!onClick || count === 0}
+            className={`p-3.5 sm:p-4 rounded-xl border text-center transition-all cursor-pointer shadow-2xs ${
+                count === 0 ? 'opacity-40 cursor-not-allowed' : 'hover:scale-[1.02]'
+            }`}
             style={{
-                padding: '10px 12px', textAlign: 'center', cursor: onClick && count > 0 ? 'pointer' : 'default',
-                background: active ? cfg.bg : 'var(--bg-card)',
-                border: `1px solid ${active ? cfg.color : 'var(--border-default)'}`,
-                borderRadius: 'var(--radius-md)', transition: 'all 0.12s',
-                opacity: count === 0 ? 0.4 : 1, fontFamily: 'var(--font-sans)',
-                boxShadow: active ? `0 0 0 1px ${cfg.color}` : 'none',
-            }}
-            onMouseEnter={e => {
-                if (onClick && count > 0) {
-                    (e.currentTarget as HTMLElement).style.borderColor = cfg.color;
-                    if (!active) {
-                        (e.currentTarget as HTMLElement).style.background = `color-mix(in srgb, ${cfg.bg} 40%, transparent)`;
-                    }
-                }
-            }}
-            onMouseLeave={e => {
-                if (!active && onClick && count > 0) {
-                    (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)';
-                    (e.currentTarget as HTMLElement).style.background = 'var(--bg-card)';
-                }
+                backgroundColor: active ? cfg.bg : 'var(--bg-elevated)',
+                borderColor: active ? cfg.color : 'var(--border-default)',
+                boxShadow: active ? `0 0 0 1px ${cfg.color}` : undefined,
             }}
         >
-            <div style={{ fontSize: 22, fontWeight: 800, color: count === 0 ? 'var(--text-muted)' : cfg.color, lineHeight: 1, fontFamily: 'var(--font-mono)' }}>
+            <div
+                className="text-2xl sm:text-3xl font-black font-mono tracking-tight leading-none"
+                style={{ color: count === 0 ? 'var(--text-muted)' : cfg.color }}
+            >
                 {count}
             </div>
-            <div style={{ fontSize: 9, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginTop: 4 }}>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mt-2">
                 {severity}
             </div>
         </button>
@@ -125,23 +112,23 @@ export function ScanMetricsGrid({ findings, findingsLoading, durationSeconds, to
     const critHigh = (counts.critical ?? 0) + (counts.high ?? 0);
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 sm:p-6 shadow-xs flex flex-col gap-4">
             {/* Summary row */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <MetricCard
-                    label="Findings"
+                    label="Identified Findings"
                     value={findingsLoading ? '…' : total}
-                    sub={critHigh > 0 ? `${critHigh} critical/high` : undefined}
+                    sub={critHigh > 0 ? `${critHigh} critical / high` : undefined}
                     color={total > 0 ? 'var(--sev-high-text)' : undefined}
                     loading={findingsLoading}
                 />
                 <MetricCard
-                    label="Tools"
+                    label="Active Modules"
                     value={toolCount ?? 0}
                     color="var(--accent-primary)"
                 />
                 <MetricCard
-                    label="Duration"
+                    label="Execution Duration"
                     value={durationSeconds != null ? formatDuration(durationSeconds) : '—'}
                     color="var(--text-primary)"
                 />
@@ -149,7 +136,7 @@ export function ScanMetricsGrid({ findings, findingsLoading, durationSeconds, to
 
             {/* Severity breakdown */}
             {total > 0 && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2 border-t border-[var(--border-subtle)]">
                     {SEV_ORDER.map(sev => (
                         <SeverityMetricCard
                             key={sev}
@@ -161,8 +148,6 @@ export function ScanMetricsGrid({ findings, findingsLoading, durationSeconds, to
                     ))}
                 </div>
             )}
-
-            <style>{`@keyframes ops-pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }`}</style>
         </div>
     );
 }

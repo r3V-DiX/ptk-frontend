@@ -96,6 +96,8 @@ function ExclusionToggle({ finding, onExclusionChange }: {
     );
 }
 
+import { getToolDisplayName } from '@/lib/config/tools';
+
 export function ScanFindingsTable({
     findings, filteredFindings, findingsLoading, findingsError,
     severityFilter, currentStatus, toolStatuses, tools,
@@ -104,199 +106,233 @@ export function ScanFindingsTable({
     const excludedCount = findings.filter(f => f.excluded).length;
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {/* Exclusion summary line */}
+        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
+            {/* Header bar */}
+            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[var(--border-default)] bg-[var(--bg-card)]">
+                <div className="flex items-center gap-3">
+                    <span className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+                        Findings &amp; Vulnerabilities
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-xs font-bold text-[var(--text-secondary)]">
+                        {!findingsLoading && `${filteredFindings.length}${severityFilter !== 'all' ? ` ${severityFilter}` : ''}`}
+                    </span>
+                </div>
+                <div className="flex items-center gap-3">
+                    {severityFilter !== 'all' && (
+                        <button
+                            type="button"
+                            onClick={onClearFilter}
+                            className="text-xs font-bold text-[var(--sev-high-text)] hover:underline cursor-pointer bg-transparent border-none"
+                        >
+                            ✕ Clear filter
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        onClick={onRefresh}
+                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
+                    >
+                        ↻ Refresh
+                    </button>
+                </div>
+            </div>
+
+            {/* Exclusion notice */}
             {excludedCount > 0 && (
-                <p style={{
-                    fontSize:   12,
-                    color:      'var(--text-muted)',
-                    fontFamily: 'var(--font-sans)',
-                    margin:     0,
-                    paddingLeft: 2,
-                }}>
-                    {excludedCount} of {findings.length} finding{findings.length !== 1 ? 's' : ''} excluded from report
-                </p>
+                <div className="px-5 py-2.5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-xs text-[var(--text-muted)] font-medium">
+                    ℹ️ {excludedCount} of {findings.length} finding{findings.length !== 1 ? 's' : ''} excluded from generated reports
+                </div>
             )}
 
-            <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px', borderBottom: '1px solid var(--border-default)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
-                            Findings
-                        </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                            {!findingsLoading && `(${filteredFindings.length}${severityFilter !== 'all' ? ` ${severityFilter}` : ''})`}
-                        </span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        {severityFilter !== 'all' && (
-                            <button onClick={onClearFilter} style={{ fontSize: 12, color: 'var(--sev-high-text)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>✕ Clear filter</button>
-                        )}
-                        <button onClick={onRefresh}
-                            style={{ fontSize: 12, color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}
-                            onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--text-primary)')}
-                            onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'var(--text-muted)')}>
-                            ↻ Refresh
-                        </button>
-                    </div>
+            {findingsError ? (
+                <div className="p-5 flex items-center justify-between gap-4 bg-[var(--status-error-bg)] border-b border-[var(--danger-border)]">
+                    <span className="text-xs font-semibold text-[var(--danger)]">{findingsError}</span>
+                    <button onClick={onRefresh} className="text-xs font-bold text-[var(--danger)] hover:underline cursor-pointer bg-transparent border-none">Retry</button>
                 </div>
-
-                {findingsError ? (
-                    <div style={{ padding: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: 'var(--status-error-bg)', borderBottom: '1px solid var(--danger-border)' }}>
-                        <span style={{ fontSize: 12, color: 'var(--danger)', fontFamily: 'var(--font-sans)' }}>{findingsError}</span>
-                        <button onClick={onRefresh} style={{ fontSize: 12, color: 'var(--danger)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', flexShrink: 0 }}>Retry</button>
-                    </div>
-                ) : findingsLoading ? (
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 0', gap: 8, color: 'var(--text-muted)' }}>
-                        <div style={{ width: 16, height: 16, borderRadius: '50%', border: '1.5px solid var(--accent-primary)', borderTopColor: 'transparent', animation: 'spin 0.7s linear infinite' }} />
-                        <span style={{ fontSize: 12, fontFamily: 'var(--font-sans)' }}>Loading findings...</span>
-                    </div>
-                ) : filteredFindings.length === 0 ? (
-                    <div style={{ padding: '48px 20px', textAlign: 'center' }}>
-                        {currentStatus === 'completed' ? (() => {
-                            if (severityFilter !== 'all') {
-                                return (
-                                    <p style={{ fontSize: 13, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                                        No {severityFilter} findings
-                                    </p>
-                                );
-                            }
-                            const summary = deriveExecutionSummary(currentStatus, toolStatuses, tools ?? []);
-                            const txt = coverageZeroFindingsText(summary);
+            ) : findingsLoading ? (
+                <div className="flex items-center justify-center p-12 gap-3 text-[var(--text-muted)]">
+                    <div className="w-5 h-5 rounded-full border-2 border-[var(--accent-primary)] border-t-transparent animate-spin" />
+                    <span className="text-xs font-semibold">Loading findings...</span>
+                </div>
+            ) : filteredFindings.length === 0 ? (
+                <div className="p-12 text-center">
+                    {currentStatus === 'completed' ? (() => {
+                        if (severityFilter !== 'all') {
                             return (
-                                <>
-                                    <p style={{ fontSize: 13, color: summary.coverage === 'no_success' ? 'var(--sev-high-text)' : summary.coverage === 'partial' ? 'var(--status-warning)' : 'var(--text-muted)', fontFamily: 'var(--font-sans)', marginBottom: txt.secondary ? 6 : 0 }}>
-                                        {txt.primary}
-                                    </p>
-                                    {txt.secondary && (
-                                        <p style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', margin: 0, maxWidth: 420, marginLeft: 'auto', marginRight: 'auto' }}>
-                                            {txt.secondary}
-                                        </p>
-                                    )}
-                                </>
+                                <p className="text-sm font-semibold text-[var(--text-muted)] m-0">
+                                    No {severityFilter} findings identified
+                                </p>
                             );
-                        })() : (
-                            <p style={{ fontSize: 13, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                                Findings will appear when scan completes
-                            </p>
-                        )}
-                    </div>
-                ) : (
-                    <div style={{ overflowX: 'auto' }}>
-                        <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
-                            <thead>
-                                <tr style={{ borderBottom: '1px solid var(--border-default)' }}>
-                                    {[
-                                        { label: 'Severity',    cls: ''            },
-                                        { label: 'Title',       cls: ''            },
-                                        { label: 'Tool',        cls: 'fcol-tool'   },
-                                        { label: 'CVSS',        cls: 'fcol-cve'    },
-                                        { label: 'CVE',         cls: 'fcol-cve'    },
-                                        { label: 'Status',      cls: 'fcol-status' },
-                                        { label: 'Report',      cls: ''            },
-                                        { label: '',            cls: ''            },
-                                    ].map((h, i) => (
-                                        <th key={i} className={h.cls} style={{ padding: '10px 16px', textAlign: 'left', fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-muted)', backgroundColor: 'var(--bg-elevated)', whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)' }}>{h.label}</th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {filteredFindings.map((finding, idx) => {
-                                    const f        = finding as any;
-                                    const excluded = f.excluded_from_report ?? finding.excluded ?? false;
-                                    const cveList: string[] = Array.isArray(f.cve_ids) && f.cve_ids.length > 0
-                                        ? f.cve_ids
-                                        : [];
-                                    const cvss       = f.cvss_score as number | null | undefined;
-                                    // Only show R badge when override actually changes the severity
-                                    const isOverride = !!f.severity_override && f.severity_override !== finding.severity;
-                                    const displaySeverity = f.effective_severity || finding.severity;
-                                    const occCount   = (f.occurrence_count ?? 1) as number;
-                                    return (
-                                        <tr key={finding.id}
-                                            style={{
-                                                borderBottom: idx < filteredFindings.length - 1 ? '1px solid var(--border-subtle)' : 'none',
-                                                cursor:       'pointer',
-                                                transition:   'background 0.1s',
-                                                opacity:      excluded ? 0.55 : 1,
-                                            }}
-                                            onClick={() => onSelectFinding(finding)}
-                                            onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--bg-elevated)')}
-                                            onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}>
-
-                                            {/* Severity */}
-                                            <td style={{ padding: '10px 16px', whiteSpace: 'nowrap' }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                                                    <FindingSeverityBadge severity={displaySeverity} size="sm" />
-                                                    {isOverride && (
-                                                        <span title={`Rule-elevated from ${finding.severity} → ${f.severity_override}`} style={{ fontSize: 9, padding: '1px 4px', borderRadius: 3, fontWeight: 700, color: 'var(--sev-medium-text)', backgroundColor: 'var(--sev-medium-bg)', border: '1px solid var(--sev-medium-border)', cursor: 'default' }}>↑</span>
-                                                    )}
-                                                </div>
-                                            </td>
-
-                                            {/* Title + meta */}
-                                            <td style={{ padding: '10px 16px', maxWidth: 260 }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                                                    <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>{finding.title}</span>
-                                                    {hasAIRemediation(finding) && (
-                                                        <span title="AI remediation available" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: '1px 5px', fontSize: 9, fontWeight: 600, color: 'var(--accent-primary)', backgroundColor: 'var(--accent-subtle)', border: '1px solid var(--accent-border)', borderRadius: 'var(--radius-sm)', flexShrink: 0 }}>
-                                                            <Sparkles size={8} />AI
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                {occCount > 1 && (
-                                                    <span style={{ display: 'inline-block', marginTop: 3, fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 3, padding: '0 5px', lineHeight: 1.7 }}>
-                                                        {occCount}× seen
+                        }
+                        const summary = deriveExecutionSummary(currentStatus, toolStatuses, tools ?? []);
+                        const txt = coverageZeroFindingsText(summary);
+                        return (
+                            <>
+                                <p className={`text-sm font-bold m-0 ${summary.coverage === 'no_success' ? 'text-[var(--sev-high-text)]' : summary.coverage === 'partial' ? 'text-[var(--status-warning)]' : 'text-[var(--text-muted)]'}`}>
+                                    {txt.primary}
+                                </p>
+                                {txt.secondary && (
+                                    <p className="text-xs text-[var(--text-muted)] mt-1.5 max-w-md mx-auto m-0">
+                                        {txt.secondary}
+                                    </p>
+                                )}
+                            </>
+                        );
+                    })() : (
+                        <p className="text-sm text-[var(--text-muted)] font-semibold m-0">
+                            Findings will appear when scan modules complete
+                        </p>
+                    )}
+                </div>
+            ) : (
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                        <thead>
+                            <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
+                                {[
+                                    { label: 'SEVERITY',    cls: ''            },
+                                    { label: 'VULNERABILITY TITLE', cls: ''    },
+                                    { label: 'ENGINE MODULE', cls: 'fcol-tool' },
+                                    { label: 'CVSS',        cls: 'fcol-cve'    },
+                                    { label: 'CVE ID',      cls: 'fcol-cve'    },
+                                    { label: 'STATUS',      cls: 'fcol-status' },
+                                    { label: 'REPORT',      cls: ''            },
+                                    { label: '',            cls: ''            },
+                                ].map((h, i) => (
+                                    <th
+                                        key={i}
+                                        className={`px-5 py-3.5 text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap ${h.cls}`}
+                                    >
+                                        {h.label}
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--border-subtle)]">
+                            {filteredFindings.map((finding) => {
+                                const f        = finding as any;
+                                const excluded = f.excluded_from_report ?? finding.excluded ?? false;
+                                const cveList: string[] = Array.isArray(f.cve_ids) && f.cve_ids.length > 0
+                                    ? f.cve_ids
+                                    : [];
+                                const cvss       = f.cvss_score as number | null | undefined;
+                                const isOverride = !!f.severity_override && f.severity_override !== finding.severity;
+                                const displaySeverity = f.effective_severity || finding.severity;
+                                const occCount   = (f.occurrence_count ?? 1) as number;
+                                return (
+                                    <tr
+                                        key={finding.id}
+                                        onClick={() => onSelectFinding(finding)}
+                                        className={`hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer ${
+                                            excluded ? 'opacity-50' : ''
+                                        }`}
+                                    >
+                                        {/* Severity */}
+                                        <td className="px-5 py-3.5 whitespace-nowrap">
+                                            <div className="flex items-center gap-1.5">
+                                                <FindingSeverityBadge severity={displaySeverity} size="sm" />
+                                                {isOverride && (
+                                                    <span
+                                                        title={`Rule-elevated from ${finding.severity} → ${f.severity_override}`}
+                                                        className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--sev-medium-bg)] border border-[var(--sev-medium-border)] text-[var(--sev-medium-text)]"
+                                                    >
+                                                        ↑
                                                     </span>
                                                 )}
-                                            </td>
+                                            </div>
+                                        </td>
 
-                                            {/* Tool */}
-                                            <td className="fcol-tool" style={{ padding: '10px 16px', whiteSpace: 'nowrap' }}>
-                                                <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', padding: '2px 6px' }}>{finding.tool}</span>
-                                            </td>
+                                        {/* Title + meta */}
+                                        <td className="px-5 py-3.5 max-w-sm">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <span className="text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors">
+                                                    {finding.title}
+                                                </span>
+                                                {hasAIRemediation(finding) && (
+                                                    <span
+                                                        title="AI remediation briefing available"
+                                                        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] rounded-md flex-shrink-0"
+                                                    >
+                                                        <Sparkles size={9} />
+                                                        <span>AI Fix</span>
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {occCount > 1 && (
+                                                <span className="inline-block mt-1 text-[10px] font-mono font-bold text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded px-1.5 py-0.5">
+                                                    {occCount}× detected
+                                                </span>
+                                            )}
+                                        </td>
 
-                                            {/* CVSS */}
-                                            <td className="fcol-cve" style={{ padding: '10px 16px', whiteSpace: 'nowrap' }}>
-                                                {cvss != null
-                                                    ? <span style={{ fontSize: 12, fontWeight: 700, fontFamily: 'var(--font-mono)', color: cvss >= 9 ? 'var(--sev-critical-text)' : cvss >= 7 ? 'var(--sev-high-text)' : cvss >= 4 ? 'var(--sev-medium-text)' : 'var(--sev-low-text)' }}>{cvss.toFixed(1)}</span>
-                                                    : <span style={{ color: 'var(--text-faint)' }}>—</span>}
-                                            </td>
+                                        {/* Tool (with user-friendly display name) */}
+                                        <td className="fcol-tool px-5 py-3.5 whitespace-nowrap">
+                                            <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
+                                                {getToolDisplayName(finding.tool)}
+                                            </span>
+                                        </td>
 
-                                            {/* CVE */}
-                                            <td className="fcol-cve" style={{ padding: '10px 16px', whiteSpace: 'nowrap' }}>
-                                                {cveList.length > 0
-                                                    ? <a href={`https://nvd.nist.gov/vuln/detail/${cveList[0]}`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} style={{ fontSize: 10, padding: '2px 6px', borderRadius: 'var(--radius-sm)', color: 'var(--sev-info-text)', backgroundColor: 'var(--sev-info-bg)', border: '1px solid var(--sev-info-border)', fontFamily: 'var(--font-mono)', textDecoration: 'none' }}>
-                                                        {cveList[0]}{cveList.length > 1 ? ` +${cveList.length - 1}` : ''}
-                                                      </a>
-                                                    : <span style={{ color: 'var(--text-faint)' }}>—</span>}
-                                            </td>
+                                        {/* CVSS */}
+                                        <td className="fcol-cve px-5 py-3.5 whitespace-nowrap">
+                                            {cvss != null ? (
+                                                <span
+                                                    className="text-xs font-black font-mono"
+                                                    style={{
+                                                        color: cvss >= 9 ? 'var(--sev-critical-text)' : cvss >= 7 ? 'var(--sev-high-text)' : cvss >= 4 ? 'var(--sev-medium-text)' : 'var(--sev-low-text)',
+                                                    }}
+                                                >
+                                                    {cvss.toFixed(1)}
+                                                </span>
+                                            ) : (
+                                                <span className="text-xs text-[var(--text-muted)] font-mono">—</span>
+                                            )}
+                                        </td>
 
-                                            {/* Status */}
-                                            <td className="fcol-status" style={{ padding: '10px 16px' }}><FindingStatusBadge status={finding.status} size="sm" /></td>
+                                        {/* CVE */}
+                                        <td className="fcol-cve px-5 py-3.5 whitespace-nowrap">
+                                            {cveList.length > 0 ? (
+                                                <a
+                                                    href={`https://nvd.nist.gov/vuln/detail/${cveList[0]}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    className="text-xs font-mono font-bold px-2 py-0.5 rounded-md text-[var(--sev-info-text)] bg-[var(--sev-info-bg)] border border-[var(--sev-info-border)] no-underline hover:opacity-80 transition-opacity"
+                                                >
+                                                    {cveList[0]}
+                                                    {cveList.length > 1 ? ` +${cveList.length - 1}` : ''}
+                                                </a>
+                                            ) : (
+                                                <span className="text-xs text-[var(--text-muted)] font-mono">—</span>
+                                            )}
+                                        </td>
 
-                                            {/* Report exclusion */}
-                                            <td style={{ padding: '10px 16px' }}>
-                                                <ExclusionToggle finding={finding} onExclusionChange={onExclusionChange} />
-                                            </td>
+                                        {/* Status */}
+                                        <td className="fcol-status px-5 py-3.5">
+                                            <FindingStatusBadge status={finding.status} size="sm" />
+                                        </td>
 
-                                            {/* Details */}
-                                            <td style={{ padding: '10px 16px', textAlign: 'right' }}>
-                                                <button onClick={e => { e.stopPropagation(); onSelectFinding(finding); }}
-                                                    style={{ fontSize: 12, color: 'var(--accent-primary)', background: 'none', border: 'none', cursor: 'pointer', opacity: 0, transition: 'opacity 0.1s', fontFamily: 'var(--font-sans)', whiteSpace: 'nowrap' }}
-                                                    onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}
-                                                    onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '0')}>
-                                                    Details →
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
+                                        {/* Report exclusion toggle */}
+                                        <td className="px-5 py-3.5">
+                                            <ExclusionToggle finding={finding} onExclusionChange={onExclusionChange} />
+                                        </td>
+
+                                        {/* Details action */}
+                                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                                            <button
+                                                type="button"
+                                                onClick={(e) => { e.stopPropagation(); onSelectFinding(finding); }}
+                                                className="text-xs font-bold text-[var(--accent-primary-text)] hover:underline cursor-pointer bg-transparent border-none"
+                                            >
+                                                Details →
+                                            </button>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            )}
         </div>
     );
 }
