@@ -89,7 +89,15 @@ const SEV_LABELS: Record<string, string> = {
     critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', info: 'Info',
 };
 
-function SeverityBar({ graphData }: { graphData: GraphData }) {
+function SeverityBar({
+    graphData,
+    filter,
+    onFilter,
+}: {
+    graphData: GraphData;
+    filter: GraphFilter;
+    onFilter: (f: GraphFilter) => void;
+}) {
     const counts = useMemo(() => {
         const c: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
         graphData.nodes.forEach(n => { if (n.type === 'finding' && c[n.risk] !== undefined) c[n.risk]++; });
@@ -99,40 +107,46 @@ function SeverityBar({ graphData }: { graphData: GraphData }) {
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
     if (total === 0) return null;
 
-    return (
-        <div className="flex items-center gap-3 px-4 py-2 bg-[var(--bg-elevated)]/60 border-b border-[var(--border-subtle)] shrink-0 flex-wrap">
-            <div className="flex items-center gap-1.5 text-[var(--accent-primary)] font-bold text-xs">
-                <ShieldAlert size={14} strokeWidth={2.2} />
-                <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] font-bold">
-                    Vulnerability Blast Radius
-                </span>
-            </div>
+    const toggleRisk = (r: RiskLevel) => {
+        const isOnlyOne = filter.riskLevels.length === 1 && filter.riskLevels[0] === r;
+        if (isOnlyOne) {
+            onFilter({ ...filter, riskLevels: ['critical', 'high', 'medium', 'low', 'info', 'none'] });
+        } else {
+            onFilter({ ...filter, riskLevels: [r] });
+        }
+    };
 
-            <div className="flex items-center gap-1.5 flex-wrap">
+    return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '7px 20px', backgroundColor: 'var(--bg-elevated)', borderBottom: '1px solid var(--border-default)', flexShrink: 0 }}>
+            <ShieldAlert size={13} color="var(--text-muted)" />
+            <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Open Findings</span>
+            <div style={{ display: 'flex', gap: 6 }}>
                 {SEV_ORDER.map(sev => {
                     const count = counts[sev] ?? 0;
                     if (!count) return null;
-                    const color = RISK_COLORS[sev];
+                    const isActive = filter.riskLevels.includes(sev);
                     return (
-                        <span
+                        <button
                             key={sev}
-                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-bold shadow-2xs"
+                            type="button"
+                            onClick={() => toggleRisk(sev)}
+                            title={`Filter by ${SEV_LABELS[sev]} severity`}
                             style={{
-                                backgroundColor: `${color}15`,
-                                border: `1px solid ${color}35`,
-                                color: color,
-                            }}
-                        >
-                            <span>{count}</span>
-                            <span className="text-[10px] uppercase">{SEV_LABELS[sev]}</span>
-                        </span>
+                                display: 'inline-flex', alignItems: 'center', gap: 3,
+                                padding: '2px 8px', borderRadius: 'var(--radius-pill)',
+                                fontSize: 10, fontWeight: 700,
+                                backgroundColor: isActive ? `${RISK_COLORS[sev]}22` : 'var(--bg-card)',
+                                border: `1px solid ${isActive ? RISK_COLORS[sev] : 'var(--border-default)'}`,
+                                color: isActive ? RISK_COLORS[sev] : 'var(--text-muted)',
+                                cursor: 'pointer',
+                                transition: 'all 0.12s',
+                            }}>
+                            {count} {SEV_LABELS[sev]}
+                        </button>
                     );
                 })}
             </div>
-
-            <div className="ml-auto text-xs text-[var(--text-muted)] font-mono">
-                <span className="font-bold text-[var(--text-primary)]">{total}</span> total flaws exposed
-            </div>
+            <span style={{ marginLeft: 'auto', fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{total} total</span>
         </div>
     );
 }
@@ -162,7 +176,7 @@ function TargetGraph({ targetId, onScanClick }: { targetId: string; onScanClick:
     const [filter,       setFilter]       = useState<GraphFilter>(DEFAULT_FILTER);
     const [viewport,     setViewport]     = useState<Viewport>(DEFAULT_VIEWPORT);
     const [selectedId,   setSelectedId]   = useState<string | null>(null);
-    const highlightIds = useMemo(() => new Set<string>(), []);
+    const [highlightIds, setHighlightIds] = useState<Set<string>>(new Set());
     const [fittedOnce,   setFittedOnce]   = useState(false);
 
     const containerRef = useRef<HTMLDivElement>(null);
@@ -219,7 +233,7 @@ function TargetGraph({ targetId, onScanClick }: { targetId: string; onScanClick:
 
     return (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, position: 'relative' }}>
-            <SeverityBar graphData={liveData} />
+            <SeverityBar graphData={liveData} filter={filter} onFilter={setFilter} />
             <div ref={containerRef} style={{ flex: 1, position: 'relative', minHeight: 0, overflow: 'hidden' }}>
                 <GraphCanvas
                     data={liveData}
@@ -244,7 +258,12 @@ function TargetGraph({ targetId, onScanClick }: { targetId: string; onScanClick:
                     selectedTarget={targetId}
                     onTargetChange={() => {}}
                 />
-                <GraphLegend />
+                <GraphLegend
+                    data={liveData}
+                    filter={filter}
+                    onFilter={setFilter}
+                    onHighlightNodes={setHighlightIds}
+                />
                 {selectedNode && (
                     <GraphDetailPanel
                         node={selectedNode}

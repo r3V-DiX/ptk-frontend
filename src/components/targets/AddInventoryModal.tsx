@@ -90,6 +90,7 @@ type Mode = 'asset' | 'group';
 interface Props {
   groups: ApiTarget[];
   initialMode?: Mode;
+  initialHost?: string;
   preselectedGroup?: ApiTarget | null;
   onClose: () => void;
   onCreated: (t: ApiTarget) => void;
@@ -98,6 +99,7 @@ interface Props {
 export default function AddInventoryModal({
   groups,
   initialMode = 'asset',
+  initialHost,
   preselectedGroup,
   onClose,
   onCreated,
@@ -113,11 +115,26 @@ export default function AddInventoryModal({
   const [gName, setGName] = useState('');
 
   // Asset form state
-  const [assetType, setAssetType] = useState<AssetType>('domain');
-  const [aHost, setAHost] = useState('');
+  const isInitialIp = Boolean(initialHost && /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(initialHost));
+  const isInitialCidr = Boolean(initialHost && initialHost.includes('/'));
+  const defaultAssetType: AssetType = isInitialIp ? 'ip' : (isInitialCidr ? 'cidr' : 'domain');
+
+  const [assetType, setAssetType] = useState<AssetType>(defaultAssetType);
+  const [aHost, setAHost] = useState(initialHost || '');
   const [aGroupId, setAGroupId] = useState(preselectedGroup?.id ?? '');
   const [aLabel, setALabel] = useState('');
   const [aTags, setATags] = useState('');
+
+  useEffect(() => {
+    if (initialHost) {
+      setAHost(initialHost);
+      if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(initialHost)) {
+        setAssetType('ip');
+      } else if (initialHost.includes('/')) {
+        setAssetType('cidr');
+      }
+    }
+  }, [initialHost]);
 
   useEffect(() => {
     if (preselectedGroup) {

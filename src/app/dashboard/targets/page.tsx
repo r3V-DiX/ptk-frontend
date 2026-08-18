@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ptkClient } from '@/lib/api/client';
 import { Search, Plus, Upload, Play, Trash2, ChevronDown, ChevronRight, X, AlertTriangle, Crosshair, Globe, Sparkles, Layers, FileSpreadsheet, ArrowRight, Clock } from 'lucide-react';
 import type { ApiTarget } from './shared';
@@ -569,6 +569,7 @@ function ZeroState({ onAdd, onImport }: { onAdd: () => void; onImport: () => voi
 
 export default function TargetsPage() {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const { success: toastSuccess, warning: toastWarning, error: toastError } = useToast();
     const { isPersonal } = usePersonalContext();
 
@@ -592,8 +593,18 @@ export default function TargetsPage() {
     const [singleDeleteError, setSingleDeleteError] = useState<string | null>(null);
 
     const [showInventory, setShowInventory] = useState(false);
+    const [initialAddHost, setInitialAddHost] = useState('');
     const [showBulk, setShowBulk] = useState(false);
     const [bulkInitialText, setBulkInitialText] = useState('');
+
+    // Detect ?add=... or ?target=... in searchParams
+    useEffect(() => {
+        const addParam = searchParams.get('add') || searchParams.get('target');
+        if (addParam) {
+            setInitialAddHost(addParam);
+            setShowInventory(true);
+        }
+    }, [searchParams]);
 
     const [quickAddHost, setQuickAddHost] = useState('');
     const [quickAdding, setQuickAdding] = useState(false);
@@ -1097,8 +1108,9 @@ export default function TargetsPage() {
                 <AddInventoryModal
                     groups={groups}
                     initialMode="asset"
+                    initialHost={initialAddHost}
                     preselectedGroup={null}
-                    onClose={() => setShowInventory(false)}
+                    onClose={() => { setShowInventory(false); setInitialAddHost(''); }}
                     onCreated={(t: ApiTarget) => handleCreated(t)}
                 />
             )}

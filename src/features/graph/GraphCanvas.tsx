@@ -95,23 +95,35 @@ export function GraphCanvas({
         setPanning(true);
     }, [viewport]);
 
-    // ── Wheel zoom ────────────────────────────────────────────────────────────
-    const handleWheel = useCallback((e: React.WheelEvent) => {
-        e.preventDefault();
-        const factor  = e.deltaY < 0 ? 1.1 : 0.9;
-        const newScale = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, viewport.scale * factor));
-        const rect    = svgRef.current?.getBoundingClientRect();
-        if (!rect) return;
-        const mx = e.clientX - rect.left;
-        const my = e.clientY - rect.top;
-        const newX = mx - (mx - viewport.x) * (newScale / viewport.scale);
-        const newY = my - (my - viewport.y) * (newScale / viewport.scale);
-        onViewport({ x: newX, y: newY, scale: newScale });
+    // ── Native non-passive Wheel zoom (prevents window/page scrolling) ─────────
+    useEffect(() => {
+        const el = svgRef.current;
+        if (!el) return;
+
+        const handleNativeWheel = (e: WheelEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const factor = e.deltaY < 0 ? 1.12 : 0.88;
+            const newScale = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, viewport.scale * factor));
+            const rect = el.getBoundingClientRect();
+            if (!rect) return;
+
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+            const newX = mx - (mx - viewport.x) * (newScale / viewport.scale);
+            const newY = my - (my - viewport.y) * (newScale / viewport.scale);
+            onViewport({ x: newX, y: newY, scale: newScale });
+        };
+
+        el.addEventListener('wheel', handleNativeWheel, { passive: false });
+        return () => el.removeEventListener('wheel', handleNativeWheel);
     }, [viewport, onViewport]);
 
     // ── Keyboard nav ──────────────────────────────────────────────────────────
     useEffect(() => {
         const handleKey = (e: KeyboardEvent) => {
+            if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
             const STEP = 40 / viewport.scale;
             if (e.key === 'ArrowLeft')  onViewport({ ...viewport, x: viewport.x + STEP });
             if (e.key === 'ArrowRight') onViewport({ ...viewport, x: viewport.x - STEP });
@@ -136,7 +148,8 @@ export function GraphCanvas({
     const visibleNodes = useMemo(() => {
         return data.nodes.filter(n => {
             if (!filter.showTypes.includes(n.type)) return false;
-            if (!filter.riskLevels.includes(n.risk)) return false;
+            // Root asset node always stays visible as the anchor of the graph
+            if (n.type !== 'asset' && !filter.riskLevels.includes(n.risk)) return false;
             if (filter.searchQuery) {
                 const q = filter.searchQuery.toLowerCase();
                 return n.label.toLowerCase().includes(q) || (n.sublabel ?? '').toLowerCase().includes(q);
@@ -185,17 +198,16 @@ export function GraphCanvas({
     const transform = `translate(${viewport.x}, ${viewport.y}) scale(${viewport.scale})`;
 
     return (
-        <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+        <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', overscrollBehavior: 'none', touchAction: 'none' }}>
             <svg
                 ref={svgRef}
                 width={dims.w}
                 height={dims.h}
-                style={{ display: 'block', backgroundColor: 'var(--bg-primary)', cursor: panning ? 'grabbing' : 'grab' }}
+                style={{ display: 'block', backgroundColor: 'var(--bg-primary)', cursor: panning ? 'grabbing' : 'grab', overscrollBehavior: 'none', touchAction: 'none' }}
                 onMouseDown={handleCanvasMouseDown}
                 onMouseMove={handleMouseMove}
                 onMouseUp={handleMouseUp}
                 onMouseLeave={handleMouseUp}
-                onWheel={handleWheel}
                 onClick={e => { if ((e.target as SVGElement).tagName === 'svg') onSelect(null); }}
             >
                 <defs>
@@ -203,15 +215,15 @@ export function GraphCanvas({
                         <polygon points="0 0, 8 3, 0 6" fill="rgba(148,163,184,0.4)" />
                     </marker>
                     <marker id="arrowhead-highlight" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
-                        <polygon points="0 0, 8 3, 0 6" fill="#6366F1" />
+                        <polygon points="0 0, 8 3, 0 6" fill="var(--accent-primary)" />
                     </marker>
-                    <filter id="glow">
-                        <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+                    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                        <feGaussianBlur stdDeviation="4" result="coloredBlur" />
                         <feMerge><feMergeNode in="coloredBlur" /><feMergeNode in="SourceGraphic" /></feMerge>
                     </filter>
-                    {/* Grid dot pattern */}
-                    <pattern id="grid-dots" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
-                        <circle cx="20" cy="20" r="0.8" fill="rgba(148,163,184,0.12)" />
+                    {/* Grid dot pattern synced with viewport */}
+                    <pattern id="grid-dots" x="0" y="0" width="36" height="36" patternUnits="userSpaceOnUse" patternTransform={transform}>
+                        <circle cx="18" cy="18" r="1" fill="var(--border-default)" opacity="0.6" />
                     </pattern>
                 </defs>
 
@@ -280,8 +292,9 @@ function Minimap({
     canvasDims: { w: number; h: number };
     onViewport: (vp: Viewport) => void;
 }) {
-    const W = MINIMAP_W;
-    const H = MINIMAP_H;
+    const [minimized, setMinimized] = useState(false);
+    const W = 150;
+    const H = 95;
     const bw = bounds.maxX - bounds.minX || 1;
     const bh = bounds.maxY - bounds.minY || 1;
     const scaleX = W / bw;
@@ -309,27 +322,73 @@ function Minimap({
 
     return (
         <div style={{
-            position: 'absolute', bottom: 16, right: 16,
-            backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)',
-            borderRadius: 'var(--radius-sm)', overflow: 'hidden', boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+            position: 'absolute',
+            bottom: 84, // Positioned safely above the Ask Copilot floating button
+            right: 16,
+            zIndex: 15,
+            backgroundColor: 'var(--bg-card)',
+            backdropFilter: 'blur(12px)',
+            border: '1px solid var(--border-default)',
+            borderRadius: 'var(--radius-md)',
+            overflow: 'hidden',
+            boxShadow: '0 6px 20px rgba(0, 0, 0, 0.18)',
+            transition: 'all 0.15s ease',
         }}>
-            <svg width={W} height={H} style={{ display: 'block', cursor: 'crosshair' }} onClick={handleMinimapClick}>
-                <rect width={W} height={H} fill="var(--bg-elevated)" />
-                {nodes.map(n => {
-                    const cfg = NODE_CONFIG[n.type];
-                    const mx = (n.x - bounds.minX) * scaleX;
-                    const my = (n.y - bounds.minY) * scaleY;
-                    return (
-                        <circle key={n.id} cx={mx} cy={my} r={Math.max(2, cfg.radius * scaleX * 0.5)} fill={cfg.color} opacity={0.7} />
-                    );
-                })}
-                {/* Viewport rect */}
-                <rect x={vpX} y={vpY} width={Math.max(8, vpW)} height={Math.max(6, vpH)}
-                    fill="rgba(99,102,241,0.08)"
-                    stroke="rgba(99,102,241,0.60)"
-                    strokeWidth={1}
-                    rx={2} />
-            </svg>
+            {/* Header */}
+            <div
+                onClick={() => setMinimized(m => !m)}
+                style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '5px 8px',
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderBottom: minimized ? 'none' : '1px solid var(--border-subtle)',
+                    cursor: 'pointer',
+                    userSelect: 'none',
+                }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <div style={{ width: 5, height: 5, borderRadius: '50%', backgroundColor: 'var(--accent-primary)' }} />
+                    <span style={{ fontSize: 8.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-muted)' }}>
+                        Radar Nav
+                    </span>
+                </div>
+                <span style={{ fontSize: 8.5, color: 'var(--text-muted)' }}>
+                    {minimized ? '▸' : '▾'}
+                </span>
+            </div>
+
+            {!minimized && (
+                <svg width={W} height={H} style={{ display: 'block', cursor: 'crosshair' }} onClick={handleMinimapClick}>
+                    <rect width={W} height={H} fill="var(--bg-primary)" />
+                    {nodes.map(n => {
+                        const cfg = NODE_CONFIG[n.type] ?? NODE_CONFIG.asset;
+                        const mx = (n.x - bounds.minX) * scaleX;
+                        const my = (n.y - bounds.minY) * scaleY;
+                        return (
+                            <circle
+                                key={n.id}
+                                cx={mx}
+                                cy={my}
+                                r={Math.max(2.5, cfg.radius * scaleX * 0.4)}
+                                fill={cfg.color}
+                                opacity={0.8}
+                            />
+                        );
+                    })}
+                    {/* Viewport rect */}
+                    <rect
+                        x={Math.max(0, vpX)}
+                        y={Math.max(0, vpY)}
+                        width={Math.max(10, Math.min(W, vpW))}
+                        height={Math.max(8, Math.min(H, vpH))}
+                        fill="rgba(124, 58, 237, 0.12)"
+                        stroke="var(--accent-primary)"
+                        strokeWidth={1.2}
+                        rx={2}
+                    />
+                </svg>
+            )}
         </div>
     );
 }

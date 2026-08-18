@@ -28,13 +28,17 @@ export interface SuggestedAction {
 }
 
 export interface CopilotAction {
-  type?:        string;
-  action?:      string;
-  url?:         string;
-  scan_id?:     string;
-  target?:      string;
-  label?:       string;
-  message?:     string;
+  type?:          string;
+  action?:        string;
+  url?:           string;
+  scan_id?:       string;
+  target?:        string;
+  targets?:       string[];
+  total_targets?: number;
+  total?:         number;
+  preset?:        string;
+  label?:         string;
+  message?:       string;
 }
 
 export interface Message {

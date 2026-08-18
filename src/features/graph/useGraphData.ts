@@ -63,14 +63,15 @@ export function buildGraphFromIntel(
         },
     });
 
-    // ── Findings (inner ring — most visible, top of graph) ───────────────────
-    const findingPositions = polarLayout(cx, cy, 175, topFindings.length, -Math.PI / 2);
+    // ── Findings (inner ring — most visible, top/sides of graph) ───────────
+    const findingRadius = topFindings.length > 5 ? 260 : 220;
+    const findingPositions = polarLayout(cx, cy, findingRadius, topFindings.length, -Math.PI / 2);
     topFindings.forEach((f, i) => {
         const fId   = `finding:${f.id}`;
         const fRisk = SEV_TO_RISK[f.severity] ?? 'info';
         nodes.push({
             id: fId, type: 'finding',
-            label:    f.title.length > 26 ? f.title.slice(0, 25) + '…' : f.title,
+            label:    f.title.length > 32 ? f.title.slice(0, 31) + '…' : f.title,
             sublabel: f.severity.toUpperCase(),
             risk:     fRisk,
             x: findingPositions[i].x, y: findingPositions[i].y,
@@ -88,9 +89,9 @@ export function buildGraphFromIntel(
         // ── CVE child node (one ring further out, same angle) ─────────────
         if (f.cve_id) {
             const cveId  = `cve:${f.cve_id}`;
-            const angle  = -Math.PI / 2 + (i / topFindings.length) * Math.PI * 2;
-            const cveX   = cx + Math.cos(angle) * 270;
-            const cveY   = cy + Math.sin(angle) * 270;
+            const angle  = -Math.PI / 2 + (i / Math.max(topFindings.length, 1)) * Math.PI * 2;
+            const cveX   = cx + Math.cos(angle) * (findingRadius + 110);
+            const cveY   = cy + Math.sin(angle) * (findingRadius + 110);
             if (!nodes.find(n => n.id === cveId)) {
                 nodes.push({
                     id: cveId, type: 'cve',
