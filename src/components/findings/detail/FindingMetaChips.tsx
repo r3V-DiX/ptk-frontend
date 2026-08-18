@@ -1,0 +1,83 @@
+'use client';
+
+import React from 'react';
+import { Tag } from '@phosphor-icons/react';
+import type { Finding } from '@/features/findings/services/findings.service';
+import { FindingSection } from './FindingCopyButton';
+
+export function FindingMetaChips({ finding, inline }: { finding: Finding; inline?: boolean }) {
+  const validCves = (finding.cve_ids || []).filter((c) => Boolean(c && typeof c === 'string' && c.trim().length > 0));
+  const hasCve = validCves.length > 0;
+  const hasCvss = finding.cvss_score != null && !isNaN(Number(finding.cvss_score));
+  const hasCwe = Boolean(finding.cwe_id && typeof finding.cwe_id === 'string' && finding.cwe_id.trim().length > 0);
+  const hasOwasp = Boolean(finding.owasp_category && typeof finding.owasp_category === 'string' && finding.owasp_category.trim().length > 0);
+  const hasVector = Boolean(finding.cvss_vector && typeof finding.cvss_vector === 'string' && finding.cvss_vector.trim().length > 0);
+
+  if (!hasCve && !hasCvss && !hasCwe && !hasOwasp && !hasVector) return null;
+
+  const score = hasCvss ? Number(finding.cvss_score).toFixed(1) : null;
+  const scoreNum = score ? Number(score) : 0;
+  const cvssSeverity =
+    scoreNum >= 9 ? { color: 'var(--sev-critical-text)', bg: 'var(--sev-critical-bg)', border: 'var(--sev-critical-border)' }
+    : scoreNum >= 7 ? { color: 'var(--sev-high-text)', bg: 'var(--sev-high-bg)', border: 'var(--sev-high-border)' }
+    : scoreNum >= 4 ? { color: 'var(--sev-medium-text)', bg: 'var(--sev-medium-bg)', border: 'var(--sev-medium-border)' }
+    : { color: 'var(--sev-low-text)', bg: 'var(--sev-low-bg)', border: 'var(--sev-low-border)' };
+
+  const content = (
+    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      {score !== null && (
+        <span
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold"
+          style={{ color: cvssSeverity.color, background: cvssSeverity.bg, border: `1px solid ${cvssSeverity.border}` }}
+        >
+          <span className="opacity-75 text-[10px] font-bold uppercase tracking-wider">CVSS</span>
+          <span className="font-mono font-bold">{score}</span>
+        </span>
+      )}
+
+      {validCves.map((cve, i) => (
+        <span
+          key={i}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold"
+          style={{ color: 'var(--sev-high-text)', background: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)' }}
+        >
+          <span className="font-mono font-bold">{cve.toUpperCase()}</span>
+        </span>
+      ))}
+
+      {hasCwe && (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
+          <span className="opacity-75 text-[10px] font-bold uppercase text-[var(--accent-primary-text)]">CWE</span>
+          <span className="font-mono font-bold">
+            {finding.cwe_id!.replace(/^CWE-?/i, '')}
+          </span>
+        </span>
+      )}
+
+      {hasOwasp && (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
+          <span className="opacity-75 text-[10px] font-bold uppercase text-[var(--sev-medium-text)]">OWASP</span>
+          <span className="font-mono font-semibold">
+            {finding.owasp_category!.replace(/^OWASP-?/i, '')}
+          </span>
+        </span>
+      )}
+
+      {hasVector && (
+        <span className="px-2.5 py-1 rounded-md text-[10px] font-mono text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-default)] break-all">
+          {finding.cvss_vector}
+        </span>
+      )}
+    </div>
+  );
+
+  if (inline) {
+    return content;
+  }
+
+  return (
+    <FindingSection icon={<Tag size={14} weight="bold" />} title="Security Identifiers">
+      {content}
+    </FindingSection>
+  );
+}

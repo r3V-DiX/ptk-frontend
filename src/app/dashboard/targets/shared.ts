@@ -258,6 +258,16 @@ export function aggregateTargets(scans: RawScan[], existingHosts: Set<string> = 
 // ── Time helpers ─────────────────────────────────────────────────────────────
 export { timeAgo } from '@/lib/utils/time';
 
-export type SortKey    = 'risk' | 'findings' | 'lastScanned' | 'scans';
+export type SortKey    = 'host' | 'risk' | 'findings' | 'lastScanned' | 'scans';
 export type SortDir    = 'asc' | 'desc';
 export type RiskFilter = 'all' | 'critical' | 'high' | 'medium' | 'low' | 'clean';
+export type TabKey     = 'all' | 'groups';
+export type ViewMode   = 'table' | 'grid';
+
+export function scoreToGrade(score: number): { grade: string; color: string; bg: string; glow: string } {
+    if (score >= 85) return { grade: 'A', color: '#10B981', bg: 'rgba(16, 185, 129, 0.12)', glow: 'rgba(16, 185, 129, 0.3)' };
+    if (score >= 65) return { grade: 'B', color: '#3B82F6', bg: 'rgba(59, 130, 246, 0.12)', glow: 'rgba(59, 130, 246, 0.3)' };
+    if (score >= 45) return { grade: 'C', color: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', glow: 'rgba(245, 158, 11, 0.3)' };
+    if (score >= 20) return { grade: 'D', color: '#EA580C', bg: 'rgba(234, 88, 12, 0.12)', glow: 'rgba(234, 88, 12, 0.3)' };
+    return { grade: 'F', color: '#DC2626', bg: 'rgba(220, 38, 38, 0.12)', glow: 'rgba(220, 38, 38, 0.3)' };
+}

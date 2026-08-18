@@ -8,22 +8,22 @@ import { extractApiError } from '@/lib/utils/api-error';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import {
   Globe,
-  Server,
-  Network,
-  Layers,
-  AppWindow,
-  FolderKanban,
-  Target,
+  HardDrives as Server,
+  TreeStructure as Network,
+  Stack as Layers,
+  Browsers as AppWindow,
+  Folder as FolderKanban,
+  Crosshair as Target,
   Plus,
   X,
-  ChevronDown,
+  CaretDown as ChevronDown,
   Tag,
   FileText,
   Check,
   Shield,
-  HelpCircle,
-  FolderGit2,
-} from 'lucide-react';
+  Question as HelpCircle,
+  Folders as FolderGit2,
+} from '@phosphor-icons/react';
 
 type AssetType = 'domain' | 'subdomain' | 'ip' | 'cidr' | 'url';
 

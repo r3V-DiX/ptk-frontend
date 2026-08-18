@@ -7,20 +7,20 @@ import type { ApiTarget } from '@/app/dashboard/targets/shared';
 import TypeBadge from './TypeBadge';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import {
-  Upload,
-  FileSpreadsheet,
+  UploadSimple as Upload,
+  FileCsv as FileSpreadsheet,
   X,
-  CheckCircle2,
-  AlertTriangle,
-  ChevronDown,
+  CheckCircle as CheckCircle2,
+  Warning as AlertTriangle,
+  CaretDown as ChevronDown,
   FileText,
-  Trash2,
-  HelpCircle,
+  Trash as Trash2,
+  Question as HelpCircle,
   Copy,
-  Layers,
-  Sparkles,
-  FolderTree,
-} from 'lucide-react';
+  Stack as Layers,
+  Sparkle as Sparkles,
+  FolderSimple as FolderTree,
+} from '@phosphor-icons/react';
 
 function detectType(raw: string): string | null {
   const h = raw
