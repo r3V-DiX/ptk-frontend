@@ -195,6 +195,38 @@
 
   /* ── Pulse (scan running indicator — stays green) ────────── */
   --pulse-color: rgba(34, 197, 94, 0.4);
+
+  /* ── Admin Portal ─────────────────────────────────────────── */
+  --admin-bg:           var(--bg-primary);
+  --admin-surface:      var(--bg-card);
+  --admin-surface-2:    var(--bg-elevated);
+  --admin-border:       var(--border);
+  --admin-border-ui:    var(--border-strong);
+  --admin-overlay:      var(--bg-overlay);
+  --admin-text-primary: var(--text-primary);
+  --admin-text-secondary: var(--text-secondary);
+  --admin-text-muted:   var(--text-muted);
+  --admin-text-faint:   var(--text-faint);
+  --admin-accent:       var(--accent-primary);
+  --admin-accent-subtle: var(--accent-subtle);
+  --admin-accent-text:  var(--accent-primary);
+  --admin-accent-border: var(--accent-border);
+  --admin-success:      var(--status-success);
+  --admin-success-bg:   var(--status-success-bg);
+  --admin-success-text: var(--success-text);
+  --admin-success-border: var(--success-border);
+  --admin-warning:      var(--warning);
+  --admin-warning-bg:   var(--warning-dim);
+  --admin-warning-text: var(--warning-text);
+  --admin-warning-border: var(--warning-border);
+  --admin-danger:       var(--danger);
+  --admin-danger-bg:    var(--danger-dim);
+  --admin-danger-text:  var(--danger-text);
+  --admin-danger-border: var(--danger-border);
+  --admin-info:         var(--color-info);
+  --admin-info-bg:      var(--color-info-bg);
+  --admin-info-text:    var(--color-info-text);
+  --admin-info-border:  rgba(59, 130, 246, 0.30);
 }
 
 
@@ -380,6 +412,38 @@
   --shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.12);
 
   --pulse-color: rgba(22, 163, 74, 0.35);
+
+  /* ── Admin Portal ─────────────────────────────────────────── */
+  --admin-bg:           var(--bg-primary);
+  --admin-surface:      var(--bg-card);
+  --admin-surface-2:    var(--bg-elevated);
+  --admin-border:       var(--border);
+  --admin-border-ui:    var(--border-strong);
+  --admin-overlay:      var(--bg-overlay);
+  --admin-text-primary: var(--text-primary);
+  --admin-text-secondary: var(--text-secondary);
+  --admin-text-muted:   var(--text-muted);
+  --admin-text-faint:   var(--text-faint);
+  --admin-accent:       var(--accent-primary);
+  --admin-accent-subtle: var(--accent-subtle);
+  --admin-accent-text:  var(--accent-primary);
+  --admin-accent-border: var(--accent-border);
+  --admin-success:      var(--status-success);
+  --admin-success-bg:   var(--status-success-bg);
+  --admin-success-text: var(--success-text);
+  --admin-success-border: var(--success-border);
+  --admin-warning:      var(--warning);
+  --admin-warning-bg:   var(--warning-dim);
+  --admin-warning-text: var(--warning-text);
+  --admin-warning-border: var(--warning-border);
+  --admin-danger:       var(--danger);
+  --admin-danger-bg:    var(--danger-dim);
+  --admin-danger-text:  var(--danger-text);
+  --admin-danger-border: var(--danger-border);
+  --admin-info:         var(--color-info);
+  --admin-info-bg:      var(--color-info-bg);
+  --admin-info-text:    var(--color-info-text);
+  --admin-info-border:  rgba(37, 99, 235, 0.30);
 }
 
 
