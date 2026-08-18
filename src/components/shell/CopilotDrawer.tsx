@@ -129,6 +129,16 @@ export function CopilotDrawer() {
     return () => document.removeEventListener('keydown', h);
   }, [copilotOpen, closeCopilot]);
 
+  // ── Scroll lock (mobile full-screen mode) ─────────────────────────────────
+  useEffect(() => {
+    if (!copilotOpen) return;
+    const isMobile = window.matchMedia('(max-width: 640px)').matches;
+    if (!isMobile) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [copilotOpen]);
+
   // ── Mark message streaming done ───────────────────────────────────────────
   const markStreamDone = useCallback((id: string) => {
     setMessages(prev => prev.map(m => m.id === id ? { ...m, streaming: false } : m));

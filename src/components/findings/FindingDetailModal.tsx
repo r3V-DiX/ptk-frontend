@@ -157,12 +157,28 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
 
   const references = extractReferences(finding);
 
+  // ── Keyboard handler + body scroll lock ──────────────────────────────────
   useEffect(() => {
+    // Lock background scroll
+    const prevOverflow = document.body.style.overflow;
+    const prevPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    document.body.style.overflow = 'hidden';
+    // Compensate for scrollbar disappearing to prevent layout shift
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.style.paddingRight = prevPaddingRight;
+      window.removeEventListener('keydown', handler);
+    };
   }, [onClose]);
 
   const handleStatusChange = async (newStatus: Finding['status']) => {
@@ -196,7 +212,8 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 animate-fadeIn"
+      className="fixed inset-0 bg-black/65 backdrop-blur-[3px] flex items-end sm:items-center justify-center sm:p-6 animate-fadeIn"
+      style={{ zIndex: 'var(--z-dialog, 600)' }}
     >
       <div
         ref={trapRef as React.RefObject<HTMLDivElement>}
@@ -204,7 +221,10 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl max-h-[92vh] bg-[var(--bg-primary)] border border-[var(--border-default)] rounded-2xl overflow-hidden flex flex-col shadow-2xl animate-fadeUp font-sans"
+        className="w-full sm:max-w-3xl bg-[var(--bg-primary)] border border-[var(--border-default)] sm:rounded-2xl rounded-t-2xl overflow-hidden flex flex-col shadow-2xl animate-fadeUp font-sans"
+        style={{
+          maxHeight: 'min(92vh, calc(100vh - 32px))',
+        }}
       >
         {/* ── Header ── */}
         <FindingDetailModalHeader

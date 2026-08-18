@@ -753,7 +753,7 @@
 .sh-topnav {
   position:        sticky;
   top:             0;
-  z-index:         var(--z-sticky);
+  z-index:         var(--z-notify, 820);
   height:          var(--topnav-height);
   min-height:      var(--topnav-height);
   flex-shrink:     0;
@@ -1749,7 +1749,7 @@
 .sh-copilot-backdrop {
   position:        fixed;
   inset:           0;
-  z-index:         var(--z-drawer, 900);
+  z-index:         var(--z-backdrop, 450);
   background:      rgba(0, 0, 0, 0.3);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
@@ -1769,11 +1769,12 @@
   position:        fixed;
   right:           max(var(--space-xl, 24px), env(safe-area-inset-right, 24px));
   bottom:          max(var(--space-xl, 24px), env(safe-area-inset-bottom, 24px));
-  z-index:         calc(var(--z-drawer, 900) + 10);
+  z-index:         var(--z-drawer, 500);
   width:           440px;
   max-width:       calc(100vw - 32px);
   height:          640px;
-  max-height:      calc(100vh - 48px);
+  /* Never taller than viewport minus topnav + bottom gap */
+  max-height:      calc(100vh - var(--topnav-height, 64px) - 48px);
   background:      var(--bg-card);
   border:          1px solid var(--border-strong);
   border-radius:   var(--radius-xl, 16px);
@@ -1791,7 +1792,7 @@
 .sh-copilot-drawer--expanded {
   width:           640px;
   height:          820px;
-  max-height:      calc(100vh - 36px);
+  max-height:      calc(100vh - var(--topnav-height, 64px) - 36px);
 }
 
 @media (max-width: 640px) {
