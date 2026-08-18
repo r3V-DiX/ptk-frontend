@@ -11,7 +11,6 @@ import {
   ArrowSquareOut,
   Terminal,
   Link as LinkIcon,
-  ShieldWarning,
   Tag,
   ArrowSquareUpRight,
   Info,
@@ -22,6 +21,8 @@ import {
   ShieldCheck,
   Browsers,
   Sparkle,
+  WarningCircle,
+  FileCode,
 } from '@phosphor-icons/react';
 
 interface Props {
@@ -274,7 +275,7 @@ function Section({
         </div>
         {action}
       </div>
-      <div className="px-4 py-4">{children}</div>
+      <div className="px-4 py-3.5">{children}</div>
     </div>
   );
 }
@@ -339,7 +340,7 @@ function MetaChips({ finding }: { finding: Finding }) {
         {chips.map((chip, i) => (
           <span
             key={i}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold"
             style={{ color: chip.color, background: chip.bg, border: `1px solid ${chip.border}` }}
           >
             <span className="opacity-70 text-[10px] font-bold uppercase">{chip.label}</span>
@@ -347,7 +348,7 @@ function MetaChips({ finding }: { finding: Finding }) {
           </span>
         ))}
         {finding.cvss_vector && (
-          <span className="px-2.5 py-1 rounded-lg text-[10px] font-mono text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-default)] break-all">
+          <span className="px-2.5 py-1 rounded-md text-[10px] font-mono text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-default)] break-all">
             {finding.cvss_vector}
           </span>
         )}
@@ -371,17 +372,12 @@ function ReferencesTabView({ references }: { references: ReferenceItem[] }) {
     return counts;
   }, [references]);
 
-  const filtered = useMemo(() => {
-    if (filterCategory === 'all') return references;
-    return references.filter((r) => r.category === filterCategory);
-  }, [references, filterCategory]);
-
   return (
-    <div className="flex flex-col gap-4">
-      {/* Category Pills Header */}
-      <div className="flex items-center justify-between gap-2 p-3 bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl">
+    <div className="flex flex-col gap-3.5">
+      {/* Category Filter Pills Header */}
+      <div className="flex items-center justify-between gap-2 p-2.5 sm:p-3 bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl flex-wrap">
         <div className="flex items-center gap-2">
-          <Globe size={16} className="text-[var(--accent-primary)]" />
+          <Globe size={15} className="text-[var(--accent-primary)]" />
           <span className="text-xs font-bold text-[var(--text-primary)]">
             Intelligence Sources ({references.length})
           </span>
@@ -395,7 +391,7 @@ function ReferencesTabView({ references }: { references: ReferenceItem[] }) {
                 key={cat}
                 type="button"
                 onClick={() => setFilterCategory(cat)}
-                className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all cursor-pointer ${
+                className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer ${
                   filterCategory === cat
                     ? 'bg-[var(--accent-primary)] text-white shadow-2xs'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] border border-[var(--border-default)]'
@@ -426,12 +422,12 @@ function ReferencesTabView({ references }: { references: ReferenceItem[] }) {
             {assets.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-2.5 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-default)] hover:bg-[var(--bg-card)] transition-all"
+                className="flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-default)] hover:bg-[var(--bg-card)] transition-all"
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <div className="w-2 h-2 rounded-full bg-[var(--status-success)] flex-shrink-0 animate-pulse" />
+                  <div className="w-2 h-2 rounded-full bg-[var(--status-success)] flex-shrink-0" />
                   <div className="flex flex-col min-w-0 flex-1">
-                    <span className="font-mono font-bold text-xs text-[var(--text-primary)] truncate">
+                    <span className="font-mono font-semibold text-xs text-[var(--text-primary)] truncate">
                       {item.hostname || item.title}
                     </span>
                     <span className="text-[10px] font-mono text-[var(--text-muted)] truncate">
@@ -446,7 +442,7 @@ function ReferencesTabView({ references }: { references: ReferenceItem[] }) {
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-md bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary)] hover:text-white transition-all no-underline shadow-2xs"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-md bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary)] hover:text-white transition-all no-underline shadow-2xs"
                   >
                     <span>Visit</span>
                     <ArrowSquareUpRight size={11} />
@@ -464,19 +460,19 @@ function ReferencesTabView({ references }: { references: ReferenceItem[] }) {
           icon={<BookOpen size={14} />}
           title="Security Knowledge, Standards & Advisories"
         >
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-2">
             {standardsAndGuides
               .filter((r) => filterCategory === 'all' || r.category === filterCategory)
               .map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-default)] hover:bg-[var(--bg-card)] transition-all"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-default)] hover:bg-[var(--bg-card)] transition-all"
                 >
-                  <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <div className="flex items-start gap-2.5 min-w-0 flex-1">
                     <div className="mt-0.5 text-[var(--accent-primary)] flex-shrink-0">
-                      {item.category === 'standard' ? <ShieldCheck size={16} /> : <BookOpen size={16} />}
+                      {item.category === 'standard' ? <ShieldCheck size={15} /> : <BookOpen size={15} />}
                     </div>
-                    <div className="flex flex-col gap-1 min-w-0 flex-1">
+                    <div className="flex flex-col gap-0.5 min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span
                           className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider whitespace-nowrap"
@@ -492,10 +488,10 @@ function ReferencesTabView({ references }: { references: ReferenceItem[] }) {
                           href={item.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-bold text-xs text-[var(--text-primary)] hover:text-[var(--accent-primary)] hover:underline inline-flex items-center gap-1 truncate"
+                          className="font-semibold text-xs text-[var(--text-primary)] hover:text-[var(--accent-primary)] hover:underline inline-flex items-center gap-1 truncate"
                         >
                           <span>{item.title}</span>
-                          <ArrowSquareUpRight size={12} className="flex-shrink-0 opacity-70" />
+                          <ArrowSquareUpRight size={11} className="flex-shrink-0 opacity-70" />
                         </a>
                       </div>
                       {item.description && (
@@ -515,7 +511,7 @@ function ReferencesTabView({ references }: { references: ReferenceItem[] }) {
                       href={item.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-md bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary)] hover:text-white transition-all no-underline shadow-2xs"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-md bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary)] hover:text-white transition-all no-underline shadow-2xs"
                     >
                       <span>Open</span>
                       <ArrowSquareUpRight size={11} />
@@ -613,7 +609,8 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-3xl bg-[var(--bg-primary)] border border-[var(--border-default)] rounded-2xl overflow-hidden flex flex-col shadow-2xl animate-fadeUp font-sans"
         style={{
-          maxHeight: 'min(90vh, calc(100vh - 48px))',
+          height: 'min(740px, calc(100vh - 48px))',
+          maxHeight: 'min(740px, calc(100vh - 48px))',
         }}
       >
         {/* ── Header with Navigation Tabs ── */}
@@ -631,15 +628,15 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
           onOpenInvestigation={openInFindingsWorkspace}
         />
 
-        {/* ── Body (Tabbed Views) ── */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4 bg-[var(--bg-primary)]">
+        {/* ── Body (Tabbed Views with Stable Fixed Height) ── */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 flex flex-col gap-3.5 bg-[var(--bg-primary)]">
           {/* TAB 1: OVERVIEW & REMEDIATION */}
           {activeTab === 'overview' && (
             <>
               {/* 1. Vulnerability Description */}
               {finding.description && (
-                <Section icon={<Info size={13} />} title="Vulnerability Description">
-                  <p className="text-sm leading-relaxed text-[var(--text-primary)] m-0 whitespace-pre-wrap">
+                <Section icon={<Info size={14} weight="bold" />} title="Vulnerability Description">
+                  <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--text-primary)] m-0 whitespace-pre-wrap">
                     {finding.description}
                   </p>
                 </Section>
@@ -666,8 +663,8 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
 
               {/* 4. Analyst Notes */}
               {finding.notes && (
-                <Section icon={<Info size={13} />} title="Analyst Notes">
-                  <p className="text-xs sm:text-sm leading-relaxed m-0 text-[var(--text-secondary)] whitespace-pre-wrap">
+                <Section icon={<Info size={14} />} title="Analyst Notes">
+                  <p className="text-xs sm:text-[13px] leading-relaxed m-0 text-[var(--text-secondary)] whitespace-pre-wrap">
                     {finding.notes}
                   </p>
                 </Section>
@@ -675,12 +672,12 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
 
               {/* 5. Compliance Frameworks */}
               {finding.compliance_tags && finding.compliance_tags.length > 0 && (
-                <Section icon={<Tag size={13} />} title="Compliance Frameworks">
+                <Section icon={<Tag size={14} />} title="Compliance Frameworks">
                   <div className="flex flex-wrap gap-2">
                     {finding.compliance_tags.map((tag, i) => (
                       <span
                         key={i}
-                        className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]"
+                        className="px-2.5 py-1 text-xs font-semibold rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]"
                         title={tag.title || tag.name}
                       >
                         {tag.framework && <span className="opacity-60 mr-1">{tag.framework}·</span>}
@@ -696,11 +693,11 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
           {/* TAB 2: RAW EVIDENCE & POC */}
           {activeTab === 'evidence' && finding.evidence && (
             <Section
-              icon={<Terminal size={13} />}
+              icon={<Terminal size={14} weight="bold" />}
               title="Raw Evidence &amp; Proof of Concept"
               action={<CopyButton text={finding.evidence} label="Copy Full Evidence" />}
             >
-              <pre className="font-mono text-xs leading-relaxed p-4 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] whitespace-pre-wrap break-all overflow-x-auto m-0 max-h-[480px]">
+              <pre className="font-mono text-xs leading-relaxed p-3.5 sm:p-4 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg text-[var(--text-primary)] whitespace-pre-wrap break-all overflow-x-auto m-0 max-h-[520px]">
                 {finding.evidence}
               </pre>
             </Section>
@@ -718,7 +715,7 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
 
           {/* Fixed success banner */}
           {saveOk && currentStatus === 'fixed' && (
-            <div className="p-4 rounded-xl bg-[var(--status-success-bg)] border border-[var(--status-success-border)] flex items-center justify-between gap-3 flex-wrap">
+            <div className="p-3.5 rounded-xl bg-[var(--status-success-bg)] border border-[var(--status-success-border)] flex items-center justify-between gap-3 flex-wrap">
               <span className="text-xs sm:text-sm text-[var(--status-success)] font-semibold">
                 Marked as fixed — re-scan to verify remediation.
               </span>
@@ -731,7 +728,7 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
                       `/dashboard/scans/new?target=${encodeURIComponent(finding.scan_info!.target!)}&preset=quick`
                     );
                   }}
-                  className="px-3.5 py-1.5 text-xs font-bold rounded-lg text-[var(--accent-primary-text)] bg-[var(--bg-card)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-white transition-all cursor-pointer whitespace-nowrap shadow-2xs"
+                  className="px-3 py-1.5 text-xs font-bold rounded-lg text-[var(--accent-primary-text)] bg-[var(--bg-card)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-white transition-all cursor-pointer whitespace-nowrap shadow-2xs"
                 >
                   Re-scan target
                 </button>
@@ -741,7 +738,7 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
         </div>
 
         {/* ── Footer ── */}
-        <div className="px-4 sm:px-6 py-3.5 border-t border-[var(--border-default)] bg-[var(--bg-card)] flex items-center justify-between flex-shrink-0 flex-wrap gap-3">
+        <div className="px-4 sm:px-5 py-3 border-t border-[var(--border-default)] bg-[var(--bg-card)] flex items-center justify-between flex-shrink-0 flex-wrap gap-3">
           <div className="flex items-center gap-3 flex-wrap text-xs text-[var(--text-muted)]">
             <p className="m-0">
               Created: {formatDate(finding.created_at)}
@@ -750,7 +747,7 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
             <button
               type="button"
               onClick={openInFindingsWorkspace}
-              className="inline-flex items-center gap-1 bg-transparent border-none text-[var(--accent-primary-text)] hover:underline text-xs font-bold cursor-pointer p-0"
+              className="inline-flex items-center gap-1 bg-transparent border-none text-[var(--accent-primary-text)] hover:underline text-xs font-semibold cursor-pointer p-0"
             >
               <ArrowSquareOut size={13} />
               <span>Open in Investigation Console</span>
@@ -760,7 +757,7 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs"
+            className="px-4 py-1.5 text-xs font-semibold rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs"
           >
             Close
           </button>

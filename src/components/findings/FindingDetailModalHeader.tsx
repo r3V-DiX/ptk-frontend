@@ -2,7 +2,15 @@
 'use client';
 
 import React from 'react';
-import { X, Clock, HardDrives, Sparkle } from '@phosphor-icons/react';
+import {
+  X,
+  CalendarBlank,
+  HardDrives,
+  Sparkle,
+  ShieldCheck,
+  TerminalWindow,
+  GlobeHemisphereEast,
+} from '@phosphor-icons/react';
 import type { Finding } from '@/lib/types/index';
 import { extractCVE, formatDate } from '@/features/findings/services/findings.service';
 import FindingSeverityBadge from './FindingSeverityBadge';
@@ -58,17 +66,17 @@ export default function FindingDetailModalHeader({
   return (
     <div className="border-b border-[var(--border-default)] bg-[var(--bg-card)] flex-shrink-0">
       {/* Top Header Row */}
-      <div className="p-4 sm:p-6 pb-3">
-        <div className="flex items-center justify-between gap-3 mb-3">
+      <div className="p-4 sm:p-5 pb-3.5">
+        <div className="flex items-center justify-between gap-3 mb-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <FindingSeverityBadge severity={finding.severity} />
             {toolName && (
-              <span className="px-2.5 py-0.5 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg">
+              <span className="px-2.5 py-0.5 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-md">
                 {toolName}
               </span>
             )}
             {cve && (
-              <span className="px-2.5 py-0.5 text-xs font-semibold text-[var(--sev-low-text)] bg-[var(--sev-low-bg)] border border-[var(--sev-low-border)] rounded-lg">
+              <span className="px-2.5 py-0.5 text-xs font-semibold text-[var(--sev-low-text)] bg-[var(--sev-low-bg)] border border-[var(--sev-low-border)] rounded-md">
                 {cve}
               </span>
             )}
@@ -80,7 +88,7 @@ export default function FindingDetailModalHeader({
                 type="button"
                 onClick={onOpenInvestigation}
                 title="Open in full SOC Investigation Console"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary)] hover:text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary)] hover:text-white text-xs font-semibold transition-all cursor-pointer shadow-2xs"
               >
                 <Sparkle size={13} weight="fill" />
                 <span>AI Copilot</span>
@@ -101,24 +109,24 @@ export default function FindingDetailModalHeader({
         {/* Title */}
         <h2
           id={titleId}
-          className="text-base sm:text-lg font-black tracking-tight text-[var(--text-primary)] m-0 mb-2 leading-snug"
+          className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] m-0 mb-2 leading-snug"
         >
           {finding.title}
         </h2>
 
         {/* Meta row + Status pills */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
           {(host || finding.scan_info?.scan_date) && (
-            <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
+            <div className="flex flex-wrap items-center gap-3.5 text-xs text-[var(--text-muted)]">
               {host && (
                 <span className="inline-flex items-center gap-1.5">
                   <HardDrives size={13} className="text-[var(--text-muted)]" />
-                  <span className="font-mono font-semibold text-[var(--text-secondary)]">{host}</span>
+                  <span className="font-mono font-medium text-[var(--text-secondary)]">{host}</span>
                 </span>
               )}
               {finding.scan_info?.scan_date && (
                 <span className="inline-flex items-center gap-1.5">
-                  <Clock size={13} className="text-[var(--text-muted)]" />
+                  <CalendarBlank size={13} className="text-[var(--text-muted)]" />
                   <span className="text-[var(--text-secondary)]">{formatDate(finding.scan_info.scan_date, true)}</span>
                 </span>
               )}
@@ -136,7 +144,7 @@ export default function FindingDetailModalHeader({
                   type="button"
                   disabled={updating}
                   onClick={() => onStatusChange(opt.value)}
-                  className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
+                  className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer disabled:opacity-50"
                   style={{
                     border: `1px solid ${isActive ? scfg.border : 'var(--border-default)'}`,
                     backgroundColor: isActive ? scfg.bg : 'var(--bg-elevated)',
@@ -152,16 +160,17 @@ export default function FindingDetailModalHeader({
       </div>
 
       {/* Navigation Tabs Bar */}
-      <div className="flex items-center gap-1 px-4 sm:px-6 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-x-auto">
+      <div className="flex items-center gap-1 px-4 sm:px-5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-x-auto">
         <button
           type="button"
           onClick={() => onTabChange('overview')}
-          className={`flex items-center gap-1.5 py-2.5 px-3 border-b-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 py-2.5 px-3 border-b-2 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === 'overview'
               ? 'border-[var(--accent-primary)] text-[var(--accent-primary-text)] bg-[var(--bg-card)]'
               : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
           }`}
         >
+          <ShieldCheck size={15} weight={activeTab === 'overview' ? 'fill' : 'bold'} />
           <span>Overview &amp; Remediation</span>
         </button>
 
@@ -169,12 +178,13 @@ export default function FindingDetailModalHeader({
           <button
             type="button"
             onClick={() => onTabChange('evidence')}
-            className={`flex items-center gap-1.5 py-2.5 px-3 border-b-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`flex items-center gap-2 py-2.5 px-3 border-b-2 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'evidence'
                 ? 'border-[var(--accent-primary)] text-[var(--accent-primary-text)] bg-[var(--bg-card)]'
                 : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
+            <TerminalWindow size={15} weight={activeTab === 'evidence' ? 'fill' : 'bold'} />
             <span>Raw Evidence &amp; POC</span>
           </button>
         )}
@@ -182,12 +192,13 @@ export default function FindingDetailModalHeader({
         <button
           type="button"
           onClick={() => onTabChange('references')}
-          className={`flex items-center gap-1.5 py-2.5 px-3 border-b-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 py-2.5 px-3 border-b-2 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === 'references'
               ? 'border-[var(--accent-primary)] text-[var(--accent-primary-text)] bg-[var(--bg-card)]'
               : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
           }`}
         >
+          <GlobeHemisphereEast size={15} weight={activeTab === 'references' ? 'fill' : 'bold'} />
           <span>Intelligence &amp; References</span>
           {referencesCount > 0 && (
             <span
