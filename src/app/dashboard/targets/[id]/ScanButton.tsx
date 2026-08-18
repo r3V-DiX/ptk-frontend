@@ -99,53 +99,29 @@ export function ScanButton({
 
     return (
         <>
-            <div style={{
-                display: 'inline-flex', alignItems: 'stretch',
-                borderRadius: 'var(--radius-sm)', overflow: 'hidden',
-                border: '1px solid var(--accent-primary)',
-                minHeight: 34, flexShrink: 0,
-            }}>
+            <div className="inline-flex items-stretch rounded-xl overflow-hidden border border-[var(--accent-primary)] shadow-xs flex-shrink-0 h-11">
                 <button
+                    type="button"
                     onClick={handleOneClick}
                     disabled={scanning}
                     aria-label={scanning ? 'Launching scan…' : undefined}
-                    style={{
-                        display: 'inline-flex', alignItems: 'center', gap: 5,
-                        padding: '7px 12px',
-                        fontSize: 11, fontWeight: 600,
-                        color: 'var(--text-inverse)',
-                        backgroundColor: 'var(--accent-primary)',
-                        border: 'none', cursor: scanning ? 'not-allowed' : 'pointer',
-                        transition: 'opacity 0.15s',
-                        whiteSpace: 'nowrap',
-                        fontFamily: 'var(--font-sans)',
-                        opacity: scanning ? 0.65 : 1,
-                    }}
-                    onMouseEnter={e => { if (!scanning) (e.currentTarget as HTMLElement).style.opacity = '0.85'; }}
-                    onMouseLeave={e => { if (!scanning) (e.currentTarget as HTMLElement).style.opacity = '1'; }}>
-                    {scanning
-                        ? <span style={{ width: 10, height: 10, borderRadius: '50%', border: '1.5px solid currentColor', borderTopColor: 'transparent', animation: 'spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }} />
-                        : <Play size={11} />
-                    }
-                    {scanning ? 'Launching…' : (hasPreset ? presetLabel : 'Scan Now')}
+                    className="inline-flex items-center gap-2 px-4 text-xs sm:text-sm font-bold text-[var(--text-inverse)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap"
+                >
+                    {scanning ? (
+                        <span className="w-3.5 h-3.5 rounded-full border-2 border-transparent border-t-white animate-spin flex-shrink-0" />
+                    ) : (
+                        <Play size={14} className="fill-current" />
+                    )}
+                    <span>{scanning ? 'Launching…' : (hasPreset ? presetLabel : 'Scan Now')}</span>
                 </button>
 
                 <button
+                    type="button"
                     onClick={() => setShowModal(true)}
                     title="Change preset"
-                    style={{
-                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                        padding: '7px 9px',
-                        color: 'var(--text-inverse)',
-                        backgroundColor: 'color-mix(in srgb, var(--accent-primary) 75%, black)',
-                        borderLeft: '1px solid color-mix(in srgb, var(--accent-primary) 55%, black)',
-                        border: 'none', cursor: 'pointer',
-                        transition: 'opacity 0.15s',
-                        fontFamily: 'var(--font-sans)',
-                    }}
-                    onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '0.75')}
-                    onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}>
-                    <ChevronDown size={11} />
+                    className="inline-flex items-center justify-center px-2.5 text-[var(--text-inverse)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] border-l border-white/20 transition-all cursor-pointer"
+                >
+                    <ChevronDown size={14} />
                 </button>
             </div>
 

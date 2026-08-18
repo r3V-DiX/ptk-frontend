@@ -4,6 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Play } from 'lucide-react';
 import ScoreArc from '@/components/ui/ScoreArc';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ToolPill from '@/components/ui/ToolPill';
@@ -238,73 +239,111 @@ export function OverviewTab({ target, scans, onScanLaunched, onViewAllScans, onV
     const score    = rawScore != null ? Math.round(rawScore) : null;
     const totalV   = stats?.total_findings ?? 0;
     const router = useRouter();
+    const [quickLaunching, setQuickLaunching] = useState<string | null>(null);
+    const { success: toastSuccess, error: toastError } = useToast();
+
+    const handleDirectScan = async (preset: 'quick' | 'full' | 'deep') => {
+        if (quickLaunching) return;
+        setQuickLaunching(preset);
+        try {
+            const res = await ptkClient.post('/api/v2/scans', {
+                target: target.host,
+                preset,
+            });
+            const scanId = res.data?.id || res.data?.scan_id;
+            toastSuccess('Scan Launched', `Scan with preset "${preset}" started for ${target.host}`);
+            if (scanId) {
+                router.push(`/dashboard/scans/${scanId}`);
+            } else {
+                router.push('/dashboard/scans');
+            }
+        } catch (err: unknown) {
+            toastError('Scan Failed', 'Failed to launch scan on target.');
+            setQuickLaunching(null);
+        }
+    };
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-
-            {/* Score + Severity */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: 12 }}>
-                <div style={card({ padding: '20px 24px' })}>
-                    <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 14, fontFamily: 'var(--font-sans)' }}>
-                        {target.is_group ? 'AGGREGATE SCORE' : 'SECURITY SCORE'}
+        <div className="flex flex-col gap-5">
+            {/* Score + Severity 2-column Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {/* Security Score Card */}
+                <div className="p-6 sm:p-7 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-col justify-between">
+                    <div className="flex items-center justify-between mb-4">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                            {target.is_group ? 'Aggregate Risk Score' : 'Security Posture Score'}
+                        </span>
+                        {scans.length === 0 && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-[var(--sev-medium-bg)] text-[var(--sev-medium-text)] border border-[var(--sev-medium-border)] text-[10px] font-mono font-bold">
+                                PENDING FIRST SCAN
+                            </span>
+                        )}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+
+                    <div className="flex items-center gap-6">
+                        <div className="flex flex-col items-center gap-2">
                             <ScoreArc score={score ?? 0} />
                         </div>
-                        <div style={{ flex: 1 }}>
-                            {score != null ? (
-                                <div style={{ fontSize: 13, fontWeight: 700, color: scoreColor(score), marginBottom: 4, fontFamily: 'var(--font-sans)' }}>
+                        <div className="flex-1">
+                            {scans.length > 0 && score != null ? (
+                                <div className="text-base font-black tracking-tight mb-1" style={{ color: scoreColor(score) }}>
                                     {scoreLabel(score)}
                                 </div>
                             ) : (
-                                <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-muted)', marginBottom: 4, fontFamily: 'var(--font-sans)' }}>
-                                    Not scanned
+                                <div className="text-base font-bold text-[var(--text-secondary)] mb-1">
+                                    Awaiting Initial Audit
                                 </div>
                             )}
-                            <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                                {stats?.open_findings ?? 0} open · {stats?.fixed_findings ?? 0} fixed
+                            <div className="text-xs text-[var(--text-muted)]">
+                                {stats?.open_findings ?? 0} open · {stats?.fixed_findings ?? 0} resolved
                             </div>
                             {target.is_group && stats?.child_count !== undefined && (
-                                <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4, fontFamily: 'var(--font-sans)' }}>
-                                    avg across {stats.child_count} subdomain{stats.child_count !== 1 ? 's' : ''}
+                                <div className="text-[11px] text-[var(--text-muted)] mt-1">
+                                    Aggregated across {stats.child_count} asset{stats.child_count !== 1 ? 's' : ''}
                                 </div>
                             )}
-                            <div style={{ marginTop: 10 }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>Fix rate</span>
-                                    <span style={{ fontSize: 11, color: 'var(--text-secondary)', fontFamily: 'var(--font-sans)' }}>
+                            <div className="mt-4">
+                                <div className="flex justify-between items-center text-xs mb-1.5">
+                                    <span className="text-[var(--text-muted)]">Remediation Rate</span>
+                                    <span className="font-mono font-bold text-[var(--text-primary)]">
                                         {totalV > 0 ? `${Math.round(((stats?.fixed_findings ?? 0) / totalV) * 100)}%` : '—'}
                                     </span>
                                 </div>
-                                <div style={{ height: 3, borderRadius: 'var(--radius-pill)', backgroundColor: 'var(--bg-elevated)', overflow: 'hidden' }}>
-                                    <div style={{
-                                        height: '100%', borderRadius: 'var(--radius-pill)',
-                                        width: `${totalV > 0 ? Math.min(100, Math.round(((stats?.fixed_findings ?? 0) / totalV) * 100)) : 0}%`,
-                                        backgroundColor: 'var(--accent-primary)', transition: 'width 1s ease',
-                                    }} />
+                                <div className="h-2 rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)] p-0.5">
+                                    <div
+                                        className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-700"
+                                        style={{ width: `${totalV > 0 ? Math.min(100, Math.round(((stats?.fixed_findings ?? 0) / totalV) * 100)) : 0}%` }}
+                                    />
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div style={card({ padding: '20px 24px' })}>
-                    <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16, fontFamily: 'var(--font-sans)' }}>
-                        By Severity
+                {/* By Severity Card */}
+                <div className="p-6 sm:p-7 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-col justify-between">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-4">
+                        Findings by Severity
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div className="flex flex-col gap-3">
                         {SEV_CONFIG.map(({ key, label, color }) => {
                             const val = stats?.by_severity?.[key] ?? 0;
                             const pct = totalV > 0 ? (val / totalV) * 100 : 0;
-                            const fillWidth = val > 0 ? `${Math.max(2, pct)}%` : '0%';
+                            const fillWidth = val > 0 ? `${Math.max(4, pct)}%` : '0%';
                             return (
-                                <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                    <span style={{ width: 32, fontSize: 10, fontWeight: 600, color, textAlign: 'right', fontFamily: 'var(--font-sans)' }}>{label}</span>
-                                    <div style={{ flex: 1, height: 4, borderRadius: 'var(--radius-pill)', backgroundColor: 'var(--bg-elevated)', overflow: 'hidden' }}>
-                                        <div style={{ height: '100%', width: fillWidth, backgroundColor: color, transition: 'width 0.8s ease' }} />
+                                <div key={key} className="flex items-center gap-3">
+                                    <span className="w-10 text-[11px] font-bold font-mono text-right" style={{ color }}>
+                                        {label}
+                                    </span>
+                                    <div className="flex-1 h-2.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)] p-0.5">
+                                        <div
+                                            className="h-full rounded-full transition-all duration-500"
+                                            style={{ width: fillWidth, backgroundColor: color }}
+                                        />
                                     </div>
-                                    <span style={{ width: 24, fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', textAlign: 'right', fontFamily: 'var(--font-sans)' }}>{val}</span>
+                                    <span className="w-8 text-xs font-bold font-mono text-[var(--text-primary)] text-right">
+                                        {val}
+                                    </span>
                                 </div>
                             );
                         })}
@@ -312,17 +351,21 @@ export function OverviewTab({ target, scans, onScanLaunched, onViewAllScans, onV
                 </div>
             </div>
 
-            {/* Quick stats */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
+            {/* Quick Metrics 4-card Grid */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
                 {[
-                    { label: target.is_group ? 'Subdomains' : 'Total Scans', value: target.is_group ? (stats?.child_count ?? 0) : (stats?.total_scans ?? 0), color: 'var(--text-primary)' },
-                    { label: 'Total Findings', value: stats?.total_findings ?? 0, color: 'var(--sev-high-text)' },
-                    { label: 'Open',           value: stats?.open_findings  ?? 0, color: 'var(--sev-medium-text)' },
-                    { label: 'Fixed',          value: stats?.fixed_findings ?? 0, color: 'var(--accent-primary)' },
+                    { label: target.is_group ? 'Subdomains' : 'Total Scans', value: target.is_group ? (stats?.child_count ?? 0) : (stats?.total_scans ?? 0), color: 'text-[var(--text-primary)]' },
+                    { label: 'Total Findings', value: stats?.total_findings ?? 0, color: 'text-[var(--sev-high-text)]' },
+                    { label: 'Open Vulnerabilities', value: stats?.open_findings ?? 0, color: 'text-[var(--sev-medium-text)]' },
+                    { label: 'Resolved Issues', value: stats?.fixed_findings ?? 0, color: 'text-[var(--accent-primary-text)]' },
                 ].map(s => (
-                    <div key={s.label} style={card({ padding: '16px', borderRadius: 'var(--radius-md)' })}>
-                        <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8, fontFamily: 'var(--font-sans)' }}>{s.label}</div>
-                        <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>{s.value}</div>
+                    <div key={s.label} className="p-4 sm:p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+                            {s.label}
+                        </span>
+                        <div className={`text-2xl sm:text-3xl font-black font-mono tracking-tight ${s.color}`}>
+                            {s.value}
+                        </div>
                     </div>
                 ))}
             </div>
@@ -332,34 +375,89 @@ export function OverviewTab({ target, scans, onScanLaunched, onViewAllScans, onV
                 <TopIssuesCard targetId={target.id} onViewFindings={onViewFindings} />
             )}
 
-            {/* First-scan empty state (single targets only) */}
+            {/* Interactive First-Scan Launchpad (single targets only with 0 scans) */}
             {!target.is_group && scans.length === 0 && (
-                <div style={card({ padding: '40px 24px', textAlign: 'center' })}>
-                    <div style={{ marginBottom: 12 }}>
-                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--border-strong)" strokeWidth="1" strokeLinecap="round">
-                            <circle cx="12" cy="12" r="10"/>
-                            <line x1="12" y1="8" x2="12" y2="12"/>
-                            <line x1="12" y1="16" x2="12.01" y2="16"/>
-                        </svg>
+                <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-8 sm:p-10 shadow-xs relative overflow-hidden">
+                    <div className="max-w-3xl mx-auto text-center flex flex-col items-center">
+                        <div className="w-14 h-14 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] mb-4 shadow-2xs">
+                            <Play size={24} className="fill-current" />
+                        </div>
+                        <h2 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-primary)] m-0">
+                            No Security Scans Run Yet
+                        </h2>
+                        <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-2 max-w-xl leading-relaxed">
+                            Launch an initial security audit on <span className="font-mono font-bold text-[var(--text-primary)]">{target.host}</span> to uncover open ports, active services, misconfigurations, and CVE vulnerabilities.
+                        </p>
+
+                        {/* Preset Cards Selector */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 w-full mt-6 text-left">
+                            <button
+                                type="button"
+                                onClick={() => handleDirectScan('quick')}
+                                disabled={Boolean(quickLaunching)}
+                                className="p-4 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer group flex flex-col justify-between shadow-2xs"
+                            >
+                                <div>
+                                    <div className="flex items-center justify-between mb-2">
+                                        <span className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                                            <span>⚡ Quick Check</span>
+                                        </span>
+                                        <span className="text-[10px] font-mono text-[var(--text-muted)]">~2 min</span>
+                                    </div>
+                                    <p className="text-xs text-[var(--text-muted)] m-0 leading-relaxed">
+                                        Fast network discovery, open ports, and live technology profiling.
+                                    </p>
+                                </div>
+                                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-primary-text)] mt-4">
+                                    {quickLaunching === 'quick' ? 'Launching...' : 'Run Quick Check →'}
+                                </span>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => handleDirectScan('full')}
+                                disabled={Boolean(quickLaunching)}
+                                className="p-4 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer group flex flex-col justify-between shadow-2xs"
+                            >
+                                <div>
+                                    <div className="flex items-center justify-between mb-2">
+                                        <span className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                                            <span>🛡️ Vulnerability Audit</span>
+                                        </span>
+                                        <span className="text-[10px] font-mono text-[var(--text-muted)]">~5 min</span>
+                                    </div>
+                                    <p className="text-xs text-[var(--text-muted)] m-0 leading-relaxed">
+                                        Nuclei CVE templates, SSL/TLS audit, DNS hygiene, and security headers.
+                                    </p>
+                                </div>
+                                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-primary-text)] mt-4">
+                                    {quickLaunching === 'full' ? 'Launching...' : 'Run Full Audit →'}
+                                </span>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => handleDirectScan('deep')}
+                                disabled={Boolean(quickLaunching)}
+                                className="p-4 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer group flex flex-col justify-between shadow-2xs"
+                            >
+                                <div>
+                                    <div className="flex items-center justify-between mb-2">
+                                        <span className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                                            <span>🚀 Deep Attack Surface</span>
+                                        </span>
+                                        <span className="text-[10px] font-mono text-[var(--text-muted)]">~12 min</span>
+                                    </div>
+                                    <p className="text-xs text-[var(--text-muted)] m-0 leading-relaxed">
+                                        Comprehensive web crawler, subdomains, exposed APIs, and deep exploit checks.
+                                    </p>
+                                </div>
+                                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-primary-text)] mt-4">
+                                    {quickLaunching === 'deep' ? 'Launching...' : 'Run Deep Audit →'}
+                                </span>
+                            </button>
+                        </div>
                     </div>
-                    <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6, fontFamily: 'var(--font-sans)' }}>
-                        No scans yet
-                    </div>
-                    <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 20, fontFamily: 'var(--font-sans)' }}>
-                        Run your first scan to see your security score and findings.
-                    </div>
-                    <button
-                        onClick={onScanLaunched}
-                        style={{
-                            padding: '8px 20px', fontSize: 12, fontWeight: 600,
-                            color: 'white', backgroundColor: 'var(--accent-primary)',
-                            border: 'none', borderRadius: 'var(--radius-sm)',
-                            cursor: 'pointer', fontFamily: 'var(--font-sans)',
-                        }}
-                        onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '0.85')}
-                        onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}>
-                        ▶ Run First Scan
-                    </button>
                 </div>
             )}
 

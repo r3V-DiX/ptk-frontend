@@ -3,7 +3,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Pencil } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { ScanButton } from '@/app/dashboard/targets/[id]/ScanButton';
 import StatusBadge from '@/components/ui/StatusBadge';
 import TagPill from '@/components/ui/TagPill';
@@ -120,48 +120,70 @@ export function TargetHeader({
     const { grade, color: gradeColor, bg: gradeBg } = gradeInfo ?? { grade: '?', color: 'var(--text-muted)', bg: 'var(--bg-elevated)' };
 
     return (
-        <div style={card({ position: 'relative' })}>
-            {/* ── Header body ── */}
-            <div style={{ padding: '12px 16px 10px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-
-                {/* Row 1: host + grade badge + actions */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                    {/* Grade badge + sparkline */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                        <div style={{
-                            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                            width: 48, height: 48, borderRadius: 'var(--radius-sm)',
-                            backgroundColor: gradeBg, border: `1.5px solid ${gradeColor}50`,
-                        }}>
-                            <span style={{ fontSize: 22, fontWeight: 800, color: gradeColor, lineHeight: 1, fontFamily: 'var(--font-sans)' }}>{grade}</span>
-                            <span style={{ fontSize: 9, color: gradeColor, opacity: 0.75, fontFamily: 'var(--font-sans)' }}>{score ?? '—'}</span>
-                        </div>
-                        {target.score_history && target.score_history.length >= 2 && (
-                            <ScoreSparkline data={target.score_history} color={gradeColor} />
-                        )}
-                    </div>
-
-                    {/* Host name — fills available space, truncates */}
-                    <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, overflow: 'hidden' }}>
-                        {isGroup && <span style={{ color: 'var(--accent-primary)', fontSize: 12, flexShrink: 0 }}>⊕</span>}
-                        <h1 style={{
-                            fontSize: 15, fontWeight: 700,
-                            color: 'var(--text-primary)', margin: 0,
-                            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                            letterSpacing: '-0.02em', fontFamily: 'var(--font-mono)',
-                        }}>
-                            {target.host}
-                        </h1>
-                        {isGroup && (
-                            <span style={{ fontSize: 9, fontWeight: 600, padding: '2px 6px', borderRadius: 'var(--radius-sm)', color: 'var(--accent-primary)', backgroundColor: 'var(--accent-primary-muted)', border: '1px solid var(--accent-primary)', flexShrink: 0, fontFamily: 'var(--font-sans)' }}>
-                                GROUP
+        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
+            {/* Header Body */}
+            <div className="p-6 sm:p-7 flex flex-col gap-5">
+                {/* Upper Row: Host Info + Grade Badge + Action CTAs */}
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                    {/* Left: Grade Badge + Host Info */}
+                    <div className="flex items-center gap-4 min-w-0">
+                        <div
+                            className="flex flex-col items-center justify-center w-14 h-14 rounded-2xl border shadow-2xs flex-shrink-0"
+                            style={{ backgroundColor: gradeBg, borderColor: `${gradeColor}40` }}
+                        >
+                            <span className="text-2xl font-black leading-none" style={{ color: gradeColor }}>
+                                {grade}
                             </span>
-                        )}
-                        {target.type && !isGroup && <TypeBadge type={target.type} size="sm" />}
+                            <span className="text-[10px] font-mono font-bold mt-1 opacity-80" style={{ color: gradeColor }}>
+                                {score ?? '—'}
+                            </span>
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                                {isGroup && <span className="text-[var(--accent-primary)] font-bold text-sm">⊕</span>}
+                                <h1 className="text-lg sm:text-2xl font-black font-mono tracking-tight text-[var(--text-primary)] m-0 truncate">
+                                    {target.host}
+                                </h1>
+                                {isGroup ? (
+                                    <span className="px-2.5 py-0.5 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] text-xs font-mono font-bold">
+                                        GROUP
+                                    </span>
+                                ) : (
+                                    target.type && <TypeBadge type={target.type} size="md" />
+                                )}
+                            </div>
+
+                            {/* Meta subline */}
+                            <div className="flex items-center gap-3 mt-1.5 flex-wrap text-xs text-[var(--text-muted)]">
+                                {target.parent && (
+                                    <Link
+                                        href={`/dashboard/targets/${target.parent.id}`}
+                                        className="hover:text-[var(--accent-primary)] transition-colors flex items-center gap-1 font-mono"
+                                    >
+                                        <span>⊕ {target.parent.name ?? target.parent.host}</span>
+                                        <span>·</span>
+                                    </Link>
+                                )}
+                                <span>Added {timeAgo(target.created_at)}</span>
+                                {target.last_scanned_at && (
+                                    <>
+                                        <span>·</span>
+                                        <span>Scanned {timeAgo(target.last_scanned_at)}</span>
+                                    </>
+                                )}
+                                {target.stats?.last_scan_status && !isGroup && (
+                                    <>
+                                        <span>·</span>
+                                        <StatusBadge status={target.stats.last_scan_status} />
+                                    </>
+                                )}
+                            </div>
+                        </div>
                     </div>
 
-                    {/* Action buttons — always right, never wrap */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                    {/* Right: Actions Group */}
+                    <div className="flex items-center gap-2.5 flex-wrap self-start lg:self-center">
                         <ScanButton
                             targetHost={target.host}
                             targetId={target.id}
@@ -173,142 +195,59 @@ export function TargetHeader({
                         />
                         {onEditClick && (
                             <button
+                                type="button"
                                 onClick={onEditClick}
-                                title="Edit"
-                                style={{
-                                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                    width: 28, height: 28, fontSize: 12,
-                                    color: 'var(--text-faint)', backgroundColor: 'transparent',
-                                    border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)',
-                                    cursor: 'pointer', transition: 'all 0.15s', flexShrink: 0,
-                                }}
-                                onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--accent-primary)'; el.style.borderColor = 'var(--accent-primary)'; el.style.backgroundColor = 'var(--accent-primary-muted)'; }}
-                                onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-faint)'; el.style.borderColor = 'var(--border-default)'; el.style.backgroundColor = 'transparent'; }}>
-                                <Pencil size={12} />
+                                title="Edit Target Info"
+                                className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs"
+                            >
+                                <Pencil size={15} />
                             </button>
                         )}
                         <button
+                            type="button"
                             onClick={onDeleteClick}
-                            title="Delete"
-                            style={{
-                                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                width: 28, height: 28, fontSize: 12,
-                                color: 'var(--text-faint)', backgroundColor: 'transparent',
-                                border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)',
-                                cursor: 'pointer', transition: 'all 0.15s', flexShrink: 0, fontFamily: 'var(--font-sans)',
-                            }}
-                            onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--sev-high-text)'; el.style.borderColor = 'var(--sev-high-border)'; el.style.backgroundColor = 'var(--sev-high-bg)'; }}
-                            onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-faint)'; el.style.borderColor = 'var(--border-default)'; el.style.backgroundColor = 'transparent'; }}>
-                            ✕
+                            title="Delete Target"
+                            className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[var(--sev-critical-bg)] hover:bg-[var(--sev-critical)] text-[var(--sev-critical-text)] hover:text-white border border-[var(--sev-critical-border)] transition-all cursor-pointer shadow-2xs"
+                        >
+                            <Trash2 size={15} />
                         </button>
                     </div>
                 </div>
 
-                {/* Row 2: tags (if any) */}
+                {/* Target Tags (if any) */}
                 {target.tags.length > 0 && (
-                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                    <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-[var(--border-subtle)]">
                         {target.tags.map(t => <TagPill key={t} tag={t} />)}
                     </div>
                 )}
-
-                {/* Row 3: meta — single line, truncates, no wrap */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, overflow: 'hidden' }}>
-                    {target.parent && (
-                        <>
-                            <Link href={`/dashboard/targets/${target.parent.id}`}
-                                onClick={e => e.stopPropagation()}
-                                style={{ fontSize: 12, color: 'var(--text-muted)', textDecoration: 'none', flexShrink: 0, fontFamily: 'var(--font-sans)' }}
-                                onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--accent-primary)')}
-                                onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'var(--text-muted)')}>
-                                ⊕ {target.parent.name ?? target.parent.host}
-                            </Link>
-                            <span style={{ fontSize: 12, color: 'var(--text-faint)', flexShrink: 0, fontFamily: 'var(--font-sans)' }}>·</span>
-                        </>
-                    )}
-                    {/* All meta on one truncating line */}
-                    <span style={{ fontSize: 12, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)' }}>
-                        Added {timeAgo(target.created_at)}
-                        {target.last_scanned_at && ` · Scanned ${timeAgo(target.last_scanned_at)}`}
-                    </span>
-                    {target.stats?.last_scan_status && !isGroup && (
-                        <div style={{ flexShrink: 0 }}>
-                            <StatusBadge status={target.stats.last_scan_status} />
-                        </div>
-                    )}
-                </div>
             </div>
 
-            {/* ── Tab bar — scrollable with fade affordance ── */}
-            <div style={{ position: 'relative' }}>
-                <div style={{
-                    display: 'flex',
-                    borderTop: '1px solid var(--border-subtle)',
-                    backgroundColor: 'var(--bg-card)',
-                    overflowX: 'auto',
-                    WebkitOverflowScrolling: 'touch',
-                    scrollbarWidth: 'none',
-                    msOverflowStyle: 'none' as React.CSSProperties['msOverflowStyle'],
-                }}>
-                    {tabs.map(t => (
+            {/* Elevated Segmented Tab Navigation */}
+            <div className="border-t border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2 overflow-x-auto scrollbar-none flex items-center gap-1.5">
+                {tabs.map(t => {
+                    const isActive = activeTab === t.key;
+                    return (
                         <button
                             key={t.key}
+                            type="button"
                             onClick={() => onTabChange(t.key)}
-                            style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 5,
-                                padding: '10px 14px',
-                                fontSize: 12,
-                                fontWeight: activeTab === t.key ? 600 : 500,
-                                color: activeTab === t.key ? 'var(--accent-primary)' : 'var(--text-muted)',
-                                backgroundColor: 'transparent',
-                                border: 'none',
-                                borderBottom: `2px solid ${activeTab === t.key ? 'var(--accent-primary)' : 'transparent'}`,
-                                cursor: 'pointer',
-                                transition: 'all 0.15s',
-                                whiteSpace: 'nowrap',
-                                flexShrink: 0,
-                                minHeight: 40,
-                                fontFamily: 'var(--font-sans)',
-                            }}
-                            onMouseEnter={e => {
-                                if (activeTab !== t.key)
-                                    (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)';
-                            }}
-                            onMouseLeave={e => {
-                                if (activeTab !== t.key)
-                                    (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)';
-                            }}
+                            className={`inline-flex items-center gap-2 h-9 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                                isActive
+                                    ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-md shadow-[var(--accent-primary)]/20'
+                                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
+                            }`}
                         >
-                            {t.label}
+                            <span>{t.label}</span>
                             {t.badge !== undefined && t.badge > 0 && (
-                                <span style={{
-                                    fontSize: 9,
-                                    fontWeight: 600,
-                                    padding: '1px 6px',
-                                    borderRadius: 'var(--radius-pill)',
-                                    color: activeTab === t.key ? 'var(--accent-primary)' : 'var(--text-muted)',
-                                    backgroundColor: activeTab === t.key ? 'var(--accent-primary-muted)' : 'var(--bg-elevated)',
-                                    border: `1px solid ${activeTab === t.key ? 'var(--accent-primary)' : 'var(--border-subtle)'}`,
-                                    fontFamily: 'var(--font-sans)',
-                                }}>
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                                    isActive ? 'bg-white/20 text-white' : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
+                                }`}>
                                     {t.badge}
                                 </span>
                             )}
                         </button>
-                    ))}
-                </div>
-
-                {/* Fade indicator */}
-                <div style={{
-                    position: 'absolute',
-                    right: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: 28,
-                    background: 'linear-gradient(to right, transparent, var(--bg-card))',
-                    pointerEvents: 'none',
-                }} />
+                    );
+                })}
             </div>
         </div>
     );
