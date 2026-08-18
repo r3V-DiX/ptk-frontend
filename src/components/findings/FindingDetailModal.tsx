@@ -7,12 +7,137 @@ import { useRouter } from 'next/navigation';
 import { AIAnalysisPanel } from '@/components/investigation/AIAnalysisPanel';
 import { FindingDetailModalHeader } from './FindingDetailModalHeader';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
-import { Sparkle, ArrowSquareOut, Terminal } from '@phosphor-icons/react';
+import {
+  ArrowSquareOut,
+  Terminal,
+  Link as LinkIcon,
+  ShieldWarning,
+  Tag,
+  ArrowSquareUpRight,
+  Info,
+} from '@phosphor-icons/react';
 
 interface Props {
   finding: Finding;
   onClose: () => void;
   onStatusChange: (id: string, status: Finding['status']) => Promise<{ success: boolean; error?: string }>;
+}
+
+// ── Reference Link Parser ─────────────────────────────────────────────────────
+// Extracts URLs from raw evidence text or meta_info references array
+
+function extractReferences(finding: Finding): string[] {
+  const refs: string[] = [];
+
+  // 1. meta_info.references array
+  const meta = finding.meta_info as Record<string, unknown> | null;
+  if (meta?.references && Array.isArray(meta.references)) {
+    for (const r of meta.references) {
+      if (typeof r === 'string' && r.startsWith('http')) refs.push(r);
+    }
+  }
+
+  // 2. meta_info.reference (single string)
+  if (meta?.reference && typeof meta.reference === 'string' && meta.reference.startsWith('http')) {
+    refs.push(meta.reference);
+  }
+
+  // 3. Scan URLs out of evidence text
+  if (finding.evidence) {
+    const urlRegex = /https?:\/\/[^\s"'<>]+/g;
+    const matches = finding.evidence.match(urlRegex) || [];
+    for (const url of matches) {
+      if (!refs.includes(url)) refs.push(url);
+    }
+  }
+
+  // Deduplicate & limit to 10
+  return [...new Set(refs)].slice(0, 10);
+}
+
+// ── Section Wrapper ───────────────────────────────────────────────────────────
+function Section({
+  icon,
+  title,
+  accent,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  accent?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={`rounded-xl border shadow-2xs overflow-hidden ${
+        accent
+          ? 'border-[var(--accent-border)] bg-[var(--bg-card)]'
+          : 'border-[var(--border-default)] bg-[var(--bg-card)]'
+      }`}
+    >
+      <div
+        className={`flex items-center gap-2 px-4 py-2.5 border-b ${
+          accent
+            ? 'border-[var(--accent-border)] bg-[color-mix(in_srgb,var(--accent-primary)_4%,transparent)]'
+            : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]'
+        }`}
+      >
+        <span className={accent ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'}>{icon}</span>
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">{title}</span>
+      </div>
+      <div className="px-4 py-4">{children}</div>
+    </div>
+  );
+}
+
+// ── Meta chips (CVE, CVSS, CWE, OWASP) ───────────────────────────────────────
+function MetaChips({ finding }: { finding: Finding }) {
+  const chips: { label: string; value: string; color: string; bg: string; border: string }[] = [];
+
+  if (finding.cve_ids?.length) {
+    for (const cve of finding.cve_ids) {
+      chips.push({ label: 'CVE', value: cve, color: 'var(--sev-high-text)', bg: 'var(--sev-high-bg)', border: 'var(--sev-high-border)' });
+    }
+  }
+  if (finding.cvss_score != null) {
+    const score = Number(finding.cvss_score).toFixed(1);
+    const severity =
+      Number(score) >= 9 ? { color: 'var(--sev-critical-text)', bg: 'var(--sev-critical-bg)', border: 'var(--sev-critical-border)' }
+      : Number(score) >= 7 ? { color: 'var(--sev-high-text)', bg: 'var(--sev-high-bg)', border: 'var(--sev-high-border)' }
+      : Number(score) >= 4 ? { color: 'var(--sev-medium-text)', bg: 'var(--sev-medium-bg)', border: 'var(--sev-medium-border)' }
+      : { color: 'var(--sev-low-text)', bg: 'var(--sev-low-bg)', border: 'var(--sev-low-border)' };
+    chips.push({ label: 'CVSS', value: score, ...severity });
+  }
+  if (finding.cwe_id) {
+    chips.push({ label: 'CWE', value: finding.cwe_id, color: 'var(--text-secondary)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' });
+  }
+  if (finding.owasp_category) {
+    chips.push({ label: 'OWASP', value: finding.owasp_category, color: 'var(--text-secondary)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' });
+  }
+
+  if (!chips.length) return null;
+
+  return (
+    <Section icon={<Tag size={13} />} title="Security Identifiers">
+      <div className="flex flex-wrap gap-2">
+        {chips.map((chip, i) => (
+          <span
+            key={i}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold"
+            style={{ color: chip.color, background: chip.bg, border: `1px solid ${chip.border}` }}
+          >
+            <span className="opacity-70 text-[10px] font-bold uppercase">{chip.label}</span>
+            <span className="font-mono">{chip.value}</span>
+          </span>
+        ))}
+        {finding.cvss_vector && (
+          <span className="px-2.5 py-1 rounded-lg text-[10px] font-mono text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-default)] break-all">
+            {finding.cvss_vector}
+          </span>
+        )}
+      </div>
+    </Section>
+  );
 }
 
 export default function FindingDetailModal({ finding, onClose, onStatusChange }: Props) {
@@ -29,6 +154,8 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
     raw && !raw.__error__
       ? (raw as unknown as Parameters<typeof AIAnalysisPanel>[0]['initialData'])
       : null;
+
+  const references = extractReferences(finding);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -59,6 +186,13 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
     router.push(`/dashboard/findings?search=${encodeURIComponent(finding.title)}`);
   };
 
+  const hasSecurityIds = !!(
+    finding.cve_ids?.length ||
+    finding.cvss_score != null ||
+    finding.cwe_id ||
+    finding.owasp_category
+  );
+
   return (
     <div
       onClick={onClose}
@@ -70,8 +204,9 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl max-h-[90vh] bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl overflow-hidden flex flex-col shadow-2xl animate-fadeUp transition-all font-sans"
+        className="w-full max-w-3xl max-h-[92vh] bg-[var(--bg-primary)] border border-[var(--border-default)] rounded-2xl overflow-hidden flex flex-col shadow-2xl animate-fadeUp font-sans"
       >
+        {/* ── Header ── */}
         <FindingDetailModalHeader
           titleId={titleId}
           finding={finding}
@@ -83,57 +218,103 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
         />
 
         {/* ── Body ── */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 flex flex-col gap-5 bg-[var(--bg-primary)]">
-          {/* AI Remediation Section — Always Accessible */}
-          <div className="p-4 sm:p-5 bg-[var(--bg-card)] border border-[var(--accent-border)] rounded-xl shadow-xs">
-            <AIAnalysisPanel findingId={finding.id} initialData={existingRemediation} />
-          </div>
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 flex flex-col gap-4 bg-[var(--bg-primary)]">
 
-          {/* Description */}
+          {/* 1. VULNERABILITY DESCRIPTION — first thing a user needs */}
           {finding.description && (
-            <div className="p-4 sm:p-5 bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl shadow-2xs">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 mb-2">
-                Vulnerability Description
-              </p>
-              <p className="text-xs sm:text-sm leading-relaxed text-[var(--text-primary)] m-0">
+            <Section icon={<Info size={13} />} title="Vulnerability Description">
+              <p className="text-sm leading-relaxed text-[var(--text-primary)] m-0 whitespace-pre-wrap">
                 {finding.description}
               </p>
-            </div>
+            </Section>
           )}
 
-          {/* Evidence */}
+          {/* 2. SECURITY IDENTIFIERS — CVE, CVSS, CWE, OWASP */}
+          {hasSecurityIds && <MetaChips finding={finding} />}
+
+          {/* 3. AI REMEDIATION — on-demand, zero token cost until triggered */}
+          <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--bg-card)] shadow-2xs overflow-hidden">
+            <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[var(--accent-border)] bg-[color-mix(in_srgb,var(--accent-primary)_4%,transparent)]">
+              <ShieldWarning size={13} weight="fill" className="text-[var(--accent-primary)]" />
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                AI Remediation & Fix Plan
+              </span>
+              <span className="ml-auto text-[10px] font-mono text-[var(--text-muted)] opacity-70">
+                Zero-Token until Triggered
+              </span>
+            </div>
+            <div className="px-4 py-4">
+              <AIAnalysisPanel findingId={finding.id} initialData={existingRemediation} compact />
+            </div>
+          </div>
+
+          {/* 4. RAW EVIDENCE & PROOF OF CONCEPT */}
           {finding.evidence && (
-            <div className="p-4 sm:p-5 bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl shadow-2xs">
-              <div className="flex items-center gap-2 mb-2">
-                <Terminal size={14} className="text-[var(--text-muted)]" />
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] m-0">
-                  Raw Evidence &amp; Proof of Concept
-                </p>
-              </div>
-              <pre className="font-mono text-xs leading-relaxed p-3.5 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg text-[var(--text-primary)] whitespace-pre-wrap break-all overflow-x-auto m-0 max-h-56">
+            <Section icon={<Terminal size={13} />} title="Raw Evidence & Proof of Concept">
+              <pre className="font-mono text-xs leading-relaxed p-3.5 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg text-[var(--text-primary)] whitespace-pre-wrap break-all overflow-x-auto m-0 max-h-52">
                 {finding.evidence}
               </pre>
-            </div>
+            </Section>
           )}
 
-          {/* Notes */}
+          {/* 5. REFERENCES — extracted URLs */}
+          {references.length > 0 && (
+            <Section icon={<LinkIcon size={13} />} title="References & External Resources">
+              <div className="flex flex-col gap-1.5">
+                {references.map((url, i) => (
+                  <a
+                    key={i}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex items-start gap-2 text-xs text-[var(--accent-primary-text)] hover:underline break-all no-underline"
+                  >
+                    <ArrowSquareUpRight
+                      size={13}
+                      className="flex-shrink-0 mt-0.5 text-[var(--accent-primary)] group-hover:opacity-80 transition-opacity"
+                    />
+                    <span>{url}</span>
+                  </a>
+                ))}
+              </div>
+            </Section>
+          )}
+
+          {/* 6. ANALYST NOTES */}
           {finding.notes && (
-            <div className="p-4 sm:p-5 bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl shadow-2xs">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 mb-2">
-                Analyst Notes
-              </p>
-              <p className="text-xs sm:text-sm leading-relaxed m-0 text-[var(--text-secondary)]">
+            <Section icon={<Info size={13} />} title="Analyst Notes">
+              <p className="text-xs sm:text-sm leading-relaxed m-0 text-[var(--text-secondary)] whitespace-pre-wrap">
                 {finding.notes}
               </p>
-            </div>
+            </Section>
           )}
 
+          {/* 7. Compliance Tags */}
+          {finding.compliance_tags && finding.compliance_tags.length > 0 && (
+            <Section icon={<Tag size={13} />} title="Compliance Frameworks">
+              <div className="flex flex-wrap gap-2">
+                {finding.compliance_tags.map((tag, i) => (
+                  <span
+                    key={i}
+                    className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]"
+                    title={tag.title || tag.name}
+                  >
+                    {tag.framework && <span className="opacity-60 mr-1">{tag.framework}·</span>}
+                    {tag.name}
+                  </span>
+                ))}
+              </div>
+            </Section>
+          )}
+
+          {/* Status error */}
           {statusError && (
             <div className="flex items-center gap-2 p-3 text-xs font-semibold text-[var(--sev-high-text)] bg-[var(--sev-high-bg)] border border-[var(--sev-high-border)] rounded-xl">
               {statusError}
             </div>
           )}
 
+          {/* Fixed success banner */}
           {saveOk && currentStatus === 'fixed' && (
             <div className="p-4 rounded-xl bg-[var(--status-success-bg)] border border-[var(--status-success-border)] flex items-center justify-between gap-3 flex-wrap">
               <span className="text-xs sm:text-sm text-[var(--status-success)] font-semibold">
@@ -158,7 +339,7 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
         </div>
 
         {/* ── Footer ── */}
-        <div className="p-4 sm:px-6 border-t border-[var(--border-default)] bg-[var(--bg-card)] flex items-center justify-between flex-shrink-0 flex-wrap gap-3">
+        <div className="px-4 sm:px-5 py-3.5 border-t border-[var(--border-default)] bg-[var(--bg-card)] flex items-center justify-between flex-shrink-0 flex-wrap gap-3">
           <div className="flex items-center gap-3 flex-wrap text-xs text-[var(--text-muted)]">
             <p className="m-0">
               Created: {formatDate(finding.created_at)}
