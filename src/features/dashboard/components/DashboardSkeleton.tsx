@@ -98,7 +98,7 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
     e.preventDefault();
     const t = quickTarget.trim();
     if (!t) return;
-    router.push(`/dashboard/scans/new?target=${encodeURIComponent(t)}`);
+    router.push(`/dashboard/scans/new?target=${encodeURIComponent(t)}&preset=quick`);
   };
 
   return (
@@ -119,7 +119,7 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-muted)] self-start shadow-2xs">
+          <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-muted)] self-start shadow-2xs">
             <span className="w-2 h-2 rounded-full bg-[var(--status-success)] animate-pulse" />
             <span className="text-[var(--text-secondary)] font-medium">RBAC Role:</span>
             <span className="font-bold text-[var(--text-primary)]">{isAdmin ? 'Administrator' : 'Security Analyst'}</span>
@@ -133,8 +133,8 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
               <label htmlFor="dash-quick-scan-input" className="sr-only">
                 Target host or domain to scan
               </label>
-              <div className="absolute left-3.5 top-3 text-[var(--text-muted)]">
-                <Crosshair size={17} />
+              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
+                <Crosshair size={19} className="text-[var(--accent-primary-text)]" />
               </div>
               <input
                 id="dash-quick-scan-input"
@@ -142,19 +142,25 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
                 type="text"
                 value={quickTarget}
                 onChange={(e) => setQuickTarget(e.target.value)}
-                placeholder="Enter domain, IP, or URL (e.g. app.example.com or 192.168.1.1)"
-                className="w-full h-11 pl-10 pr-4 text-xs sm:text-sm font-mono bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors shadow-2xs"
+                placeholder="e.g. rivedix.com, api.example.com, or 192.168.1.1"
+                className="w-full h-12 sm:h-13 pl-12 pr-32 text-sm sm:text-base font-mono font-medium bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:font-mono placeholder:text-sm outline-none transition-all shadow-2xs"
               />
+              <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-xs font-mono font-bold text-[var(--accent-primary-text)] shadow-2xs pointer-events-none">
+                ⚡ Quick Check
+              </div>
             </div>
             <button
               type="submit"
               disabled={!quickTarget.trim()}
-              className="inline-flex items-center justify-center gap-2 h-11 px-6 text-xs sm:text-sm font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap shadow-xs flex-shrink-0"
+              className="inline-flex items-center justify-center gap-2 h-12 sm:h-13 px-7 text-xs sm:text-sm font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap shadow-md shadow-[var(--accent-primary)]/20 flex-shrink-0"
             >
-              <Play size={14} className="fill-current" />
+              <Play size={15} className="fill-current" />
               <span>Launch Assessment</span>
             </button>
           </form>
+          <div className="flex items-center gap-2 mt-2.5 pl-1 text-[11px] text-[var(--text-muted)] font-medium">
+            <span>⚡ <strong>Quick Check Profile:</strong> Executes DNS reconnaissance, network port discovery, and rapid vulnerability assessment.</span>
+          </div>
         </div>
       </div>
 
