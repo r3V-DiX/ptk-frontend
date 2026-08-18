@@ -29,6 +29,9 @@ import { FeatureStatus } from '@/features/entitlements/components/FeatureStatus'
 import type { Org } from '../services/org.service';
 import type { PlanTier } from '@/types/entitlements.types';
 
+import { ptkClient } from '@/lib/api/client';
+import { useToast } from '@/contexts/toast-context';
+
 interface Props {
   org: Org;
   myRole: string;
@@ -48,6 +51,7 @@ const PLAN_COMPARISON = [
     priceNote: 'forever',
     color: 'var(--text-muted)',
     badge: 'Included',
+    planId: 'plan_business_free',
     features: [
       'Core vulnerability scanner engines',
       'Basic scan reporting & issue export',
@@ -62,6 +66,7 @@ const PLAN_COMPARISON = [
     priceNote: '/month',
     color: 'var(--accent-primary)',
     badge: 'Most Popular',
+    planId: 'plan_business_pro',
     features: [
       '50 scans/day & 1,000 scans/month',
       'Up to 10 collaborative team seats',
@@ -78,6 +83,7 @@ const PLAN_COMPARISON = [
     priceNote: 'tailored SLA',
     color: 'var(--status-warning)',
     badge: 'Dedicated Control',
+    planId: 'plan_default_enterprise',
     features: [
       'Unlimited monthly scans & custom targets',
       'Adaptive reconnaissance engine',
@@ -91,7 +97,23 @@ const PLAN_COMPARISON = [
 
 export function OrgBillingTab({ org, myRole }: Props) {
   const { data: policy, isLoading, isError, error, refetch } = useOrganizationPolicy(org.id);
-  const isOwner = myRole === 'owner';
+  const [updatingPlan, setUpdatingPlan] = React.useState<string | null>(null);
+  const isOwner = myRole === 'owner' || myRole === 'admin';
+  const { success: showSuccess, error: showError } = useToast();
+
+  const handlePlanChange = async (targetPlanId: string, planName: string) => {
+    try {
+      setUpdatingPlan(targetPlanId);
+      await ptkClient.post(`/api/v2/organizations/${org.id}/plan`, { plan_id: targetPlanId });
+      showSuccess(`Plan updated to ${planName} successfully!`);
+      await refetch();
+    } catch (err: any) {
+      const msg = err?.response?.data?.error?.message || err?.message || 'Failed to update plan';
+      showError('Plan Update Failed', msg);
+    } finally {
+      setUpdatingPlan(null);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -339,19 +361,37 @@ export function OrgBillingTab({ org, myRole }: Props) {
                       Active Workspace Tier
                     </div>
                   ) : planDef.tier === 'enterprise' ? (
-                    <a
-                      href="mailto:sales@rkavach.com?subject=Pentoolkit%20Enterprise%20Plan"
-                      className="w-full py-2 flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--status-warning)] bg-[var(--warning-dim)] hover:bg-[var(--warning-border)] border border-[var(--warning-border)] rounded-lg transition-colors"
-                    >
-                      Contact Enterprise Sales <ArrowUpRight size={13} />
-                    </a>
+                    <div className="flex flex-col gap-2">
+                      <button
+                        type="button"
+                        disabled={!isOwner || updatingPlan !== null}
+                        onClick={() => handlePlanChange(planDef.planId, planDef.label)}
+                        className="w-full py-2 flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--status-warning)] bg-[var(--warning-dim)] hover:bg-[var(--warning-border)] border border-[var(--warning-border)] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {updatingPlan === planDef.planId ? 'Switching...' : 'Switch to Enterprise'} <Sparkles size={13} />
+                      </button>
+                      <a
+                        href="mailto:sales@rkavach.com?subject=Pentoolkit%20Enterprise%20Plan"
+                        className="w-full py-1 text-center text-[10px] text-[var(--text-muted)] hover:underline flex items-center justify-center gap-1"
+                      >
+                        Custom Enterprise SLA <ArrowUpRight size={11} />
+                      </a>
+                    </div>
                   ) : (
-                    <a
-                      href="mailto:sales@rkavach.com?subject=Pentoolkit%20Plan%20Upgrade"
-                      className="w-full py-2 flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--text-inverse)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] rounded-lg transition-colors shadow-xs"
+                    <button
+                      type="button"
+                      disabled={!isOwner || updatingPlan !== null}
+                      onClick={() => handlePlanChange(planDef.planId, planDef.label)}
+                      className="w-full py-2 flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--text-inverse)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] rounded-lg transition-colors shadow-xs cursor-pointer disabled:opacity-50"
                     >
-                      Upgrade to Pro <ArrowUpRight size={13} />
-                    </a>
+                      {updatingPlan === planDef.planId ? (
+                        'Updating Plan...'
+                      ) : (
+                        <>
+                          {planDef.tier === 'pro' ? 'Switch to Pro ($99/mo)' : 'Switch to Free'} <Zap size={13} />
+                        </>
+                      )}
+                    </button>
                   )}
                 </div>
               </div>
