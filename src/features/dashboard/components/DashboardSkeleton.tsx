@@ -88,17 +88,47 @@ export function DashboardNoWorkspace({ fullName }: { fullName: string }) {
   );
 }
 
+import { ptkClient } from '@/lib/api/client';
+import { extractApiError } from '@/lib/utils/api-error';
+import { useToast } from '@/contexts/toast-context';
+
 export function DashboardEmpty({ fullName }: { fullName: string }) {
   const router = useRouter();
   const { user } = useAuth();
+  const { success, error: toastError } = useToast();
   const isAdmin = user?.role === 'ADMIN';
   const [quickTarget, setQuickTarget] = useState('');
+  const [isLaunching, setIsLaunching] = useState(false);
 
-  const handleQuickScan = (e: FormEvent) => {
+  const handleQuickScan = async (e: FormEvent) => {
     e.preventDefault();
     const t = quickTarget.trim();
-    if (!t) return;
-    router.push(`/dashboard/scans/new?target=${encodeURIComponent(t)}&preset=quick`);
+    if (!t || isLaunching) return;
+
+    setIsLaunching(true);
+    try {
+      // Directly trigger scan creation with the quick profile
+      const res = await ptkClient.post('/api/v2/scans', {
+        target: t,
+        preset: 'quick',
+      });
+      const data = res.data?.data ?? res.data;
+      const scanId = data.id ?? data.scan_id;
+
+      if (scanId) {
+        success(`Quick assessment started for ${t}`);
+        router.push(`/dashboard/scans/${scanId}`);
+      } else {
+        router.push(`/dashboard/scans/new?target=${encodeURIComponent(t)}&preset=quick`);
+      }
+    } catch (err: unknown) {
+      const msg = extractApiError(err, 'Failed to launch quick scan.');
+      toastError(msg);
+      // Fallback: If direct dispatch fails, forward user to new scan configurator
+      router.push(`/dashboard/scans/new?target=${encodeURIComponent(t)}&preset=quick`);
+    } finally {
+      setIsLaunching(false);
+    }
   };
 
   return (
@@ -140,10 +170,11 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
                 id="dash-quick-scan-input"
                 name="quickScanTarget"
                 type="text"
+                disabled={isLaunching}
                 value={quickTarget}
                 onChange={(e) => setQuickTarget(e.target.value)}
                 placeholder="e.g. rivedix.com, api.example.com, or 192.168.1.1"
-                className="w-full h-12 sm:h-13 pl-12 pr-32 text-sm sm:text-base font-mono font-medium bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:font-mono placeholder:text-sm outline-none transition-all shadow-2xs"
+                className="w-full h-12 sm:h-13 pl-12 pr-32 text-sm sm:text-base font-mono font-medium bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:font-mono placeholder:text-sm outline-none transition-all shadow-2xs disabled:opacity-50"
               />
               <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-xs font-mono font-bold text-[var(--accent-primary-text)] shadow-2xs pointer-events-none">
                 ⚡ Quick Check
@@ -151,11 +182,20 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
             </div>
             <button
               type="submit"
-              disabled={!quickTarget.trim()}
+              disabled={!quickTarget.trim() || isLaunching}
               className="inline-flex items-center justify-center gap-2 h-12 sm:h-13 px-7 text-xs sm:text-sm font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap shadow-md shadow-[var(--accent-primary)]/20 flex-shrink-0"
             >
-              <Play size={15} className="fill-current" />
-              <span>Launch Assessment</span>
+              {isLaunching ? (
+                <>
+                  <span className="w-4 h-4 rounded-full border-2 border-transparent border-t-white animate-spin" />
+                  <span>Launching Scan...</span>
+                </>
+              ) : (
+                <>
+                  <Play size={15} className="fill-current" />
+                  <span>Launch Assessment</span>
+                </>
+              )}
             </button>
           </form>
           <div className="flex items-center gap-2 mt-2.5 pl-1 text-[11px] text-[var(--text-muted)] font-medium">
