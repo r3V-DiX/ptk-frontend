@@ -17,14 +17,20 @@ import { enterIn } from '@/lib/animations';
 
 function GraphLoading() {
     return (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, backgroundColor: 'var(--bg-primary)' }}>
-            <div style={{ position: 'relative' }}>
-                <Network size={40} color="var(--accent-primary)" style={{ opacity: 0.8 }} />
-                <div style={{ position: 'absolute', inset: -8, borderRadius: '50%', border: '2px solid var(--accent-primary)', borderTopColor: 'transparent', animation: 'ptk-spin 1s linear infinite' }} />
+        <div className="flex-1 flex flex-col items-center justify-center gap-4 bg-[var(--bg-card)]">
+            <div className="relative">
+                <div className="size-14 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] shadow-md">
+                    <Network size={28} className="animate-pulse" />
+                </div>
+                <div className="absolute -inset-1.5 rounded-2xl border-2 border-[var(--accent-primary)] border-t-transparent animate-spin" />
             </div>
-            <div style={{ textAlign: 'center' }}>
-                <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', margin: '0 0 4px' }}>Building Threat Exposure Graph</p>
-                <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>Analyzing asset relationships…</p>
+            <div className="text-center">
+                <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">
+                    Constructing Attack Surface Graph
+                </h4>
+                <p className="text-xs text-[var(--text-muted)] mt-1 m-0">
+                    Correlating target hosts, open ports, and discovered flaws…
+                </p>
             </div>
         </div>
     );
@@ -32,11 +38,20 @@ function GraphLoading() {
 
 function GraphError({ message, onRetry }: { message: string; onRetry: () => void }) {
     return (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: 'var(--bg-primary)' }}>
-            <AlertTriangle size={32} color="var(--sev-high-text)" />
-            <p style={{ fontSize: 12, color: 'var(--sev-high-text)', margin: 0 }}>{message}</p>
-            <button onClick={onRetry} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 14px', backgroundColor: 'var(--accent-primary)', color: 'white', border: 'none', borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>
-                <RefreshCw size={12} /> Retry
+        <div className="flex-1 flex flex-col items-center justify-center gap-3 bg-[var(--bg-card)] p-6 text-center">
+            <div className="size-12 rounded-2xl bg-[var(--sev-high-bg)] border border-[var(--sev-high-border)] flex items-center justify-center text-[var(--sev-high-text)] shadow-xs">
+                <AlertTriangle size={24} />
+            </div>
+            <p className="text-xs font-medium text-[var(--sev-high-text)] max-w-sm m-0">
+                {message}
+            </p>
+            <button
+                type="button"
+                onClick={onRetry}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--accent-primary)] text-white text-xs font-bold rounded-xl shadow-xs hover:opacity-90 transition-opacity cursor-pointer border-none"
+            >
+                <RefreshCw size={13} />
+                <span>Retry Analysis</span>
             </button>
         </div>
     );
@@ -44,15 +59,23 @@ function GraphError({ message, onRetry }: { message: string; onRetry: () => void
 
 function GraphEmpty({ onScanClick }: { onScanClick: () => void }) {
     return (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, backgroundColor: 'var(--bg-primary)' }}>
-            <Network size={48} color="var(--border-strong)" />
-            <div style={{ textAlign: 'center' }}>
-                <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-secondary)', margin: '0 0 6px' }}>No relationship data yet</p>
-                <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 16px', maxWidth: 300, lineHeight: 1.6 }}>
-                    Run a scan to populate the graph. Use nmap, httpx, and subfinder for the richest view.
+        <div className="flex-1 flex flex-col items-center justify-center gap-4 bg-[var(--bg-card)] p-6 text-center">
+            <div className="size-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-muted)] shadow-xs">
+                <Network size={32} strokeWidth={1.75} />
+            </div>
+            <div className="max-w-sm">
+                <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">
+                    No Relationship Data Discovered
+                </h4>
+                <p className="text-xs text-[var(--text-muted)] mt-1.5 leading-relaxed m-0">
+                    Execute an automated security scan against this target to build the multi-dimensional topology graph.
                 </p>
-                <button onClick={onScanClick} style={{ height: 32, padding: '0 20px', backgroundColor: 'var(--accent-primary)', color: 'white', border: 'none', borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>
-                    Launch Scan
+                <button
+                    type="button"
+                    onClick={onScanClick}
+                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--accent-primary)] text-white text-xs font-bold rounded-xl shadow-xs hover:opacity-90 transition-opacity cursor-pointer border-none"
+                >
+                    Launch Security Scan
                 </button>
             </div>
         </div>
@@ -77,21 +100,39 @@ function SeverityBar({ graphData }: { graphData: GraphData }) {
     if (total === 0) return null;
 
     return (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 20px', backgroundColor: 'var(--bg-elevated)', borderBottom: '1px solid var(--border-default)', flexShrink: 0 }}>
-            <ShieldAlert size={12} color="var(--text-muted)" />
-            <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Open Findings</span>
-            <div style={{ display: 'flex', gap: 6 }}>
+        <div className="flex items-center gap-3 px-4 py-2 bg-[var(--bg-elevated)]/60 border-b border-[var(--border-subtle)] shrink-0 flex-wrap">
+            <div className="flex items-center gap-1.5 text-[var(--accent-primary)] font-bold text-xs">
+                <ShieldAlert size={14} strokeWidth={2.2} />
+                <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] font-bold">
+                    Vulnerability Blast Radius
+                </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
                 {SEV_ORDER.map(sev => {
                     const count = counts[sev] ?? 0;
                     if (!count) return null;
+                    const color = RISK_COLORS[sev];
                     return (
-                        <span key={sev} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: '2px 7px', borderRadius: 4, fontSize: 10, fontWeight: 700, backgroundColor: `${RISK_COLORS[sev]}18`, border: `1px solid ${RISK_COLORS[sev]}40`, color: RISK_COLORS[sev] }}>
-                            {count} {SEV_LABELS[sev]}
+                        <span
+                            key={sev}
+                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-bold shadow-2xs"
+                            style={{
+                                backgroundColor: `${color}15`,
+                                border: `1px solid ${color}35`,
+                                color: color,
+                            }}
+                        >
+                            <span>{count}</span>
+                            <span className="text-[10px] uppercase">{SEV_LABELS[sev]}</span>
                         </span>
                     );
                 })}
             </div>
-            <span style={{ marginLeft: 'auto', fontSize: 10, color: 'var(--text-muted)' }}>{total} total</span>
+
+            <div className="ml-auto text-xs text-[var(--text-muted)] font-mono">
+                <span className="font-bold text-[var(--text-primary)]">{total}</span> total flaws exposed
+            </div>
         </div>
     );
 }
@@ -121,7 +162,7 @@ function TargetGraph({ targetId, onScanClick }: { targetId: string; onScanClick:
     const [filter,       setFilter]       = useState<GraphFilter>(DEFAULT_FILTER);
     const [viewport,     setViewport]     = useState<Viewport>(DEFAULT_VIEWPORT);
     const [selectedId,   setSelectedId]   = useState<string | null>(null);
-    const [highlightIds, setHighlightIds] = useState<Set<string>>(new Set());
+    const highlightIds = useMemo(() => new Set<string>(), []);
     const [fittedOnce,   setFittedOnce]   = useState(false);
 
     const containerRef = useRef<HTMLDivElement>(null);

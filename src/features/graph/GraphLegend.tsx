@@ -1,7 +1,8 @@
 'use client';
-// GraphLegend.tsx — Node type legend + risk level key
+// GraphLegend.tsx — Modern collapsible Cyber-HUD legend
 
 import React, { useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { NodeType, RiskLevel } from './types';
 import { NODE_CONFIG, RISK_COLORS } from './types';
 
@@ -27,78 +28,88 @@ export function GraphLegend() {
     const [collapsed, setCollapsed] = useState(false);
 
     return (
-        <div style={{
-            position: 'absolute', bottom: 16, left: 16,
-            backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)',
-            borderRadius: 'var(--radius-md)', overflow: 'hidden',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
-            minWidth: 140,
-        }}>
+        <div className="absolute bottom-4 left-4 bg-[var(--bg-card)]/90 backdrop-blur-md border border-[var(--border-default)] rounded-xl shadow-lg overflow-hidden min-w-[150px] z-10">
             {/* Header */}
             <button
+                type="button"
                 onClick={() => setCollapsed(c => !c)}
-                style={{
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    width: '100%', padding: '7px 10px',
-                    backgroundColor: 'var(--bg-elevated)', border: 'none',
-                    borderBottom: collapsed ? 'none' : '1px solid var(--border-subtle)',
-                    cursor: 'pointer',
-                }}>
-                <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)' }}>Legend</span>
-                <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>{collapsed ? '▸' : '▾'}</span>
+                className="flex items-center justify-between w-full px-3 py-2 bg-[var(--bg-elevated)]/60 hover:bg-[var(--bg-elevated)] transition-colors border-none cursor-pointer text-left"
+            >
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    HUD Legend
+                </span>
+                <span className="text-[var(--text-muted)]">
+                    {collapsed ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                </span>
             </button>
 
             {!collapsed && (
-                <div style={{ padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="p-3 flex flex-col gap-3">
                     {/* Node types */}
                     <div>
-                        <p style={{ fontSize: 8, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-muted)', margin: '0 0 5px' }}>Node Types</p>
-                        {NODE_ENTRIES.map(({ type, label }) => {
-                            const cfg = NODE_CONFIG[type];
-                            return (
-                                <div key={type} style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
-                                    <svg width={16} height={16}>
-                                        <circle cx={8} cy={8} r={7} fill={cfg.bg} stroke={cfg.border} strokeWidth={1} />
-                                        <text x={8} y={9} textAnchor="middle" dominantBaseline="central" fontSize={8} fill={cfg.color} fontFamily="var(--font-sans)">{cfg.icon}</text>
-                                    </svg>
-                                    <span style={{ fontSize: 10, color: 'var(--text-secondary)' }}>{label}</span>
-                                </div>
-                            );
-                        })}
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1.5">
+                            Node Types
+                        </span>
+                        <div className="flex flex-col gap-1.5">
+                            {NODE_ENTRIES.map(({ type, label }) => {
+                                const cfg = NODE_CONFIG[type];
+                                return (
+                                    <div key={type} className="flex items-center gap-2">
+                                        <svg width={14} height={14} className="shrink-0">
+                                            <circle cx={7} cy={7} r={6} fill={cfg.bg} stroke={cfg.border} strokeWidth={1} />
+                                            <text x={7} y={8} textAnchor="middle" dominantBaseline="central" fontSize={7} fill={cfg.color} fontFamily="var(--font-sans)">
+                                                {cfg.icon}
+                                            </text>
+                                        </svg>
+                                        <span className="text-[11px] text-[var(--text-secondary)] font-medium">{label}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </div>
 
-                    <div style={{ height: 1, backgroundColor: 'var(--border-subtle)' }} />
+                    <div className="h-px w-full bg-[var(--border-subtle)]" />
 
                     {/* Risk levels */}
                     <div>
-                        <p style={{ fontSize: 8, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-muted)', margin: '0 0 5px' }}>Risk Level</p>
-                        {RISK_ENTRIES.map(({ level, label }) => {
-                            const color = RISK_COLORS[level];
-                            return (
-                                <div key={level} style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
-                                    <div style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: color, flexShrink: 0 }} />
-                                    <span style={{ fontSize: 10, color: 'var(--text-secondary)' }}>{label}</span>
-                                </div>
-                            );
-                        })}
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1.5">
+                            Risk Level
+                        </span>
+                        <div className="flex flex-col gap-1.5">
+                            {RISK_ENTRIES.map(({ level, label }) => {
+                                const color = RISK_COLORS[level];
+                                return (
+                                    <div key={level} className="flex items-center gap-2">
+                                        <div className="size-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                                        <span className="text-[11px] text-[var(--text-secondary)] font-medium">{label}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </div>
 
-                    <div style={{ height: 1, backgroundColor: 'var(--border-subtle)' }} />
+                    <div className="h-px w-full bg-[var(--border-subtle)]" />
 
                     {/* Keyboard shortcuts */}
                     <div>
-                        <p style={{ fontSize: 8, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-muted)', margin: '0 0 5px' }}>Keyboard</p>
-                        {[
-                            ['F / 0', 'Fit to screen'],
-                            ['+ / -', 'Zoom in/out'],
-                            ['← → ↑ ↓', 'Pan canvas'],
-                            ['Esc', 'Deselect'],
-                        ].map(([key, desc]) => (
-                            <div key={key} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 3 }}>
-                                <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--accent-primary)', backgroundColor: 'var(--accent-primary-muted)', padding: '1px 4px', borderRadius: 3 }}>{key}</span>
-                                <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>{desc}</span>
-                            </div>
-                        ))}
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1.5">
+                            Shortcuts
+                        </span>
+                        <div className="flex flex-col gap-1">
+                            {[
+                                ['F / 0', 'Fit screen'],
+                                ['+ / -', 'Zoom'],
+                                ['Arrows', 'Pan'],
+                                ['Esc', 'Deselect'],
+                            ].map(([key, desc]) => (
+                                <div key={key} className="flex items-center justify-between gap-2 text-[10px]">
+                                    <kbd className="font-mono text-[9px] font-bold text-[var(--accent-primary)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] px-1.5 py-0.5 rounded">
+                                        {key}
+                                    </kbd>
+                                    <span className="text-[var(--text-muted)]">{desc}</span>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 </div>
             )}

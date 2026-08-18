@@ -1,14 +1,14 @@
 'use client';
 
 import {
-  Package,
-  Scan,
+  Boxes,
+  ScanSearch,
   Bug,
-  ShieldWarning,
-  Warning,
-  CheckCircle,
-  type Icon,
-} from '@phosphor-icons/react';
+  ShieldAlert,
+  AlertTriangle,
+  CheckCircle2,
+  type LucideIcon,
+} from 'lucide-react';
 import CountUp from '@/components/ui/CountUp';
 import { cn } from '@/lib/cn';
 
@@ -16,10 +16,9 @@ interface KpiCfg {
   label: string;
   meaning: string;
   value: number;
-  icon: Icon;
+  icon: LucideIcon;
   sub?: string;
   activeColor?: string;
-  activeBg?: string;
   urgent?: boolean;
 }
 
@@ -39,102 +38,104 @@ export function SecurityKpis({
 }: SecurityKpisProps) {
   const kpis: KpiCfg[] = [
     {
-      label: 'Assets',
-      meaning: 'Tracked targets',
+      label: 'Tracked Assets',
+      meaning: 'Scope targets',
       value: assets,
-      icon: Package,
+      icon: Boxes,
     },
     {
-      label: 'Scans',
-      meaning: 'Total scans',
+      label: 'Total Scans',
+      meaning: 'Executed jobs',
       value: scans,
-      icon: Scan,
-      sub: `+${scansThisWeek} this week`,
+      icon: ScanSearch,
+      sub: `+${scansThisWeek} this wk`,
       activeColor: 'var(--accent-primary)',
     },
     {
-      label: 'Findings',
-      meaning: 'Open findings',
+      label: 'Open Findings',
+      meaning: 'Discovered flaws',
       value: findings,
       icon: Bug,
-      sub: `+${newThisWeek} new this week`,
+      sub: `+${newThisWeek} new`,
     },
     {
       label: 'Critical',
-      meaning: 'Open critical',
+      meaning: 'Severe flaws',
       value: critical,
-      icon: ShieldWarning,
-      sub: critical > 0 ? 'Action required' : 'All clear',
+      icon: ShieldAlert,
+      sub: critical > 0 ? 'Urgent triage' : 'All clear',
       activeColor: 'var(--sev-critical-text)',
-      activeBg: 'var(--sev-critical-bg)',
       urgent: critical > 0,
     },
     {
-      label: 'High',
-      meaning: 'Open high',
+      label: 'High Risk',
+      meaning: 'Priority issues',
       value: high,
-      icon: Warning,
+      icon: AlertTriangle,
       sub: high > 0 ? 'Review needed' : 'All clear',
       activeColor: 'var(--sev-high-text)',
-      activeBg: 'var(--sev-high-bg)',
       urgent: high > 0,
     },
     {
       label: 'Resolved',
-      meaning: 'Total fixed',
+      meaning: 'Fixed vulnerabilities',
       value: resolved,
-      icon: CheckCircle,
+      icon: CheckCircle2,
+      sub: resolved > 0 ? 'Remediated' : 'None yet',
       activeColor: 'var(--status-success)',
     },
   ];
 
   return (
-    <section aria-labelledby="kpis-title" className="grid min-w-0 grid-cols-2 gap-3.5 md:grid-cols-3 xl:grid-cols-6">
-      <h2 id="kpis-title" className="sr-only">Key metrics</h2>
-      {kpis.map(({ label, meaning, value, icon: IconComponent, sub, activeColor, urgent }) => {
-        const isColored = value > 0 && !!activeColor;
-        return (
-          <div
-            key={label}
-            className={cn(
-              'group relative flex min-w-0 flex-col justify-between rounded-lg border bg-card p-4 shadow-card transition-all duration-200',
-              urgent
-                ? 'border-red-500/25 hover:border-red-500/40 hover:shadow-md'
-                : 'border-border hover:border-[var(--border-strong)] hover:shadow-md'
-            )}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-text-secondary">{label}</span>
-              <IconComponent
-                size={16}
-                weight={isColored ? 'bold' : 'regular'}
-                className="transition-colors"
-                style={{ color: isColored ? activeColor : 'var(--text-muted)' }}
-              />
-            </div>
+    <section aria-labelledby="kpis-title" className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+      <h2 id="kpis-title" className="sr-only">Key Security Metrics</h2>
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
+        {kpis.map(({ label, meaning, value, icon: IconComponent, sub, activeColor, urgent }) => {
+          const isColored = value > 0 && !!activeColor;
+          return (
+            <div
+              key={label}
+              className={cn(
+                'p-4 sm:p-5 flex flex-col justify-between transition-colors hover:bg-[var(--bg-elevated)]/50',
+                urgent && 'bg-[var(--sev-critical-bg)]/20'
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
+                  {label}
+                </span>
+                <div
+                  className="p-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-2xs"
+                  style={{ color: isColored ? activeColor : 'var(--text-muted)' }}
+                >
+                  <IconComponent size={14} strokeWidth={2.2} />
+                </div>
+              </div>
 
-            <div className="mt-3">
-              <div
-                className="font-mono text-2xl font-bold tracking-tight"
-                style={{ color: isColored ? activeColor : 'var(--text-primary)' }}
-              >
-                <CountUp target={value} />
-              </div>
-              <div className="mt-1 flex items-center justify-between gap-1 text-[11px]">
-                <span className="truncate text-text-muted">{meaning}</span>
-                {sub && (
-                  <span
-                    className={cn('truncate font-medium', urgent ? 'font-semibold' : 'text-text-muted')}
-                    style={urgent && activeColor ? { color: activeColor } : undefined}
-                  >
-                    {sub}
-                  </span>
-                )}
+              <div className="mt-3">
+                <div
+                  className="font-mono text-2xl sm:text-3xl font-black tracking-tight leading-none"
+                  style={{ color: isColored ? activeColor : 'var(--text-primary)' }}
+                >
+                  <CountUp target={value} />
+                </div>
+
+                <div className="mt-2 flex items-center justify-between gap-1 text-[10px]">
+                  <span className="truncate text-[var(--text-muted)] font-medium">{meaning}</span>
+                  {sub && (
+                    <span
+                      className="font-mono font-bold shrink-0 truncate"
+                      style={{ color: isColored ? activeColor : 'var(--text-secondary)' }}
+                    >
+                      {sub}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </section>
   );
 }

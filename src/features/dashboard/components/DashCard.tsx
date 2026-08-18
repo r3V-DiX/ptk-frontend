@@ -36,22 +36,22 @@ export function DashCard({
   return (
     <section
       className={cn(
-        'min-w-0 rounded-lg border border-border bg-card shadow-card',
+        'min-w-0 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden',
         hover &&
-          'transition-[transform,box-shadow,border-color] duration-200 ease-out motion-safe:hover:-translate-y-0.5 motion-safe:hover:border-[var(--border-strong)] motion-safe:hover:shadow-lg',
+          'transition-[transform,box-shadow,border-color] duration-200 ease-out motion-safe:hover:-translate-y-0.5 motion-safe:hover:border-[var(--border-strong)] motion-safe:hover:shadow-md',
         className,
       )}
     >
       {hasHeader && (
-        <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5 bg-[var(--bg-elevated)]/40">
           <div className="min-w-0">
-            {title && <Heading className="dash-card-title">{title}</Heading>}
-            {subtitle && <p className="dash-card-subtitle">{subtitle}</p>}
+            {title && <Heading className="text-sm font-bold text-[var(--text-primary)] m-0">{title}</Heading>}
+            {subtitle && <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0">{subtitle}</p>}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         </div>
       )}
-      <div className={cn('px-5 py-4', bodyClassName)}>{children}</div>
+      <div className={cn('p-5', bodyClassName)}>{children}</div>
     </section>
   );
 }
