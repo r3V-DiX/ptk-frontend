@@ -22,11 +22,17 @@ const STATUS_STYLE: Record<string, { color: string; bg: string; border: string }
   false_positive: { color: 'var(--text-muted)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' },
 };
 
+export type FindingDetailTab = 'overview' | 'evidence' | 'references';
+
 interface Props {
   titleId: string;
   finding: Finding;
   currentStatus: Finding['status'];
   updating: boolean;
+  activeTab: FindingDetailTab;
+  onTabChange: (tab: FindingDetailTab) => void;
+  referencesCount: number;
+  hasEvidence: boolean;
   onClose: () => void;
   onStatusChange: (status: Finding['status']) => void;
   onOpenInvestigation?: () => void;
@@ -37,6 +43,10 @@ export default function FindingDetailModalHeader({
   finding,
   currentStatus,
   updating,
+  activeTab,
+  onTabChange,
+  referencesCount,
+  hasEvidence,
   onClose,
   onStatusChange,
   onOpenInvestigation,
@@ -46,95 +56,151 @@ export default function FindingDetailModalHeader({
   const toolName = finding.tool ? getToolDisplayName(finding.tool) : null;
 
   return (
-    <div className="p-5 sm:p-6 border-b border-[var(--border-default)] bg-[var(--bg-card)] flex-shrink-0">
-      {/* Top row: badges + AI action + close */}
-      <div className="flex items-center justify-between gap-3 mb-3.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <FindingSeverityBadge severity={finding.severity} />
-          {toolName && (
-            <span className="px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg">
-              {toolName}
-            </span>
-          )}
-          {cve && (
-            <span className="px-2.5 py-1 text-xs font-semibold text-[var(--sev-low-text)] bg-[var(--sev-low-bg)] border border-[var(--sev-low-border)] rounded-lg">
-              {cve}
-            </span>
-          )}
-        </div>
+    <div className="border-b border-[var(--border-default)] bg-[var(--bg-card)] flex-shrink-0">
+      {/* Top Header Row */}
+      <div className="p-4 sm:p-6 pb-3">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <FindingSeverityBadge severity={finding.severity} />
+            {toolName && (
+              <span className="px-2.5 py-0.5 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg">
+                {toolName}
+              </span>
+            )}
+            {cve && (
+              <span className="px-2.5 py-0.5 text-xs font-semibold text-[var(--sev-low-text)] bg-[var(--sev-low-bg)] border border-[var(--sev-low-border)] rounded-lg">
+                {cve}
+              </span>
+            )}
+          </div>
 
-        <div className="flex items-center gap-2">
-          {onOpenInvestigation && (
+          <div className="flex items-center gap-2">
+            {onOpenInvestigation && (
+              <button
+                type="button"
+                onClick={onOpenInvestigation}
+                title="Open in full SOC Investigation Console"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary)] hover:text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
+              >
+                <Sparkle size={13} weight="fill" />
+                <span>AI Copilot</span>
+              </button>
+            )}
+
             <button
               type="button"
-              onClick={onOpenInvestigation}
-              title="Open in full SOC Investigation Console"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary)] hover:text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
+              onClick={onClose}
+              aria-label="Close finding details"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all cursor-pointer"
             >
-              <Sparkle size={13} weight="fill" />
-              <span>AI Copilot</span>
+              <X size={15} />
             </button>
+          </div>
+        </div>
+
+        {/* Title */}
+        <h2
+          id={titleId}
+          className="text-base sm:text-lg font-black tracking-tight text-[var(--text-primary)] m-0 mb-2 leading-snug"
+        >
+          {finding.title}
+        </h2>
+
+        {/* Meta row + Status pills */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          {(host || finding.scan_info?.scan_date) && (
+            <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
+              {host && (
+                <span className="inline-flex items-center gap-1.5">
+                  <HardDrives size={13} className="text-[var(--text-muted)]" />
+                  <span className="font-mono font-semibold text-[var(--text-secondary)]">{host}</span>
+                </span>
+              )}
+              {finding.scan_info?.scan_date && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock size={13} className="text-[var(--text-muted)]" />
+                  <span className="text-[var(--text-secondary)]">{formatDate(finding.scan_info.scan_date, true)}</span>
+                </span>
+              )}
+            </div>
           )}
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close finding details"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all cursor-pointer"
-          >
-            <X size={15} />
-          </button>
+          {/* Status pills */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {STATUS_OPTIONS.map((opt) => {
+              const isActive = currentStatus === opt.value;
+              const scfg = STATUS_STYLE[opt.value];
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  disabled={updating}
+                  onClick={() => onStatusChange(opt.value)}
+                  className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
+                  style={{
+                    border: `1px solid ${isActive ? scfg.border : 'var(--border-default)'}`,
+                    backgroundColor: isActive ? scfg.bg : 'var(--bg-elevated)',
+                    color: isActive ? scfg.color : 'var(--text-muted)',
+                  }}
+                >
+                  {updating && isActive ? 'Saving…' : opt.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* Title */}
-      <h2
-        id={titleId}
-        className="text-base sm:text-lg font-black tracking-tight text-[var(--text-primary)] m-0 mb-2 leading-snug"
-      >
-        {finding.title}
-      </h2>
+      {/* Navigation Tabs Bar */}
+      <div className="flex items-center gap-1 px-4 sm:px-6 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-x-auto">
+        <button
+          type="button"
+          onClick={() => onTabChange('overview')}
+          className={`flex items-center gap-1.5 py-2.5 px-3 border-b-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === 'overview'
+              ? 'border-[var(--accent-primary)] text-[var(--accent-primary-text)] bg-[var(--bg-card)]'
+              : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          <span>Overview &amp; Remediation</span>
+        </button>
 
-      {/* Meta row */}
-      {(host || finding.scan_info?.scan_date) && (
-        <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)] mb-3.5">
-          {host && (
-            <span className="inline-flex items-center gap-1.5">
-              <HardDrives size={13} className="text-[var(--text-muted)]" />
-              <span className="font-mono font-semibold text-[var(--text-secondary)]">{host}</span>
-            </span>
-          )}
-          {finding.scan_info?.scan_date && (
-            <span className="inline-flex items-center gap-1.5">
-              <Clock size={13} className="text-[var(--text-muted)]" />
-              <span className="text-[var(--text-secondary)]">{formatDate(finding.scan_info.scan_date, true)}</span>
-            </span>
-          )}
-        </div>
-      )}
+        {hasEvidence && (
+          <button
+            type="button"
+            onClick={() => onTabChange('evidence')}
+            className={`flex items-center gap-1.5 py-2.5 px-3 border-b-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+              activeTab === 'evidence'
+                ? 'border-[var(--accent-primary)] text-[var(--accent-primary-text)] bg-[var(--bg-card)]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <span>Raw Evidence &amp; POC</span>
+          </button>
+        )}
 
-      {/* Status pills */}
-      <div className="flex flex-wrap items-center gap-1.5 pt-1">
-        {STATUS_OPTIONS.map((opt) => {
-          const isActive = currentStatus === opt.value;
-          const scfg = STATUS_STYLE[opt.value];
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              disabled={updating}
-              onClick={() => onStatusChange(opt.value)}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
-              style={{
-                border: `1px solid ${isActive ? scfg.border : 'var(--border-default)'}`,
-                backgroundColor: isActive ? scfg.bg : 'var(--bg-elevated)',
-                color: isActive ? scfg.color : 'var(--text-muted)',
-              }}
+        <button
+          type="button"
+          onClick={() => onTabChange('references')}
+          className={`flex items-center gap-1.5 py-2.5 px-3 border-b-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === 'references'
+              ? 'border-[var(--accent-primary)] text-[var(--accent-primary-text)] bg-[var(--bg-card)]'
+              : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          <span>Intelligence &amp; References</span>
+          {referencesCount > 0 && (
+            <span
+              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
+                activeTab === 'references'
+                  ? 'bg-[var(--accent-primary)] text-white'
+                  : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-default)]'
+              }`}
             >
-              {updating && isActive ? 'Saving…' : opt.label}
-            </button>
-          );
-        })}
+              {referencesCount}
+            </span>
+          )}
+        </button>
       </div>
     </div>
   );
