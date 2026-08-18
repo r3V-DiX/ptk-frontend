@@ -208,6 +208,16 @@ export const API_ENDPOINTS = {
         DELETE_ALL:    '/api/v2/notifications',
     },
 
+    // ── Memberships V2 (FE-V2-ORGS-MEMBERS-1) ──────────────────────────────────
+    MEMBERSHIPS_V2: {
+        LIST: (orgId: string, limit = 100, offset = 0) =>
+            `/api/v2/memberships?scope=org&scope_id=${encodeURIComponent(orgId)}&limit=${limit}&offset=${offset}`,
+        GET: (id: string) => `/api/v2/memberships/${encodeURIComponent(id)}`,
+        CREATE: (orgId: string) => `/api/v2/memberships?scope_id=${encodeURIComponent(orgId)}`,
+        UPDATE_ROLE: (id: string) => `/api/v2/memberships/${encodeURIComponent(id)}`,
+        DELETE: (id: string) => `/api/v2/memberships/${encodeURIComponent(id)}`,
+    },
+
     ORGS: {
         LIST:              '/api/v1/organizations',
         CREATE:            '/api/v1/organizations',

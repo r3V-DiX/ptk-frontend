@@ -13,12 +13,42 @@ import type {
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface OrgMember {
-  user_id:    string;
-  user_email: string;
-  user_name:  string | null;
-  role:       'owner' | 'admin' | 'analyst' | 'viewer';
-  is_active:  boolean;
-  joined_at:  string;
+  membership_id?: string;
+  membershipId?:  string;
+  user_id:        string;
+  user_email:     string;
+  user_name:      string | null;
+  role:           'owner' | 'admin' | 'analyst' | 'viewer';
+  role_id?:       string;
+  is_active:      boolean;
+  joined_at:      string;
+}
+
+export const V2_ROLE_MAP = {
+  OWNER:   'role_owner',
+  ADMIN:   'role_admin',
+  ANALYST: 'role_member',
+  MEMBER:  'role_member',
+  VIEWER:  'role_viewer',
+} as const;
+
+export function mapV2RoleIdToRole(roleId: string | null | undefined): 'owner' | 'admin' | 'analyst' | 'viewer' {
+  if (!roleId) return 'viewer';
+  const clean = roleId.toLowerCase().trim();
+  if (clean === 'role_owner' || clean === 'owner') return 'owner';
+  if (clean === 'role_admin' || clean === 'admin') return 'admin';
+  if (clean === 'role_member' || clean === 'member' || clean === 'role_analyst' || clean === 'analyst') return 'analyst';
+  if (clean === 'role_viewer' || clean === 'viewer') return 'viewer';
+  return 'viewer';
+}
+
+export function mapRoleToV2RoleId(role: string): string {
+  const clean = role.toLowerCase().trim();
+  if (clean === 'owner' || clean === 'role_owner') return 'role_owner';
+  if (clean === 'admin' || clean === 'role_admin') return 'role_admin';
+  if (clean === 'analyst' || clean === 'member' || clean === 'role_member' || clean === 'role_analyst') return 'role_member';
+  if (clean === 'viewer' || clean === 'role_viewer') return 'role_viewer';
+  return 'role_member';
 }
 
 export interface OrgLimits {
@@ -185,17 +215,81 @@ export const orgService = {
   },
 
   async listMembers(id: string): Promise<OrgMember[]> {
-    const res = await ptkClient.get<any>(API_ENDPOINTS.ORGS.MEMBERS(id));
-    // Backend uses paginated() — unwrap items array
-    return Array.isArray(res.data) ? res.data : (res.data?.items ?? []);
+    try {
+      const res = await ptkClient.get<any>(API_ENDPOINTS.MEMBERSHIPS_V2.LIST(id));
+      const payload = res.data?.data || res.data;
+      const items: any[] = Array.isArray(payload) ? payload : (payload?.items ?? []);
+      return items.map((m: any) => {
+        const role = mapV2RoleIdToRole(m.role_id || m.role);
+        const joinedAt = m.joined_at || m.created_at || new Date().toISOString();
+        const isActive = typeof m.is_active === 'boolean'
+          ? m.is_active
+          : (m.status ? m.status.toLowerCase() === 'active' : true);
+        const identityId = m.identity_id || m.user_id || m.id;
+        const email = m.user_email || (identityId.includes('@') ? identityId : `${identityId}@member`);
+        const name = m.user_name || (identityId.includes('@')
+          ? identityId.split('@')[0]
+          : (identityId.startsWith('usr_') || identityId.startsWith('ident_') || identityId.startsWith('mem_')
+              ? `Member (${identityId.slice(-6)})`
+              : identityId));
+        return {
+          membership_id: m.id,
+          membershipId:  m.id,
+          user_id:        identityId,
+          user_email:     email,
+          user_name:      name,
+          role,
+          role_id:        m.role_id || (m.role ? mapRoleToV2RoleId(m.role) : 'role_member'),
+          is_active:      isActive,
+          joined_at:      joinedAt,
+        };
+      });
+    } catch {
+      const res = await ptkClient.get<any>(API_ENDPOINTS.ORGS.MEMBERS(id));
+      const items = Array.isArray(res.data) ? res.data : (res.data?.items ?? []);
+      return items.map((m: any) => ({
+        ...m,
+        membership_id: m.membership_id || m.id || m.user_id,
+        membershipId:  m.membership_id || m.id || m.user_id,
+      }));
+    }
   },
 
-  async removeMember(orgId: string, userId: string): Promise<void> {
-    await ptkClient.delete(API_ENDPOINTS.ORGS.REMOVE_MEMBER(orgId, userId));
+  async removeMember(orgIdOrMembershipId: string, maybeMembershipId?: string): Promise<void> {
+    const membershipId = maybeMembershipId ?? orgIdOrMembershipId;
+    try {
+      await ptkClient.delete(API_ENDPOINTS.MEMBERSHIPS_V2.DELETE(membershipId));
+    } catch {
+      if (maybeMembershipId !== undefined) {
+        await ptkClient.delete(API_ENDPOINTS.ORGS.REMOVE_MEMBER(orgIdOrMembershipId, maybeMembershipId));
+      } else {
+        throw new Error('Failed to remove membership');
+      }
+    }
   },
 
-  async updateMemberRole(orgId: string, userId: string, role: string): Promise<void> {
-    await ptkClient.put(API_ENDPOINTS.ORGS.MEMBER_ROLE(orgId, userId), { role });
+  async updateMemberRole(membershipIdOrOrgId: string, roleOrMembershipId: string, maybeRole?: string): Promise<void> {
+    const membershipId = maybeRole !== undefined ? roleOrMembershipId : membershipIdOrOrgId;
+    const role = maybeRole !== undefined ? maybeRole : roleOrMembershipId;
+    const v2RoleId = mapRoleToV2RoleId(role);
+    try {
+      await ptkClient.patch(API_ENDPOINTS.MEMBERSHIPS_V2.UPDATE_ROLE(membershipId), { role_id: v2RoleId });
+    } catch {
+      if (maybeRole !== undefined) {
+        await ptkClient.put(API_ENDPOINTS.ORGS.MEMBER_ROLE(membershipIdOrOrgId, roleOrMembershipId), { role });
+      } else {
+        throw new Error('Failed to update membership role');
+      }
+    }
+  },
+
+  async createMembership(orgId: string, identityId: string, roleId?: string, workspaceId?: string): Promise<any> {
+    const res = await ptkClient.post(API_ENDPOINTS.MEMBERSHIPS_V2.CREATE(orgId), {
+      identity_id: identityId,
+      role_id: roleId ? mapRoleToV2RoleId(roleId) : 'role_member',
+      workspace_id: workspaceId || null,
+    });
+    return res.data;
   },
 
   async leaveOrg(id: string): Promise<void> {

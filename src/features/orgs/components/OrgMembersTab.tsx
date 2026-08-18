@@ -12,7 +12,17 @@ import {
   Search,
 } from 'lucide-react';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
-import { orgService, type Org, type OrgMember } from '../services/org.service';
+import { type Org, type OrgMember } from '../services/org.service';
+import {
+  useOrgMembers,
+  useOrgInvitations,
+  useUpdateMemberRole,
+  useRemoveMember,
+  useInviteMember,
+  useRevokeInvitation,
+  useResendInvitation,
+  type InvitationItem,
+} from '../hooks/use-org-members';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useToast } from '@/contexts/toast-context';
 import { useV2Capabilities, V2_PERMISSIONS } from '@/features/auth/hooks/useV2Permissions';
@@ -35,39 +45,34 @@ function InviteBar({
   orgId,
   open,
   onClose,
-  onSent,
 }: {
   orgId: string;
   open: boolean;
   onClose: () => void;
-  onSent: () => void;
 }) {
   const toast = useToast();
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<'admin' | 'analyst' | 'viewer'>('analyst');
-  const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  const inviteMutation = useInviteMember(orgId);
 
   const send = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (!email.trim()) return;
-      setSending(true);
       setErr(null);
       try {
-        await orgService.inviteMember(orgId, { email: email.trim(), role });
+        await inviteMutation.mutateAsync({ email: email.trim(), role });
         toast.success(`Invitation sent to ${email.trim()}`);
         setEmail('');
         onClose();
-        onSent();
       } catch (ex: unknown) {
         const errObj = ex as { error?: { detail?: string }; message?: string };
         setErr(errObj?.error?.detail ?? errObj?.message ?? 'Failed to send invitation');
-      } finally {
-        setSending(false);
       }
     },
-    [orgId, email, role, onClose, onSent, toast]
+    [email, role, inviteMutation, toast, onClose]
   );
 
   if (!open) return null;
@@ -107,7 +112,7 @@ function InviteBar({
               type="email"
               required
               value={email}
-              disabled={sending}
+              disabled={inviteMutation.isPending}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="security-analyst@company.com"
               className="w-full px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none transition-colors"
@@ -120,7 +125,7 @@ function InviteBar({
             </label>
             <select
               value={role}
-              disabled={sending}
+              disabled={inviteMutation.isPending}
               onChange={(e) => setRole(e.target.value as typeof role)}
               className="w-full px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none cursor-pointer"
             >
@@ -133,10 +138,10 @@ function InviteBar({
           <div className="sm:col-span-2">
             <button
               type="submit"
-              disabled={sending || !email.trim()}
+              disabled={inviteMutation.isPending || !email.trim()}
               className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] text-xs font-bold transition-all cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {sending ? (
+              {inviteMutation.isPending ? (
                 <>
                   <span className="w-2.5 h-2.5 rounded-full border-2 border-transparent border-t-white animate-spin" />
                   Sending…
@@ -220,12 +225,13 @@ function MemberRow({
   isMe: boolean;
   canManage: boolean;
   updatingId: string | null;
-  onRoleChange: (userId: string, role: string) => void;
+  onRoleChange: (membershipId: string, role: string) => void;
   onRemove: (m: OrgMember) => void;
 }) {
   const isOwner = member.role === 'owner';
   const canEdit = canManage && !isOwner && !isMe;
-  const updating = updatingId === member.user_id;
+  const membershipKey = member.membership_id || member.user_id;
+  const updating = updatingId === membershipKey;
 
   return (
     <div className="px-5 py-4 flex items-center justify-between gap-4 hover:bg-[var(--bg-elevated)] transition-colors">
@@ -257,7 +263,7 @@ function MemberRow({
               aria-label={`Change role for ${member.user_email}`}
               value={member.role}
               disabled={updating}
-              onChange={(e) => onRoleChange(member.user_id, e.target.value)}
+              onChange={(e) => onRoleChange(membershipKey, e.target.value)}
               className="px-2.5 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs font-semibold text-[var(--text-primary)] outline-none cursor-pointer disabled:opacity-50"
             >
               <option value="admin">Admin</option>
@@ -309,9 +315,9 @@ function InviteRow({
   onRevoke,
   onResend,
 }: {
-  inv: Invitation;
-  onRevoke: (i: Invitation) => void;
-  onResend: (i: Invitation) => void;
+  inv: InvitationItem;
+  onRevoke: (i: InvitationItem) => void;
+  onResend: (i: InvitationItem) => void;
 }) {
   const days = getDaysUntilExpiry(inv.expires_at, inv.created_at);
   const isExp = days === 0;
@@ -364,43 +370,34 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
 
   const canManage = can(V2_PERMISSIONS.MEMBER_MANAGE) || myRole === 'owner' || myRole === 'admin';
 
-  const [members, setMembers] = useState<OrgMember[]>([]);
-  const [invitations, setInvitations] = useState<Invitation[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    data: members = [],
+    isLoading: loadingMembers,
+    error: membersError,
+    refetch: refetchMembers,
+  } = useOrgMembers(org?.id);
+
+  const {
+    data: invitations = [],
+    isLoading: loadingInvites,
+    refetch: refetchInvites,
+  } = useOrgInvitations(org?.id, canManage);
+
+  const updateRoleMutation = useUpdateMemberRole(org?.id);
+  const removeMemberMutation = useRemoveMember(org?.id);
+  const revokeInviteMutation = useRevokeInvitation(org?.id);
+  const resendInviteMutation = useResendInvitation(org?.id);
+
   const [showInviteBar, setShowInviteBar] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<OrgMember | null>(null);
-  const [removing, setRemoving] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [m, inv] = await Promise.all([
-        orgService.listMembers(org.id),
-        canManage ? orgService.listInvitations(org.id).catch(() => []) : Promise.resolve([]),
-      ]);
-      setMembers(m);
-      setInvitations((inv || []) as Invitation[]);
-    } catch {
-      toast.error('Failed to load members');
-    } finally {
-      setLoading(false);
-    }
-  }, [org.id, canManage, toast]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
   const changeRole = useCallback(
-    async (userId: string, newRole: string) => {
-      setUpdatingId(userId);
+    async (membershipId: string, newRole: string) => {
+      setUpdatingId(membershipId);
       try {
-        await orgService.updateMemberRole(org.id, userId, newRole);
-        setMembers((prev) =>
-          prev.map((m) => (m.user_id === userId ? { ...m, role: newRole as OrgMember['role'] } : m))
-        );
+        await updateRoleMutation.mutateAsync({ membershipId, newRole });
         toast.success('Role updated successfully');
       } catch (ex: unknown) {
         const e = ex as { error?: { detail?: string }; message?: string };
@@ -409,50 +406,46 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
         setUpdatingId(null);
       }
     },
-    [org.id, toast]
+    [updateRoleMutation, toast]
   );
 
   const confirmRemove = useCallback(async () => {
     if (!removeTarget) return;
-    setRemoving(true);
+    const membershipId = removeTarget.membership_id || removeTarget.user_id;
     try {
-      await orgService.removeMember(org.id, removeTarget.user_id);
-      setMembers((prev) => prev.filter((m) => m.user_id !== removeTarget.user_id));
+      await removeMemberMutation.mutateAsync(membershipId);
       toast.success(`${removeTarget.user_email} removed from organization`);
     } catch (ex: unknown) {
       const e = ex as { error?: { detail?: string }; message?: string };
       toast.error(e?.error?.detail ?? e?.message ?? 'Failed to remove member');
     } finally {
-      setRemoving(false);
       setRemoveTarget(null);
     }
-  }, [org.id, removeTarget, toast]);
+  }, [removeTarget, removeMemberMutation, toast]);
 
   const revokeInvite = useCallback(
-    async (inv: Invitation) => {
+    async (inv: InvitationItem) => {
       try {
-        await orgService.revokeInvitation(org.id, inv.id);
-        setInvitations((prev) => prev.filter((i) => i.id !== inv.id));
+        await revokeInviteMutation.mutateAsync(inv.id);
         toast.success(`Invitation to ${inv.email} revoked`);
       } catch {
         toast.error('Failed to revoke invitation');
       }
     },
-    [org.id, toast]
+    [revokeInviteMutation, toast]
   );
 
   const resendInvite = useCallback(
-    async (inv: Invitation) => {
+    async (inv: InvitationItem) => {
       try {
-        await orgService.resendInvitation(org.id, inv.id);
+        await resendInviteMutation.mutateAsync(inv.id);
         toast.success(`Invitation resent to ${inv.email}`);
-        load();
       } catch (ex: unknown) {
         const e = ex as { error?: { detail?: string }; message?: string };
         toast.error(e?.error?.detail ?? e?.message ?? 'Failed to resend invitation');
       }
     },
-    [org.id, load, toast]
+    [resendInviteMutation, toast]
   );
 
   const filteredMembers = useMemo(() => {
@@ -466,11 +459,33 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
     );
   }, [members, searchQuery]);
 
+  const loading = loadingMembers || (canManage && loadingInvites);
+
   if (loading) {
     return (
       <div className="p-12 bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl flex items-center justify-center gap-3 text-xs text-[var(--text-muted)] animate-pulse">
         <RefreshCw size={15} className="animate-spin text-[var(--accent-primary)]" />
         <span>Loading team members and permissions...</span>
+      </div>
+    );
+  }
+
+  if (membersError) {
+    return (
+      <div className="p-6 bg-[var(--bg-card)] border border-[var(--sev-high-border)] rounded-xl space-y-3">
+        <div className="text-xs font-bold text-[var(--sev-high-text)]">
+          Failed to load organization members
+        </div>
+        <p className="text-xs text-[var(--text-muted)]">
+          {membersError.message || 'An error occurred while loading members. Please check your permissions.'}
+        </p>
+        <button
+          type="button"
+          onClick={() => refetchMembers()}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer hover:bg-[var(--bg-card)] transition-colors"
+        >
+          <RefreshCw size={13} /> Retry
+        </button>
       </div>
     );
   }
@@ -504,7 +519,6 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
         orgId={org.id}
         open={showInviteBar}
         onClose={() => setShowInviteBar(false)}
-        onSent={load}
       />
 
       {/* Role Counts Summary */}
@@ -540,7 +554,10 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
 
             <button
               type="button"
-              onClick={load}
+              onClick={() => {
+                refetchMembers();
+                if (canManage) refetchInvites();
+              }}
               title="Refresh member list"
               aria-label="Refresh member list"
               className="p-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
@@ -569,7 +586,7 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
           ) : (
             filteredMembers.map((m) => (
               <MemberRow
-                key={m.user_id}
+                key={m.membership_id || m.user_id}
                 member={m}
                 isMe={m.user_id === user?.id}
                 canManage={canManage}
@@ -610,7 +627,7 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
         message={`Are you sure you want to remove ${removeTarget?.user_name || removeTarget?.user_email} from ${org.name}? They will immediately lose all workspace access.`}
         confirmLabel="Remove Member"
         variant="danger"
-        loading={removing}
+        loading={removeMemberMutation.isPending}
         onConfirm={confirmRemove}
         onCancel={() => setRemoveTarget(null)}
       />
@@ -619,3 +636,4 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
 }
 
 export default OrgMembersTab;
+
