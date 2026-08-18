@@ -308,13 +308,15 @@ function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) 
 }
 
 // ── Meta chips (CVE, CVSS, CWE, OWASP) ───────────────────────────────────────
-function MetaChips({ finding }: { finding: Finding }) {
-  const hasCve = !!finding.cve_ids?.length;
-  const hasCvss = finding.cvss_score != null;
-  const hasCwe = !!finding.cwe_id;
-  const hasOwasp = !!finding.owasp_category;
+function MetaChips({ finding, inline }: { finding: Finding; inline?: boolean }) {
+  const validCves = (finding.cve_ids || []).filter((c) => Boolean(c && typeof c === 'string' && c.trim().length > 0));
+  const hasCve = validCves.length > 0;
+  const hasCvss = finding.cvss_score != null && !isNaN(Number(finding.cvss_score));
+  const hasCwe = Boolean(finding.cwe_id && typeof finding.cwe_id === 'string' && finding.cwe_id.trim().length > 0);
+  const hasOwasp = Boolean(finding.owasp_category && typeof finding.owasp_category === 'string' && finding.owasp_category.trim().length > 0);
+  const hasVector = Boolean(finding.cvss_vector && typeof finding.cvss_vector === 'string' && finding.cvss_vector.trim().length > 0);
 
-  if (!hasCve && !hasCvss && !hasCwe && !hasOwasp) return null;
+  if (!hasCve && !hasCvss && !hasCwe && !hasOwasp && !hasVector) return null;
 
   const score = hasCvss ? Number(finding.cvss_score).toFixed(1) : null;
   const scoreNum = score ? Number(score) : 0;
@@ -324,53 +326,61 @@ function MetaChips({ finding }: { finding: Finding }) {
     : scoreNum >= 4 ? { color: 'var(--sev-medium-text)', bg: 'var(--sev-medium-bg)', border: 'var(--sev-medium-border)' }
     : { color: 'var(--sev-low-text)', bg: 'var(--sev-low-bg)', border: 'var(--sev-low-border)' };
 
+  const content = (
+    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      {score !== null && (
+        <span
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold"
+          style={{ color: cvssSeverity.color, background: cvssSeverity.bg, border: `1px solid ${cvssSeverity.border}` }}
+        >
+          <span className="opacity-75 text-[10px] font-bold uppercase tracking-wider">CVSS</span>
+          <span className="font-mono font-bold">{score}</span>
+        </span>
+      )}
+
+      {validCves.map((cve, i) => (
+        <span
+          key={i}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold"
+          style={{ color: 'var(--sev-high-text)', background: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)' }}
+        >
+          <span className="font-mono font-bold">{cve.toUpperCase()}</span>
+        </span>
+      ))}
+
+      {hasCwe && (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
+          <span className="opacity-75 text-[10px] font-bold uppercase text-[var(--accent-primary-text)]">CWE</span>
+          <span className="font-mono font-bold">
+            {finding.cwe_id!.replace(/^CWE-?/i, '')}
+          </span>
+        </span>
+      )}
+
+      {hasOwasp && (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
+          <span className="opacity-75 text-[10px] font-bold uppercase text-[var(--sev-medium-text)]">OWASP</span>
+          <span className="font-mono font-semibold">
+            {finding.owasp_category!.replace(/^OWASP-?/i, '')}
+          </span>
+        </span>
+      )}
+
+      {hasVector && (
+        <span className="px-2.5 py-1 rounded-md text-[10px] font-mono text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-default)] break-all">
+          {finding.cvss_vector}
+        </span>
+      )}
+    </div>
+  );
+
+  if (inline) {
+    return content;
+  }
+
   return (
     <Section icon={<Tag size={14} weight="bold" />} title="Security Identifiers">
-      <div className="flex flex-wrap items-center gap-2">
-        {score !== null && (
-          <span
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold"
-            style={{ color: cvssSeverity.color, background: cvssSeverity.bg, border: `1px solid ${cvssSeverity.border}` }}
-          >
-            <span className="opacity-75 text-[10px] font-bold uppercase tracking-wider">CVSS</span>
-            <span className="font-mono font-bold">{score}</span>
-          </span>
-        )}
-
-        {finding.cve_ids?.map((cve, i) => (
-          <span
-            key={i}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold"
-            style={{ color: 'var(--sev-high-text)', background: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)' }}
-          >
-            <span className="font-mono font-bold">{cve.toUpperCase()}</span>
-          </span>
-        ))}
-
-        {finding.cwe_id && (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
-            <span className="opacity-75 text-[10px] font-bold uppercase text-[var(--accent-primary-text)]">CWE</span>
-            <span className="font-mono font-bold">
-              {finding.cwe_id.replace(/^CWE-?/i, '')}
-            </span>
-          </span>
-        )}
-
-        {finding.owasp_category && (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
-            <span className="opacity-75 text-[10px] font-bold uppercase text-[var(--sev-medium-text)]">OWASP</span>
-            <span className="font-mono font-semibold">
-              {finding.owasp_category.replace(/^OWASP-?/i, '')}
-            </span>
-          </span>
-        )}
-
-        {finding.cvss_vector && (
-          <span className="px-2.5 py-1 rounded-md text-[10px] font-mono text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-default)] break-all">
-            {finding.cvss_vector}
-          </span>
-        )}
-      </div>
+      {content}
     </Section>
   );
 }
@@ -606,11 +616,23 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
     router.push(`/dashboard/findings?search=${encodeURIComponent(finding.title)}`);
   };
 
-  const hasSecurityIds = !!(
-    finding.cve_ids?.length ||
-    finding.cvss_score != null ||
-    finding.cwe_id ||
-    finding.owasp_category
+  const cleanDescription = (finding.description || '').trim();
+
+  const hasSecurityIds = Boolean(
+    (finding.cve_ids || []).some((c) => Boolean(c && typeof c === 'string' && c.trim().length > 0)) ||
+    (finding.cvss_score != null && !isNaN(Number(finding.cvss_score))) ||
+    (finding.cwe_id && typeof finding.cwe_id === 'string' && finding.cwe_id.trim().length > 0) ||
+    (finding.owasp_category && typeof finding.owasp_category === 'string' && finding.owasp_category.trim().length > 0) ||
+    (finding.cvss_vector && typeof finding.cvss_vector === 'string' && finding.cvss_vector.trim().length > 0)
+  );
+
+  const hasRemediationLoaded = Boolean(
+    existingRemediation && (
+      existingRemediation.what_it_means ||
+      (existingRemediation.steps && existingRemediation.steps.length > 0) ||
+      existingRemediation.verify ||
+      existingRemediation.text
+    )
   );
 
   return (
@@ -625,10 +647,10 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl bg-[var(--bg-primary)] border border-[var(--border-default)] rounded-2xl overflow-hidden flex flex-col shadow-2xl animate-fadeUp font-sans"
+        className="w-full max-w-4xl bg-[var(--bg-primary)] border border-[var(--border-default)] rounded-2xl overflow-hidden flex flex-col shadow-2xl animate-fadeUp font-sans"
         style={{
-          height: 'min(86vh, 780px)',
-          maxHeight: 'min(86vh, 780px)',
+          height: 'min(90vh, 840px)',
+          maxHeight: 'min(90vh, 840px)',
         }}
       >
         {/* ── Header with Navigation Tabs ── */}
@@ -648,7 +670,7 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
 
         {/* ── Body (Tabbed Views with Smooth Independent Scrolling) ── */}
         <div
-          className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 flex flex-col gap-3.5 bg-[var(--bg-primary)] overscroll-contain"
+          className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 flex flex-col gap-4 bg-[var(--bg-primary)] overscroll-contain"
           style={{
             scrollbarWidth: 'thin',
             scrollbarColor: 'var(--border-default) transparent',
@@ -657,27 +679,53 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
           {/* TAB 1: OVERVIEW & REMEDIATION */}
           {activeTab === 'overview' && (
             <>
-              {/* 1. Vulnerability Description */}
-              {finding.description && (
-                <Section icon={<Info size={14} weight="bold" />} title="Vulnerability Description">
-                  <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--text-primary)] m-0 whitespace-pre-wrap">
-                    {finding.description}
-                  </p>
-                </Section>
+              {/* 1. Integrated Vulnerability Context Card (Description + Identifiers) */}
+              {(cleanDescription.length > 0 || hasSecurityIds) && (
+                <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 shadow-2xs flex flex-col gap-3">
+                  {/* Top bar with Identifiers */}
+                  {hasSecurityIds && (
+                    <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-[var(--border-subtle)] flex-wrap">
+                      <div className="flex items-center gap-1.5 text-[var(--text-muted)]">
+                        <Tag size={13} weight="bold" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Security Metrics &amp; IDs</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <MetaChips finding={finding} inline />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Description */}
+                  {cleanDescription.length > 0 && (
+                    <div>
+                      <div className="flex items-center gap-1.5 mb-1.5 text-[var(--text-muted)]">
+                        <Info size={13} weight="bold" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Vulnerability Overview</span>
+                      </div>
+                      <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--text-primary)] m-0 whitespace-pre-wrap">
+                        {cleanDescription}
+                      </p>
+                    </div>
+                  )}
+                </div>
               )}
 
-              {/* 2. Security Identifiers */}
-              {hasSecurityIds && <MetaChips finding={finding} />}
-
-              {/* 3. AI Remediation Fix Plan */}
-              <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--bg-card)] shadow-2xs overflow-hidden">
-                <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[var(--accent-border)] bg-[color-mix(in_srgb,var(--accent-primary)_4%,transparent)]">
+              {/* 2. AI Remediation Fix Plan */}
+              <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--bg-card)] shadow-2xs overflow-hidden flex flex-col">
+                <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[var(--accent-border)] bg-[color-mix(in_srgb,var(--accent-primary)_4%,transparent)] flex-shrink-0">
                   <Sparkle size={14} weight="fill" className="text-[var(--accent-primary)]" />
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     AI Remediation &amp; Fix Plan
                   </span>
-                  <span className="ml-auto text-[10px] font-mono text-[var(--text-muted)] opacity-70">
-                    Zero-Token until Triggered
+                  <span className="ml-auto text-[10px] font-mono text-[var(--text-muted)] flex items-center gap-1.5 font-medium">
+                    {hasRemediationLoaded ? (
+                      <span className="inline-flex items-center gap-1 text-[var(--status-success)] font-bold">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)]" />
+                        Analysis Ready
+                      </span>
+                    ) : (
+                      'On-Demand · Zero-Token'
+                    )}
                   </span>
                 </div>
                 <div className="px-4 py-4">

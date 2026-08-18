@@ -60,7 +60,12 @@ export default function FindingDetailModalHeader({
   onOpenInvestigation,
 }: Props) {
   const cve = extractCVE(finding.evidence);
-  const host = finding.scan_info?.target || null;
+  const host =
+    finding.scan_info?.target ||
+    (finding as any).target_host ||
+    (finding.meta_info as Record<string, any>)?.host ||
+    (finding.meta_info as Record<string, any>)?.target ||
+    null;
   const toolName = finding.tool ? getToolDisplayName(finding.tool) : null;
 
   return (
