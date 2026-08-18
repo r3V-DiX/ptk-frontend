@@ -3,7 +3,7 @@
 
 'use client';
 
-import React, { createContext, useContext, ReactNode } from 'react';
+import React, { createContext, useContext, ReactNode, useMemo } from 'react';
 import { useAuth as useAuthHook, UseAuthReturn } from '@/features/auth/hooks/use-auth';
 
 // ============================================
@@ -18,7 +18,18 @@ const AuthContext = createContext<UseAuthReturn | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const auth = useAuthHook();
-    return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
+    const memoizedAuth = useMemo(() => auth, [
+        auth.user,
+        auth.isAuthenticated,
+        auth.isLoading,
+        auth.isPlatformAdmin,
+        auth.orgRole,
+        auth.features,
+        auth.otpLoading,
+        auth.otpSent,
+        auth.otpExpiresIn,
+    ]);
+    return <AuthContext.Provider value={memoizedAuth}>{children}</AuthContext.Provider>;
 }
 
 // ============================================

@@ -256,13 +256,13 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
 
   const pollCount = useRef(0);
   const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cancelRef = useRef<ReturnType<typeof axios.CancelToken.source> | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
   const fetchInsightsRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     return () => {
       if (pollTimer.current) clearTimeout(pollTimer.current);
-      if (cancelRef.current) cancelRef.current.cancel('component unmounted');
+      if (abortControllerRef.current) abortControllerRef.current.abort();
     };
   }, []);
 
@@ -284,12 +284,12 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
   }, []);
 
   const fetchInsights = useCallback(async () => {
-    if (cancelRef.current) cancelRef.current.cancel('new fetch');
-    cancelRef.current = axios.CancelToken.source();
+    if (abortControllerRef.current) abortControllerRef.current.abort();
+    abortControllerRef.current = new AbortController();
 
     try {
       const res = await ptkClient.get(`/api/v2/scans/${scanId}/insights`, {
-        cancelToken: cancelRef.current.token,
+        signal: abortControllerRef.current.signal,
       });
       const data = res.data?.data ?? res.data;
 
@@ -314,7 +314,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
       setUiState('pending');
       pollTimer.current = setTimeout(() => fetchInsightsRef.current(), backoffMs(pollCount.current));
     } catch (err: unknown) {
-      if (axios.isCancel(err)) return;
+      if (axios.isCancel(err) || (err instanceof DOMException && err.name === 'AbortError')) return;
       setUiState('error');
     }
   }, [scanId, initExpandedMap]);
@@ -325,7 +325,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
 
   const handleGenerate = useCallback(() => {
     if (pollTimer.current) clearTimeout(pollTimer.current);
-    if (cancelRef.current) cancelRef.current.cancel('new generate click');
+    if (abortControllerRef.current) abortControllerRef.current.abort();
     pollCount.current = 0;
     setUiState('loading');
     fetchInsights();

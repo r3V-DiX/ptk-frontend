@@ -53,7 +53,9 @@ const V2_PRESENCE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days — matches localStora
 function setSessionMarker(): void {
   try {
     if (typeof document === 'undefined') return;
-    document.cookie = `${V2_PRESENCE_COOKIE}=1; Path=/; SameSite=Lax; Max-Age=${V2_PRESENCE_MAX_AGE}`;
+    const isSecure = typeof window !== 'undefined' && (window.location.protocol === 'https:' || process.env.NODE_ENV === 'production');
+    const secureFlag = isSecure ? '; Secure' : '';
+    document.cookie = `${V2_PRESENCE_COOKIE}=1; Path=/; SameSite=Lax; Max-Age=${V2_PRESENCE_MAX_AGE}${secureFlag}`;
   } catch {
     // Marker is best-effort shell-presence only — the real session still works.
   }
@@ -62,7 +64,9 @@ function setSessionMarker(): void {
 function clearSessionMarker(): void {
   try {
     if (typeof document === 'undefined') return;
-    document.cookie = `${V2_PRESENCE_COOKIE}=1; Path=/; SameSite=Lax; Max-Age=0`;
+    const isSecure = typeof window !== 'undefined' && (window.location.protocol === 'https:' || process.env.NODE_ENV === 'production');
+    const secureFlag = isSecure ? '; Secure' : '';
+    document.cookie = `${V2_PRESENCE_COOKIE}=1; Path=/; SameSite=Lax; Max-Age=0${secureFlag}`;
   } catch {
     // Ignore — teardown is best-effort.
   }
@@ -99,11 +103,19 @@ const DEFAULT_STATE: V2SessionState = {
 
 function readStorage(): V2SessionState {
   try {
-    if (typeof localStorage === 'undefined') return { ...DEFAULT_STATE };
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_STATE };
-    const parsed = JSON.parse(raw) as Partial<V2SessionState>;
-    return { ...DEFAULT_STATE, ...parsed };
+    if (typeof window === 'undefined') return { ...DEFAULT_STATE };
+    // Check sessionStorage first (tab session), then localStorage (persistent)
+    const sessionRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(STORAGE_KEY) : null;
+    if (sessionRaw) {
+      const parsed = JSON.parse(sessionRaw) as Partial<V2SessionState>;
+      return { ...DEFAULT_STATE, ...parsed };
+    }
+    const localRaw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    if (localRaw) {
+      const parsed = JSON.parse(localRaw) as Partial<V2SessionState>;
+      return { ...DEFAULT_STATE, ...parsed };
+    }
+    return { ...DEFAULT_STATE };
   } catch {
     return { ...DEFAULT_STATE };
   }
@@ -111,16 +123,32 @@ function readStorage(): V2SessionState {
 
 function writeStorage(state: V2SessionState): void {
   try {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (typeof window === 'undefined') return;
+    const serialized = JSON.stringify(state);
+    if (state.remember_me) {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, serialized);
+      if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(STORAGE_KEY);
+    } else {
+      if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(STORAGE_KEY, serialized);
+      if (typeof localStorage !== 'undefined') localStorage.removeItem(STORAGE_KEY);
+    }
   } catch {
     // quota exceeded or private browsing — silently degrade to in-memory
   }
 }
 
+function clearAllStorage(): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(STORAGE_KEY);
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore teardown errors
+  }
+}
+
 let _state: V2SessionState = readStorage();
 
-/** Persist to localStorage and keep the in-memory cache in sync. */
+/** Persist to storage and keep the in-memory cache in sync. */
 function commit(next: V2SessionState): void {
   _state = next;
   writeStorage(next);
@@ -226,7 +254,8 @@ export const sessionStore = {
   // ── Teardown ─────────────────────────────────────────────────────────────
 
   clear(): void {
-    commit({ ...DEFAULT_STATE });
+    _state = { ...DEFAULT_STATE };
+    clearAllStorage();
     clearSessionMarker();
   },
 };

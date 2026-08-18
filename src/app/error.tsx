@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
+import { logger } from '@/lib/utils/logger';
 
-export default function GlobalError({
+export default function ErrorPage({
   error,
   reset,
 }: {
@@ -10,7 +11,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error('[GlobalError]', error);
+    logger.error('[RouteError]', error);
   }, [error]);
 
   return (

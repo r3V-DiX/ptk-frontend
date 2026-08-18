@@ -35,6 +35,8 @@ function redactSensitive(obj: unknown): unknown {
   return redacted;
 }
 
+import { telemetry } from '../telemetry/sentry';
+
 const isDev = process.env.NODE_ENV !== 'production';
 
 export const logger = {
@@ -53,5 +55,13 @@ export const logger = {
   },
   error(message: string, ...args: unknown[]) {
     console.error(`%c[ERROR] ${message}`, 'color: #ef4444; font-weight: bold;', ...args.map(redactSensitive));
+    try {
+      const firstErr = args.find((a) => a instanceof Error) as Error | undefined;
+      telemetry.captureError(firstErr || message, {
+        extra: { args: args.map(redactSensitive) },
+      });
+    } catch {
+      // Telemetry capture failure should never break runtime execution
+    }
   },
 };
