@@ -384,23 +384,14 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
 
   if (uiState === 'loading' || uiState === 'pending') {
     return (
-      <div style={{
-        padding: '20px 24px', borderRadius: 'var(--radius-lg)',
-        backgroundColor: 'var(--bg-card)',
-        border: '1px solid var(--border-default)',
-        display: 'flex', alignItems: 'center', gap: 12,
-      }}>
-        <div style={{
-          width: 20, height: 20, borderRadius: '50%', flexShrink: 0,
-          border: '2px solid var(--accent-primary)', borderTopColor: 'transparent',
-          animation: 'sd-spin 0.75s linear infinite',
-        }} />
+      <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 sm:p-6 shadow-xs flex items-center gap-4">
+        <div className="w-6 h-6 rounded-full border-2 border-[var(--accent-primary)] border-t-transparent animate-spin flex-shrink-0" />
         <div>
-          <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 2px' }}>
+          <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0">
             AI Security Analysis
-          </p>
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
-            Generating security briefing...
+          </h3>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0">
+            Claude AI is synthesizing findings and assessing overall risk profile...
           </p>
         </div>
       </div>
@@ -411,21 +402,15 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
 
   if (uiState === 'unavailable') {
     return (
-      <div style={{
-        padding: '16px 20px', borderRadius: 'var(--radius-lg)',
-        backgroundColor: 'var(--bg-card)',
-        border: '1px solid var(--border-default)',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-      }}>
-        <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+      <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 sm:p-5 shadow-xs flex items-center justify-between gap-4">
+        <span className="text-xs text-[var(--text-muted)] font-medium">
           AI analysis unavailable — quota may be exhausted. Try again later.
         </span>
-        <button onClick={handleGenerate}
-          style={{
-            fontSize: 13, fontWeight: 500, color: 'var(--accent-primary)',
-            background: 'none', border: 'none', cursor: 'pointer',
-            fontFamily: 'var(--font-sans)',
-          }}>
+        <button
+          type="button"
+          onClick={handleGenerate}
+          className="text-xs font-bold text-[var(--accent-primary)] hover:underline cursor-pointer"
+        >
           Retry
         </button>
       </div>
@@ -436,21 +421,15 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
 
   if (uiState === 'error') {
     return (
-      <div style={{
-        padding: '16px 20px', borderRadius: 'var(--radius-lg)',
-        backgroundColor: 'var(--bg-card)',
-        border: '1px solid var(--danger-border)',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-      }}>
-        <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-          Could not load AI analysis.
+      <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--danger-border)] p-4 sm:p-5 shadow-xs flex items-center justify-between gap-4">
+        <span className="text-xs text-[var(--danger)] font-medium">
+          Could not generate AI analysis for this scan.
         </span>
-        <button onClick={handleGenerate}
-          style={{
-            fontSize: 13, fontWeight: 500, color: 'var(--accent-primary)',
-            background: 'none', border: 'none', cursor: 'pointer',
-            fontFamily: 'var(--font-sans)',
-          }}>
+        <button
+          type="button"
+          onClick={handleGenerate}
+          className="text-xs font-bold text-[var(--accent-primary)] hover:underline cursor-pointer"
+        >
           Retry
         </button>
       </div>

@@ -62,17 +62,7 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
   return (
     <div
       onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1000,
-        backgroundColor: 'var(--bg-overlay)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backdropFilter: 'blur(4px)',
-        padding: 20,
-      }}
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 animate-fadeIn"
     >
       <div
         ref={trapRef as React.RefObject<HTMLDivElement>}
@@ -80,19 +70,7 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        style={{
-          width: '100%',
-          maxWidth: 760,
-          maxHeight: '90vh',
-          backgroundColor: 'var(--bg-card)',
-          border: '1px solid var(--border-default)',
-          borderRadius: 'var(--radius-lg)',
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
-          boxShadow: 'var(--shadow-modal)',
-          fontFamily: 'var(--font-sans)',
-        }}
+        className="w-full max-w-3xl max-h-[90vh] bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl overflow-hidden flex flex-col shadow-2xl animate-fadeUp transition-all font-sans"
       >
         <FindingDetailModalHeader
           titleId={titleId}
@@ -105,53 +83,19 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
         />
 
         {/* ── Body ── */}
-        <div
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            padding: '20px 24px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 20,
-            background: 'var(--bg-base)',
-          }}
-        >
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 flex flex-col gap-5 bg-[var(--bg-primary)]">
           {/* AI Remediation Section — Always Accessible */}
-          <div
-            style={{
-              padding: 18,
-              backgroundColor: 'var(--bg-card)',
-              border: '1px solid var(--accent-border)',
-              borderRadius: 'var(--radius-md)',
-              boxShadow: '0 0 0 1px var(--accent-subtle)',
-            }}
-          >
+          <div className="p-4 sm:p-5 bg-[var(--bg-card)] border border-[var(--accent-border)] rounded-xl shadow-xs">
             <AIAnalysisPanel findingId={finding.id} initialData={existingRemediation} />
           </div>
 
           {/* Description */}
           {finding.description && (
-            <div
-              style={{
-                padding: 16,
-                backgroundColor: 'var(--bg-card)',
-                border: '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-md)',
-              }}
-            >
-              <p
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.06em',
-                  color: 'var(--text-muted)',
-                  margin: '0 0 8px',
-                }}
-              >
+            <div className="p-4 sm:p-5 bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl shadow-2xs">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 mb-2">
                 Vulnerability Description
               </p>
-              <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--text-primary)', margin: 0 }}>
+              <p className="text-xs sm:text-sm leading-relaxed text-[var(--text-primary)] m-0">
                 {finding.description}
               </p>
             </div>
@@ -159,46 +103,14 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
 
           {/* Evidence */}
           {finding.evidence && (
-            <div
-              style={{
-                padding: 16,
-                backgroundColor: 'var(--bg-card)',
-                border: '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-md)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-                <Terminal size={13} color="var(--text-muted)" />
-                <p
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.06em',
-                    color: 'var(--text-muted)',
-                    margin: 0,
-                  }}
-                >
+            <div className="p-4 sm:p-5 bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl shadow-2xs">
+              <div className="flex items-center gap-2 mb-2">
+                <Terminal size={14} className="text-[var(--text-muted)]" />
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] m-0">
                   Raw Evidence &amp; Proof of Concept
                 </p>
               </div>
-              <pre
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 11,
-                  lineHeight: 1.7,
-                  padding: '12px 14px',
-                  backgroundColor: 'var(--bg-elevated)',
-                  border: '1px solid var(--border-default)',
-                  borderRadius: 'var(--radius-sm)',
-                  color: 'var(--text-primary)',
-                  whiteSpace: 'pre-wrap',
-                  wordBreak: 'break-all',
-                  overflowX: 'auto',
-                  margin: 0,
-                  maxHeight: 200,
-                }}
-              >
+              <pre className="font-mono text-xs leading-relaxed p-3.5 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg text-[var(--text-primary)] whitespace-pre-wrap break-all overflow-x-auto m-0 max-h-56">
                 {finding.evidence}
               </pre>
             </div>
@@ -206,94 +118,37 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
 
           {/* Notes */}
           {finding.notes && (
-            <div
-              style={{
-                padding: 16,
-                backgroundColor: 'var(--bg-card)',
-                border: '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-md)',
-              }}
-            >
-              <p
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.06em',
-                  color: 'var(--text-muted)',
-                  margin: '0 0 8px',
-                }}
-              >
+            <div className="p-4 sm:p-5 bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl shadow-2xs">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 mb-2">
                 Analyst Notes
               </p>
-              <p
-                style={{
-                  fontSize: 13,
-                  lineHeight: 1.6,
-                  margin: 0,
-                  color: 'var(--text-secondary)',
-                }}
-              >
+              <p className="text-xs sm:text-sm leading-relaxed m-0 text-[var(--text-secondary)]">
                 {finding.notes}
               </p>
             </div>
           )}
 
           {statusError && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '10px 14px',
-                fontSize: 12,
-                color: 'var(--sev-high-text)',
-                backgroundColor: 'var(--sev-high-bg)',
-                border: '1px solid var(--sev-high-border)',
-                borderRadius: 'var(--radius-sm)',
-              }}
-            >
+            <div className="flex items-center gap-2 p-3 text-xs font-semibold text-[var(--sev-high-text)] bg-[var(--sev-high-bg)] border border-[var(--sev-high-border)] rounded-xl">
               {statusError}
             </div>
           )}
 
           {saveOk && currentStatus === 'fixed' && (
-            <div
-              style={{
-                padding: '12px 16px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'var(--status-success-bg)',
-                border: '1px solid var(--status-success-border)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 12,
-                flexWrap: 'wrap',
-              }}
-            >
-              <span style={{ fontSize: 13, color: 'var(--status-success)', fontWeight: 600 }}>
+            <div className="p-4 rounded-xl bg-[var(--status-success-bg)] border border-[var(--status-success-border)] flex items-center justify-between gap-3 flex-wrap">
+              <span className="text-xs sm:text-sm text-[var(--status-success)] font-semibold">
                 Marked as fixed — re-scan to verify remediation.
               </span>
               {finding.scan_info?.target && (
                 <button
+                  type="button"
                   onClick={() => {
                     onClose();
                     router.push(
                       `/dashboard/scans/new?target=${encodeURIComponent(finding.scan_info!.target!)}&preset=quick`
                     );
                   }}
-                  style={{
-                    padding: '6px 14px',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    borderRadius: 'var(--radius-sm)',
-                    color: 'var(--accent-primary)',
-                    backgroundColor: 'var(--bg-card)',
-                    border: '1px solid var(--accent-border)',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    fontFamily: 'var(--font-sans)',
-                  }}
+                  className="px-3.5 py-1.5 text-xs font-bold rounded-lg text-[var(--accent-primary-text)] bg-[var(--bg-card)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-white transition-all cursor-pointer whitespace-nowrap shadow-2xs"
                 >
                   Re-scan target
                 </button>
@@ -303,65 +158,26 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
         </div>
 
         {/* ── Footer ── */}
-        <div
-          style={{
-            padding: '12px 24px',
-            borderTop: '1px solid var(--border-default)',
-            backgroundColor: 'var(--bg-card)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexShrink: 0,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
+        <div className="p-4 sm:px-6 border-t border-[var(--border-default)] bg-[var(--bg-card)] flex items-center justify-between flex-shrink-0 flex-wrap gap-3">
+          <div className="flex items-center gap-3 flex-wrap text-xs text-[var(--text-muted)]">
+            <p className="m-0">
               Created: {formatDate(finding.created_at)}
               {finding.updated_at && <span> · Updated: {formatDate(finding.updated_at)}</span>}
             </p>
             <button
               type="button"
               onClick={openInFindingsWorkspace}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                background: 'none',
-                border: 'none',
-                color: 'var(--accent-primary)',
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: 'pointer',
-                padding: 0,
-              }}
+              className="inline-flex items-center gap-1 bg-transparent border-none text-[var(--accent-primary-text)] hover:underline text-xs font-bold cursor-pointer p-0"
             >
-              <ArrowSquareOut size={12} />
-              Open in Investigation Console
+              <ArrowSquareOut size={13} />
+              <span>Open in Investigation Console</span>
             </button>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            style={{
-              padding: '7px 18px',
-              fontSize: 12,
-              fontWeight: 500,
-              borderRadius: 'var(--radius-sm)',
-              color: 'var(--text-secondary)',
-              backgroundColor: 'var(--bg-elevated)',
-              border: '1px solid var(--border-default)',
-              cursor: 'pointer',
-              transition: 'all 0.12s',
-              fontFamily: 'var(--font-sans)',
-            }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)';
-              (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-strong)';
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)';
-              (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)';
-            }}
+            className="px-4 py-2 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs"
           >
             Close
           </button>

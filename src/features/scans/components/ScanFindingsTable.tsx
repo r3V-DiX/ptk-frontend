@@ -34,7 +34,7 @@ function ExclusionToggle({ finding, onExclusionChange }: {
     onExclusionChange: (id: string, excluded: boolean) => void;
 }) {
     const [pending, setPending] = useState(false);
-    const excluded = (finding as any).excluded_from_report ?? finding.excluded ?? false;
+    const excluded = finding.excluded_from_report ?? finding.excluded ?? false;
 
     const handleClick = useCallback(async (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -210,15 +210,14 @@ export function ScanFindingsTable({
                         </thead>
                         <tbody className="divide-y divide-[var(--border-subtle)]">
                             {filteredFindings.map((finding) => {
-                                const f        = finding as any;
-                                const excluded = f.excluded_from_report ?? finding.excluded ?? false;
-                                const cveList: string[] = Array.isArray(f.cve_ids) && f.cve_ids.length > 0
-                                    ? f.cve_ids
+                                const excluded = finding.excluded_from_report ?? finding.excluded ?? false;
+                                const cveList: string[] = Array.isArray(finding.cve_ids) && finding.cve_ids.length > 0
+                                    ? finding.cve_ids
                                     : [];
-                                const cvss       = f.cvss_score as number | null | undefined;
-                                const isOverride = !!f.severity_override && f.severity_override !== finding.severity;
-                                const displaySeverity = f.effective_severity || finding.severity;
-                                const occCount   = (f.occurrence_count ?? 1) as number;
+                                const cvss       = finding.cvss_score;
+                                const isOverride = !!finding.severity_override && finding.severity_override !== finding.severity;
+                                const displaySeverity = finding.effective_severity || finding.severity;
+                                const occCount   = finding.occurrence_count ?? 1;
                                 return (
                                     <tr
                                         key={finding.id}
@@ -233,7 +232,7 @@ export function ScanFindingsTable({
                                                 <FindingSeverityBadge severity={displaySeverity} size="sm" />
                                                 {isOverride && (
                                                     <span
-                                                        title={`Rule-elevated from ${finding.severity} → ${f.severity_override}`}
+                                                        title={`Rule-elevated from ${finding.severity} → ${finding.severity_override}`}
                                                         className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--sev-medium-bg)] border border-[var(--sev-medium-border)] text-[var(--sev-medium-text)]"
                                                     >
                                                         ↑

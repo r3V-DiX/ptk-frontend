@@ -41,11 +41,25 @@ export default function ScanHeader({
     const isCancelledOrFailed = currentStatus === 'cancelled' || currentStatus === 'failed' || currentStatus === 'timeout';
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
             {/* Title row */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div>
-                    <div className="flex items-center gap-2.5 mb-2 flex-wrap">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-3 flex-wrap">
+                    {targetId ? (
+                        <Link
+                            href={`/dashboard/targets/${targetId}`}
+                            className="text-xl sm:text-2xl font-black font-mono text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors no-underline inline-flex items-center gap-1.5"
+                        >
+                            <span>{target}</span>
+                            <span className="text-xs opacity-50">↗</span>
+                        </Link>
+                    ) : (
+                        <h1 className="text-xl sm:text-2xl font-black font-mono text-[var(--text-primary)] m-0">
+                            {target}
+                        </h1>
+                    )}
+
+                    <div className="flex items-center gap-2">
                         {preset && preset !== 'custom' && (
                             <span className="px-2.5 py-1 rounded-full bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-xs font-bold text-[var(--accent-primary-text)] inline-flex items-center gap-1.5 shadow-2xs">
                                 <span>{PRESET_ICONS[preset] ?? '⚡'}</span>
@@ -54,32 +68,16 @@ export default function ScanHeader({
                         )}
                         <ScanStatusBadge status={currentStatus} />
                     </div>
-
-                    <div className="flex items-center gap-3 flex-wrap">
-                        {targetId ? (
-                            <Link
-                                href={`/dashboard/targets/${targetId}`}
-                                className="text-xl sm:text-2xl font-black font-mono text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors no-underline inline-flex items-center gap-1.5"
-                            >
-                                <span>{target}</span>
-                                <span className="text-xs opacity-50">↗</span>
-                            </Link>
-                        ) : (
-                            <h1 className="text-xl sm:text-2xl font-black font-mono text-[var(--text-primary)] m-0">
-                                {target}
-                            </h1>
-                        )}
-                    </div>
                 </div>
 
                 {/* Action buttons */}
-                <div className="scan-header-actions flex items-center gap-2.5 flex-wrap self-start lg:self-auto">
+                <div className="scan-header-actions flex items-center gap-2 flex-wrap self-start md:self-auto">
                     {(currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing') && (
                         <button
                             type="button"
                             onClick={onCancelClick}
                             disabled={cancelling}
-                            className="inline-flex items-center justify-center gap-2 h-10 px-4 text-xs font-bold rounded-xl border border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical)] hover:text-white transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-bold rounded-xl border border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical)] hover:text-white transition-all cursor-pointer shadow-2xs disabled:opacity-50"
                         >
                             {cancelling ? 'Cancelling...' : '✕ Cancel Scan'}
                         </button>
@@ -89,7 +87,7 @@ export default function ScanHeader({
                         type="button"
                         onClick={onDeleteClick}
                         disabled={currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing' || currentStatus === 'cancelling'}
-                        className="inline-flex items-center justify-center gap-2 h-10 px-4 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--sev-critical-bg)] hover:border-[var(--sev-critical-border)] text-[var(--text-secondary)] hover:text-[var(--sev-critical-text)] transition-all cursor-pointer shadow-2xs disabled:opacity-40"
+                        className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--sev-critical-bg)] hover:border-[var(--sev-critical-border)] text-[var(--text-secondary)] hover:text-[var(--sev-critical-text)] transition-all cursor-pointer shadow-2xs disabled:opacity-40"
                     >
                         <Trash2 size={13} />
                         <span>Delete</span>
@@ -100,7 +98,7 @@ export default function ScanHeader({
                             type="button"
                             onClick={onRescan}
                             disabled={rescanning}
-                            className="inline-flex items-center justify-center gap-2 h-10 px-4 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
                             title={preset && preset !== 'custom' ? `Scan again with ${PRESET_LABELS[preset] ?? preset}` : 'Re-scan with same tools'}
                         >
                             {rescanning ? (

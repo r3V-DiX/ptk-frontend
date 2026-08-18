@@ -3,14 +3,12 @@
 // Scan Workspace — Sprint 5.2 information architecture.
 // Layout: Header → Executive Summary → Main Workspace (70/30) → Footer
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import Link from 'next/link';
-import { ArrowLeft, CalendarClock, Layers, Clock, FileBarChart, Download } from 'lucide-react';
-import { useToast } from '@/contexts/toast-context';
+import { ArrowLeft, CalendarClock, Layers, Clock } from 'lucide-react';
 import { enterIn } from '@/lib/animations';
-import { useAuth } from '@/contexts/auth-context';
 import { useScanDetail }  from '@/features/scans/hooks/use-scan-detail';
 import { useScanActions } from '@/features/scans/hooks/use-scan-actions';
 import FindingDetailModal  from '@/components/findings/FindingDetailModal';
@@ -19,7 +17,6 @@ import ScanInsightsCard    from '@/components/scans/ScanInsightsCard';
 import ConfirmDialog       from '@/components/ui/ConfirmDialog';
 import SubfinderNmapBanner from '@/features/scans/components/SubfinderNmapBanner';
 import ScanHeader          from '@/features/scans/components/ScanHeader';
-import { ScanReportButton } from '@/features/scans/components/ScanReportButton';
 import { ScanDelta }       from '@/components/scans/ScanDelta';
 import {
     ScanProgressBar,
@@ -140,7 +137,7 @@ export default function ScanDetailPage() {
             )}
 
             {/* ══ HEADER CARD ═══════════════════════════════════════════ */}
-            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-6 sm:p-7 shadow-xs flex flex-col gap-4">
+            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 sm:p-5 shadow-xs flex flex-col gap-3.5">
                 <ScanHeader
                     scanId={scanId} target={scan.target} preset={preset} tools={tools}
                     currentStatus={currentStatus} cancelling={cancelling}
@@ -176,6 +173,13 @@ export default function ScanDetailPage() {
                     onSeverityFilter={setSeverityFilter}
                 />
             </div>
+
+            {/* ══ AI SECURITY BRIEFING ═══════════════════════════════ */}
+            {isCompleted && (
+                <div style={enterIn('slide-up', 280, 80)}>
+                    <ScanInsightsCard scanId={scanId} initialInsights={scan.ai_insights ?? null} />
+                </div>
+            )}
 
             {/* ══ MAIN WORKSPACE — 70/30 split ═════════════════════════ */}
             <div
@@ -214,20 +218,12 @@ export default function ScanDetailPage() {
                         />
                     )}
 
-                    {/* Compliance risk */}
-                    {isCompleted && findings.length > 0 && (
-                        <ScanComplianceCard scanId={scanId} findings={findings} />
-                    )}
-
                     {/* Scan delta */}
                     {isCompleted && <ScanDelta scanId={scanId} />}
                 </div>
 
                 {/* ── RIGHT 30%: Execution + Intelligence ──────────── */}
                 <div className="flex flex-col gap-4">
-
-                    {/* AI Insights */}
-                    <ScanInsightsCard scanId={scanId} initialInsights={scan.ai_insights ?? null} />
 
                     {/* Execution Timeline (Pipeline + Activity + Logs) */}
                     <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
@@ -249,38 +245,44 @@ export default function ScanDetailPage() {
                             currentStatus={currentStatus}
                         />
                     </div>
+
+                    {/* Quick Completion Action Links */}
+                    {isCompleted && (
+                        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 shadow-xs flex flex-col gap-2.5">
+                            {scan.target_id && (
+                                <Link
+                                    href={`/dashboard/targets/${scan.target_id}`}
+                                    className="inline-flex items-center justify-between h-9 px-3.5 text-xs font-bold rounded-xl text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-white transition-all no-underline shadow-2xs"
+                                >
+                                    <span>View Target Profile</span>
+                                    <span className="text-xs">→</span>
+                                </Link>
+                            )}
+                            {findings.length > 0 && (
+                                <Link
+                                    href={`/dashboard/findings?scan_id=${scanId}`}
+                                    className="inline-flex items-center justify-between h-9 px-3.5 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all no-underline shadow-2xs"
+                                >
+                                    <span>All Findings</span>
+                                    <span className="text-xs">→</span>
+                                </Link>
+                            )}
+                            <Link
+                                href={`/dashboard/scheduled-scans/new?target=${encodeURIComponent(scan.target)}&tools=${encodeURIComponent(tools.join(','))}`}
+                                className="inline-flex items-center gap-2 h-9 px-3.5 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all no-underline shadow-2xs"
+                            >
+                                <CalendarClock size={13} />
+                                <span>Schedule Recurring</span>
+                            </Link>
+                        </div>
+                    )}
                 </div>
             </div>
 
-            {/* ══ FOOTER — completion actions ══════════════════════════ */}
-            {isCompleted && (
-                <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 sm:p-5 shadow-xs flex items-center gap-3 flex-wrap animate-fadeUp">
-                    {scan.target_id && (
-                        <Link
-                            href={`/dashboard/targets/${scan.target_id}`}
-                            className="inline-flex items-center gap-2 h-10 px-4 text-xs font-bold rounded-xl text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-white transition-all no-underline shadow-2xs"
-                        >
-                            <span>View Target Profile</span>
-                            <span className="text-xs">→</span>
-                        </Link>
-                    )}
-                    {findings.length > 0 && (
-                        <Link
-                            href={`/dashboard/findings?scan_id=${scanId}`}
-                            className="inline-flex items-center gap-2 h-10 px-4 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all no-underline shadow-2xs"
-                        >
-                            <span>All Findings</span>
-                            <span className="text-xs">→</span>
-                        </Link>
-                    )}
-                    <Link
-                        href={`/dashboard/scheduled-scans/new?target=${encodeURIComponent(scan.target)}&tools=${encodeURIComponent(tools.join(','))}`}
-                        className="inline-flex items-center gap-2 h-10 px-4 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all no-underline shadow-2xs"
-                    >
-                        <CalendarClock size={13} />
-                        <span>Schedule Recurring</span>
-                    </Link>
-                    <ScanReportButton scanId={scanId} />
+            {/* ══ COMPLIANCE RISK SUMMARY (Full-Width Section) ════════ */}
+            {isCompleted && findings.length > 0 && (
+                <div style={enterIn('slide-up', 320, 120)}>
+                    <ScanComplianceCard scanId={scanId} findings={findings} />
                 </div>
             )}
 

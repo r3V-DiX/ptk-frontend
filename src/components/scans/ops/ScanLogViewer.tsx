@@ -162,10 +162,12 @@ export function ScanLogViewer({ scan, toolStatuses, scanStatus, maxHeight = 320 
         return list;
     }, [allLogs, levelFilter, search]);
 
-    // Auto-scroll to bottom when new logs arrive
+    const containerRef = useRef<HTMLDivElement>(null);
+
+    // Auto-scroll to bottom of the local log box ONLY (prevents window scrolling)
     useEffect(() => {
-        if (autoScroll && bottomRef.current) {
-            bottomRef.current.scrollIntoView({ behavior: 'smooth' });
+        if (autoScroll && containerRef.current) {
+            containerRef.current.scrollTop = containerRef.current.scrollHeight;
         }
     }, [filtered.length, autoScroll]);
 
@@ -244,6 +246,7 @@ export function ScanLogViewer({ scan, toolStatuses, scanStatus, maxHeight = 320 
 
             {/* Log body */}
             <div
+                ref={containerRef}
                 onScroll={handleScroll}
                 style={{ maxHeight, overflowY: 'auto', background: 'var(--bg-primary)', fontFamily: 'var(--font-mono)', fontSize: 10.5, lineHeight: 1.65, letterSpacing: '0.01em' }}
             >

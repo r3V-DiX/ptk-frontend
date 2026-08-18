@@ -18,11 +18,11 @@ import {
 import { useAuth } from '@/contexts/auth-context';
 import type { Finding } from '@/lib/types/index';
 import { sevCfg } from './findings-shared';
+import { getToolDisplayName } from '@/lib/config/tools';
 import { AIAnalysisPanel } from '@/components/investigation/AIAnalysisPanel';
 import { ActivityTimeline } from '@/components/investigation/ActivityTimeline';
 import { MetadataRow } from '@/components/investigation/primitives';
 import { useInvestigation } from '@/contexts/investigation-context';
-import { getToolDisplayName } from '@/lib/config/tools';
 import FindingCommentsPanel from './FindingCommentsPanel';
 
 interface Props {
@@ -97,7 +97,7 @@ function EvidenceSection({ finding }: { finding: Finding }) {
                     {finding.tool && (
                         <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
                             <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>Discovered by</span>
-                            <span style={{ fontSize: 10, fontWeight: 600, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', padding: '2px 7px' }}>{finding.tool}</span>
+                            <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-primary)', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', padding: '2px 7px' }}>{getToolDisplayName(finding.tool)}</span>
                         </div>
                     )}
                 </div>
@@ -166,7 +166,7 @@ function TechMetadata({ finding }: { finding: Finding }) {
     }
 
     if (finding.tool) {
-        rows.push({ label: 'Scanner', value: <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}>{finding.tool}</span> });
+        rows.push({ label: 'Scanner', value: <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{getToolDisplayName(finding.tool)}</span> });
     }
 
     if (finding.scan_id) {

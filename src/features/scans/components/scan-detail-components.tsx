@@ -82,9 +82,6 @@ interface MetaGridProps {
 }
 
 export function ScanMetaGrid({ tools, toolStatuses, startedAt, durationSeconds, findingsCount, findingsLoading, findingsByTool, reportGeneratedAt, currentStatus }: MetaGridProps) {
-    const label = (txt: string) => (
-        <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-muted)', marginBottom: 8, fontFamily: 'var(--font-sans)' }}>{txt}</p>
-    );
     const coverageSummary = currentStatus
         ? deriveExecutionSummary(currentStatus, toolStatuses as Record<string, string> | undefined, tools)
         : null;
@@ -92,17 +89,26 @@ export function ScanMetaGrid({ tools, toolStatuses, startedAt, durationSeconds, 
         (coverageSummary.coverage === 'partial' || coverageSummary.coverage === 'no_success');
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 16 }}>
+        <div className="flex flex-col gap-4">
+            {/* Header Title */}
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    Scan Specification
+                </span>
+                <span className="text-[11px] font-mono font-bold text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] px-2 py-0.5 rounded-md">
+                    {tools.length} {tools.length === 1 ? 'Module' : 'Modules'}
+                </span>
+            </div>
 
-            {/* Execution coverage warning — only shown for partial/no_success */}
+            {/* Execution coverage warning */}
             {showCoverageRow && (
-                <div role="status" style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 14px', borderRadius: 'var(--radius-sm)', backgroundColor: coverageSummary.coverage === 'no_success' ? 'var(--status-error-bg)' : 'var(--warning-dim)', border: `1px solid ${coverageSummary.coverage === 'no_success' ? 'var(--danger-border)' : 'var(--warning-border)'}` }}>
-                    <span aria-hidden="true" style={{ fontSize: 14, marginTop: 1 }}>{coverageSummary.coverage === 'no_success' ? '✗' : '⚠'}</span>
-                    <div style={{ flex: 1 }}>
-                        <p style={{ fontSize: 12, fontWeight: 600, color: coverageSummary.coverage === 'no_success' ? 'var(--danger)' : 'var(--status-warning)', fontFamily: 'var(--font-sans)', margin: 0, marginBottom: 3 }}>
+                <div role="status" className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs ${coverageSummary.coverage === 'no_success' ? 'bg-[var(--status-error-bg)] border-[var(--danger-border)]' : 'bg-[var(--warning-dim)] border-[var(--warning-border)]'}`}>
+                    <span aria-hidden="true" className="text-sm font-bold mt-0.5">{coverageSummary.coverage === 'no_success' ? '✗' : '⚠'}</span>
+                    <div className="flex-1">
+                        <p className={`font-bold m-0 mb-1 ${coverageSummary.coverage === 'no_success' ? 'text-[var(--danger)]' : 'text-[var(--status-warning)]'}`}>
                             {coverageSummary.coverage === 'no_success' ? 'No modules completed successfully' : `Partial coverage — ${coverageSummary.successful} of ${coverageSummary.total} modules completed`}
                         </p>
-                        <p style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', margin: 0 }}>
+                        <p className="text-[var(--text-muted)] m-0 text-[11px] leading-relaxed">
                             {coverageSummary.coverage === 'no_success'
                                 ? 'This scan result cannot be interpreted as a clean security assessment.'
                                 : `${[coverageSummary.failed > 0 && `${coverageSummary.failed} failed`, coverageSummary.timedOut > 0 && `${coverageSummary.timedOut} timed out`].filter(Boolean).join(', ')}. Findings from incomplete modules are unavailable.`
@@ -112,63 +118,62 @@ export function ScanMetaGrid({ tools, toolStatuses, startedAt, durationSeconds, 
                 </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 16 }}>
-
-            {/* Tools with per-tool finding counts */}
+            {/* Configured Modules Grid / Pills */}
             <div>
-                {label('Tools Run')}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-2">
+                    Security Modules
+                </span>
+                <div className="flex flex-wrap gap-2">
                     {tools.length > 0 ? tools.map(t => {
                         const ts    = toolStatuses?.[t];
                         const sty   = ts ? TOOL_META_STYLES[ts] : undefined;
                         const count = findingsByTool?.[t];
                         return (
-                            <span key={t} title={sty?.label ? `${getToolDisplayName(t)}: ${sty.label}` : undefined} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 8px', borderRadius: 'var(--radius-sm)', fontSize: 11, fontFamily: 'var(--font-mono)', backgroundColor: sty?.bg ?? 'var(--bg-elevated)', border: `1px solid ${sty?.border ?? 'var(--border-default)'}`, color: sty?.color ?? 'var(--text-secondary)' }}>
-                                {getToolDisplayName(t)}
-                                {sty?.label && <span style={{ fontSize: 9, opacity: 0.8 }}>·{sty.label[0]}</span>}
+                            <div
+                                key={t}
+                                title={sty?.label ? `${getToolDisplayName(t)}: ${sty.label}` : undefined}
+                                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)] shadow-2xs hover:border-[var(--border-strong)] transition-all"
+                                style={sty ? { backgroundColor: sty.bg, borderColor: sty.border, color: sty.color } : undefined}
+                            >
+                                <span className="font-medium text-[var(--text-primary)]">{getToolDisplayName(t)}</span>
                                 {count !== undefined && count > 0 && (
-                                    <span style={{ fontSize: 9, fontWeight: 700, backgroundColor: 'var(--bg-card)', color: 'var(--text-muted)', border: '1px solid var(--border-default)', borderRadius: 3, padding: '0 4px', lineHeight: 1.7 }}>{count}</span>
+                                    <span className="text-[10px] font-mono font-black px-1.5 py-0.2 rounded-md bg-[var(--bg-card)] text-[var(--sev-high-text)] border border-[var(--border-subtle)] shadow-2xs">
+                                        {count}
+                                    </span>
                                 )}
-                            </span>
+                            </div>
                         );
-                    }) : <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>—</span>}
+                    }) : <span className="text-xs text-[var(--text-muted)]">—</span>}
                 </div>
             </div>
 
-            {/* Started */}
-            <div>
-                {label('Started')}
-                <p style={{ fontSize: 13, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-sans)' }}>{formatDate(startedAt, true)}</p>
+            {/* Execution Metadata Timestamps & Timing */}
+            <div className="grid grid-cols-2 gap-3 pt-3 border-t border-[var(--border-subtle)]">
+                <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+                        Scan Started
+                    </span>
+                    <p className="text-xs font-mono font-bold text-[var(--text-primary)] m-0 truncate">
+                        {formatDate(startedAt, true)}
+                    </p>
+                </div>
+                <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+                        Execution Time
+                    </span>
+                    <p className="text-xs font-mono font-black text-[var(--accent-primary-text)] m-0">
+                        {durationSeconds != null ? formatDuration(durationSeconds) : '—'}
+                    </p>
+                </div>
             </div>
 
-            {/* Duration */}
-            <div>
-                {label('Duration')}
-                <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-sans)' }}>
-                    {durationSeconds != null ? formatDuration(durationSeconds) : '—'}
-                </p>
-            </div>
-
-            {/* Findings */}
-            <div>
-                {label('Findings')}
-                <p style={{ fontSize: 22, fontWeight: 800, color: findingsCount > 0 ? 'var(--sev-high-text)' : 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-sans)', lineHeight: 1 }}>
-                    {findingsLoading ? <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>…</span> : findingsCount}
-                </p>
-                {!findingsLoading && findingsCount > 0 && (
-                    <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '3px 0 0', fontFamily: 'var(--font-sans)' }}>vulnerabilities</p>
-                )}
-            </div>
-
-            {/* Report generated at */}
+            {/* Report Generated status */}
             {reportGeneratedAt && (
-                <div>
-                    {label('Report')}
-                    <p style={{ fontSize: 12, color: 'var(--status-success)', margin: 0, fontFamily: 'var(--font-sans)' }}>Generated</p>
-                    <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '2px 0 0', fontFamily: 'var(--font-sans)' }}>{formatDate(reportGeneratedAt, true)}</p>
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-xs">
+                    <span className="font-semibold text-[var(--accent-primary-text)]">Executive Report</span>
+                    <span className="font-mono text-[11px] text-[var(--text-secondary)]">{formatDate(reportGeneratedAt, true)}</span>
                 </div>
             )}
-            </div>
         </div>
     );
 }

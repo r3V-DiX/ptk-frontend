@@ -6,6 +6,7 @@ import React from 'react';
 import type { Finding } from '@/lib/types/index';
 import { sevCfg, cvssColor } from './findings-shared';
 import { ageLabelCompact } from '@/lib/utils/time';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 interface Props {
     finding:        Finding;
@@ -27,7 +28,7 @@ const STATUS_PILL: Record<string, { color: string; bg: string; border: string; l
 export default function FindingsTableRow({ finding, isSelected, isFocused, isChecked, onToggleCheck, cols, onClick }: Props) {
     const sev    = sevCfg(finding.severity);
     const target = finding.scan_info?.target || finding.target || '—';
-    const tool   = finding.tool || '—';
+    const tool   = finding.tool ? getToolDisplayName(finding.tool) : '—';
     const age    = ageLabelCompact(finding.first_seen || finding.created_at);
     const occ    = finding.occurrence_count ?? 1;
     const pill   = STATUS_PILL[finding.status ?? 'open'] ?? STATUS_PILL.open;

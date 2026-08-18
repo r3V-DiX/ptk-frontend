@@ -2,10 +2,11 @@
 'use client';
 
 import React from 'react';
-import { X, Clock, HardDrives, Crosshair, Sparkle, ArrowSquareOut } from '@phosphor-icons/react';
+import { X, Clock, HardDrives, Sparkle } from '@phosphor-icons/react';
 import type { Finding } from '@/lib/types/index';
 import { extractCVE, formatDate } from '@/features/findings/services/findings.service';
 import FindingSeverityBadge from './FindingSeverityBadge';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 const STATUS_OPTIONS: { value: Finding['status']; label: string }[] = [
   { value: 'open', label: 'Open' },
@@ -42,113 +43,46 @@ export default function FindingDetailModalHeader({
 }: Props) {
   const cve = extractCVE(finding.evidence);
   const host = finding.scan_info?.target || null;
+  const toolName = finding.tool ? getToolDisplayName(finding.tool) : null;
 
   return (
-    <div
-      style={{
-        padding: '18px 24px 16px',
-        borderBottom: '1px solid var(--border-default)',
-        backgroundColor: 'var(--bg-card)',
-        flexShrink: 0,
-      }}
-    >
+    <div className="p-5 sm:p-6 border-b border-[var(--border-default)] bg-[var(--bg-card)] flex-shrink-0">
       {/* Top row: badges + AI action + close */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          marginBottom: 12,
-        }}
-      >
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+      <div className="flex items-center justify-between gap-3 mb-3.5">
+        <div className="flex flex-wrap items-center gap-2">
           <FindingSeverityBadge severity={finding.severity} />
-          {finding.tool && (
-            <span
-              style={{
-                padding: '3px 9px',
-                fontSize: 11,
-                fontWeight: 600,
-                fontFamily: 'var(--font-mono)',
-                color: 'var(--text-secondary)',
-                backgroundColor: 'var(--bg-elevated)',
-                border: '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-sm)',
-              }}
-            >
-              {finding.tool}
+          {toolName && (
+            <span className="px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg">
+              {toolName}
             </span>
           )}
           {cve && (
-            <span
-              style={{
-                padding: '3px 9px',
-                fontSize: 11,
-                fontWeight: 600,
-                color: 'var(--sev-low-text)',
-                backgroundColor: 'var(--sev-low-bg)',
-                border: '1px solid var(--sev-low-border)',
-                borderRadius: 'var(--radius-sm)',
-              }}
-            >
+            <span className="px-2.5 py-1 text-xs font-semibold text-[var(--sev-low-text)] bg-[var(--sev-low-bg)] border border-[var(--sev-low-border)] rounded-lg">
               {cve}
             </span>
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="flex items-center gap-2">
           {onOpenInvestigation && (
             <button
               type="button"
               onClick={onOpenInvestigation}
               title="Open in full SOC Investigation Console"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                padding: '5px 10px',
-                borderRadius: 'var(--radius-sm)',
-                background: 'var(--accent-subtle)',
-                border: '1px solid var(--accent-border)',
-                color: 'var(--accent-primary)',
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary)] hover:text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
             >
-              <Sparkle size={12} weight="fill" />
-              AI Copilot
+              <Sparkle size={13} weight="fill" />
+              <span>AI Copilot</span>
             </button>
           )}
 
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close finding details"
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: 'var(--radius-sm)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--text-muted)',
-              backgroundColor: 'transparent',
-              border: '1px solid var(--border-default)',
-              cursor: 'pointer',
-              flexShrink: 0,
-              transition: 'all 0.12s',
-            }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)';
-              (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-elevated)';
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)';
-              (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
-            }}
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all cursor-pointer"
           >
-            <X size={14} />
+            <X size={15} />
           </button>
         </div>
       </div>
@@ -156,92 +90,45 @@ export default function FindingDetailModalHeader({
       {/* Title */}
       <h2
         id={titleId}
-        style={{
-          fontSize: 16,
-          fontWeight: 700,
-          lineHeight: 1.4,
-          color: 'var(--text-primary)',
-          margin: '0 0 10px',
-          letterSpacing: '-0.01em',
-        }}
+        className="text-base sm:text-lg font-black tracking-tight text-[var(--text-primary)] m-0 mb-2 leading-snug"
       >
         {finding.title}
       </h2>
 
       {/* Meta row */}
-      {(host || finding.scan_id || finding.scan_info?.scan_date) && (
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: 16,
-            fontSize: 11,
-            color: 'var(--text-muted)',
-            marginBottom: 12,
-          }}
-        >
+      {(host || finding.scan_info?.scan_date) && (
+        <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)] mb-3.5">
           {host && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <HardDrives size={12} />
-              <span style={{ color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>{host}</span>
-            </span>
-          )}
-          {finding.scan_id && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <Crosshair size={12} />
-              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}>
-                ...{finding.scan_id.slice(-12)}
-              </span>
+            <span className="inline-flex items-center gap-1.5">
+              <HardDrives size={13} className="text-[var(--text-muted)]" />
+              <span className="font-mono font-semibold text-[var(--text-secondary)]">{host}</span>
             </span>
           )}
           {finding.scan_info?.scan_date && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <Clock size={12} />
-              <span style={{ color: 'var(--text-secondary)' }}>{formatDate(finding.scan_info.scan_date, true)}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock size={13} className="text-[var(--text-muted)]" />
+              <span className="text-[var(--text-secondary)]">{formatDate(finding.scan_info.scan_date, true)}</span>
             </span>
           )}
         </div>
       )}
 
       {/* Status pills */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+      <div className="flex flex-wrap items-center gap-1.5 pt-1">
         {STATUS_OPTIONS.map((opt) => {
           const isActive = currentStatus === opt.value;
           const scfg = STATUS_STYLE[opt.value];
           return (
             <button
               key={opt.value}
+              type="button"
               disabled={updating}
               onClick={() => onStatusChange(opt.value)}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
               style={{
-                padding: '4px 10px',
-                fontSize: 11,
-                fontWeight: isActive ? 600 : 500,
-                borderRadius: 'var(--radius-sm)',
-                cursor: updating ? 'not-allowed' : 'pointer',
                 border: `1px solid ${isActive ? scfg.border : 'var(--border-default)'}`,
                 backgroundColor: isActive ? scfg.bg : 'var(--bg-elevated)',
                 color: isActive ? scfg.color : 'var(--text-muted)',
-                transition: 'all 0.12s',
-                fontFamily: 'var(--font-sans)',
-                opacity: updating ? 0.6 : 1,
-              }}
-              onMouseEnter={(e) => {
-                if (!isActive && !updating) {
-                  const el = e.currentTarget as HTMLElement;
-                  el.style.borderColor = scfg.border;
-                  el.style.backgroundColor = scfg.bg;
-                  el.style.color = scfg.color;
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!isActive) {
-                  const el = e.currentTarget as HTMLElement;
-                  el.style.borderColor = 'var(--border-default)';
-                  el.style.backgroundColor = 'var(--bg-elevated)';
-                  el.style.color = 'var(--text-muted)';
-                }
               }}
             >
               {updating && isActive ? 'Saving…' : opt.label}

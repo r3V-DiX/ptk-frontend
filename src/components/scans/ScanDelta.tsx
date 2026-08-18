@@ -49,32 +49,23 @@ function SeverityDot({ severity }: { severity: string }) {
     );
 }
 
+import { getToolDisplayName } from '@/lib/config/tools';
+
 function ToolPill({ tool }: { tool: string }) {
     return (
-        <span style={{
-            ...mono,
-            fontSize: 9, fontWeight: 600, letterSpacing: '0.04em',
-            padding: '2px 6px', borderRadius: 'var(--radius-pill)',
-            backgroundColor: 'var(--bg-elevated)',
-            border: '1px solid var(--border-default)',
-            color: 'var(--text-muted)',
-            flexShrink: 0, textTransform: 'uppercase',
-        }}>{tool}</span>
+        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)] shrink-0">
+            {getToolDisplayName(tool)}
+        </span>
     );
 }
 
 function FindingRow({ finding }: { finding: DiffFinding }) {
     return (
-        <div style={{
-            display: 'flex', alignItems: 'center', gap: 10,
-            padding: '8px 16px',
-            borderBottom: '1px solid var(--border-subtle)',
-        }}>
+        <div className="flex items-center gap-3 px-4 py-2.5 border-b border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] transition-colors">
             <SeverityDot severity={finding.severity} />
-            <span style={{
-                flex: 1, fontSize: 12, color: 'var(--text-secondary)',
-                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-            }}>{finding.title}</span>
+            <span className="flex-1 text-xs font-medium text-[var(--text-primary)] truncate">
+                {finding.title}
+            </span>
             <ToolPill tool={finding.tool} />
         </div>
     );
@@ -100,12 +91,12 @@ export function ScanDelta({ scanId }: ScanDeltaProps) {
 
     useEffect(() => {
         let cancelled = false;
-        setLoading(true); setError(false);
         ptkClient.get(`/api/v2/scans/${scanId}/diff`)
             .then(res => {
                 if (cancelled) return;
                 const d: DiffData = res.data?.data ?? res.data;
                 setDiff(d);
+                setLoading(false);
                 // Default to whichever tab has findings
                 if (d.has_previous) {
                     if (d.summary.new > 0)       setTab('new');
@@ -134,19 +125,12 @@ export function ScanDelta({ scanId }: ScanDeltaProps) {
 
     if (error || !diff) return null;
 
-    // First scan on this target
+    // First scan on this target — baseline established
     if (!diff.has_previous) {
         return (
-            <div style={{
-                padding: '14px 20px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'var(--bg-card)',
-                border: '1px solid var(--border-default)',
-                display: 'flex', alignItems: 'center', gap: 10,
-            }}>
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>
-                    Baseline established — no previous scan on this target to compare against.
-                </span>
+            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] px-4 py-3 shadow-2xs flex items-center gap-2.5 text-xs text-[var(--text-muted)] font-mono">
+                <span className="w-2 h-2 rounded-full bg-[var(--accent-primary)] animate-pulse" />
+                <span>Baseline established — no previous scan on this target to compare against.</span>
             </div>
         );
     }
@@ -158,16 +142,6 @@ export function ScanDelta({ scanId }: ScanDeltaProps) {
         totalChange > 0 ? 'var(--danger)' :
         totalChange < 0 ? 'var(--status-success)' :
         'var(--text-muted)';
-
-    const headerBg =
-        totalChange > 0 ? 'var(--status-error-bg)' :
-        totalChange < 0 ? 'var(--status-success-bg)' :
-        'var(--bg-card)';
-
-    const headerBorder =
-        totalChange > 0 ? 'var(--danger-border)' :
-        totalChange < 0 ? 'var(--success-border)' :
-        'var(--border-default)';
 
     const arrow = totalChange > 0 ? '↑' : totalChange < 0 ? '↓' : '→';
 
@@ -183,21 +157,15 @@ export function ScanDelta({ scanId }: ScanDeltaProps) {
     const activeFindings: DiffFinding[] = diff[tab];
 
     return (
-        <div style={{ borderRadius: 'var(--radius-md)', overflow: 'hidden', border: `1px solid ${headerBorder}` }}>
-
+        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden flex flex-col">
             {/* Summary header */}
-            <div style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                padding: '12px 20px', gap: 12, flexWrap: 'wrap',
-                backgroundColor: headerBg,
-                borderBottom: `1px solid ${headerBorder}`,
-            }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span style={{ fontSize: 15, fontWeight: 800, color: headerAccent, ...mono }}>{arrow}</span>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40">
+                <div className="flex items-center gap-3">
+                    <span className="text-lg font-black font-mono" style={{ color: headerAccent }}>{arrow}</span>
                     <div>
-                        <div style={{ fontSize: 12, fontWeight: 700, color: headerAccent, ...mono }}>{headline}</div>
+                        <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">{headline}</div>
                         {prevDate && (
-                            <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2, ...mono }}>
+                            <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
                                 Compared to scan from {prevDate}
                             </div>
                         )}
@@ -205,27 +173,27 @@ export function ScanDelta({ scanId }: ScanDeltaProps) {
                 </div>
 
                 {/* Summary pills */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <div className="flex items-center gap-2 flex-wrap">
                     {summary.new > 0 && (
-                        <span style={{ ...mono, fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 'var(--radius-pill)', color: 'var(--danger)', backgroundColor: 'var(--status-error-bg)', border: '1px solid var(--danger-border)' }}>
+                        <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg text-[var(--danger)] bg-[var(--status-error-bg)] border border-[var(--danger-border)] shadow-2xs">
                             +{summary.new} new
                         </span>
                     )}
                     {summary.fixed > 0 && (
-                        <span style={{ ...mono, fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 'var(--radius-pill)', color: 'var(--status-success)', backgroundColor: 'var(--status-success-bg)', border: '1px solid var(--success-border)' }}>
+                        <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg text-[var(--status-success)] bg-[var(--status-success-bg)] border border-[var(--success-border)] shadow-2xs">
                             −{summary.fixed} fixed
                         </span>
                     )}
                     {summary.recurring > 0 && (
-                        <span style={{ ...mono, fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 'var(--radius-pill)', color: 'var(--text-muted)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)' }}>
+                        <span className="text-xs font-mono font-semibold px-2.5 py-1 rounded-lg text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-default)]">
                             {summary.recurring} recurring
                         </span>
                     )}
                     {prev_scan_id && (
-                        <a href={`/dashboard/scans/${prev_scan_id}`}
-                            style={{ fontSize: 10, color: 'var(--text-muted)', textDecoration: 'none', ...mono, flexShrink: 0 }}
-                            onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--accent-primary)')}
-                            onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'var(--text-muted)')}>
+                        <a
+                            href={`/dashboard/scans/${prev_scan_id}`}
+                            className="text-xs font-semibold text-[var(--accent-primary-text)] hover:underline ml-1"
+                        >
                             View prev scan →
                         </a>
                     )}
@@ -233,38 +201,41 @@ export function ScanDelta({ scanId }: ScanDeltaProps) {
             </div>
 
             {/* Tabs */}
-            <div style={{ display: 'flex', borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-card)' }}>
+            <div className="flex items-center gap-1 p-2 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
                 {TAB_CONFIG.map(({ key, label, color }) => {
                     const count = summary[key];
                     const isActive = tab === key;
                     return (
-                        <button key={key} onClick={() => setTab(key)}
-                            style={{
-                                padding: '9px 18px', fontSize: 12, fontWeight: isActive ? 700 : 500,
-                                border: 'none', backgroundColor: 'transparent', cursor: 'pointer',
-                                color: isActive ? color : 'var(--text-muted)',
-                                borderBottom: isActive ? `2px solid ${color}` : '2px solid transparent',
-                                marginBottom: -1, transition: 'all 0.12s',
-                                display: 'flex', alignItems: 'center', gap: 6,
-                                ...mono,
-                            }}>
-                            {label}
-                            <span style={{
-                                fontSize: 10, fontWeight: 700,
-                                padding: '1px 6px', borderRadius: 'var(--radius-pill)',
-                                backgroundColor: isActive ? (key === 'new' ? 'var(--status-error-bg)' : key === 'fixed' ? 'var(--status-success-bg)' : 'var(--bg-elevated)') : 'var(--bg-elevated)',
-                                color: isActive ? color : 'var(--text-muted)',
-                                border: `1px solid ${isActive ? (key === 'new' ? 'var(--danger-border)' : key === 'fixed' ? 'var(--success-border)' : 'var(--border-default)') : 'var(--border-default)'}`,
-                            }}>{count}</span>
+                        <button
+                            key={key}
+                            type="button"
+                            onClick={() => setTab(key)}
+                            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                isActive
+                                    ? 'bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-default)] shadow-2xs'
+                                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            }`}
+                        >
+                            <span>{label}</span>
+                            <span
+                                className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-md"
+                                style={{
+                                    backgroundColor: isActive ? `${color}20` : 'var(--bg-elevated)',
+                                    color: isActive ? color : 'var(--text-muted)',
+                                    border: `1px solid ${isActive ? color : 'var(--border-subtle)'}`,
+                                }}
+                            >
+                                {count}
+                            </span>
                         </button>
                     );
                 })}
             </div>
 
             {/* Finding rows */}
-            <div style={{ backgroundColor: 'var(--bg-card)', maxHeight: 260, overflowY: 'auto' }}>
+            <div className="max-h-64 overflow-y-auto divide-y divide-[var(--border-subtle)]">
                 {activeFindings.length === 0 ? (
-                    <div style={{ padding: '20px 16px', textAlign: 'center', fontSize: 12, color: 'var(--text-muted)', ...mono }}>
+                    <div className="p-6 text-center text-xs text-[var(--text-muted)]">
                         {TAB_CONFIG.find(t => t.key === tab)?.emptyMsg}
                     </div>
                 ) : (

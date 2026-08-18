@@ -6,6 +6,7 @@ import React from 'react';
 import type { Finding } from '@/lib/types/index';
 import { formatDate } from '@/features/findings/services/findings.service';
 import { sevCfg, statusCfg } from './findings-shared';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 interface Props {
     finding:    Finding;
@@ -18,7 +19,7 @@ export default function FindingsRow({ finding, isSelected, cols, onClick }: Prop
     const sev      = sevCfg(finding.severity);
     const st       = statusCfg(finding.status);
     const target   = finding.scan_info?.target || finding.target || '—';
-    const tool     = finding.tool || '—';
+    const tool     = finding.tool ? getToolDisplayName(finding.tool) : '—';
     const firstSeen = formatDate(finding.first_seen || finding.created_at);
 
     return (
