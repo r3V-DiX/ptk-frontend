@@ -753,7 +753,7 @@
 .sh-topnav {
   position:        sticky;
   top:             0;
-  z-index:         var(--z-notify, 820);
+  z-index:         var(--z-sticky, 100);
   height:          var(--topnav-height);
   min-height:      var(--topnav-height);
   flex-shrink:     0;
