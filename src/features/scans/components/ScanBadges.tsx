@@ -1,7 +1,7 @@
 // src/features/scans/components/ScanBadges.tsx
 // Small stateless badge/pill components used in scan rows and cards.
 'use client';
-import { mono, isActiveStatus, PRESET_CFG, inferPreset, STATUS_CFG } from './scans-shared';
+import { mono, isActiveStatus, PRESET_CFG, inferPreset, STATUS_CFG, TABLE_COLS } from './scans-shared';
 import type { ScanCategory } from './scans-shared';
 
 // ── StatusPill ────────────────────────────────────────────────────────────────
@@ -122,13 +122,13 @@ export function BulkProgressBar({ completed, total, status }: { completed: numbe
 
 export function SkeletonRow() {
     return (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 80px 100px 160px 90px 90px 48px', gap: 16, padding: '14px 20px', borderBottom: '1px solid var(--border-subtle)', alignItems: 'center' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: TABLE_COLS, gap: 16, padding: '16px 24px', borderBottom: '1px solid var(--border-subtle)', alignItems: 'center' }}>
             <div>
-                <div className="skeleton" style={{ height: 13, width: '55%', marginBottom: 6 }} />
-                <div className="skeleton" style={{ height: 10, width: '30%' }} />
+                <div className="skeleton rounded-md" style={{ height: 14, width: '65%', marginBottom: 6 }} />
+                <div className="skeleton rounded" style={{ height: 11, width: '35%' }} />
             </div>
-            {[70, 88, 140, 80, 72, 36].map((w, i) => (
-                <div key={i} className="skeleton" style={{ height: 20, width: w }} />
+            {[70, 95, 140, 90, 80, 32].map((w, i) => (
+                <div key={i} className="skeleton rounded-md" style={{ height: 22, width: w }} />
             ))}
         </div>
     );

@@ -68,11 +68,15 @@ function parseShortcut(spec: string): ParsedShortcut | null {
 }
 
 function eventKey(e: KeyboardEvent): string {
-  return KEY_ALIASES[e.key.toLowerCase()] ?? e.key.toLowerCase();
+  if (!e || typeof e.key !== 'string') return '';
+  const k = e.key.toLowerCase();
+  return KEY_ALIASES[k] ?? k;
 }
 
 function specMatches(spec: ParsedShortcut, e: KeyboardEvent): boolean {
-  if (spec.key !== eventKey(e)) return false;
+  if (!e || typeof e.key !== 'string') return false;
+  const k = eventKey(e);
+  if (!k || spec.key !== k) return false;
   // Bare shortcuts (no modifier declared) must never fire while Ctrl/Cmd/Alt
   // is held. Otherwise a bare 'r' hijacks Ctrl+R (browser refresh), 'n'
   // hijacks Ctrl+N (new window), 'i' hijacks Ctrl+I (inspect) — the handler

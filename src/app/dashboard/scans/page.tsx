@@ -382,28 +382,13 @@ export default function ScansPage() {
             </div>
 
             {/* ── SCAN TABLE ──────────────────────────────────────────────────── */}
-            <div style={{
-                backgroundColor: 'var(--bg-card)',
-                border: '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-md)',
-                overflow: 'hidden',
-            }}>
+            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
                 {/* Table header */}
-                <div className="scans-table-header" style={{
-                    display: 'grid',
+                <div className="scans-table-header grid items-center gap-4 px-6 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]" style={{
                     gridTemplateColumns: TABLE_COLS,
-                    gap: 16,
-                    padding: '10px 20px',
-                    borderBottom: '1px solid var(--border-default)',
-                    backgroundColor: 'var(--bg-elevated)',
                 }}>
                     {['TARGET', 'TYPE', 'STATUS', 'TOOLS', 'FINDINGS', 'STARTED', ''].map((h, i) => (
-                        <div key={i} style={{
-                            fontSize: 10, fontWeight: 600,
-                            letterSpacing: '0.08em',
-                            color: 'var(--text-muted)',
-                            textTransform: 'uppercase',
-                        }}>
+                        <div key={i} className="text-[11px] font-bold tracking-wider text-[var(--text-muted)] uppercase">
                             {h}
                         </div>
                     ))}

@@ -238,12 +238,12 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
             ) : (
                 <div className="scan-row-grid" onClick={() => router.push(href)}
                     onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-                    style={{ ...rowBase, display: 'grid', gridTemplateColumns: TABLE_COLS, alignItems: 'center', gap: 16, padding: '14px 20px', borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent' }}>
+                    style={{ ...rowBase, display: 'grid', gridTemplateColumns: TABLE_COLS, alignItems: 'center', gap: 16, padding: '16px 24px', borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent' }}>
 
                     {/* TARGET */}
                     <div style={{ minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3, flexWrap: 'wrap' }}>
-                            <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...mono }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
+                            <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...mono }}>
                                 {s.target}
                             </span>
                             <PresetBadge preset={s.preset} tools={tools} />
@@ -273,7 +273,7 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
 
                     {/* STARTED */}
                     <div>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{relativeTime(s.completed_at ?? s.started_at)}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>{relativeTime(s.completed_at ?? s.started_at)}</div>
                         {s.started_at && s.completed_at && (
                             <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
                                 took {calcDuration(s.started_at, s.completed_at)}
