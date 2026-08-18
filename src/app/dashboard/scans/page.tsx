@@ -256,66 +256,66 @@ export default function ScansPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingBottom: 40 }}>
 
             {/* ── TOP CONTROL CARD ───────────────────────────────────────────── */}
-            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 sm:p-6 shadow-xs">
+            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-6 sm:p-7 shadow-xs">
                 {/* Upper Row: Title + Stats + Action Buttons */}
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
-                    <div className="flex items-center gap-3.5">
-                        <div className="p-2.5 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] shadow-2xs">
-                            <Radar size={20} strokeWidth={2.2} />
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 mb-6">
+                    <div className="flex items-center gap-4">
+                        <div className="p-3 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] shadow-2xs">
+                            <Radar size={24} strokeWidth={2.2} />
                         </div>
                         <div>
-                            <div className="flex items-center gap-2.5 flex-wrap">
-                                <h1 className="text-base sm:text-lg font-black tracking-tight text-[var(--text-primary)] m-0">
+                            <div className="flex items-center gap-3 flex-wrap">
+                                <h1 className="text-lg sm:text-xl font-black tracking-tight text-[var(--text-primary)] m-0">
                                     Vulnerability &amp; Security Scans
                                 </h1>
-                                <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-[10px] font-bold text-[var(--text-secondary)] shadow-2xs">
+                                <span className="px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-xs font-bold text-[var(--text-secondary)] shadow-2xs">
                                     {singlesTotal + bulksTotal} Total Operations
                                 </span>
                             </div>
-                            <p className="text-xs text-[var(--text-muted)] mt-1 m-0 leading-normal">
+                            <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5 m-0 leading-relaxed max-w-2xl">
                                 Automated DAST, network port auditing, sub-domain recon, and perimeter sweeps.
                             </p>
                         </div>
                     </div>
 
                     {/* Actions Group */}
-                    <div className="flex items-center gap-2.5 flex-wrap">
+                    <div className="flex items-center gap-3 flex-wrap">
                         <button
                             type="button"
                             onClick={handleManualRefresh}
                             disabled={refreshing}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                            className="inline-flex items-center gap-2 h-11 px-5 rounded-xl text-xs sm:text-sm font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
                         >
-                            <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+                            <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
                             <span>Refresh</span>
                         </button>
                         <Link
                             href="/dashboard/scans/new"
-                            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all cursor-pointer shadow-xs no-underline"
+                            className="inline-flex items-center gap-2 h-11 px-6 rounded-xl text-xs sm:text-sm font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all cursor-pointer shadow-xs no-underline"
                         >
-                            <Play size={13} className="fill-current" />
+                            <Play size={14} className="fill-current" />
                             <span>New Scan</span>
                         </Link>
                     </div>
                 </div>
 
                 {/* Bottom Metric Badges Row */}
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-4 border-t border-[var(--border-subtle)]">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5 pt-5 border-t border-[var(--border-subtle)]">
                     {[
-                        { label: 'Total Scans', value: scanStats?.total ?? (singlesTotal + bulksTotal), color: 'text-[var(--text-primary)]', bg: 'bg-[var(--bg-elevated)]' },
-                        { label: 'Completed', value: scanStats?.completed ?? completedCount, color: 'text-[var(--status-success)]', bg: 'bg-[var(--status-success)]/10' },
-                        { label: 'In Progress', value: scanStats?.running ?? runningCount, color: 'text-[var(--accent-primary)]', bg: 'bg-[var(--accent-subtle)]' },
-                        { label: 'Queued', value: scanStats?.queued ?? 0, color: 'text-[var(--text-secondary)]', bg: 'bg-[var(--bg-elevated)]' },
-                        { label: 'Failed / Error', value: scanStats?.failed ?? 0, color: 'text-[var(--sev-critical-text)]', bg: 'bg-[var(--sev-critical-bg)]' },
+                        { label: 'Total Scans', value: scanStats?.total ?? (singlesTotal + bulksTotal), color: 'text-[var(--text-primary)]' },
+                        { label: 'Completed', value: scanStats?.completed ?? completedCount, color: 'text-[var(--status-success)]' },
+                        { label: 'In Progress', value: scanStats?.running ?? runningCount, color: 'text-[var(--accent-primary)]' },
+                        { label: 'Queued', value: scanStats?.queued ?? 0, color: 'text-[var(--text-secondary)]' },
+                        { label: 'Failed / Error', value: scanStats?.failed ?? 0, color: 'text-[var(--sev-critical-text)]' },
                     ].map((s) => (
                         <div
                             key={s.label}
-                            className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs text-center flex flex-col items-center justify-center"
+                            className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs text-center flex flex-col items-center justify-center"
                         >
-                            <span className={`text-xl font-black font-mono leading-none ${s.color}`}>
+                            <span className={`text-2xl sm:text-3xl font-black font-mono leading-none tracking-tight ${s.color}`}>
                                 {s.value}
                             </span>
-                            <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] tracking-wider mt-1.5">
+                            <span className="text-[11px] uppercase font-bold text-[var(--text-muted)] tracking-wider mt-2">
                                 {s.label}
                             </span>
                         </div>

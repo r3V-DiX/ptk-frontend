@@ -805,64 +805,64 @@ export default function TargetsPage() {
         }}>
             {/* Top Enterprise Control Card */}
             <div className="p-4 sm:p-6 pb-0 flex-shrink-0">
-                <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 sm:p-6 shadow-xs">
+                <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-6 sm:p-7 shadow-xs">
                     {/* Upper Row: Title + Status + Action CTAs */}
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
-                        <div className="flex items-center gap-3.5">
-                            <div className="p-2.5 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] shadow-2xs">
-                                <Crosshair size={20} strokeWidth={2.2} />
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 mb-6">
+                        <div className="flex items-center gap-4">
+                            <div className="p-3 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] shadow-2xs">
+                                <Crosshair size={24} strokeWidth={2.2} />
                             </div>
                             <div>
-                                <div className="flex items-center gap-2.5 flex-wrap">
-                                    <h1 className="text-base sm:text-lg font-black tracking-tight text-[var(--text-primary)] m-0">
+                                <div className="flex items-center gap-3 flex-wrap">
+                                    <h1 className="text-lg sm:text-xl font-black tracking-tight text-[var(--text-primary)] m-0">
                                         Target Inventory &amp; Perimeter Scopes
                                     </h1>
-                                    <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-[10px] font-bold text-[var(--text-secondary)] shadow-2xs">
+                                    <span className="px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-xs font-bold text-[var(--text-secondary)] shadow-2xs">
                                         {apiTargets.length} {apiTargets.length === 1 ? 'Asset' : 'Assets'}
                                     </span>
                                 </div>
-                                <p className="text-xs text-[var(--text-muted)] mt-1 m-0 leading-normal">
+                                <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5 m-0 leading-relaxed max-w-2xl">
                                     Cataloged external endpoints, apex domains, CIDR subnets, and active attack surfaces.
                                 </p>
                             </div>
                         </div>
 
                         {/* Actions Group */}
-                        <div className="flex items-center gap-2.5 flex-wrap">
+                        <div className="flex items-center gap-3 flex-wrap">
                             <button
                                 type="button"
                                 onClick={() => setShowBulk(true)}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs"
+                                className="inline-flex items-center gap-2 h-11 px-5 rounded-xl text-xs sm:text-sm font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs"
                             >
-                                <Upload size={13} />
+                                <Upload size={15} />
                                 <span>Bulk Import</span>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setShowInventory(true)}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs"
+                                className="inline-flex items-center gap-2 h-11 px-5 rounded-xl text-xs sm:text-sm font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs"
                             >
-                                <Plus size={14} strokeWidth={2.5} />
+                                <Plus size={15} strokeWidth={2.5} />
                                 <span>Add Target</span>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => router.push('/dashboard/scans/new')}
-                                className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all cursor-pointer shadow-xs"
+                                className="inline-flex items-center gap-2 h-11 px-6 rounded-xl text-xs sm:text-sm font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all cursor-pointer shadow-xs"
                             >
-                                <Play size={13} className="fill-current" />
+                                <Play size={14} className="fill-current" />
                                 <span>Run Scan</span>
                             </button>
                         </div>
                     </div>
 
                     {/* Bottom Row: Quick-Add Scanner Input + Segmented Tab Switcher */}
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-4 border-t border-[var(--border-subtle)]">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-5 border-t border-[var(--border-subtle)]">
                         {/* Inline Quick-Add Asset Input */}
-                        <div className="flex items-center gap-2.5 max-w-lg w-full">
+                        <div className="flex items-center gap-3 max-w-lg w-full">
                             <div className="relative flex-1">
-                                <div className="absolute left-3.5 top-3 text-[var(--text-muted)] pointer-events-none">
-                                    <Globe size={14} />
+                                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
+                                    <Globe size={16} />
                                 </div>
                                 <input
                                     id="tgt-quick-add-input"
@@ -872,29 +872,29 @@ export default function TargetsPage() {
                                     onKeyDown={(e) => { if (e.key === 'Enter') handleQuickAdd(); }}
                                     aria-label="Quick-add target host"
                                     placeholder="Quick-add: e.g. api.example.com or 192.168.1.0/24"
-                                    className="w-full h-10 pl-10 pr-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors shadow-2xs"
+                                    className="w-full h-11 pl-11 pr-4 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs sm:text-sm font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:text-xs placeholder:font-mono outline-none transition-all shadow-2xs"
                                 />
                             </div>
                             <button
                                 type="button"
                                 onClick={handleQuickAdd}
                                 disabled={quickAdding || !quickAddHost.trim()}
-                                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shadow-2xs whitespace-nowrap"
+                                className="inline-flex items-center gap-2 h-11 px-5 rounded-xl text-xs sm:text-sm font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shadow-2xs whitespace-nowrap"
                             >
                                 {quickAdding ? (
                                     <>
-                                        <span className="w-3 h-3 rounded-full border-2 border-transparent border-t-white animate-spin" />
+                                        <span className="w-3.5 h-3.5 rounded-full border-2 border-transparent border-t-white animate-spin" />
                                         <span>Adding...</span>
                                     </>
                                 ) : (
                                     <>
-                                        <Plus size={13} strokeWidth={2.5} />
+                                        <Plus size={15} strokeWidth={2.5} />
                                         <span>Add</span>
                                     </>
                                 )}
                             </button>
                             {quickAddError && (
-                                <span className="text-[11px] text-[var(--sev-critical-text)] font-semibold truncate">
+                                <span className="text-xs text-[var(--sev-critical-text)] font-semibold truncate">
                                     {quickAddError}
                                 </span>
                             )}
@@ -912,7 +912,7 @@ export default function TargetsPage() {
                                         key={t.key}
                                         type="button"
                                         onClick={() => setTab(t.key)}
-                                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer ${
+                                        className={`inline-flex items-center gap-2 h-9 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
                                             isActive
                                                 ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-md shadow-[var(--accent-primary)]/20'
                                                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]/60'
@@ -920,7 +920,7 @@ export default function TargetsPage() {
                                     >
                                         <span>{t.label}</span>
                                         <span
-                                            className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                                            className={`px-2 py-0.2 rounded-full text-xs font-mono font-bold ${
                                                 isActive
                                                     ? 'bg-white/20 text-white'
                                                     : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)]'

@@ -28,8 +28,8 @@ export default function ScansFilterBar({ search, filter, counts, total, onSearch
     <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
       {/* Search Input */}
       <div className="relative flex-1 max-w-lg w-full">
-        <div className="absolute left-3.5 top-3 text-[var(--text-muted)] pointer-events-none">
-          <Search size={15} />
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
+          <Search size={16} />
         </div>
         <input
           id="scans-search-input"
@@ -42,16 +42,16 @@ export default function ScansFilterBar({ search, filter, counts, total, onSearch
           }}
           placeholder="Search by target host, IP, or scan ID..."
           aria-label="Search by target or scan ID"
-          className="w-full h-10 pl-10 pr-9 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors shadow-2xs"
+          className="w-full h-11 pl-11 pr-10 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs sm:text-sm font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:text-xs placeholder:font-mono outline-none transition-all shadow-2xs"
         />
         {search && (
           <button
             type="button"
             onClick={() => onSearch('')}
-            className="absolute right-3 top-3 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer p-1"
             aria-label="Clear search"
           >
-            <X size={14} />
+            <X size={15} />
           </button>
         )}
       </div>
@@ -65,7 +65,7 @@ export default function ScansFilterBar({ search, filter, counts, total, onSearch
               key={f.key}
               type="button"
               onClick={() => onFilter(f.key)}
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
+              className={`inline-flex items-center gap-2 h-9 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
                 isActive
                   ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-md shadow-[var(--accent-primary)]/20'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]/60'
@@ -73,7 +73,7 @@ export default function ScansFilterBar({ search, filter, counts, total, onSearch
             >
               <span>{f.label}</span>
               <span
-                className={`px-2 py-0.2 rounded-full text-[10px] font-mono font-bold ${
+                className={`px-2 py-0.2 rounded-full text-xs font-mono font-bold ${
                   isActive
                     ? 'bg-white/20 text-white'
                     : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
