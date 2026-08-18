@@ -327,6 +327,8 @@ export function CopilotDrawer() {
     return () => clearTimeout(t);
   }, [copilotOpen, loadState, fetchBriefing]);
 
+  const [isExpanded, setIsExpanded] = useState(false);
+
   // ── Send handler ──────────────────────────────────────────────────────────
   const handleSend = useCallback(() => {
     const text = inputVal.trim();
@@ -341,14 +343,20 @@ export function CopilotDrawer() {
 
   return (
     <>
-      {/* Backdrop — shell.css .sh-copilot-backdrop (token-driven, no hardcoded rgba) */}
+      {/* Non-blocking backdrop for dismiss on outside click */}
       <div onClick={closeCopilot} aria-hidden="true" className="sh-copilot-backdrop" />
 
-      {/* Drawer — shell.css .sh-copilot-drawer (token-driven layout + sh-drawer-in motion) */}
-      <aside role="complementary" aria-label="AI Security Copilot" className="sh-copilot-drawer">
+      {/* Modern Floating Copilot Window */}
+      <aside
+        role="complementary"
+        aria-label="AI Security Copilot"
+        className={`sh-copilot-drawer ${isExpanded ? 'sh-copilot-drawer--expanded' : ''}`}
+      >
         <CopilotHeader
           pageLabel={pageCtx.label}
           isThinking={isThinking}
+          isExpanded={isExpanded}
+          onToggleExpand={() => setIsExpanded(v => !v)}
           onRefresh={() => {
             setMessages([]);
             msgCountRef.current = 0;
@@ -362,8 +370,8 @@ export function CopilotDrawer() {
           ref={bodyRef}
           style={{
             flex: 1, overflowY: 'auto',
-            padding: '20px 16px',
-            display: 'flex', flexDirection: 'column', gap: 20,
+            padding: '16px 14px',
+            display: 'flex', flexDirection: 'column', gap: 16,
             scrollbarWidth: 'thin',
             scrollbarColor: 'var(--border-default) transparent',
           }}

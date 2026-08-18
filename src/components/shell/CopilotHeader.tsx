@@ -3,7 +3,7 @@
 // ─── CopilotHeader + CopilotAvatar ────────────────────────────────────────────
 
 import { useState } from 'react';
-import { Bot, RefreshCw, X } from 'lucide-react';
+import { Bot, RefreshCw, X, Maximize2, Minimize2, Minus } from 'lucide-react';
 
 // ─── Avatar ───────────────────────────────────────────────────────────────────
 
@@ -57,24 +57,34 @@ export function CopilotAvatar({ size = 32, status = 'live' }: AvatarProps) {
 // ─── Header ───────────────────────────────────────────────────────────────────
 
 interface HeaderProps {
-  pageLabel:  string;
-  isThinking: boolean;
-  onRefresh:  () => void;
-  onClose:    () => void;
+  pageLabel:        string;
+  isThinking:       boolean;
+  isExpanded?:      boolean;
+  onToggleExpand?:  () => void;
+  onRefresh:        () => void;
+  onClose:          () => void;
 }
 
-export function CopilotHeader({ pageLabel, isThinking, onRefresh, onClose }: HeaderProps) {
+export function CopilotHeader({
+  pageLabel,
+  isThinking,
+  isExpanded = false,
+  onToggleExpand,
+  onRefresh,
+  onClose,
+}: HeaderProps) {
   return (
     <div style={{
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      padding: '0 16px', height: 60,
+      padding: '0 14px', height: 56,
       borderBottom: '1px solid var(--border-default)',
       backgroundColor: 'var(--bg-card)',
       flexShrink: 0,
+      userSelect: 'none',
     }}>
       {/* Left: avatar + identity */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <CopilotAvatar size={34} status={isThinking ? 'thinking' : 'live'} />
+        <CopilotAvatar size={32} status={isThinking ? 'thinking' : 'live'} />
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{
@@ -89,30 +99,39 @@ export function CopilotHeader({ pageLabel, isThinking, onRefresh, onClose }: Hea
               borderRadius: 'var(--radius-pill)', padding: '1px 6px', letterSpacing: '0.05em',
               lineHeight: 1,
             }}>
-              CLAUDE
+              AI
             </span>
           </div>
           {/* Sub-line: state-aware */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 2 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 1 }}>
             <span style={{
               display: 'inline-block', width: 5, height: 5, borderRadius: '50%',
               backgroundColor: isThinking ? 'var(--accent-primary)' : 'var(--status-success)',
               animation: isThinking ? 'ptk-pulse 1.4s ease infinite' : 'none',
             }} />
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
-              {isThinking ? `Analysing ${pageLabel}…` : `Ready · ${pageLabel}`}
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              {isThinking ? `Analysing ${pageLabel}…` : `Active · ${pageLabel}`}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Right: actions */}
-      <div style={{ display: 'flex', gap: 4 }}>
-        <HdrBtn onClick={onRefresh} disabled={isThinking} title="Refresh analysis" aria-label="Refresh">
+      {/* Right: window actions */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+        <HdrBtn onClick={onRefresh} disabled={isThinking} title="Reset & refresh analysis" aria-label="Refresh">
           <RefreshCw size={12} strokeWidth={1.5}
             style={{ animation: isThinking ? 'ptk-spin 0.8s linear infinite' : 'none' }} />
         </HdrBtn>
-        <HdrBtn onClick={onClose} title="Close" aria-label="Close copilot">
+        {onToggleExpand && (
+          <HdrBtn
+            onClick={onToggleExpand}
+            title={isExpanded ? 'Restore compact window' : 'Expand window'}
+            aria-label={isExpanded ? 'Restore window' : 'Expand window'}
+          >
+            {isExpanded ? <Minimize2 size={12} strokeWidth={1.5} /> : <Maximize2 size={12} strokeWidth={1.5} />}
+          </HdrBtn>
+        )}
+        <HdrBtn onClick={onClose} title="Minimize / Close" aria-label="Close copilot">
           <X size={13} strokeWidth={1.5} />
         </HdrBtn>
       </div>
