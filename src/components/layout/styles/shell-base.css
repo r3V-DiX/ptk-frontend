@@ -1,0 +1,203 @@
+/* ============================================================
+   PENTOOLKIT — Shell Base & Core Framework
+   Root frame, scroll management, global keyframes & media rules.
+   ============================================================ */
+
+/* ──────────────────────────────────────────────────────────────
+   SHELL ROOT — the single app-shell frame.
+   height uses dvh (dynamic viewport) with a vh fallback so the
+   shell never overflows the visible viewport on mobile browsers
+   (the classic 100vh bug that produced a second scrollbar and
+   clipped the floating copilot). overflow:hidden keeps exactly
+   one primary scroll container: <main>.
+   ────────────────────────────────────────────────────────────── */
+
+.sh-shell-root {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.app-shell-main {
+  flex:            1;
+  overflow-y:       auto;
+  overflow-x:       hidden;
+  background-color: inherit;
+  max-width:        100%;
+  box-sizing:       border-box;
+  outline:          none;
+  position:         relative;
+}
+
+.app-shell-content {
+  width:           100%;
+  max-width:       100%;
+  margin:          0;
+  padding:         var(--space-md) var(--page-padding-x, var(--space-xl)) var(--space-3xl);
+  box-sizing:      border-box;
+}
+
+@media (max-width: 1024px) {
+  .app-shell-content {
+    padding: var(--space-lg) var(--space-lg) var(--space-2xl);
+  }
+}
+
+@media (max-width: 768px) {
+  .app-shell-content {
+    padding: var(--space-md) var(--page-padding-x-mobile, var(--space-md)) var(--space-xl);
+  }
+}
+
+
+/* ──────────────────────────────────────────────────────────────
+   PRESS STATES (FI-3.7)
+   Subtle, confident press feedback on the primary interactive
+   chrome. Guarded by prefers-reduced-motion: no-preference so
+   reduced-motion users never see a scale transform.
+   ────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  .sh-icon-btn:active,
+  .sh-sidebar__cta:active,
+  .sh-user-trigger:active,
+  .sh-switcher-trigger:active,
+  .sh-org-trigger:active,
+  .sh-copilot-pill:active,
+  .sh-dropdown__item:active,
+  .sh-nav-link:active,
+  .sh-sidebar__collapse-btn:active {
+    transform: scale(0.97);
+  }
+
+  .sh-floating-copilot:active {
+    transform: scale(0.98) translateY(-1px);
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────
+   KEYFRAMES (shell-only; durations use FI-1 tokens)
+   ────────────────────────────────────────────────────────────── */
+
+@keyframes sh-drop-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sh-palette-in {
+  from { opacity: 0; transform: translate(-50%, -6px) scale(0.98); }
+  to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes sh-drawer-in {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+
+@keyframes sh-floating-pop-in {
+  from { opacity: 0; transform: scale(0.95) translateY(12px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes sh-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sh-dot-bounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.35; }
+  40%           { transform: scale(1);   opacity: 1;    }
+}
+
+/* ──────────────────────────────────────────────────────────────
+   RESPONSIVE
+   ────────────────────────────────────────────────────────────── */
+
+/* Desktop: hamburger hidden, brand hidden (logo lives in sidebar), mobile drawer hidden. */
+@media (min-width: 768px) {
+  .tn-hamburger-wrap { display: none; }
+  .sh-sidebar-mobile { display: none !important; }
+}
+
+/* Mobile: hamburger shown, brand shown, full-width search hidden, desktop sidebar hidden.
+   The AI entry point becomes the round floating launcher. */
+@media (max-width: 767px) {
+  .sh-sidebar-wrapper { display: none !important; }
+  .sh-topnav {
+    padding: 0 var(--space-sm, 8px);
+    gap: var(--space-xs, 4px);
+    max-width: 100vw;
+    overflow-x: clip;
+  }
+  .tn-hamburger-wrap { display: flex; }
+  .sh-topnav__brand { display: flex; }
+  .sh-search { display: none !important; }
+  .sh-copilot-pill { display: none !important; }
+  .sh-session { display: none !important; }
+  .sh-quick-add { display: none !important; }
+  .org-name-label { display: none; }
+  .tn-username { display: none !important; }
+  .sh-floating-copilot { width: 52px; padding: 0; }
+  .sh-floating-copilot__label { display: none; }
+}
+
+/* Phone: tighten the shell content gutter (AppShell content wrapper). */
+@media (max-width: 599px) {
+  .app-shell-content { padding: 12px !important; }
+}
+
+/* Narrow palette: drop the preview column, expand the panel to near-full. */
+@media (max-width: 620px) {
+  .ptk-palette-panel {
+    top:        4%;
+    width:      calc(100vw - 16px);
+    max-height: 90vh;
+  }
+  .ptk-palette-preview { display: none !important; }
+}
+
+@media (max-width: 900px) {
+  .sh-copilot-pill .sh-copilot-label { display: none; }
+  .sh-quick-add span { display: none; }
+  .sh-search { min-width: 160px !important; }
+  .org-name-label { display: none; }
+}
+
+@media (max-width: 1024px) {
+  .sh-session { display: none !important; }
+}
+
+/* ──────────────────────────────────────────────────────────────
+   REDUCED MOTION
+   ────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-sidebar,
+  .sh-sidebar--collapsed,
+  .sh-sidebar-mobile,
+  .sh-topnav,
+  .sh-icon-btn,
+  .sh-search,
+  .sh-copilot-pill,
+  .sh-nav-link,
+  .sh-nav-link__star,
+  .sh-nav-link__tooltip,
+  .sh-sidebar__collapse-btn,
+  .sh-sidebar__back-btn,
+  .sh-sidebar__signout,
+  .sh-dropdown,
+  .sh-dd-action,
+  .sh-floating-copilot,
+  .notif-row,
+  .notif-actions,
+  .notif-actions button,
+  .sh-org-trigger,
+  .sh-org-item,
+  .sh-org-create {
+    transition-duration: 0.01ms !important;
+  }
+
+  /* Travel-motion overlays degrade to a fade. */
+  .ptk-palette-panel { animation-name: ptk-fade-in; }
+  .sh-copilot-drawer { animation-name: ptk-fade-in; }
+  .sh-floating-copilot:hover { transform: none; }
+}
+

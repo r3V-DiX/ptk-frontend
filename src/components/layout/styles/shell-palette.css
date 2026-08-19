@@ -1,0 +1,54 @@
+/* ============================================================
+   PENTOOLKIT — Command Palette (⌘K)
+   Modal backdrop, panel container, search input & kbd tags.
+   ============================================================ */
+
+/* ──────────────────────────────────────────────────────────────
+   COMMAND PALETTE (overlay + panel)
+   ────────────────────────────────────────────────────────────── */
+.ptk-palette-backdrop {
+  position:        fixed;
+  inset:           0;
+  z-index:         var(--z-command);
+  background:      var(--bg-overlay);
+  backdrop-filter: blur(6px) saturate(0.88);
+  -webkit-backdrop-filter: blur(6px) saturate(0.88);
+}
+
+.ptk-palette-panel {
+  position:         fixed;
+  top:              10%;
+  left:             50%;
+  z-index:          var(--z-command);
+  width:            min(800px, calc(100vw - 24px));
+  max-height:       72vh;
+  background:       var(--bg-card);
+  border:           1px solid var(--border-strong);
+  border-radius:    var(--radius-xl);
+  box-shadow:       var(--shadow-xl);
+  overflow:         hidden;
+  display:          flex;
+  flex-direction:   column;
+  animation:        sh-palette-in var(--duration-200) var(--ease-emphasized) both;
+  font-family:      var(--font-sans);
+}
+
+.ptk-kbd {
+  display:         inline-flex;
+  align-items:     center;
+  justify-content: center;
+  font-size:       10px;
+  color:           var(--text-muted);
+  background:      var(--bg-elevated);
+  border:          1px solid var(--border-strong);
+  border-radius:   4px;
+  padding:         1px 5px;
+  line-height:     1.5;
+  font-family:     var(--font-sans);
+}
+
+/* Two-column body (search / list + preview) keeps a stable height. */
+.ptk-palette-panel > div:nth-child(2) {
+  min-height: 320px;
+}
+

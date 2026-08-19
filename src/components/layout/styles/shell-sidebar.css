@@ -1,0 +1,691 @@
+/* ============================================================
+   PENTOOLKIT — Sidebar & Navigation Drawer
+   Expanded, collapsed rail, groups, nav rows, pin stars & drawer.
+   ============================================================ */
+
+/* ─────────────────────────────────────────────────────────────
+   SIDEBAR
+   Expanded / collapsed rail / mobile drawer.
+   ────────────────────────────────────────────────────────────── */
+
+.sh-sidebar-wrapper {
+  position:        relative;
+  flex-shrink:     0;
+  width:           var(--sidebar-width);
+  min-width:       var(--sidebar-width);
+  height:          100vh;
+  height:          100dvh;
+  transition:      width 200ms cubic-bezier(0.2, 0, 0, 1),
+                   min-width 200ms cubic-bezier(0.2, 0, 0, 1);
+  z-index:         var(--z-sidebar, 300);
+}
+
+.sh-sidebar-wrapper--collapsed {
+  width:           var(--sidebar-width-collapsed);
+  min-width:       var(--sidebar-width-collapsed);
+}
+
+.sh-sidebar-wrapper--hovered,
+.sh-sidebar-wrapper:has(.sh-sidebar--expanded) {
+  z-index:         var(--z-drawer, 500);
+}
+
+.sh-sidebar {
+  display:         flex;
+  flex-direction:  column;
+  flex-shrink:     0;
+  width:           var(--sidebar-width);
+  min-width:       var(--sidebar-width);
+  border-right:    1px solid var(--border-default);
+  background:      var(--bg-secondary);
+  overflow:        hidden;
+  height:          100vh;
+  height:          100dvh;
+  position:        absolute;
+  top:             0;
+  left:            0;
+  bottom:          0;
+  z-index:         var(--z-sidebar, 300);
+  transition:      width 200ms cubic-bezier(0.2, 0, 0, 1),
+                   min-width 200ms cubic-bezier(0.2, 0, 0, 1),
+                   box-shadow 200ms cubic-bezier(0.2, 0, 0, 1);
+  will-change:     width, min-width;
+}
+
+.sh-sidebar--collapsed {
+  width:      var(--sidebar-width-collapsed);
+  min-width:  var(--sidebar-width-collapsed);
+}
+
+/* Hover-expanded overlay: smoothly floats above topnav & main layout */
+.sh-sidebar--collapsed.sh-sidebar--expanded {
+  width:      var(--sidebar-width) !important;
+  min-width:  var(--sidebar-width) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.50);
+  z-index:    var(--z-drawer, 500);
+}
+
+.sh-sidebar__inner {
+  display:        flex;
+  flex-direction: column;
+  height:         100%;
+  font-family:    var(--font-sans);
+  min-width:      0;
+}
+
+.sh-sidebar__header {
+  display:        flex;
+  flex-direction: column;
+  justify-content: center;
+  gap:            var(--space-xs);
+  min-height:     var(--topnav-height);
+  padding:        var(--space-xs) var(--space-md);
+  border-bottom:  1px solid var(--border-subtle);
+  flex-shrink:    0;
+}
+
+.sh-sidebar__header-top {
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  width:           100%;
+}
+
+.sh-sidebar__admin-badge {
+  display:         inline-flex;
+  align-items:     center;
+  gap:             6px;
+  font-size:       10px;
+  font-family:     var(--font-mono);
+  font-weight:     700;
+  text-transform:  uppercase;
+  letter-spacing:  0.06em;
+  color:           var(--accent-primary-text);
+  background:      var(--accent-subtle);
+  border:          1px solid var(--accent-border);
+  padding:         2px 8px;
+  border-radius:   var(--radius-md, 6px);
+  width:           fit-content;
+  box-shadow:      0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.sh-sidebar__admin-dot {
+  width:            6px;
+  height:           6px;
+  border-radius:    50%;
+  background-color: var(--status-success);
+  box-shadow:       0 0 8px var(--status-success);
+  display:          inline-block;
+  flex-shrink:      0;
+}
+
+/* Collapsed & not hovered: center header */
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__header {
+  justify-content: center;
+  padding:         0;
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__header-top {
+  justify-content: center;
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__admin-badge {
+  display:         none;
+}
+
+.sh-sidebar__brand {
+  display:         inline-flex;
+  align-items:     center;
+  justify-content: center;
+  text-decoration: none;
+  line-height:     1;
+  transition:      opacity 180ms ease;
+}
+
+.sh-sidebar__toggle-btn {
+  margin-left:     auto;
+  display:         inline-flex;
+  align-items:     center;
+  justify-content: center;
+  width:           28px;
+  height:          28px;
+  border-radius:   var(--radius-sm);
+  border:          1px solid transparent;
+  background:      transparent;
+  color:           var(--text-muted);
+  cursor:          pointer;
+  transition:      background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.sh-sidebar__toggle-btn:hover {
+  background:      var(--bg-hover);
+  color:           var(--text-primary);
+  border-color:    var(--border-default);
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__toggle-btn {
+  display:         none;
+}
+
+.sh-sidebar__logo {
+  display:         block;
+  object-fit:      contain;
+  flex-shrink:     0;
+  transition:      opacity 160ms ease;
+}
+
+.sh-sidebar__logo--full {
+  display:         block;
+  height:          34px;
+  width:           auto;
+  max-width:       140px;
+}
+
+.sh-sidebar__logo--icon {
+  display:         none;
+  height:          28px;
+  width:           28px;
+}
+
+/* Collapsed rail (not hovered): hide wordmark, show shield icon */
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__logo--full {
+  display:         none;
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__logo--icon {
+  display:         block;
+}
+
+.sh-sidebar__close {
+  margin-left: auto;
+}
+
+/* Wordmark & item labels visibility */
+.sh-sidebar__label {
+  display: block;
+  opacity: 1;
+  transition: opacity var(--duration-150) var(--ease-standard);
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__label {
+  display: none;
+}
+
+/* ── New Scan CTA ───────────────────────────────────────────── */
+.sh-sidebar__cta {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  gap:             var(--space-xs);
+  height:          36px;
+  margin:          var(--space-sm) var(--space-sm) var(--space-xs);
+  border-radius:   var(--radius-md);
+  font-size:       13px;
+  font-family:     var(--font-sans);
+  font-weight:     var(--font-semibold);
+  letter-spacing:  -0.01em;
+  text-decoration: none;
+  color:           var(--text-inverse);
+  background:      var(--accent-primary);
+  box-shadow:      0 1px 3px var(--accent-border);
+  transition:      background var(--duration-150) var(--ease-standard),
+                   box-shadow var(--duration-150) var(--ease-standard);
+}
+
+.sh-sidebar__cta:hover {
+  background: var(--accent-primary-hover);
+  box-shadow: 0 2px 8px var(--accent-border);
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__cta {
+  margin-left:  var(--space-xs);
+  margin-right: var(--space-xs);
+}
+
+/* ── Navigation ─────────────────────────────────────────────── */
+.sh-sidebar__nav {
+  flex:            1;
+  overflow-y:      auto;
+  padding:         var(--space-xs) var(--space-md);
+  display:         flex;
+  flex-direction:  column;
+  min-width:       0;
+  /* Safety net only: with the tightened density below the nav fits within
+     100dvh on standard 768px+ viewports, so this scrollbar normally never
+     engages. When it does (very short screens) it stays thin and reveals
+     its thumb only on hover so it never reads as a second page scrollbar. */
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: stable;
+}
+
+.sh-sidebar__nav:hover {
+  scrollbar-color: var(--border-default) transparent;
+}
+
+.sh-sidebar__nav::-webkit-scrollbar {
+  width:           6px;
+}
+
+.sh-sidebar__nav::-webkit-scrollbar-thumb {
+  background:      transparent;
+  border-radius:   3px;
+}
+
+.sh-sidebar__nav:hover::-webkit-scrollbar-thumb {
+  background:      var(--border-default);
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__nav {
+  padding-left:  var(--space-xs);
+  padding-right: var(--space-xs);
+}
+
+.sh-sidebar__group-label {
+  padding:      0 12px;
+  margin-top:   16px;
+  margin-bottom: 6px;
+  font-size:    10px;
+  font-family:  var(--font-sans);
+  font-weight:  700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color:        var(--text-muted);
+  user-select:  none;
+}
+
+.sh-sidebar__group-label:first-child {
+  margin-top: 6px;
+}
+
+/* Collapsed (not expanded): group headers collapse to a thin divider
+   so icon groups stay visually separated without taking vertical room. */
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__group-label {
+  height:        0;
+  margin:        12px 8px;
+  padding:       0;
+  border-top:    1px solid var(--border-subtle);
+  font-size:     0;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__group-label:first-child {
+  display: none;
+}
+
+/* Active workspace emphasis — small accent dot before the label. */
+.sh-sidebar__group-label--current::before {
+  content:        '';
+  display:        inline-block;
+  width:          5px;
+  height:         5px;
+  border-radius:  50%;
+  background:     var(--accent-primary);
+  margin-right:   6px;
+  vertical-align: middle;
+}
+
+/* ── Nav row (link + pin) ───────────────────────────────────── */
+.sh-nav-link-row {
+  position:       relative;
+  display:        flex;
+  align-items:    center;
+  width:          100%;
+}
+
+.sh-nav-link {
+  position:       relative;
+  display:        flex;
+  align-items:    center;
+  gap:            10px;
+  width:          100%;
+  min-height:     36px;
+  margin-bottom:  2px;
+  padding:        0 12px;
+  border-radius:  var(--radius-lg, 10px);
+  font-size:      13px;
+  font-family:    var(--font-sans);
+  font-weight:    600;
+  line-height:    18px;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  color:          var(--text-secondary);
+  white-space:    nowrap;
+  overflow:       hidden;
+  transition:     background var(--duration-150) var(--ease-standard),
+                  color var(--duration-150) var(--ease-standard),
+                  box-shadow var(--duration-150) var(--ease-standard);
+}
+
+.sh-nav-link:hover {
+  background: var(--bg-elevated);
+  color:      var(--text-primary);
+}
+
+.sh-nav-link:focus-visible {
+  outline:     var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: -1px;
+}
+
+.sh-nav-link--active {
+  background:  var(--accent-subtle);
+  color:       var(--accent-primary-text);
+  font-weight: 700;
+  border:      1px solid var(--accent-border);
+  box-shadow:  0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.sh-nav-link--active:hover {
+  background: color-mix(in srgb, var(--accent-subtle) 90%, var(--bg-elevated));
+  color:      var(--accent-primary-text);
+}
+
+/* Collapsed (not expanded): center the icon, hide label + star. */
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-nav-link {
+  padding:        0;
+  justify-content: center;
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-nav-link__label,
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-nav-link__star {
+  display: none;
+}
+
+.sh-nav-link__icon {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           20px;
+  flex-shrink:     0;
+  color:           var(--text-muted);
+  transition:      color var(--duration-150) var(--ease-standard);
+}
+
+.sh-nav-link:hover .sh-nav-link__icon,
+.sh-nav-link--active .sh-nav-link__icon {
+  color: var(--accent-primary);
+}
+
+.sh-nav-link__label {
+  flex:        1;
+  min-width:   0;
+  overflow:    hidden;
+  text-overflow: ellipsis;
+}
+
+/* Active indicator bar — left edge */
+.sh-nav-link__indicator {
+  position:     absolute;
+  left:         0;
+  top:          6px;
+  bottom:       6px;
+  width:        3px;
+  border-radius: 0 3px 3px 0;
+  background:   var(--accent-primary);
+  box-shadow:   0 0 6px var(--accent-primary);
+}
+
+/* Favorite (pin) toggle — subtle resting state, full on hover / pinned. */
+.sh-nav-link__star {
+  position:        absolute;
+  right:           6px;
+  top:             50%;
+  transform:       translateY(-50%);
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           22px;
+  height:          22px;
+  border:          none;
+  border-radius:   var(--radius-sm);
+  background:      transparent;
+  color:           var(--text-muted);
+  cursor:          pointer;
+  opacity:         0.4;
+  transition:      opacity var(--duration-150) var(--ease-standard),
+                   background var(--duration-150) var(--ease-standard),
+                   color var(--duration-150) var(--ease-standard),
+                   transform var(--duration-150) var(--ease-standard);
+  flex-shrink:     0;
+}
+
+.sh-nav-link-row:hover .sh-nav-link__star {
+  opacity: 0.85;
+}
+
+.sh-nav-link__star:hover {
+  opacity:    1;
+  background: var(--bg-hover);
+  color:      var(--accent-primary);
+  transform:  translateY(-50%) scale(1.08);
+}
+
+.sh-nav-link__star:active {
+  transform:  translateY(-50%) scale(0.95);
+}
+
+.sh-nav-link__star--pinned {
+  opacity: 1 !important;
+  color:   var(--accent-primary);
+}
+
+/* Tooltip — only relevant in the collapsed, not-expanded rail.
+   (Once expanded, labels are visible, so the tooltip hides.) */
+.sh-nav-link__tooltip {
+  position:        absolute;
+  left:            calc(100% + 12px);
+  top:             50%;
+  transform:       translateY(-50%);
+  background:      var(--bg-card);
+  border:          1px solid var(--border-default);
+  border-radius:   var(--radius-md, 8px);
+  box-shadow:      var(--shadow-md);
+  padding:         5px 12px;
+  font-size:       12px;
+  font-weight:     600;
+  font-family:     var(--font-sans);
+  color:           var(--text-primary);
+  white-space:     nowrap;
+  z-index:         var(--z-popover);
+  opacity:         0;
+  visibility:      hidden;
+  pointer-events:  none;
+  transition:      opacity var(--duration-150) var(--ease-standard) 100ms;
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-nav-link:hover .sh-nav-link__tooltip {
+  opacity:    1;
+  visibility: visible;
+}
+
+/* ── Footer (collapse toggle, user card, sign out) ──────────── */
+.sh-sidebar__footer {
+  border-top:    1px solid var(--border-subtle);
+  padding:       var(--space-sm);
+  flex-shrink:   0;
+  display:       flex;
+  flex-direction: column;
+  gap:           6px;
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__footer {
+  padding-left:  var(--space-xs);
+  padding-right: var(--space-xs);
+}
+
+.sh-sidebar__collapse-btn {
+  display:         flex;
+  align-items:     center;
+  gap:             8px;
+  width:           100%;
+  height:          32px;
+  padding:         0 12px;
+  border-radius:   var(--radius-md);
+  background:      none;
+  border:          none;
+  cursor:          pointer;
+  font-size:       12px;
+  font-family:     var(--font-sans);
+  font-weight:     600;
+  color:           var(--text-muted);
+  transition:      background var(--duration-150) var(--ease-standard),
+                   color var(--duration-150) var(--ease-standard);
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__collapse-btn {
+  justify-content: center;
+  padding:         0;
+}
+
+.sh-sidebar__collapse-btn:hover {
+  background: var(--bg-elevated);
+  color:      var(--text-secondary);
+}
+
+.sh-sidebar__back-btn {
+  display:         flex;
+  align-items:     center;
+  gap:             8px;
+  width:           100%;
+  height:          34px;
+  padding:         0 12px;
+  border-radius:   var(--radius-lg, 10px);
+  background:      var(--bg-elevated);
+  border:          1px solid var(--border-default);
+  text-decoration: none;
+  font-size:       12px;
+  font-family:     var(--font-sans);
+  font-weight:     600;
+  color:           var(--text-secondary);
+  transition:      background var(--duration-150) var(--ease-standard),
+                   color var(--duration-150) var(--ease-standard),
+                   border-color var(--duration-150) var(--ease-standard);
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__back-btn {
+  justify-content: center;
+  padding:         0;
+}
+
+.sh-sidebar__back-btn:hover {
+  background:   var(--bg-hover);
+  color:        var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.sh-sidebar__signout {
+  display:         flex;
+  align-items:     center;
+  gap:             8px;
+  width:           100%;
+  height:          34px;
+  padding:         0 12px;
+  border-radius:   var(--radius-lg, 10px);
+  background:      none;
+  border:          none;
+  cursor:          pointer;
+  font-size:       12px;
+  font-family:     var(--font-sans);
+  font-weight:     600;
+  color:           var(--text-muted);
+  transition:      background var(--duration-150) var(--ease-standard),
+                   color var(--duration-150) var(--ease-standard);
+}
+
+.sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-sidebar__signout {
+  justify-content: center;
+  padding:         0;
+}
+
+.sh-sidebar__signout:hover {
+  background: var(--status-error-bg);
+  color:      var(--status-error);
+}
+
+/* User card */
+.sh-sidebar__user {
+  display:        flex;
+  align-items:    center;
+  gap:            10px;
+  padding:        8px 10px;
+  margin-bottom:  2px;
+  border-radius:  var(--radius-xl, 12px);
+  background:     var(--bg-elevated);
+  border:         1px solid var(--border-default);
+  box-shadow:     0 1px 2px rgba(0, 0, 0, 0.04);
+  transition:     border-color var(--duration-150) var(--ease-standard),
+                  background-color var(--duration-150) var(--ease-standard);
+}
+
+.sh-sidebar__user:hover {
+  border-color: var(--border-strong);
+  background:   var(--bg-hover);
+}
+
+.sh-sidebar__avatar {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           34px;
+  height:          34px;
+  border-radius:   var(--radius-lg, 10px);
+  background:      var(--accent-subtle);
+  border:          1px solid var(--accent-border);
+  flex-shrink:     0;
+  font-size:       12px;
+  font-weight:     700;
+  font-mono:       var(--font-mono);
+  color:           var(--accent-primary-text);
+}
+
+.sh-sidebar__user-meta {
+  flex:      1;
+  min-width: 0;
+}
+
+.sh-sidebar__user-name {
+  font-size:      13px;
+  font-weight:    700;
+  color:          var(--text-primary);
+  margin:         0;
+  white-space:    nowrap;
+  overflow:       hidden;
+  text-overflow:  ellipsis;
+  line-height:    1.3;
+}
+
+.sh-sidebar__user-email {
+  font-size:    11px;
+  font-weight:  500;
+  color:        var(--text-muted);
+  margin:       2px 0 0;
+  white-space:  nowrap;
+  overflow:     hidden;
+  text-overflow: ellipsis;
+  line-height:  1.3;
+}
+
+/* ── Mobile drawer (same inner chrome, sliding panel) ───────── */
+.sh-sidebar-mobile {
+  position:        fixed;
+  top:             0;
+  left:            0;
+  bottom:          0;
+  z-index:         var(--z-drawer);
+  width:           var(--sidebar-width-mobile);
+  max-width:       85vw;
+  background:      var(--bg-secondary);
+  border-right:    1px solid var(--border-default);
+  box-shadow:      var(--shadow-md);
+  display:         flex;
+  flex-direction:  column;
+  overflow:        hidden;
+  transform:       translateX(-100%);
+  transition:      transform var(--duration-200) var(--ease-emphasized);
+}
+
+.sh-sidebar-mobile--open {
+  transform: translateX(0);
+}
+
