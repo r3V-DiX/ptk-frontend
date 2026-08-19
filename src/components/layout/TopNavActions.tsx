@@ -211,7 +211,7 @@ export function TopNavActions() {
 
           {userMenuOpen && (
             <div
-              className="absolute right-0 top-full mt-2 w-64 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xl p-2 z-50 animate-fadeUp space-y-1"
+              className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-24px)] rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xl p-2 z-50 animate-fadeUp space-y-1"
               role="menu"
               aria-label="User menu"
             >

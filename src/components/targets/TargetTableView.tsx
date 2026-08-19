@@ -38,15 +38,17 @@ export default function TargetTableView({
 }) {
     return (
         <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
-            {/* Table header */}
-            <div className="tgt-tbl-hdr grid grid-cols-[40px_1fr_85px_140px_140px_120px] items-center gap-4 px-6 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
-                <div />
-                <SortHeader label="Target Perimeter Scope" sortKey="host" currentSort={sortKey} currentDir={sortDir} onSort={onSort} />
-                <SortHeader label="Grade" sortKey="risk" currentSort={sortKey} currentDir={sortDir} onSort={onSort} />
-                <div className="tgt-col-findings"><SortHeader label="Open Findings" sortKey="findings" currentSort={sortKey} currentDir={sortDir} onSort={onSort} /></div>
-                <div className="tgt-col-lastscan"><SortHeader label="Last Audit" sortKey="lastScanned" currentSort={sortKey} currentDir={sortDir} onSort={onSort} /></div>
-                <span className="tgt-col-scans text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider text-right">Actions</span>
-            </div>
+            <div className="overflow-x-auto min-w-0">
+                <div className="min-w-[620px] md:min-w-0">
+                    {/* Table header */}
+                    <div className="tgt-tbl-hdr grid grid-cols-[40px_1fr_85px_140px_140px_120px] items-center gap-4 px-6 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
+                        <div />
+                        <SortHeader label="Target Perimeter Scope" sortKey="host" currentSort={sortKey} currentDir={sortDir} onSort={onSort} />
+                        <SortHeader label="Grade" sortKey="risk" currentSort={sortKey} currentDir={sortDir} onSort={onSort} />
+                        <div className="tgt-col-findings"><SortHeader label="Open Findings" sortKey="findings" currentSort={sortKey} currentDir={sortDir} onSort={onSort} /></div>
+                        <div className="tgt-col-lastscan"><SortHeader label="Last Audit" sortKey="lastScanned" currentSort={sortKey} currentDir={sortDir} onSort={onSort} /></div>
+                        <span className="tgt-col-scans text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider text-right">Actions</span>
+                    </div>
 
             {/* Table body */}
             <div className="divide-y divide-[var(--border-subtle)]">
@@ -113,6 +115,8 @@ export default function TargetTableView({
                         </button>
                     </div>
                 )}
+            </div>
+            </div>
             </div>
         </div>
     );
