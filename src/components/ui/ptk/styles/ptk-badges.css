@@ -1,0 +1,139 @@
+/* ============================================================
+   PTK Design System — Badges, Severity & Metrics
+   Badges, severity indicators, status pills, risk scores & meters.
+   ============================================================ */
+
+/* ──────────────────────────────────────────────────────────────
+   TIMELINE — TimelineItem
+   .ptk-timeline              vertical list
+   .ptk-timeline__item        single event row
+   .ptk-timeline__dot         circle on the line
+   .ptk-timeline__line        connector between dots
+   .ptk-timeline__body
+   .ptk-timeline__time        right-aligned timestamp
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-timeline {
+  display:        flex;
+  flex-direction: column;
+}
+
+.ptk-timeline__item {
+  display: flex;
+  gap:     12px;
+  position: relative;
+}
+
+.ptk-timeline__left {
+  display:        flex;
+  flex-direction: column;
+  align-items:    center;
+  flex-shrink:    0;
+  padding-top:    2px;
+}
+
+.ptk-timeline__dot {
+  width:         8px;
+  height:        8px;
+  border-radius: 50%;
+  background:    var(--accent-primary);
+  flex-shrink:   0;
+}
+
+.ptk-timeline__dot--muted {
+  background: var(--border-strong);
+}
+
+.ptk-timeline__line {
+  width:      1px;
+  flex:       1;
+  background: var(--border-subtle);
+  margin:     4px 0;
+  min-height: 16px;
+}
+
+.ptk-timeline__body {
+  flex:       1;
+  padding:    0 0 16px;
+  min-width:  0;
+}
+
+.ptk-timeline__title {
+  font-size:   var(--text-sm);
+  font-weight: var(--font-medium);
+  color:       var(--text-primary);
+  margin:      0 0 2px;
+}
+
+.ptk-timeline__desc {
+  font-size: var(--text-xs);
+  color:     var(--text-muted);
+  margin:    0;
+}
+
+.ptk-timeline__time {
+  font-size:  var(--text-xs);
+  color:      var(--text-muted);
+  flex-shrink: 0;
+  padding-top: 2px;
+  white-space: nowrap;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   OVERLAYS — ContextMenu
+   .ptk-context-menu          floating dropdown panel
+   .ptk-context-menu__item    menu action
+   .ptk-context-menu__item--danger
+   .ptk-context-menu__sep     horizontal divider
+   ────────────────────────────────────────────────────────────── */
+
+.ptk-context-menu {
+  position:      fixed;
+  background:    var(--bg-card);
+  border:        1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow:    var(--shadow-dropdown);
+  padding:       4px;
+  min-width:     160px;
+  z-index:       var(--z-overlay);
+  animation:     shell-drop 120ms cubic-bezier(0.16,1,0.3,1);
+}
+
+.ptk-context-menu__item {
+  display:       flex;
+  align-items:   center;
+  gap:           8px;
+  padding:       7px 10px;
+  font-size:     var(--text-sm);
+  font-weight:   var(--font-medium);
+  color:         var(--text-secondary);
+  border-radius: var(--radius-sm);
+  cursor:        pointer;
+  border:        none;
+  background:    transparent;
+  text-align:    left;
+  width:         100%;
+  font-family:   var(--font-sans);
+  transition:    background var(--transition-fast), color var(--transition-fast);
+}
+
+.ptk-context-menu__item:hover {
+  background: var(--bg-elevated);
+  color:      var(--text-primary);
+}
+
+.ptk-context-menu__item--danger {
+  color: var(--status-error);
+}
+
+.ptk-context-menu__item--danger:hover {
+  background: var(--status-error-bg);
+  color:      var(--danger-text);
+}
+
+.ptk-context-menu__sep {
+  height:     1px;
+  background: var(--border-subtle);
+  margin:     4px 0;
+}
+
