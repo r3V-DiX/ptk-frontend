@@ -144,7 +144,7 @@ export function NotificationBell() {
   };
 
   return (
-    <div ref={wrapRef} style={{ position: 'relative' }}>
+    <div ref={wrapRef} className="relative">
       {/* Bell toggle button */}
       <button
         className={open ? 'sh-icon-btn sh-icon-btn--active' : 'sh-icon-btn'}
@@ -162,79 +162,43 @@ export function NotificationBell() {
         )}
       </button>
 
-      {/* Popover dropdown panel */}
+      {/* Mobile backdrop for outside dismiss */}
+      {open && (
+        <div
+          className="fixed inset-0 bg-black/40 backdrop-blur-xs z-[999] sm:hidden"
+          onClick={() => setOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Popover dropdown panel — Viewport-aware fixed on mobile, absolute on desktop */}
       {open && (
         <div
           role="dialog"
           aria-label="Activity center"
           aria-modal="true"
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 8px)',
-            right: 0,
-            zIndex: 'var(--z-popover, 1000)',
-            width: 440,
-            maxWidth: 'calc(100vw - 24px)',
-            background: 'var(--bg-card, #0f131a)',
-            border: '1px solid var(--border-strong, rgba(255, 255, 255, 0.12))',
-            borderRadius: 'var(--radius-lg, 10px)',
-            boxShadow: '0 20px 40px -12px rgba(0, 0, 0, 0.6), 0 0 1px 1px rgba(255, 255, 255, 0.05)',
-            overflow: 'hidden',
-            animation: 'sh-drop-in var(--duration-150, 150ms) var(--ease-standard)',
-          }}
+          className="fixed left-3 right-3 top-16 sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:absolute sm:w-[440px] max-h-[85vh] sm:max-h-[540px] rounded-2xl bg-[var(--bg-card)] border border-[var(--border-strong)] shadow-2xl overflow-hidden flex flex-col z-[1000] animate-in fade-in zoom-in-95 duration-150"
         >
           {/* Header */}
-          <div
-            style={{
-              padding: '14px 16px 0',
-              borderBottom: '1px solid var(--border-default, rgba(255, 255, 255, 0.08))',
-              backgroundColor: 'var(--bg-elevated, #161b24)',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 12,
-                gap: 8,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                <Bell size={15} color="var(--accent-primary, #38bdf8)" strokeWidth={1.75} />
-                <span
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 700,
-                    color: 'var(--text-primary, #ffffff)',
-                    letterSpacing: '-0.02em',
-                  }}
-                >
+          <div className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
+            <div className="flex items-center justify-between p-3.5 sm:p-4 gap-2 flex-wrap sm:flex-nowrap">
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <Bell size={16} className="text-[var(--accent-primary)]" strokeWidth={2} />
+                <span className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
                   Notifications
                 </span>
                 {unreadCount > 0 && (
-                  <span
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      color: 'var(--accent-primary, #38bdf8)',
-                      backgroundColor: 'var(--accent-subtle, rgba(56, 189, 248, 0.12))',
-                      border: '1px solid var(--accent-border, rgba(56, 189, 248, 0.3))',
-                      borderRadius: 'var(--radius-pill, 9999px)',
-                      padding: '1px 7px',
-                      letterSpacing: '0.02em',
-                    }}
-                  >
+                  <span className="text-[10px] font-bold font-mono text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] rounded-full px-2 py-0.5">
                     {unreadCount} new
                   </span>
                 )}
               </div>
 
               {/* Action Buttons: Mark All Read & Clear All */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 {unreadCount > 0 && (
                   <button
-                    className="sh-notif-btn sh-notif-btn--mark-read"
+                    className="sh-notif-btn sh-notif-btn--mark-read text-xs"
                     onClick={handleMarkAllRead}
                     disabled={markAllReadMutation.isPending}
                     title="Mark all notifications as read"
@@ -251,7 +215,7 @@ export function NotificationBell() {
 
                 {notifications.length > 0 && (
                   <button
-                    className="sh-notif-btn sh-notif-btn--delete-all"
+                    className="sh-notif-btn sh-notif-btn--delete-all text-xs"
                     onClick={handleDeleteAll}
                     disabled={deleteAllMutation.isPending}
                     title="Delete all notifications"
@@ -269,32 +233,17 @@ export function NotificationBell() {
             </div>
 
             {/* Tabs */}
-            <div style={{ display: 'flex', gap: 1, marginBottom: -1, overflowX: 'auto', scrollbarWidth: 'none' }}>
+            <div className="flex gap-1 px-3 sm:px-4 -mb-px overflow-x-auto no-scrollbar">
               {TABS.map((t) => (
                 <button
                   key={t.id}
                   onClick={() => setTab(t.id)}
                   type="button"
-                  style={{
-                    padding: '7px 12px',
-                    borderRadius: 'var(--radius-sm, 6px) var(--radius-sm, 6px) 0 0',
-                    border: 'none',
-                    borderBottom:
-                      tab === t.id
-                        ? '2px solid var(--accent-primary, #38bdf8)'
-                        : '2px solid transparent',
-                    background: 'transparent',
-                    color:
-                      tab === t.id
-                        ? 'var(--accent-primary, #38bdf8)'
-                        : 'var(--text-muted, #94a3b8)',
-                    cursor: 'pointer',
-                    fontSize: 12,
-                    fontWeight: tab === t.id ? 600 : 400,
-                    transition: 'all var(--duration-150, 150ms) var(--ease-standard)',
-                    fontFamily: 'var(--font-sans)',
-                    whiteSpace: 'nowrap',
-                  }}
+                  className={`px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all border-b-2 cursor-pointer ${
+                    tab === t.id
+                      ? 'border-[var(--accent-primary)] text-[var(--accent-primary-text)] font-bold'
+                      : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
                 >
                   {t.label}
                 </button>
@@ -303,101 +252,31 @@ export function NotificationBell() {
           </div>
 
           {/* List Content */}
-          <div
-            style={{
-              maxHeight: 420,
-              overflowY: 'auto',
-              scrollbarWidth: 'thin',
-              scrollbarColor: 'var(--border-default, rgba(255, 255, 255, 0.1)) transparent',
-            }}
-          >
+          <div className="flex-1 overflow-y-auto min-h-0 divide-y divide-[var(--border-subtle)]">
             {loading ? (
-              <div
-                style={{
-                  padding: '36px 24px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: 10,
-                }}
-              >
-                <div
-                  style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: '50%',
-                    border: '2px solid var(--border-default, rgba(255, 255, 255, 0.1))',
-                    borderTopColor: 'var(--accent-primary, #38bdf8)',
-                    animation: 'sh-spin 0.7s linear infinite',
-                  }}
-                />
-                <span style={{ fontSize: 12, color: 'var(--text-muted, #94a3b8)' }}>
-                  Loading notifications…
-                </span>
+              <div className="p-8 flex flex-col items-center justify-center gap-2.5 text-center">
+                <div className="w-5 h-5 rounded-full border-2 border-[var(--border-default)] border-t-[var(--accent-primary)] animate-spin" />
+                <span className="text-xs text-[var(--text-muted)]">Loading notifications…</span>
               </div>
             ) : isError ? (
-              <div
-                style={{
-                  padding: '32px 24px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: 8,
-                  textAlign: 'center',
-                }}
-              >
-                <AlertCircle size={22} color="var(--status-error, #f87171)" />
-                <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--text-primary, #ffffff)' }}>
+              <div className="p-8 flex flex-col items-center justify-center gap-2 text-center">
+                <AlertCircle size={22} className="text-[var(--status-error)]" />
+                <p className="m-0 text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                   Failed to load notifications
                 </p>
-                <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted, #94a3b8)' }}>
-                  Please try again or select a valid organization context.
+                <p className="m-0 text-xs text-[var(--text-muted)]">
+                  Please try again or check your connection.
                 </p>
               </div>
             ) : filtered.length === 0 ? (
-              <div
-                style={{
-                  padding: '44px 24px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: 10,
-                  textAlign: 'center',
-                }}
-              >
-                <div
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 'var(--radius-md, 8px)',
-                    border: '1px solid var(--border-default, rgba(255, 255, 255, 0.08))',
-                    backgroundColor: 'var(--bg-elevated, #161b24)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <BellOff size={20} color="var(--text-muted, #64748b)" strokeWidth={1.5} />
+              <div className="p-8 sm:p-10 flex flex-col items-center justify-center gap-2.5 text-center">
+                <div className="w-12 h-12 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] flex items-center justify-center text-[var(--text-muted)] shadow-2xs">
+                  <BellOff size={20} strokeWidth={1.5} />
                 </div>
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: 13,
-                    fontWeight: 600,
-                    color: 'var(--text-primary, #ffffff)',
-                  }}
-                >
+                <p className="m-0 text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                   {tab === 'unread' ? 'All caught up' : `No ${tab} notifications`}
                 </p>
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: 12,
-                    color: 'var(--text-muted, #94a3b8)',
-                    lineHeight: 1.5,
-                    maxWidth: 260,
-                  }}
-                >
+                <p className="m-0 text-xs text-[var(--text-muted)] leading-relaxed max-w-xs">
                   {tab === 'unread'
                     ? "You're all up to date."
                     : tab === 'reports'
@@ -422,28 +301,14 @@ export function NotificationBell() {
 
           {/* Footer */}
           {notifications.length > 0 && (
-            <div
-              style={{
-                padding: '10px 16px',
-                borderTop: '1px solid var(--border-default, rgba(255, 255, 255, 0.08))',
-                backgroundColor: 'var(--bg-elevated, #161b24)',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <span style={{ fontSize: 11, color: 'var(--text-muted, #94a3b8)' }}>
-                Showing {filtered.length} of {notifications.length} notification{notifications.length === 1 ? '' : 's'}
+            <div className="p-3 sm:px-4 sm:py-2.5 border-t border-[var(--border-default)] bg-[var(--bg-elevated)] flex items-center justify-between">
+              <span className="text-[11px] text-[var(--text-muted)] font-mono">
+                {filtered.length} of {notifications.length} notification{notifications.length === 1 ? '' : 's'}
               </span>
               <Link
                 href="/dashboard/scans"
                 onClick={() => setOpen(false)}
-                style={{
-                  fontSize: 12,
-                  fontWeight: 500,
-                  color: 'var(--accent-primary, #38bdf8)',
-                  textDecoration: 'none',
-                }}
+                className="text-xs font-bold text-[var(--accent-primary-text)] hover:underline no-underline"
               >
                 All scans →
               </Link>
