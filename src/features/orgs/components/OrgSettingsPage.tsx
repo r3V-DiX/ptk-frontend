@@ -336,22 +336,20 @@ export function OrgSettingsPage() {
             </div>
 
             {/* Danger Zone Separation */}
-            {isOwner && (
-              <div className="p-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs">
-                <TabsList
-                  aria-label="Danger Zone Navigation"
-                  className="flex flex-col w-full bg-transparent border-none p-0"
+            <div className="p-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs">
+              <TabsList
+                aria-label="Danger Zone Navigation"
+                className="flex flex-col w-full bg-transparent border-none p-0"
+              >
+                <TabsTrigger
+                  value="danger"
+                  icon={<Warning size={16} />}
+                  className="w-full justify-start py-2 px-3 text-xs font-semibold rounded-lg text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical-bg)] border-transparent"
                 >
-                  <TabsTrigger
-                    value="danger"
-                    icon={<Warning size={16} />}
-                    className="w-full justify-start py-2 px-3 text-xs font-semibold rounded-lg text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical-bg)] border-transparent"
-                  >
-                    Danger Zone
-                  </TabsTrigger>
-                </TabsList>
-              </div>
-            )}
+                  Danger Zone
+                </TabsTrigger>
+              </TabsList>
+            </div>
           </div>
 
           {/* Content Surface */}
@@ -374,11 +372,14 @@ export function OrgSettingsPage() {
               <OrgBillingTab org={org} myRole={myRole} />
             </TabsContent>
 
-            {isOwner && (
-              <TabsContent value="danger">
-                <OrgDangerTab org={org} myRole={myRole} onOrgGone={handleOrgGone} />
-              </TabsContent>
-            )}
+            <TabsContent value="danger">
+              <OrgDangerTab
+                org={org}
+                myRole={effectiveRole}
+                onOrgGone={handleOrgGone}
+                onOrgUpdated={setOrg}
+              />
+            </TabsContent>
           </div>
         </div>
       </Tabs>

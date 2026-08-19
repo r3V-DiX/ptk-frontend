@@ -1,3 +1,39 @@
 {
-    "liveServer.settings.multiRootWorkspaceName": "ptk-frontend"
+  "files.exclude": {
+    "**/.git": true,
+    "**/node_modules": true,
+    "**/.next": true,
+    "**/dist": true,
+    "**/build": true,
+    "**/out": true,
+    "**/.cache": true,
+    "**/coverage": true,
+    "**/.turbo": true,
+    "**/.swc": true
+  },
+  "search.exclude": {
+    "**/.git": true,
+    "**/node_modules": true,
+    "**/.next": true,
+    "**/dist": true,
+    "**/build": true,
+    "**/out": true,
+    "**/.cache": true,
+    "**/coverage": true,
+    "**/.turbo": true,
+    "**/.swc": true
+  },
+  "files.watcherExclude": {
+    "**/.git/**": true,
+    "**/node_modules/**": true,
+    "**/.next/**": true,
+    "**/dist/**": true,
+    "**/build/**": true,
+    "**/out/**": true,
+    "**/.cache/**": true,
+    "**/coverage/**": true,
+    "**/.turbo/**": true,
+    "**/.swc/**": true
+  },
+  "antigravity.searchMaxWorkspaceFileCount": 1000
 }

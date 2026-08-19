@@ -17,19 +17,22 @@ interface InvitePreview {
   org_name: string;
   org_slug: string;
   role: string;
+  target_email?: string;
   email?: string;
   expires_at: string;
 }
 
 type State =
-  | 'loading'       // fetching preview / auth resolving
-  | 'preview'       // show confirm screen (authenticated)
-  | 'mismatch'      // logged in with different email
-  | 'accepting'     // POST in progress
-  | 'success'       // accepted
-  | 'error'         // accept failed
-  | 'expired'       // token expired
-  | 'no_token'      // no token in URL
+  | 'loading'          // fetching preview / auth resolving
+  | 'preview'          // show confirm screen (authenticated)
+  | 'mismatch'         // logged in with different email
+  | 'accepting'        // POST in progress
+  | 'declining'        // POST /decline in progress
+  | 'declined'         // successfully declined
+  | 'success'          // accepted
+  | 'error'            // accept or decline failed
+  | 'expired'          // token expired
+  | 'no_token'         // no token in URL
   | 'unauthenticated'; // not logged in
 
 // ─── Shared layout ────────────────────────────────────────────────────────────
@@ -191,13 +194,14 @@ function JoinPageInner() {
   // Step 2: once auth resolves, decide initial state (preview vs unauthenticated vs mismatch)
   useEffect(() => {
     if (authLoading) return;
-    if (state === 'no_token' || state === 'expired' || state === 'error') return;
-    if (state === 'accepting' || state === 'success') return; // accept in progress or done
+    if (state === 'no_token' || state === 'expired' || state === 'error' || state === 'declined') return;
+    if (state === 'accepting' || state === 'declining' || state === 'success') return; // in progress or done
     if (!preview) return; // still loading preview
 
+    const invitedEmail = preview.target_email || preview.email;
     if (!user) {
       setState('unauthenticated');
-    } else if (preview.email && user.email && preview.email.trim().toLowerCase() !== user.email.trim().toLowerCase()) {
+    } else if (invitedEmail && user.email && invitedEmail.trim().toLowerCase() !== user.email.trim().toLowerCase()) {
       setState('mismatch');
     } else {
       setState('preview');
@@ -222,14 +226,31 @@ function JoinPageInner() {
     }
   };
 
+  const handleDecline = async () => {
+    if (!token) return;
+    setState('declining');
+    try {
+      await orgService.declineInvitation(token);
+      setState('declined');
+    } catch (err: unknown) {
+      const detail =
+        (err as any)?.error?.detail ??
+        (err as any)?.message ??
+        'Failed to decline invitation.';
+      setErrMsg(detail);
+      setState('error');
+    }
+  };
+
   const handleSwitchToInvitedEmail = async () => {
     try {
       await logout();
     } catch {
       // ignore
     }
+    const invitedEmail = preview?.target_email || preview?.email;
     const returnParam = encodeURIComponent(`/join?token=${token}`);
-    const emailParam = preview?.email ? `&email=${encodeURIComponent(preview.email)}` : '';
+    const emailParam = invitedEmail ? `&email=${encodeURIComponent(invitedEmail)}` : '';
     router.push(`/login?redirect=${returnParam}${emailParam}`);
   };
 
@@ -342,6 +363,7 @@ function JoinPageInner() {
 
   // ── email mismatch ──────────────────────────────────────────────────────────
   if (state === 'mismatch' && preview) {
+    const invitedEmail = preview.target_email || preview.email;
     return (
       <Page>
         <div style={{ textAlign: 'center' }}>
@@ -360,7 +382,7 @@ function JoinPageInner() {
           <div style={{ margin: '0 0 16px', padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Invited address</span>
-              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent-primary-text)', fontFamily: 'var(--font-mono)' }}>{preview.email}</span>
+              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent-primary-text)', fontFamily: 'var(--font-mono)' }}>{invitedEmail}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Signed in as</span>
@@ -373,12 +395,12 @@ function JoinPageInner() {
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {preview.email && (
+            {invitedEmail && (
               <button
                 onClick={handleSwitchToInvitedEmail}
                 style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: 'var(--radius-md)', background: 'var(--accent-primary)', color: '#fff', fontSize: 14, fontWeight: 600, border: 'none', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}
               >
-                Sign in as {preview.email} <ArrowRight size={15} />
+                Sign in as {invitedEmail} <ArrowRight size={15} />
               </button>
             )}
             <button
@@ -400,7 +422,7 @@ function JoinPageInner() {
   }
 
   // ── preview / confirm ────────────────────────────────────────────────────────
-  if ((state === 'preview' || state === 'accepting') && preview) return (
+  if ((state === 'preview' || state === 'accepting' || state === 'declining') && preview) return (
     <Page>
       <div>
         {/* Org header */}
@@ -442,25 +464,47 @@ function JoinPageInner() {
           ))}
         </div>
 
-        <button
-          onClick={handleAccept}
-          disabled={state === 'accepting'}
-          style={{
-            width: '100%', height: 44,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            borderRadius: 'var(--radius-md)', border: 'none',
-            background: state === 'accepting' ? 'var(--accent-primary-hover)' : 'var(--accent-primary)',
-            color: '#fff', fontSize: 14, fontWeight: 600,
-            cursor: state === 'accepting' ? 'not-allowed' : 'pointer',
-            fontFamily: 'var(--font-sans)',
-            opacity: state === 'accepting' ? 0.8 : 1,
-            transition: 'background 0.15s',
-          }}
-        >
-          {state === 'accepting'
-            ? <><Loader2 size={15} style={{ animation: 'join-spin 0.8s linear infinite' }} /> Joining…</>
-            : <>Accept &amp; join workspace <ArrowRight size={15} /></>}
-        </button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <button
+            onClick={handleAccept}
+            disabled={state === 'accepting' || state === 'declining'}
+            style={{
+              width: '100%', height: 44,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              borderRadius: 'var(--radius-md)', border: 'none',
+              background: state === 'accepting' ? 'var(--accent-primary-hover)' : 'var(--accent-primary)',
+              color: '#fff', fontSize: 14, fontWeight: 600,
+              cursor: state === 'accepting' || state === 'declining' ? 'not-allowed' : 'pointer',
+              fontFamily: 'var(--font-sans)',
+              opacity: state === 'accepting' || state === 'declining' ? 0.8 : 1,
+              transition: 'background 0.15s',
+            }}
+          >
+            {state === 'accepting'
+              ? <><Loader2 size={15} style={{ animation: 'join-spin 0.8s linear infinite' }} /> Joining…</>
+              : <>Accept &amp; join workspace <ArrowRight size={15} /></>}
+          </button>
+
+          <button
+            onClick={handleDecline}
+            disabled={state === 'accepting' || state === 'declining'}
+            style={{
+              width: '100%', height: 38,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)',
+              background: 'transparent',
+              color: 'var(--text-muted)', fontSize: 13, fontWeight: 500,
+              cursor: state === 'accepting' || state === 'declining' ? 'not-allowed' : 'pointer',
+              fontFamily: 'var(--font-sans)',
+              opacity: state === 'accepting' || state === 'declining' ? 0.6 : 1,
+              transition: 'all 0.15s',
+            }}
+          >
+            {state === 'declining'
+              ? <><Loader2 size={13} style={{ animation: 'join-spin 0.8s linear infinite' }} /> Declining…</>
+              : <>Decline invitation</>}
+          </button>
+        </div>
 
         <p style={{ marginTop: 14, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
           Not you?{' '}
@@ -468,6 +512,37 @@ function JoinPageInner() {
             Sign in with a different account
           </Link>
         </p>
+      </div>
+    </Page>
+  );
+
+  // ── declined ─────────────────────────────────────────────────────────────────
+  if (state === 'declined') return (
+    <Page>
+      <div style={{ textAlign: 'center' }}>
+        <div style={{ width: 56, height: 56, borderRadius: '50%', margin: '0 auto 20px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <XCircle size={28} color="var(--text-muted)" strokeWidth={1.5} />
+        </div>
+        <h1 style={{ margin: '0 0 8px', fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
+          Invitation declined
+        </h1>
+        <p style={{ margin: '0 0 24px', fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6 }}>
+          You have declined the invitation to join {preview?.org_name || 'the organization'}. No access was granted and your account remains unchanged.
+        </p>
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+          <button
+            onClick={() => router.replace('/dashboard')}
+            style={{ padding: '9px 20px', fontSize: 13, fontWeight: 600, borderRadius: 'var(--radius-md)', border: 'none', background: 'var(--accent-primary)', color: '#fff', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}
+          >
+            Go to dashboard
+          </button>
+          <Link
+            href="/login"
+            style={{ padding: '9px 20px', fontSize: 13, fontWeight: 500, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+          >
+            Sign in
+          </Link>
+        </div>
       </div>
     </Page>
   );

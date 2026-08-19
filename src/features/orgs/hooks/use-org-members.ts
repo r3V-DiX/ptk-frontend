@@ -12,7 +12,9 @@ export const orgMemberQueryKeys = {
 export interface InvitationItem {
   id: string;
   email: string;
+  target_email?: string;
   role: string;
+  status?: string;
   expires_at: string;
   created_at?: string;
 }
@@ -135,6 +137,24 @@ export function useResendInvitation(orgId: string | null | undefined) {
     mutationFn: async (invitationId: string) => {
       if (!orgId) throw new Error('Organization ID is required');
       await orgService.resendInvitation(orgId, invitationId);
+    },
+    onSuccess: () => {
+      if (orgId) {
+        queryClient.invalidateQueries({ queryKey: orgMemberQueryKeys.invitations(orgId) });
+      }
+    },
+  });
+}
+
+/**
+ * Mutation to decline an invitation.
+ */
+export function useDeclineInvitation(orgId?: string | null | undefined) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (token: string) => {
+      return orgService.declineInvitation(token);
     },
     onSuccess: () => {
       if (orgId) {

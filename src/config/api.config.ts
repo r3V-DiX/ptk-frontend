@@ -218,26 +218,41 @@ export const API_ENDPOINTS = {
         DELETE: (id: string) => `/api/v2/memberships/${encodeURIComponent(id)}`,
     },
 
+    // ── Invitations V2 (FE-V2-ORGS-INVITATIONS-1) ──────────────────────────────
+    INVITATIONS_V2: {
+        CREATE: (orgId: string) =>
+            `/api/v2/organizations/${encodeURIComponent(orgId)}/invitations`,
+        LIST: (orgId: string, limit = 50, offset = 0, status?: string) =>
+            `/api/v2/organizations/${encodeURIComponent(orgId)}/invitations?limit=${limit}&offset=${offset}${status ? `&status=${encodeURIComponent(status)}` : ''}`,
+        REVOKE: (orgId: string, inviteId: string) =>
+            `/api/v2/organizations/${encodeURIComponent(orgId)}/invitations/${encodeURIComponent(inviteId)}`,
+        RESEND: (orgId: string, inviteId: string) =>
+            `/api/v2/organizations/${encodeURIComponent(orgId)}/invitations/${encodeURIComponent(inviteId)}/resend`,
+        PREVIEW: (token: string) =>
+            `/api/v2/invitations/preview?token=${encodeURIComponent(token)}`,
+        ACCEPT: '/api/v2/invitations/accept',
+        DECLINE: '/api/v2/invitations/decline',
+    },
+
     ORGS: {
-        LIST:              '/api/v1/organizations',
-        CREATE:            '/api/v1/organizations',
-        GET:               (id: string) => `/api/v1/organizations/${id}`,
-        UPDATE:            (id: string) => `/api/v1/organizations/${id}`,
-        DELETE:            (id: string) => `/api/v1/organizations/${id}`,
+        LIST:              '/api/v2/organizations',
+        CREATE:            '/api/v2/organizations',
+        GET:               (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}`,
+        UPDATE:            (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}`,
+        DELETE:            (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}`,
         BY_SLUG:           (slug: string) => `/api/v1/organizations/by-slug/${slug}`,
-        TRANSFER:          (id: string) => `/api/v1/organizations/${id}/transfer-ownership`,
+        TRANSFER:          (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}/transfer-ownership`,
+        ARCHIVE:           (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}/archive`,
+        SUSPEND:           (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}/suspend`,
+        REACTIVATE:        (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}/reactivate`,
+        RESTORE:           (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}/reactivate`,
         MEMBERS:           (id: string) => `/api/v1/organizations/${id}/members`,
         MEMBER_ROLE:       (id: string, userId: string) => `/api/v1/organizations/${id}/members/${userId}/role`,
         REMOVE_MEMBER:     (id: string, userId: string) => `/api/v1/organizations/${id}/members/${userId}`,
-        LEAVE:             (id: string) => `/api/v1/organizations/${id}/leave`,
-        INVITE:            (id: string) => `/api/v1/organizations/${id}/invite`,
-        INVITATIONS:       (id: string) => `/api/v1/organizations/${id}/invitations`,
-        REVOKE_INVITATION: (id: string, invId: string) => `/api/v1/organizations/${id}/invitations/${invId}`,
-        ACCEPT_INVITATION:  '/api/v1/organizations/invitations/accept',
-        PREVIEW_INVITATION: (token: string) => `/api/v1/organizations/invitations/preview?token=${encodeURIComponent(token)}`,
-        STATS:              (id: string) => `/api/v1/organizations/${id}/stats`,
-        ACTIVITY:           (id: string, limit = 10) => `/api/v1/organizations/${id}/activity?limit=${limit}`,
-        RESEND_INVITATION:  (id: string, invId: string) => `/api/v1/organizations/${id}/invitations/${invId}/resend`,
+        LEAVE:             (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}/leave`,
+        STATS:              (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}/stats`,
+        ACTIVITY:           (id: string, limit = 25, offset = 0, category?: string) =>
+            `/api/v2/organizations/${encodeURIComponent(id)}/activity?limit=${limit}&offset=${offset}${category ? `&category=${encodeURIComponent(category)}` : ''}`,
     },
 
 } as const;

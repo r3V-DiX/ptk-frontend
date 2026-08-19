@@ -1,18 +1,65 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Crown, Trash2, LogOut, ChevronDown, CheckCircle2, XCircle, AlertOctagon, ShieldAlert, Info } from 'lucide-react';
+import {
+  Crown,
+  Trash2,
+  LogOut,
+  ChevronDown,
+  CheckCircle2,
+  XCircle,
+  AlertOctagon,
+  ShieldAlert,
+  Info,
+  Archive,
+  RotateCcw,
+  AlertTriangle,
+} from 'lucide-react';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { orgService, type Org, type OrgMember } from '../services/org.service';
 import { orgStore } from '@/lib/store/orgStore';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useToast } from '@/contexts/toast-context';
+import { useQueryClient } from '@tanstack/react-query';
+import { orgMemberQueryKeys } from '../hooks/use-org-members';
+
+// ─── Danger Header ───────────────────────────────────────────────────────────
+
+function DangerHeader() {
+  return (
+    <div className="pb-1">
+      <h3 className="text-sm font-bold text-[var(--sev-critical-text)] m-0 flex items-center gap-2">
+        <ShieldAlert size={16} /> Danger Zone &amp; Destructive Operations
+      </h3>
+      <p className="text-xs text-[var(--text-muted)] mt-1">
+        Root administrative actions and authoritative tenant lifecycle procedures.
+      </p>
+    </div>
+  );
+}
+
+// ─── Deleted Banner ──────────────────────────────────────────────────────────
+
+function DeletedBanner({ org }: { org: Org }) {
+  return (
+    <div className="p-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-xs text-[var(--text-secondary)] flex items-start gap-3.5 shadow-xs">
+      <AlertOctagon size={18} className="text-[var(--sev-critical-text)] flex-shrink-0 mt-0.5" />
+      <div className="space-y-1">
+        <span className="font-bold text-[var(--text-primary)] block">Workspace Deleted</span>
+        <p className="text-xs text-[var(--text-muted)] m-0 leading-relaxed">
+          This organization workspace was deleted{org.deleted_at ? ` on ${new Date(org.deleted_at).toLocaleDateString()}` : ''}. All lifecycle mutations and scanning routines are permanently disabled.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 // ─── Transfer ownership ───────────────────────────────────────────────────────
 
-function TransferSection({ org }: { org: Org }) {
+function TransferSection({ org, onUpdated }: { org: Org; onUpdated?: (org: Org) => void }) {
   const { user } = useAuth();
   const toast = useToast();
+  const queryClient = useQueryClient();
 
   const [members, setMembers] = useState<OrgMember[]>([]);
   const [loadingM, setLoadingM] = useState(true);
@@ -23,7 +70,7 @@ function TransferSection({ org }: { org: Org }) {
   useEffect(() => {
     orgService
       .listMembers(org.id)
-      .then((ms) => setMembers(ms.filter((m) => m.user_id !== user?.id && m.role !== 'owner')))
+      .then((ms) => setMembers(ms.filter((m) => m.user_id !== user?.id && m.role !== 'owner' && m.is_active)))
       .catch(() => setMembers([]))
       .finally(() => setLoadingM(false));
   }, [org.id, user?.id]);
@@ -33,17 +80,26 @@ function TransferSection({ org }: { org: Org }) {
   const doTransfer = useCallback(async () => {
     setTransferring(true);
     try {
-      await orgService.transferOwnership(org.id, newOwnerId.trim());
-      toast.success('Ownership transferred. You are now an admin.');
-      window.location.reload();
+      const updated = await orgService.transferOwnership(org.id, newOwnerId.trim(), org.version);
+      void queryClient.invalidateQueries({ queryKey: ['organizations'] });
+      void queryClient.invalidateQueries({ queryKey: ['v2-organizations'] });
+      void queryClient.invalidateQueries({ queryKey: ['v2-capabilities'] });
+      void queryClient.invalidateQueries({ queryKey: ['org', org.id] });
+      void queryClient.invalidateQueries({ queryKey: orgMemberQueryKeys.list(org.id) });
+      toast.success('Ownership transferred. You are now an administrator.');
+      if (onUpdated && updated) {
+        onUpdated(updated);
+      } else {
+        window.location.reload();
+      }
     } catch (e: unknown) {
-      const ee = e as { error?: { detail?: string }; message?: string };
-      toast.error(ee?.error?.detail ?? ee?.message ?? 'Transfer failed');
+      const ee = e as { response?: { data?: { error?: { detail?: string } } }; error?: { detail?: string }; message?: string };
+      toast.error(ee?.response?.data?.error?.detail ?? ee?.error?.detail ?? ee?.message ?? 'Ownership transfer failed');
     } finally {
       setTransferring(false);
       setConfirm(false);
     }
-  }, [org.id, newOwnerId, toast]);
+  }, [org.id, org.version, newOwnerId, onUpdated, toast, queryClient]);
 
   return (
     <>
@@ -74,7 +130,7 @@ function TransferSection({ org }: { org: Org }) {
               <div className="space-y-1">
                 <span className="font-bold text-[var(--text-primary)] block">No eligible transfer candidates</span>
                 <p className="text-xs text-[var(--text-muted)] m-0">
-                  You are currently the sole team member in this organization. To transfer ownership, first add a colleague in the <span className="font-semibold text-[var(--text-primary)]">Members</span> tab.
+                  You are currently the sole active team member in this organization. To transfer ownership, first invite a colleague in the <span className="font-semibold text-[var(--text-primary)]">Members</span> tab.
                 </p>
               </div>
             </div>
@@ -134,10 +190,208 @@ function TransferSection({ org }: { org: Org }) {
   );
 }
 
+// ─── Archive organization ────────────────────────────────────────────────────
+
+function ArchiveSection({ org, onUpdated }: { org: Org; onUpdated?: (org: Org) => void }) {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [confirm, setConfirm] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+
+  const doArchive = useCallback(async () => {
+    setArchiving(true);
+    try {
+      const updated = await orgService.archiveOrg(org.id, org.version);
+      void queryClient.invalidateQueries({ queryKey: ['organizations'] });
+      void queryClient.invalidateQueries({ queryKey: ['v2-organizations'] });
+      void queryClient.invalidateQueries({ queryKey: ['org', org.id] });
+      void queryClient.invalidateQueries({ queryKey: ['organization-policy', org.id] });
+      toast.success(`"${org.name}" has been archived`);
+      if (onUpdated && updated) {
+        onUpdated(updated);
+      } else {
+        window.location.reload();
+      }
+    } catch (e: unknown) {
+      const ee = e as { response?: { data?: { error?: { detail?: string } } }; error?: { detail?: string }; message?: string };
+      toast.error(ee?.response?.data?.error?.detail ?? ee?.error?.detail ?? ee?.message ?? 'Archival failed');
+    } finally {
+      setArchiving(false);
+      setConfirm(false);
+    }
+  }, [org.id, org.name, org.version, onUpdated, toast, queryClient]);
+
+  return (
+    <>
+      <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-start gap-3.5">
+          <div className="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--status-warning)] flex-shrink-0 mt-0.5 shadow-2xs">
+            <Archive size={18} />
+          </div>
+          <div>
+            <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">
+              Archive Organization Workspace
+            </h4>
+            <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
+              Place this tenant into read-only archive mode. Historical reports, scans, and targets are preserved, but all active scanning routines and configuration mutations will pause.
+            </p>
+          </div>
+        </div>
+
+        <div className="p-5 space-y-4">
+          <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-secondary)] space-y-1">
+            <span className="font-semibold text-[var(--text-primary)] block">Archive Invariants:</span>
+            <ul className="list-disc pl-4 text-xs text-[var(--text-muted)] space-y-0.5 m-0">
+              <li>All historical vulnerability findings and scans remain readable for compliance.</li>
+              <li>Background scheduled scans will be paused immediately.</li>
+              <li>An organization owner or administrator can restore this workspace at any time.</li>
+            </ul>
+          </div>
+
+          <div className="pt-3 flex justify-end border-t border-[var(--border-subtle)]">
+            <button
+              type="button"
+              disabled={archiving}
+              onClick={() => setConfirm(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
+            >
+              {archiving ? (
+                <>
+                  <span className="w-3 h-3 rounded-full border-2 border-transparent border-t-white animate-spin" />
+                  <span>Archiving...</span>
+                </>
+              ) : (
+                <>
+                  <Archive size={14} className="text-[var(--status-warning)]" />
+                  <span>Archive Organization</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={confirm}
+        title={`Archive "${org.name}"?`}
+        message="This workspace will transition to read-only mode and all scheduled scans will be paused. You can restore it later."
+        confirmLabel="Archive Workspace"
+        variant="warning"
+        loading={archiving}
+        onConfirm={doArchive}
+        onCancel={() => setConfirm(false)}
+      />
+    </>
+  );
+}
+
+// ─── Reactivate / Restore organization ───────────────────────────────────────
+
+function ReactivateSection({
+  org,
+  mode,
+  onUpdated,
+}: {
+  org: Org;
+  mode: 'restore' | 'reactivate';
+  onUpdated?: (org: Org) => void;
+}) {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [confirm, setConfirm] = useState(false);
+  const [reactivating, setReactivating] = useState(false);
+
+  const isRestore = mode === 'restore';
+
+  const doReactivate = useCallback(async () => {
+    setReactivating(true);
+    try {
+      const updated = await orgService.reactivateOrg(org.id, org.version);
+      void queryClient.invalidateQueries({ queryKey: ['organizations'] });
+      void queryClient.invalidateQueries({ queryKey: ['v2-organizations'] });
+      void queryClient.invalidateQueries({ queryKey: ['org', org.id] });
+      void queryClient.invalidateQueries({ queryKey: ['organization-policy', org.id] });
+      toast.success(isRestore ? `"${org.name}" has been restored to active status` : `"${org.name}" has been reactivated`);
+      if (onUpdated && updated) {
+        onUpdated(updated);
+      } else {
+        window.location.reload();
+      }
+    } catch (e: unknown) {
+      const ee = e as { response?: { data?: { error?: { detail?: string } } }; error?: { detail?: string }; message?: string };
+      toast.error(ee?.response?.data?.error?.detail ?? ee?.error?.detail ?? ee?.message ?? 'Reactivation failed');
+    } finally {
+      setReactivating(false);
+      setConfirm(false);
+    }
+  }, [org.id, org.name, org.version, isRestore, onUpdated, toast, queryClient]);
+
+  return (
+    <>
+      <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-start gap-3.5">
+          <div className="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--status-success)] flex-shrink-0 mt-0.5 shadow-2xs">
+            <RotateCcw size={18} />
+          </div>
+          <div>
+            <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">
+              {isRestore ? 'Restore Organization Workspace' : 'Reactivate Organization Workspace'}
+            </h4>
+            <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
+              {isRestore
+                ? 'Restore this archived organization to active operational status and enable scanning and management.'
+                : 'Reactivate this suspended organization to restore member access and scanning capabilities.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="p-5 space-y-4">
+          <p className="text-xs text-[var(--text-secondary)] m-0">
+            Reactivation will immediately re-enable full write access for workspace members and allow scheduled and on-demand security scans.
+          </p>
+
+          <div className="pt-3 flex justify-end border-t border-[var(--border-subtle)]">
+            <button
+              type="button"
+              disabled={reactivating}
+              onClick={() => setConfirm(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[var(--status-success-bg,rgba(34,197,94,0.1))] hover:bg-[var(--status-success-border,rgba(34,197,94,0.3))] text-[var(--status-success)] border border-[var(--status-success-border,rgba(34,197,94,0.3))] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
+            >
+              {reactivating ? (
+                <>
+                  <span className="w-3 h-3 rounded-full border-2 border-transparent border-t-white animate-spin" />
+                  <span>Reactivating...</span>
+                </>
+              ) : (
+                <>
+                  <RotateCcw size={14} />
+                  <span>{isRestore ? 'Restore Workspace' : 'Reactivate Workspace'}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={confirm}
+        title={isRestore ? `Restore "${org.name}"?` : `Reactivate "${org.name}"?`}
+        message={isRestore ? 'The organization will return to active operational status with full read/write access.' : 'The organization will be reactivated.'}
+        confirmLabel={isRestore ? 'Restore Workspace' : 'Reactivate Workspace'}
+        variant="warning"
+        loading={reactivating}
+        onConfirm={doReactivate}
+        onCancel={() => setConfirm(false)}
+      />
+    </>
+  );
+}
+
 // ─── Delete organization ──────────────────────────────────────────────────────
 
 function DeleteSection({ org, onDeleted }: { org: Org; onDeleted: () => void }) {
   const toast = useToast();
+  const queryClient = useQueryClient();
   const [confirmInput, setConfirmInput] = useState('');
   const [confirm, setConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -147,18 +401,22 @@ function DeleteSection({ org, onDeleted }: { org: Org; onDeleted: () => void }) 
   const doDelete = useCallback(async () => {
     setDeleting(true);
     try {
-      await orgService.deleteOrg(org.id);
+      await orgService.deleteOrg(org.id, org.version);
       if (orgStore.getOrgId() === org.id) orgStore.clear();
-      toast.success(`"${org.name}" has been permanently deleted`);
+      void queryClient.invalidateQueries({ queryKey: ['organizations'] });
+      void queryClient.invalidateQueries({ queryKey: ['v2-organizations'] });
+      void queryClient.invalidateQueries({ queryKey: ['v2-capabilities'] });
+      void queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
+      toast.success(`"${org.name}" has been deleted`);
       onDeleted();
     } catch (e: unknown) {
-      const ee = e as { error?: { detail?: string }; message?: string };
-      toast.error(ee?.error?.detail ?? ee?.message ?? 'Delete operation failed');
+      const ee = e as { response?: { data?: { error?: { detail?: string } } }; error?: { detail?: string }; message?: string };
+      toast.error(ee?.response?.data?.error?.detail ?? ee?.error?.detail ?? ee?.message ?? 'Delete operation failed');
     } finally {
       setDeleting(false);
       setConfirm(false);
     }
-  }, [org.id, org.name, onDeleted, toast]);
+  }, [org.id, org.name, org.version, onDeleted, toast, queryClient]);
 
   return (
     <>
@@ -172,7 +430,7 @@ function DeleteSection({ org, onDeleted }: { org: Org; onDeleted: () => void }) 
               Delete Organization Workspace
             </h4>
             <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
-              Permanently purge this organization along with all monitored targets, vulnerability scans, findings repositories, team memberships, and generated reports. This action is irreversible.
+              Deactivate this organization workspace. All monitored targets, vulnerability scans, scheduled routines, team memberships, and generated reports will be soft-deleted.
             </p>
           </div>
         </div>
@@ -202,7 +460,7 @@ function DeleteSection({ org, onDeleted }: { org: Org; onDeleted: () => void }) 
               {deleting ? (
                 <>
                   <span className="w-3 h-3 rounded-full border-2 border-transparent border-t-white animate-spin" />
-                  <span>Purging...</span>
+                  <span>Deleting...</span>
                 </>
               ) : (
                 <>
@@ -217,9 +475,9 @@ function DeleteSection({ org, onDeleted }: { org: Org; onDeleted: () => void }) 
 
       <ConfirmDialog
         open={confirm}
-        title={`Permanently delete "${org.name}"?`}
-        message="All targets, scans, reports, and findings associated with this tenant will be permanently wiped. This operation cannot be reversed."
-        confirmLabel="Permanently Delete"
+        title={`Delete "${org.name}"?`}
+        message="All targets, scans, reports, and findings associated with this tenant will be deactivated. This operation cannot be easily reversed."
+        confirmLabel="Delete Organization"
         variant="danger"
         loading={deleting}
         onConfirm={doDelete}
@@ -233,6 +491,7 @@ function DeleteSection({ org, onDeleted }: { org: Org; onDeleted: () => void }) 
 
 function LeaveSection({ org, onLeft }: { org: Org; onLeft: () => void }) {
   const toast = useToast();
+  const queryClient = useQueryClient();
   const [confirm, setConfirm] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
@@ -241,16 +500,20 @@ function LeaveSection({ org, onLeft }: { org: Org; onLeft: () => void }) {
     try {
       await orgService.leaveOrg(org.id);
       if (orgStore.getOrgId() === org.id) orgStore.clear();
-      toast.success('You have left the organization');
+      void queryClient.invalidateQueries({ queryKey: ['organizations'] });
+      void queryClient.invalidateQueries({ queryKey: ['v2-organizations'] });
+      void queryClient.invalidateQueries({ queryKey: ['v2-capabilities'] });
+      void queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
+      toast.success(`You have left "${org.name}"`);
       onLeft();
     } catch (e: unknown) {
-      const ee = e as { error?: { detail?: string }; message?: string };
-      toast.error(ee?.error?.detail ?? ee?.message ?? 'Failed to leave organization');
+      const ee = e as { response?: { data?: { error?: { detail?: string } } }; error?: { detail?: string }; message?: string };
+      toast.error(ee?.response?.data?.error?.detail ?? ee?.error?.detail ?? ee?.message ?? 'Failed to leave organization');
     } finally {
       setLeaving(false);
       setConfirm(false);
     }
-  }, [org.id, onLeft, toast]);
+  }, [org.id, org.name, onLeft, toast, queryClient]);
 
   return (
     <>
@@ -293,8 +556,17 @@ function LeaveSection({ org, onLeft }: { org: Org; onLeft: () => void }) {
               onClick={() => setConfirm(true)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-xs"
             >
-              <LogOut size={14} />
-              <span>Leave Organization</span>
+              {leaving ? (
+                <>
+                  <span className="w-3 h-3 rounded-full border-2 border-transparent border-t-white animate-spin" />
+                  <span>Leaving...</span>
+                </>
+              ) : (
+                <>
+                  <LogOut size={14} />
+                  <span>Leave Organization</span>
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -320,29 +592,85 @@ export function OrgDangerTab({
   org,
   myRole,
   onOrgGone,
+  onOrgUpdated,
 }: {
   org: Org;
   myRole: string;
   onOrgGone: () => void;
+  onOrgUpdated?: (updatedOrg: Org) => void;
 }) {
+  const { user } = useAuth();
+  const normalizedRole = myRole.replace('role_', '').toLowerCase();
+  const isOwner = normalizedRole === 'owner' || (Boolean(user?.id) && Boolean(org.owner_id) && user?.id === org.owner_id);
+  const canManage = isOwner || normalizedRole === 'admin';
+
+  const isDeleted = Boolean(org.deleted_at);
+  const isArchived = Boolean(org.is_archived) && !isDeleted;
+  const isSuspended = !org.is_active && !isArchived && !isDeleted;
+  const isActive = org.is_active && !isArchived && !isDeleted;
+
+  if (isDeleted) {
+    return (
+      <div className="space-y-6">
+        <DangerHeader />
+        <DeletedBanner org={org} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <div className="pb-1">
-        <h3 className="text-sm font-bold text-[var(--sev-critical-text)] m-0 flex items-center gap-2">
-          <ShieldAlert size={16} /> Danger Zone &amp; Destructive Operations
-        </h3>
-        <p className="text-xs text-[var(--text-muted)] mt-1">
-          Root administrative actions and irreversible tenant lifecycle procedures.
-        </p>
-      </div>
+      <DangerHeader />
 
-      {myRole === 'owner' ? (
-        <div className="space-y-6">
-          <TransferSection org={org} />
-          <DeleteSection org={org} onDeleted={onOrgGone} />
+      {/* State banner when archived or suspended */}
+      {isArchived && (
+        <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--status-warning)] flex items-start gap-3 text-xs text-[var(--text-primary)]">
+          <Archive size={16} className="text-[var(--status-warning)] flex-shrink-0 mt-0.5" />
+          <div>
+            <span className="font-bold block">Organization is Archived (Read-Only)</span>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5 m-0">
+              This workspace is currently archived. Monitored targets and findings are in read-only mode, and background scheduled scans are paused.
+            </p>
+          </div>
         </div>
-      ) : (
-        <LeaveSection org={org} onLeft={onOrgGone} />
+      )}
+
+      {isSuspended && (
+        <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--sev-high-border)] flex items-start gap-3 text-xs text-[var(--text-primary)]">
+          <AlertTriangle size={16} className="text-[var(--sev-high-text)] flex-shrink-0 mt-0.5" />
+          <div>
+            <span className="font-bold block">Organization is Suspended</span>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5 m-0">
+              Workspace access and background scanning have been suspended. Reactivate the organization to restore operations.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Lifecycle controls according to active state */}
+      {isActive && (
+        <>
+          {isOwner && <TransferSection org={org} onUpdated={onOrgUpdated} />}
+          {!isOwner && <LeaveSection org={org} onLeft={onOrgGone} />}
+          {canManage && <ArchiveSection org={org} onUpdated={onOrgUpdated} />}
+          {isOwner && <DeleteSection org={org} onDeleted={onOrgGone} />}
+        </>
+      )}
+
+      {/* Lifecycle controls according to archived state */}
+      {isArchived && (
+        <>
+          {canManage && <ReactivateSection org={org} mode="restore" onUpdated={onOrgUpdated} />}
+          {isOwner && <DeleteSection org={org} onDeleted={onOrgGone} />}
+        </>
+      )}
+
+      {/* Lifecycle controls according to suspended state */}
+      {isSuspended && (
+        <>
+          {canManage && <ReactivateSection org={org} mode="reactivate" onUpdated={onOrgUpdated} />}
+          {isOwner && <DeleteSection org={org} onDeleted={onOrgGone} />}
+        </>
       )}
     </div>
   );

@@ -11,8 +11,10 @@ interface RoleBadgeProps {
  * Colors are 100% token-driven — no hardcoded hex values.
  */
 export function RoleBadge({ role }: RoleBadgeProps) {
-  const isOwner  = role === 'owner';
-  const isAdmin  = role === 'admin';
+  const normalized = (role || '').toLowerCase().trim();
+  const isOwner  = normalized === 'owner' || normalized === 'role_owner';
+  const isAdmin  = normalized === 'admin' || normalized === 'role_admin';
+  const displayRole = normalized === 'role_member' ? 'member' : normalized.startsWith('role_') ? normalized.replace('role_', '') : role;
 
   const color      = isOwner ? 'var(--status-warning)'   : isAdmin ? 'var(--accent-primary)'    : 'var(--text-secondary)';
   const background = isOwner ? 'var(--warning-dim)'      : isAdmin ? 'var(--accent-subtle)'      : 'var(--bg-elevated)';
@@ -38,7 +40,7 @@ export function RoleBadge({ role }: RoleBadgeProps) {
       {isOwner && <Crown  size={12} weight="fill" />}
       {isAdmin && <Shield size={12} weight="fill" />}
       {!isOwner && !isAdmin && <Eye size={12} />}
-      {role}
+      {displayRole}
     </span>
   );
 }

@@ -63,6 +63,12 @@ export interface Org {
   slug:         string;
   plan:         string;
   is_active:    boolean;
+  is_archived?: boolean;
+  archived_at?: string | null;
+  archived_by?: string | null;
+  deleted_at?:  string | null;
+  deleted_by?:  string | null;
+  version?:     number;
   owner_id:     string;
   description?: string;
   logo_url?:    string;
@@ -94,7 +100,33 @@ export interface UpdateOrgPayload {
 
 export interface InvitePayload {
   email: string;
-  role:  'admin' | 'analyst' | 'viewer';
+  role:  'admin' | 'analyst' | 'viewer' | 'role_admin' | 'role_member' | 'role_viewer';
+}
+
+export interface V2InvitationPreview {
+  org_id:        string;
+  org_name:      string;
+  org_slug:      string;
+  role:          string;
+  target_email?: string;
+  email?:        string;
+  expires_at:    string;
+}
+
+export interface V2InvitationAcceptResult {
+  membership_id: string;
+  org_id:        string;
+  org_name?:     string;
+  org_slug?:     string;
+  role_id?:      string;
+  role?:         string;
+  workspace_id?: string;
+}
+
+export interface V2InvitationDeclineResult {
+  invitation_id: string;
+  org_id:        string;
+  status:        string;
 }
 
 export interface OrgStats {
@@ -137,11 +169,15 @@ function mapV2OrgItemToOrg(item: V2OrganizationListItem): Org {
     slug: org.slug,
     plan: org.plan_id ?? 'free',  // V2 has plan_id, fallback to 'free'
     is_active: org.is_active,
+    is_archived: (org as any).is_archived ?? false,
+    archived_at: (org as any).archived_at ?? null,
+    archived_by: (org as any).archived_by ?? null,
+    deleted_at: (org as any).deleted_at ?? null,
+    deleted_by: (org as any).deleted_by ?? null,
+    version: (org as any).version,
     owner_id: org.owner_id,
     description: org.description ?? undefined,
     my_role: membership.role_id,
-    // V2 doesn't provide these — not needed by OrgSwitcher
-    // logo_url, website, industry, created_at, member_count, limits
   };
 }
 
@@ -155,24 +191,29 @@ export const orgService = {
   },
 
   async getOrg(id: string): Promise<Org> {
-    try {
-      const res = await ptkClient.get<any>(`/api/v2/organizations/${encodeURIComponent(id)}`);
-      const orgData = res.data?.data || res.data;
-      return {
-        id: orgData.id || id,
-        name: orgData.name || 'Organization',
-        slug: orgData.slug || '',
-        owner_id: orgData.owner_id || '',
-        plan: (orgData.plan_id || 'free').toLowerCase(),
-        is_active: orgData.is_active ?? true,
-        created_at: orgData.created_at || new Date().toISOString(),
-        member_count: orgData.member_count ?? 1,
-        my_role: orgData.my_role ?? 'viewer',
-      };
-    } catch {
-      const res = await ptkClient.get<Org>(API_ENDPOINTS.ORGS.GET(id));
-      return res.data;
-    }
+    const res = await ptkClient.get<any>(API_ENDPOINTS.ORGS.GET(id));
+    const orgData = res.data?.data || res.data;
+    return {
+      id: orgData.id || id,
+      name: orgData.name || 'Organization',
+      slug: orgData.slug || '',
+      owner_id: orgData.owner_id || '',
+      plan: (orgData.plan_id || 'free').toLowerCase(),
+      is_active: orgData.is_active ?? true,
+      is_archived: orgData.is_archived ?? false,
+      archived_at: orgData.archived_at ?? null,
+      archived_by: orgData.archived_by ?? null,
+      deleted_at: orgData.deleted_at ?? null,
+      deleted_by: orgData.deleted_by ?? null,
+      version: orgData.version,
+      created_at: orgData.created_at || new Date().toISOString(),
+      member_count: orgData.member_count ?? 1,
+      my_role: orgData.my_role ?? 'viewer',
+      description: orgData.description ?? undefined,
+      logo_url: orgData.logo_url ?? undefined,
+      website: orgData.website ?? undefined,
+      industry: orgData.industry ?? undefined,
+    };
   },
 
   async createOrg(payload: CreateOrgPayload): Promise<Org> {
@@ -206,12 +247,8 @@ export const orgService = {
   },
 
   async updateOrg(id: string, payload: UpdateOrgPayload): Promise<Org> {
-    const res = await ptkClient.put<Org>(API_ENDPOINTS.ORGS.UPDATE(id), payload);
+    const res = await ptkClient.patch<Org>(API_ENDPOINTS.ORGS.UPDATE(id), payload);
     return res.data;
-  },
-
-  async deleteOrg(id: string): Promise<void> {
-    await ptkClient.delete(API_ENDPOINTS.ORGS.DELETE(id));
   },
 
   async listMembers(id: string): Promise<OrgMember[]> {
@@ -292,54 +329,115 @@ export const orgService = {
     return res.data;
   },
 
+  async inviteMember(orgId: string, payload: InvitePayload): Promise<unknown> {
+    const roleId = mapRoleToV2RoleId(payload.role);
+    const res = await ptkClient.post<any>(API_ENDPOINTS.INVITATIONS_V2.CREATE(orgId), {
+      email: payload.email,
+      role: roleId,
+    });
+    return (res.data as any)?.data ?? res.data;
+  },
+
+  async listInvitations(orgId: string, limit = 50, offset = 0, status?: string): Promise<unknown[]> {
+    const res = await ptkClient.get<any>(API_ENDPOINTS.INVITATIONS_V2.LIST(orgId, limit, offset, status));
+    const rawItems = Array.isArray(res.data) ? res.data : ((res.data as any)?.data ?? (res.data as any)?.items ?? []);
+    return (Array.isArray(rawItems) ? rawItems : []).map((item: any) => ({
+      ...item,
+      email: item.target_email || item.email,
+    }));
+  },
+
+  async revokeInvitation(orgId: string, invId: string): Promise<void> {
+    await ptkClient.delete(API_ENDPOINTS.INVITATIONS_V2.REVOKE(orgId, invId));
+  },
+
+  async resendInvitation(orgId: string, invId: string): Promise<void> {
+    await ptkClient.post(API_ENDPOINTS.INVITATIONS_V2.RESEND(orgId, invId), {});
+  },
+
+  async previewInvitation(token: string): Promise<V2InvitationPreview> {
+    const res = await ptkClient.get(API_ENDPOINTS.INVITATIONS_V2.PREVIEW(token));
+    const payload = (res.data as any)?.data || res.data;
+    const targetEmail = payload?.target_email || payload?.email;
+    return {
+      ...payload,
+      target_email: targetEmail,
+      email: targetEmail,
+    } as V2InvitationPreview;
+  },
+
+  async acceptInvitation(token: string): Promise<V2InvitationAcceptResult> {
+    const res = await ptkClient.post<any>(
+      API_ENDPOINTS.INVITATIONS_V2.ACCEPT,
+      { token },
+    );
+    const payload = (res.data as any)?.data || res.data;
+    return payload as V2InvitationAcceptResult;
+  },
+
+  async declineInvitation(token: string): Promise<V2InvitationDeclineResult> {
+    const res = await ptkClient.post<any>(
+      API_ENDPOINTS.INVITATIONS_V2.DECLINE,
+      { token },
+    );
+    const payload = (res.data as any)?.data || res.data;
+    return payload as V2InvitationDeclineResult;
+  },
+
+  async deleteOrg(id: string, expectedVersion?: number): Promise<void> {
+    const config = typeof expectedVersion === 'number'
+      ? { params: { expected_version: expectedVersion } }
+      : undefined;
+    await ptkClient.delete(API_ENDPOINTS.ORGS.DELETE(id), config);
+  },
+
   async leaveOrg(id: string): Promise<void> {
     await ptkClient.delete(API_ENDPOINTS.ORGS.LEAVE(id));
   },
 
-  async inviteMember(orgId: string, payload: InvitePayload): Promise<void> {
-    await ptkClient.post(API_ENDPOINTS.ORGS.INVITE(orgId), payload);
+  async transferOwnership(orgId: string, newOwnerId: string, expectedVersion?: number): Promise<any> {
+    const payload: { new_owner_id: string; expected_version?: number } = {
+      new_owner_id: newOwnerId,
+    };
+    if (typeof expectedVersion === 'number') {
+      payload.expected_version = expectedVersion;
+    }
+    const res = await ptkClient.post<any>(API_ENDPOINTS.ORGS.TRANSFER(orgId), payload);
+    return res.data?.data || res.data;
   },
 
-  async listInvitations(orgId: string): Promise<unknown[]> {
-    const res = await ptkClient.get<any>(API_ENDPOINTS.ORGS.INVITATIONS(orgId));
-    // Backend uses paginated() — unwrap items array
-    return Array.isArray(res.data) ? res.data : (res.data?.items ?? []);
+  async archiveOrg(id: string, expectedVersion?: number): Promise<any> {
+    const payload = typeof expectedVersion === 'number' ? { expected_version: expectedVersion } : {};
+    const res = await ptkClient.post<any>(API_ENDPOINTS.ORGS.ARCHIVE(id), payload);
+    return res.data?.data || res.data;
   },
 
-  async revokeInvitation(orgId: string, invId: string): Promise<void> {
-    await ptkClient.delete(API_ENDPOINTS.ORGS.REVOKE_INVITATION(orgId, invId));
+  async suspendOrg(id: string, expectedVersion?: number): Promise<any> {
+    const payload = typeof expectedVersion === 'number' ? { expected_version: expectedVersion } : {};
+    const res = await ptkClient.post<any>(API_ENDPOINTS.ORGS.SUSPEND(id), payload);
+    return res.data?.data || res.data;
   },
 
-  async resendInvitation(orgId: string, invId: string): Promise<void> {
-    await ptkClient.post(API_ENDPOINTS.ORGS.RESEND_INVITATION(orgId, invId), {});
+  async reactivateOrg(id: string, expectedVersion?: number): Promise<any> {
+    const payload = typeof expectedVersion === 'number' ? { expected_version: expectedVersion } : {};
+    const res = await ptkClient.post<any>(API_ENDPOINTS.ORGS.REACTIVATE(id), payload);
+    return res.data?.data || res.data;
   },
 
-  async previewInvitation(token: string): Promise<{ org_id: string; org_name: string; org_slug: string; role: string; email?: string; expires_at: string }> {
-    const res = await ptkClient.get(API_ENDPOINTS.ORGS.PREVIEW_INVITATION(token));
-    const payload = (res.data as any)?.data || res.data;
-    return payload as { org_id: string; org_name: string; org_slug: string; role: string; email?: string; expires_at: string };
-  },
-
-  async acceptInvitation(token: string): Promise<{ org_id: string; role: string }> {
-    const res = await ptkClient.post<{ org_id: string; role: string }>(
-      API_ENDPOINTS.ORGS.ACCEPT_INVITATION,
-      { token },
-    );
-    return res.data;
-  },
-
-  async transferOwnership(orgId: string, newOwnerUserId: string): Promise<void> {
-    await ptkClient.post(API_ENDPOINTS.ORGS.TRANSFER(orgId), { new_owner_user_id: newOwnerUserId });
+  async restoreOrg(id: string, expectedVersion?: number): Promise<any> {
+    return this.reactivateOrg(id, expectedVersion);
   },
 
   async getStats(id: string): Promise<OrgStats> {
-    const res = await ptkClient.get<OrgStats>(API_ENDPOINTS.ORGS.STATS(id));
-    return res.data;
+    const res = await ptkClient.get<any>(API_ENDPOINTS.ORGS.STATS(id));
+    const payload = res.data?.data || res.data;
+    return payload as OrgStats;
   },
 
-  async getActivity(id: string, limit = 10): Promise<OrgActivityEvent[]> {
-    const res = await ptkClient.get<OrgActivityEvent[]>(API_ENDPOINTS.ORGS.ACTIVITY(id, limit));
-    return Array.isArray(res.data) ? res.data : [];
+  async getActivity(id: string, limit = 25, offset = 0, category?: string): Promise<OrgActivityEvent[]> {
+    const res = await ptkClient.get<any>(API_ENDPOINTS.ORGS.ACTIVITY(id, limit, offset, category));
+    const rawItems = Array.isArray(res.data) ? res.data : (res.data?.data ?? res.data?.items ?? []);
+    return Array.isArray(rawItems) ? rawItems : [];
   },
 };
 

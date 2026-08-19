@@ -24,7 +24,9 @@ export function OrgOverviewTab({
   const { data: policy } = useOrganizationPolicy(org.id);
 
   useEffect(() => {
+    if (!org.id) return;
     let dead = false;
+    setLoading(true);
     Promise.all([
       orgService.getStats(org.id),
       orgService.getActivity(org.id, 25),
@@ -50,6 +52,7 @@ export function OrgOverviewTab({
   }, [org.id]);
 
   const doRefresh = useCallback(() => {
+    if (!org.id) return;
     setRefreshing(true);
     orgService.getActivity(org.id, 25)
       .then(setActivity)
