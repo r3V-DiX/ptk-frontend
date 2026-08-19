@@ -35,9 +35,9 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
 
   return (
     <>
-      {/* ── Desktop sidebar wrapper (reserves exact space so main content never shifts on hover) ── */}
+      {/* ── Desktop sidebar wrapper (hidden on mobile, uses slide-out drawer instead) ── */}
       <div
-        className={`sh-sidebar-wrapper${collapsed ? ' sh-sidebar-wrapper--collapsed' : ''}${collapsed && hovered ? ' sh-sidebar-wrapper--hovered' : ''}`}
+        className={`hidden md:block sh-sidebar-wrapper${collapsed ? ' sh-sidebar-wrapper--collapsed' : ''}${collapsed && hovered ? ' sh-sidebar-wrapper--hovered' : ''}`}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >

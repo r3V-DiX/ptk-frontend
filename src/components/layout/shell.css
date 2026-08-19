@@ -1915,14 +1915,16 @@
    RESPONSIVE
    ────────────────────────────────────────────────────────────── */
 
-/* Desktop: hamburger hidden, brand hidden (logo lives in sidebar). */
+/* Desktop: hamburger hidden, brand hidden (logo lives in sidebar), mobile drawer hidden. */
 @media (min-width: 768px) {
   .tn-hamburger-wrap { display: none; }
+  .sh-sidebar-mobile { display: none !important; }
 }
 
-/* Mobile: hamburger shown, brand shown, full-width search hidden.
+/* Mobile: hamburger shown, brand shown, full-width search hidden, desktop sidebar hidden.
    The AI entry point becomes the round floating launcher. */
 @media (max-width: 767px) {
+  .sh-sidebar-wrapper { display: none !important; }
   .sh-topnav {
     padding: 0 var(--space-sm, 8px);
     gap: var(--space-xs, 4px);

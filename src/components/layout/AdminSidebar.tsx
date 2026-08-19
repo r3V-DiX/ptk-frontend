@@ -34,9 +34,9 @@ export default function AdminSidebar({ mobileOpen, setMobileOpen }: AdminSidebar
 
   return (
     <>
-      {/* ── Desktop sidebar wrapper ── */}
+      {/* ── Desktop sidebar wrapper (hidden on mobile, uses slide-out drawer instead) ── */}
       <div
-        className={`sh-sidebar-wrapper${collapsed ? ' sh-sidebar-wrapper--collapsed' : ''}${collapsed && hovered ? ' sh-sidebar-wrapper--hovered' : ''}`}
+        className={`hidden md:block sh-sidebar-wrapper${collapsed ? ' sh-sidebar-wrapper--collapsed' : ''}${collapsed && hovered ? ' sh-sidebar-wrapper--hovered' : ''}`}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
