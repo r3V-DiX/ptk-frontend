@@ -8,33 +8,11 @@ export default function ThemeToggle() {
 
   return (
     <button
+      type="button"
       onClick={toggleTheme}
       title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
       aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-      style={{
-        display:         'flex',
-        alignItems:      'center',
-        justifyContent:  'center',
-        width:           32,
-        height:          32,
-        borderRadius:    8,
-        border:          'none',
-        backgroundColor: 'transparent',
-        color:           'var(--text-secondary)',
-        cursor:          'pointer',
-        flexShrink:      0,
-        transition:      'background 0.18s ease, color 0.18s ease',
-      }}
-      onMouseEnter={e => {
-        const el = e.currentTarget as HTMLElement;
-        el.style.backgroundColor = 'var(--bg-elevated)';
-        el.style.color           = 'var(--text-primary)';
-      }}
-      onMouseLeave={e => {
-        const el = e.currentTarget as HTMLElement;
-        el.style.backgroundColor = 'transparent';
-        el.style.color           = 'var(--text-secondary)';
-      }}
+      className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-all shadow-2xs flex-shrink-0"
     >
       {isDark ? (
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">

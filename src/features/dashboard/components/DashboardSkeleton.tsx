@@ -4,7 +4,7 @@
 // executive layout and are built purely from Tailwind utilities + FI-1
 // tokens (animate-pulse is reduced-motion gated by the global block).
 
-import { useState, type FormEvent } from 'react';
+import { useState, useRef, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -99,6 +99,7 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
   const isAdmin = user?.role === 'ADMIN';
   const [quickTarget, setQuickTarget] = useState('');
   const [isLaunching, setIsLaunching] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleQuickScan = async (e: FormEvent) => {
     e.preventDefault();
@@ -131,17 +132,22 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
     }
   };
 
+  const focusScanInput = () => {
+    inputRef.current?.focus();
+    inputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
   return (
     <div className="flex flex-col gap-6 w-full">
       {/* ── 1. Hero Command Center Surface ── */}
-      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-8 shadow-xs relative overflow-hidden">
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-8 shadow-xs relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[var(--border-subtle)]">
           <div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] text-[11px] font-bold uppercase tracking-wider mb-2.5">
               <Sparkles size={12} />
               <span>Cybersecurity Operations Center</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--text-primary)] m-0">
+            <h1 className="text-xl sm:text-3xl font-black tracking-tight text-[var(--text-primary)] m-0">
               Welcome to Pentoolkit, <span className="text-[var(--accent-primary)]">{fullName || 'Operator'}</span>
             </h1>
             <p className="mt-1.5 text-xs sm:text-sm text-[var(--text-secondary)] max-w-2xl leading-relaxed">
@@ -167,23 +173,24 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
                 <Crosshair size={19} className="text-[var(--accent-primary-text)]" />
               </div>
               <input
+                ref={inputRef}
                 id="dash-quick-scan-input"
                 name="quickScanTarget"
                 type="text"
                 disabled={isLaunching}
                 value={quickTarget}
                 onChange={(e) => setQuickTarget(e.target.value)}
-                placeholder="e.g. rivedix.com, api.example.com, or 192.168.1.1"
-                className="w-full h-12 sm:h-13 pl-12 pr-32 text-sm sm:text-base font-mono font-medium bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:font-mono placeholder:text-sm outline-none transition-all shadow-2xs disabled:opacity-50"
+                placeholder="e.g. example.com, api.domain.com, or 192.168.1.1"
+                className="w-full h-12 sm:h-13 pl-11 sm:pl-12 pr-4 sm:pr-32 text-xs sm:text-base font-mono font-medium bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:font-mono placeholder:text-xs sm:placeholder:text-sm outline-none transition-all shadow-2xs disabled:opacity-50"
               />
-              <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-xs font-mono font-bold text-[var(--accent-primary-text)] shadow-2xs pointer-events-none">
+              <div className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-xs font-mono font-bold text-[var(--accent-primary-text)] shadow-2xs pointer-events-none">
                 ⚡ Quick Check
               </div>
             </div>
             <button
               type="submit"
               disabled={!quickTarget.trim() || isLaunching}
-              className="inline-flex items-center justify-center gap-2 h-12 sm:h-13 px-7 text-xs sm:text-sm font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap shadow-md shadow-[var(--accent-primary)]/20 flex-shrink-0"
+              className="inline-flex items-center justify-center gap-2 h-12 sm:h-13 px-6 sm:px-7 text-xs sm:text-sm font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap shadow-md shadow-[var(--accent-primary)]/20 flex-shrink-0"
             >
               {isLaunching ? (
                 <>
@@ -205,7 +212,7 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
       </div>
 
       {/* ── 2. Onboarding Workflow Milestones ── */}
-      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 shadow-xs space-y-4">
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-2">
             <Layers size={15} className="text-[var(--accent-primary-text)]" />
@@ -216,22 +223,31 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
           <span className="text-[11px] font-mono text-[var(--text-muted)]">Step 2 of 3</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
           {/* Step 1: Configured */}
-          <div className="flex items-start gap-3.5 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs">
+          <Link
+            href={isAdmin ? '/dashboard/org-settings' : '/dashboard/profile'}
+            className="flex items-start gap-3.5 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-all shadow-2xs no-underline group"
+          >
             <div className="p-1.5 rounded-lg bg-[var(--status-success-bg)] text-[var(--status-success)] flex-shrink-0 mt-0.5 border border-[var(--status-success)]">
               <CheckCircle2 size={16} strokeWidth={2.5} />
             </div>
             <div>
-              <p className="text-xs font-bold text-[var(--text-primary)] m-0">1. Workspace Configured</p>
+              <p className="text-xs font-bold text-[var(--text-primary)] m-0 group-hover:text-[var(--accent-primary)] transition-colors">
+                1. Workspace Configured
+              </p>
               <p className="text-[11px] text-[var(--text-muted)] mt-1 leading-relaxed m-0">
                 Organization tenancy authenticated and ready for security workloads.
               </p>
             </div>
-          </div>
+          </Link>
 
           {/* Step 2: First Scan Active */}
-          <div className="flex items-start gap-3.5 p-4 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] ring-1 ring-[var(--accent-primary)] shadow-2xs">
+          <button
+            type="button"
+            onClick={focusScanInput}
+            className="flex items-start gap-3.5 p-4 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] ring-1 ring-[var(--accent-primary)] shadow-2xs text-left cursor-pointer transition-all hover:bg-[var(--accent-subtle)]/80"
+          >
             <div className="p-1.5 rounded-lg bg-[var(--accent-primary)] text-[var(--text-inverse)] flex-shrink-0 mt-0.5">
               <ScanSearch size={16} strokeWidth={2.5} />
             </div>
@@ -241,20 +257,25 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
                 Input your target above to run automated reconnaissance and vulnerability probing.
               </p>
             </div>
-          </div>
+          </button>
 
           {/* Step 3: Triage */}
-          <div className="flex items-start gap-3.5 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] opacity-70">
+          <Link
+            href="/dashboard/findings"
+            className="flex items-start gap-3.5 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] opacity-80 hover:opacity-100 transition-all no-underline group"
+          >
             <div className="p-1.5 rounded-lg bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-default)] flex-shrink-0 mt-0.5">
               <Circle size={16} />
             </div>
             <div>
-              <p className="text-xs font-bold text-[var(--text-primary)] m-0">3. Review Security Score</p>
+              <p className="text-xs font-bold text-[var(--text-primary)] m-0 group-hover:text-[var(--accent-primary)] transition-colors">
+                3. Review Security Score
+              </p>
               <p className="text-[11px] text-[var(--text-muted)] mt-1 leading-relaxed m-0">
                 Triage detected CVE vulnerabilities, CVSS scores, and automated remediation playbooks.
               </p>
             </div>
-          </div>
+          </Link>
         </div>
       </div>
 

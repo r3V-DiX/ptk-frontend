@@ -1923,7 +1923,12 @@
 /* Mobile: hamburger shown, brand shown, full-width search hidden.
    The AI entry point becomes the round floating launcher. */
 @media (max-width: 767px) {
-  .sh-topnav { padding: 0 var(--space-md); }
+  .sh-topnav {
+    padding: 0 var(--space-sm, 8px);
+    gap: var(--space-xs, 4px);
+    max-width: 100vw;
+    overflow-x: clip;
+  }
   .tn-hamburger-wrap { display: flex; }
   .sh-topnav__brand { display: flex; }
   .sh-search { display: none !important; }

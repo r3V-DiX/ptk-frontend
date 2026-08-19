@@ -91,8 +91,8 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
           </button>
         </div>
 
-        {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="sh-breadcrumb">
+        {/* Breadcrumb — hidden on mobile so header does not overflow */}
+        <nav aria-label="Breadcrumb" className="sh-breadcrumb hidden md:flex">
           {segments.map((seg, i) => {
             const isLast = i === segments.length - 1;
             const href   = '/' + segments.slice(0, i + 1).join('/');

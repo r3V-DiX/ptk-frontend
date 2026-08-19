@@ -141,7 +141,7 @@ export function TopNavActions() {
 
   return (
     <>
-      <div className="flex items-center gap-4 flex-1 justify-end min-w-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 flex-1 justify-end min-w-0">
         {/* ── 1. Wide Global Command & Search Trigger ── */}
         <div className="flex-1 max-w-xl mx-2 hidden md:block">
           <button
@@ -162,19 +162,25 @@ export function TopNavActions() {
         </div>
 
         {/* ── 2. Context Switchers (Org & IA Workspace) ── */}
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           <OrgSwitcher />
-          <WorkspaceSwitcher />
+          <div className="hidden sm:block">
+            <WorkspaceSwitcher />
+          </div>
         </div>
 
         <div className="h-4 w-px bg-[var(--border-default)] flex-shrink-0 hidden sm:block" />
 
         {/* ── 3. Utility Group (Add, Theme, Notification, Live Badge) ── */}
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <QuickActions />
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          <div className="hidden sm:block">
+            <QuickActions />
+          </div>
           <ThemeToggle />
           <NotificationBell />
-          <SessionStatus />
+          <div className="hidden md:block">
+            <SessionStatus />
+          </div>
         </div>
 
         <div className="h-4 w-px bg-[var(--border-default)] flex-shrink-0 hidden sm:block" />
@@ -187,12 +193,12 @@ export function TopNavActions() {
             aria-label="User profile menu"
             aria-expanded={userMenuOpen}
             aria-haspopup="menu"
-            className="flex items-center gap-2.5 p-1 pr-2.5 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-all cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 sm:gap-2.5 p-1 sm:pr-2.5 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-all cursor-pointer shadow-2xs"
           >
             <div className="w-7.5 h-7.5 rounded-lg bg-[var(--accent-primary)] text-[var(--text-inverse)] flex items-center justify-center font-bold text-xs shadow-2xs">
               {initials}
             </div>
-            <div className="hidden lg:flex flex-col text-left">
+            <div className="hidden xl:flex flex-col text-left">
               <span className="text-xs font-bold text-[var(--text-primary)] leading-tight truncate max-w-[130px]">
                 {fullName || 'Operator'}
               </span>
