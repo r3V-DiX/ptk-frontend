@@ -279,19 +279,19 @@ export default function ScansPage() {
                     </div>
 
                     {/* Actions Group */}
-                    <div className="flex items-center gap-3 flex-wrap">
+                    <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap w-full sm:w-auto">
                         <button
                             type="button"
                             onClick={handleManualRefresh}
                             disabled={refreshing}
-                            className="inline-flex items-center gap-2 h-11 px-5 rounded-xl text-xs sm:text-sm font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                            className="inline-flex items-center justify-center gap-2 h-10 sm:h-11 px-4 sm:px-5 rounded-xl text-xs sm:text-sm font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs disabled:opacity-50 flex-1 sm:flex-initial"
                         >
                             <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
                             <span>Refresh</span>
                         </button>
                         <Link
                             href="/dashboard/scans/new"
-                            className="inline-flex items-center gap-2 h-11 px-6 rounded-xl text-xs sm:text-sm font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all cursor-pointer shadow-xs no-underline"
+                            className="inline-flex items-center justify-center gap-2 h-10 sm:h-11 px-5 sm:px-6 rounded-xl text-xs sm:text-sm font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all cursor-pointer shadow-xs no-underline flex-1 sm:flex-initial"
                         >
                             <Play size={14} className="fill-current" />
                             <span>New Scan</span>
@@ -300,22 +300,22 @@ export default function ScansPage() {
                 </div>
 
                 {/* Bottom Metric Badges Row */}
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5 pt-5 border-t border-[var(--border-subtle)]">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5 pt-5 border-t border-[var(--border-subtle)]">
                     {[
                         { label: 'Total Scans', value: scanStats?.total ?? (singlesTotal + bulksTotal), color: 'text-[var(--text-primary)]' },
                         { label: 'Completed', value: scanStats?.completed ?? completedCount, color: 'text-[var(--status-success)]' },
                         { label: 'In Progress', value: scanStats?.running ?? runningCount, color: 'text-[var(--accent-primary)]' },
                         { label: 'Queued', value: scanStats?.queued ?? 0, color: 'text-[var(--text-secondary)]' },
-                        { label: 'Failed / Error', value: scanStats?.failed ?? 0, color: 'text-[var(--sev-critical-text)]' },
+                        { label: 'Failed / Error', value: scanStats?.failed ?? 0, color: 'text-[var(--sev-critical-text)]', extraClass: 'col-span-2 sm:col-span-1' },
                     ].map((s) => (
                         <div
                             key={s.label}
-                            className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs text-center flex flex-col items-center justify-center"
+                            className={`p-3.5 sm:p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs text-center flex flex-col items-center justify-center ${s.extraClass ?? ''}`}
                         >
-                            <span className={`text-2xl sm:text-3xl font-black font-mono leading-none tracking-tight ${s.color}`}>
+                            <span className={`text-xl sm:text-3xl font-black font-mono leading-none tracking-tight ${s.color}`}>
                                 {s.value}
                             </span>
-                            <span className="text-[11px] uppercase font-bold text-[var(--text-muted)] tracking-wider mt-2">
+                            <span className="text-[10px] sm:text-[11px] uppercase font-bold text-[var(--text-muted)] tracking-wider mt-1.5 sm:mt-2">
                                 {s.label}
                             </span>
                         </div>
@@ -383,8 +383,8 @@ export default function ScansPage() {
 
             {/* ── SCAN TABLE ──────────────────────────────────────────────────── */}
             <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
-                {/* Table header */}
-                <div className="scans-table-header grid items-center gap-4 px-6 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]" style={{
+                {/* Table header — desktop only, mobile uses cards */}
+                <div className="scans-table-header hidden md:grid items-center gap-4 px-6 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]" style={{
                     gridTemplateColumns: TABLE_COLS,
                 }}>
                     {['TARGET', 'TYPE', 'STATUS', 'TOOLS', 'FINDINGS', 'STARTED', ''].map((h, i) => (

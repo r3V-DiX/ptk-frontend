@@ -108,64 +108,64 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
 
         return (
             <>
-                {isMobile ? (
-                    <div className="scan-mobile-card" onClick={() => router.push(href)}
-                        onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-                        style={{ ...rowBase, display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 16px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                            <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0, ...mono }}>
+                {/* Mobile card view (< 768px) */}
+                <div className="block md:hidden scan-mobile-card" onClick={() => router.push(href)}
+                    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+                    style={{ ...rowBase, display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 16px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                        <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0, ...mono }}>
+                            {target}
+                        </span>
+                        <CategoryBadge category="bulk" />
+                        <StatusPill status={b.status} />
+                        <button onClick={e => { e.stopPropagation(); setShowConfirm(true); }} disabled={deleting}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4, display: 'flex' }}>
+                            <Trash2 size={13} />
+                        </button>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <FindingsPills count={findings} />
+                        <span style={{ color: 'var(--border-strong)', fontSize: 10 }}>·</span>
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>{b.completed_targets}/{b.total_targets} targets</span>
+                        <span style={{ color: 'var(--border-strong)', fontSize: 10 }}>·</span>
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>{relativeTime(b.completed_at ?? b.created_at)}</span>
+                        {tools.slice(0, 2).map(t => <ToolPill key={t} name={t} />)}
+                        {tools.length > 2 && <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>+{tools.length - 2}</span>}
+                    </div>
+                </div>
+
+                {/* Desktop grid view (>= 768px) */}
+                <div className="hidden md:grid scan-row-grid" onClick={() => router.push(href)}
+                    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+                    style={{ ...rowBase, gridTemplateColumns: TABLE_COLS, alignItems: 'center', gap: 16, padding: '14px 20px', borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent' }}>
+                    <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...mono }}>
                                 {target}
                             </span>
-                            <CategoryBadge category="bulk" />
-                            <StatusPill status={b.status} />
-                            <button onClick={e => { e.stopPropagation(); setShowConfirm(true); }} disabled={deleting}
-                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4, display: 'flex' }}>
-                                <Trash2 size={13} />
-                            </button>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                            <FindingsPills count={findings} />
-                            <span style={{ color: 'var(--border-strong)', fontSize: 10 }}>·</span>
-                            <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>{b.completed_targets}/{b.total_targets} targets</span>
-                            <span style={{ color: 'var(--border-strong)', fontSize: 10 }}>·</span>
-                            <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>{relativeTime(b.completed_at ?? b.created_at)}</span>
-                            {tools.slice(0, 2).map(t => <ToolPill key={t} name={t} />)}
-                            {tools.length > 2 && <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>+{tools.length - 2}</span>}
+                            <PresetBadge preset={b.preset} tools={tools} />
                         </div>
                     </div>
-                ) : (
-                    <div className="scan-row-grid" onClick={() => router.push(href)}
-                        onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-                        style={{ ...rowBase, display: 'grid', gridTemplateColumns: TABLE_COLS, alignItems: 'center', gap: 16, padding: '14px 20px', borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent' }}>
-                        <div style={{ minWidth: 0 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                                <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...mono }}>
-                                    {target}
-                                </span>
-                                <PresetBadge preset={b.preset} tools={tools} />
-                            </div>
-                        </div>
-                        <div><CategoryBadge category="bulk" /></div>
-                        <div><StatusPill status={b.status} /></div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                            {tools.slice(0, 3).map(t => <ToolPill key={t} name={t} />)}
-                            {tools.length > 3 && <span style={{ fontSize: 11, color: 'var(--text-muted)', alignSelf: 'center' }}>+{tools.length - 3}</span>}
-                        </div>
-                        <div><FindingsPills count={findings} /></div>
-                        <div>
-                            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{relativeTime(b.started_at ?? b.created_at)}</div>
-                            <div style={{ marginTop: 2 }}>
-                                <BulkProgressBar completed={b.completed_targets} total={b.total_targets} status={b.status} />
-                            </div>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }} onClick={e => e.stopPropagation()}>
-                            {hovered && deleteBtn()}
-                            <div style={{ width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent-primary)' }}>
-                                <ArrowRight size={15} />
-                            </div>
+                    <div><CategoryBadge category="bulk" /></div>
+                    <div><StatusPill status={b.status} /></div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                        {tools.slice(0, 3).map(t => <ToolPill key={t} name={t} />)}
+                        {tools.length > 3 && <span style={{ fontSize: 11, color: 'var(--text-muted)', alignSelf: 'center' }}>+{tools.length - 3}</span>}
+                    </div>
+                    <div><FindingsPills count={findings} /></div>
+                    <div>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{relativeTime(b.started_at ?? b.created_at)}</div>
+                        <div style={{ marginTop: 2 }}>
+                            <BulkProgressBar completed={b.completed_targets} total={b.total_targets} status={b.status} />
                         </div>
                     </div>
-                )}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }} onClick={e => e.stopPropagation()}>
+                        {hovered && deleteBtn()}
+                        <div style={{ width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent-primary)' }}>
+                            <ArrowRight size={15} />
+                        </div>
+                    </div>
+                </div>
 
                 {showConfirm && createPortal(
                     <ConfirmDialog open={showConfirm} title="Delete bulk scan"
@@ -207,87 +207,87 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
 
     return (
         <>
-            {isMobile ? (
-                <div className="scan-mobile-card" onClick={() => router.push(href)}
-                    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-                    style={{ ...rowBase, display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 16px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                        <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0, ...mono }}>
+            {/* Mobile card view (< 768px) */}
+            <div className="block md:hidden scan-mobile-card" onClick={() => router.push(href)}
+                onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+                style={{ ...rowBase, display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 16px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                    <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0, ...mono }}>
+                        {s.target}
+                    </span>
+                    <CategoryBadge category={item.category} />
+                    {Boolean(s.ai_insights) && <AiBadge />}
+                    <StatusPill status={s.status} />
+                    <button onClick={e => { e.stopPropagation(); setShowConfirm(true); }} disabled={deleting}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4, display: 'flex' }}>
+                        <Trash2 size={13} />
+                    </button>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <FindingsPills count={findings} bySev={bySev} />
+                    {coverageBadge}
+                    <span style={{ color: 'var(--border-strong)', fontSize: 10 }}>·</span>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>{calcDuration(s.started_at, s.completed_at)}</span>
+                    <span style={{ color: 'var(--border-strong)', fontSize: 10 }}>·</span>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>{relativeTime(s.completed_at ?? s.started_at)}</span>
+                    {tools.slice(0, 2).map(t => <ToolPill key={t} name={t} />)}
+                    {tools.length > 2 && <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>+{tools.length - 2}</span>}
+                </div>
+            </div>
+
+            {/* Desktop grid view (>= 768px) */}
+            <div className="hidden md:grid scan-row-grid" onClick={() => router.push(href)}
+                onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+                style={{ ...rowBase, gridTemplateColumns: TABLE_COLS, alignItems: 'center', gap: 16, padding: '16px 24px', borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent' }}>
+
+                {/* TARGET */}
+                <div style={{ minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...mono }}>
                             {s.target}
                         </span>
-                        <CategoryBadge category={item.category} />
+                        <PresetBadge preset={s.preset} tools={tools} />
                         {Boolean(s.ai_insights) && <AiBadge />}
-                        <StatusPill status={s.status} />
-                        <button onClick={e => { e.stopPropagation(); setShowConfirm(true); }} disabled={deleting}
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4, display: 'flex' }}>
-                            <Trash2 size={13} />
-                        </button>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <FindingsPills count={findings} bySev={bySev} />
-                        {coverageBadge}
-                        <span style={{ color: 'var(--border-strong)', fontSize: 10 }}>·</span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>{calcDuration(s.started_at, s.completed_at)}</span>
-                        <span style={{ color: 'var(--border-strong)', fontSize: 10 }}>·</span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>{relativeTime(s.completed_at ?? s.started_at)}</span>
-                        {tools.slice(0, 2).map(t => <ToolPill key={t} name={t} />)}
-                        {tools.length > 2 && <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>+{tools.length - 2}</span>}
                     </div>
                 </div>
-            ) : (
-                <div className="scan-row-grid" onClick={() => router.push(href)}
-                    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-                    style={{ ...rowBase, display: 'grid', gridTemplateColumns: TABLE_COLS, alignItems: 'center', gap: 16, padding: '16px 24px', borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent' }}>
 
-                    {/* TARGET */}
-                    <div style={{ minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                            <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...mono }}>
-                                {s.target}
-                            </span>
-                            <PresetBadge preset={s.preset} tools={tools} />
-                            {Boolean(s.ai_insights) && <AiBadge />}
+                {/* TYPE */}
+                <div><CategoryBadge category={item.category} /></div>
+
+                {/* STATUS + optional execution coverage */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                    <StatusPill status={s.status} />
+                    {coverageBadge}
+                </div>
+
+                {/* TOOLS */}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                    {tools.slice(0, 3).map(t => <ToolPill key={t} name={t} />)}
+                    {tools.length > 3 && <span style={{ fontSize: 11, color: 'var(--text-muted)', alignSelf: 'center' }}>+{tools.length - 3}</span>}
+                    {tools.length === 0 && <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>—</span>}
+                </div>
+
+                {/* FINDINGS — proportional mini-bar + dot counts */}
+                <div><FindingsPills count={findings} bySev={bySev} /></div>
+
+                {/* STARTED */}
+                <div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>{relativeTime(s.completed_at ?? s.started_at)}</div>
+                    {s.started_at && s.completed_at && (
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                            took {calcDuration(s.started_at, s.completed_at)}
                         </div>
-                    </div>
+                    )}
+                </div>
 
-                    {/* TYPE */}
-                    <div><CategoryBadge category={item.category} /></div>
-
-                    {/* STATUS + optional execution coverage */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
-                        <StatusPill status={s.status} />
-                        {coverageBadge}
-                    </div>
-
-                    {/* TOOLS */}
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                        {tools.slice(0, 3).map(t => <ToolPill key={t} name={t} />)}
-                        {tools.length > 3 && <span style={{ fontSize: 11, color: 'var(--text-muted)', alignSelf: 'center' }}>+{tools.length - 3}</span>}
-                        {tools.length === 0 && <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>—</span>}
-                    </div>
-
-                    {/* FINDINGS — proportional mini-bar + dot counts */}
-                    <div><FindingsPills count={findings} bySev={bySev} /></div>
-
-                    {/* STARTED */}
-                    <div>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>{relativeTime(s.completed_at ?? s.started_at)}</div>
-                        {s.started_at && s.completed_at && (
-                            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-                                took {calcDuration(s.started_at, s.completed_at)}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* ACTIONS */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }} onClick={e => e.stopPropagation()}>
-                        {hovered && deleteBtn()}
-                        <div style={{ width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent-primary)' }}>
-                            <ArrowRight size={15} />
-                        </div>
+                {/* ACTIONS */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }} onClick={e => e.stopPropagation()}>
+                    {hovered && deleteBtn()}
+                    <div style={{ width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent-primary)' }}>
+                        <ArrowRight size={15} />
                     </div>
                 </div>
-            )}
+            </div>
 
             <style>{`
                 @media (max-width: 399px) { .scan-mobile-card { padding: 10px 12px !important; } }
