@@ -78,22 +78,17 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
     <header role="banner" className="sh-topnav">
       {/* ── Left: brand + hamburger + sidebar-toggle + breadcrumb ── */}
       <div className="sh-topnav__left">
-        {/* Brand — mobile only (the wordmark lives in the sidebar on desktop) */}
-        <Link href="/dashboard" className="sh-topnav__brand" aria-label="Pentoolkit home">
-          <Image src="/logo.svg" alt="Pentoolkit" width={112} height={38} unoptimized priority />
-        </Link>
-
-        {/* Hamburger — mobile only */}
-        <div className="tn-hamburger-wrap">
-          <button
-            type="button"
-            className="sh-icon-btn"
-            onClick={onMenuClick}
-            aria-label="Open navigation menu"
-          >
-            <Menu size={18} />
-          </button>
-        </div>
+        {/* Mobile Brand & Navigation Drawer Trigger — unified interactive pill */}
+        <button
+          type="button"
+          onClick={onMenuClick}
+          className="flex md:hidden items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-all cursor-pointer shadow-2xs group flex-shrink-0"
+          aria-label="Open navigation menu"
+          title="Open navigation menu"
+        >
+          <Menu size={16} className="text-[var(--text-secondary)] group-hover:text-[var(--accent-primary-text)] transition-colors flex-shrink-0" />
+          <Image src="/logo.svg" alt="Pentoolkit" width={92} height={28} unoptimized priority className="h-5.5 w-auto" />
+        </button>
 
         {/* Breadcrumb — hidden on mobile so header does not overflow */}
         <nav aria-label="Breadcrumb" className="sh-breadcrumb hidden md:flex">
