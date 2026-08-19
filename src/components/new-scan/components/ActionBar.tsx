@@ -1,100 +1,59 @@
 // src/components/new-scan/components/ActionBar.tsx
+'use client';
 
 import React from 'react';
-import { ArrowLeft, ArrowRight, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Play, Loader2 } from 'lucide-react';
+import { cn } from '@/lib/cn';
 
 interface ActionBarProps {
-    onBack?:       () => void;
-    onNext:        () => void;
-    nextLabel:     string;
-    nextDisabled?: boolean;
-    loading?:      boolean;
+  onBack?:       () => void;
+  onNext:        () => void;
+  nextLabel:     string;
+  nextDisabled?: boolean;
+  loading?:      boolean;
 }
 
 export default function ActionBar({ onBack, onNext, nextLabel, nextDisabled, loading }: ActionBarProps) {
-    const isLaunch = nextLabel === 'Launch Scan' || nextLabel === 'Deploy Schedule' || nextLabel === 'Launching...' || nextLabel === 'Review & Launch';
+  const isLaunch = nextLabel === 'Launch Scan' || nextLabel === 'Deploy Schedule' || nextLabel === 'Launching...' || nextLabel === 'Review & Launch';
 
-    return (
-        <div style={{
-            height:          58,
-            flexShrink:      0,
-            display:         'flex',
-            alignItems:      'center',
-            justifyContent:  'space-between',
-            paddingLeft:     'clamp(12px, 4vw, 28px)',
-            paddingRight:    'clamp(12px, 4vw, 28px)',
-            borderTop:       '1px solid var(--border-default)',
-            backgroundColor: 'var(--bg-card)',
-        }}>
+  return (
+    <div className="h-14 shrink-0 flex items-center justify-between px-5 md:px-7 border-t border-border bg-card">
+      {/* Back button */}
+      <div>
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors"
+          >
+            <ArrowLeft size={14} />
+            Back
+          </button>
+        )}
+      </div>
 
-            {/* Back */}
-            <div>
-                {onBack && (
-                    <button
-                        type="button"
-                        onClick={onBack}
-                        style={{
-                            display:         'inline-flex',
-                            alignItems:      'center',
-                            gap:             6,
-                            padding:         '0 14px',
-                            height:          40,
-                            borderRadius:    'var(--radius-sm)',
-                            border:          '1px solid var(--border-default)',
-                            backgroundColor: 'transparent',
-                            color:           'var(--text-secondary)',
-                            cursor:          'pointer',
-                            fontFamily:      'var(--font-sans)',
-                            fontSize:        13,
-                            fontWeight:      500,
-                            transition:      'all var(--transition-fast)',
-                        }}
-                        onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-primary)'; el.style.borderColor = 'var(--border-strong)'; }}
-                        onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-secondary)'; el.style.borderColor = 'var(--border-default)'; }}
-                    >
-                        <ArrowLeft size={14} />
-                        Back
-                    </button>
-                )}
-            </div>
-
-            {/* Next / Launch */}
-            <button
-                type="button"
-                onClick={onNext}
-                disabled={nextDisabled}
-                style={{
-                    display:         'inline-flex',
-                    alignItems:      'center',
-                    gap:             8,
-                    padding:         '0 22px',
-                    height:          40,
-                    borderRadius:    'var(--radius-sm)',
-                    border:          '1px solid transparent',
-                    backgroundColor: nextDisabled ? 'var(--bg-elevated)' : 'var(--accent-primary)',
-                    color:           nextDisabled ? 'var(--text-muted)'   : 'var(--text-inverse)',
-                    cursor:          nextDisabled ? 'not-allowed'          : 'pointer',
-                    opacity:         nextDisabled ? 0.5                    : 1,
-                    fontFamily:      'var(--font-sans)',
-                    fontSize:        13,
-                    fontWeight:      600,
-                    transition:      'all var(--transition-fast)',
-                }}
-                onMouseEnter={e => {
-                    if (!nextDisabled) (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary-hover)';
-                }}
-                onMouseLeave={e => {
-                    if (!nextDisabled) (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary)';
-                }}
-            >
-                {loading
-                    ? <span style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid currentColor', borderTopColor: 'transparent', animation: 'ns-spin .75s linear infinite', display: 'inline-block', flexShrink: 0 }} />
-                    : isLaunch
-                    ? <Play size={13} fill="currentColor" />
-                    : <ArrowRight size={14} />
-                }
-                {nextLabel}
-            </button>
-        </div>
-    );
+      {/* Next / Launch button */}
+      <button
+        type="button"
+        onClick={onNext}
+        disabled={nextDisabled}
+        className={cn(
+          'inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold transition-all shadow-sm',
+          nextDisabled
+            ? 'border border-border bg-surface-2 text-text-disabled cursor-not-allowed opacity-60'
+            : 'border border-transparent bg-primary text-text-inverse hover:brightness-110 active:scale-[0.98]'
+        )}
+      >
+        {loading ? (
+          <Loader2 size={14} className="animate-spin" />
+        ) : isLaunch ? (
+          <Play size={12} fill="currentColor" />
+        ) : (
+          <ArrowRight size={14} />
+        )}
+        {nextLabel}
+      </button>
+    </div>
+  );
 }
+

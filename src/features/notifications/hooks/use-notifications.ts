@@ -27,5 +27,7 @@ export function useNotifications(options: ListNotificationsOptions = {}) {
     queryKey: notificationKeys.list(orgId, options),
     queryFn: () => notificationsService.listNotifications(options),
     staleTime: 5_000,
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: true,
   });
 }

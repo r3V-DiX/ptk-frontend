@@ -10,7 +10,7 @@ import {
   WarningCircle,
   Trash,
 } from '@phosphor-icons/react';
-import { MONO } from '../shared';
+import { cn } from '@/lib/cn';
 
 interface BulkTargetsInputProps {
   value: string;
@@ -25,7 +25,7 @@ function normalizeLine(line: string): string {
   let cleaned = line.trim();
   if (cleaned.startsWith('https://')) cleaned = cleaned.replace('https://', '');
   else if (cleaned.startsWith('http://')) cleaned = cleaned.replace('http://', '');
-  if (cleaned.includes('/') && !cleaned.includes('/') && !/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(cleaned)) {
+  if (cleaned.includes('/') && !/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(cleaned)) {
     cleaned = cleaned.split('/')[0];
   }
   return cleaned;
@@ -99,89 +99,43 @@ export default function BulkTargetsInput({
   );
 
   return (
-    <div style={{ width: '100%' }}>
+    <div className="w-full space-y-3">
       {/* Tab bar + telemetry strip */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 10,
-          flexWrap: 'wrap',
-          gap: 10,
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            background: 'var(--bg-elevated)',
-            padding: 2,
-            borderRadius: 'var(--radius-sm)',
-            border: '1px solid var(--border-default)',
-          }}
-        >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1 rounded-lg border border-border bg-surface-1 p-1">
           <button
             type="button"
             onClick={() => setTab('paste')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '5px 12px',
-              fontSize: 12,
-              fontWeight: tab === 'paste' ? 600 : 500,
-              background: tab === 'paste' ? 'var(--bg-card)' : 'transparent',
-              color: tab === 'paste' ? 'var(--text-primary)' : 'var(--text-muted)',
-              border: 'none',
-              borderRadius: 'var(--radius-xs, 4px)',
-              cursor: 'pointer',
-              boxShadow: tab === 'paste' ? 'var(--shadow-sm)' : 'none',
-            }}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all',
+              tab === 'paste'
+                ? 'bg-card text-text-primary shadow-sm border border-border'
+                : 'text-text-muted hover:text-text-primary'
+            )}
           >
-            <TextT size={13} />
+            <TextT size={14} weight="bold" />
             Direct Paste
           </button>
           <button
             type="button"
             onClick={() => setTab('upload')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '5px 12px',
-              fontSize: 12,
-              fontWeight: tab === 'upload' ? 600 : 500,
-              background: tab === 'upload' ? 'var(--bg-card)' : 'transparent',
-              color: tab === 'upload' ? 'var(--text-primary)' : 'var(--text-muted)',
-              border: 'none',
-              borderRadius: 'var(--radius-xs, 4px)',
-              cursor: 'pointer',
-              boxShadow: tab === 'upload' ? 'var(--shadow-sm)' : 'none',
-            }}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all',
+              tab === 'upload'
+                ? 'bg-card text-text-primary shadow-sm border border-border'
+                : 'text-text-muted hover:text-text-primary'
+            )}
           >
-            <UploadSimple size={13} />
+            <UploadSimple size={14} weight="bold" />
             Upload File
           </button>
         </div>
 
         {/* Telemetry Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="flex items-center gap-2">
           {stats.total > 0 && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                fontSize: 11,
-                fontFamily: 'var(--font-mono)',
-                color: 'var(--text-secondary)',
-                background: 'var(--bg-elevated)',
-                padding: '3px 8px',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--border-default)',
-              }}
-            >
-              <span>{stats.unique} unique</span>
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-1 px-3 py-1 text-xs font-mono text-text-secondary">
+              <span className="font-semibold text-text-primary">{stats.unique} unique</span>
               <span>·</span>
               <span>{stats.domainCount} hosts</span>
               <span>·</span>
@@ -194,21 +148,9 @@ export default function BulkTargetsInput({
               type="button"
               onClick={handleDeduplicate}
               title="Remove duplicate and format target lines"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                padding: '4px 10px',
-                borderRadius: 'var(--radius-sm)',
-                background: 'var(--accent-subtle)',
-                border: '1px solid var(--accent-border)',
-                color: 'var(--accent-primary)',
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors"
             >
-              <Sparkle size={12} weight="fill" />
+              <Sparkle size={13} weight="fill" />
               Deduplicate ({stats.duplicates})
             </button>
           )}
@@ -218,17 +160,9 @@ export default function BulkTargetsInput({
               type="button"
               onClick={handleClear}
               title="Clear all targets"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-muted)',
-                cursor: 'pointer',
-                padding: 4,
-              }}
+              className="rounded-lg p-1.5 text-text-muted hover:bg-surface-2 hover:text-red-400 transition-colors"
             >
-              <Trash size={13} />
+              <Trash size={15} />
             </button>
           )}
         </div>
@@ -245,29 +179,13 @@ export default function BulkTargetsInput({
             setUploadName(null);
           }}
           placeholder={'api.example.com\n192.168.1.1\n10.0.0.0/24\nauth.service.internal'}
-          rows={10}
-          style={{
-            width: '100%',
-            padding: '14px 16px',
-            fontFamily: 'var(--font-mono)',
-            fontSize: 13,
-            lineHeight: 1.8,
-            color: 'var(--text-primary)',
-            backgroundColor: 'var(--bg-card)',
-            border: `1px solid ${error ? 'var(--sev-high-border)' : 'var(--border-default)'}`,
-            borderRadius: 'var(--radius-md)',
-            outline: 'none',
-            resize: 'vertical',
-            boxSizing: 'border-box',
-            boxShadow: error ? '0 0 0 3px var(--sev-high-bg)' : 'none',
-            transition: 'border-color var(--transition-fast)',
-          }}
-          onFocus={(e) => {
-            if (!error) e.currentTarget.style.borderColor = 'var(--accent-primary)';
-          }}
-          onBlur={(e) => {
-            if (!error) e.currentTarget.style.borderColor = 'var(--border-default)';
-          }}
+          rows={9}
+          className={cn(
+            'w-full rounded-xl border bg-card p-4 font-mono text-sm leading-relaxed text-text-primary outline-none shadow-sm transition-all duration-150 placeholder:text-text-muted',
+            error
+              ? 'border-red-500/50 ring-2 ring-red-500/20'
+              : 'border-border hover:border-border-strong focus:border-primary focus:ring-2 focus:ring-primary/20'
+          )}
         />
       )}
 
@@ -286,74 +204,34 @@ export default function BulkTargetsInput({
             if (f) processFile(f);
           }}
           onClick={() => fileRef.current?.click()}
-          style={{
-            width: '100%',
-            height: 220,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 12,
-            border: `1.5px dashed ${dragging ? 'var(--accent-primary)' : 'var(--border-strong)'}`,
-            borderRadius: 'var(--radius-md)',
-            cursor: 'pointer',
-            backgroundColor: dragging ? 'var(--accent-subtle)' : 'var(--bg-card)',
-            transition: 'all var(--transition-fast)',
-          }}
+          className={cn(
+            'flex h-56 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed transition-all duration-150',
+            dragging
+              ? 'border-primary bg-primary/5'
+              : 'border-border bg-card hover:border-primary/50 hover:bg-surface-1'
+          )}
         >
-          <div
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 'var(--radius-md)',
-              background: 'var(--bg-elevated)',
-              border: '1px solid var(--border-default)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--accent-primary)',
-            }}
-          >
-            <UploadSimple size={20} weight="bold" />
+          <div className="flex size-11 items-center justify-center rounded-xl border border-border bg-surface-2 text-primary shadow-sm">
+            <UploadSimple size={22} weight="bold" />
           </div>
-          <div style={{ textAlign: 'center' }}>
-            <p
-              style={{
-                fontSize: 13,
-                fontWeight: 600,
-                color: 'var(--text-primary)',
-                margin: '0 0 4px',
-              }}
-            >
-              {dragging ? 'Release to upload target manifest' : 'Drop target manifest (.txt) here'}
+          <div className="text-center">
+            <p className="text-sm font-semibold text-text-primary">
+              {dragging ? 'Drop manifest file here' : 'Drop target manifest (.txt) here'}
             </p>
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
-              or click to browse from filesystem (plain text, one target per line)
+            <p className="mt-0.5 text-xs text-text-muted">
+              or click to browse from local filesystem (plain text, one target per line)
             </p>
           </div>
           {uploadName && (
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                fontSize: 11,
-                fontWeight: 600,
-                color: 'var(--status-success)',
-                background: 'var(--status-success-bg)',
-                padding: '3px 10px',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--status-success-border)',
-              }}
-            >
-              <CheckCircle size={12} weight="fill" /> {uploadName} loaded
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400">
+              <CheckCircle size={13} weight="fill" /> {uploadName} loaded
             </span>
           )}
           <input
             ref={fileRef}
             type="file"
             accept=".txt,text/plain"
-            style={{ display: 'none' }}
+            className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) processFile(f);
@@ -364,17 +242,8 @@ export default function BulkTargetsInput({
       )}
 
       {error && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            color: 'var(--sev-high-text)',
-            fontSize: 12,
-            marginTop: 8,
-          }}
-        >
-          <WarningCircle size={14} weight="fill" />
+        <div className="flex items-center gap-2 text-xs font-medium text-red-400">
+          <WarningCircle size={15} weight="fill" className="shrink-0" />
           <span>{error}</span>
         </div>
       )}

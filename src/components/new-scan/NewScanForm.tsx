@@ -1,8 +1,6 @@
 'use client';
 // Path: src/components/new-scan/NewScanForm.tsx
-//
-// Orchestrator only — state, handlers, step routing, submit.
-// All visual components imported from ./components/
+// Orchestrator: state management, handlers, step routing, submit workflow.
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -12,6 +10,10 @@ import {
   Crosshair,
   Stack,
   Clock,
+  Check,
+  CaretRight,
+  Terminal,
+  Copy,
   type Icon,
 } from '@phosphor-icons/react';
 import { ptkClient } from '@/lib/api/client';
@@ -22,7 +24,7 @@ import type { CreateScheduledScanPayload } from '@/features/scheduled-scans/type
 import { extractError } from './shared';
 import { useToast } from '@/contexts/toast-context';
 import { type ScanMode } from './components/ModeSwitcher';
-import { ToolsPanel, useToolsState } from './components/ToolsPanel';
+import { useToolsState } from './components/ToolsPanel';
 import { SchedulePanel, getActiveCron } from './components/SchedulePanel';
 import { ReviewPanel } from './components/ReviewPanel';
 import { PresetPicker, getPreset } from './components/PresetPicker';
@@ -35,33 +37,28 @@ import { cn } from '@/lib/cn';
 
 // ─── Step definitions ─────────────────────────────────────────────────────────
 
-// Standard:  0=target, 1=preset, 2=launch
-// Custom:    0=target, 1=preset, 2=tools,  3=launch
-// Schedule:  0=target, 1=schedule, 2=preset, 3=launch
-// Custom+Sched: 0=target, 1=schedule, 2=preset, 3=tools, 4=launch
-
 function getSteps(m: ScanMode, isCustom: boolean): string[] {
   if (m === 'schedule') {
     return isCustom
-      ? ['Target', 'Schedule', 'Preset', 'Tools', 'Launch']
-      : ['Target', 'Schedule', 'Preset', 'Launch'];
+      ? ['Target Scope', 'Recurrence', 'Scan Profile', 'Tool Pipeline', 'Verification']
+      : ['Target Scope', 'Recurrence', 'Scan Profile', 'Verification'];
   }
   return isCustom
-    ? ['Target', 'Preset', 'Tools', 'Launch']
-    : ['Target', 'Preset', 'Launch'];
+    ? ['Target Scope', 'Scan Profile', 'Tool Pipeline', 'Launch']
+    : ['Target Scope', 'Scan Profile', 'Launch'];
 }
 
-// ─── Compact inline mode toggle ───────────────────────────────────────────────
+// ─── Segmented Mode Toggle ────────────────────────────────────────────────────
 
 const MODES: { id: ScanMode; label: string; icon: Icon }[] = [
-  { id: 'single',   label: 'Single',   icon: Crosshair },
-  { id: 'bulk',     label: 'Bulk',     icon: Stack },
-  { id: 'schedule', label: 'Schedule', icon: Clock },
+  { id: 'single',   label: 'Single Target', icon: Crosshair },
+  { id: 'bulk',     label: 'Bulk Manifest', icon: Stack },
+  { id: 'schedule', label: 'Schedule',      icon: Clock },
 ];
 
 function InlineModeToggle({ mode, onChange }: { mode: ScanMode; onChange: (m: ScanMode) => void }) {
   return (
-    <div className="flex items-center gap-1 rounded-lg border border-border bg-surface-1 p-1">
+    <div className="flex items-center gap-1 rounded-xl border border-border bg-surface-1 p-1">
       {MODES.map(m => {
         const active = mode === m.id;
         const IconComponent = m.icon;
@@ -71,20 +68,22 @@ function InlineModeToggle({ mode, onChange }: { mode: ScanMode; onChange: (m: Sc
             type="button"
             onClick={() => onChange(m.id)}
             className={cn(
-              'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-all duration-150',
+              'inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all duration-150',
               active
-                ? 'bg-primary text-text-inverse shadow-sm'
+                ? 'bg-card text-primary shadow-sm ring-1 ring-border'
                 : 'text-text-secondary hover:bg-surface-2 hover:text-text-primary'
             )}
           >
-            <IconComponent size={14} weight="regular" />
-            <span className="ns-mode-label">{m.label}</span>
+            <IconComponent size={14} weight={active ? 'bold' : 'regular'} />
+            <span className="hidden sm:inline">{m.label}</span>
           </button>
         );
       })}
     </div>
   );
 }
+
+// ─── Stepper Indicator ─────────────────────────────────────────────────────────
 
 function StepBreadcrumbs({
   steps,
@@ -96,62 +95,43 @@ function StepBreadcrumbs({
   onStepClick: (idx: number) => void;
 }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+    <div className="flex items-center gap-1.5">
       {steps.map((label, i) => {
         const done = i < current;
         const active = i === current;
         return (
-          <button
-            key={label}
-            type="button"
-            disabled={!done}
-            onClick={() => done && onStepClick(i)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              background: 'transparent',
-              border: 'none',
-              padding: '4px 6px',
-              borderRadius: 'var(--radius-sm)',
-              cursor: done ? 'pointer' : 'default',
-              opacity: done || active ? 1 : 0.4,
-              transition: 'all var(--transition-fast)',
-            }}
-            onMouseEnter={e => { if (done) (e.currentTarget as HTMLElement).style.background = 'var(--bg-elevated)'; }}
-            onMouseLeave={e => { if (done) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
-          >
-            <div
-              style={{
-                width: 7,
-                height: 7,
-                borderRadius: '50%',
-                backgroundColor: done || active ? 'var(--accent-primary)' : 'transparent',
-                border: done || active ? 'none' : '1.5px solid var(--border-default)',
-                boxShadow: active ? '0 0 0 2px var(--accent-subtle)' : 'none',
-                flexShrink: 0,
-              }}
-            />
-            <span
-              className="ns-step-name"
-              style={{
-                fontFamily: 'var(--font-sans)',
-                fontSize: 11,
-                fontWeight: active ? 600 : 500,
-                color: active ? 'var(--accent-primary)' : done ? 'var(--text-secondary)' : 'var(--text-muted)',
-              }}
+          <React.Fragment key={label}>
+            <button
+              type="button"
+              disabled={!done}
+              onClick={() => done && onStepClick(i)}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs transition-colors',
+                done ? 'cursor-pointer hover:bg-surface-2 text-text-secondary' : 'cursor-default',
+                active ? 'font-bold text-primary bg-primary/10 border border-primary/25 shadow-sm' : 'text-text-muted opacity-80'
+              )}
             >
-              {label}
-            </span>
+              <span
+                className={cn(
+                  'flex size-4 items-center justify-center rounded-full text-[10px] font-bold font-mono transition-colors',
+                  done ? 'bg-primary text-text-inverse' : active ? 'bg-primary text-text-inverse' : 'bg-surface-2 text-text-muted border border-border'
+                )}
+              >
+                {done ? <Check size={10} weight="bold" /> : i + 1}
+              </span>
+              <span className="hidden md:inline font-medium">{label}</span>
+            </button>
             {i < steps.length - 1 && (
-              <span style={{ fontSize: 10, color: 'var(--border-default)', marginLeft: 2 }}>›</span>
+              <CaretRight size={11} className="text-border shrink-0" />
             )}
-          </button>
+          </React.Fragment>
         );
       })}
     </div>
   );
 }
+
+// ─── Bottom Context Strip ─────────────────────────────────────────────────────
 
 function ContextStrip({
   target,
@@ -167,10 +147,11 @@ function ContextStrip({
   preset: string;
 }) {
   const toast = useToast();
+  const targetCount = targets.split('\n').filter((t) => t.trim()).length;
   const targetVal =
     mode === 'bulk'
-      ? `${targets.split('\n').filter((t) => t.trim()).length} targets`
-      : target || '—';
+      ? (targetCount > 0 ? `${targetCount} target${targetCount !== 1 ? 's' : ''}` : null)
+      : (target.trim() || null);
   const toolsVal = selectedTools.length > 0 ? `${selectedTools.length} tools` : null;
 
   const cliCmd = useMemo(() => {
@@ -189,73 +170,50 @@ function ContextStrip({
   };
 
   return (
-    <div
-      style={{
-        fontFamily: 'var(--font-sans)',
-        fontSize: 11,
-        color: 'var(--text-muted)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        flexWrap: 'wrap',
-      }}
-    >
-      <span
-        style={{
-          fontFamily: 'var(--font-mono)',
-          color: target || targets.trim() ? 'var(--text-primary)' : 'var(--text-muted)',
-          fontWeight: 600,
-        }}
-      >
-        {targetVal}
+    <div className="flex items-center gap-2 text-xs flex-wrap">
+      {/* Target Pill */}
+      <div className={cn(
+        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono',
+        targetVal
+          ? 'border-border bg-surface-1 text-text-primary font-semibold'
+          : 'border-dashed border-border bg-surface-1/50 text-text-muted'
+      )}>
+        <Crosshair size={13} className={targetVal ? 'text-primary' : 'text-text-muted'} />
+        <span className="truncate max-w-[200px]">{targetVal ?? 'No target specified'}</span>
+      </div>
+
+      {/* Mode Badge */}
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-border bg-surface-1 text-[11px] font-semibold text-text-secondary capitalize">
+        {mode === 'schedule' ? 'Schedule' : `${mode} Scan`}
       </span>
-      <span>·</span>
-      <span style={{ textTransform: 'capitalize' }}>{mode}</span>
-      <span>·</span>
-      <span style={{ color: 'var(--accent-primary)', fontWeight: 600 }}>{preset}</span>
+
+      {/* Profile Badge */}
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-primary/20 bg-primary/10 text-[11px] font-semibold text-primary capitalize">
+        {preset} Profile
+      </span>
+
       {toolsVal && (
-        <>
-          <span>·</span>
-          <span>{toolsVal}</span>
-        </>
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-border bg-surface-1 text-[11px] font-mono text-text-muted">
+          {toolsVal}
+        </span>
       )}
 
       {target.trim() && (
         <button
           type="button"
           onClick={copyCli}
-          title={`Copy CLI command:\n${cliCmd}`}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 4,
-            marginLeft: 8,
-            padding: '2px 8px',
-            borderRadius: 'var(--radius-sm)',
-            background: 'var(--bg-elevated)',
-            border: '1px solid var(--border-default)',
-            color: 'var(--text-secondary)',
-            fontSize: 10,
-            fontFamily: 'var(--font-mono)',
-            cursor: 'pointer',
-          }}
-          onMouseEnter={(e) => {
-            (e.currentTarget as HTMLElement).style.borderColor = 'var(--accent-primary)';
-            (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)';
-          }}
-          onMouseLeave={(e) => {
-            (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)';
-            (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)';
-          }}
+          title={`Copy CLI invocation:\n${cliCmd}`}
+          className="ml-1 inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-1 px-2.5 py-1 font-mono text-[11px] text-text-secondary hover:border-primary hover:text-primary hover:bg-surface-2 transition-colors"
         >
-          <span>$</span> copy CLI
+          <Terminal size={12} />
+          <span>Copy CLI</span>
         </button>
       )}
     </div>
   );
 }
 
-// ─── Root ─────────────────────────────────────────────────────────────────────
+// ─── Root Orchestrator ────────────────────────────────────────────────────────
 
 export default function NewScanForm() {
   const router       = useRouter();
@@ -371,7 +329,6 @@ export default function NewScanForm() {
 
       if (mode === 'single') {
         if (targetId && currentPreset !== 'adaptive') {
-          // Use the target-scoped endpoint — handles both single and group targets
           const body: Record<string, unknown> = {
             preset: currentPreset === 'custom' ? 'custom' : currentPreset,
           };
@@ -530,7 +487,7 @@ export default function NewScanForm() {
   const targetCount = mode === 'bulk'
     ? targets.split('\n').filter(t => t.trim()).length
     : 1;
-  const presetStepLabel = mode === 'schedule' ? 'Step 03' : 'Step 02';
+  const presetStepLabel = mode === 'schedule' ? 'Step 3' : 'Step 2';
 
   // ── Target hint — tool-aware placeholder + guidance ───────────────────
   const isTrivyOnly = (
@@ -552,7 +509,6 @@ export default function NewScanForm() {
   // ── Global Keyboard Shortcuts ──────────────────────────────────────────
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Allow Enter to advance when not in textarea
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey || (e.target as HTMLElement)?.tagName === 'INPUT')) {
         if (!nextDisabled) {
           e.preventDefault();
@@ -569,241 +525,155 @@ export default function NewScanForm() {
 
   // ── Render ─────────────────────────────────────────────────────────────
   return (
-    <>
-      <style>{`
-        @keyframes ns-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        * { box-sizing: border-box; }
-
-        /* ── Header responsive ── */
-        @media (max-width: 639px) {
-          .ns-header       { padding: 0 12px !important; gap: 8px !important; }
-          .ns-title        { display: none !important; }
-          .ns-divider      { display: none !important; }
-          .ns-mode-label   { display: none !important; }
-          .ns-mode-btn     { padding: 0 10px !important; }
-          .ns-step-name    { display: none !important; }
-        }
-        @media (max-width: 479px) {
-          .ns-mode-btn     { height: 30px !important; padding: 0 8px !important; }
-        }
-      `}</style>
-
-      {/* Full-height wizard — fills the space between TopNav and viewport bottom */}
-      <div style={{
-        display:         'flex',
-        flexDirection:   'column',
-        height:          '100%',
-        overflow:        'hidden',
-        backgroundColor: 'var(--bg-base)',
-        fontFamily:      'var(--font-sans)',
-      }}>
-
-        {/* ── Wizard header — 52px ── */}
-        <div className="ns-header" style={{
-          height:          52,
-          flexShrink:      0,
-          display:         'flex',
-          alignItems:      'center',
-          justifyContent:  'space-between',
-          padding:         '0 20px',
-          borderBottom:    '1px solid var(--border-default)',
-          backgroundColor: 'var(--bg-card)',
-          gap:             16,
-        }}>
-          {/* Left: back link + title + mode toggle */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
-            <Link
-              href="/dashboard/scans"
-              aria-label="Back to scans"
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 4,
-                color: 'var(--text-muted)', textDecoration: 'none', flexShrink: 0,
-              }}
-              onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--text-primary)')}
-              onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'var(--text-muted)')}
-            >
-              <ArrowLeft size={13} aria-hidden="true" />
-            </Link>
-            <span className="ns-title" style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', flexShrink: 0, fontFamily: 'var(--font-sans)' }}>
-              New Scan
-            </span>
-            <div className="ns-divider" style={{ width: 1, height: 18, backgroundColor: 'var(--border-default)', flexShrink: 0 }} />
-            <InlineModeToggle mode={mode} onChange={handleModeChange} />
-          </div>
-
-          {/* Right: interactive step breadcrumbs */}
-          <StepBreadcrumbs steps={steps} current={step} onStepClick={setStep} />
+    <div className="flex flex-col h-full overflow-hidden bg-surface-1">
+      {/* ── Wizard header ── */}
+      <div className="h-14 shrink-0 flex items-center justify-between px-5 md:px-7 border-b border-border bg-card gap-4">
+        {/* Left: back link + title + mode toggle */}
+        <div className="flex items-center gap-3 md:gap-4 min-w-0">
+          <Link
+            href="/dashboard/scans"
+            aria-label="Back to scans"
+            className="inline-flex size-8 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text-primary hover:bg-surface-2 transition-colors shrink-0"
+          >
+            <ArrowLeft size={16} />
+          </Link>
+          <span className="text-sm font-bold text-text-primary tracking-tight hidden sm:inline shrink-0">
+            Launch Scan
+          </span>
+          <div className="w-px h-5 bg-border hidden sm:block shrink-0" />
+          <InlineModeToggle mode={mode} onChange={handleModeChange} />
         </div>
 
-        {/* ── Content area — fills remaining height ── */}
-        <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+        {/* Right: interactive step breadcrumbs */}
+        <StepBreadcrumbs steps={steps} current={step} onStepClick={setStep} />
+      </div>
 
-          {step === 0 && (
-            <TargetStep
-              mode={mode}
-              target={target}        setTarget={setTarget}
-              targets={targets}      setTargets={setTargets}
-              error={targetError}    clearError={() => setTargetError(null)}
-              onTargetSelect={(host, id) => { setTarget(host); setTargetId(id); }}
-              targetPlaceholder={targetPlaceholder}
-              targetHint={targetHint}
+      {/* ── Wizard Main Stage ── */}
+      <div className="flex-1 flex overflow-hidden">
+        {step === 0 && (
+          <TargetStep
+            mode={mode}
+            target={target}        setTarget={setTarget}
+            targets={targets}      setTargets={setTargets}
+            error={targetError}    clearError={() => setTargetError(null)}
+            onTargetSelect={(host, id) => { setTarget(host); setTargetId(id); }}
+            targetPlaceholder={targetPlaceholder}
+            targetHint={targetHint}
+          />
+        )}
+
+        {mode === 'schedule' && step === 1 && (
+          <SchedulePanel
+            selectedPreset={selectedSchedulePreset}
+            setPreset={setSchedulePreset}
+            customCron={customCron}
+            setCustomCron={setCustomCron}
+          />
+        )}
+
+        {isPresetStep && (
+          <PresetPicker
+            selectedPreset={scanPreset}
+            onSelect={handlePresetSelect}
+            targetCount={targetCount}
+            stepLabel={presetStepLabel}
+            targetId={targetId || undefined}
+          />
+        )}
+
+        {isToolsStep && (
+          <ToolsStep
+            selectedTools={toolsState.selectedTools}
+            onCheck={toolsHandlers.onCheck}
+            onSelectAll={toolsHandlers.onSelectAll}
+            onClearAll={toolsHandlers.onClearAll}
+            activeTools={activeTools}
+            options={toolsState.options}
+            onFieldChange={toolsHandlers.onFieldChange}
+            getNonDefaults={toolsHandlers.getNonDefaults}
+            mode={mode}
+            target={target}
+            targets={targets}
+            saveAsTargets={saveAsTargets}
+            setSaveAsTargets={setSaveAsTargets}
+            targetTag={targetTag}
+            setTargetTag={setTargetTag}
+            submitError={submitError}
+          />
+        )}
+
+        {isLastStep && mode === 'schedule' && (
+          <div className="flex-1 flex overflow-hidden">
+            <LaunchReview
+              target={target}
+              activeCron={activeCron}
+              toolCount={toolsState.selectedTools.length}
             />
-          )}
-
-          {mode === 'schedule' && step === 1 && (
-            <SchedulePanel
-              selectedPreset={selectedSchedulePreset}
-              setPreset={setSchedulePreset}
-              customCron={customCron}
-              setCustomCron={setCustomCron}
-            />
-          )}
-
-          {isPresetStep && (
-            <PresetPicker
-              selectedPreset={scanPreset}
-              onSelect={handlePresetSelect}
-              targetCount={targetCount}
-              stepLabel={presetStepLabel}
-              targetId={targetId || undefined}
-            />
-          )}
-
-          {isToolsStep && (
-            <ToolsStep
-              selectedTools={toolsState.selectedTools}
-              onCheck={toolsHandlers.onCheck}
-              onSelectAll={toolsHandlers.onSelectAll}
-              onClearAll={toolsHandlers.onClearAll}
-              activeTools={activeTools}
-              options={toolsState.options}
-              onFieldChange={toolsHandlers.onFieldChange}
-              getNonDefaults={toolsHandlers.getNonDefaults}
+            <ReviewPanel
               mode={mode}
               target={target}
               targets={targets}
-              saveAsTargets={saveAsTargets}
-              setSaveAsTargets={setSaveAsTargets}
-              targetTag={targetTag}
-              setTargetTag={setTargetTag}
+              activeCron={activeCron}
+              selectedTools={toolsState.selectedTools}
+              notifyComplete={notifyComplete}  setNotifyComplete={setNotifyComplete}
+              notifyFail={notifyFail}          setNotifyFail={setNotifyFail}
               submitError={submitError}
+              saveAsTargets={saveAsTargets}    setSaveAsTargets={setSaveAsTargets}
+              targetTag={targetTag}            setTargetTag={setTargetTag}
             />
-          )}
+          </div>
+        )}
+      </div>
 
-          {isLastStep && mode === 'schedule' && (
-            <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
-              <LaunchReview
-                target={target}
-                activeCron={activeCron}
-                toolCount={toolsState.selectedTools.length}
-              />
-              <ReviewPanel
-                mode={mode}
-                target={target}
-                targets={targets}
-                activeCron={activeCron}
-                selectedTools={toolsState.selectedTools}
-                notifyComplete={notifyComplete}  setNotifyComplete={setNotifyComplete}
-                notifyFail={notifyFail}          setNotifyFail={setNotifyFail}
-                submitError={submitError}
-                saveAsTargets={saveAsTargets}    setSaveAsTargets={setSaveAsTargets}
-                targetTag={targetTag}            setTargetTag={setTargetTag}
-              />
-            </div>
-          )}
+      {/* ── Wizard Action Bar ── */}
+      <div className="h-14 shrink-0 flex items-center justify-between px-5 md:px-7 border-t border-border bg-card gap-4">
+        {/* Left: Context strip */}
+        <ContextStrip
+          target={target}
+          targets={targets}
+          mode={mode}
+          selectedTools={toolsState.selectedTools}
+          preset={scanPreset}
+        />
 
-        </div>
+        {/* Center: Submit error if any on preset step */}
+        {submitError && isPresetStep && (
+          <p className="text-xs text-red-400 font-medium truncate max-w-xs">
+            {submitError}
+          </p>
+        )}
 
-        {/* ── Action bar — 56px ── */}
-        <div style={{
-          height:          56,
-          flexShrink:      0,
-          display:         'flex',
-          alignItems:      'center',
-          justifyContent:  'space-between',
-          padding:         '0 20px',
-          borderTop:       '1px solid var(--border-default)',
-          backgroundColor: 'var(--bg-card)',
-          gap:             16,
-        }}>
-          {/* Context strip */}
-          <ContextStrip
-            target={target}
-            targets={targets}
-            mode={mode}
-            selectedTools={toolsState.selectedTools}
-            preset={scanPreset}
-          />
-
-          {/* Submit error (preset step launches) */}
-          {submitError && isPresetStep && (
-            <p style={{ fontSize: 12, color: 'var(--sev-high-text)', fontFamily: 'var(--font-sans)', margin: 0 }}>
-              {submitError}
-            </p>
-          )}
-
-          {/* Buttons */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            {step > 0 && (
-              <button
-                type="button"
-                onClick={() => setStep(step - 1)}
-                style={{
-                  display:         'inline-flex',
-                  alignItems:      'center',
-                  gap:             6,
-                  padding:         '0 14px',
-                  height:          36,
-                  borderRadius:    'var(--radius-sm)',
-                  border:          '1px solid var(--border-default)',
-                  backgroundColor: 'transparent',
-                  color:           'var(--text-secondary)',
-                  cursor:          'pointer',
-                  fontFamily:      'var(--font-sans)',
-                  fontSize:        13,
-                  fontWeight:      500,
-                }}
-                onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-primary)'; el.style.borderColor = 'var(--border-strong)'; }}
-                onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--text-secondary)'; el.style.borderColor = 'var(--border-default)'; }}
-              >
-                <ArrowLeft size={13} />
-                Back
-              </button>
-            )}
+        {/* Right: Navigation Actions */}
+        <div className="flex items-center gap-2 shrink-0">
+          {step > 0 && (
             <button
               type="button"
-              onClick={handleNext}
-              disabled={nextDisabled}
-              style={{
-                display:         'inline-flex',
-                alignItems:      'center',
-                gap:             8,
-                padding:         '0 20px',
-                height:          36,
-                borderRadius:    'var(--radius-sm)',
-                border:          '1px solid transparent',
-                backgroundColor: nextDisabled ? 'var(--bg-elevated)' : 'var(--accent-primary)',
-                color:           nextDisabled ? 'var(--text-muted)'  : 'var(--text-inverse)',
-                cursor:          nextDisabled ? 'not-allowed'        : 'pointer',
-                opacity:         nextDisabled ? 0.5                  : 1,
-                fontFamily:      'var(--font-sans)',
-                fontSize:        13,
-                fontWeight:      600,
-                transition:      'background-color .12s',
-              }}
-              onMouseEnter={e => { if (!nextDisabled) (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary-hover)'; }}
-              onMouseLeave={e => { if (!nextDisabled) (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--accent-primary)'; }}
+              onClick={() => setStep(step - 1)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors"
             >
-              {loading
-                ? <span style={{ width: 13, height: 13, borderRadius: '50%', border: '2px solid currentColor', borderTopColor: 'transparent', animation: 'ns-spin .75s linear infinite', display: 'inline-block', flexShrink: 0 }} />
-                : null
-              }
-              {nextLabel}
+              <ArrowLeft size={13} />
+              Back
             </button>
-          </div>
+          )}
+          <button
+            type="button"
+            onClick={handleNext}
+            disabled={nextDisabled}
+            className={cn(
+              'inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold transition-all shadow-sm',
+              nextDisabled
+                ? 'border border-border bg-surface-2 text-text-disabled cursor-not-allowed opacity-60'
+                : 'border border-transparent bg-primary text-text-inverse hover:brightness-110 active:scale-[0.98]'
+            )}
+          >
+            {loading ? (
+              <span className="size-3 rounded-full border-2 border-current border-t-transparent animate-spin" />
+            ) : null}
+            {nextLabel}
+          </button>
         </div>
-
       </div>
-    </>
+    </div>
   );
 }
+

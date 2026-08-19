@@ -7,18 +7,17 @@ import {
   CheckCircle,
   Clock,
   MagnifyingGlass,
-  ArrowRight,
-  ShieldCheck,
   WarningCircle,
   ShieldWarning,
   Info,
-  SlidersHorizontal,
   X,
+  Target as TargetIcon,
 } from '@phosphor-icons/react';
 import { ScanMode } from './ModeSwitcher';
 import BulkTargetsInput from './BulkTargetsInput';
 import { targetsAPI } from '@/features/targets/services/targets.service';
 import { relativeTime } from '@/lib/utils/time';
+import { cn } from '@/lib/cn';
 
 interface SavedTarget {
   id: string;
@@ -47,7 +46,7 @@ function cleanTargetInput(raw: string): string {
   let cleaned = raw.trim();
   if (cleaned.startsWith('https://')) cleaned = cleaned.replace('https://', '');
   else if (cleaned.startsWith('http://')) cleaned = cleaned.replace('http://', '');
-  if (cleaned.includes('/') && !cleaned.includes('/') && !/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(cleaned)) {
+  if (cleaned.includes('/') && !/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(cleaned)) {
     cleaned = cleaned.split('/')[0];
   }
   return cleaned;
@@ -71,7 +70,7 @@ function analyzeTarget(value: string): TargetPreflight | null {
       isInternal: true,
       isCloudMeta: true,
       isValid: false,
-      message: 'Cloud Metadata endpoint detected. Direct scanning restricted for safety.',
+      message: 'Cloud Metadata endpoint detected. Scanning this internal address is blocked for security.',
     };
   }
 
@@ -81,7 +80,7 @@ function analyzeTarget(value: string): TargetPreflight | null {
       isInternal: true,
       isCloudMeta: false,
       isValid: true,
-      message: 'Localhost / Loopback interface target.',
+      message: 'Local loopback interface target. Ensure services are exposed and reachable.',
     };
   }
 
@@ -91,7 +90,7 @@ function analyzeTarget(value: string): TargetPreflight | null {
       isInternal: /^10\.|^192\.168\.|^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(v),
       isCloudMeta: false,
       isValid: true,
-      message: 'Network CIDR range — Subnet host discovery will execute first.',
+      message: 'CIDR subnet range. Host discovery and live port probes will execute sequentially.',
     };
   }
 
@@ -102,7 +101,7 @@ function analyzeTarget(value: string): TargetPreflight | null {
       isInternal: isPrivate,
       isCloudMeta: false,
       isValid: true,
-      message: isPrivate ? 'RFC1918 Private IPv4 address.' : 'Public IPv4 address.',
+      message: isPrivate ? 'RFC1918 Private IPv4 address.' : 'Public IPv4 address detected.',
     };
   }
 
@@ -112,7 +111,7 @@ function analyzeTarget(value: string): TargetPreflight | null {
       isInternal: false,
       isCloudMeta: false,
       isValid: true,
-      message: 'Wildcard scope — Deep subdomain enumeration will be prioritized.',
+      message: 'Wildcard scope. Subdomain mapping and DNS permutation discovery will execute.',
     };
   }
 
@@ -121,7 +120,7 @@ function analyzeTarget(value: string): TargetPreflight | null {
     isInternal: false,
     isCloudMeta: false,
     isValid: true,
-    message: 'Fully Qualified Domain Name (FQDN).',
+    message: 'Fully Qualified Domain Name (FQDN) target.',
   };
 }
 
@@ -144,6 +143,7 @@ export default function TargetStep({
   const [loadingTargets, setLoadingTargets] = useState(false);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<FilterTag>('all');
+  const [assetSearchQuery, setAssetSearchQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -181,9 +181,9 @@ export default function TargetStep({
       list = list.filter((t) => /^\d{1,3}(\.\d{1,3}){3}$/.test(t.host));
     }
 
-    // Apply search query
-    if (target.trim()) {
-      const q = target.toLowerCase().trim();
+    // Apply asset specific search or target search if typed
+    const q = (assetSearchQuery || target).toLowerCase().trim();
+    if (q) {
       list = list.filter(
         (t) =>
           t.host.toLowerCase().includes(q) ||
@@ -192,7 +192,7 @@ export default function TargetStep({
     }
 
     return list;
-  }, [savedTargets, activeFilter, target]);
+  }, [savedTargets, activeFilter, assetSearchQuery, target]);
 
   const handleSelect = (t: SavedTarget) => {
     setTarget(t.host);
@@ -209,43 +209,26 @@ export default function TargetStep({
   };
 
   return (
-    <div
-      style={{
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        padding: '24px 20px',
-        overflowY: 'auto',
-        backgroundColor: 'var(--bg-base)',
-      }}
-    >
-      <div style={{ width: '100%', maxWidth: 780 }}>
-        {/* Header */}
-        <div style={{ marginBottom: 18 }}>
-          <h2
-            style={{
-              fontSize: 18,
-              fontWeight: 700,
-              color: 'var(--text-primary)',
-              margin: '0 0 4px 0',
-              fontFamily: 'var(--font-sans)',
-              letterSpacing: '-0.01em',
-            }}
-          >
-            {isBulk ? 'Define Scope Manifest' : 'Target Specification & Asset Intel'}
+    <div className="flex-1 flex flex-col items-center p-6 md:p-8 overflow-y-auto bg-surface-1">
+      <div className="w-full max-w-4xl space-y-6">
+        {/* Section Header */}
+        <div>
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+              <TargetIcon size={13} weight="bold" />
+              Step 1 · Target Scope
+            </span>
+            <span className="text-xs text-text-muted">
+              {isBulk ? 'Bulk Target Manifest' : 'Single Target Intel'}
+            </span>
+          </div>
+          <h2 className="text-xl font-semibold text-text-primary tracking-tight">
+            {isBulk ? 'Define Targets Scope Manifest' : 'Specify Target Host & Scope'}
           </h2>
-          <p
-            style={{
-              fontSize: 12,
-              color: 'var(--text-muted)',
-              margin: 0,
-              fontFamily: 'var(--font-sans)',
-            }}
-          >
+          <p className="text-xs text-text-secondary mt-1 leading-relaxed">
             {isBulk
-              ? 'Paste hosts or upload a target manifest (.txt) — one target per line with automated deduplication.'
-              : targetHint ?? 'Select a registered asset below or enter any domain, IP address, or CIDR range.'}
+              ? 'Paste hostnames or upload a manifest file (.txt, .csv) with automated deduplication.'
+              : targetHint ?? 'Enter any domain, FQDN, public IPv4 address, or CIDR range, or pick a registered workspace asset below.'}
           </p>
         </div>
 
@@ -258,416 +241,286 @@ export default function TargetStep({
             onClear={clearError}
           />
         ) : (
-          <div>
-            {/* Main Target Input Bar */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                background: 'var(--bg-card)',
-                border: `1px solid ${error ? 'var(--sev-high-border)' : 'var(--border-default)'}`,
-                borderRadius: 'var(--radius-md)',
-                padding: '4px 12px',
-                boxShadow: error ? '0 0 0 3px var(--sev-high-bg)' : 'none',
-                transition: 'all var(--transition-fast)',
-                marginBottom: 10,
-              }}
-              onFocusCapture={(e) => {
-                if (!error) {
-                  e.currentTarget.style.borderColor = 'var(--accent-primary)';
-                  e.currentTarget.style.boxShadow = '0 0 0 3px var(--accent-subtle)';
-                }
-              }}
-              onBlurCapture={(e) => {
-                if (!error) {
-                  e.currentTarget.style.borderColor = 'var(--border-default)';
-                  e.currentTarget.style.boxShadow = 'none';
-                }
-              }}
-            >
-              <MagnifyingGlass
-                size={16}
-                weight="bold"
-                style={{ color: 'var(--text-muted)', marginRight: 10, flexShrink: 0 }}
-              />
-              <input
-                ref={inputRef}
-                type="text"
-                value={target}
-                onChange={(e) => handleInputChange(e.target.value)}
-                placeholder={targetPlaceholder ?? 'e.g. app.example.com, 192.168.1.1, or 10.0.0.0/24'}
-                style={{
-                  flex: 1,
-                  padding: '10px 0',
-                  fontSize: 14,
-                  fontFamily: 'var(--font-mono)',
-                  color: 'var(--text-primary)',
-                  background: 'transparent',
-                  border: 'none',
-                  outline: 'none',
-                  minWidth: 0,
-                }}
-              />
-              {target.trim() && (
-                <button
-                  type="button"
-                  onClick={() => handleInputChange('')}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--text-muted)',
-                    cursor: 'pointer',
-                    padding: 4,
-                    display: 'flex',
-                    alignItems: 'center',
-                    marginRight: 6,
-                  }}
-                >
-                  <X size={13} />
-                </button>
-              )}
-              {preflight && (
-                <span
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 700,
-                    padding: '2px 8px',
-                    borderRadius: 'var(--radius-sm)',
-                    background: preflight.isCloudMeta
-                      ? 'var(--sev-high-bg)'
-                      : preflight.isInternal
-                        ? 'var(--sev-medium-bg)'
-                        : 'var(--accent-subtle)',
-                    color: preflight.isCloudMeta
-                      ? 'var(--sev-high-text)'
-                      : preflight.isInternal
-                        ? 'var(--sev-medium-text)'
-                        : 'var(--accent-primary)',
-                    border: `1px solid ${
-                      preflight.isCloudMeta
-                        ? 'var(--sev-high-border)'
-                        : preflight.isInternal
-                          ? 'var(--sev-medium-border)'
-                          : 'var(--accent-border)'
-                    }`,
-                    fontFamily: 'var(--font-mono)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                    marginLeft: 4,
-                    flexShrink: 0,
-                  }}
-                >
-                  {preflight.type}
-                </span>
-              )}
-            </div>
-
-            {/* Target Preflight Intelligence Banner */}
-            {preflight && preflight.message && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 11,
-                  fontFamily: 'var(--font-sans)',
-                  color: preflight.isCloudMeta
-                    ? 'var(--sev-high-text)'
-                    : preflight.isInternal
-                      ? 'var(--sev-medium-text)'
-                      : 'var(--text-secondary)',
-                  background: preflight.isCloudMeta
-                    ? 'var(--sev-high-bg)'
-                    : preflight.isInternal
-                      ? 'var(--sev-medium-bg)'
-                      : 'var(--bg-elevated)',
-                  border: `1px solid ${
-                    preflight.isCloudMeta
-                      ? 'var(--sev-high-border)'
-                      : preflight.isInternal
-                        ? 'var(--sev-medium-border)'
-                        : 'var(--border-default)'
-                  }`,
-                  padding: '6px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  marginBottom: 14,
-                }}
-              >
-                {preflight.isCloudMeta ? (
-                  <ShieldWarning size={13} weight="fill" />
-                ) : (
-                  <Info size={13} weight="bold" />
-                )}
-                <span>{preflight.message}</span>
-              </div>
-            )}
-
-            {error && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  color: 'var(--sev-high-text)',
-                  fontSize: 12,
-                  marginBottom: 14,
-                }}
-              >
-                <WarningCircle size={14} weight="fill" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            {/* Saved Targets Panel — Always visible & beautifully presented */}
-            <div
-              style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-md)',
-                overflow: 'hidden',
-              }}
-            >
-              {/* Panel Header + Quick Filter Chips */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '10px 16px',
-                  background: 'var(--bg-elevated)',
-                  borderBottom: '1px solid var(--border-subtle)',
-                  flexWrap: 'wrap',
-                  gap: 8,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Globe size={14} weight="bold" style={{ color: 'var(--accent-primary)' }} />
-                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>
-                    Registered Workspace Assets
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 600,
-                      padding: '1px 6px',
-                      borderRadius: 99,
-                      background: 'var(--bg-card)',
-                      border: '1px solid var(--border-default)',
-                      color: 'var(--text-muted)',
-                    }}
-                  >
-                    {filteredTargets.length}
-                  </span>
-                </div>
-
-                {/* Filter Pills */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                  {(
-                    [
-                      { id: 'all', label: 'All' },
-                      { id: 'critical', label: 'Score <60' },
-                      { id: 'recent', label: 'Scanned' },
-                      { id: 'unscanned', label: 'Unscanned' },
-                    ] as { id: FilterTag; label: string }[]
-                  ).map((f) => (
+          <div className="space-y-5">
+            {/* Main Target Definition Card */}
+            <div className="rounded-xl border border-border bg-card p-5 shadow-xs space-y-3.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-text-primary">
+                  Target Host, Domain or IP Address
+                </label>
+                <div className="flex items-center gap-1.5 text-xs text-text-muted">
+                  <span className="text-[11px]">Quick format:</span>
+                  {['https://', 'http://', '*.domain', '/24'].map((fmt) => (
                     <button
-                      key={f.id}
+                      key={fmt}
                       type="button"
-                      onClick={() => setActiveFilter(f.id)}
-                      style={{
-                        padding: '2px 8px',
-                        fontSize: 10,
-                        fontWeight: 600,
-                        borderRadius: 'var(--radius-pill)',
-                        border: `1px solid ${activeFilter === f.id ? 'var(--accent-border)' : 'var(--border-default)'}`,
-                        background: activeFilter === f.id ? 'var(--accent-subtle)' : 'var(--bg-card)',
-                        color: activeFilter === f.id ? 'var(--accent-primary)' : 'var(--text-muted)',
-                        cursor: 'pointer',
+                      onClick={() => {
+                        if (fmt === '*.domain') {
+                          handleInputChange(target.startsWith('*.') ? target : `*.${target || 'example.com'}`);
+                        } else if (fmt === '/24') {
+                          handleInputChange(target.includes('/') ? target : `${target || '192.168.1.0'}/24`);
+                        } else {
+                          handleInputChange(target.startsWith(fmt) ? target : `${fmt}${target}`);
+                        }
                       }}
+                      className="rounded-md border border-border bg-surface-1 px-2 py-0.5 font-mono text-[11px] text-text-secondary hover:border-primary/50 hover:bg-surface-2 hover:text-text-primary transition-colors"
                     >
-                      {f.label}
+                      {fmt}
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Target List */}
-              <div style={{ maxHeight: 300, overflowY: 'auto' }}>
-                {loadingTargets ? (
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      padding: '32px 16px',
-                      gap: 8,
-                      color: 'var(--text-muted)',
-                      fontSize: 12,
-                    }}
+              {/* Input Bar */}
+              <div
+                className={cn(
+                  'flex items-center rounded-xl border bg-surface-1 px-3.5 py-2.5 transition-all duration-150',
+                  error
+                    ? 'border-red-500/50 ring-2 ring-red-500/20'
+                    : 'border-border hover:border-border-strong focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20'
+                )}
+              >
+                <MagnifyingGlass
+                  size={18}
+                  weight="bold"
+                  className="mr-3 shrink-0 text-text-muted"
+                />
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={target}
+                  onChange={(e) => handleInputChange(e.target.value)}
+                  placeholder={targetPlaceholder ?? 'e.g. app.example.com, 192.168.1.1, or 10.0.0.0/24'}
+                  className="flex-1 bg-transparent text-sm font-sans text-text-primary outline-none placeholder:text-text-muted"
+                />
+                {target.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => handleInputChange('')}
+                    className="mr-2 rounded-md p-1 text-text-muted hover:bg-surface-2 hover:text-text-primary transition-colors"
                   >
-                    <span
-                      style={{
-                        width: 12,
-                        height: 12,
-                        borderRadius: '50%',
-                        border: '2px solid var(--border-default)',
-                        borderTopColor: 'var(--accent-primary)',
-                        animation: 'ns-spin 0.7s linear infinite',
-                      }}
+                    <X size={14} />
+                  </button>
+                )}
+                {preflight && (
+                  <span
+                    className={cn(
+                      'shrink-0 rounded-md px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wider uppercase border',
+                      preflight.isCloudMeta
+                        ? 'border-red-500/30 bg-red-500/10 text-red-400'
+                        : preflight.isInternal
+                          ? 'border-amber-500/30 bg-amber-500/10 text-amber-400'
+                          : 'border-primary/30 bg-primary/10 text-primary'
+                    )}
+                  >
+                    {preflight.type}
+                  </span>
+                )}
+              </div>
+
+              {/* Target Preflight Intelligence Banner */}
+              {preflight && preflight.message && (
+                <div
+                  className={cn(
+                    'flex items-center gap-2.5 rounded-lg border px-3.5 py-2 text-xs',
+                    preflight.isCloudMeta
+                      ? 'border-red-500/30 bg-red-500/10 text-red-400'
+                      : preflight.isInternal
+                        ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                        : 'border-border bg-surface-1 text-text-secondary'
+                  )}
+                >
+                  {preflight.isCloudMeta ? (
+                    <ShieldWarning size={16} weight="fill" className="shrink-0 text-red-400" />
+                  ) : (
+                    <Info size={16} weight="bold" className="shrink-0 text-primary" />
+                  )}
+                  <span className="leading-normal">{preflight.message}</span>
+                </div>
+              )}
+
+              {error && (
+                <div className="flex items-center gap-2 text-xs font-medium text-red-400">
+                  <WarningCircle size={15} weight="fill" className="shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Saved Workspace Assets Card */}
+            <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
+              {/* Panel Header */}
+              <div className="border-b border-border bg-surface-1 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <Globe size={18} weight="bold" className="text-primary" />
+                    <div>
+                      <h3 className="text-xs font-bold text-text-primary">
+                        Registered Workspace Assets
+                      </h3>
+                      <p className="text-[11px] text-text-muted">
+                        Select a saved asset from your workspace to run target intelligence and recommended profiles.
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold font-mono text-text-secondary shrink-0">
+                    {filteredTargets.length} Assets
+                  </span>
+                </div>
+
+                {/* Filter Toolbar & Search */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                  {/* Category Pills */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                      [
+                        { id: 'all', label: 'All Assets' },
+                        { id: 'critical', label: 'Score <60' },
+                        { id: 'recent', label: 'Scanned' },
+                        { id: 'unscanned', label: 'Unscanned' },
+                        { id: 'domains', label: 'Domains' },
+                        { id: 'ips', label: 'IPs' },
+                      ] as { id: FilterTag; label: string }[]
+                    ).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setActiveFilter(f.id)}
+                        className={cn(
+                          'rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
+                          activeFilter === f.id
+                            ? 'border border-primary/40 bg-primary/10 text-primary font-semibold'
+                            : 'border border-border bg-card text-text-muted hover:bg-surface-2 hover:text-text-primary'
+                        )}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Asset Search Input */}
+                  <div className="flex items-center rounded-lg border border-border bg-card px-2.5 py-1 text-xs text-text-primary focus-within:border-primary">
+                    <MagnifyingGlass size={13} className="mr-1.5 text-text-muted shrink-0" />
+                    <input
+                      type="text"
+                      value={assetSearchQuery}
+                      onChange={(e) => setAssetSearchQuery(e.target.value)}
+                      placeholder="Filter assets…"
+                      className="bg-transparent text-xs text-text-primary outline-none placeholder:text-text-muted w-32 sm:w-40"
                     />
+                    {assetSearchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setAssetSearchQuery('')}
+                        className="text-text-muted hover:text-text-primary"
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Target List */}
+              <div className="max-h-72 overflow-y-auto divide-y divide-border">
+                {loadingTargets ? (
+                  <div className="flex items-center justify-center gap-2.5 py-10 text-xs text-text-muted">
+                    <span className="size-4 animate-spin rounded-full border-2 border-border border-t-primary" />
                     Loading workspace assets…
                   </div>
                 ) : filteredTargets.length === 0 ? (
-                  <div style={{ padding: '24px 16px', textAlign: 'center' }}>
+                  <div className="py-8 px-4 text-center">
                     {target.trim() ? (
-                      <div>
-                        <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
-                          Scan as standalone asset
+                      <div className="space-y-1">
+                        <p className="text-xs font-semibold text-text-primary">
+                          Scan as standalone target
                         </p>
-                        <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
-                          &ldquo;<strong style={{ fontFamily: 'var(--font-mono)' }}>{target}</strong>&rdquo; will be executed as a new on-demand scan target.
+                        <p className="text-xs text-text-muted">
+                          &ldquo;<strong className="font-mono text-text-primary">{target}</strong>&rdquo; will be scanned on-demand as a new scope.
                         </p>
                       </div>
                     ) : (
-                      <div>
-                        <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+                      <div className="space-y-1">
+                        <p className="text-xs font-semibold text-text-primary">
                           No assets matching filter
                         </p>
-                        <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
-                          Try switching filter tabs or enter a target above.
+                        <p className="text-xs text-text-muted">
+                          Try adjusting filter criteria or enter a new target above.
                         </p>
                       </div>
                     )}
                   </div>
                 ) : (
-                  filteredTargets.map((t, idx) => {
+                  filteredTargets.map((t) => {
                     const isSelected = target.trim() === t.host || selectedTargetId === t.id;
                     return (
                       <div
                         key={t.id}
                         onClick={() => handleSelect(t)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '10px 16px',
-                          cursor: 'pointer',
-                          borderTop: idx === 0 ? 'none' : '1px solid var(--border-subtle)',
-                          background: isSelected ? 'var(--accent-subtle)' : 'transparent',
-                          transition: 'background var(--transition-fast)',
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!isSelected) (e.currentTarget as HTMLElement).style.background = 'var(--bg-elevated)';
-                        }}
-                        onMouseLeave={(e) => {
-                          if (!isSelected) (e.currentTarget as HTMLElement).style.background = 'transparent';
-                        }}
+                        className={cn(
+                          'group flex items-center justify-between px-4 py-3 cursor-pointer transition-colors duration-150',
+                          isSelected
+                            ? 'bg-primary/5 hover:bg-primary/10'
+                            : 'hover:bg-surface-2'
+                        )}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                        <div className="flex items-center gap-3 min-w-0">
                           <div
-                            style={{
-                              width: 26,
-                              height: 26,
-                              borderRadius: 'var(--radius-sm)',
-                              background: isSelected ? 'var(--accent-primary)' : 'var(--bg-elevated)',
-                              border: `1px solid ${isSelected ? 'var(--accent-primary)' : 'var(--border-default)'}`,
-                              color: isSelected ? 'var(--text-inverse)' : 'var(--text-secondary)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              flexShrink: 0,
-                            }}
+                            className={cn(
+                              'size-7 rounded-lg border flex items-center justify-center shrink-0 transition-colors',
+                              isSelected
+                                ? 'border-primary bg-primary text-text-inverse'
+                                : 'border-border bg-surface-2 text-text-muted group-hover:border-border-strong group-hover:text-text-primary'
+                            )}
                           >
                             {isSelected ? (
-                              <CheckCircle size={14} weight="fill" />
+                              <CheckCircle size={15} weight="fill" />
                             ) : (
-                              <Globe size={13} weight="regular" />
+                              <Globe size={14} weight="regular" />
                             )}
                           </div>
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
-                              <span
-                                style={{
-                                  fontSize: 13,
-                                  fontWeight: 600,
-                                  color: 'var(--text-primary)',
-                                  fontFamily: 'var(--font-mono)',
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap',
-                                }}
-                              >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-mono font-semibold text-text-primary truncate">
                                 {t.host}
                               </span>
                               {t.name && (
-                                <span
-                                  style={{
-                                    fontSize: 11,
-                                    color: 'var(--text-muted)',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                  }}
-                                >
+                                <span className="text-[11px] text-text-muted truncate">
                                   ({t.name})
                                 </span>
                               )}
                             </div>
-                            <span
-                              style={{
-                                fontSize: 11,
-                                color: 'var(--text-muted)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 4,
-                              }}
-                            >
-                              <Clock size={11} />
-                              Last scan: {relativeTime(t.last_scanned_at)}
-                            </span>
+                            <div className="flex items-center gap-1.5 text-[11px] text-text-muted">
+                              <Clock size={12} className="shrink-0" />
+                              <span>Last scan: {relativeTime(t.last_scanned_at)}</span>
+                            </div>
                           </div>
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                        <div className="flex items-center gap-2.5 shrink-0">
                           {t.score != null ? (
                             <span
-                              style={{
-                                fontSize: 11,
-                                fontWeight: 700,
-                                padding: '2px 8px',
-                                borderRadius: 'var(--radius-sm)',
-                                background:
-                                  t.score >= 80
-                                    ? 'var(--status-success-bg)'
-                                    : t.score >= 60
-                                      ? 'var(--sev-medium-bg)'
-                                      : 'var(--sev-high-bg)',
-                                color:
-                                  t.score >= 80
-                                    ? 'var(--status-success)'
-                                    : t.score >= 60
-                                      ? 'var(--sev-medium-text)'
-                                      : 'var(--sev-high-text)',
-                                border: `1px solid ${
-                                  t.score >= 80
-                                    ? 'var(--status-success-border)'
-                                    : t.score >= 60
-                                      ? 'var(--sev-medium-border)'
-                                      : 'var(--sev-high-border)'
-                                }`,
-                              }}
+                              className={cn(
+                                'rounded px-2 py-0.5 text-[11px] font-bold border',
+                                t.score >= 80
+                                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
+                                  : t.score >= 60
+                                    ? 'border-amber-500/30 bg-amber-500/10 text-amber-400'
+                                    : 'border-red-500/30 bg-red-500/10 text-red-400'
+                              )}
                             >
                               Score {t.score}
                             </span>
                           ) : (
-                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Unscanned</span>
+                            <span className="text-[11px] text-text-muted">Unscanned</span>
                           )}
                           <span
-                            style={{
-                              fontSize: 11,
-                              fontWeight: 600,
-                              color: isSelected ? 'var(--accent-primary)' : 'var(--text-muted)',
-                            }}
+                            className={cn(
+                              'text-xs font-semibold px-2.5 py-1 rounded-lg border transition-colors',
+                              isSelected
+                                ? 'border-primary/40 bg-primary/10 text-primary'
+                                : 'border-border bg-card text-text-secondary group-hover:border-border-strong group-hover:text-text-primary'
+                            )}
                           >
                             {isSelected ? 'Selected' : 'Select'}
                           </span>

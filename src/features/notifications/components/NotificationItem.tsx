@@ -35,8 +35,8 @@ interface NotificationItemProps {
 }
 
 function getNotificationVisuals(notification: Notification) {
-  const type = notification.type;
-  const sev = notification.severity;
+  const type = String(notification.type || '').toLowerCase();
+  const sev = String(notification.severity || '').toLowerCase();
 
   switch (type) {
     case 'report_ready':

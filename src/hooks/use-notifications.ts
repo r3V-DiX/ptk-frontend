@@ -8,7 +8,7 @@
 
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useNotifications as useV2Notifications } from '@/features/notifications/hooks/use-notifications';
 import { useUnreadNotificationCount } from '@/features/notifications/hooks/use-unread-notification-count';
 import { useMarkNotificationRead } from '@/features/notifications/hooks/use-mark-notification-read';
@@ -19,6 +19,8 @@ export type AppNotification = Notification;
 
 export function useNotifications() {
   const [newNotification, setNewNotification] = useState<Notification | null>(null);
+  const seenIdsRef = useRef<Set<string>>(new Set());
+  const initialLoadRef = useRef(true);
 
   const { data: countData } = useUnreadNotificationCount();
   const unread_count = countData?.unread_count ?? 0;
@@ -30,6 +32,28 @@ export function useNotifications() {
   } = useV2Notifications({ limit: 50 });
 
   const notifications = listData?.items ?? [];
+
+  // Detect newly arrived unread notifications and show toast
+  useEffect(() => {
+    if (notifications.length > 0) {
+      if (initialLoadRef.current) {
+        // Populate seen IDs on first mount
+        notifications.forEach((n) => seenIdsRef.current.add(n.id));
+        initialLoadRef.current = false;
+        return;
+      }
+
+      // Find any brand new unread notification
+      const brandNew = notifications.find((n) => !n.read && !seenIdsRef.current.has(n.id));
+      if (brandNew) {
+        seenIdsRef.current.add(brandNew.id);
+        setNewNotification(brandNew);
+      }
+
+      // Keep seenIds up to date
+      notifications.forEach((n) => seenIdsRef.current.add(n.id));
+    }
+  }, [notifications]);
 
   const markReadMutation = useMarkNotificationRead();
   const markAllReadMutation = useMarkAllNotificationsRead();

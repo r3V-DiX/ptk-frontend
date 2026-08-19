@@ -38,9 +38,7 @@ export function useMarkNotificationRead() {
       const previousLists = queryClient.getQueriesData<NotificationListResponse>({
         queryKey: notificationKeys.all,
       });
-      const previousCount = orgId
-        ? queryClient.getQueryData<UnreadCountResponse>(notificationKeys.unreadCount(orgId))
-        : undefined;
+      const previousCount = queryClient.getQueryData<UnreadCountResponse>(notificationKeys.unreadCount(orgId));
 
       const nowIso = new Date().toISOString();
 
@@ -61,14 +59,12 @@ export function useMarkNotificationRead() {
       );
 
       // Optimistically decrement unread counter
-      if (orgId) {
-        queryClient.setQueryData<UnreadCountResponse>(
-          notificationKeys.unreadCount(orgId),
-          (old) => ({
-            unread_count: Math.max(0, (old?.unread_count ?? 1) - 1),
-          })
-        );
-      }
+      queryClient.setQueryData<UnreadCountResponse>(
+        notificationKeys.unreadCount(orgId),
+        (old) => ({
+          unread_count: Math.max(0, (old?.unread_count ?? 1) - 1),
+        })
+      );
 
       return { previousLists, previousCount };
     },
@@ -79,16 +75,15 @@ export function useMarkNotificationRead() {
         }
       }
       const orgId = orgStore.getOrgId() ?? '';
-      if (orgId && context?.previousCount !== undefined) {
+      if (context?.previousCount !== undefined) {
         queryClient.setQueryData(notificationKeys.unreadCount(orgId), context.previousCount);
       }
     },
     onSettled: () => {
       const orgId = orgStore.getOrgId() ?? '';
       queryClient.invalidateQueries({ queryKey: notificationKeys.all });
-      if (orgId) {
-        queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount(orgId) });
-      }
+      queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount(orgId) });
+      queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] });
     },
   });
 }

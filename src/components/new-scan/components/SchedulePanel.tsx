@@ -1,9 +1,10 @@
 // src/components/new-scan/components/SchedulePanel.tsx
-
 'use client';
+
 import React from 'react';
-import { MONO } from '../shared';
 import CronPreview from '@/components/scheduled-scans/CronPreview';
+import { Clock, Calendar, Sparkle } from '@phosphor-icons/react';
+import { cn } from '@/lib/cn';
 
 // ─── Presets ──────────────────────────────────────────────────────────────────
 export const PRESETS = [
@@ -16,35 +17,19 @@ export const PRESETS = [
   { key: 'custom',         label: 'Custom cron',    sub: 'Advanced scheduling',    cron: '',           freq: 'CUSTOM' },
 ];
 
-const FREQ_COLOR: Record<string, string> = {
-  HIGH:    'var(--danger)',
-  DAILY:   'var(--accent)',
-  WEEKLY:  'var(--info)',
-  MONTHLY: 'var(--warn)',
-  CUSTOM:  'var(--text-muted)',
-};
-
-const FREQ_DIM: Record<string, string> = {
-  HIGH:    'var(--danger-dim)',
-  DAILY:   'var(--accent-dim)',
-  WEEKLY:  'rgba(91,156,246,0.10)',
-  MONTHLY: 'rgba(232,159,0,0.10)',
-  CUSTOM:  'var(--bg-hover)',
-};
-
-// Frequency dot indicator
 function FreqDots({ freq }: { freq: string }) {
   const counts: Record<string, number> = { HIGH: 4, DAILY: 3, WEEKLY: 2, MONTHLY: 1, CUSTOM: 0 };
   const n = counts[freq] ?? 0;
-  const color = FREQ_COLOR[freq];
   return (
-    <div style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
+    <div className="flex items-center gap-1">
       {[0, 1, 2, 3].map(i => (
-        <div key={i} style={{
-          width: 5, height: 5, borderRadius: '50%',
-          backgroundColor: i < n ? color : 'var(--border-strong)',
-          transition: 'background-color .15s',
-        }} />
+        <span
+          key={i}
+          className={cn(
+            'size-1.5 rounded-full transition-colors',
+            i < n ? 'bg-primary' : 'bg-border'
+          )}
+        />
       ))}
     </div>
   );
@@ -63,81 +48,49 @@ function PresetCard({
   selected: boolean;
   onSelect: () => void;
 }) {
-  const [hovered, setHovered] = React.useState(false);
   const isCustom = preset.key === 'custom';
-  const color = FREQ_COLOR[preset.freq];
-  const dimBg = FREQ_DIM[preset.freq];
 
   return (
     <button
       type="button"
       onClick={onSelect}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        display: 'flex', flexDirection: 'column',
-        padding: '12px 14px', borderRadius: 2,
-        textAlign: 'left', cursor: 'pointer', outline: 'none',
-        border: `1px solid ${selected ? color + '66' : hovered ? 'var(--border-strong)' : 'var(--border-default)'}`,
-        backgroundColor: selected ? dimBg : hovered ? 'var(--bg-hover)' : 'var(--bg-card)',
-        transition: 'all .12s',
-        position: 'relative',
-        overflow: 'hidden',
-      }}
+      className={cn(
+        'group flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150 relative overflow-hidden',
+        selected
+          ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary/20'
+          : 'border-border bg-card hover:border-border-strong hover:bg-surface-2'
+      )}
     >
-      {/* Selected left accent */}
       {selected && (
-        <div style={{
-          position: 'absolute', left: 0, top: 0, bottom: 0, width: 2,
-          backgroundColor: color,
-        }} />
+        <span className="absolute top-0 left-0 bottom-0 w-1 bg-primary" />
       )}
 
-      {/* Top row: label + freq tag */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
-        <span style={{
-          ...MONO, fontSize: 11, fontWeight: 700,
-          color: selected ? color : hovered ? 'var(--text-primary)' : 'var(--text-secondary)',
-          transition: 'color .12s',
-        }}>
+      {/* Top row */}
+      <div className="flex items-center justify-between gap-2 mb-1.5">
+        <span className={cn('text-xs font-bold truncate', selected ? 'text-primary' : 'text-text-primary')}>
           {preset.label}
         </span>
-        <span style={{
-          ...MONO, fontSize: 8, fontWeight: 700, letterSpacing: '0.12em',
-          padding: '1px 5px', borderRadius: 2,
-          border: `1px solid ${selected ? color + '55' : 'var(--border-subtle)'}`,
-          backgroundColor: selected ? color + '15' : 'transparent',
-          color: selected ? color : 'var(--text-ghost)',
-          transition: 'all .12s',
-        }}>
+        <span className={cn(
+          'rounded px-1.5 py-0.5 text-[9px] font-bold font-mono tracking-wider border',
+          selected ? 'border-primary/30 bg-primary/10 text-primary' : 'border-border bg-surface-1 text-text-muted'
+        )}>
           {preset.freq}
         </span>
       </div>
 
-      {/* Sub label */}
-      <p style={{
-        ...MONO, fontSize: 9,
-        color: selected ? 'var(--text-muted)' : 'var(--text-ghost)',
-        marginBottom: 8, lineHeight: 1,
-        transition: 'color .12s',
-      }}>
+      {/* Subtitle */}
+      <p className="text-[11px] text-text-muted line-clamp-1 mb-3">
         {preset.sub}
       </p>
 
-      {/* Bottom row: cron expression + frequency dots */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      {/* Bottom row: expression + dots */}
+      <div className="flex items-center justify-between text-[11px] font-mono">
         {!isCustom ? (
-          <span style={{
-            ...MONO, fontSize: 9, letterSpacing: '0.06em',
-            color: selected ? color : 'var(--text-ghost)',
-            transition: 'color .12s',
-          }}>
+          <span className={cn(selected ? 'text-primary font-semibold' : 'text-text-muted')}>
             {preset.cron}
           </span>
         ) : (
-          <span style={{ ...MONO, fontSize: 9, color: 'var(--text-ghost)' }}>
-            define expression →
-          </span>
+          <span className="text-text-muted italic">define expression →</span>
         )}
         <FreqDots freq={preset.freq} />
       </div>
@@ -155,40 +108,29 @@ export function SchedulePanel({
   setCustomCron: (v: string) => void;
 }) {
   const activeCron = getActiveCron(selectedPreset, customCron);
-  const activePreset = PRESETS.find(p => p.key === selectedPreset);
-  const accentColor = activePreset ? FREQ_COLOR[activePreset.freq] : 'var(--accent)';
 
   return (
-    <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
-
+    <div className="flex-1 flex overflow-hidden bg-surface-1">
       {/* ── Left — presets ── */}
-      <div style={{
-        flex: 1, padding: '24px 28px', overflowY: 'auto',
-        borderRight: '1px solid var(--border-default)',
-      }}>
+      <div className="flex-1 p-6 md:p-8 overflow-y-auto border-r border-border space-y-6">
         {/* Header */}
-        <div style={{ marginBottom: 20 }}>
-          <p style={{
-            ...MONO, fontSize: 9, color: 'var(--text-ghost)',
-            textTransform: 'uppercase', letterSpacing: '0.18em', marginBottom: 6,
-          }}>
-            Step 02 · Schedule
-          </p>
-          <h2 style={{ ...MONO, fontSize: 22, fontWeight: 900, color: 'var(--text-primary)', lineHeight: 1.2, marginBottom: 5 }}>
-            When should it <span style={{ color: 'var(--accent)' }}>run?</span>
-          </h2>
-          <p style={{ ...MONO, fontSize: 11, color: 'var(--text-faint)', lineHeight: 1.7 }}>
-            Choose a frequency preset or write a custom cron expression.
+        <div>
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
+              <Calendar size={12} weight="bold" />
+              Step 2 · Recurrence
+            </span>
+            <h2 className="text-lg font-bold text-text-primary tracking-tight">
+              When should this scan run?
+            </h2>
+          </div>
+          <p className="text-xs text-text-muted leading-relaxed">
+            Choose an automated schedule frequency or enter a custom cron expression for precision timing.
           </p>
         </div>
 
         {/* Preset grid */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: 7,
-          marginBottom: 16,
-        }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {PRESETS.map(p => (
             <PresetCard
               key={p.key}
@@ -199,42 +141,28 @@ export function SchedulePanel({
           ))}
         </div>
 
-        {/* Custom cron input — only when custom selected */}
+        {/* Custom cron input */}
         {selectedPreset === 'custom' && (
-          <div style={{
-            padding: '16px 18px', borderRadius: 2,
-            border: '1px solid var(--border-strong)',
-            backgroundColor: 'var(--bg-card)',
-            marginTop: 4,
-          }}>
-            <p style={{
-              ...MONO, fontSize: 9, textTransform: 'uppercase',
-              letterSpacing: '0.14em', color: 'var(--text-faint)', marginBottom: 8,
-            }}>
-              Cron expression — min · hour · dom · month · dow
-            </p>
+          <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-text-primary">
+                Cron Expression
+              </label>
+              <span className="text-[11px] font-mono text-text-muted">
+                min · hour · dom · month · dow
+              </span>
+            </div>
             <input
               type="text"
-              aria-label="Cron expression — min · hour · dom · month · dow"
+              aria-label="Cron expression"
               value={customCron}
               onChange={e => setCustomCron(e.target.value)}
               placeholder="0 9 * * 1-5"
               autoFocus
-              style={{
-                width: '100%',
-                padding: '10px 14px',
-                ...MONO, fontSize: 16, letterSpacing: '0.1em',
-                color: 'var(--text-primary)',
-                backgroundColor: 'var(--bg-hover)',
-                border: '1px solid var(--border-strong)',
-                borderRadius: 2, outline: 'none',
-                boxSizing: 'border-box',
-                transition: 'border-color .15s',
-              }}
-              onFocus={e => (e.currentTarget.style.borderColor = 'var(--accent-border)')}
-              onBlur={e => (e.currentTarget.style.borderColor = 'var(--border-strong)')}
+              className="w-full rounded-lg border border-border bg-surface-1 px-3.5 py-2 font-mono text-sm text-text-primary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
-            <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+            <div className="flex items-center gap-2 flex-wrap pt-1">
+              <span className="text-[11px] text-text-muted">Quick templates:</span>
               {[
                 { label: '*/15 * * * *', hint: 'Every 15min' },
                 { label: '0 */6 * * *', hint: 'Every 6h' },
@@ -244,22 +172,7 @@ export function SchedulePanel({
                   key={eg.label}
                   type="button"
                   onClick={() => setCustomCron(eg.label)}
-                  style={{
-                    ...MONO, fontSize: 9,
-                    padding: '3px 8px', borderRadius: 2,
-                    border: '1px solid var(--border-default)',
-                    backgroundColor: 'transparent',
-                    color: 'var(--text-ghost)',
-                    cursor: 'pointer', transition: 'all .12s',
-                  }}
-                  onMouseEnter={e => {
-                    (e.currentTarget as HTMLElement).style.color = 'var(--accent)';
-                    (e.currentTarget as HTMLElement).style.borderColor = 'var(--accent-border)';
-                  }}
-                  onMouseLeave={e => {
-                    (e.currentTarget as HTMLElement).style.color = 'var(--text-ghost)';
-                    (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)';
-                  }}
+                  className="rounded border border-border bg-surface-1 px-2 py-0.5 text-[11px] font-mono text-text-secondary hover:border-primary hover:text-primary transition-colors"
                 >
                   {eg.hint}
                 </button>
@@ -270,65 +183,31 @@ export function SchedulePanel({
       </div>
 
       {/* ── Right — cron preview ── */}
-      <div style={{
-        width: 256, flexShrink: 0,
-        backgroundColor: 'var(--bg-card)',
-        display: 'flex', flexDirection: 'column',
-        overflow: 'hidden',
-      }}>
+      <div className="w-80 shrink-0 bg-card flex flex-col overflow-hidden">
         {/* Preview header */}
-        <div style={{
-          padding: '16px 20px',
-          borderBottom: '1px solid var(--border-default)',
-          flexShrink: 0,
-        }}>
-          <p style={{
-            ...MONO, fontSize: 9, textTransform: 'uppercase',
-            letterSpacing: '0.14em', color: 'var(--text-ghost)', marginBottom: 6,
-          }}>
-            Upcoming runs
-          </p>
-          {/* Active expression badge */}
+        <div className="p-4 border-b border-border bg-surface-1">
+          <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider block mb-1">
+            Upcoming Scan Executions
+          </span>
           {activeCron ? (
-            <div style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '4px 10px', borderRadius: 2,
-              border: `1px solid ${accentColor}55`,
-              backgroundColor: accentColor + '12',
-            }}>
-              <div style={{
-                width: 5, height: 5, borderRadius: '50%',
-                backgroundColor: accentColor,
-              }} />
-              <span style={{ ...MONO, fontSize: 12, fontWeight: 900, color: accentColor, letterSpacing: '0.08em' }}>
-                {activeCron}
-              </span>
+            <div className="inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-mono font-bold text-primary">
+              <span className="size-2 rounded-full bg-primary animate-pulse" />
+              {activeCron}
             </div>
           ) : (
-            <span style={{ ...MONO, fontSize: 10, color: 'var(--text-ghost)' }}>
-              Select a schedule
-            </span>
+            <span className="text-xs text-text-muted">Select a frequency preset</span>
           )}
         </div>
 
-        {/* CronPreview component */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '14px 20px' }}>
+        {/* Cron preview component */}
+        <div className="flex-1 overflow-y-auto p-4">
           {activeCron ? (
             <CronPreview value={activeCron} />
           ) : (
-            <div style={{
-              display: 'flex', flexDirection: 'column',
-              alignItems: 'center', justifyContent: 'center',
-              height: '100%', gap: 10, opacity: 0.4,
-            }}>
-              {/* Clock icon */}
-              <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-                <circle cx="16" cy="16" r="12" stroke="var(--text-faint)" strokeWidth="1.5" />
-                <path d="M16 10v6l4 3" stroke="var(--text-faint)" strokeWidth="1.5"
-                  strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <p style={{ ...MONO, fontSize: 10, color: 'var(--text-faint)', textAlign: 'center' }}>
-                Choose a preset<br />to see upcoming runs
+            <div className="flex flex-col items-center justify-center h-full gap-2 text-center text-text-muted opacity-60">
+              <Clock size={32} />
+              <p className="text-xs">
+                Select a schedule preset on the left<br />to preview upcoming runtimes.
               </p>
             </div>
           )}

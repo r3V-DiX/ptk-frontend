@@ -28,7 +28,7 @@ export class NotificationsService {
   static async listNotifications(
     options: ListNotificationsOptions = {}
   ): Promise<NotificationListResponse> {
-    const response = await ptkClient.get<NotificationListResponse>(
+    const response = await ptkClient.get<any>(
       API_ENDPOINTS.NOTIFICATIONS_V2.LIST,
       {
         params: {
@@ -39,9 +39,13 @@ export class NotificationsService {
       }
     );
 
-    const payload = response.data;
-    if (payload && Array.isArray((payload as unknown as { items?: unknown[] }).items)) {
-      return payload;
+    const payload = response.data?.data ?? response.data;
+    if (payload && Array.isArray(payload.items)) {
+      return {
+        items: payload.items,
+        total: payload.total ?? payload.items.length,
+        unread_count: payload.unread_count ?? 0,
+      };
     }
 
     if (Array.isArray(payload)) {
@@ -63,12 +67,15 @@ export class NotificationsService {
    * Get unread notification count for active context.
    */
   static async getUnreadCount(): Promise<UnreadCountResponse> {
-    const response = await ptkClient.get<UnreadCountResponse>(
+    const response = await ptkClient.get<any>(
       API_ENDPOINTS.NOTIFICATIONS_V2.UNREAD_COUNT
     );
-    const data = response.data;
+    const data = response.data?.data ?? response.data;
+    const count = typeof data?.unread_count === 'number'
+      ? data.unread_count
+      : (typeof data === 'number' ? data : 0);
     return {
-      unread_count: typeof data?.unread_count === 'number' ? data.unread_count : 0,
+      unread_count: count,
     };
   }
 
@@ -80,8 +87,9 @@ export class NotificationsService {
       throw new Error('notificationId is required');
     }
     const endpoint = API_ENDPOINTS.NOTIFICATIONS_V2.MARK_READ(notificationId);
-    const response = await ptkClient.post<MarkReadResponse>(endpoint);
-    return response.data ?? { success: true, id: notificationId };
+    const response = await ptkClient.post<any>(endpoint);
+    const data = response.data?.data ?? response.data;
+    return data ?? { success: true, id: notificationId };
   }
 
   /**
@@ -89,8 +97,9 @@ export class NotificationsService {
    */
   static async markAllAsRead(): Promise<MarkAllReadResponse> {
     const endpoint = API_ENDPOINTS.NOTIFICATIONS_V2.MARK_ALL_READ;
-    const response = await ptkClient.post<MarkAllReadResponse>(endpoint);
-    return response.data ?? { success: true, updated_count: 0 };
+    const response = await ptkClient.post<any>(endpoint);
+    const data = response.data?.data ?? response.data;
+    return data ?? { success: true, updated_count: 0 };
   }
 
   /**
@@ -100,18 +109,20 @@ export class NotificationsService {
     if (!notificationId) {
       throw new Error('notificationId is required');
     }
-    const endpoint = API_ENDPOINTS.NOTIFICATIONS_V2.DELETE(notificationId);
-    const response = await ptkClient.delete<{ success: boolean; id: string }>(endpoint);
-    return response.data ?? { success: true, id: notificationId };
+    const endpoint = `/api/v2/notifications/${encodeURIComponent(notificationId)}`;
+    const response = await ptkClient.delete<any>(endpoint);
+    const data = response.data?.data ?? response.data;
+    return data ?? { success: true, id: notificationId };
   }
 
   /**
    * Delete all notifications in active context.
    */
   static async deleteAllNotifications(): Promise<{ success: boolean; deleted_count: number }> {
-    const endpoint = API_ENDPOINTS.NOTIFICATIONS_V2.DELETE_ALL;
-    const response = await ptkClient.delete<{ success: boolean; deleted_count: number }>(endpoint);
-    return response.data ?? { success: true, deleted_count: 0 };
+    const endpoint = '/api/v2/notifications';
+    const response = await ptkClient.delete<any>(endpoint);
+    const data = response.data?.data ?? response.data;
+    return data ?? { success: true, deleted_count: 0 };
   }
 }
 

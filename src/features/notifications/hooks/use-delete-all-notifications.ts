@@ -38,9 +38,7 @@ export function useDeleteAllNotifications() {
       const previousLists = queryClient.getQueriesData<NotificationListResponse>({
         queryKey: notificationKeys.all,
       });
-      const previousCount = orgId
-        ? queryClient.getQueryData<UnreadCountResponse>(notificationKeys.unreadCount(orgId))
-        : undefined;
+      const previousCount = queryClient.getQueryData<UnreadCountResponse>(notificationKeys.unreadCount(orgId));
 
       // Optimistically clear all notification lists
       queryClient.setQueriesData<NotificationListResponse>(
@@ -57,12 +55,10 @@ export function useDeleteAllNotifications() {
       );
 
       // Optimistically reset unread counter
-      if (orgId) {
-        queryClient.setQueryData<UnreadCountResponse>(
-          notificationKeys.unreadCount(orgId),
-          () => ({ unread_count: 0 })
-        );
-      }
+      queryClient.setQueryData<UnreadCountResponse>(
+        notificationKeys.unreadCount(orgId),
+        () => ({ unread_count: 0 })
+      );
 
       return { previousLists, previousCount };
     },
@@ -73,16 +69,15 @@ export function useDeleteAllNotifications() {
         }
       }
       const orgId = orgStore.getOrgId() ?? '';
-      if (orgId && context?.previousCount !== undefined) {
+      if (context?.previousCount !== undefined) {
         queryClient.setQueryData(notificationKeys.unreadCount(orgId), context.previousCount);
       }
     },
     onSettled: () => {
       const orgId = orgStore.getOrgId() ?? '';
       queryClient.invalidateQueries({ queryKey: notificationKeys.all });
-      if (orgId) {
-        queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount(orgId) });
-      }
+      queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount(orgId) });
+      queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] });
     },
   });
 }

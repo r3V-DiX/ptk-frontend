@@ -87,27 +87,26 @@ export function NotificationBell() {
       case 'unread':
         return notifications.filter((n) => !n.read);
       case 'reports':
-        return notifications.filter(
-          (n) =>
-            n.type === 'report_ready' ||
-            n.type === 'report_failed' ||
-            n.type === 'report_blocked'
-        );
+        return notifications.filter((n) => {
+          const t = String(n.type || '').toLowerCase();
+          return t.includes('report');
+        });
       case 'scans':
-        return notifications.filter(
-          (n) =>
-            n.type === 'scan_completed' ||
-            n.type === 'scan_failed' ||
-            n.type === 'critical_finding'
-        );
+        return notifications.filter((n) => {
+          const t = String(n.type || '').toLowerCase();
+          return (
+            t === 'scan_completed' ||
+            t === 'scan_failed' ||
+            t === 'critical_finding' ||
+            t === 'scheduled_scan_blocked' ||
+            t.includes('scan')
+          );
+        });
       case 'invites':
-        return notifications.filter(
-          (n) =>
-            n.type === 'org_invite_sent' ||
-            n.type === 'org_invite_accepted' ||
-            n.type === 'org_member_joined' ||
-            n.type === 'org_member_removed'
-        );
+        return notifications.filter((n) => {
+          const t = String(n.type || '').toLowerCase();
+          return t.includes('org') || t.includes('invite') || t.includes('member');
+        });
       default:
         return notifications;
     }
