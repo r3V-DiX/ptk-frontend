@@ -225,9 +225,10 @@ export default function NewScanForm() {
   const activeToolIds = new Set(activeTools.map(t => t.id));
 
   // ── Mode ───────────────────────────────────────────────────────────────
+  const modeParam = searchParams.get('mode') || searchParams.get('type');
   const initMode = (
-    searchParams.get('mode') === 'bulk'     ? 'bulk'     :
-    searchParams.get('mode') === 'schedule' ? 'schedule' : 'single'
+    modeParam === 'bulk'     ? 'bulk'     :
+    modeParam === 'schedule' ? 'schedule' : 'single'
   ) as ScanMode;
   const [mode, setMode] = useState<ScanMode>(initMode);
 
@@ -243,8 +244,9 @@ export default function NewScanForm() {
   const [targetError, setTargetError] = useState<string | null>(null);
 
   // ── Preset state ───────────────────────────────────────────────────────
-  const [scanPreset, setScanPreset] = useState('quick');
-  const scanPresetRef               = useRef('quick');
+  const initPreset = searchParams.get('preset') || 'quick';
+  const [scanPreset, setScanPreset] = useState(initPreset);
+  const scanPresetRef               = useRef(initPreset);
   const isCustomPreset              = scanPreset === 'custom';
   const steps                       = getSteps(mode, isCustomPreset);
 
