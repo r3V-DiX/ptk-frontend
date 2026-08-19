@@ -59,9 +59,13 @@ function truncateId(seg: string): string {
 export default function TopNav({ onMenuClick }: TopNavProps) {
   const pathname      = usePathname();
   const { overrides } = useBreadcrumb();
-  const segments      = pathname.split('/').filter(Boolean);
   const collapsed     = useSidebarStore(s => s.collapsed);
   const toggleSidebar = useSidebarStore(s => s.toggle);
+
+  const allSegments     = pathname.split('/').filter(Boolean);
+  const isSubRoute      = allSegments.length > 1 && (allSegments[0] === 'dashboard' || allSegments[0] === 'admin');
+  const rootPrefix      = isSubRoute ? '/' + allSegments[0] : '';
+  const displaySegments = isSubRoute ? allSegments.slice(1) : allSegments;
 
   const resolveLabel = (seg: string): string => {
     if (overrides[seg])     return overrides[seg];
@@ -93,9 +97,9 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
 
         {/* Breadcrumb — hidden on mobile so header does not overflow */}
         <nav aria-label="Breadcrumb" className="sh-breadcrumb hidden md:flex">
-          {segments.map((seg, i) => {
-            const isLast = i === segments.length - 1;
-            const href   = '/' + segments.slice(0, i + 1).join('/');
+          {displaySegments.map((seg, i) => {
+            const isLast = i === displaySegments.length - 1;
+            const href   = rootPrefix + '/' + displaySegments.slice(0, i + 1).join('/');
             const label  = resolveLabel(seg);
             const isId   = isIdSegment(seg);
 
