@@ -66,9 +66,9 @@ export function Card({
 }) {
     return (
         <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] overflow-hidden shadow-xs">
-            <div className="flex items-center justify-between p-5 sm:p-6 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-                <div className="flex items-center gap-3.5">
-                    <span className="flex items-center justify-center w-8 h-8 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)] shadow-2xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-6 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] gap-3">
+                <div className="flex items-center gap-3 sm:gap-3.5">
+                    <span className="flex items-center justify-center w-8 h-8 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)] shadow-2xs flex-shrink-0">
                         {icon}
                     </span>
                     <div>
@@ -76,9 +76,9 @@ export function Card({
                         <div className="text-xs text-[var(--text-muted)] mt-0.5">{subtitle}</div>
                     </div>
                 </div>
-                {action}
+                {action && <div className="self-start sm:self-auto">{action}</div>}
             </div>
-            <div className="p-5 sm:p-6">{children}</div>
+            <div className="p-4 sm:p-6">{children}</div>
         </div>
     );
 }

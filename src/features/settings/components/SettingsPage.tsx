@@ -111,10 +111,10 @@ export default function SettingsPage() {
                 </div>
             </div>
 
-            {/* Main Settings Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-6 items-start">
-                {/* Side Navigation Menu */}
-                <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-2 shadow-xs space-y-1 sticky top-6">
+            {/* Main Settings Layout */}
+            <div className="flex flex-col md:grid md:grid-cols-[240px_1fr] gap-5 md:gap-6 items-start">
+                {/* Navigation Menu — Horizontal scrollable pill bar on mobile, vertical sidebar on desktop */}
+                <div className="w-full flex flex-row md:flex-col gap-1.5 p-1.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-x-auto no-scrollbar md:sticky md:top-6 flex-shrink-0">
                     {navItems.map((item) => {
                         const active = section === item.key;
                         return (
@@ -122,7 +122,7 @@ export default function SettingsPage() {
                                 key={item.key}
                                 type="button"
                                 onClick={() => setSection(item.key)}
-                                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer text-left ${
+                                className={`flex items-center gap-2 md:gap-3 px-3.5 py-2.5 md:py-3 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer text-left flex-shrink-0 md:w-full ${
                                     active
                                         ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-md shadow-[var(--accent-primary)]/20'
                                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
@@ -136,7 +136,7 @@ export default function SettingsPage() {
                 </div>
 
                 {/* Content Area */}
-                <div>
+                <div className="w-full min-w-0">
                     {section === 'notifications' && (
                         <NotificationsSettingsTab
                             prefs={prefs}
