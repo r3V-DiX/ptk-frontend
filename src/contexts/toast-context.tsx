@@ -67,9 +67,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     );
 }
 
+const noop = () => {};
+const fallbackToastValue: ToastContextValue = {
+    toast:   noop,
+    success: noop,
+    error:   noop,
+    warning: noop,
+    info:    noop,
+};
+
 export function useToast(): ToastContextValue {
     const ctx = useContext(ToastContext);
-    if (!ctx) throw new Error('useToast must be used inside ToastProvider');
+    if (!ctx) {
+        return fallbackToastValue;
+    }
     return ctx;
 }
 
