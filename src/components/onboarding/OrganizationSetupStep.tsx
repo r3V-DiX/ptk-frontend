@@ -120,10 +120,19 @@ export function OrganizationSetupStep({ onComplete, onBack }: OrganizationSetupS
 
       setCreated(result);
       setPhase('confirm');
-    } catch (err) {
-      // Surface a user-friendly message; the backend returns structured errors
-      // for duplicate names (409 ORGANIZATION_NAME_TAKEN), invalid input, etc.
-      const message = err instanceof Error ? err.message : 'Unable to create your organization. Please try again.';
+    } catch (err: unknown) {
+      const e = err as {
+        response?: { data?: { message?: string; error?: { message?: string; detail?: string; code?: string } } };
+        error?: { message?: string; detail?: string; code?: string };
+        message?: string;
+      };
+      const message =
+        e?.response?.data?.message ||
+        e?.response?.data?.error?.message ||
+        e?.response?.data?.error?.detail ||
+        e?.error?.message ||
+        e?.error?.detail ||
+        (err instanceof Error ? err.message : 'Unable to create your organization. Please try again.');
       setSubmitError(message);
     } finally {
       setIsSubmitting(false);

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SpinnerGap as Loader2 } from '@phosphor-icons/react';
@@ -8,16 +8,32 @@ import { OnboardingHeader } from '@/components/onboarding/OnboardingHeader';
 import { OrganizationSetupStep } from '@/components/onboarding/OrganizationSetupStep';
 import { OrgWorkspaceSetup } from '@/components/onboarding/OrgWorkspaceSetup';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
+import { useOnboardingStore } from '@/features/onboarding/onboardingStore';
+import { useAuth } from '@/contexts/auth-context';
+import { isPublicEmailDomain } from '@/lib/auth/emailDomain';
 import { ONBOARDING_ORGS_KEY, ONBOARDING_SESSION_KEY } from '@/features/onboarding/onboardingTypes';
 import type { V2OrganizationListResponse, V2SessionResponse } from '@/features/auth/types/v2';
 
 export default function OnboardingSetupPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const { accountType, setAccountType } = useOnboardingStore();
+
+  const isPublic = isPublicEmailDomain(user?.email);
+  const isPersonal = isPublic || accountType === 'individual' || user?.accountType === 'PERSONAL';
+
+  useEffect(() => {
+    if (isPersonal) {
+      setAccountType('individual');
+      router.replace('/onboarding/plans');
+    }
+  }, [isPersonal, setAccountType, router]);
 
   const orgsQuery = useQuery<V2OrganizationListResponse, Error>({
     queryKey: ONBOARDING_ORGS_KEY,
     queryFn: () => authServiceV2.listV2Organizations(),
+    enabled: !isPersonal,
     retry: 1,
   });
 
@@ -38,7 +54,7 @@ export default function OnboardingSetupPage() {
     <div className="h-full w-full flex flex-col overflow-hidden">
       <OnboardingHeader
         currentStep="setup"
-        backHref="/onboarding/consent"
+        backHref="/onboarding/account-type"
       />
 
       <main className="flex-1 flex items-center justify-center p-4 overflow-hidden">

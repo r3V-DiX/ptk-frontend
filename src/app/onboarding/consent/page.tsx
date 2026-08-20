@@ -11,6 +11,7 @@ import { FormAlert } from '@/features/auth/components/feedback';
 import { ptkClient, markConsentAccepted } from '@/lib/api/client';
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/contexts/auth-context';
+import { isPublicEmailDomain } from '@/lib/auth/emailDomain';
 
 const POLICY_SECTIONS = [
   {
@@ -38,7 +39,7 @@ export default function ConsentPage() {
   const router = useRouter();
   const { accountType } = useOnboardingStore();
   const { success, error: toastError } = useToast();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
 
   const [accepting, setAccepting] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -55,7 +56,10 @@ export default function ConsentPage() {
       markConsentAccepted();
       success('Privacy consent accepted.');
 
-      if (accountType === 'business') {
+      const isPublic = isPublicEmailDomain(user?.email);
+      const isPersonal = isPublic || accountType === 'individual' || user?.accountType === 'PERSONAL';
+
+      if (accountType === 'business' && !isPersonal) {
         router.push('/onboarding/setup');
       } else {
         router.push('/onboarding/plans');

@@ -8,12 +8,13 @@ import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 import { sessionStore } from '@/lib/store/sessionStore';
 import { useOnboardingStore } from '@/features/onboarding/onboardingStore';
 import { useConsent } from '@/contexts/consent-context';
+import { isPublicEmailDomain } from '@/lib/auth/emailDomain';
 import { ONBOARDING_ORGS_KEY, ONBOARDING_SESSION_KEY } from '@/features/onboarding/onboardingTypes';
 import type { V2OrganizationListResponse, V2SessionResponse } from '@/features/auth/types/v2';
 
 export default function OnboardingRootPage() {
   const router = useRouter();
-  const { isCompleteFor, accountType } = useOnboardingStore();
+  const { isCompleteFor, accountType, setAccountType } = useOnboardingStore();
   const { consentRequired } = useConsent();
 
   const currentIdentityId = sessionStore.getIdentityId();
@@ -40,7 +41,22 @@ export default function OnboardingRootPage() {
       return;
     }
 
-    if (!accountType) {
+    if (!sessionQuery.data) return;
+
+    const userEmail = sessionQuery.data?.identity?.primary_email;
+    const isPublic = isPublicEmailDomain(userEmail);
+    const identityAcctType = sessionQuery.data?.identity?.account_type?.toLowerCase();
+
+    // If the user registered with a personal domain, lock account type to individual
+    let effectiveAccountType = accountType;
+    if (isPublic || identityAcctType === 'personal' || identityAcctType === 'individual') {
+      effectiveAccountType = 'individual';
+      if (accountType !== 'individual') {
+        setAccountType('individual');
+      }
+    }
+
+    if (!effectiveAccountType) {
       router.replace('/onboarding/account-type');
       return;
     }
@@ -50,7 +66,7 @@ export default function OnboardingRootPage() {
       return;
     }
 
-    if (accountType === 'business') {
+    if (effectiveAccountType === 'business') {
       const hasOrgs = (orgsQuery.data?.items.length ?? 0) > 0;
       const activeWorkspaceId = sessionQuery.data?.workspace?.id;
       if (!hasOrgs || !activeWorkspaceId) {
@@ -63,6 +79,7 @@ export default function OnboardingRootPage() {
   }, [
     isComplete,
     accountType,
+    setAccountType,
     consentRequired,
     orgsQuery.data,
     sessionQuery.data,
