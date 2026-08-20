@@ -28,17 +28,15 @@ import type { OperationalAlert } from '@/features/platform-admin/types';
 
 function StatusIndicator({
   status,
-  size = 'md',
 }: {
   status: 'healthy' | 'warning' | 'critical' | 'offline' | 'unknown' | string;
-  size?: 'sm' | 'md';
 }) {
   const s = status.toLowerCase();
 
   if (s === 'healthy') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-500">
-        <span className="size-2 rounded-full bg-emerald-500" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
+        <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
         Healthy
       </span>
     );
@@ -46,8 +44,8 @@ function StatusIndicator({
 
   if (s === 'warning' || s === 'degraded') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-400">
-        <span className="size-2 rounded-full bg-amber-400" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs">
+        <span className="size-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50" />
         Warning
       </span>
     );
@@ -55,8 +53,8 @@ function StatusIndicator({
 
   if (s === 'critical' || s === 'failed') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-rose-400">
-        <span className="size-2 rounded-full bg-rose-400 animate-pulse" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs animate-pulse">
+        <span className="size-2 rounded-full bg-rose-400 shadow-sm shadow-rose-400/50" />
         Critical
       </span>
     );
@@ -64,7 +62,7 @@ function StatusIndicator({
 
   if (s === 'offline' || s === 'unavailable') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
         <span className="size-2 rounded-full bg-[var(--text-muted)]" />
         Offline
       </span>
@@ -72,7 +70,7 @@ function StatusIndicator({
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
       <span className="size-2 rounded-full bg-[var(--text-muted)]" />
       Unknown
     </span>
@@ -124,48 +122,48 @@ export default function AdminHealthPage() {
   const updatedString = secondsAgo === 0 ? 'just now' : `${secondsAgo}s ago`;
 
   return (
-    <div className="flex flex-col gap-6 w-full pb-16">
-      {/* ── 1. Header Bar ─────────────────────────────────────────────── */}
-      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="size-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 shadow-2xs">
-              <Activity size={18} strokeWidth={2.2} />
+    <div className="flex flex-col gap-8 w-full pb-20">
+      {/* ── 1. Top Health Summary & Action Header ───────────────────────── */}
+      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-3.5">
+            <div className="size-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
+              <Activity size={20} strokeWidth={2.4} />
             </div>
-            <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--text-primary)] m-0">
+            <h1 className="text-2xl sm:text-[28px] font-black tracking-tight text-[var(--text-primary)] m-0">
               System Infrastructure Health
             </h1>
 
-            {/* Standardized header status */}
+            {/* Standardized header status badge */}
             <div className="flex items-center pl-1">
               <StatusIndicator status={overallStatus === 'healthy' ? 'healthy' : overallStatus === 'degraded' ? 'warning' : 'critical'} />
             </div>
           </div>
 
-          <p className="text-xs text-[var(--text-muted)] font-mono m-0 flex flex-wrap items-center gap-x-2">
+          <p className="text-xs sm:text-[13px] text-[var(--text-muted)] font-mono m-0 flex flex-wrap items-center gap-x-2.5 pt-0.5">
             <span>{health?.application?.environment ?? health?.environment ?? 'Production'}</span>
             <span>·</span>
             <span>v{health?.application?.version ?? health?.version ?? '2.0.0'}</span>
             <span>·</span>
-            <span>Uptime {uptimeStr}</span>
+            <span>Uptime: <strong className="text-[var(--text-primary)] font-semibold">{uptimeStr}</strong></span>
             <span>·</span>
             <span>Updated {updatedString}</span>
           </p>
         </div>
 
         {/* Polling Controls */}
-        <div className="flex items-center gap-3 self-start lg:self-auto shrink-0">
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)] cursor-pointer bg-[var(--bg-elevated)] px-3 py-2 border border-[var(--border-default)] rounded-xl shadow-2xs hover:bg-[var(--bg-hover)] transition-colors">
+        <div className="flex items-center gap-3.5 self-start lg:self-auto shrink-0 pt-1 lg:pt-0">
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer bg-[var(--bg-elevated)] px-3.5 py-2.5 border border-[var(--border-default)] rounded-xl shadow-2xs hover:bg-[var(--bg-hover)] transition-colors">
             <input
               id="admin-health-autopoll"
               name="autopoll"
               type="checkbox"
               checked={autoRefresh}
               onChange={(e) => setAutoRefresh(e.target.checked)}
-              className="rounded border-[var(--border-default)] text-[var(--accent-primary)] focus:ring-0 cursor-pointer"
+              className="rounded border-[var(--border-default)] text-indigo-600 focus:ring-0 cursor-pointer"
             />
             <span className="flex items-center gap-1.5">
-              <Radio size={12} className={autoRefresh ? 'text-emerald-500' : 'text-[var(--text-muted)]'} />
+              <Radio size={13} className={autoRefresh ? 'text-emerald-500 animate-pulse' : 'text-[var(--text-muted)]'} />
               <span>Auto-poll (15s)</span>
             </span>
           </label>
@@ -174,19 +172,19 @@ export default function AdminHealthPage() {
             type="button"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer disabled:opacity-50"
           >
             <RefreshCw
-              size={13}
-              strokeWidth={2.2}
-              className={isFetching || isLoading ? 'animate-spin text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'}
+              size={14}
+              strokeWidth={2.4}
+              className={isFetching || isLoading ? 'animate-spin text-indigo-500' : 'text-[var(--text-muted)]'}
             />
             <span>Poll Now</span>
           </button>
         </div>
       </div>
 
-      {/* ── 2. Operational Alerts Section ─────────────────────────────── */}
+      {/* ── 2. Operational Alerts Area ─────────────────────────────────── */}
       {alerts.length > 0 ? (
         <div className="space-y-3">
           {alerts.map((alert) => {
@@ -194,23 +192,23 @@ export default function AdminHealthPage() {
             return (
               <div
                 key={alert.id}
-                className={`p-4 rounded-xl border flex items-start justify-between gap-3 text-xs shadow-xs ${
+                className={`p-4 sm:p-5 rounded-2xl border flex items-start justify-between gap-4 text-xs shadow-xs ${
                   isCritical
                     ? 'bg-rose-500/10 border-rose-500/30 text-rose-200'
                     : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
                 }`}
               >
-                <div className="flex items-start gap-3">
+                <div className="flex items-start gap-3.5">
                   {isCritical ? (
-                    <AlertOctagon size={18} className="text-rose-400 shrink-0 mt-0.5" />
+                    <AlertOctagon size={20} className="text-rose-400 shrink-0 mt-0.5" />
                   ) : (
-                    <TriangleAlert size={18} className="text-amber-400 shrink-0 mt-0.5" />
+                    <TriangleAlert size={20} className="text-amber-400 shrink-0 mt-0.5" />
                   )}
                   <div>
-                    <div className="font-semibold text-sm tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+                    <div className="font-bold text-sm tracking-tight text-[var(--text-primary)] flex items-center gap-2.5">
                       <span>{alert.title}</span>
                       <span
-                        className={`text-[10px] font-mono font-medium uppercase px-2 py-0.5 rounded border ${
+                        className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-md border ${
                           isCritical
                             ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
                             : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
@@ -224,7 +222,7 @@ export default function AdminHealthPage() {
                     </p>
                   </div>
                 </div>
-                <span className="font-mono text-[11px] text-[var(--text-muted)] shrink-0">
+                <span className="font-mono text-xs text-[var(--text-muted)] shrink-0 pt-0.5">
                   {new Date(alert.timestamp).toLocaleTimeString()}
                 </span>
               </div>
@@ -232,260 +230,308 @@ export default function AdminHealthPage() {
           })}
         </div>
       ) : (
-        <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] flex items-center justify-between gap-3 shadow-2xs">
-          <div className="flex items-start gap-3">
-            <div className="size-5 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-500 shrink-0 mt-0.5">
-              <Check size={13} strokeWidth={2.5} />
+        <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] flex items-center justify-between gap-4 shadow-2xs">
+          <div className="flex items-center gap-3.5">
+            <div className="size-7 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+              <Check size={16} strokeWidth={2.5} />
             </div>
             <div>
-              <div className="text-xs font-semibold text-[var(--text-primary)]">
+              <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                 No active infrastructure alerts
               </div>
               <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0">
-                All monitored services are operating within expected thresholds.
+                All monitored services and worker nodes are operating within normal parameters.
               </p>
             </div>
           </div>
-          <span className="text-[11px] font-mono text-emerald-500 font-medium shrink-0 hidden sm:inline">
-            ● Nominal
+          <span className="text-xs font-mono text-emerald-500 font-bold shrink-0 hidden sm:inline">
+            ● Nominal Limits
           </span>
         </div>
       )}
 
-      {/* ── 3. Host Compute Telemetry (4 Compact Cards) ───────────────── */}
-      <section aria-labelledby="host-resources-title" className="space-y-3">
-        <h2 id="host-resources-title" className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] m-0">
-          Host Machine Resources &amp; Compute Telemetry
-        </h2>
+      {/* ── 3. Host Compute Telemetry (4 Distinct Bold Cards) ─────────── */}
+      <section aria-labelledby="host-resources-title" className="space-y-4">
+        <div className="flex items-center justify-between px-0.5">
+          <h2 id="host-resources-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2">
+            <span className="size-2 rounded-full bg-indigo-500" />
+            Host Machine Resources &amp; Compute Telemetry
+          </h2>
+          <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">Node Hardware Telemetry</span>
+        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
           {/* CPU Usage Card */}
-          <div className="p-4.5 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-3.5">
+          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shadow-2xs">
-                  <Cpu size={15} strokeWidth={2} />
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
+                  <Cpu size={18} strokeWidth={2.2} />
                 </div>
-                <span className="text-sm font-semibold text-[var(--text-primary)]">CPU Load</span>
+                <div>
+                  <span className="text-sm font-bold text-[var(--text-primary)] block">CPU Load</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">Multi-core processor</span>
+                </div>
               </div>
-              <span className="text-[11px] font-mono text-[var(--text-muted)] font-medium">
+              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
                 {host?.cpu?.cores !== undefined ? `${host.cpu.cores} Cores` : 'N/A'}
               </span>
             </div>
 
             <div>
-              <div className="font-mono text-3xl font-bold tracking-tight text-[var(--text-primary)] mb-2">
-                {cpuPct}%
+              <div className="flex items-baseline justify-between mb-2">
+                <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
+                  {cpuPct}%
+                </div>
+                <span className="text-xs font-mono text-[var(--text-muted)]">
+                  Load 1m: <strong className="text-[var(--text-secondary)]">{host?.cpu?.load_1m !== undefined ? host.cpu.load_1m.toFixed(2) : '0.00'}</strong>
+                </span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
+              <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
                 <div
                   className={`h-full transition-all duration-300 ${
-                    cpuPct > 85 ? 'bg-rose-500' : cpuPct > 70 ? 'bg-amber-500' : 'bg-indigo-500'
+                    cpuPct > 85
+                      ? 'bg-rose-500'
+                      : cpuPct > 70
+                      ? 'bg-amber-500'
+                      : 'bg-gradient-to-r from-indigo-500 to-violet-500 shadow-sm shadow-indigo-500/50'
                   }`}
-                  style={{ width: `${Math.min(100, Math.max(2, cpuPct))}%` }}
+                  style={{ width: `${Math.min(100, Math.max(3, cpuPct))}%` }}
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-2.5 border-t border-[var(--border-subtle)]">
-              <span>Load 1m: {host?.cpu?.load_1m !== undefined ? host.cpu.load_1m.toFixed(2) : '0.00'}</span>
-              <span>5m: {host?.cpu?.load_5m !== undefined ? host.cpu.load_5m.toFixed(2) : '0.00'}</span>
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+              <span>5m: <strong className="text-[var(--text-secondary)]">{host?.cpu?.load_5m !== undefined ? host.cpu.load_5m.toFixed(2) : '0.00'}</strong></span>
+              <span>15m: <strong className="text-[var(--text-secondary)]">{host?.cpu?.load_15m !== undefined ? host.cpu.load_15m.toFixed(2) : '0.00'}</strong></span>
             </div>
           </div>
 
           {/* RAM Memory Usage Card */}
-          <div className="p-4.5 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-3.5">
+          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-blue-500/40 transition-all">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center shadow-2xs">
-                  <MemoryStick size={15} strokeWidth={2} />
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-600 text-white shadow-md shadow-blue-500/25 flex items-center justify-center">
+                  <MemoryStick size={18} strokeWidth={2.2} />
                 </div>
-                <span className="text-sm font-semibold text-[var(--text-primary)]">System Memory</span>
+                <div>
+                  <span className="text-sm font-bold text-[var(--text-primary)] block">RAM Memory</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">Physical system memory</span>
+                </div>
               </div>
-              <span className="text-[11px] font-mono text-[var(--text-muted)] font-medium">
+              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20">
                 {host?.memory?.total_mb !== undefined ? `${Math.round(host.memory.total_mb / 1024)} GB` : 'N/A'}
               </span>
             </div>
 
             <div>
-              <div className="font-mono text-3xl font-bold tracking-tight text-[var(--text-primary)] mb-2">
-                {memPct}%
+              <div className="flex items-baseline justify-between mb-2">
+                <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
+                  {memPct}%
+                </div>
+                <span className="text-xs font-mono text-[var(--text-muted)]">
+                  Used: <strong className="text-[var(--text-secondary)]">{host?.memory?.used_mb !== undefined ? `${Math.round(host.memory.used_mb)} MB` : 'N/A'}</strong>
+                </span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
+              <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
                 <div
                   className={`h-full transition-all duration-300 ${
-                    memPct > 88 ? 'bg-rose-500' : memPct > 75 ? 'bg-amber-500' : 'bg-blue-500'
+                    memPct > 88
+                      ? 'bg-rose-500'
+                      : memPct > 75
+                      ? 'bg-amber-500'
+                      : 'bg-gradient-to-r from-blue-500 to-cyan-400 shadow-sm shadow-blue-500/50'
                   }`}
-                  style={{ width: `${Math.min(100, Math.max(2, memPct))}%` }}
+                  style={{ width: `${Math.min(100, Math.max(3, memPct))}%` }}
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-2.5 border-t border-[var(--border-subtle)]">
-              <span>Used: {host?.memory?.used_mb !== undefined ? `${Math.round(host.memory.used_mb)} MB` : 'N/A'}</span>
-              <span>Free: {host?.memory?.available_mb !== undefined ? `${Math.round(host.memory.available_mb)} MB` : 'N/A'}</span>
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+              <span>Free: <strong className="text-[var(--text-secondary)]">{host?.memory?.available_mb !== undefined ? `${Math.round(host.memory.available_mb)} MB` : 'N/A'}</strong></span>
+              <span className="text-emerald-500 font-bold">● Available</span>
             </div>
           </div>
 
           {/* Disk Storage Card */}
-          <div className="p-4.5 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-3.5">
+          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-amber-500/40 transition-all">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center shadow-2xs">
-                  <HardDrive size={15} strokeWidth={2} />
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/25 flex items-center justify-center">
+                  <HardDrive size={18} strokeWidth={2.2} />
                 </div>
-                <span className="text-sm font-semibold text-[var(--text-primary)]">Storage Disk</span>
+                <div>
+                  <span className="text-sm font-bold text-[var(--text-primary)] block">Disk Storage</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">Primary volume space</span>
+                </div>
               </div>
-              <span className="text-[11px] font-mono text-[var(--text-muted)] font-medium">
+              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20">
                 {host?.disk?.total_gb !== undefined ? `${host.disk.total_gb} GB` : 'N/A'}
               </span>
             </div>
 
             <div>
-              <div className="font-mono text-3xl font-bold tracking-tight text-[var(--text-primary)] mb-2">
-                {diskPct}%
+              <div className="flex items-baseline justify-between mb-2">
+                <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
+                  {diskPct}%
+                </div>
+                <span className="text-xs font-mono text-[var(--text-muted)]">
+                  Used: <strong className="text-[var(--text-secondary)]">{host?.disk?.used_gb !== undefined ? `${host.disk.used_gb} GB` : 'N/A'}</strong>
+                </span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
+              <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
                 <div
                   className={`h-full transition-all duration-300 ${
-                    diskPct > 90 ? 'bg-rose-500' : diskPct > 75 ? 'bg-amber-500' : 'bg-amber-500'
+                    diskPct > 90
+                      ? 'bg-rose-500'
+                      : diskPct > 75
+                      ? 'bg-amber-500'
+                      : 'bg-gradient-to-r from-amber-500 to-orange-500 shadow-sm shadow-amber-500/50'
                   }`}
-                  style={{ width: `${Math.min(100, Math.max(2, diskPct))}%` }}
+                  style={{ width: `${Math.min(100, Math.max(3, diskPct))}%` }}
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-2.5 border-t border-[var(--border-subtle)]">
-              <span>Used: {host?.disk?.used_gb !== undefined ? `${host.disk.used_gb} GB` : 'N/A'}</span>
-              <span>Free: {host?.disk?.free_gb !== undefined ? `${host.disk.free_gb} GB` : 'N/A'}</span>
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+              <span>Free: <strong className="text-[var(--text-secondary)]">{host?.disk?.free_gb !== undefined ? `${host.disk.free_gb} GB` : 'N/A'}</strong></span>
+              <span className="text-emerald-500 font-bold">● Healthy</span>
             </div>
           </div>
 
           {/* Process & Server Uptime Card */}
-          <div className="p-4.5 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-3.5">
+          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition-all">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center justify-center shadow-2xs">
-                  <Clock3 size={15} strokeWidth={2} />
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center">
+                  <Clock3 size={18} strokeWidth={2.2} />
                 </div>
-                <span className="text-sm font-semibold text-[var(--text-primary)]">System Uptime</span>
+                <div>
+                  <span className="text-sm font-bold text-[var(--text-primary)] block">Server Uptime</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">Process health monitor</span>
+                </div>
               </div>
-              <span className="text-[11px] font-mono text-emerald-500 font-medium">
-                ● Live
+              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                ONLINE
               </span>
             </div>
 
             <div>
-              <div className="font-mono text-3xl font-bold tracking-tight text-[var(--text-primary)] mb-2">
+              <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] mb-2">
                 {uptimeStr}
               </div>
-              <div className="h-1.5 w-full rounded-full bg-emerald-500/20 overflow-hidden border border-emerald-500/30">
-                <div className="h-full bg-emerald-500 w-full" />
+              <div className="h-2 w-full rounded-full bg-emerald-500/20 overflow-hidden border border-emerald-500/30">
+                <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 shadow-sm shadow-emerald-500/50 w-full" />
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-2.5 border-t border-[var(--border-subtle)]">
-              <span>Process Heartbeat</span>
-              <span>{host?.uptime_seconds !== undefined ? `${host.uptime_seconds.toLocaleString()}s` : 'Active'}</span>
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+              <span>Heartbeat Interval</span>
+              <span><strong className="text-emerald-500 font-bold">15s Live Stream</strong></span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── 4. Core Infrastructure Services (4 Compact Cards) ─────────── */}
-      <section aria-labelledby="core-services-title" className="space-y-3">
-        <h2 id="core-services-title" className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] m-0">
-          Core Services &amp; Latency Probes
-        </h2>
+      {/* ── 4. Core Infrastructure Services (4 Bold Vibrant Cards) ────── */}
+      <section aria-labelledby="core-services-title" className="space-y-4">
+        <div className="flex items-center justify-between px-0.5">
+          <h2 id="core-services-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2">
+            <span className="size-2 rounded-full bg-blue-500" />
+            Core Services &amp; Latency Probes
+          </h2>
+          <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">Backend Subsystems</span>
+        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
           {/* PostgreSQL DB */}
-          <div className="p-4.5 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-3">
+          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shadow-2xs">
-                  <Database size={15} strokeWidth={2} />
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
+                  <Database size={18} strokeWidth={2.2} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)] m-0">PostgreSQL DB</h3>
+                  <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">PostgreSQL DB</h3>
                   <span className="text-xs text-[var(--text-muted)]">Relational Store</span>
                 </div>
               </div>
               <StatusIndicator status={subsystems?.database?.status ?? 'healthy'} />
             </div>
 
-            <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono">
-              <span className="text-[11px] text-[var(--text-muted)]">Query Latency</span>
-              <span className="font-semibold text-[var(--text-primary)]">
+            <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono">
+              <span className="text-xs text-[var(--text-muted)] font-medium">Query Latency</span>
+              <span className="font-bold text-sm text-[var(--text-primary)]">
                 {subsystems?.database?.latency_ms !== undefined ? `${subsystems.database.latency_ms} ms` : 'N/A'}
               </span>
             </div>
           </div>
 
           {/* Redis Cache */}
-          <div className="p-4.5 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-3">
+          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-amber-500/40 transition-all">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center shadow-2xs">
-                  <Zap size={15} strokeWidth={2} />
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-amber-500 to-red-500 text-white shadow-md shadow-amber-500/25 flex items-center justify-center">
+                  <Zap size={18} strokeWidth={2.2} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)] m-0">Redis Store</h3>
+                  <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">Redis Store</h3>
                   <span className="text-xs text-[var(--text-muted)]">Cache &amp; Tokens</span>
                 </div>
               </div>
               <StatusIndicator status={subsystems?.redis?.status ?? 'healthy'} />
             </div>
 
-            <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono">
-              <span className="text-[11px] text-[var(--text-muted)]">Ping Latency</span>
-              <span className="font-semibold text-[var(--text-primary)]">
+            <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono">
+              <span className="text-xs text-[var(--text-muted)] font-medium">Ping Latency</span>
+              <span className="font-bold text-sm text-[var(--text-primary)]">
                 {subsystems?.redis?.latency_ms !== undefined ? `${subsystems.redis.latency_ms} ms` : 'N/A'}
               </span>
             </div>
           </div>
 
           {/* API Gateway */}
-          <div className="p-4.5 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-3">
+          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-blue-500/40 transition-all">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center shadow-2xs">
-                  <ServerCog size={15} strokeWidth={2} />
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/25 flex items-center justify-center">
+                  <ServerCog size={18} strokeWidth={2.2} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)] m-0">API Gateway</h3>
+                  <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">API Gateway</h3>
                   <span className="text-xs text-[var(--text-muted)]">FastAPI v2 Engine</span>
                 </div>
               </div>
               <StatusIndicator status={subsystems?.api?.status ?? 'healthy'} />
             </div>
 
-            <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono">
-              <span className="text-[11px] text-[var(--text-muted)]">Gateway Latency</span>
-              <span className="font-semibold text-[var(--text-primary)]">
+            <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono">
+              <span className="text-xs text-[var(--text-muted)] font-medium">Gateway Latency</span>
+              <span className="font-bold text-sm text-[var(--text-primary)]">
                 {subsystems?.api?.latency_ms !== undefined ? `${subsystems.api.latency_ms} ms` : 'N/A'}
               </span>
             </div>
           </div>
 
           {/* Celery Async Workers */}
-          <div className="p-4.5 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-3">
+          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-purple-500/40 transition-all">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shadow-2xs">
-                  <Layers3 size={15} strokeWidth={2} />
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-fuchsia-600 to-purple-600 text-white shadow-md shadow-purple-500/25 flex items-center justify-center">
+                  <Layers3 size={18} strokeWidth={2.2} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)] m-0">Celery Workers</h3>
+                  <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">Celery Workers</h3>
                   <span className="text-xs text-[var(--text-muted)]">Task Dispatchers</span>
                 </div>
               </div>
               <StatusIndicator status={subsystems?.celery_workers?.status ?? 'healthy'} />
             </div>
 
-            <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono">
-              <span className="text-[11px] text-[var(--text-muted)]">Dispatch Latency</span>
-              <span className="font-semibold text-[var(--text-primary)]">
+            <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono">
+              <span className="text-xs text-[var(--text-muted)] font-medium">Dispatch Latency</span>
+              <span className="font-bold text-sm text-[var(--text-primary)]">
                 {subsystems?.celery_workers?.latency_ms !== undefined ? `${subsystems.celery_workers.latency_ms} ms` : 'N/A'}
               </span>
             </div>
@@ -494,98 +540,105 @@ export default function AdminHealthPage() {
       </section>
 
       {/* ── 5. Scanner Fleet Execution & Broker Queue Health ─────────── */}
-      <section aria-labelledby="queues-fleet-title" className="space-y-3">
-        <h2 id="queues-fleet-title" className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] m-0">
-          Scanner Execution Fleet &amp; Queue Telemetry
-        </h2>
+      <section aria-labelledby="queues-fleet-title" className="space-y-4">
+        <div className="flex items-center justify-between px-0.5">
+          <h2 id="queues-fleet-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2">
+            <span className="size-2 rounded-full bg-emerald-500" />
+            Scanner Execution Fleet &amp; Queue Telemetry
+          </h2>
+          <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">Async Pipeline</span>
+        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left: Fleet Execution KPIs (5 Cols Desktop) */}
-          <div className="lg:col-span-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4.5 sm:p-5 shadow-xs flex flex-col justify-between space-y-4">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shadow-2xs">
-                  <Radar size={15} strokeWidth={2} />
+          <div className="lg:col-span-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3.5">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center">
+                  <Radar size={18} strokeWidth={2.2} />
                 </div>
-                <h3 className="text-sm font-semibold text-[var(--text-primary)] m-0">Fleet Execution</h3>
+                <div>
+                  <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">Fleet Execution</h3>
+                  <span className="text-xs text-[var(--text-muted)]">Scanner engines</span>
+                </div>
               </div>
-              <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                Status: <strong className="text-[var(--text-secondary)]">{workerStatus}</strong>
+              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+                Status: <strong className="text-[var(--text-primary)]">{workerStatus}</strong>
               </span>
             </div>
 
-            {/* 4 Compact KPIs */}
-            <div className="grid grid-cols-2 gap-3">
+            {/* 4 Clean Aligned KPIs */}
+            <div className="grid grid-cols-2 gap-3.5">
               {/* Running Scans */}
-              <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/50 border border-[var(--border-subtle)] space-y-1">
-                <div className="flex items-center justify-between text-[11px] font-medium text-[var(--text-muted)]">
+              <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
+                <div className="flex items-center justify-between text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
                   <span>Running</span>
-                  <span className={`size-1.5 rounded-full ${runningScans > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-[var(--text-muted)]'}`} />
+                  <span className={`size-2 rounded-full ${runningScans > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-[var(--text-muted)]'}`} />
                 </div>
-                <div className="font-mono text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+                <div className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
                   {runningScans}
                 </div>
                 <span className="text-[11px] text-[var(--text-muted)] block truncate">Active scanner nodes</span>
               </div>
 
               {/* Queued Scans */}
-              <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/50 border border-[var(--border-subtle)] space-y-1">
-                <div className="flex items-center justify-between text-[11px] font-medium text-[var(--text-muted)]">
+              <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
+                <div className="flex items-center justify-between text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
                   <span>Queued</span>
-                  <span className={`size-1.5 rounded-full ${queuedScans > 0 ? 'bg-amber-400 animate-pulse' : 'bg-[var(--text-muted)]'}`} />
+                  <span className={`size-2 rounded-full ${queuedScans > 0 ? 'bg-amber-400 animate-pulse' : 'bg-[var(--text-muted)]'}`} />
                 </div>
-                <div className="font-mono text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+                <div className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
                   {queuedScans}
                 </div>
                 <span className="text-[11px] text-[var(--text-muted)] block truncate">Awaiting worker thread</span>
               </div>
 
               {/* Scheduled Jobs */}
-              <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/50 border border-[var(--border-subtle)] space-y-1">
-                <div className="text-[11px] font-medium text-[var(--text-muted)]">Scheduled</div>
-                <div className="font-mono text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+              <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
+                <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Scheduled</div>
+                <div className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
                   {scheduledScans}
                 </div>
                 <span className="text-[11px] text-[var(--text-muted)] block truncate">Active cron triggers</span>
               </div>
 
               {/* Total Backlog */}
-              <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/50 border border-[var(--border-subtle)] space-y-1">
-                <div className="text-[11px] font-medium text-[var(--text-muted)]">Backlog</div>
-                <div className="font-mono text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+              <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
+                <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Backlog</div>
+                <div className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
                   {totalQueueDepth}
                 </div>
                 <span className="text-[11px] text-[var(--text-muted)] block truncate">Pending broker tasks</span>
               </div>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-subtle)] flex items-center justify-between text-xs">
-              <span className="text-[11px] text-[var(--text-muted)]">Worker Concurrency</span>
-              <span className="text-xs font-semibold text-[var(--text-secondary)]">Queue backend operational</span>
+            <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-between text-xs">
+              <span className="text-xs text-indigo-400 font-semibold">Worker Concurrency</span>
+              <span className="text-xs font-bold text-indigo-300">Queue backend operational</span>
             </div>
           </div>
 
           {/* Right: Broker Queue Health (7 Cols Desktop) */}
-          <div className="lg:col-span-7 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4.5 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shadow-2xs">
-                  <Layers3 size={15} strokeWidth={2} />
+          <div className="lg:col-span-7 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3.5">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
+                  <Layers3 size={18} strokeWidth={2.2} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)] m-0">Broker Queue Health</h3>
+                  <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">Broker Queue Health</h3>
                   <span className="text-xs text-[var(--text-muted)] font-mono">
-                    Total queued jobs: {totalQueueDepth}
+                    Total queued jobs: <strong className="text-[var(--text-primary)]">{totalQueueDepth}</strong>
                   </span>
                 </div>
               </div>
-              <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                {totalQueueDepth === 0 ? '● Nominal' : `${totalQueueDepth} pending`}
+              <span className="text-xs font-mono font-bold text-emerald-500">
+                {totalQueueDepth === 0 ? '● Nominal (0 Queued)' : `${totalQueueDepth} pending`}
               </span>
             </div>
 
             {/* Queue rows */}
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {[
                 {
                   id: 'scans.fast',
@@ -625,7 +678,7 @@ export default function AdminHealthPage() {
               ].map((q) => (
                 <div
                   key={q.id}
-                  className="p-2.5 sm:px-3 rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-subtle)] flex items-center justify-between gap-3 text-xs hover:bg-[var(--bg-elevated)]/70 transition-colors"
+                  className="p-3 sm:px-4 rounded-xl bg-[var(--bg-elevated)]/50 border border-[var(--border-subtle)] flex items-center justify-between gap-3 text-xs hover:bg-[var(--bg-elevated)] transition-colors"
                 >
                   <div className="space-y-0.5 min-w-0">
                     <div className="flex items-center gap-2">
@@ -638,11 +691,11 @@ export default function AdminHealthPage() {
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-mono text-xs font-semibold text-[var(--text-secondary)]">
+                    <span className="font-mono text-xs font-bold text-[var(--text-primary)]">
                       {q.depth} pending
                     </span>
                     <span
-                      className={`size-2 rounded-full ${
+                      className={`size-2.5 rounded-full ${
                         q.depth > 50 ? 'bg-rose-500 animate-pulse' : q.depth > 10 ? 'bg-amber-400' : 'bg-emerald-500'
                       }`}
                       title={q.depth > 0 ? `${q.depth} queued tasks` : 'Queue empty (nominal)'}
@@ -652,44 +705,47 @@ export default function AdminHealthPage() {
               ))}
             </div>
 
-            <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-muted)]">
+            <div className="pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-muted)]">
               <span>Task message broker</span>
-              <span className="text-emerald-500 font-medium">● Connected</span>
+              <span className="text-emerald-500 font-bold flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
+                Connected
+              </span>
             </div>
           </div>
         </div>
       </section>
 
       {/* ── 6. Collapsible Technical Details (Developer / Low-Level Info) ─ */}
-      <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden">
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-2xs">
         <button
           type="button"
           onClick={() => setShowTechDetails(!showTechDetails)}
-          className="w-full px-5 py-3 flex items-center justify-between text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/50 transition-colors cursor-pointer"
+          className="w-full px-6 py-3.5 flex items-center justify-between text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/50 transition-colors cursor-pointer"
         >
           <span className="flex items-center gap-2">
             <span>Technical Details &amp; Low-Level Infrastructure</span>
           </span>
-          {showTechDetails ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          {showTechDetails ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
         </button>
 
         {showTechDetails && (
-          <div className="px-5 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/20 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono">
+          <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono">
             <div>
-              <span className="text-[10px] uppercase text-[var(--text-muted)] block">Broker Storage</span>
-              <span className="text-[var(--text-primary)] font-medium">Redis DB 1 (Queues)</span>
+              <span className="text-[10px] uppercase text-[var(--text-muted)] block font-bold">Broker Storage</span>
+              <span className="text-[var(--text-primary)] font-semibold">Redis DB 1 (Queues)</span>
             </div>
             <div>
-              <span className="text-[10px] uppercase text-[var(--text-muted)] block">Result Backend</span>
-              <span className="text-[var(--text-primary)] font-medium">Redis DB 4 (Results)</span>
+              <span className="text-[10px] uppercase text-[var(--text-muted)] block font-bold">Result Backend</span>
+              <span className="text-[var(--text-primary)] font-semibold">Redis DB 4 (Results)</span>
             </div>
             <div>
-              <span className="text-[10px] uppercase text-[var(--text-muted)] block">Database Engine</span>
-              <span className="text-[var(--text-primary)] font-medium">PostgreSQL 16 (Primary)</span>
+              <span className="text-[10px] uppercase text-[var(--text-muted)] block font-bold">Database Engine</span>
+              <span className="text-[var(--text-primary)] font-semibold">PostgreSQL 16 (Primary)</span>
             </div>
             <div>
-              <span className="text-[10px] uppercase text-[var(--text-muted)] block">Result Expiration</span>
-              <span className="text-[var(--text-primary)] font-medium">Auto-Purge 24h</span>
+              <span className="text-[10px] uppercase text-[var(--text-muted)] block font-bold">Result Expiration</span>
+              <span className="text-[var(--text-primary)] font-semibold">Auto-Purge 24h</span>
             </div>
           </div>
         )}
