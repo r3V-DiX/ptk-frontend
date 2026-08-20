@@ -10,6 +10,7 @@ import {
   Clock,
   ArrowUpRight,
   Sparkles,
+  AlertTriangle,
 } from 'lucide-react';
 
 export function PlanUsageCard() {
@@ -121,6 +122,24 @@ export function PlanUsageCard() {
           </Link>
         </div>
       </div>
+
+      {/* Quota Exceeded Callout */}
+      {dailyLimit !== null && dailyUsed >= dailyLimit && (
+        <div className="mx-5 mt-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5 text-amber-400 font-medium">
+            <AlertTriangle size={15} className="shrink-0 text-amber-400" />
+            <span>
+              <strong>Daily Scan Quota Exhausted ({dailyUsed}/{dailyLimit}):</strong> You have reached your limit for today. Please come back tomorrow (resets at 00:00 UTC) or upgrade to Pro for higher limits.
+            </span>
+          </div>
+          <Link
+            href="/dashboard/settings?tab=plan"
+            className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold no-underline transition-all"
+          >
+            Upgrade
+          </Link>
+        </div>
+      )}
 
       {/* Quota Progress Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)] p-4 sm:p-5 gap-4 md:gap-0">

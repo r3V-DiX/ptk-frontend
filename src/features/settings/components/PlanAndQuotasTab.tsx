@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Lightning, Shield } from '@phosphor-icons/react';
+import { Lightning, Shield, WarningCircle } from '@phosphor-icons/react';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { Card } from './SettingsUiPrimitives';
 
@@ -32,21 +32,38 @@ export function PlanAndQuotasTab() {
     const entitlements = policy?.entitlements ?? {};
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-6">
             <Card
                 icon={<Lightning size={16} />}
-                title="Current Subscription & Quotas"
-                subtitle="Active usage limits and feature entitlements"
+                title="Current Plan & Capacity Quotas"
+                subtitle="Live server-authoritative entitlement and consumption metrics"
                 action={
                     <Link
-                        href="/dashboard/org-settings?tab=billing"
-                        className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all no-underline shadow-xs"
+                        href="/pricing"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent-primary)] text-white text-xs font-bold transition-all hover:opacity-90 no-underline shadow-2xs"
                     >
                         <span>Manage Subscription</span>
                     </Link>
                 }
             >
                 <div className="space-y-5">
+                    {dailyLimit !== null && dailyUsed >= dailyLimit && (
+                        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 text-xs">
+                            <div className="flex items-center gap-2.5 text-amber-400 font-medium">
+                                <WarningCircle size={18} weight="bold" className="shrink-0 text-amber-400" />
+                                <span>
+                                    <strong>Daily Scan Quota Exhausted ({dailyUsed}/{dailyLimit}):</strong> You have reached your scan limit for today. Please come back tomorrow (quotas reset daily at 00:00 UTC) or upgrade to Pro for higher limits.
+                                </span>
+                            </div>
+                            <Link
+                                href="/pricing"
+                                className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold no-underline transition-all"
+                            >
+                                Upgrade
+                            </Link>
+                        </div>
+                    )}
+
                     <div className="flex items-center justify-between p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
                         <div>
                             <div className="text-xs text-[var(--text-muted)] font-bold uppercase tracking-wider">Active Plan</div>

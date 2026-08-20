@@ -109,9 +109,9 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
         return (
             <>
                 {/* Mobile card view (< 768px) */}
-                <div className="block md:hidden scan-mobile-card" onClick={() => router.push(href)}
+                <div className="flex md:hidden scan-mobile-card flex-col gap-1.5 px-4 py-3" onClick={() => router.push(href)}
                     onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-                    style={{ ...rowBase, display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 16px' }}>
+                    style={rowBase}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                         <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0, ...mono }}>
                             {target}
@@ -135,9 +135,9 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                 </div>
 
                 {/* Desktop grid view (>= 768px) */}
-                <div className="hidden md:grid scan-row-grid" onClick={() => router.push(href)}
+                <div className="hidden md:grid scan-row-grid items-center gap-4 px-5 py-4" onClick={() => router.push(href)}
                     onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-                    style={{ ...rowBase, gridTemplateColumns: TABLE_COLS, alignItems: 'center', gap: 16, padding: '14px 20px', borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent' }}>
+                    style={{ ...rowBase, gridTemplateColumns: TABLE_COLS, borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent' }}>
                     <div style={{ minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                             <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...mono }}>
@@ -208,9 +208,9 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
     return (
         <>
             {/* Mobile card view (< 768px) */}
-            <div className="block md:hidden scan-mobile-card" onClick={() => router.push(href)}
+            <div className="flex md:hidden scan-mobile-card flex-col gap-1.5 px-4 py-3" onClick={() => router.push(href)}
                 onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-                style={{ ...rowBase, display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 16px' }}>
+                style={rowBase}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                     <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0, ...mono }}>
                         {s.target}
@@ -236,9 +236,9 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
             </div>
 
             {/* Desktop grid view (>= 768px) */}
-            <div className="hidden md:grid scan-row-grid" onClick={() => router.push(href)}
+            <div className="hidden md:grid scan-row-grid items-center gap-4 px-6 py-4" onClick={() => router.push(href)}
                 onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-                style={{ ...rowBase, gridTemplateColumns: TABLE_COLS, alignItems: 'center', gap: 16, padding: '16px 24px', borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent' }}>
+                style={{ ...rowBase, gridTemplateColumns: TABLE_COLS, borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent' }}>
 
                 {/* TARGET */}
                 <div style={{ minWidth: 0 }}>

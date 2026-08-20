@@ -556,7 +556,7 @@ export default function ScanForm() {
                             </p>
                             <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)', margin: 0 }}>
                                 {isDailyExceeded
-                                    ? `Your personal account on the ${planName} plan has reached the daily quota of ${dailyQuota?.limit} scans. Quotas reset daily at 00:00 UTC, or upgrade your plan.`
+                                    ? `You have reached your daily scan limit. Please come back tomorrow (quotas reset daily at 00:00 UTC) or upgrade to Pro for higher limits.`
                                     : `Your workspace on the ${planName} plan has utilized 100% of allocated monthly scans. Upgrade your plan to increase scan capacity.`}
                             </p>
                         </div>

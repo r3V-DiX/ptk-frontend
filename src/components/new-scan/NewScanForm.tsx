@@ -535,8 +535,8 @@ export default function NewScanForm() {
               </p>
               <p className="text-xs text-text-muted m-0 mt-0.5">
                 {isDailyExceeded
-                  ? `Your personal account has reached the daily limit of ${dailyQuota?.limit} scans. Quotas reset daily at 00:00 UTC, or you can upgrade to Pro for higher limits.`
-                  : `Your workspace has exhausted its monthly allowance of ${monthlyQuota?.limit} scans. Upgrade to increase scan capacity.`}
+                  ? `You have reached your daily scan limit. Please come back tomorrow (quotas reset daily at 00:00 UTC) or upgrade to Pro for higher limits.`
+                  : `Your workspace has exhausted its monthly allowance of ${monthlyQuota?.limit} scans. Upgrade your plan to increase scan capacity.`}
               </p>
             </div>
           </div>
