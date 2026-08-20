@@ -136,15 +136,26 @@ export default function ProfilePage() {
     } finally { setSubmitting(''); }
   };
 
+  const handleGrantConsent = async () => {
+    setSubmitting('grant_consent');
+    try {
+      await ptkClient.post('/api/v2/privacy/consent/accept', {
+        source_page: '/dashboard/profile',
+        form_name: 'profile_privacy_card',
+      });
+      success('Privacy consent granted successfully.');
+      await loadPrivacy();
+    } catch (e: any) {
+      toastError((e as { error?: { detail?: string }; message?: string })?.error?.detail ?? (e as { message?: string })?.message ?? 'Failed to grant consent.');
+    } finally { setSubmitting(''); }
+  };
+
   const handleWithdrawConsent = async () => {
     setSubmitting('withdraw_consent');
     try {
       await ptkClient.post('/api/v2/privacy/consent/withdraw', {});
       resetConsentAccepted();
       success('Consent withdrawn successfully.');
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent(CONSENT_REQUIRED_EVENT, { detail: { code: 'CONSENT_REQUIRED' } }));
-      }
       await loadPrivacy();
     } catch (e: any) {
       toastError((e as { error?: { detail?: string }; message?: string })?.error?.detail ?? (e as { message?: string })?.message ?? 'Failed to withdraw consent.');
@@ -456,20 +467,48 @@ export default function ProfilePage() {
                     )}
                   </div>
 
-                  {/* Withdraw consent */}
+                  {/* Consent toggle (Grant or Withdraw) */}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', backgroundColor: 'var(--bg-elevated)', gap: 12 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
                       <div style={{ width: 32, height: 32, borderRadius: 'var(--radius-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', flexShrink: 0 }}>
-                        <XCircle size={13} style={{ color: 'var(--danger)' }} />
+                        {consentStatus?.has_consent ? <XCircle size={13} style={{ color: 'var(--danger)' }} /> : <Shield size={13} style={{ color: 'var(--accent-primary)' }} />}
                       </div>
                       <div style={{ minWidth: 0 }}>
-                        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>Withdraw Consent</p>
-                        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', margin: '1px 0 0' }}>Stop data processing — doesn't delete your account</p>
+                        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
+                          {consentStatus?.has_consent ? 'Withdraw Consent' : 'Grant Privacy Consent'}
+                        </p>
+                        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', margin: '1px 0 0' }}>
+                          {consentStatus?.has_consent ? "Stop data processing — doesn't delete your account" : 'Authorize Pentoolkit to process security scan telemetry'}
+                        </p>
                       </div>
                     </div>
-                    <ActionBtn type="button" loading={submitting === 'withdraw_consent'} disabled={!consentStatus?.has_consent} label="Withdraw" loadingLabel="Withdrawing…" variant="danger" onClick={handleWithdrawConsent} />
+                    {consentStatus?.has_consent ? (
+                      <ActionBtn type="button" loading={submitting === 'withdraw_consent'} disabled={false} label="Withdraw" loadingLabel="Withdrawing…" variant="danger" onClick={handleWithdrawConsent} />
+                    ) : (
+                      <ActionBtn type="button" loading={submitting === 'grant_consent'} disabled={false} label="Grant Consent" loadingLabel="Granting…" variant="accent" onClick={handleGrantConsent} />
+                    )}
                   </div>
 
+                </div>
+
+                {/* Privacy Center link button */}
+                <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 4 }}>
+                  <a
+                    href="/privacy-center"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: 'var(--accent-primary)',
+                      textDecoration: 'none',
+                      fontFamily: 'var(--font-sans)',
+                    }}
+                  >
+                    <span>Open Full Privacy Center &amp; DPDP Hub</span>
+                    <span>→</span>
+                  </a>
                 </div>
 
                 {/* Request history */}
