@@ -20,14 +20,16 @@ const Spin = ({ color }: { color: string }) => (
 // Softer per-format colors — reduced saturation from raw accent values
 const HTML_CFG = { key: 'html' as const, label: 'HTML', color: '#6366F1', bg: 'rgba(99,102,241,0.07)',  border: 'rgba(99,102,241,0.18)'  };
 const PDF_CFG  = { key: 'pdf'  as const, label: 'PDF',  color: '#B45309', bg: 'rgba(180,83,9,0.06)',    border: 'rgba(180,83,9,0.16)'    };
+const DOCX_CFG = { key: 'docx' as const, label: 'DOCX', color: '#2563EB', bg: 'rgba(37,99,235,0.06)',   border: 'rgba(37,99,235,0.16)'   };
 const CSV_CFG  = { key: 'csv'  as const, label: 'CSV',  color: '#047857', bg: 'rgba(4,120,87,0.06)',    border: 'rgba(4,120,87,0.16)'    };
+const JSON_CFG = { key: 'json' as const, label: 'JSON', color: '#8B5CF6', bg: 'rgba(139,92,246,0.06)', border: 'rgba(139,92,246,0.16)' };
 
-const ALL_FORMATS = [HTML_CFG, PDF_CFG, CSV_CFG];
+const ALL_FORMATS = [HTML_CFG, PDF_CFG, DOCX_CFG, CSV_CFG, JSON_CFG];
 
 interface Props {
     scanId:      string;
     downloading: Record<string, boolean>;
-    onDownload:  (e: React.MouseEvent, scanId: string, format: 'html' | 'pdf' | 'csv') => void;
+    onDownload:  (e: React.MouseEvent, scanId: string, format: 'html' | 'pdf' | 'docx' | 'csv' | 'json') => void;
     vertical?:   boolean;
 }
 

@@ -46,7 +46,7 @@ export default function ReportDetailPage() {
 
     useEffect(() => { fetchReport(); }, [fetchReport]);
 
-    const handleDownload = async (e: React.MouseEvent, sid: string, format: 'html' | 'pdf' | 'csv') => {
+    const handleDownload = async (e: React.MouseEvent, sid: string, format: 'html' | 'pdf' | 'docx' | 'csv' | 'json') => {
         e.stopPropagation();
         const key = `${sid}-${format}`;
         setDownloading(prev => ({ ...prev, [key]: true }));

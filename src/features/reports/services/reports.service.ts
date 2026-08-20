@@ -69,14 +69,14 @@ export async function downloadReport(
 ): Promise<void> {
   const filename = `report_${scanId.slice(-8)}.${format}`;
 
-  // 1. If a ready presigned URL is already available and format is html/pdf
+  // 1. If a ready presigned URL is already available
   if (reportUrl && format !== 'csv' && format !== 'json' && (reportUrl.startsWith('http://') || reportUrl.startsWith('https://'))) {
     _triggerDirectUrlDownload(reportUrl, filename);
     return;
   }
 
-  // 2. For HTML/PDF, check report-status or generate to get the direct presigned URL
-  if (format === 'html' || format === 'pdf') {
+  // 2. For HTML/PDF/DOCX, check report-status or generate to get the direct presigned URL
+  if (format === 'html' || format === 'pdf' || format === 'docx') {
     try {
       const statusData = await getReportStatus(scanId);
       if (statusData.has_report && statusData.report_url) {
@@ -107,20 +107,7 @@ export async function downloadReport(
       timeout: 120_000,
     });
   } catch (err: any) {
-    // If 404 on V2, try V1 fallback
-    if (err?.response?.status === 404) {
-      try {
-        res = await ptkClient.get(`/api/v1/reports/${encodeURIComponent(scanId)}/download`, {
-          params: { format },
-          responseType: 'blob',
-          timeout: 120_000,
-        });
-      } catch (fallbackErr: any) {
-        await _extractAndThrowBlobError(fallbackErr);
-      }
-    } else {
-      await _extractAndThrowBlobError(err);
-    }
+    await _extractAndThrowBlobError(err);
   }
 
   if (!res) {

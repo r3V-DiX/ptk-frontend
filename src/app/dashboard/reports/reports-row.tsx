@@ -121,7 +121,7 @@ interface RowProps {
     report: UnifiedReport;
     downloading: Record<string, boolean>;
     generating: Record<string, boolean>;
-    onDownload: (e: React.MouseEvent, scanId: string, format: 'html' | 'pdf' | 'csv') => void;
+    onDownload: (e: React.MouseEvent, scanId: string, format: 'html' | 'pdf' | 'docx' | 'csv' | 'json') => void;
     onClick: () => void;
     isLast: boolean;
     isMobile: boolean;

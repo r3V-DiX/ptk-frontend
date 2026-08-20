@@ -76,7 +76,7 @@ export default function ReportsPage() {
         allReports.reduce((sum, r) => sum + (r.scan?.findings_count ?? r.bulk?.total_findings ?? 0), 0),
     [allReports]);
 
-    const handleDownload = async (e: React.MouseEvent, scanId: string, format: 'html' | 'pdf' | 'csv') => {
+    const handleDownload = async (e: React.MouseEvent, scanId: string, format: 'html' | 'pdf' | 'docx' | 'csv' | 'json') => {
         e.stopPropagation();
         const key = `${scanId}-${format}`;
         setDownloading(prev => ({ ...prev, [key]: true }));

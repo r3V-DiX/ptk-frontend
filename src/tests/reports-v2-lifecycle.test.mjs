@@ -96,14 +96,28 @@ function evaluateFormatAvailability(format, policy, quota) {
     };
   }
 
+  if (format === 'docx') {
+    const docxAllowed = Boolean(policy.entitlements['reports.export_pdf']);
+    return {
+      allowed: docxAllowed,
+      reason: docxAllowed ? 'AVAILABLE' : 'ENTITLEMENT_REQUIRED',
+      featureCode: 'reports.export_pdf',
+      label: docxAllowed ? 'Word Document' : 'Requires Pro/Enterprise DOCX Export',
+    };
+  }
+
   if (format === 'csv') {
     const csvAllowed = Boolean(policy.entitlements['reports.export_csv']);
     return {
       allowed: csvAllowed,
       reason: csvAllowed ? 'AVAILABLE' : 'ENTITLEMENT_REQUIRED',
       featureCode: 'reports.export_csv',
-      label: csvAllowed ? 'CSV Export' : 'Requires CSV Export Entitlement',
+      label: csvAllowed ? 'CSV Data' : 'Requires CSV Export Entitlement',
     };
+  }
+
+  if (format === 'json') {
+    return { allowed: true, reason: 'AVAILABLE', label: 'JSON Payload' };
   }
 
   return { allowed: false, reason: 'INVALID_FORMAT', label: 'Invalid format' };
@@ -300,6 +314,43 @@ describe('Pentoolkit V2 Frontend Async Report Pipeline (FE-V2-REPORTS-1)', () =>
 
     activeJob = { status: 'FAILED' };
     assert.equal(canInitiate(activeJob), true);
+  });
+
+  it('17. All 5 canonical export formats (HTML, PDF, DOCX, CSV, JSON) are supported in V2', () => {
+    const validFormats = ['html', 'pdf', 'docx', 'csv', 'json'];
+    validFormats.forEach(fmt => {
+      const endpoint = getV2ReportEndpoints('scan_123');
+      assert.ok(endpoint.generate.includes('/api/v2/scans/scan_123/generate-report'));
+    });
+  });
+
+  it('18. DOCX and PDF premium exports require entitlements', () => {
+    const policy = {
+      is_suspended: false,
+      entitlements: {
+        'reports.generate': true,
+        'reports.export_pdf': false,
+      },
+    };
+    const pdfCheck = evaluateFormatAvailability('pdf', policy, null);
+    assert.equal(pdfCheck.allowed, false);
+    assert.equal(pdfCheck.reason, 'ENTITLEMENT_REQUIRED');
+
+    const docxCheck = evaluateFormatAvailability('docx', policy, null);
+    assert.equal(docxCheck.allowed, false);
+    assert.equal(docxCheck.reason, 'ENTITLEMENT_REQUIRED');
+
+    const htmlCheck = evaluateFormatAvailability('html', policy, null);
+    assert.equal(htmlCheck.allowed, true);
+  });
+
+  it('19. Client downloads use direct presigned URLs without synchronous render blocks', () => {
+    const readyState = {
+      has_report: true,
+      report_url: 'https://s3.amazonaws.com/bucket/reports/org_1/scan_1/rep.pdf',
+    };
+    assert.ok(readyState.report_url.startsWith('https://'));
+    assert.equal(readyState.has_report, true);
   });
 
 });

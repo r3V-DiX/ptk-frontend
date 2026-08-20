@@ -7,7 +7,7 @@
 
 export type ReportStatus = 'QUEUED' | 'RUNNING' | 'READY' | 'FAILED' | 'BLOCKED';
 
-export type ReportFormat = 'html' | 'pdf' | 'csv' | 'json';
+export type ReportFormat = 'html' | 'pdf' | 'csv' | 'json' | 'docx';
 
 export interface GenerateReportData {
   scan_id: string;

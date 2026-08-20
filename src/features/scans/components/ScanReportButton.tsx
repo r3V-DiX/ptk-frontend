@@ -3,7 +3,7 @@
 // Unified Pentoolkit V2 Asynchronous Report Action (FE-V2-REPORTS-1)
 
 import React, { useState, useEffect, useRef } from 'react';
-import { FileText, Loader2, Download, ChevronDown, Table, Lock, AlertCircle, RefreshCw } from 'lucide-react';
+import { FileText, Loader2, Download, ChevronDown, Table, Lock, AlertCircle, RefreshCw, FileCode } from 'lucide-react';
 import { useReportStatus } from '@/features/reports/hooks/use-report-status';
 import { useGenerateReport } from '@/features/reports/hooks/use-generate-report';
 import { downloadReport } from '@/features/reports/services/reports.service';
@@ -112,11 +112,25 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
             lockReason: 'Requires Pro/Enterprise PDF export',
         },
         {
+            key: 'docx',
+            label: 'Word Document (DOCX)',
+            icon: <FileText size={12} />,
+            isEntitled: entitleGenerate.isEntitled && entitlePdf.isEntitled,
+            lockReason: 'Requires Pro/Enterprise DOCX export',
+        },
+        {
             key: 'csv',
             label: 'CSV Data Export',
             icon: <Table size={12} />,
             isEntitled: entitleGenerate.isEntitled && entitleCsv.isEntitled,
             lockReason: 'Requires CSV export entitlement',
+        },
+        {
+            key: 'json',
+            label: 'JSON Payload',
+            icon: <FileCode size={12} />,
+            isEntitled: entitleGenerate.isEntitled,
+            lockReason: 'Requires report generation entitlement',
         },
     ];
 

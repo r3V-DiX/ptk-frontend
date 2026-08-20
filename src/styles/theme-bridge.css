@@ -1,0 +1,105 @@
+/* ============================================================
+   PTK Theme Bridge — Tailwind v4 @theme inline mappings
+   Maps Tailwind utilities directly to FI-1 CSS Custom Properties.
+   ============================================================ */
+
+/* Tailwind ↔ FI-1 token bridge. `inline` resolves each utility to the
+   underlying CSS variable at build time, so `bg-card`, `text-foreground`,
+   `border-border` etc. are thin aliases for the canonical tokens — there is
+   exactly one source of truth and no duplicate values. */
+@theme inline {
+  --color-background:       var(--bg-base);
+  --color-foreground:       var(--text-primary);
+  --color-card:             var(--bg-card);
+  --color-card-foreground:  var(--text-primary);
+  --color-popover:          var(--bg-elevated);
+  --color-popover-foreground: var(--text-primary);
+  --color-primary:          var(--accent-primary);
+  --color-primary-foreground: var(--text-inverse);
+  --color-secondary:        var(--bg-elevated);
+  --color-secondary-foreground: var(--text-secondary);
+  --color-muted:            var(--bg-hover);
+  --color-muted-foreground: var(--text-muted);
+  --color-accent:           var(--accent-subtle);
+  --color-accent-foreground: var(--accent-primary);
+  --color-destructive:      var(--score-down);
+  --color-destructive-foreground: var(--text-inverse);
+  --color-border:           var(--border-default);
+  --color-input:            var(--bg-input);
+  --color-ring:             var(--accent-primary);
+
+  /* ── Semantic status aliases (org UI, scan UI, badges) ── */
+  --color-success:          var(--status-success);
+  --color-success-bg:       var(--status-success-bg);
+  --color-success-text:     var(--success-text);
+  --color-warning:          var(--status-warning);
+  --color-warning-bg:       var(--status-warning-bg);
+  --color-warning-text:     var(--warning-text);
+  --color-error:            var(--status-error);
+  --color-error-bg:         var(--status-error-bg);
+  --color-info:             var(--status-info);
+  --color-info-bg:          var(--status-info-bg);
+
+  /* ── Severity aliases ─────────────────────────────────── */
+  --color-sev-critical:     var(--sev-critical);
+  --color-sev-critical-bg:  var(--sev-critical-bg);
+  --color-sev-critical-text: var(--sev-critical-text);
+  --color-sev-high:         var(--sev-high);
+  --color-sev-high-bg:      var(--sev-high-bg);
+  --color-sev-high-text:    var(--sev-high-text);
+  --color-sev-medium:       var(--sev-medium);
+  --color-sev-medium-bg:    var(--sev-medium-bg);
+  --color-sev-medium-text:  var(--sev-medium-text);
+  --color-sev-low:          var(--sev-low);
+  --color-sev-low-bg:       var(--sev-low-bg);
+  --color-sev-low-text:     var(--sev-low-text);
+
+  /* ── Legacy semantic shorthand ────────────────────────── */
+  --color-danger:           var(--danger);
+  --color-danger-bg:        var(--danger-dim);
+  --color-danger-text:      var(--danger-text);
+  --color-warn:             var(--warn);
+  --color-warn-bg:          var(--warn-dim);
+
+  /* ── Accent palette helpers ──────────────────────────── */
+  --color-accent-primary:   var(--accent-primary);
+  --color-accent-subtle:    var(--accent-subtle);
+  --color-accent-text:      var(--accent-primary-text);
+
+  --font-sans:              var(--font-sans);
+  --font-mono:              var(--font-mono);
+
+  /* Radii + elevation resolve to the FI-1 tokens, so `rounded-lg` and
+     `shadow-card` are the same values every other surface uses. */
+  --radius-sm:              var(--radius-sm);
+  --radius-md:              var(--radius-md);
+  --radius-lg:              var(--radius-lg);
+  --radius-xl:              var(--radius-xl);
+  --shadow-sm:              var(--shadow-sm);
+  --shadow-md:              var(--shadow-md);
+  --shadow-card:            var(--shadow-card);
+  --shadow-lg:              var(--shadow-lg);
+  --shadow-xl:              var(--shadow-xl);
+
+  /* Motion system — dashboard scan-progress sweep. Global reduced-motion
+     rules in animations.css collapse this to zero duration. */
+  --animate-shimmer:        dash-shimmer 1.4s ease-in-out infinite;
+
+  @keyframes dash-shimmer {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(260%); }
+  }
+}
+
+body {
+  background:              var(--bg-base);
+  color:                   var(--text-primary);
+  font-family:             var(--font-inter, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  font-size:               14px;
+  line-height:             1.5;
+  -webkit-font-smoothing:  antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering:          optimizeLegibility;
+  font-feature-settings:   "kern" 1, "liga" 1, "calt" 1;
+}
+

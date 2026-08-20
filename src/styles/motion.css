@@ -1,0 +1,157 @@
+/* ============================================================
+   PTK Enterprise Motion System & Animation Keyframes
+   ============================================================ */
+
+/* ─── Enterprise Shell Motion System ──────────────────────────────────────── */
+/*
+   Timing philosophy:
+   - Micro interactions (hover, focus): 80–120ms ease
+   - Component entry (dropdowns, popovers): 140ms cubic-bezier(0.16,1,0.3,1)
+   - Panel entry (drawers, palette): 160–200ms cubic-bezier(0.16,1,0.3,1)
+   - Page transitions: 200–280ms ease
+   Spring easing: cubic-bezier(0.16,1,0.3,1) = fast-start, gentle settle
+*/
+
+/* Dropdowns, popovers, notification bell */
+@keyframes shell-drop {
+  from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    }
+}
+
+/* Command palette — center-screen panel (element has translateX(-50%) as base) */
+@keyframes palette-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(-14px) scale(0.95); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0)     scale(1);    }
+}
+
+/* Right drawer — copilot */
+@keyframes drawer-in {
+  from { opacity: 0; transform: translateX(32px); }
+  to   { opacity: 1; transform: translateX(0);    }
+}
+
+/* Org switcher and small dropdowns */
+@keyframes org-drop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    }
+}
+
+/* Loading & status animations */
+@keyframes pulse {
+  0%, 100% { opacity: 1;   }
+  50%       { opacity: 0.4; }
+}
+
+@keyframes loading-bar {
+  0%   { margin-left: -40%; width: 40%; }
+  100% { margin-left: 100%; width: 40%; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Fade up — for cards and list items entering view */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+
+/* Subtle scale-in for badges/chips */
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.8); }
+  to   { opacity: 1; transform: scale(1);   }
+}
+
+/* Accessibility: respect reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ─── Workspace overlay utilities ──────────────────────────────────────────── */
+/* Applied to the <html> root when a major overlay is open.
+   Creates a subtle depth effect without blacking out the app. */
+.workspace-dim main,
+.workspace-dim aside.sidebar-desktop {
+  filter: brightness(0.85) saturate(0.9);
+  transition: filter 180ms ease;
+  pointer-events: none;
+}
+
+/* Frosted glass surface — use on floating panels */
+.glass-surface {
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  background-color: rgba(30, 41, 59, 0.85); /* var(--bg-card) at 85% */
+}
+
+[data-theme="light"] .glass-surface {
+  background-color: rgba(255, 255, 255, 0.88);
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   ORGANIZATION SETTINGS — responsive layout
+   Replaces the embedded <style> blocks in OrgSettingsPage.tsx
+   and OrgGeneralTab.tsx. Same pattern as .admin-users-grid.
+───────────────────────────────────────────────────────────── */
+.org-sett-root {
+  padding: 0 0 var(--space-xl) 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+.org-sett-grid {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--space-xl);
+  width: 100%;
+  max-width: 100%;
+}
+
+.org-sett-nav {
+  position: sticky;
+  top: var(--space-md);
+  align-self: start;
+}
+
+.org-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-md);
+}
+
+@media (max-width: 768px) {
+  .org-sett-root {
+    padding: var(--space-md) var(--space-md);
+  }
+  .org-sett-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-md);
+  }
+  .org-sett-nav {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: var(--space-xs);
+    padding-bottom: var(--space-xs);
+    border-bottom: 1px solid var(--border-default);
+  }
+  .org-sett-nav button {
+    flex-shrink: 0;
+    width: auto;
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .org-field-row {
+    grid-template-columns: 1fr;
+  }
+}
+

@@ -115,17 +115,14 @@ export const FORMAT_CFG: {
     bg: string;
     border: string;
 }[] = [
-    { key: 'pdf',  label: 'PDF',  desc: 'Professional branded report', color: 'var(--sev-critical-text)', bg: 'var(--sev-critical-bg)',    border: 'var(--sev-critical-border)' },
-    { key: 'csv',  label: 'CSV',  desc: 'Excel-friendly findings',      color: 'var(--status-success)',    bg: 'var(--status-success-bg)',  border: 'rgba(34, 197, 94, 0.30)'   },
+    { key: 'html', label: 'HTML', desc: 'Interactive web security report', color: '#6366F1', bg: 'rgba(99,102,241,0.07)',  border: 'rgba(99,102,241,0.18)' },
+    { key: 'pdf',  label: 'PDF',  desc: 'Professional executive & technical PDF', color: '#B45309', bg: 'rgba(180,83,9,0.06)',    border: 'rgba(180,83,9,0.16)' },
+    { key: 'docx', label: 'DOCX', desc: 'Editable Microsoft Word report',   color: '#2563EB', bg: 'rgba(37,99,235,0.06)',   border: 'rgba(37,99,235,0.16)' },
+    { key: 'csv',  label: 'CSV',  desc: 'Excel-friendly findings spreadsheet', color: '#047857', bg: 'rgba(4,120,87,0.06)',    border: 'rgba(4,120,87,0.16)' },
+    { key: 'json', label: 'JSON', desc: 'Canonical structured findings payload', color: '#8B5CF6', bg: 'rgba(139,92,246,0.06)', border: 'rgba(139,92,246,0.16)' },
 ];
 
-export const HTML_CFG = {
-    label: 'HTML',
-    desc:  'Stored report — opens in new tab',
-    color: 'var(--sev-low-text)',
-    bg:    'var(--sev-low-bg)',
-    border:'var(--sev-low-border)',
-};
+export const HTML_CFG = FORMAT_CFG[0];
 
 export const TYPE_BADGE: Record<ScanType, { label: string; color: string; bg: string; border: string }> = {
     single:    { label: 'SINGLE',    color: 'var(--text-secondary)', bg: 'var(--bg-elevated)',      border: 'var(--border-default)' },
