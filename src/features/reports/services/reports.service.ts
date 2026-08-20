@@ -75,49 +75,75 @@ export async function downloadReport(
     return;
   }
 
-  // 2. For HTML/PDF/DOCX, check report-status or generate to get the direct presigned URL
-  if (format === 'html' || format === 'pdf' || format === 'docx') {
+  // 2. Direct CSV/JSON exports: they stream immediately from the server
+  if (format === 'csv' || format === 'json') {
+    let res;
     try {
-      const statusData = await getReportStatus(scanId);
-      if (statusData.has_report && statusData.report_url) {
-        _triggerDirectUrlDownload(statusData.report_url, filename);
-        return;
-      }
-    } catch {
-      // Continue to generate
+      res = await ptkClient.get(`/api/v2/scans/${encodeURIComponent(scanId)}/download`, {
+        params: { format },
+        responseType: 'blob',
+        timeout: 120_000,
+      });
+    } catch (err: any) {
+      await _extractAndThrowBlobError(err);
     }
 
-    try {
-      const genData = await generateReport(scanId, format);
-      if (genData.report_url) {
-        _triggerDirectUrlDownload(genData.report_url, filename);
-        return;
-      }
-    } catch {
-      // Fall through to blob download
+    if (!res) {
+      throw new Error('Download failed: server did not return a response');
     }
+
+    const disposition = res.headers['content-disposition'] ?? '';
+    const match = disposition.match(/filename="?([^";\s]+)"?/);
+    const resolvedFilename = match ? match[1] : filename;
+    _triggerDownload(res.data, resolvedFilename, res.headers['content-type']);
+    return;
   }
 
-  // 3. Fetch blob via authenticated download endpoint (for CSV/JSON or direct file streams)
-  let res;
+  // 3. For HTML / PDF / DOCX: Asynchronous generation with status polling
   try {
-    res = await ptkClient.get(`/api/v2/scans/${encodeURIComponent(scanId)}/download`, {
-      params: { format },
-      responseType: 'blob',
-      timeout: 120_000,
-    });
-  } catch (err: any) {
-    await _extractAndThrowBlobError(err);
+    const initialStatus = await getReportStatus(scanId);
+    if (initialStatus.has_report && initialStatus.report_url) {
+      _triggerDirectUrlDownload(initialStatus.report_url, filename);
+      return;
+    }
+  } catch {
+    // Continue to trigger generation
   }
 
-  if (!res) {
-    throw new Error('Download failed: server did not return a response');
+  // Trigger or reuse queue job
+  const genData = await generateReport(scanId, format);
+  if (genData.report_url && genData.status === 'READY') {
+    _triggerDirectUrlDownload(genData.report_url, filename);
+    return;
   }
 
-  const disposition = res.headers['content-disposition'] ?? '';
-  const match = disposition.match(/filename="?([^";\s]+)"?/);
-  const resolvedFilename = match ? match[1] : filename;
-  _triggerDownload(res.data, resolvedFilename, res.headers['content-type']);
+  // Poll for job completion
+  const MAX_POLLS = 15;
+  const POLL_INTERVAL_MS = 1500;
+
+  for (let i = 0; i < MAX_POLLS; i++) {
+    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+    try {
+      const pollStatus = await getReportStatus(scanId);
+      const s = (pollStatus.status || '').toUpperCase();
+      if (s === 'READY' && pollStatus.report_url) {
+        _triggerDirectUrlDownload(pollStatus.report_url, filename);
+        return;
+      }
+      if (s === 'FAILED') {
+        throw new Error('Report generation failed. Please retry.');
+      }
+      if (s === 'BLOCKED') {
+        throw new Error('Report generation was blocked by policy or entitlement limit.');
+      }
+    } catch (pollErr: any) {
+      if (pollErr.message?.includes('failed') || pollErr.message?.includes('blocked')) {
+        throw pollErr;
+      }
+    }
+  }
+
+  throw new Error(`Report generation is currently in progress (${genData.status || 'QUEUED'}). Please check back in a few moments.`);
 }
 
 function _triggerDirectUrlDownload(url: string, filename: string): void {
