@@ -1,297 +1,497 @@
 'use client';
 
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import {
+  Shield,
+  ShieldCheck,
+  FileText,
+  Lock,
+  Eye,
+  Database,
+  Cloud,
+  Buildings,
+  UserCheck,
+  Trash,
+  DownloadSimple,
+  ArrowRight,
+  ArrowSquareOut,
+  EnvelopeSimple,
+  CheckCircle,
+  Sparkle,
+  Cpu,
+  Clock,
+  Scales,
+} from '@phosphor-icons/react';
+import { cn } from '@/lib/cn';
 
-const LAST_UPDATED  = '2 June 2026';
+const LAST_UPDATED = '2 June 2026';
 const POLICY_VERSION = '1.0';
-const GRIEVANCE_NAME    = 'Santosh Kamane';
-const GRIEVANCE_EMAIL   = 'privacy@pentoolkit.com';
-const COMPANY_NAME      = 'Pentoolkit | Rivedix Technology Solutions';
-const PLATFORM_NAME     = 'Pentoolkit';
-const PLATFORM_URL      = 'https://pentoolkit.com';
+const GRIEVANCE_NAME = 'Santosh Kamane';
+const GRIEVANCE_EMAIL = 'privacy@pentoolkit.com';
+const COMPANY_NAME = 'Pentoolkit | Rivedix Technology Solutions';
+const PLATFORM_NAME = 'Pentoolkit';
+const PLATFORM_URL = 'https://pentoolkit.com';
 
-const mono: React.CSSProperties = { fontFamily: "'JetBrains Mono','Fira Code',monospace" };
-
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-    return (
-        <section id={id} style={{ marginBottom: 40 }}>
-            <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 12px', paddingBottom: 8, borderBottom: '1px solid var(--border-subtle)' }}>
-                {title}
-            </h2>
-            <div style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.8 }}>
-                {children}
-            </div>
-        </section>
-    );
-}
-
-function Li({ children }: { children: React.ReactNode }) {
-    return <li style={{ marginBottom: 6 }}>{children}</li>;
-}
+const SECTIONS = [
+  { id: 'who-we-are', title: '1. Who We Are', icon: Buildings },
+  { id: 'data-collected', title: '2. Data We Collect', icon: Database },
+  { id: 'how-we-use', title: '3. How We Use Your Data', icon: Cpu },
+  { id: 'data-sharing', title: '4. Third-Party Subprocessors', icon: Cloud },
+  { id: 'retention', title: '5. Data Retention Schedule', icon: Clock },
+  { id: 'your-rights', title: '6. Your Statutory Rights (DPDP & GDPR)', icon: Scales },
+  { id: 'security', title: '7. Security Safeguards & Encryption', icon: Lock },
+  { id: 'cookies', title: '8. Cookies & Session Storage', icon: Eye },
+  { id: 'children', title: "9. Children's Privacy", icon: UserCheck },
+  { id: 'changes', title: '10. Changes to This Policy', icon: FileText },
+  { id: 'grievance', title: '11. Grievance Officer', icon: ShieldCheck },
+  { id: 'contact', title: '12. Contact Information', icon: EnvelopeSimple },
+];
 
 export default function PrivacyPolicyPage() {
-    return (
-        <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-elevated)' }}>
+  const [activeSection, setActiveSection] = useState('who-we-are');
 
-            {/* Header */}
-            <div style={{ backgroundColor: 'var(--bg-card)', borderBottom: '1px solid var(--border-default)', padding: '20px 0' }}>
-                <div style={{ maxWidth: 860, margin: '0 auto', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-                    <Link href="/" style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', textDecoration: 'none', ...mono }}>
-                        {PLATFORM_NAME}
-                    </Link>
-                    <Link href="/privacy-center" style={{ fontSize: 13, color: 'var(--accent-primary)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 6 }}>
-                        My Privacy Center →
-                    </Link>
-                </div>
-            </div>
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollPosition = window.scrollY + 140;
+      for (const section of SECTIONS) {
+        const el = document.getElementById(section.id);
+        if (el) {
+          const top = el.offsetTop;
+          const height = el.offsetHeight;
+          if (scrollPosition >= top && scrollPosition < top + height) {
+            setActiveSection(section.id);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
-            <div style={{ maxWidth: 860, margin: '0 auto', padding: '40px 24px 80px' }}>
+  const scrollTo = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      const top = el.getBoundingClientRect().top + window.pageYOffset - 90;
+      window.scrollTo({ top, behavior: 'smooth' });
+    }
+  };
 
-                {/* Title block */}
-                <div style={{ marginBottom: 40 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                        <span style={{ fontSize: 11, fontWeight: 600, padding: '3px 8px', borderRadius: 4, backgroundColor: 'var(--accent-subtle)', color: 'var(--accent-primary)', border: '1px solid var(--accent-border)', ...mono }}>
-                            DPDP Act 2023 Compliant
-                        </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>v{POLICY_VERSION}</span>
-                    </div>
-                    <h1 style={{ fontSize: 28, fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 8px' }}>
-                        Privacy Policy
-                    </h1>
-                    <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
-                        Last updated: {LAST_UPDATED} · {COMPANY_NAME} · <a href={PLATFORM_URL} style={{ color: 'var(--accent-primary)' }}>{PLATFORM_URL}</a>
-                    </p>
-                </div>
+  return (
+    <div className="min-h-screen bg-[var(--bg-primary)] text-foreground flex flex-col selection:bg-[var(--accent-primary)] selection:text-white">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-50 border-b border-[var(--border-default)] bg-[var(--bg-card)]/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <Link href="/" className="flex items-center gap-2 text-foreground font-bold tracking-tight text-lg">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-primary)] text-white shadow-md">
+                <Shield size={18} weight="bold" />
+              </div>
+              <span>{PLATFORM_NAME}</span>
+            </Link>
+            <span className="hidden sm:inline-block text-xs font-medium text-muted-foreground border-l border-[var(--border-default)] pl-3">
+              Legal & Data Governance
+            </span>
+          </div>
 
-                {/* TOC */}
-                <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 8, padding: '20px 24px', marginBottom: 40 }}>
-                    <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 12px' }}>Contents</p>
-                    <ol style={{ margin: 0, padding: '0 0 0 18px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 24px' }}>
-                        {[
-                            ['#who-we-are',       '1. Who We Are'],
-                            ['#data-collected',   '2. Data We Collect'],
-                            ['#how-we-use',       '3. How We Use Your Data'],
-                            ['#data-sharing',     '4. Data Sharing'],
-                            ['#retention',        '5. Data Retention'],
-                            ['#your-rights',      '6. Your Rights (DPDP)'],
-                            ['#security',         '7. Security Safeguards'],
-                            ['#cookies',          '8. Cookies'],
-                            ['#children',         '9. Children\'s Privacy'],
-                            ['#changes',          '10. Changes to This Policy'],
-                            ['#grievance',        '11. Grievance Officer'],
-                            ['#contact',          '12. Contact Us'],
-                        ].map(([href, label]) => (
-                            <li key={href} style={{ marginBottom: 4 }}>
-                                <a href={href} style={{ fontSize: 13, color: 'var(--accent-primary)', textDecoration: 'none' }}
-                                    onMouseEnter={e => ((e.currentTarget as HTMLElement).style.textDecoration = 'underline')}
-                                    onMouseLeave={e => ((e.currentTarget as HTMLElement).style.textDecoration = 'none')}>
-                                    {label}
-                                </a>
-                            </li>
-                        ))}
-                    </ol>
-                </div>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/privacy-center"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary)] transition hover:bg-[var(--accent-subtle)]/80"
+            >
+              <span>My Privacy Center</span>
+              <ArrowRight size={14} weight="bold" />
+            </Link>
 
-                {/* ── Sections ─────────────────────────────────────────────── */}
-
-                <Section id="who-we-are" title="1. Who We Are">
-                    <p>
-                        {COMPANY_NAME} (&quot;<strong>we</strong>&quot;, &quot;<strong>us</strong>&quot;, &quot;<strong>our</strong>&quot;) operates {PLATFORM_NAME},
-                        a cybersecurity scanning SaaS platform accessible at{' '}
-                        <a href={PLATFORM_URL} style={{ color: 'var(--accent-primary)' }}>{PLATFORM_URL}</a>.
-                        We are the Data Fiduciary as defined under the Digital Personal Data Protection Act, 2023 (India).
-                    </p>
-                    <p>
-                        This Privacy Policy describes how we collect, use, store, and protect your personal data,
-                        and explains your rights under the DPDP Act 2023.
-                    </p>
-                </Section>
-
-                <Section id="data-collected" title="2. Data We Collect">
-                    <p>We collect only the minimum personal data required to provide the service:</p>
-                    <ul>
-                        <Li><strong>Account data:</strong> First name, last name, and email address. For provider sign-in, we also store the OAuth token from the provider (e.g. Google or Microsoft).</Li>
-                        <Li><strong>Usage data:</strong> Scan targets you submit, scan results, findings, and reports you generate.</Li>
-                        <Li><strong>Technical data:</strong> IP address, browser user-agent, session identifiers, and access timestamps collected automatically.</Li>
-                        <Li><strong>Consent records:</strong> Timestamp, version, and source page of your consent to this policy.</Li>
-                        <Li><strong>Communications:</strong> Any messages you send to our support team.</Li>
-                    </ul>
-                    <p>We do <strong>not</strong> collect payment card data, government ID numbers, biometric data, or health data.</p>
-                </Section>
-
-                <Section id="how-we-use" title="3. How We Use Your Data">
-                    <p>Your data is used solely for the following purposes:</p>
-                    <ul>
-                        <Li>Providing and operating the {PLATFORM_NAME} scanning service.</Li>
-                        <Li>Authenticating your identity and maintaining account security.</Li>
-                        <Li>Generating security reports based on your scan targets.</Li>
-                        <Li>Sending transactional notifications (scan completion, critical findings).</Li>
-                        <Li>Responding to support requests and privacy inquiries.</Li>
-                        <Li>Maintaining audit logs for security and compliance purposes.</Li>
-                        <Li>Improving the platform (using aggregated, anonymised analytics only).</Li>
-                    </ul>
-                    <p>We do <strong>not</strong> sell, rent, or trade your personal data to any third party.</p>
-                </Section>
-
-                <Section id="data-sharing" title="4. Data Sharing &amp; Third-Party Processors">
-                    <p>We share personal data with the following categories of processors, strictly for service delivery:</p>
-                    <ul>
-                        <Li><strong>Amazon Web Services (AWS):</strong> Cloud infrastructure (compute, storage, S3 reports). Data resides in AWS us-east-1. AWS is GDPR/SOC 2 certified.</Li>
-                        <Li><strong>Anthropic (AWS Bedrock):</strong> AI-powered scan insights — only anonymised finding summaries are sent; no PII is included in AI prompts.</Li>
-                        <Li><strong>Redis (Upstash / self-hosted):</strong> Task queue for background scan jobs. No personal data is stored persistently in Redis.</Li>
-                    </ul>
-                    <p>
-                        We may disclose personal data to law enforcement or regulatory authorities when legally required.
-                        We will notify you of such disclosures unless prohibited by law.
-                    </p>
-                </Section>
-
-                <Section id="retention" title="5. Data Retention">
-                    <ul>
-                        <Li><strong>Account data:</strong> Retained while your account is active and for 90 days after deletion request is processed.</Li>
-                        <Li><strong>Scan data &amp; findings:</strong> Retained for the duration of your subscription. Deleted within 30 days of account deletion.</Li>
-                        <Li><strong>Audit &amp; consent logs:</strong> Retained for 3 years for legal compliance. These are anonymised after account deletion.</Li>
-                        <Li><strong>Support communications:</strong> Retained for 2 years.</Li>
-                    </ul>
-                    <p>
-                        You can request immediate deletion at any time via your{' '}
-                        <Link href="/privacy-center" style={{ color: 'var(--accent-primary)' }}>Privacy Center</Link>.
-                    </p>
-                </Section>
-
-                <Section id="your-rights" title="6. Your Rights Under DPDP Act 2023">
-                    <p>As a Data Principal under the DPDP Act 2023, you have the following rights:</p>
-                    <ul>
-                        <Li>
-                            <strong>Right to Access (§11):</strong> Request a copy of all personal data we hold about you.
-                            Available immediately via{' '}<Link href="/privacy-center" style={{ color: 'var(--accent-primary)' }}>Privacy Center → Download My Data</Link>.
-                        </Li>
-                        <Li>
-                            <strong>Right to Correction (§12):</strong> Request correction of inaccurate or incomplete personal data.
-                        </Li>
-                        <Li>
-                            <strong>Right to Erasure (§12):</strong> Request deletion of your personal data. We will process within 30 days.
-                        </Li>
-                        <Li>
-                            <strong>Right to Withdraw Consent (§6):</strong> Withdraw your consent at any time.
-                            Withdrawal does not affect prior lawful processing.
-                        </Li>
-                        <Li>
-                            <strong>Right to Grievance Redressal (§13):</strong> Lodge a complaint with our Grievance Officer.
-                            We respond within 7 business days. You may also approach the Data Protection Board of India.
-                        </Li>
-                        <Li>
-                            <strong>Right to Nominate:</strong> Nominate another person to exercise your rights in the event of death or incapacity.
-                        </Li>
-                    </ul>
-                    <p>
-                        Exercise any of these rights from your{' '}
-                        <Link href="/privacy-center" style={{ color: 'var(--accent-primary)' }}>Privacy Center</Link>{' '}
-                        or by emailing <a href={`mailto:${GRIEVANCE_EMAIL}`} style={{ color: 'var(--accent-primary)' }}>{GRIEVANCE_EMAIL}</a>.
-                    </p>
-                </Section>
-
-                <Section id="security" title="7. Security Safeguards">
-                    <p>We implement the following technical and organisational measures to protect your data:</p>
-                    <ul>
-                        <Li>All data in transit is encrypted using TLS 1.2+.</Li>
-                        <Li>We do not store passwords. Sign-in is verified with one-time codes sent to your email, or through an OAuth provider; credentials are never stored in plain text.</Li>
-                        <Li>Session tokens are HTTP-only, Secure cookies with SameSite protection.</Li>
-                        <Li>Access to production systems is restricted via RBAC and requires MFA.</Li>
-                        <Li>S3 reports are stored in private buckets and accessible only via short-lived presigned URLs.</Li>
-                        <Li>Rate limiting and IP-based throttling protect all API endpoints.</Li>
-                        <Li>All significant actions are recorded in an immutable audit log.</Li>
-                    </ul>
-                    <p>
-                        In the event of a data breach that is likely to affect your rights,
-                        we will notify you within 72 hours of becoming aware of the breach,
-                        as required by applicable law.
-                    </p>
-                </Section>
-
-                <Section id="cookies" title="8. Cookies">
-                    <p>We use the following cookies:</p>
-                    <ul>
-                        <Li><strong>r_suite_session</strong> (Essential): HTTP-only session cookie. Required for authentication. Cannot be disabled.</Li>
-                        <Li><strong>__next_hmr_refresh_hash__</strong> (Technical): Next.js development cache — not present in production.</Li>
-                    </ul>
-                    <p>
-                        We do not use advertising, tracking, or third-party analytics cookies.
-                        No personal data is shared with advertising networks.
-                    </p>
-                </Section>
-
-                <Section id="children" title="9. Children's Privacy">
-                    <p>
-                        {PLATFORM_NAME} is a professional security tool intended for use by individuals aged 18 and above.
-                        We do not knowingly collect personal data from children.
-                        If you believe a child has provided us personal data, contact us immediately at{' '}
-                        <a href={`mailto:${GRIEVANCE_EMAIL}`} style={{ color: 'var(--accent-primary)' }}>{GRIEVANCE_EMAIL}</a>.
-                    </p>
-                </Section>
-
-                <Section id="changes" title="10. Changes to This Policy">
-                    <p>
-                        We may update this Privacy Policy from time to time. When we do, we will:
-                    </p>
-                    <ul>
-                        <Li>Update the &quot;Last updated&quot; date at the top of this page.</Li>
-                        <Li>Increment the policy version number.</Li>
-                        <Li>Notify registered users via email or in-app notification for material changes.</Li>
-                        <Li>Require re-consent if the changes affect how we process your data.</Li>
-                    </ul>
-                    <p>Current version: <strong style={mono}>v{POLICY_VERSION}</strong> — {LAST_UPDATED}</p>
-                </Section>
-
-                <Section id="grievance" title="11. Grievance Officer">
-                    <p>
-                        In accordance with the DPDP Act 2023 (§13) and the IT Act 2000, we have appointed
-                        a Grievance Officer to address your data privacy concerns:
-                    </p>
-                    <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 8, padding: '20px 24px', marginTop: 16 }}>
-                        <p style={{ margin: '0 0 4px', fontWeight: 700, color: 'var(--text-primary)' }}>{GRIEVANCE_NAME}</p>
-                        <p style={{ margin: '0 0 4px', color: 'var(--text-secondary)' }}>Grievance Officer — {COMPANY_NAME}</p>
-                        <p style={{ margin: '0 0 4px' }}>
-                            Email:{' '}
-                            <a href={`mailto:${GRIEVANCE_EMAIL}`} style={{ color: 'var(--accent-primary)', ...mono }}>{GRIEVANCE_EMAIL}</a>
-                        </p>
-                        <p style={{ margin: '0 0 4px', fontSize: 13, color: 'var(--text-muted)' }}>
-                            Response time: 7 business days.
-                        </p>
-                        <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--text-muted)', padding: '8px 0 0', borderTop: '1px solid var(--border-subtle)' }}>
-                            If your grievance is not resolved to your satisfaction within 30 days, you may approach
-                            the <strong>Data Protection Board of India</strong> once constituted under the DPDP Act 2023.
-                        </p>
-                    </div>
-                </Section>
-
-                <Section id="contact" title="12. Contact Us">
-                    <p>
-                        For any privacy-related questions or to exercise your rights:
-                    </p>
-                    <ul>
-                        <Li>
-                            <strong>Privacy Center:</strong>{' '}
-                            <Link href="/privacy-center" style={{ color: 'var(--accent-primary)' }}>
-                                {PLATFORM_URL}/privacy-center
-                            </Link>
-                        </Li>
-                        <Li>
-                            <strong>Email:</strong>{' '}
-                            <a href={`mailto:${GRIEVANCE_EMAIL}`} style={{ color: 'var(--accent-primary)', ...mono }}>{GRIEVANCE_EMAIL}</a>
-                        </Li>
-                    </ul>
-                </Section>
-
-            </div>
-
-            {/* Footer */}
-            <div style={{ borderTop: '1px solid var(--border-default)', backgroundColor: 'var(--bg-card)', padding: '20px 24px', textAlign: 'center' }}>
-                <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
-                    © {new Date().getFullYear()} {COMPANY_NAME} · Privacy Policy v{POLICY_VERSION} ·{' '}
-                    <Link href="/privacy-center" style={{ color: 'var(--accent-primary)' }}>Privacy Center</Link>
-                </p>
-            </div>
+            <Link
+              href="/dashboard"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-[var(--bg-hover)] transition"
+            >
+              Dashboard
+            </Link>
+          </div>
         </div>
-    );
+      </header>
+
+      {/* Hero Banner */}
+      <section className="relative border-b border-[var(--border-default)] bg-gradient-to-b from-[var(--bg-card)] via-[var(--bg-card)]/60 to-[var(--bg-primary)] py-12 sm:py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-400 font-mono">
+                <Sparkle size={12} weight="fill" />
+                DPDP Act 2023 Compliant
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-semibold text-muted-foreground font-mono">
+                GDPR Ready
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-semibold text-muted-foreground font-mono">
+                Policy v{POLICY_VERSION}
+              </span>
+            </div>
+
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+              Privacy Policy & Data Protection
+            </h1>
+
+            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+              This policy outlines how Pentoolkit (&quot;we&quot;, &quot;our&quot;) collects, safeguards, and processes
+              telemetry data when you perform security evaluations, alongside your statutory rights under the Digital
+              Personal Data Protection Act, 2023.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs text-muted-foreground font-mono border-t border-[var(--border-subtle)]">
+              <span>Last Updated: <strong className="text-foreground">{LAST_UPDATED}</strong></span>
+              <span>Data Fiduciary: <strong className="text-foreground">{COMPANY_NAME}</strong></span>
+              <span>Jurisdiction: <strong className="text-foreground">India / Global</strong></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Main Content Area: 2-Column Grid */}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8 py-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left Sticky Sidebar: TOC & Action Card */}
+          <aside className="hidden lg:block lg:col-span-4 sticky top-24 space-y-5">
+            {/* TOC Nav */}
+            <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)]/80 p-4 backdrop-blur-md shadow-sm">
+              <div className="flex items-center justify-between pb-3 mb-2 border-b border-[var(--border-subtle)]">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Table of Contents
+                </span>
+                <span className="text-[10px] font-mono text-muted-foreground">{SECTIONS.length} Sections</span>
+              </div>
+              <nav className="space-y-1 max-h-[calc(100vh-320px)] overflow-y-auto pr-1">
+                {SECTIONS.map((sec) => {
+                  const Icon = sec.icon;
+                  const isActive = activeSection === sec.id;
+                  return (
+                    <button
+                      key={sec.id}
+                      type="button"
+                      onClick={() => scrollTo(sec.id)}
+                      className={cn(
+                        'w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs transition-all font-medium',
+                        isActive
+                          ? 'bg-[var(--accent-primary)] text-white shadow-sm font-semibold'
+                          : 'text-muted-foreground hover:text-foreground hover:bg-[var(--bg-hover)]'
+                      )}
+                    >
+                      <Icon size={15} weight={isActive ? 'bold' : 'regular'} className="shrink-0" />
+                      <span className="truncate">{sec.title}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* Quick Rights Card */}
+            <div className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-subtle)]/40 p-4 backdrop-blur-md space-y-3">
+              <div className="flex items-center gap-2 text-[var(--accent-primary)]">
+                <ShieldCheck size={20} weight="duotone" />
+                <h3 className="text-xs font-bold uppercase tracking-wider">Exercise Your Rights</h3>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                You can download an encrypted JSON copy of your personal data or request immediate erasure from your self-service portal.
+              </p>
+              <div className="space-y-2 pt-1">
+                <Link
+                  href="/privacy-center"
+                  className="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl bg-[var(--accent-primary)] text-white text-xs font-semibold shadow-md hover:opacity-90 transition"
+                >
+                  <DownloadSimple size={15} weight="bold" />
+                  <span>Download My Data (JSON)</span>
+                </Link>
+                <Link
+                  href="/privacy-center"
+                  className="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-[var(--bg-hover)] transition"
+                >
+                  <span>Manage Consent & Preferences</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Grievance Quick Card */}
+            <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 space-y-2 text-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                Statutory Grievance Officer
+              </span>
+              <p className="font-semibold text-foreground">{GRIEVANCE_NAME}</p>
+              <p className="text-muted-foreground">{COMPANY_NAME}</p>
+              <a
+                href={`mailto:${GRIEVANCE_EMAIL}`}
+                className="inline-flex items-center gap-1 text-[var(--accent-primary)] font-mono hover:underline text-[11px]"
+              >
+                <EnvelopeSimple size={13} />
+                <span>{GRIEVANCE_EMAIL}</span>
+              </a>
+            </div>
+          </aside>
+
+          {/* Right Content Column */}
+          <div className="lg:col-span-8 space-y-8">
+            {/* Section 1 */}
+            <article id="who-we-are" className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
+                  <Buildings size={18} weight="bold" />
+                </div>
+                <h2 className="text-lg font-bold text-foreground">1. Who We Are</h2>
+              </div>
+              <div className="space-y-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                <p>
+                  <strong>{COMPANY_NAME}</strong> (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;) operates <strong>{PLATFORM_NAME}</strong>,
+                  an autonomous offensive security engineering platform accessible at{' '}
+                  <a href={PLATFORM_URL} target="_blank" rel="noopener noreferrer" className="text-[var(--accent-primary)] hover:underline font-mono">
+                    {PLATFORM_URL}
+                  </a>.
+                  We act as the <strong>Data Fiduciary</strong> as defined under the Digital Personal Data Protection Act, 2023 (India) and Data Controller under the EU GDPR.
+                </p>
+                <p>
+                  This Privacy Policy establishes how we collect, process, isolate, and secure data submitted by security researchers, enterprise teams, and individual engineers.
+                </p>
+              </div>
+            </article>
+
+            {/* Section 2 */}
+            <article id="data-collected" className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
+                  <Database size={18} weight="bold" />
+                </div>
+                <h2 className="text-lg font-bold text-foreground">2. Data We Collect</h2>
+              </div>
+              <div className="space-y-4 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                <p>We adhere to strict data minimization principles, collecting only what is strictly necessary to conduct authorized vulnerability testing:</p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60">
+                    <span className="font-semibold text-foreground text-xs block mb-1">Identity & Account Data</span>
+                    <p className="text-xs text-muted-foreground">Name, primary email address, linked OAuth IDs (Google / Microsoft), and active workspace tenant IDs.</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60">
+                    <span className="font-semibold text-foreground text-xs block mb-1">Target & Scope Telemetry</span>
+                    <p className="text-xs text-muted-foreground">Domain names, IP addresses, subdomains, CIDR ranges, and port configuration verified for testing.</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60">
+                    <span className="font-semibold text-foreground text-xs block mb-1">Security Findings & Reports</span>
+                    <p className="text-xs text-muted-foreground">Vulnerability details, CVE mappings, reproduction evidence, risk scores, and generated audit artifacts.</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60">
+                    <span className="font-semibold text-foreground text-xs block mb-1">Audit & Access Logs</span>
+                    <p className="text-xs text-muted-foreground">IP address, user-agent, session fingerprints, API key identifiers, and consent timestamp history.</p>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 flex items-start gap-2.5 text-xs text-emerald-300">
+                  <CheckCircle size={18} className="shrink-0 text-emerald-400 mt-0.5" />
+                  <span>
+                    <strong>Excluded Categories:</strong> We do not store raw passwords, payment card numbers (processed exclusively by Stripe / payment gateway), government IDs, biometric data, or health records.
+                  </span>
+                </div>
+              </div>
+            </article>
+
+            {/* Section 3 */}
+            <article id="how-we-use" className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
+                  <Cpu size={18} weight="bold" />
+                </div>
+                <h2 className="text-lg font-bold text-foreground">3. How We Use Your Data</h2>
+              </div>
+              <div className="space-y-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                <p>Data provided to Pentoolkit is strictly isolated and used exclusively for:</p>
+                <ul className="list-disc pl-5 space-y-1.5">
+                  <li>Executing automated vulnerability scans and continuous attack surface monitoring.</li>
+                  <li>Authenticating user sessions and enforcing multi-tenant organization boundaries.</li>
+                  <li>Synthesizing executive summary reports (PDF, HTML, DOCX, JSON).</li>
+                  <li>Dispatching real-time notifications for critical severity vulnerability alerts.</li>
+                  <li>Statutory compliance and audit logging required under cybersecurity regulations.</li>
+                </ul>
+                <p className="font-semibold text-foreground pt-1">
+                  We will never sell, lease, or monetize your scan findings or target architectures to any third party.
+                </p>
+              </div>
+            </article>
+
+            {/* Section 4 */}
+            <article id="data-sharing" className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
+                  <Cloud size={18} weight="bold" />
+                </div>
+                <h2 className="text-lg font-bold text-foreground">4. Third-Party Subprocessors</h2>
+              </div>
+              <div className="space-y-4 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                <p>We engage vetted subprocessors who comply with SOC 2 Type II, ISO 27001, and GDPR standards:</p>
+
+                <div className="overflow-x-auto rounded-xl border border-[var(--border-default)]">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-default)] text-foreground font-semibold">
+                        <th className="p-3">Subprocessor</th>
+                        <th className="p-3">Purpose</th>
+                        <th className="p-3">Data Location</th>
+                        <th className="p-3">Certifications</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border-default)]">
+                      <tr>
+                        <td className="p-3 font-medium text-foreground">Amazon Web Services (AWS)</td>
+                        <td className="p-3">Core cloud compute, database, encrypted S3 object storage</td>
+                        <td className="p-3 font-mono">us-east-1 / Global</td>
+                        <td className="p-3">SOC 1/2/3, ISO 27001</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-medium text-foreground">Anthropic (AWS Bedrock)</td>
+                        <td className="p-3">AI Finding Remediation (Anonymized finding descriptors only; Zero PII)</td>
+                        <td className="p-3 font-mono">AWS VPC Isolated</td>
+                        <td className="p-3">Zero Data Retention</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-medium text-foreground">Upstash / Redis</td>
+                        <td className="p-3">Ephemeral message queues for background worker orchestration</td>
+                        <td className="p-3 font-mono">In-memory / Ephemeral</td>
+                        <td className="p-3">TLS 1.3 In-transit</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </article>
+
+            {/* Section 5 */}
+            <article id="retention" className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
+                  <Clock size={18} weight="bold" />
+                </div>
+                <h2 className="text-lg font-bold text-foreground">5. Data Retention Schedule</h2>
+              </div>
+              <div className="space-y-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                <ul className="space-y-2">
+                  <li className="flex items-start gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)] mt-2 shrink-0" />
+                    <span><strong>Active Account Data:</strong> Retained while your workspace remains active, and for 90 days following explicit deletion requests to allow rollback.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)] mt-2 shrink-0" />
+                    <span><strong>Scan Findings & Telemetry:</strong> Retained across active subscriptions. Permanently shredded within 30 days of workspace termination.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)] mt-2 shrink-0" />
+                    <span><strong>Statutory Consent & Audit Logs:</strong> Maintained for 3 years to comply with statutory DPDP §13 audit compliance.</span>
+                  </li>
+                </ul>
+              </div>
+            </article>
+
+            {/* Section 6 */}
+            <article id="your-rights" className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-subtle)]/20 p-6 sm:p-7 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-white shadow-sm">
+                  <Scales size={18} weight="bold" />
+                </div>
+                <h2 className="text-lg font-bold text-foreground">6. Your Statutory Rights (DPDP Act 2023 & GDPR)</h2>
+              </div>
+              <div className="space-y-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                <p>As a Data Principal, you possess statutory rights enforceable directly via our self-service portal:</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
+                    <span className="font-semibold text-foreground text-xs block mb-1">Right to Access (§11 DPDP)</span>
+                    <p className="text-xs text-muted-foreground">Download a complete structured JSON export of all personal information and scan records.</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
+                    <span className="font-semibold text-foreground text-xs block mb-1">Right to Correction (§12 DPDP)</span>
+                    <p className="text-xs text-muted-foreground">Request real-time rectification of inaccurate profile data, corporate email, or billing contacts.</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
+                    <span className="font-semibold text-foreground text-xs block mb-1">Right to Erasure / Forgotten</span>
+                    <p className="text-xs text-muted-foreground">Request permanent account and telemetry purging, finalized within statutory 30-day timelines.</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
+                    <span className="font-semibold text-foreground text-xs block mb-1">Right to Withdraw Consent (§6)</span>
+                    <p className="text-xs text-muted-foreground">Revoke data processing consent at any time without punitive measures.</p>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            {/* Section 7 */}
+            <article id="security" className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
+                  <Lock size={18} weight="bold" />
+                </div>
+                <h2 className="text-lg font-bold text-foreground">7. Security Safeguards & Encryption</h2>
+              </div>
+              <div className="space-y-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                <p>Pentoolkit employs enterprise-grade cryptographic controls:</p>
+                <ul className="list-disc pl-5 space-y-1.5">
+                  <li><strong>In-Transit:</strong> Mandatory TLS 1.3 / HTTPS encryption with strict HSTS policies.</li>
+                  <li><strong>At-Rest:</strong> AES-256 encryption across all databases, backups, and S3 scan report artifacts.</li>
+                  <li><strong>Zero-Password Authentication:</strong> Cryptographic passwordless Email OTP and verified OAuth 2.0 PKCE.</li>
+                  <li><strong>Isolation:</strong> Multi-tenant database row-level separation with isolated organization UUID scopes.</li>
+                </ul>
+              </div>
+            </article>
+
+            {/* Section 11 - Grievance */}
+            <article id="grievance" className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
+                  <ShieldCheck size={18} weight="bold" />
+                </div>
+                <h2 className="text-lg font-bold text-foreground">11. Grievance Redressal Officer</h2>
+              </div>
+              <div className="space-y-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                <p>
+                  In compliance with Section 13 of the Digital Personal Data Protection Act, 2023, you may address any concerns or formal complaints directly to our designated Grievance Officer:
+                </p>
+                <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-1 font-mono text-xs">
+                  <p><strong className="text-foreground">Officer Name:</strong> {GRIEVANCE_NAME}</p>
+                  <p><strong className="text-foreground">Designation:</strong> Data Protection & Grievance Officer</p>
+                  <p><strong className="text-foreground">Email:</strong> <a href={`mailto:${GRIEVANCE_EMAIL}`} className="text-[var(--accent-primary)] hover:underline">{GRIEVANCE_EMAIL}</a></p>
+                  <p><strong className="text-foreground">SLA Response Window:</strong> Within 7 business days</p>
+                  <p><strong className="text-foreground">Appellate Authority:</strong> Data Protection Board of India</p>
+                </div>
+              </div>
+            </article>
+
+            {/* Section 12 - Contact */}
+            <article id="contact" className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
+                  <EnvelopeSimple size={18} weight="bold" />
+                </div>
+                <h2 className="text-lg font-bold text-foreground">12. Contact Information</h2>
+              </div>
+              <div className="space-y-2 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                <p>For general inquiries or privacy policy clarification, contact us at:</p>
+                <p className="font-mono text-foreground font-semibold">
+                  Rivedix Technology Solutions Private Limited<br />
+                  Email: <a href="mailto:support@pentoolkit.com" className="text-[var(--accent-primary)] hover:underline">support@pentoolkit.com</a>
+                </p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-[var(--border-default)] bg-[var(--bg-card)] py-8 mt-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
+          <p>© 2026 {COMPANY_NAME}. All rights reserved.</p>
+          <div className="flex items-center gap-4">
+            <Link href="/privacy-center" className="hover:text-foreground hover:underline">Privacy Center</Link>
+            <a href="https://www.rivedix.com/terms-and-conditions" target="_blank" rel="noopener noreferrer" className="hover:text-foreground hover:underline">Terms & Conditions</a>
+            <Link href="/dashboard" className="hover:text-foreground hover:underline">Dashboard</Link>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
 }
