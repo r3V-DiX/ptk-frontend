@@ -38,7 +38,7 @@ function SeverityMiniBar({ bySev }: { bySev: Record<string, number> | null | und
 }
 
 import ReportsExportButtons from './ReportsExportButtons';
-import { getScanId, TYPE_BADGE, type Scan, type BulkScan } from './shared';
+import { getScanId, TYPE_BADGE, REPORT_TABLE_GRID, type Scan, type BulkScan } from './shared';
 
 export type ReportType = 'single' | 'scheduled' | 'bulk';
 
@@ -97,21 +97,21 @@ export function SkeletonRow({ idx }: { idx: number }) {
     return (
         <div style={{
             display: 'grid',
-            gridTemplateColumns: '2fr 72px 100px 90px 160px 88px',
+            gridTemplateColumns: REPORT_TABLE_GRID,
             alignItems: 'center',
-            gap: 12,
-            padding: '13px 16px',
+            gap: 16,
+            padding: '14px 20px',
             borderBottom: '1px solid var(--border-subtle)',
             opacity: 1 - idx * 0.13,
         }}>
             <div>
-                <div className="ptk-skeleton" style={{ height: 13, width: '55%', borderRadius: 6, marginBottom: 6 }} />
-                <div className="ptk-skeleton" style={{ height: 10, width: '30%', borderRadius: 6 }} />
+                <div className="ptk-skeleton" style={{ height: 13, width: '65%', borderRadius: 6, marginBottom: 6 }} />
+                <div className="ptk-skeleton" style={{ height: 10, width: '40%', borderRadius: 6 }} />
             </div>
-            <div className="ptk-skeleton" style={{ height: 18, width: 52, borderRadius: 20 }} />
-            <div className="ptk-skeleton" style={{ height: 13, width: 56, borderRadius: 6 }} />
-            <div className="ptk-skeleton" style={{ height: 12, width: 52, borderRadius: 6 }} />
-            <div className="ptk-skeleton" style={{ height: 22, borderRadius: 6 }} />
+            <div className="ptk-skeleton" style={{ height: 20, width: 56, borderRadius: 20 }} />
+            <div className="ptk-skeleton" style={{ height: 14, width: 64, borderRadius: 6 }} />
+            <div className="ptk-skeleton" style={{ height: 13, width: 60, borderRadius: 6 }} />
+            <div className="ptk-skeleton" style={{ height: 26, width: '100%', borderRadius: 6 }} />
             <div className="ptk-skeleton" style={{ height: 28, width: 72, borderRadius: 8 }} />
         </div>
     );
@@ -126,9 +126,6 @@ interface RowProps {
     isLast: boolean;
     isMobile: boolean;
 }
-
-// Shared grid so desktop row + header stay in sync
-const GRID = '2fr 72px 100px 90px 160px 88px';
 
 export function ReportRow({ report, downloading, generating, onDownload, onClick, isLast, isMobile }: RowProps) {
     const [hovered, setHovered] = useState(false);
@@ -145,12 +142,12 @@ export function ReportRow({ report, downloading, generating, onDownload, onClick
             <div
                 onClick={onClick}
                 style={{
-                    padding: '13px 16px',
+                    padding: '14px 16px',
                     borderBottom: isLast ? 'none' : '1px solid var(--border-subtle)',
                     cursor: 'pointer',
                     display: 'flex', flexDirection: 'column', gap: 9,
                     backgroundColor: hovered ? 'var(--bg-elevated)' : 'transparent',
-                    transition: 'background-color 0.2s ease',
+                    transition: 'background-color 0.15s ease',
                 }}
                 onMouseEnter={() => setHovered(true)}
                 onMouseLeave={() => setHovered(false)}
@@ -160,7 +157,7 @@ export function ReportRow({ report, downloading, generating, onDownload, onClick
                     <TypeBadge type={report.type} />
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>…{id.slice(-10)}</span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>…{id.slice(-8)}</span>
                     <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>·</span>
                     <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{relativeTime(dateIso)}</span>
                 </div>
@@ -185,32 +182,32 @@ export function ReportRow({ report, downloading, generating, onDownload, onClick
             onMouseLeave={() => setHovered(false)}
             style={{
                 display: 'grid',
-                gridTemplateColumns: GRID,
+                gridTemplateColumns: REPORT_TABLE_GRID,
                 alignItems: 'center',
-                gap: 12,
-                padding: '13px 16px',
+                gap: 16,
+                padding: '14px 20px',
                 borderBottom: isLast ? 'none' : '1px solid var(--border-subtle)',
                 cursor: 'pointer',
-                // Very faint indigo tint — barely visible, but intentional
-                backgroundColor: hovered ? 'rgba(99,102,241,0.03)' : 'transparent',
-                transition: 'background-color 0.2s ease',
+                backgroundColor: hovered ? 'var(--bg-elevated)' : 'transparent',
+                transition: 'background-color 0.15s ease',
             }}
         >
             {/* TARGET */}
-            <div style={{ minWidth: 0 }}>
+            <div style={{ minWidth: 0, paddingRight: 8 }}>
                 <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.4 }}>
                     {target}
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', marginTop: 2, lineHeight: 1.45 }}>
-                    {isBulk
-                        ? `${report.bulk!.total_targets} targets · ${relativeTime(dateIso)}`
-                        : `Scan · ${relativeTime(dateIso)}`
-                    }
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', marginTop: 2, lineHeight: 1.45 }}>
+                    <span>{isBulk ? `${report.bulk!.total_targets} targets` : 'Single Scan'}</span>
+                    <span>·</span>
+                    <span style={{ fontFamily: 'var(--font-mono)' }}>…{id.slice(-8)}</span>
                 </div>
             </div>
 
             {/* TYPE */}
-            <TypeBadge type={report.type} />
+            <div>
+                <TypeBadge type={report.type} />
+            </div>
 
             {/* FINDINGS */}
             {isBulk ? (
@@ -233,7 +230,7 @@ export function ReportRow({ report, downloading, generating, onDownload, onClick
 
             {/* GENERATED */}
             <div title={formatDate(dateIso)}>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1 }}>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1, whiteSpace: 'nowrap' }}>
                     {relativeTime(dateIso)}
                 </span>
             </div>
@@ -242,7 +239,7 @@ export function ReportRow({ report, downloading, generating, onDownload, onClick
             {!isBulk ? (() => {
                 const scanId = getScanId(report.scan!);
                 return (
-                    <div onClick={e => e.stopPropagation()}>
+                    <div onClick={e => e.stopPropagation()} style={{ minWidth: 0 }}>
                         <ReportsExportButtons scanId={scanId} downloading={downloading} onDownload={onDownload} />
                     </div>
                 );
@@ -251,24 +248,26 @@ export function ReportRow({ report, downloading, generating, onDownload, onClick
             )}
 
             {/* VIEW BUTTON */}
-            <button
-                onClick={e => { e.stopPropagation(); onClick(); }}
-                style={{
-                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4,
-                    width: 72, height: 30,
-                    fontSize: 12, fontWeight: 500,
-                    color: hovered ? 'var(--accent-primary)' : 'var(--text-muted)',
-                    backgroundColor: 'transparent',
-                    border: `1px solid ${hovered ? 'var(--accent-border)' : 'rgba(var(--border-default-rgb,200,200,210),0.8)'}`,
-                    borderRadius: 8,
-                    cursor: 'pointer',
-                    fontFamily: 'var(--font-sans)',
-                    transition: 'all 0.2s ease',
-                    flexShrink: 0,
-                }}
-            >
-                View <ArrowRight size={11} />
-            </button>
+            <div>
+                <button
+                    onClick={e => { e.stopPropagation(); onClick(); }}
+                    style={{
+                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+                        width: 72, height: 28,
+                        fontSize: 11.5, fontWeight: 500,
+                        color: hovered ? 'var(--accent-primary)' : 'var(--text-muted)',
+                        backgroundColor: hovered ? 'var(--accent-subtle)' : 'transparent',
+                        border: `1px solid ${hovered ? 'var(--accent-border)' : 'var(--border-default)'}`,
+                        borderRadius: 6,
+                        cursor: 'pointer',
+                        fontFamily: 'var(--font-sans)',
+                        transition: 'all 0.15s ease',
+                        flexShrink: 0,
+                    }}
+                >
+                    View <ArrowRight size={11} />
+                </button>
+            </div>
         </div>
     );
 }

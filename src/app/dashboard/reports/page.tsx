@@ -21,7 +21,7 @@ import {
 import { useToast } from '@/contexts/toast-context';
 import { downloadReport } from '@/features/reports/services/reports.service';
 import { ReportRow, SkeletonRow, type UnifiedReport, type ReportType } from './reports-row';
-import { getScanId, useIsMobile } from './shared';
+import { getScanId, useIsMobile, REPORT_TABLE_GRID } from './shared';
 import { useReports } from './_useReports';
 
 export default function ReportsPage() {
@@ -236,7 +236,15 @@ export default function ReportsPage() {
             {/* ── Reports Table & Empty State Card ────────────────────────────────────────── */}
             <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] overflow-hidden shadow-xs">
                 {!isMobile && (
-                    <div className="grid grid-cols-[2fr_90px_120px_110px_170px_90px] gap-4 px-6 py-4 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
+                    <div
+                        style={{
+                            display: 'grid',
+                            gridTemplateColumns: REPORT_TABLE_GRID,
+                            alignItems: 'center',
+                            gap: 16,
+                        }}
+                        className="px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]"
+                    >
                         {['TARGET', 'TYPE', 'FINDINGS', 'GENERATED', 'EXPORT', 'ACTIONS'].map((h) => (
                             <div
                                 key={h}

@@ -39,7 +39,13 @@ export default function ReportsExportButtons({ scanId, downloading, onDownload, 
 
     return (
         <div
-            style={{ display: 'flex', flexDirection: vertical ? 'column' : 'row', gap: 4, flexWrap: 'nowrap' }}
+            style={{
+                display: 'flex',
+                flexDirection: vertical ? 'column' : 'row',
+                gap: 5,
+                flexWrap: 'nowrap',
+                alignItems: 'center',
+            }}
             onClick={e => e.stopPropagation()}
         >
             {ALL_FORMATS.map(({ key, label, color, bg, border }) => {
@@ -49,23 +55,40 @@ export default function ReportsExportButtons({ scanId, downloading, onDownload, 
                         key={key}
                         onClick={e => onDownload(e, scanId, key)}
                         disabled={busy}
+                        title={`Download ${label} report`}
                         style={{
-                            display: 'inline-flex', alignItems: 'center', gap: 4,
-                            padding: vertical ? '5px 10px' : '3px 8px',
-                            color, backgroundColor: bg,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 3.5,
+                            height: 24,
+                            padding: vertical ? '5px 10px' : '0 6.5px',
+                            color,
+                            backgroundColor: bg,
                             border: `1px solid ${border}`,
-                            borderRadius: 7,
-                            fontSize: 10, fontWeight: 600,
+                            borderRadius: 5,
+                            fontSize: 10,
+                            fontWeight: 600,
                             fontFamily: 'var(--font-mono)',
                             cursor: busy ? 'not-allowed' : 'pointer',
                             opacity: busy ? 0.45 : 1,
-                            transition: 'opacity 0.2s ease',
+                            transition: 'all 0.15s ease',
                             width: vertical ? '100%' : undefined,
                             whiteSpace: 'nowrap',
-                            letterSpacing: '0.03em',
+                            letterSpacing: '0.02em',
                         }}
-                        onMouseEnter={e => { if (!busy) (e.currentTarget as HTMLElement).style.opacity = '0.68'; }}
-                        onMouseLeave={e => { if (!busy) (e.currentTarget as HTMLElement).style.opacity = '1'; }}
+                        onMouseEnter={e => {
+                            if (!busy) {
+                                (e.currentTarget as HTMLElement).style.opacity = '0.75';
+                                (e.currentTarget as HTMLElement).style.transform = 'translateY(-0.5px)';
+                            }
+                        }}
+                        onMouseLeave={e => {
+                            if (!busy) {
+                                (e.currentTarget as HTMLElement).style.opacity = '1';
+                                (e.currentTarget as HTMLElement).style.transform = 'none';
+                            }
+                        }}
                     >
                         {busy ? <Spin color={color} /> : <DlIcon />}
                         {label}
