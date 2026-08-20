@@ -8,7 +8,7 @@ export const card: React.CSSProperties = {
     borderRadius: 'var(--radius-md)',
 };
 
-export const REPORT_TABLE_GRID = 'minmax(220px, 1.4fr) 84px 130px 100px minmax(280px, auto) 84px';
+export const REPORT_TABLE_GRID = 'minmax(160px, 220px) 76px 120px 95px 1fr 76px';
 
 export interface Scan {
     id?: string;

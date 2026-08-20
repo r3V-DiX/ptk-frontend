@@ -145,26 +145,25 @@ export function ReportRow({ report, downloading, generating, onDownload, onClick
                     padding: '14px 16px',
                     borderBottom: isLast ? 'none' : '1px solid var(--border-subtle)',
                     cursor: 'pointer',
-                    display: 'flex', flexDirection: 'column', gap: 9,
+                    display: 'flex', flexDirection: 'column', gap: 8,
                     backgroundColor: hovered ? 'var(--bg-elevated)' : 'transparent',
                     transition: 'background-color 0.15s ease',
                 }}
                 onMouseEnter={() => setHovered(true)}
                 onMouseLeave={() => setHovered(false)}
             >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, flexWrap: 'wrap' }}>
                     <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', lineHeight: 1.3 }}>{target}</span>
                     <TypeBadge type={report.type} />
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>…{id.slice(-8)}</span>
-                    <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>·</span>
-                    <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{relativeTime(dateIso)}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span>{relativeTime(dateIso)}</span>
+                    {isBulk && <span>· {report.bulk!.total_targets} targets</span>}
                 </div>
                 {!isBulk ? (() => {
                     const scanId = getScanId(report.scan!);
                     return (
-                        <div onClick={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <div onClick={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 2 }}>
                             <ReportsExportButtons scanId={scanId} downloading={downloading} onDownload={onDownload} vertical />
                         </div>
                     );
@@ -197,11 +196,11 @@ export function ReportRow({ report, downloading, generating, onDownload, onClick
                 <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.4 }}>
                     {target}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', marginTop: 2, lineHeight: 1.45 }}>
-                    <span>{isBulk ? `${report.bulk!.total_targets} targets` : 'Single Scan'}</span>
-                    <span>·</span>
-                    <span style={{ fontFamily: 'var(--font-mono)' }}>…{id.slice(-8)}</span>
-                </div>
+                {isBulk && (
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', marginTop: 2, lineHeight: 1.3 }}>
+                        {report.bulk!.total_targets} targets
+                    </div>
+                )}
             </div>
 
             {/* TYPE */}
