@@ -67,7 +67,7 @@ export function StatusBadge({ status }: { status: string }) {
     const s = (status || '').toLowerCase();
     if (s === 'completed' || s === 'ready') {
         return (
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[rgba(34,197,94,0.25)]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--status-success)]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)]" />
                 Completed
             </span>
@@ -75,7 +75,7 @@ export function StatusBadge({ status }: { status: string }) {
     }
     if (s === 'running' || s === 'in_progress') {
         return (
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--status-info-bg)] text-[var(--status-info)] border border-[rgba(59,130,246,0.25)]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--status-info)]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-info)] animate-pulse" />
                 Running
             </span>
@@ -83,7 +83,7 @@ export function StatusBadge({ status }: { status: string }) {
     }
     if (s === 'failed' || s === 'error') {
         return (
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sev-critical-text)]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--sev-critical-dot)]" />
                 Failed
             </span>
@@ -91,14 +91,14 @@ export function StatusBadge({ status }: { status: string }) {
     }
     if (s === 'queued' || s === 'pending') {
         return (
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--warning-dim)] text-[var(--warning-text)] border border-[var(--warning-border)]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--warning-text)]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--warning-text)]" />
                 Queued
             </span>
         );
     }
     return (
-        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-default)]">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)]" />
             {status}
         </span>
@@ -154,7 +154,7 @@ export function ReportActionMenu({ scanId, isBulk, onDownload, downloading, scan
                 type="button"
                 onClick={() => setOpen(o => !o)}
                 aria-label="More report actions"
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
             >
                 <MoreHorizontal size={15} />
             </button>
@@ -224,18 +224,18 @@ export function SkeletonRow({ idx }: { idx: number }) {
     return (
         <div
             style={{ opacity: 1 - idx * 0.14 }}
-            className="p-4 sm:p-5 border-b border-[var(--border-subtle)] flex flex-col md:flex-row md:items-center justify-between gap-4"
+            className="p-4 sm:px-6 sm:py-4.5 border-b border-[var(--border-subtle)] grid grid-cols-1 md:grid-cols-[1fr_240px_130px] items-center gap-4 sm:gap-6 min-h-[86px]"
         >
-            <div className="space-y-2 flex-1">
-                <div className="ptk-skeleton h-4 w-48 rounded-md" />
-                <div className="ptk-skeleton h-3 w-64 rounded-md" />
-                <div className="ptk-skeleton h-2.5 w-36 rounded-md" />
+            <div className="space-y-2">
+                <div className="ptk-skeleton h-4 w-44 rounded-md" />
+                <div className="ptk-skeleton h-3 w-56 rounded-md" />
+                <div className="ptk-skeleton h-2.5 w-64 rounded-md" />
             </div>
-            <div className="space-y-2 w-48">
-                <div className="ptk-skeleton h-3.5 w-24 rounded-md" />
-                <div className="ptk-skeleton h-2.5 w-40 rounded-md" />
+            <div className="space-y-2">
+                <div className="ptk-skeleton h-3.5 w-20 rounded-md" />
+                <div className="ptk-skeleton h-2.5 w-44 rounded-md" />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-end gap-2">
                 <div className="ptk-skeleton h-8 w-24 rounded-lg" />
                 <div className="ptk-skeleton h-8 w-8 rounded-lg" />
             </div>
@@ -277,76 +277,92 @@ export function ReportRow({ report, downloading, onDownload, onClick, isLast }: 
     const medCount = bySev?.medium ?? 0;
     const lowCount = bySev?.low ?? 0;
 
+    const typeLabel = report.type === 'bulk' ? 'Bulk Scan' : report.type === 'scheduled' ? 'Scheduled' : 'Single Scan';
+
     return (
         <div
             onClick={onClick}
-            className={`p-4 sm:p-5 hover:bg-[var(--bg-elevated)]/60 transition-colors cursor-pointer group flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+            className={`p-4 sm:px-6 sm:py-4.5 hover:bg-[var(--bg-elevated)]/40 transition-colors cursor-pointer group grid grid-cols-1 md:grid-cols-[1fr_240px_130px] items-center gap-4 sm:gap-6 min-h-[86px] ${
                 isLast ? '' : 'border-b border-[var(--border-subtle)]'
             }`}
         >
-            {/* Left Column: Target + Assessment Type + Metadata */}
-            <div className="flex-1 min-w-0 pr-2">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                    <span className="font-mono font-bold text-sm sm:text-base text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors truncate max-w-md">
+            {/* ── ZONE 1: IDENTITY ──────────────────────────────────────────────── */}
+            <div className="min-w-0 pr-2">
+                {/* Line 1: Target Name + Restrained Status */}
+                <div className="flex items-center gap-3">
+                    <span className="font-mono font-bold text-[14px] sm:text-[15px] text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors truncate">
                         {target}
                     </span>
                     <StatusBadge status={status} />
-                    <TypeBadge type={report.type} />
                 </div>
-                <div className="text-xs font-semibold text-[var(--text-secondary)] mt-1">
+
+                {/* Line 2: Assessment Type */}
+                <div className="text-[12.5px] font-medium text-[var(--text-secondary)] mt-1 truncate">
                     {assessmentTitle}
                 </div>
-                <div className="text-[11px] text-[var(--text-muted)] mt-1 flex items-center gap-1.5 flex-wrap font-sans">
+
+                {/* Line 3: Metadata */}
+                <div className="text-[11px] text-[var(--text-muted)] mt-1.5 flex items-center gap-2 flex-wrap font-sans leading-none">
+                    <span>{typeLabel}</span>
+                    <span>·</span>
                     <span>{dateInfo.dateStr}</span>
                     <span>·</span>
                     <span>{relativeTime(dateIso)}</span>
-                    {isBulk && <span>· {report.bulk!.total_targets} assets</span>}
+                    {isBulk && (
+                        <>
+                            <span>·</span>
+                            <span>{report.bulk!.total_targets} assets</span>
+                        </>
+                    )}
                 </div>
             </div>
 
-            {/* Middle Column: Findings Summary */}
-            <div className="md:w-56 lg:w-64 flex-shrink-0">
-                <div className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-2">
-                    <span>{totalFindings} {totalFindings === 1 ? 'finding' : 'findings'}</span>
+            {/* ── ZONE 2: FINDINGS ──────────────────────────────────────────────── */}
+            <div className="flex-shrink-0">
+                <div className="text-xs font-bold text-[var(--text-primary)] font-mono">
+                    {totalFindings} {totalFindings === 1 ? 'finding' : 'findings'}
                 </div>
                 {totalFindings > 0 ? (
                     <div className="flex items-center gap-2.5 text-[11px] mt-1.5 flex-wrap">
                         {criticalCount > 0 && (
                             <span className="inline-flex items-center gap-1 text-[var(--sev-critical-text)] font-semibold">
-                                <span className="w-2 h-2 rounded-full bg-[var(--sev-critical-dot)]" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--sev-critical-dot)]" />
                                 {criticalCount} Critical
                             </span>
                         )}
                         {highCount > 0 && (
                             <span className="inline-flex items-center gap-1 text-[var(--sev-high-text)] font-semibold">
-                                <span className="w-2 h-2 rounded-full bg-[var(--sev-high-dot)]" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--sev-high-dot)]" />
                                 {highCount} High
                             </span>
                         )}
                         {medCount > 0 && (
                             <span className="inline-flex items-center gap-1 text-[var(--sev-medium-text)] font-semibold">
-                                <span className="w-2 h-2 rounded-full bg-[var(--sev-medium-dot)]" />
-                                {medCount} Med
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--sev-medium-dot)]" />
+                                {medCount} Medium
                             </span>
                         )}
                         {lowCount > 0 && (
                             <span className="inline-flex items-center gap-1 text-[var(--sev-low-text)] font-semibold">
-                                <span className="w-2 h-2 rounded-full bg-[var(--sev-low-dot)]" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--sev-low-dot)]" />
                                 {lowCount} Low
                             </span>
                         )}
                     </div>
                 ) : (
-                    <span className="text-[11px] text-[var(--text-muted)] mt-1 block">Clean assessment</span>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] mt-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)] opacity-60" />
+                        Clean assessment
+                    </span>
                 )}
             </div>
 
-            {/* Right Column: Actions */}
-            <div className="flex items-center gap-2 flex-shrink-0" onClick={e => e.stopPropagation()}>
+            {/* ── ZONE 3: ACTIONS ───────────────────────────────────────────────── */}
+            <div className="flex items-center justify-end gap-2 flex-shrink-0" onClick={e => e.stopPropagation()}>
                 <button
                     type="button"
                     onClick={onClick}
-                    className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-bold bg-[var(--accent-subtle)] hover:bg-[var(--accent-primary)] text-[var(--accent-primary-text)] hover:text-white border border-[var(--accent-border)] transition-all cursor-pointer shadow-2xs"
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold bg-[var(--bg-card)] hover:bg-[var(--accent-primary)] text-[var(--text-secondary)] hover:text-white border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer shadow-2xs whitespace-nowrap"
                 >
                     <span>View Report</span>
                     <ArrowRight size={12} />
