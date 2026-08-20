@@ -307,11 +307,10 @@ function AdminUsersPageContent() {
                 </tr>
               ) : (
                 users.map((user) => {
-                  const isPlatformAdmin = user.is_platform_admin || user.role === 'ADMIN';
+                  const isPlatformAdmin = user.is_platform_admin || user.platform_role === 'ADMIN' || user.role === 'ADMIN';
                   const isSuspended = user.status === 'SUSPENDED';
-                  const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
-                  const displayName = fullName || user.email.split('@')[0];
-                  const initial = (displayName?.[0] || 'U').toUpperCase();
+                  const displayName = user.full_name || `${user.first_name || user.firstName || ''} ${user.last_name || user.lastName || ''}`.trim() || user.email;
+                  const initial = (user.first_name?.[0] || user.firstName?.[0] || displayName[0] || 'U').toUpperCase();
 
                   return (
                     <tr key={user.id} className="hover:bg-surface-1/60 transition-colors group">

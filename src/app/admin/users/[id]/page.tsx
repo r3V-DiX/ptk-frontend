@@ -43,7 +43,9 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
     );
   }
 
-  const isPlatformAdmin = user.is_platform_admin || user.role === 'ADMIN';
+  const isPlatformAdmin = user.is_platform_admin || user.role === 'ADMIN' || user.platform_role === 'ADMIN';
+  const displayName = user.full_name || `${user.first_name || user.firstName || ''} ${user.last_name || user.lastName || ''}`.trim() || user.email;
+  const initial = (user.first_name?.[0] || user.firstName?.[0] || displayName[0] || 'U').toUpperCase();
 
   return (
     <div className="space-y-6 p-6 max-w-5xl mx-auto">
@@ -62,12 +64,12 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
           <div className="flex items-center gap-4">
             <div className="size-14 rounded-full bg-surface-2 flex items-center justify-center font-bold text-lg text-text-primary">
-              {user.firstName?.[0] || user.email[0].toUpperCase()}
+              {initial}
             </div>
             <div>
               <div className="flex items-center gap-3">
                 <h1 className="text-xl font-bold text-text-primary">
-                  {`${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email}
+                  {displayName}
                 </h1>
                 {isPlatformAdmin && (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
@@ -99,14 +101,18 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
             <div className="text-text-muted flex items-center gap-1.5 font-medium">
               <User size={13} /> Account Type
             </div>
-            <div className="text-text-primary font-medium capitalize">{user.account_type || 'Standard'}</div>
+            <div className="text-text-primary font-medium capitalize">
+              {user.account_type || (isPlatformAdmin ? 'Platform Admin' : 'Standard User')}
+            </div>
           </div>
 
           <div className="p-3 rounded bg-surface-1 border border-border/50 space-y-1">
             <div className="text-text-muted flex items-center gap-1.5 font-medium">
               <Calendar size={13} /> Registration Date
             </div>
-            <div className="text-text-primary font-medium">{new Date(user.created_at).toLocaleString()}</div>
+            <div className="text-text-primary font-medium">
+              {user.created_at ? new Date(user.created_at).toLocaleString() : 'N/A'}
+            </div>
           </div>
         </div>
 
@@ -146,7 +152,7 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
                         </span>
                       </td>
                       <td className="py-2.5 px-3 text-text-muted text-[11px]">
-                        {new Date(mem.joined_at).toLocaleDateString()}
+                        {mem.joined_at ? new Date(mem.joined_at).toLocaleDateString() : 'N/A'}
                       </td>
                     </tr>
                   ))}

@@ -138,28 +138,45 @@ export interface PlatformHealth {
 // ─── Platform Users ───────────────────────────────────────────────────────────
 
 export interface PlatformUserMembership {
+  membership_id?: string;
   org_id: string;
   org_name: string;
-  org_slug: string;
+  org_slug?: string | null;
   role: string;
   status: string;
   joined_at: string;
+  created_at?: string;
+}
+
+export interface PlatformUserUsage {
+  scans_count: number;
+  scheduled_scans_count: number;
 }
 
 export interface PlatformUser {
   id: string;
   email: string;
-  firstName: string;
-  lastName: string;
-  role: 'ADMIN' | 'USER';
+  first_name?: string;
+  last_name?: string;
+  firstName?: string;
+  lastName?: string;
+  full_name: string;
+  phone?: string | null;
+  role?: 'ADMIN' | 'USER' | string;
+  platform_role: 'ADMIN' | 'USER' | string;
   is_platform_admin: boolean;
-  status: 'ACTIVE' | 'INACTIVE' | 'PENDING' | 'SUSPENDED';
+  status: 'ACTIVE' | 'INACTIVE' | 'PENDING' | 'SUSPENDED' | string;
+  is_active: boolean;
   account_type?: 'individual' | 'business' | string;
   is_email_verified?: boolean;
+  email_verified_at?: string | null;
+  is_google_linked?: boolean;
+  is_microsoft_linked?: boolean;
   profile_image?: string | null;
+  organizations_count: number;
   created_at: string;
-  updated_at?: string;
-  memberships_count?: number;
+  updated_at?: string | null;
+  usage?: PlatformUserUsage;
 }
 
 export interface PlatformUserDetail extends PlatformUser {
