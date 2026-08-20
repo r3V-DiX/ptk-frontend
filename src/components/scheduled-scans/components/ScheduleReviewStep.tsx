@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { Target, Clock, Wrench, Bell, AlertCircle } from 'lucide-react';
 import { getTool } from '@/lib/config/tools';
 import { describeLocal } from '../CronPreview';
@@ -109,15 +110,29 @@ export default function ScheduleReviewStep({
 
         {submitError && (
           <div style={{
-            display: 'flex', alignItems: 'center', gap: 8,
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
             marginTop: 20, padding: '10px 14px', borderRadius: 'var(--radius-sm)',
             border: '1px solid var(--danger-border)', backgroundColor: 'var(--status-error-bg)',
             maxWidth: 440,
           }}>
-            <AlertCircle size={14} color="var(--danger)" />
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--danger)' }}>
-              {submitError}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <AlertCircle size={14} color="var(--danger)" style={{ flexShrink: 0 }} />
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--danger)', lineHeight: 1.4 }}>
+                {submitError}
+              </span>
+            </div>
+            {(submitError.toLowerCase().includes('quota') || submitError.toLowerCase().includes('limit') || submitError.toLowerCase().includes('upgrade')) && (
+              <Link
+                href="/pricing"
+                style={{
+                  flexShrink: 0, padding: '4px 10px', borderRadius: 'var(--radius-xs)',
+                  backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',
+                  fontSize: 11, fontWeight: 700, textDecoration: 'none',
+                }}
+              >
+                Upgrade
+              </Link>
+            )}
           </div>
         )}
       </div>

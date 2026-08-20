@@ -7,8 +7,10 @@
 import React, { useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { X } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { extractApiError } from '@/lib/utils/api-error';
 import { PRESETS, getPreset, AIPresetSuggestion, toolLabel } from '@/components/new-scan/components/PresetPicker';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
 
@@ -91,12 +93,7 @@ export default function PresetModal({
             onClose();
 
         } catch (e: any) {
-            const msg =
-                e?.response?.data?.detail ||
-                e?.response?.data?.error?.message ||
-                'Failed to launch scan';
-
-            setError(msg);
+            setError(extractApiError(e, 'Failed to launch scan'));
         } finally {
             setLaunching(false);
         }
@@ -253,8 +250,25 @@ export default function PresetModal({
 
                 {/* Error */}
                 {error && (
-                    <div style={{ margin: '0 20px 12px', padding: '8px 12px', fontSize: 11, color: 'var(--sev-high-text)', backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', borderRadius: 'var(--radius-sm)' }}>
-                        {error}
+                    <div style={{
+                        margin: '0 20px 12px', padding: '10px 14px', fontSize: 11,
+                        color: 'var(--sev-critical-text)', backgroundColor: 'var(--sev-critical-bg)',
+                        border: '1px solid var(--sev-critical-border)', borderRadius: 'var(--radius-sm)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+                    }}>
+                        <span style={{ lineHeight: 1.4 }}>{error}</span>
+                        {(error.toLowerCase().includes('quota') || error.toLowerCase().includes('limit') || error.toLowerCase().includes('upgrade')) && (
+                            <Link
+                                href="/pricing"
+                                style={{
+                                    flexShrink: 0, padding: '4px 10px', borderRadius: 'var(--radius-xs)',
+                                    backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',
+                                    fontSize: 11, fontWeight: 700, textDecoration: 'none',
+                                }}
+                            >
+                                Upgrade
+                            </Link>
+                        )}
                     </div>
                 )}
 

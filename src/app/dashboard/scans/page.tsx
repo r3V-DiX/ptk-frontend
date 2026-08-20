@@ -40,15 +40,12 @@ export default function ScansPage() {
     const prevStatuses = useRef<Record<string, string>>({});
     const { success, error: toastError } = useToast();
     const { isEntitled: canBulk } = useEntitlement('bulk_scans');
-    const { quota: scanQuota } = useQuota('scans_per_month');
     const { data: policy } = useOrganizationPolicy();
-
-    const isScanExceeded = Boolean(
-        scanQuota &&
-        !scanQuota.unlimited &&
-        scanQuota.remaining !== null &&
-        scanQuota.remaining <= 0
-    );
+    const dailyQuota = policy?.quotas?.scans_per_day;
+    const monthlyQuota = policy?.quotas?.scans_per_month;
+    const isDailyExceeded = Boolean(dailyQuota && dailyQuota.limit !== null && dailyQuota.used >= dailyQuota.limit);
+    const isMonthlyExceeded = Boolean(monthlyQuota && monthlyQuota.limit !== null && monthlyQuota.used >= monthlyQuota.limit);
+    const isScanExceeded = isDailyExceeded || isMonthlyExceeded;
     const planName = policy?.plan?.name ?? (policy?.plan?.tier ? policy.plan.tier.toUpperCase() : 'Starter');
 
     // Merge polled items into existing list (upsert by id, prepend new ones)
@@ -325,26 +322,50 @@ export default function ScansPage() {
 
             {/* ── QUOTA WARNING BANNER ────────────────────────────────────────── */}
             {isScanExceeded && !loading && (
-                <div className="p-4 rounded-2xl bg-[var(--sev-critical-bg)] border border-[var(--sev-critical-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-xl bg-[var(--bg-card)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)]">
-                            <AlertTriangle size={18} />
+                <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-amber-500/40 p-5 sm:p-6 shadow-xs relative overflow-hidden">
+                    <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
+
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div className="flex items-start gap-3.5">
+                            <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-500 shadow-2xs shrink-0 mt-0.5 lg:mt-0">
+                                <AlertTriangle size={22} />
+                            </div>
+                            <div>
+                                <div className="flex items-center gap-3 flex-wrap">
+                                    <h2 className="text-base sm:text-lg font-black tracking-tight text-[var(--text-primary)] m-0">
+                                        {isDailyExceeded ? 'Daily Scan Quota Exhausted' : 'Monthly Scan Quota Exhausted'}
+                                    </h2>
+                                    <span className="px-3 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-amber-500/30 font-mono text-xs font-bold text-amber-500 shadow-2xs">
+                                        {isDailyExceeded
+                                            ? `${dailyQuota?.used} / ${dailyQuota?.limit} Scans Used Today`
+                                            : `${monthlyQuota?.used} / ${monthlyQuota?.limit} Scans This Month`}
+                                    </span>
+                                </div>
+                                <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1 m-0 leading-relaxed max-w-3xl">
+                                    {isDailyExceeded
+                                        ? `You have reached your daily scan limit for today on the ${planName} plan. Quotas reset daily at 00:00 UTC, or you can upgrade to Pro Researcher for higher scan limits.`
+                                        : `You have reached the monthly scan allocation for the ${planName} plan. Your quota resets on the 1st of next month, or an administrator can upgrade your team plan.`}
+                                </p>
+                            </div>
                         </div>
-                        <div>
-                            <p className="text-xs sm:text-sm font-bold text-[var(--sev-critical-text)] m-0">
-                                Monthly Scan Quota Exceeded ({scanQuota?.used} / {scanQuota?.limit} used)
-                            </p>
-                            <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5">
-                                Your organization on the <strong className="text-[var(--text-primary)]">{planName}</strong> plan has reached its limit.
-                            </p>
+
+                        <div className="flex items-center gap-2.5 shrink-0 self-end lg:self-center">
+                            <Link
+                                href="/dashboard/settings?tab=plan"
+                                className="inline-flex items-center justify-center h-9 px-4 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all no-underline shadow-2xs cursor-pointer"
+                            >
+                                Plan Details
+                            </Link>
+                            <Link
+                                href="/pricing"
+                                className="inline-flex items-center justify-center gap-1.5 h-9 px-4 text-xs font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--text-inverse)] transition-all no-underline shadow-2xs cursor-pointer"
+                            >
+                                <Sparkles size={14} />
+                                <span>Upgrade Plan</span>
+                                <ArrowRight size={13} />
+                            </Link>
                         </div>
                     </div>
-                    <Link
-                        href="/dashboard/org-settings?tab=billing"
-                        className="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--sev-critical-text)] text-white hover:opacity-90 transition-opacity no-underline self-start sm:self-auto"
-                    >
-                        Upgrade Plan
-                    </Link>
                 </div>
             )}
 

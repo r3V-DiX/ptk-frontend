@@ -4,6 +4,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { X } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
@@ -341,17 +342,31 @@ export default function NmapBulkModal({ subdomains, parentTarget, onClose, onLau
           {error && (
             <div
               style={{
-                display: 'flex', alignItems: 'center', gap: 8,
-                padding: '8px 12px', borderRadius: 'var(--radius-sm)',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+                padding: '10px 14px', borderRadius: 'var(--radius-sm)',
                 fontSize: 11,
-                backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', color: 'var(--sev-high-text)',
+                backgroundColor: 'var(--sev-critical-bg)', border: '1px solid var(--sev-critical-border)', color: 'var(--sev-critical-text)',
               }}
             >
-              <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
-                <circle cx="6" cy="6" r="5" stroke="currentColor" strokeWidth="1.2" />
-                <path d="M6 4v2.2M6 7.8h.01" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-              </svg>
-              {error}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ flexShrink: 0 }}>
+                  <circle cx="6" cy="6" r="5" stroke="currentColor" strokeWidth="1.2" />
+                  <path d="M6 4v2.2M6 7.8h.01" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                </svg>
+                <span style={{ lineHeight: 1.4 }}>{error}</span>
+              </div>
+              {(error.toLowerCase().includes('quota') || error.toLowerCase().includes('limit') || error.toLowerCase().includes('upgrade')) && (
+                <Link
+                  href="/pricing"
+                  style={{
+                    flexShrink: 0, padding: '4px 10px', borderRadius: 'var(--radius-xs)',
+                    backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',
+                    fontSize: 11, fontWeight: 700, textDecoration: 'none',
+                  }}
+                >
+                  Upgrade
+                </Link>
+              )}
             </div>
           )}
         </div>
