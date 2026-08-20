@@ -92,6 +92,12 @@ export interface LoginCompleteResponse {
 
 // ─── OAuth ────────────────────────────────────────────────────────────────────
 
+export interface OAuthUrlResponse {
+  url: string;
+  provider: string;
+  state?: string;
+}
+
 export interface OAuthLoginRequest {
   code: string;
   redirect_uri?: string | null;

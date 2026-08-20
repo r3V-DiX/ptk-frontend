@@ -39,6 +39,7 @@ import type {
   OAuthLoginResponse,
   OAuthUnlinkRequest,
   OAuthUnlinkResponse,
+  OAuthUrlResponse,
   RegisterBeginResponse,
   RegisterCompleteRequest,
   RegisterCompleteResponse,
@@ -221,6 +222,16 @@ class AuthServiceV2 {
   }
 
   // ── OAuth ──────────────────────────────────────────────────────────────────
+
+  /** GET /auth/oauth/google/url — get Google OAuth consent URL. */
+  async getGoogleAuthUrl(accountType?: string): Promise<OAuthUrlResponse> {
+    const params = accountType ? { account_type: accountType } : undefined;
+    const res = await ptkClient.get<OAuthUrlResponse>(
+      API_ENDPOINTS.AUTH_V2.OAUTH.GOOGLE_URL,
+      { params }
+    );
+    return res.data;
+  }
 
   /** POST /auth/oauth/google — authorization-code exchange (anonymous). */
   async oauthGoogle(req: OAuthLoginRequest): Promise<OAuthLoginResponse> {

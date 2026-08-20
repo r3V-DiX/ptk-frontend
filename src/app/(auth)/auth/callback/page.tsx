@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { redirectWithPolicyCheck } from '@/lib/auth/policyRedirect';
 import { resolvePostAuthDestination } from '@/lib/auth/postAuthDestination';
 import { authClient, ptkClient, unwrap } from '@/lib/api/client';
+import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 import { sessionStore } from '@/lib/store/sessionStore';
 import { logger } from '@/lib/utils/logger';
 
@@ -30,13 +31,14 @@ function AuthCallbackContent() {
     useEffect(() => {
         if (processedRef.current) return;
 
+        const code = searchParams.get('code');
         const token = searchParams.get('token');
         const oauthError = searchParams.get('error');
 
-        if (!token && !oauthError) return;
+        if (!code && !token && !oauthError) return;
         processedRef.current = true;
 
-        // Clean up URL query parameters from browser history to prevent token leakage
+        // Clean up URL query parameters from browser history to prevent code/token leakage
         if (typeof window !== 'undefined' && window.location.search) {
             window.history.replaceState({}, '', window.location.pathname);
         }
@@ -65,11 +67,53 @@ function AuthCallbackContent() {
                 return;
             }
 
+            // ── V2 Flow: Authorization code exchange ────────────────────────
+            if (code) {
+                try {
+                    const redirect_uri = typeof window !== 'undefined'
+                        ? `${window.location.origin}/auth/callback`
+                        : undefined;
+                    const res = await authServiceV2.oauthGoogle({
+                        code,
+                        redirect_uri,
+                    });
+
+                    sessionStore.applySession({
+                        identity_id: res.identity_id,
+                        session_id: res.session_id,
+                        bearer_token: res.access_token,
+                        active_org_id: res.active_org_id ?? null,
+                        active_workspace_id: res.active_workspace_id ?? null,
+                        remember_me: false,
+                    });
+
+                    await refreshUser();
+                    return;
+                } catch (err: unknown) {
+                    const e = err as {
+                        response?: { status?: number; data?: { error?: { code?: string; message?: string } } };
+                        error?: { code?: string; message?: string; status_code?: number };
+                        meta?: { request_id?: string };
+                    };
+                    logger.error('[auth] V2 OAuth code exchange failed', {
+                        provider,
+                        stage: 'oauth_v2_code_exchange',
+                        error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'OAUTH_EXCHANGE_FAILED',
+                        http_status: e?.response?.status ?? e?.error?.status_code ?? null,
+                        request_id: e?.meta?.request_id ?? null,
+                    });
+                    setError('Authentication failed. Please try again.');
+                    setTimeout(() => router.push('/login?error=OAUTH_EXCHANGE_FAILED'), 2000);
+                    return;
+                }
+            }
+
+            // ── Legacy V1 Flow (Token redirect fallback) ────────────────────
             if (!token) {
-                logger.error('[auth] OAuth callback missing token parameter', {
+                logger.error('[auth] OAuth callback missing token or code parameter', {
                     provider,
                     stage: 'oauth_callback',
-                    error_code: 'MISSING_TOKEN',
+                    error_code: 'MISSING_CREDENTIALS',
                 });
                 router.push('/login?error=MISSING_TOKEN');
                 return;

@@ -31,6 +31,7 @@ export const API_ENDPOINTS = {
             COMPLETE: '/api/v2/auth/register/complete',
         },
         OAUTH: {
+            GOOGLE_URL: '/api/v2/auth/oauth/google/url',
             GOOGLE: '/api/v2/auth/oauth/google',
             LINK: '/api/v2/auth/oauth/link',
             UNLINK: '/api/v2/auth/oauth/unlink',

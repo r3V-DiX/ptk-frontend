@@ -49,6 +49,7 @@ export interface OTPResponse {
 export interface GoogleAuthUrlResponse {
     url: string;
     provider: string;
+    state?: string;
 }
 
 export interface SessionInfo {
@@ -185,9 +186,12 @@ class AuthService {
     // ── Google OAuth ──────────────────────────────────────────────────────────
 
     async getGoogleAuthUrl(accountType?: 'PERSONAL' | 'BUSINESS' | string): Promise<GoogleAuthUrlResponse> {
-        const params = accountType ? { account_type: accountType } : undefined;
-        const res = await authClient.get(API_ENDPOINTS.AUTH.GOOGLE.AUTHORIZE, { params });
-        return unwrap<GoogleAuthUrlResponse>(res);
+        const res = await authServiceV2.getGoogleAuthUrl(accountType);
+        return {
+            url: res.url,
+            provider: res.provider || 'google',
+            state: res.state,
+        };
     }
 
     // ── Microsoft OAuth ───────────────────────────────────────────────────────
@@ -389,15 +393,7 @@ class AuthService {
         const identityId = sessionStore.getIdentityId();
         const sessionId  = sessionStore.getSessionId();
 
-        // 1. Clear local state and client presence cookies immediately
-        sessionStore.clear();
-        orgStore.clear();
-        if (typeof document !== 'undefined') {
-            document.cookie = 'r_suite_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
-            document.cookie = 'ptk_v2_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
-        }
-
-        // 2. Best-effort V2 session revocation
+        // 1. Best-effort V2 session revocation while bearer token is still in sessionStore
         if (sessionId || identityId) {
             try {
                 if (sessionId) {
@@ -410,11 +406,19 @@ class AuthService {
             }
         }
 
-        // 3. Best-effort V1 cookie clear
+        // 2. Best-effort V1 cookie clear
         try {
             await authClient.post(API_ENDPOINTS.AUTH.LOGOUT);
         } catch {
             // Best-effort V1 cookie clear
+        }
+
+        // 3. Clear local state and client presence cookies
+        sessionStore.clear();
+        orgStore.clear();
+        if (typeof document !== 'undefined') {
+            document.cookie = 'r_suite_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+            document.cookie = 'ptk_v2_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
         }
     }
 
@@ -425,15 +429,7 @@ class AuthService {
     async logoutFromAllDevices(): Promise<void> {
         const identityId = sessionStore.getIdentityId();
 
-        // 1. Clear local state and client presence cookies immediately
-        sessionStore.clear();
-        orgStore.clear();
-        if (typeof document !== 'undefined') {
-            document.cookie = 'r_suite_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
-            document.cookie = 'ptk_v2_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
-        }
-
-        // 2. Best-effort V2 session revocation
+        // 1. Best-effort V2 session revocation while bearer token is still in sessionStore
         if (identityId) {
             try {
                 await authServiceV2.revokeAllV2Sessions(identityId);
@@ -442,11 +438,19 @@ class AuthService {
             }
         }
 
-        // 3. Best-effort V1 cookie clear
+        // 2. Best-effort V1 cookie clear
         try {
             await authClient.post(API_ENDPOINTS.AUTH.LOGOUT_ALL);
         } catch {
             // Best-effort V1 cookie clear
+        }
+
+        // 3. Clear local state and client presence cookies
+        sessionStore.clear();
+        orgStore.clear();
+        if (typeof document !== 'undefined') {
+            document.cookie = 'r_suite_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+            document.cookie = 'ptk_v2_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
         }
     }
 
