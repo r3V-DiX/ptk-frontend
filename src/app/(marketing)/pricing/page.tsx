@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import Nav from '../components/Nav';
 import {
   Check,
@@ -16,8 +17,12 @@ import {
   Clock,
   Layers,
   FileText,
+  Loader2,
 } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { useAuth } from '@/contexts/auth-context';
+import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
+import { useToast } from '@/contexts/toast-context';
 import { FadeUp } from '../components/motion';
 
 interface PlanFeature {
@@ -45,10 +50,16 @@ interface PlanItem {
 }
 
 export default function PricingPage() {
+  const router = useRouter();
+  const { user, isAuthenticated } = useAuth();
+  const { data: policy, refetch: refetchPolicy } = useOrganizationPolicy();
+  const { success: toastSuccess, error: toastError } = useToast();
+
   const [audience, setAudience] = useState<'individual' | 'business'>('individual');
   const [annualBilling, setAnnualBilling] = useState(false);
   const [plans, setPlans] = useState<PlanItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [upgradingId, setUpgradingId] = useState<string | null>(null);
   const [faqOpen, setFaqOpen] = useState<Record<number, boolean>>({ 0: true });
 
   useEffect(() => {
@@ -193,6 +204,32 @@ export default function PricingPage() {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  const handleSelectPlan = async (plan: PlanItem) => {
+    if (!isAuthenticated) {
+      router.push(plan.price_monthly === 0 ? '/register' : `/register?plan=${plan.id}`);
+      return;
+    }
+    if (plan.tier === 'ENTERPRISE') {
+      window.location.href = 'mailto:sales@pentoolkit.com?subject=Enterprise%20Plan%20Inquiry';
+      return;
+    }
+
+    setUpgradingId(plan.id);
+    try {
+      await ptkClient.post('/api/v2/plans/select', {
+        plan_id: plan.id,
+        organization_id: policy?.scope === 'organization' ? policy?.organization_id : undefined,
+      });
+      toastSuccess(`Plan successfully switched to ${plan.name}! Your workspace quotas and features are now active.`);
+      await refetchPolicy();
+    } catch (err: any) {
+      const msg = err?.response?.data?.detail || err?.response?.data?.error?.message || 'Failed to update subscription plan';
+      toastError(msg);
+    } finally {
+      setUpgradingId(null);
+    }
+  };
 
   const toggleFaq = (idx: number) => {
     setFaqOpen((prev) => ({ ...prev, [idx]: !prev[idx] }));
@@ -431,6 +468,54 @@ export default function PricingPage() {
       {/* ── Pricing Cards Grid ── */}
       <section className="mk-section" style={{ paddingTop: 60, paddingBottom: 80 }}>
         <div className="mk-container">
+          {/* Authenticated user active plan summary banner */}
+          {isAuthenticated && (
+            <FadeUp style={{ marginBottom: 36 }}>
+              <div
+                style={{
+                  padding: '16px 24px',
+                  borderRadius: 14,
+                  background: 'rgba(99, 102, 241, 0.08)',
+                  border: '1px solid rgba(99, 102, 241, 0.25)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 12,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{ padding: 8, borderRadius: 10, background: 'var(--mk-accent)', color: '#fff' }}>
+                    <Shield size={18} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--mk-text)' }}>
+                      Logged in as {user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email : ''}
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--mk-text-muted)' }}>
+                      Active Plan: <strong style={{ color: 'var(--mk-accent-text)' }}>{policy?.plan?.name || `${policy?.plan?.tier || 'Free'} Plan`}</strong> ({policy?.scope === 'organization' ? 'Organization Workspace' : 'Personal Workspace'})
+                    </div>
+                  </div>
+                </div>
+                <Link
+                  href="/dashboard/settings?tab=plan"
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    background: 'var(--mk-bg-card)',
+                    border: '1px solid var(--mk-border-strong)',
+                    color: 'var(--mk-text)',
+                    textDecoration: 'none',
+                  }}
+                >
+                  Manage in Dashboard Settings
+                </Link>
+              </div>
+            </FadeUp>
+          )}
+
           <div
             style={{
               display: 'grid',
@@ -442,7 +527,11 @@ export default function PricingPage() {
             {filteredPlans.map((plan, idx) => {
               const price = plan.price_monthly;
               const finalPrice = annualBilling && price > 0 ? Math.round(price * 0.8) : price;
-              const isHighlighted = plan.highlighted || plan.tier === 'PRO';
+              const isCurrentPlan = isAuthenticated && (
+                policy?.plan?.id === plan.id ||
+                (policy?.plan?.tier && policy.plan.tier.toUpperCase() === plan.tier.toUpperCase() && ((policy?.scope === 'organization' && plan.audience === 'business') || (policy?.scope !== 'organization' && plan.audience === 'individual')))
+              );
+              const isHighlighted = (plan.highlighted || plan.tier === 'PRO') && !isCurrentPlan;
 
               return (
                 <FadeUp
@@ -452,8 +541,16 @@ export default function PricingPage() {
                     position: 'relative',
                     background: 'var(--mk-bg-card)',
                     borderRadius: 16,
-                    border: isHighlighted ? '2px solid var(--mk-accent)' : '1px solid var(--mk-border)',
-                    boxShadow: isHighlighted ? '0 12px 36px rgba(99, 102, 241, 0.14)' : 'var(--mk-shadow-md)',
+                    border: isCurrentPlan
+                      ? '2px solid var(--mk-success)'
+                      : isHighlighted
+                      ? '2px solid var(--mk-accent)'
+                      : '1px solid var(--mk-border)',
+                    boxShadow: isCurrentPlan
+                      ? '0 12px 36px rgba(16, 185, 129, 0.14)'
+                      : isHighlighted
+                      ? '0 12px 36px rgba(99, 102, 241, 0.14)'
+                      : 'var(--mk-shadow-md)',
                     padding: 32,
                     display: 'flex',
                     flexDirection: 'column',
@@ -461,7 +558,27 @@ export default function PricingPage() {
                     transition: 'all 0.2s ease',
                   }}
                 >
-                  {isHighlighted && (
+                  {isCurrentPlan ? (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: -13,
+                        left: '50%',
+                        transform: 'translateX(-50%)',
+                        background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+                        color: '#fff',
+                        fontSize: 11,
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.06em',
+                        padding: '4px 14px',
+                        borderRadius: 12,
+                        boxShadow: '0 2px 8px rgba(16, 185, 129, 0.3)',
+                      }}
+                    >
+                      Active Plan
+                    </div>
+                  ) : isHighlighted ? (
                     <div
                       style={{
                         position: 'absolute',
@@ -481,7 +598,7 @@ export default function PricingPage() {
                     >
                       Most Popular
                     </div>
-                  )}
+                  ) : null}
 
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -496,8 +613,16 @@ export default function PricingPage() {
                           letterSpacing: '0.06em',
                           padding: '3px 8px',
                           borderRadius: 6,
-                          background: isHighlighted ? 'var(--mk-accent-dim)' : 'var(--mk-bg-elevated)',
-                          color: isHighlighted ? 'var(--mk-accent-text)' : 'var(--mk-text-muted)',
+                          background: isCurrentPlan
+                            ? 'rgba(16, 185, 129, 0.12)'
+                            : isHighlighted
+                            ? 'var(--mk-accent-dim)'
+                            : 'var(--mk-bg-elevated)',
+                          color: isCurrentPlan
+                            ? 'var(--mk-success)'
+                            : isHighlighted
+                            ? 'var(--mk-accent-text)'
+                            : 'var(--mk-text-muted)',
                           border: '1px solid var(--mk-border)',
                         }}
                       >
@@ -575,30 +700,74 @@ export default function PricingPage() {
                   </div>
 
                   {/* Call to action button */}
-                  <Link
-                    href={price === 0 ? '/register' : plan.tier === 'ENTERPRISE' ? '/login' : '/register?plan=' + plan.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                      width: '100%',
-                      padding: '12px 20px',
-                      borderRadius: 10,
-                      fontFamily: 'var(--mk-font-sans)',
-                      fontSize: 13,
-                      fontWeight: 600,
-                      textDecoration: 'none',
-                      transition: 'all 0.2s ease',
-                      background: isHighlighted ? 'var(--mk-accent)' : 'var(--mk-bg-elevated)',
-                      color: isHighlighted ? '#fff' : 'var(--mk-text)',
-                      border: isHighlighted ? 'none' : '1px solid var(--mk-border-strong)',
-                      boxShadow: isHighlighted ? '0 4px 14px rgba(99, 102, 241, 0.3)' : 'none',
-                    }}
-                  >
-                    <span>{plan.tier === 'ENTERPRISE' ? 'Contact Enterprise Sales' : price === 0 ? 'Get Started Free' : 'Start with ' + plan.name}</span>
-                    <ArrowRight size={14} />
-                  </Link>
+                  {isCurrentPlan ? (
+                    <button
+                      type="button"
+                      disabled
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 8,
+                        width: '100%',
+                        padding: '12px 20px',
+                        borderRadius: 10,
+                        fontFamily: 'var(--mk-font-sans)',
+                        fontSize: 13,
+                        fontWeight: 700,
+                        background: 'rgba(16, 185, 129, 0.12)',
+                        color: 'var(--mk-success)',
+                        border: '1px solid rgba(16, 185, 129, 0.3)',
+                        cursor: 'default',
+                      }}
+                    >
+                      <Check size={16} />
+                      <span>Current Active Plan</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleSelectPlan(plan)}
+                      disabled={upgradingId === plan.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 8,
+                        width: '100%',
+                        padding: '12px 20px',
+                        borderRadius: 10,
+                        fontFamily: 'var(--mk-font-sans)',
+                        fontSize: 13,
+                        fontWeight: 600,
+                        cursor: upgradingId === plan.id ? 'not-allowed' : 'pointer',
+                        transition: 'all 0.2s ease',
+                        background: isHighlighted ? 'var(--mk-accent)' : 'var(--mk-bg-elevated)',
+                        color: isHighlighted ? '#fff' : 'var(--mk-text)',
+                        border: isHighlighted ? 'none' : '1px solid var(--mk-border-strong)',
+                        boxShadow: isHighlighted ? '0 4px 14px rgba(99, 102, 241, 0.3)' : 'none',
+                        opacity: upgradingId === plan.id ? 0.7 : 1,
+                      }}
+                    >
+                      {upgradingId === plan.id ? (
+                        <>
+                          <Loader2 size={15} className="animate-spin" />
+                          <span>Activating Plan...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>
+                            {plan.tier === 'ENTERPRISE'
+                              ? 'Contact Enterprise Sales'
+                              : isAuthenticated
+                              ? (price > 0 ? `Upgrade to ${plan.name}` : `Switch to ${plan.name}`)
+                              : (price === 0 ? 'Get Started Free' : `Start with ${plan.name}`)}
+                          </span>
+                          <ArrowRight size={14} />
+                        </>
+                      )}
+                    </button>
+                  )}
                 </FadeUp>
               );
             })}
