@@ -230,23 +230,18 @@ export default function AdminHealthPage() {
           })}
         </div>
       ) : (
-        <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] flex items-center justify-between gap-4 shadow-2xs">
-          <div className="flex items-center gap-3.5">
-            <div className="size-7 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
-              <Check size={16} strokeWidth={2.5} />
-            </div>
-            <div>
-              <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
-                No active infrastructure alerts
-              </div>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0">
-                All monitored services and worker nodes are operating within normal parameters.
-              </p>
-            </div>
+        <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] flex items-center gap-3.5 shadow-2xs">
+          <div className="size-7 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+            <Check size={16} strokeWidth={2.5} />
           </div>
-          <span className="text-xs font-mono text-emerald-500 font-bold shrink-0 hidden sm:inline">
-            ● Nominal Limits
-          </span>
+          <div>
+            <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+              No active infrastructure alerts
+            </div>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0">
+              All monitored services are operating within expected thresholds.
+            </p>
+          </div>
         </div>
       )}
 
