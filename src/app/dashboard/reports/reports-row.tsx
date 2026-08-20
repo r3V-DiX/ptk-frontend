@@ -1,44 +1,32 @@
 'use client';
 // src/app/dashboard/reports/reports-row.tsx
 
-import React, { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import {
+    ArrowRight,
+    MoreHorizontal,
+    FileText,
+    FileCode,
+    Table,
+    Download,
+    ExternalLink,
+    Copy,
+    Check,
+    RefreshCw,
+    AlertCircle,
+    CheckCircle2,
+    Clock,
+} from 'lucide-react';
 import { relativeTime } from '@/lib/utils/time';
 export { relativeTime } from '@/lib/utils/time';
-
-const SEV: { key: string; dot: string }[] = [
-    { key: 'critical', dot: 'var(--sev-critical-dot)' },
-    { key: 'high',     dot: 'var(--sev-high-dot)'     },
-    { key: 'medium',   dot: 'var(--sev-medium-dot)'   },
-    { key: 'low',      dot: 'var(--sev-low-dot)'      },
-    { key: 'info',     dot: 'var(--sev-info-dot)'     },
-];
-
-function SeverityMiniBar({ bySev }: { bySev: Record<string, number> | null | undefined }) {
-    if (!bySev) return null;
-    const nonZero = SEV.filter(s => (bySev[s.key] ?? 0) > 0);
-    if (nonZero.length === 0) return null;
-    return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 5 }}>
-            <div style={{ display: 'flex', height: 2, borderRadius: 2, overflow: 'hidden', gap: 1 }}>
-                {nonZero.map(s => (
-                    <div key={s.key} style={{ flex: bySev[s.key], backgroundColor: s.dot, opacity: 0.75 }} />
-                ))}
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                {nonZero.map(s => (
-                    <span key={s.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 500, color: 'var(--text-muted)' }}>
-                        <span style={{ width: 5, height: 5, borderRadius: '50%', backgroundColor: s.dot, opacity: 0.75 }} />
-                        {bySev[s.key]}
-                    </span>
-                ))}
-            </div>
-        </div>
-    );
-}
-
-import ReportsExportButtons from './ReportsExportButtons';
-import { getScanId, TYPE_BADGE, REPORT_TABLE_GRID, type Scan, type BulkScan } from './shared';
+import {
+    getScanId,
+    TYPE_BADGE,
+    getAssessmentTitle,
+    formatReportDate,
+    type Scan,
+    type BulkScan,
+} from './shared';
 
 export type ReportType = 'single' | 'scheduled' | 'bulk';
 
@@ -63,11 +51,11 @@ export function TypeBadge({ type }: { type: ReportType }) {
     return (
         <span style={{
             display: 'inline-flex', alignItems: 'center',
-            padding: '2px 8px', fontSize: 9, fontWeight: 600,
-            letterSpacing: '0.06em', textTransform: 'uppercase',
+            padding: '2px 7px', fontSize: 10, fontWeight: 600,
+            letterSpacing: '0.04em', textTransform: 'capitalize',
             color: cfg.color, backgroundColor: cfg.bg,
             border: `1px solid ${cfg.border}`,
-            borderRadius: 20, flexShrink: 0,
+            borderRadius: 6, flexShrink: 0,
             fontFamily: 'var(--font-sans)',
         }}>
             {cfg.label}
@@ -75,44 +63,182 @@ export function TypeBadge({ type }: { type: ReportType }) {
     );
 }
 
-export function Toast({ msg, type }: { msg: string; type: 'success' | 'error' }) {
+export function StatusBadge({ status }: { status: string }) {
+    const s = (status || '').toLowerCase();
+    if (s === 'completed' || s === 'ready') {
+        return (
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[rgba(34,197,94,0.25)]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)]" />
+                Completed
+            </span>
+        );
+    }
+    if (s === 'running' || s === 'in_progress') {
+        return (
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--status-info-bg)] text-[var(--status-info)] border border-[rgba(59,130,246,0.25)]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-info)] animate-pulse" />
+                Running
+            </span>
+        );
+    }
+    if (s === 'failed' || s === 'error') {
+        return (
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--sev-critical-dot)]" />
+                Failed
+            </span>
+        );
+    }
+    if (s === 'queued' || s === 'pending') {
+        return (
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--warning-dim)] text-[var(--warning-text)] border border-[var(--warning-border)]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--warning-text)]" />
+                Queued
+            </span>
+        );
+    }
     return (
-        <div style={{
-            position: 'fixed', bottom: 24, right: 24, zIndex: 50,
-            display: 'flex', alignItems: 'center', gap: 8,
-            padding: '10px 18px',
-            backgroundColor: type === 'success' ? 'var(--accent-subtle)' : 'var(--sev-critical-bg)',
-            border: `1px solid ${type === 'success' ? 'var(--accent-border)' : 'var(--sev-critical-border)'}`,
-            color: type === 'success' ? 'var(--accent-primary)' : 'var(--sev-critical-text)',
-            borderRadius: 10, fontSize: 12, fontWeight: 500,
-            boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
-            fontFamily: 'var(--font-sans)',
-        }}>
-            {msg}
+        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-default)]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)]" />
+            {status}
+        </span>
+    );
+}
+
+interface ActionMenuProps {
+    scanId: string;
+    isBulk: boolean;
+    onDownload: (e: React.MouseEvent, scanId: string, format: 'html' | 'pdf' | 'docx' | 'csv' | 'json') => void;
+    downloading: Record<string, boolean>;
+    scanLink?: string;
+    onView: () => void;
+}
+
+export function ReportActionMenu({ scanId, isBulk, onDownload, downloading, scanLink, onView }: ActionMenuProps) {
+    const [open, setOpen] = useState(false);
+    const [copied, setCopied] = useState(false);
+    const menuRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!open) return;
+        const handler = (e: MouseEvent) => {
+            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+                setOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handler);
+        return () => document.removeEventListener('mousedown', handler);
+    }, [open]);
+
+    const handleCopy = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (typeof window !== 'undefined') {
+            const url = `${window.location.origin}/dashboard/reports/${isBulk ? `bulk/${scanId}` : scanId}`;
+            navigator.clipboard.writeText(url);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        }
+    };
+
+    const EXPORT_OPTIONS: { key: 'pdf' | 'html' | 'docx' | 'csv' | 'json'; label: string; icon: React.ReactNode }[] = [
+        { key: 'pdf',  label: 'Download PDF',  icon: <FileText size={13} className="text-[#B45309]" /> },
+        { key: 'html', label: 'Download HTML', icon: <FileCode size={13} className="text-[#6366F1]" /> },
+        { key: 'docx', label: 'Download Word (DOCX)', icon: <FileText size={13} className="text-[#2563EB]" /> },
+        { key: 'csv',  label: 'Export CSV Data', icon: <Table size={13} className="text-[#047857]" /> },
+        { key: 'json', label: 'Export JSON Payload', icon: <FileCode size={13} className="text-[#8B5CF6]" /> },
+    ];
+
+    return (
+        <div ref={menuRef} className="relative inline-block text-left" onClick={e => e.stopPropagation()}>
+            <button
+                type="button"
+                onClick={() => setOpen(o => !o)}
+                aria-label="More report actions"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+            >
+                <MoreHorizontal size={15} />
+            </button>
+
+            {open && (
+                <div className="absolute right-0 top-full mt-1.5 w-52 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xl z-50 py-1.5 animate-fadeUp">
+                    <button
+                        type="button"
+                        onClick={() => { setOpen(false); onView(); }}
+                        className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] flex items-center gap-2.5 transition-colors cursor-pointer border-none bg-transparent"
+                    >
+                        <ArrowRight size={13} className="text-[var(--accent-primary)]" />
+                        <span>View Full Report</span>
+                    </button>
+
+                    <div className="my-1 border-t border-[var(--border-subtle)]" />
+
+                    {!isBulk && EXPORT_OPTIONS.map(({ key, label, icon }) => {
+                        const busy = !!downloading[`${scanId}-${key}`];
+                        return (
+                            <button
+                                key={key}
+                                type="button"
+                                onClick={e => {
+                                    onDownload(e, scanId, key);
+                                    setOpen(false);
+                                }}
+                                disabled={busy}
+                                className="w-full px-3.5 py-1.5 text-left text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] flex items-center justify-between gap-2 transition-colors cursor-pointer border-none bg-transparent"
+                            >
+                                <div className="flex items-center gap-2.5">
+                                    {icon}
+                                    <span>{label}</span>
+                                </div>
+                                {busy && <RefreshCw size={11} className="animate-spin text-[var(--accent-primary)]" />}
+                            </button>
+                        );
+                    })}
+
+                    <div className="my-1 border-t border-[var(--border-subtle)]" />
+
+                    <button
+                        type="button"
+                        onClick={handleCopy}
+                        className="w-full px-3.5 py-2 text-left text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] flex items-center gap-2.5 transition-colors cursor-pointer border-none bg-transparent"
+                    >
+                        {copied ? <Check size={13} className="text-[var(--status-success)]" /> : <Copy size={13} />}
+                        <span>{copied ? 'Link Copied!' : 'Copy Report Link'}</span>
+                    </button>
+
+                    {scanLink && (
+                        <a
+                            href={scanLink}
+                            className="w-full px-3.5 py-2 text-left text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] flex items-center gap-2.5 transition-colors no-underline block"
+                        >
+                            <ExternalLink size={13} />
+                            <span>View Scan Telemetry</span>
+                        </a>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
 
 export function SkeletonRow({ idx }: { idx: number }) {
     return (
-        <div style={{
-            display: 'grid',
-            gridTemplateColumns: REPORT_TABLE_GRID,
-            alignItems: 'center',
-            gap: 16,
-            padding: '14px 20px',
-            borderBottom: '1px solid var(--border-subtle)',
-            opacity: 1 - idx * 0.13,
-        }}>
-            <div>
-                <div className="ptk-skeleton" style={{ height: 13, width: '65%', borderRadius: 6, marginBottom: 6 }} />
-                <div className="ptk-skeleton" style={{ height: 10, width: '40%', borderRadius: 6 }} />
+        <div
+            style={{ opacity: 1 - idx * 0.14 }}
+            className="p-4 sm:p-5 border-b border-[var(--border-subtle)] flex flex-col md:flex-row md:items-center justify-between gap-4"
+        >
+            <div className="space-y-2 flex-1">
+                <div className="ptk-skeleton h-4 w-48 rounded-md" />
+                <div className="ptk-skeleton h-3 w-64 rounded-md" />
+                <div className="ptk-skeleton h-2.5 w-36 rounded-md" />
             </div>
-            <div className="ptk-skeleton" style={{ height: 20, width: 56, borderRadius: 20 }} />
-            <div className="ptk-skeleton" style={{ height: 14, width: 64, borderRadius: 6 }} />
-            <div className="ptk-skeleton" style={{ height: 13, width: 60, borderRadius: 6 }} />
-            <div className="ptk-skeleton" style={{ height: 26, width: '100%', borderRadius: 6 }} />
-            <div className="ptk-skeleton" style={{ height: 28, width: 72, borderRadius: 8 }} />
+            <div className="space-y-2 w-48">
+                <div className="ptk-skeleton h-3.5 w-24 rounded-md" />
+                <div className="ptk-skeleton h-2.5 w-40 rounded-md" />
+            </div>
+            <div className="flex items-center gap-2">
+                <div className="ptk-skeleton h-8 w-24 rounded-lg" />
+                <div className="ptk-skeleton h-8 w-8 rounded-lg" />
+            </div>
         </div>
     );
 }
@@ -127,145 +253,113 @@ interface RowProps {
     isMobile: boolean;
 }
 
-export function ReportRow({ report, downloading, generating, onDownload, onClick, isLast, isMobile }: RowProps) {
-    const [hovered, setHovered] = useState(false);
-
+export function ReportRow({ report, downloading, onDownload, onClick, isLast }: RowProps) {
     const isBulk  = report.type === 'bulk' && report.bulk;
-    const target  = isBulk ? (report.bulk!.parent_target ?? `${report.bulk!.total_targets} targets`) : report.scan!.target;
+    const target  = isBulk ? (report.bulk!.parent_target ?? `${report.bulk!.total_targets} Targets`) : report.scan!.target;
     const id      = isBulk ? report.bulk!.id : getScanId(report.scan!);
+    const status  = isBulk ? report.bulk!.status : (report.scan!.status || 'completed');
     const dateIso = isBulk
         ? (report.bulk!.completed_at ?? report.bulk!.created_at)
         : (report.scan!.completed_at ?? report.scan!.started_at);
 
-    if (isMobile) {
-        return (
-            <div
-                onClick={onClick}
-                style={{
-                    padding: '14px 16px',
-                    borderBottom: isLast ? 'none' : '1px solid var(--border-subtle)',
-                    cursor: 'pointer',
-                    display: 'flex', flexDirection: 'column', gap: 8,
-                    backgroundColor: hovered ? 'var(--bg-elevated)' : 'transparent',
-                    transition: 'background-color 0.15s ease',
-                }}
-                onMouseEnter={() => setHovered(true)}
-                onMouseLeave={() => setHovered(false)}
-            >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 7, flexWrap: 'wrap' }}>
-                    <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', lineHeight: 1.3 }}>{target}</span>
-                    <TypeBadge type={report.type} />
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--text-muted)' }}>
-                    <span>{relativeTime(dateIso)}</span>
-                    {isBulk && <span>· {report.bulk!.total_targets} targets</span>}
-                </div>
-                {!isBulk ? (() => {
-                    const scanId = getScanId(report.scan!);
-                    return (
-                        <div onClick={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 2 }}>
-                            <ReportsExportButtons scanId={scanId} downloading={downloading} onDownload={onDownload} vertical />
-                        </div>
-                    );
-                })() : (
-                    <span style={{ color: 'var(--accent-primary)', fontSize: 12, fontWeight: 500 }}>View bulk report</span>
-                )}
-            </div>
-        );
-    }
+    const tools = isBulk ? (report.bulk!.tools ?? []) : (report.scan!.tools ?? report.scan!.tools_used ?? []);
+    const preset = isBulk ? report.bulk!.preset : report.scan!.preset;
+    const assessmentTitle = getAssessmentTitle(preset, tools, Boolean(isBulk));
+    const dateInfo = formatReportDate(dateIso);
+
+    const totalFindings = isBulk
+        ? (report.bulk!.total_findings ?? 0)
+        : (report.scan!.findings_count ?? 0);
+
+    const bySev = report.scan?.findings_by_severity || null;
+    const criticalCount = bySev?.critical ?? 0;
+    const highCount = bySev?.high ?? 0;
+    const medCount = bySev?.medium ?? 0;
+    const lowCount = bySev?.low ?? 0;
 
     return (
         <div
             onClick={onClick}
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
-            style={{
-                display: 'grid',
-                gridTemplateColumns: REPORT_TABLE_GRID,
-                alignItems: 'center',
-                gap: 16,
-                padding: '14px 20px',
-                borderBottom: isLast ? 'none' : '1px solid var(--border-subtle)',
-                cursor: 'pointer',
-                backgroundColor: hovered ? 'var(--bg-elevated)' : 'transparent',
-                transition: 'background-color 0.15s ease',
-            }}
+            className={`p-4 sm:p-5 hover:bg-[var(--bg-elevated)]/60 transition-colors cursor-pointer group flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+                isLast ? '' : 'border-b border-[var(--border-subtle)]'
+            }`}
         >
-            {/* TARGET */}
-            <div style={{ minWidth: 0, paddingRight: 8 }}>
-                <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.4 }}>
-                    {target}
+            {/* Left Column: Target + Assessment Type + Metadata */}
+            <div className="flex-1 min-w-0 pr-2">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className="font-mono font-bold text-sm sm:text-base text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors truncate max-w-md">
+                        {target}
+                    </span>
+                    <StatusBadge status={status} />
+                    <TypeBadge type={report.type} />
                 </div>
-                {isBulk && (
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', marginTop: 2, lineHeight: 1.3 }}>
-                        {report.bulk!.total_targets} targets
+                <div className="text-xs font-semibold text-[var(--text-secondary)] mt-1">
+                    {assessmentTitle}
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] mt-1 flex items-center gap-1.5 flex-wrap font-sans">
+                    <span>{dateInfo.dateStr}</span>
+                    <span>·</span>
+                    <span>{relativeTime(dateIso)}</span>
+                    {isBulk && <span>· {report.bulk!.total_targets} assets</span>}
+                </div>
+            </div>
+
+            {/* Middle Column: Findings Summary */}
+            <div className="md:w-56 lg:w-64 flex-shrink-0">
+                <div className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-2">
+                    <span>{totalFindings} {totalFindings === 1 ? 'finding' : 'findings'}</span>
+                </div>
+                {totalFindings > 0 ? (
+                    <div className="flex items-center gap-2.5 text-[11px] mt-1.5 flex-wrap">
+                        {criticalCount > 0 && (
+                            <span className="inline-flex items-center gap-1 text-[var(--sev-critical-text)] font-semibold">
+                                <span className="w-2 h-2 rounded-full bg-[var(--sev-critical-dot)]" />
+                                {criticalCount} Critical
+                            </span>
+                        )}
+                        {highCount > 0 && (
+                            <span className="inline-flex items-center gap-1 text-[var(--sev-high-text)] font-semibold">
+                                <span className="w-2 h-2 rounded-full bg-[var(--sev-high-dot)]" />
+                                {highCount} High
+                            </span>
+                        )}
+                        {medCount > 0 && (
+                            <span className="inline-flex items-center gap-1 text-[var(--sev-medium-text)] font-semibold">
+                                <span className="w-2 h-2 rounded-full bg-[var(--sev-medium-dot)]" />
+                                {medCount} Med
+                            </span>
+                        )}
+                        {lowCount > 0 && (
+                            <span className="inline-flex items-center gap-1 text-[var(--sev-low-text)] font-semibold">
+                                <span className="w-2 h-2 rounded-full bg-[var(--sev-low-dot)]" />
+                                {lowCount} Low
+                            </span>
+                        )}
                     </div>
+                ) : (
+                    <span className="text-[11px] text-[var(--text-muted)] mt-1 block">Clean assessment</span>
                 )}
             </div>
 
-            {/* TYPE */}
-            <div>
-                <TypeBadge type={report.type} />
-            </div>
-
-            {/* FINDINGS */}
-            {isBulk ? (
-                <div>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: report.bulk!.total_findings ? 'var(--text-primary)' : 'var(--text-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1 }}>
-                        {report.bulk!.total_findings ?? 0}
-                    </span>
-                    <p style={{ margin: '2px 0 0', fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                        across {report.bulk!.total_targets} targets
-                    </p>
-                </div>
-            ) : (
-                <div>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: report.scan!.findings_count ? 'var(--text-primary)' : 'var(--text-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1 }}>
-                        {report.scan!.findings_count ?? 0}
-                    </span>
-                    <SeverityMiniBar bySev={report.scan!.findings_by_severity} />
-                </div>
-            )}
-
-            {/* GENERATED */}
-            <div title={formatDate(dateIso)}>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1, whiteSpace: 'nowrap' }}>
-                    {relativeTime(dateIso)}
-                </span>
-            </div>
-
-            {/* EXPORT */}
-            {!isBulk ? (() => {
-                const scanId = getScanId(report.scan!);
-                return (
-                    <div onClick={e => e.stopPropagation()} style={{ minWidth: 0 }}>
-                        <ReportsExportButtons scanId={scanId} downloading={downloading} onDownload={onDownload} />
-                    </div>
-                );
-            })() : (
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>—</span>
-            )}
-
-            {/* VIEW BUTTON */}
-            <div>
+            {/* Right Column: Actions */}
+            <div className="flex items-center gap-2 flex-shrink-0" onClick={e => e.stopPropagation()}>
                 <button
-                    onClick={e => { e.stopPropagation(); onClick(); }}
-                    style={{
-                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4,
-                        width: 72, height: 28,
-                        fontSize: 11.5, fontWeight: 500,
-                        color: hovered ? 'var(--accent-primary)' : 'var(--text-muted)',
-                        backgroundColor: hovered ? 'var(--accent-subtle)' : 'transparent',
-                        border: `1px solid ${hovered ? 'var(--accent-border)' : 'var(--border-default)'}`,
-                        borderRadius: 6,
-                        cursor: 'pointer',
-                        fontFamily: 'var(--font-sans)',
-                        transition: 'all 0.15s ease',
-                        flexShrink: 0,
-                    }}
+                    type="button"
+                    onClick={onClick}
+                    className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-bold bg-[var(--accent-subtle)] hover:bg-[var(--accent-primary)] text-[var(--accent-primary-text)] hover:text-white border border-[var(--accent-border)] transition-all cursor-pointer shadow-2xs"
                 >
-                    View <ArrowRight size={11} />
+                    <span>View Report</span>
+                    <ArrowRight size={12} />
                 </button>
+
+                <ReportActionMenu
+                    scanId={id}
+                    isBulk={Boolean(isBulk)}
+                    onDownload={onDownload}
+                    downloading={downloading}
+                    scanLink={report.scan ? `/dashboard/scans/${getScanId(report.scan)}` : undefined}
+                    onView={onClick}
+                />
             </div>
         </div>
     );

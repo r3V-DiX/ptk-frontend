@@ -126,10 +126,53 @@ export const FORMAT_CFG: {
 
 export const HTML_CFG = FORMAT_CFG[0];
 
+export function getAssessmentTitle(preset?: string, tools: string[] = [], isBulk?: boolean): string {
+    if (isBulk) return 'Bulk Perimeter Security Assessment';
+    const p = (preset ?? inferPreset(tools) ?? '').toLowerCase();
+    if (p === 'quick') return 'Quick Perimeter Assessment';
+    if (p === 'recon') return 'Attack Surface Reconnaissance';
+    if (p === 'vuln') return 'Web Application Vulnerability Assessment';
+    if (p === 'deep') return 'Full-Scope Technical Security Audit';
+    
+    const toolSet = new Set(tools.map(t => t.toLowerCase()));
+    if (toolSet.has('nuclei') || toolSet.has('nikto') || toolSet.has('wpscan')) {
+        return 'Web Application Security Assessment';
+    }
+    if (toolSet.has('nmap') || toolSet.has('tlsinfo')) {
+        return 'Network & Infrastructure Audit';
+    }
+    if (toolSet.has('headers') || toolSet.has('cors') || toolSet.has('dmarc')) {
+        return 'HTTP Configuration & Posture Audit';
+    }
+    if (toolSet.has('subfinder') || toolSet.has('dns') || toolSet.has('httpx')) {
+        return 'Asset Discovery & Surface Mapping';
+    }
+    return 'Security Assessment & Audit';
+}
+
+export function formatReportDate(iso?: string | null): { dateStr: string; fullStr: string } {
+    if (!iso) return { dateStr: '—', fullStr: '—' };
+    const d = new Date(iso);
+    const dateStr = d.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+    });
+    const timeStr = d.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+    });
+    return {
+        dateStr: `${dateStr} · ${timeStr}`,
+        fullStr: `${dateStr} at ${timeStr}`,
+    };
+}
+
 export const TYPE_BADGE: Record<ScanType, { label: string; color: string; bg: string; border: string }> = {
-    single:    { label: 'SINGLE',    color: 'var(--text-secondary)', bg: 'var(--bg-elevated)',      border: 'var(--border-default)' },
-    scheduled: { label: 'SCHEDULED', color: 'var(--accent-primary)', bg: 'var(--accent-subtle)',    border: 'var(--accent-border)' },
-    bulk:      { label: 'BULK',      color: 'var(--accent-primary)', bg: 'var(--accent-subtle)',    border: 'var(--accent-border)' },
+    single:    { label: 'Single Scan', color: 'var(--text-secondary)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' },
+    scheduled: { label: 'Scheduled',   color: 'var(--accent-primary)', bg: 'var(--accent-subtle)', border: 'var(--accent-border)' },
+    bulk:      { label: 'Bulk Scan',   color: 'var(--accent-primary)', bg: 'var(--accent-subtle)', border: 'var(--accent-border)' },
 };
 
 // ── Mobile detection hook ─────────────────────────────────────────────────────

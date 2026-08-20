@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -12,16 +12,17 @@ import {
   RefreshCw,
   ArrowRight,
   ShieldCheck,
-  FileSpreadsheet,
-  FileCode,
-  Radar,
   Play,
-  Layers,
+  Filter,
+  SlidersHorizontal,
+  ChevronDown,
+  ArrowUpDown,
+  Check,
 } from 'lucide-react';
 import { useToast } from '@/contexts/toast-context';
 import { downloadReport } from '@/features/reports/services/reports.service';
-import { ReportRow, SkeletonRow, type UnifiedReport, type ReportType } from './reports-row';
-import { getScanId, useIsMobile, REPORT_TABLE_GRID } from './shared';
+import { ReportRow, SkeletonRow, relativeTime, type UnifiedReport, type ReportType } from './reports-row';
+import { getScanId, useIsMobile } from './shared';
 import { useReports } from './_useReports';
 
 export default function ReportsPage() {
@@ -29,32 +30,99 @@ export default function ReportsPage() {
     const isMobile = useIsMobile();
     const { success, error: toastError } = useToast();
 
-    const { scans, bulkScans, loading, loadingMore, refreshing, hasMore, error: reportsError, refresh, loadMore } = useReports();
+    const { scans, bulkScans, loading, refreshing, error: reportsError, refresh } = useReports();
 
-    const [search, setSearch]           = useState('');
-    const [typeFilter, setTypeFilter]   = useState<'all' | ReportType>('all');
+    // Filters and search state
+    const [search, setSearch]             = useState('');
+    const [typeFilter, setTypeFilter]     = useState<'all' | ReportType>('all');
+    const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'running' | 'failed'>('all');
+    const [sevFilter, setSevFilter]       = useState<'all' | 'critical' | 'high' | 'clean'>('all');
+    const [sortBy, setSortBy]             = useState<'newest' | 'oldest' | 'findings_desc' | 'severity_desc' | 'target_asc'>('newest');
+
+    const [filterOpen, setFilterOpen] = useState(false);
+    const [sortOpen, setSortOpen]     = useState(false);
+    const filterRef = useRef<HTMLDivElement>(null);
+    const sortRef   = useRef<HTMLDivElement>(null);
+
     const [downloading, setDownloading] = useState<Record<string, boolean>>({});
-    const [generating]   = useState<Record<string, boolean>>({});
+    const [currentPage, setCurrentPage] = useState(1);
+    const ITEMS_PER_PAGE = 20;
 
+    // Close dropdowns on outside click
+    useEffect(() => {
+        const handler = (e: MouseEvent) => {
+            if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
+                setFilterOpen(false);
+            }
+            if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+                setSortOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handler);
+        return () => document.removeEventListener('mousedown', handler);
+    }, []);
+
+    // Reset pagination on filter change
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [search, typeFilter, statusFilter, sevFilter, sortBy]);
+
+    // Build unified list
     const allReports = useMemo((): UnifiedReport[] => {
         const list: UnifiedReport[] = [];
         for (const scan of scans) {
             const type: ReportType = scan.schedule_id ? 'scheduled' : scan.bulk_scan_id ? 'bulk' : 'single';
-            list.push({ key: getScanId(scan), type, sortDate: scan.completed_at ?? scan.started_at ?? scan.created_at ?? '', scan });
+            list.push({
+                key: getScanId(scan),
+                type,
+                sortDate: scan.completed_at ?? scan.started_at ?? scan.created_at ?? '',
+                scan,
+            });
         }
         for (const bulk of bulkScans) {
-            list.push({ key: bulk.id, type: 'bulk', sortDate: bulk.completed_at ?? bulk.created_at ?? '', bulk });
+            list.push({
+                key: bulk.id,
+                type: 'bulk',
+                sortDate: bulk.completed_at ?? bulk.created_at ?? '',
+                bulk,
+            });
         }
-        return list.sort((a, b) => {
-            if (!a.sortDate) return 1;
-            if (!b.sortDate) return -1;
-            return new Date(b.sortDate).getTime() - new Date(a.sortDate).getTime();
-        });
+        return list;
     }, [scans, bulkScans]);
 
+    // Filter reports
     const filtered = useMemo(() => {
         let result = allReports;
-        if (typeFilter !== 'all') result = result.filter(r => r.type === typeFilter);
+
+        // Type filter
+        if (typeFilter !== 'all') {
+            result = result.filter(r => r.type === typeFilter);
+        }
+
+        // Status filter
+        if (statusFilter !== 'all') {
+            result = result.filter(r => {
+                const s = (r.scan?.status ?? r.bulk?.status ?? 'completed').toLowerCase();
+                if (statusFilter === 'completed') return s === 'completed' || s === 'ready';
+                if (statusFilter === 'running') return s === 'running' || s === 'in_progress';
+                if (statusFilter === 'failed') return s === 'failed' || s === 'error';
+                return true;
+            });
+        }
+
+        // Severity filter
+        if (sevFilter !== 'all') {
+            result = result.filter(r => {
+                const bySev = r.scan?.findings_by_severity;
+                const total = r.scan?.findings_count ?? r.bulk?.total_findings ?? 0;
+                if (sevFilter === 'critical') return (bySev?.critical ?? 0) > 0;
+                if (sevFilter === 'high') return (bySev?.high ?? 0) > 0;
+                if (sevFilter === 'clean') return total === 0;
+                return true;
+            });
+        }
+
+        // Search filter
         if (search.trim()) {
             const q = search.trim().toLowerCase();
             result = result.filter(r => {
@@ -63,18 +131,61 @@ export default function ReportsPage() {
                 return target.toLowerCase().includes(q) || id.toLowerCase().includes(q);
             });
         }
+
         return result;
-    }, [allReports, typeFilter, search]);
+    }, [allReports, typeFilter, statusFilter, sevFilter, search]);
 
-    const counts = useMemo(() => ({
-        single:    allReports.filter(r => r.type === 'single').length,
-        scheduled: allReports.filter(r => r.type === 'scheduled').length,
-        bulk:      allReports.filter(r => r.type === 'bulk').length,
-    }), [allReports]);
+    // Sort reports
+    const sortedReports = useMemo(() => {
+        return [...filtered].sort((a, b) => {
+            if (sortBy === 'oldest') {
+                return new Date(a.sortDate || 0).getTime() - new Date(b.sortDate || 0).getTime();
+            }
+            if (sortBy === 'findings_desc') {
+                const countA = a.scan?.findings_count ?? a.bulk?.total_findings ?? 0;
+                const countB = b.scan?.findings_count ?? b.bulk?.total_findings ?? 0;
+                return countB - countA;
+            }
+            if (sortBy === 'severity_desc') {
+                const critA = (a.scan?.findings_by_severity?.critical ?? 0) * 10 + (a.scan?.findings_by_severity?.high ?? 0);
+                const critB = (b.scan?.findings_by_severity?.critical ?? 0) * 10 + (b.scan?.findings_by_severity?.high ?? 0);
+                return critB - critA;
+            }
+            if (sortBy === 'target_asc') {
+                const targetA = a.scan?.target ?? a.bulk?.parent_target ?? '';
+                const targetB = b.scan?.target ?? b.bulk?.parent_target ?? '';
+                return targetA.localeCompare(targetB);
+            }
+            // Default: newest
+            return new Date(b.sortDate || 0).getTime() - new Date(a.sortDate || 0).getTime();
+        });
+    }, [filtered, sortBy]);
 
+    // Pagination
+    const totalPages = Math.ceil(sortedReports.length / ITEMS_PER_PAGE) || 1;
+    const paginatedReports = useMemo(() => {
+        const start = (currentPage - 1) * ITEMS_PER_PAGE;
+        return sortedReports.slice(start, start + ITEMS_PER_PAGE);
+    }, [sortedReports, currentPage]);
+
+    // High level metrics
     const totalFindings = useMemo(() =>
         allReports.reduce((sum, r) => sum + (r.scan?.findings_count ?? r.bulk?.total_findings ?? 0), 0),
     [allReports]);
+
+    const totalCriticalHigh = useMemo(() =>
+        allReports.reduce((sum, r) => {
+            const bySev = r.scan?.findings_by_severity;
+            return sum + (bySev?.critical ?? 0) + (bySev?.high ?? 0);
+        }, 0),
+    [allReports]);
+
+    const latestReportDate = useMemo(() => {
+        if (allReports.length === 0) return null;
+        return allReports[0]?.sortDate || null;
+    }, [allReports]);
+
+    const activeFilterCount = (statusFilter !== 'all' ? 1 : 0) + (sevFilter !== 'all' ? 1 : 0);
 
     const handleDownload = async (e: React.MouseEvent, scanId: string, format: 'html' | 'pdf' | 'docx' | 'csv' | 'json') => {
         e.stopPropagation();
@@ -82,7 +193,7 @@ export default function ReportsPage() {
         setDownloading(prev => ({ ...prev, [key]: true }));
         try {
             await downloadReport(scanId, format);
-            success(`${format.toUpperCase()} downloaded`);
+            success(`${format.toUpperCase()} report downloaded`);
         } catch (err: unknown) {
             const e = err as { error?: { detail?: string }; message?: string };
             toastError(e?.error?.detail ?? e?.message ?? 'Download failed');
@@ -96,313 +207,413 @@ export default function ReportsPage() {
         else if (report.scan) router.push(`/dashboard/reports/${getScanId(report.scan)}`);
     };
 
-    const FILTER_TABS: { key: 'all' | ReportType; label: string; count: number }[] = [
-        { key: 'all',       label: 'All Reports', count: allReports.length },
-        { key: 'single',    label: 'Single Scans', count: counts.single },
-        { key: 'bulk',      label: 'Bulk Batches', count: counts.bulk },
-        { key: 'scheduled', label: 'Scheduled', count: counts.scheduled },
+    const clearAllFilters = () => {
+        setSearch('');
+        setTypeFilter('all');
+        setStatusFilter('all');
+        setSevFilter('all');
+        setSortBy('newest');
+    };
+
+    const FILTER_TABS: { key: 'all' | ReportType; label: string }[] = [
+        { key: 'all',       label: 'All Reports' },
+        { key: 'single',    label: 'Single Scans' },
+        { key: 'bulk',      label: 'Bulk Scans' },
+        { key: 'scheduled', label: 'Scheduled' },
+    ];
+
+    const SORT_OPTIONS: { key: typeof sortBy; label: string }[] = [
+        { key: 'newest',        label: 'Newest first' },
+        { key: 'oldest',        label: 'Oldest first' },
+        { key: 'findings_desc', label: 'Most findings' },
+        { key: 'severity_desc', label: 'Highest severity' },
+        { key: 'target_asc',    label: 'Target (A–Z)' },
     ];
 
     return (
-        <div className="space-y-6 pb-12 animate-fadeUp">
-            {/* ── Top Enterprise Header Card ────────────────────────────────────────── */}
-            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-6 sm:p-7 shadow-xs">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 mb-6">
-                    <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] shadow-2xs">
-                            <FileText size={24} strokeWidth={2.2} />
-                        </div>
-                        <div>
-                            <div className="flex items-center gap-3 flex-wrap">
-                                <h1 className="text-lg sm:text-xl font-black tracking-tight text-[var(--text-primary)] m-0">
-                                    Executive Security &amp; Compliance Reports
-                                </h1>
-                                <span className="px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-xs font-bold text-[var(--text-secondary)] shadow-2xs">
-                                    {allReports.length} {allReports.length === 1 ? 'Report' : 'Reports'} Available
-                                </span>
-                            </div>
-                            <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5 m-0 leading-relaxed max-w-2xl">
-                                Automated executive summaries, technical vulnerability findings, and exportable PDF, CSV, and HTML compliance deliverables.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 flex-wrap">
-                        <button
-                            type="button"
-                            onClick={refresh}
-                            disabled={refreshing || loading}
-                            className="inline-flex items-center gap-2 h-11 px-5 rounded-xl text-xs sm:text-sm font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
-                        >
-                            <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
-                            <span>Refresh</span>
-                        </button>
-                        <Link
-                            href="/dashboard/scans/new"
-                            className="inline-flex items-center gap-2 h-11 px-6 rounded-xl text-xs sm:text-sm font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all cursor-pointer shadow-xs no-underline"
-                        >
-                            <Play size={14} className="fill-current" />
-                            <span>New Scan</span>
-                        </Link>
-                    </div>
+        <div className="space-y-4 pb-12 animate-fadeUp">
+            {/* ── 1. Compact Page Header ────────────────────────────────────────── */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <div>
+                    <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] m-0">
+                        Reports
+                    </h1>
+                    <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1 m-0">
+                        Security assessment reports and generated deliverables.
+                    </p>
                 </div>
 
-                {/* 5-Column Metric Strip */}
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5 pt-5 border-t border-[var(--border-subtle)]">
-                    {[
-                        { label: 'Total Reports', value: allReports.length, color: 'text-[var(--text-primary)]', icon: FileText },
-                        { label: 'Single Audits', value: counts.single, color: 'text-[var(--text-secondary)]', icon: ShieldCheck },
-                        { label: 'Bulk Sweeps', value: counts.bulk, color: 'text-[var(--accent-primary)]', icon: Layers },
-                        { label: 'Scheduled Runs', value: counts.scheduled, color: 'text-[var(--status-info)]', icon: Clock },
-                        { label: 'Total Findings', value: totalFindings, color: 'text-[var(--sev-critical-text)]', icon: AlertTriangle },
-                    ].map((s) => (
-                        <div
-                            key={s.label}
-                            className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs text-center flex flex-col items-center justify-center"
-                        >
-                            <span className={`text-2xl sm:text-3xl font-black font-mono leading-none tracking-tight ${s.color}`}>
-                                {s.value}
-                            </span>
-                            <span className="text-[11px] uppercase font-bold text-[var(--text-muted)] tracking-wider mt-2">
-                                {s.label}
-                            </span>
-                        </div>
-                    ))}
+                <div className="flex items-center gap-2.5">
+                    <button
+                        type="button"
+                        onClick={refresh}
+                        disabled={refreshing || loading}
+                        aria-label="Refresh reports list"
+                        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
+                    >
+                        <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+                        <span>Refresh</span>
+                    </button>
+
+                    <Link
+                        href="/dashboard/scans/new"
+                        className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white transition-colors cursor-pointer no-underline shadow-2xs"
+                    >
+                        <Play size={12} className="fill-current" />
+                        <span>New Scan</span>
+                    </Link>
                 </div>
             </div>
 
-            {/* ── Search & Filter Bar ────────────────────────────────────────── */}
-            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="relative flex-1 max-w-lg w-full">
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
-                        <Search size={16} />
+            {/* ── 2. Compact Metric Summary Strip ─────────────────────────────────── */}
+            <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] font-medium bg-[var(--bg-card)] border border-[var(--border-default)] px-4 py-2.5 rounded-xl shadow-2xs flex-wrap">
+                <span className="font-bold text-[var(--text-primary)] font-mono">{allReports.length}</span>
+                <span>{allReports.length === 1 ? 'Report' : 'Reports'}</span>
+                <span className="text-[var(--text-muted)]">·</span>
+                <span className="font-bold text-[var(--text-primary)] font-mono">{totalFindings.toLocaleString()}</span>
+                <span>Findings</span>
+                <span className="text-[var(--text-muted)]">·</span>
+                <span className="font-bold text-[var(--sev-critical-text)] font-mono">{totalCriticalHigh}</span>
+                <span>Critical / High</span>
+                {latestReportDate && (
+                    <>
+                        <span className="text-[var(--text-muted)]">·</span>
+                        <span className="text-[var(--text-muted)]">Updated {relativeTime(latestReportDate)}</span>
+                    </>
+                )}
+            </div>
+
+            {/* ── 3. Search, Filter Tabs & Sort Controls ─────────────────────────── */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                {/* Search Bar + Filter Popover */}
+                <div className="flex items-center gap-2 flex-1 max-w-xl">
+                    <div className="relative flex-1">
+                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
+                            <Search size={15} />
+                        </div>
+                        <input
+                            id="reports-search-input"
+                            name="reportsSearch"
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Escape') setSearch('');
+                            }}
+                            placeholder="Search reports, targets, IPs, scan IDs..."
+                            aria-label="Search reports by target or ID"
+                            className="w-full h-9 pl-9 pr-9 rounded-lg bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:text-xs placeholder:font-sans outline-none transition-all shadow-2xs"
+                        />
+                        {search && (
+                            <button
+                                type="button"
+                                onClick={() => setSearch('')}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer p-0.5"
+                                aria-label="Clear search"
+                            >
+                                <X size={14} />
+                            </button>
+                        )}
                     </div>
-                    <input
-                        id="reports-search-input"
-                        name="reportsSearch"
-                        type="text"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Escape') setSearch('');
-                        }}
-                        placeholder="Search reports by target host, IP, or scan ID..."
-                        aria-label="Search reports by target"
-                        className="w-full h-11 pl-11 pr-10 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs sm:text-sm font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:text-xs placeholder:font-mono outline-none transition-all shadow-2xs"
-                    />
-                    {search && (
+
+                    {/* Filter Popover Button */}
+                    <div ref={filterRef} className="relative">
                         <button
                             type="button"
-                            onClick={() => setSearch('')}
-                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer p-1"
-                            aria-label="Clear search"
+                            onClick={() => setFilterOpen(o => !o)}
+                            className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold border transition-colors cursor-pointer shadow-2xs ${
+                                activeFilterCount > 0
+                                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border-[var(--accent-border)]'
+                                    : 'bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border-default)]'
+                            }`}
                         >
-                            <X size={15} />
+                            <SlidersHorizontal size={13} />
+                            <span>Filters</span>
+                            {activeFilterCount > 0 && (
+                                <span className="w-4 h-4 rounded-full bg-[var(--accent-primary)] text-white text-[10px] font-bold flex items-center justify-center">
+                                    {activeFilterCount}
+                                </span>
+                            )}
                         </button>
-                    )}
+
+                        {filterOpen && (
+                            <div className="absolute left-0 top-full mt-1.5 w-64 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xl z-50 p-3.5 space-y-3.5 animate-fadeUp">
+                                {/* Status Filter */}
+                                <div>
+                                    <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1.5">
+                                        Status
+                                    </label>
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                        {[
+                                            { key: 'all', label: 'All' },
+                                            { key: 'completed', label: 'Completed' },
+                                            { key: 'running', label: 'Running' },
+                                            { key: 'failed', label: 'Failed' },
+                                        ].map(opt => (
+                                            <button
+                                                key={opt.key}
+                                                type="button"
+                                                onClick={() => setStatusFilter(opt.key as typeof statusFilter)}
+                                                className={`px-2.5 py-1 rounded-md text-xs font-medium text-left transition-colors cursor-pointer border ${
+                                                    statusFilter === opt.key
+                                                        ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]'
+                                                        : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-default)] hover:text-[var(--text-primary)]'
+                                                }`}
+                                            >
+                                                {opt.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Severity Filter */}
+                                <div>
+                                    <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1.5">
+                                        Findings Severity
+                                    </label>
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                        {[
+                                            { key: 'all', label: 'All' },
+                                            { key: 'critical', label: 'Has Critical' },
+                                            { key: 'high', label: 'Has High' },
+                                            { key: 'clean', label: 'Clean (0)' },
+                                        ].map(opt => (
+                                            <button
+                                                key={opt.key}
+                                                type="button"
+                                                onClick={() => setSevFilter(opt.key as typeof sevFilter)}
+                                                className={`px-2.5 py-1 rounded-md text-xs font-medium text-left transition-colors cursor-pointer border ${
+                                                    sevFilter === opt.key
+                                                        ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]'
+                                                        : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-default)] hover:text-[var(--text-primary)]'
+                                                }`}
+                                            >
+                                                {opt.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {activeFilterCount > 0 && (
+                                    <div className="pt-2 border-t border-[var(--border-subtle)] flex justify-end">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setStatusFilter('all');
+                                                setSevFilter('all');
+                                            }}
+                                            className="text-xs text-[var(--accent-primary)] hover:underline font-semibold cursor-pointer border-none bg-transparent"
+                                        >
+                                            Reset Filters
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
                 </div>
 
-                {/* Segmented Filter Pills */}
-                <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs self-start md:self-auto overflow-x-auto max-w-full">
-                    {FILTER_TABS.map((t) => {
-                        const isActive = typeFilter === t.key;
-                        return (
-                            <button
-                                key={t.key}
-                                type="button"
-                                onClick={() => setTypeFilter(t.key)}
-                                className={`inline-flex items-center gap-2 h-9 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
-                                    isActive
-                                        ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-md shadow-[var(--accent-primary)]/20'
-                                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]/60'
-                                }`}
-                            >
-                                <span>{t.label}</span>
-                                <span
-                                    className={`px-2 py-0.2 rounded-full text-xs font-mono font-bold ${
+                {/* Right Side: Category Pills & Sorting Dropdown */}
+                <div className="flex items-center gap-2 flex-wrap justify-between md:justify-end">
+                    {/* Simplified Category Tabs */}
+                    <div className="flex items-center gap-1 p-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xs">
+                        {FILTER_TABS.map((t) => {
+                            const isActive = typeFilter === t.key;
+                            return (
+                                <button
+                                    key={t.key}
+                                    type="button"
+                                    onClick={() => setTypeFilter(t.key)}
+                                    className={`h-7 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                                         isActive
-                                            ? 'bg-white/20 text-white'
-                                            : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
+                                            ? 'bg-[var(--accent-primary)] text-white shadow-2xs'
+                                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
                                     }`}
                                 >
-                                    {t.count}
-                                </span>
-                            </button>
-                        );
-                    })}
+                                    {t.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {/* Sort Dropdown */}
+                    <div ref={sortRef} className="relative">
+                        <button
+                            type="button"
+                            onClick={() => setSortOpen(o => !o)}
+                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+                        >
+                            <ArrowUpDown size={12} className="text-[var(--text-muted)]" />
+                            <span>{SORT_OPTIONS.find(o => o.key === sortBy)?.label}</span>
+                            <ChevronDown size={12} className="text-[var(--text-muted)]" />
+                        </button>
+
+                        {sortOpen && (
+                            <div className="absolute right-0 top-full mt-1.5 w-44 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xl z-50 py-1.5 animate-fadeUp">
+                                {SORT_OPTIONS.map((opt) => (
+                                    <button
+                                        key={opt.key}
+                                        type="button"
+                                        onClick={() => {
+                                            setSortBy(opt.key);
+                                            setSortOpen(false);
+                                        }}
+                                        className={`w-full px-3 py-1.5 text-left text-xs font-medium flex items-center justify-between transition-colors cursor-pointer border-none bg-transparent ${
+                                            sortBy === opt.key
+                                                ? 'text-[var(--accent-primary)] font-bold bg-[var(--accent-subtle)]'
+                                                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                                        }`}
+                                    >
+                                        <span>{opt.label}</span>
+                                        {sortBy === opt.key && <Check size={13} />}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 
-            {/* ── Reports Table & Empty State Card ────────────────────────────────────────── */}
+            {/* ── 4. Reports List & States ─────────────────────────────────────────── */}
             <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] overflow-hidden shadow-xs">
-                {!isMobile && (
-                    <div
-                        style={{
-                            display: 'grid',
-                            gridTemplateColumns: REPORT_TABLE_GRID,
-                            alignItems: 'center',
-                            gap: 16,
-                        }}
-                        className="px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]"
-                    >
-                        {['TARGET', 'TYPE', 'FINDINGS', 'GENERATED', 'EXPORT', 'ACTIONS'].map((h) => (
-                            <div
-                                key={h}
-                                className="text-xs font-bold tracking-wider uppercase text-[var(--text-muted)] font-sans"
-                            >
-                                {h}
-                            </div>
-                        ))}
-                    </div>
-                )}
-
-                {loading && Array.from({ length: 6 }).map((_, i) => <SkeletonRow key={i} idx={i} />)}
+                {loading && Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} idx={i} />)}
 
                 {/* Error State */}
                 {!loading && reportsError && (
-                    <div className="p-12 flex flex-col items-center justify-center text-center gap-3">
-                        <div className="w-14 h-14 rounded-2xl bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)] flex items-center justify-center shadow-xs">
-                            <AlertTriangle size={26} />
+                    <div className="p-10 flex flex-col items-center justify-center text-center gap-3">
+                        <div className="w-12 h-12 rounded-xl bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)] flex items-center justify-center shadow-xs">
+                            <AlertTriangle size={22} />
                         </div>
-                        <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">Reports Could Not Be Loaded</h3>
-                        <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-sm m-0">Check your network connection and retry loading report history.</p>
+                        <h3 className="text-base font-bold text-[var(--text-primary)] m-0">Reports Could Not Be Loaded</h3>
+                        <p className="text-xs text-[var(--text-muted)] max-w-sm m-0">Check your network connection and retry loading report history.</p>
                         <button
                             type="button"
                             onClick={refresh}
-                            className="mt-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] cursor-pointer"
+                            className="mt-2 px-4 py-2 rounded-lg text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] cursor-pointer"
                         >
                             Retry
                         </button>
                     </div>
                 )}
 
-                {/* Zero State — Full Width Security Launchpad */}
-                {!loading && !reportsError && filtered.length === 0 && (
-                    allReports.length === 0 ? (
-                        <div className="p-8 sm:p-14 flex flex-col items-center justify-center text-center">
-                            <div className="w-16 h-16 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] flex items-center justify-center mb-5 shadow-xs">
-                                <FileText size={32} strokeWidth={2.2} />
-                            </div>
-                            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-primary)] m-0">
-                                No Security Reports Generated Yet
-                            </h2>
-                            <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-2 max-w-lg mx-auto leading-relaxed">
-                                Complete a security audit or perimeter scan to automatically generate compliance statements, PDF summaries, and technical data exports.
-                            </p>
-
-                            <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4.5 w-full max-w-4xl text-left">
-                                <Link
-                                    href="/dashboard/scans/new?format=pdf"
-                                    className="p-5 sm:p-6 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer group shadow-2xs no-underline block"
-                                >
-                                    <div className="p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--accent-primary)] w-fit mb-4 shadow-2xs group-hover:scale-105 transition-transform">
-                                        <FileSpreadsheet size={20} />
-                                    </div>
-                                    <h3 className="text-sm sm:text-[15px] font-bold text-[var(--text-primary)] m-0 group-hover:text-[var(--accent-primary)] transition-colors">
-                                        Executive PDF Report
-                                    </h3>
-                                    <p className="text-xs text-[var(--text-muted)] mt-1.5 m-0 leading-relaxed">
-                                        Executive summary suitable for stakeholders, board members, and compliance audits.
-                                    </p>
-                                    <span className="text-xs font-bold text-[var(--accent-primary-text)] inline-flex items-center gap-1.5 mt-4">
-                                        <span>Generate from Scan</span>
-                                        <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                                    </span>
-                                </Link>
-
-                                <Link
-                                    href="/dashboard/scans/new?format=csv"
-                                    className="p-5 sm:p-6 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer group shadow-2xs no-underline block"
-                                >
-                                    <div className="p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--status-info)] w-fit mb-4 shadow-2xs group-hover:scale-105 transition-transform">
-                                        <FileCode size={20} />
-                                    </div>
-                                    <h3 className="text-sm sm:text-[15px] font-bold text-[var(--text-primary)] m-0 group-hover:text-[var(--accent-primary)] transition-colors">
-                                        Technical CSV / JSON Data
-                                    </h3>
-                                    <p className="text-xs text-[var(--text-muted)] mt-1.5 m-0 leading-relaxed">
-                                        Raw finding attributes, CVSS scores, CVE references, and remediation advice for Jira or SIEM.
-                                    </p>
-                                    <span className="text-xs font-bold text-[var(--accent-primary-text)] inline-flex items-center gap-1.5 mt-4">
-                                        <span>Export Raw Data</span>
-                                        <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                                    </span>
-                                </Link>
-
-                                <Link
-                                    href="/dashboard/scans/new"
-                                    className="p-5 sm:p-6 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer group shadow-2xs no-underline block"
-                                >
-                                    <div className="p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--status-success)] w-fit mb-4 shadow-2xs group-hover:scale-105 transition-transform">
-                                        <Radar size={20} />
-                                    </div>
-                                    <h3 className="text-sm sm:text-[15px] font-bold text-[var(--text-primary)] m-0 group-hover:text-[var(--accent-primary)] transition-colors">
-                                        Run New Security Scan
-                                    </h3>
-                                    <p className="text-xs text-[var(--text-muted)] mt-1.5 m-0 leading-relaxed">
-                                        Launch a vulnerability audit on any web application, API, or network IP range right now.
-                                    </p>
-                                    <span className="text-xs font-bold text-[var(--accent-primary-text)] inline-flex items-center gap-1.5 mt-4">
-                                        <span>Launch Scanner</span>
-                                        <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                                    </span>
-                                </Link>
-                            </div>
+                {/* Zero State — No Reports Generated Yet */}
+                {!loading && !reportsError && allReports.length === 0 && (
+                    <div className="p-12 sm:p-16 flex flex-col items-center justify-center text-center max-w-md mx-auto">
+                        <div className="w-14 h-14 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] flex items-center justify-center mb-4 shadow-xs">
+                            <FileText size={26} strokeWidth={2.2} />
                         </div>
-                    ) : (
-                        <div className="p-12 flex flex-col items-center justify-center text-center gap-2">
-                            <FileText size={28} className="text-[var(--text-muted)]" />
-                            <h3 className="text-base font-bold text-[var(--text-primary)] m-0">No Matching Reports</h3>
-                            <p className="text-xs text-[var(--text-muted)] m-0">Try adjusting your search keyword or selected category filter.</p>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setSearch('');
-                                    setTypeFilter('all');
-                                }}
-                                className="mt-3 px-4 py-2 rounded-xl text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] cursor-pointer"
-                            >
-                                Clear Filters
-                            </button>
-                        </div>
-                    )
+                        <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">
+                            No reports yet
+                        </h3>
+                        <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5 mb-5 leading-relaxed">
+                            Run your first security assessment to generate an automated compliance report, technical findings, and downloadable deliverables.
+                        </p>
+                        <Link
+                            href="/dashboard/scans/new"
+                            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white no-underline transition-colors shadow-2xs"
+                        >
+                            <Play size={12} className="fill-current" />
+                            <span>New Scan</span>
+                        </Link>
+                    </div>
+                )}
+
+                {/* Filter Mismatch State */}
+                {!loading && !reportsError && allReports.length > 0 && filtered.length === 0 && (
+                    <div className="p-12 flex flex-col items-center justify-center text-center max-w-sm mx-auto">
+                        <Search size={24} className="text-[var(--text-muted)] mb-2" />
+                        <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">No reports match your filters</h3>
+                        <p className="text-xs text-[var(--text-muted)] mt-1 mb-4">
+                            Try clearing your search query or adjusting your status and severity filters.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={clearAllFilters}
+                            className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] cursor-pointer"
+                        >
+                            Clear Filters
+                        </button>
+                    </div>
                 )}
 
                 {/* Report Rows */}
-                {!loading && filtered.map((report, idx) => (
+                {!loading && paginatedReports.map((report, idx) => (
                     <ReportRow
                         key={report.key}
                         report={report}
                         downloading={downloading}
-                        generating={generating}
+                        generating={{}}
                         onDownload={handleDownload}
                         onClick={() => handleRowClick(report)}
-                        isLast={idx === filtered.length - 1 && !hasMore}
+                        isLast={idx === paginatedReports.length - 1}
                         isMobile={isMobile}
                     />
                 ))}
 
-                {/* Load More */}
-                {!loading && hasMore && (
-                    <div className="p-4 border-t border-[var(--border-subtle)] flex items-center justify-center">
-                        <button
-                            type="button"
-                            onClick={loadMore}
-                            disabled={loadingMore}
-                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-colors cursor-pointer disabled:opacity-50"
-                        >
-                            {loadingMore ? (
-                                <>
-                                    <RefreshCw size={14} className="animate-spin" />
-                                    <span>Loading Reports...</span>
-                                </>
-                            ) : (
-                                <span>Load More Reports</span>
-                            )}
-                        </button>
+                {/* ── 5. Enterprise Pagination Controls ────────────────────────── */}
+                {!loading && sortedReports.length > 0 && (
+                    <div className="p-4 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--text-muted)]">
+                        <div>
+                            Showing <strong className="text-[var(--text-primary)] font-mono">{(currentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(currentPage * ITEMS_PER_PAGE, sortedReports.length)}</strong> of <strong className="text-[var(--text-primary)] font-mono">{sortedReports.length}</strong> reports
+                        </div>
+
+                        {totalPages > 1 && (
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                    disabled={currentPage === 1}
+                                    className="px-3 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer font-medium transition-colors"
+                                >
+                                    ← Previous
+                                </button>
+
+                                {Array.from({ length: totalPages }).map((_, i) => {
+                                    const pageNum = i + 1;
+                                    // Show first, last, current, and adjacent pages
+                                    if (
+                                        pageNum === 1 ||
+                                        pageNum === totalPages ||
+                                        Math.abs(pageNum - currentPage) <= 1
+                                    ) {
+                                        return (
+                                            <button
+                                                key={pageNum}
+                                                type="button"
+                                                onClick={() => setCurrentPage(pageNum)}
+                                                className={`w-7 h-7 rounded-lg text-xs font-mono font-bold transition-colors cursor-pointer border ${
+                                                    currentPage === pageNum
+                                                        ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]'
+                                                        : 'bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-default)]'
+                                                }`}
+                                            >
+                                                {pageNum}
+                                            </button>
+                                        );
+                                    }
+                                    if (
+                                        pageNum === 2 && currentPage > 3 ||
+                                        pageNum === totalPages - 1 && currentPage < totalPages - 2
+                                    ) {
+                                        return <span key={pageNum} className="px-1 text-[var(--text-muted)] font-mono">…</span>;
+                                    }
+                                    return null;
+                                })}
+
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                    disabled={currentPage === totalPages}
+                                    className="px-3 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer font-medium transition-colors"
+                                >
+                                    Next →
+                                </button>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
         </div>
     );
 }
+
