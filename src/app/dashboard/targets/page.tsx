@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { Warning as AlertTriangle } from '@phosphor-icons/react';
 import { ptkClient } from '@/lib/api/client';
 import type { ApiTarget } from './shared';
@@ -20,6 +21,7 @@ import { useTargetFilters } from '@/components/targets/hooks/useTargetFilters';
 import { useTargetSelection } from '@/components/targets/hooks/useTargetSelection';
 import { useToast } from '@/contexts/toast-context';
 import { extractApiError } from '@/lib/utils/api-error';
+import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 
 export default function TargetsPage() {
     const router = useRouter();
@@ -29,6 +31,13 @@ export default function TargetsPage() {
     const [apiTargets, setApiTargets] = useState<ApiTarget[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+
+    const { data: policy } = useOrganizationPolicy();
+    const planTier = (policy?.plan?.tier ?? 'FREE').toUpperCase();
+    const targetQuota = policy?.quotas?.targets;
+    const targetUsed = targetQuota?.used ?? apiTargets.filter(t => !t.is_group).length;
+    const targetLimit = targetQuota?.limit ?? (planTier === 'FREE' ? 2 : planTier === 'PRO' ? 25 : null);
+    const isTargetLimitReached = targetLimit !== null && targetUsed >= targetLimit;
 
     const filters = useTargetFilters(apiTargets);
     const selection = useTargetSelection(apiTargets);
@@ -203,6 +212,30 @@ export default function TargetsPage() {
 
     return (
         <div className="w-full px-4 sm:px-6 lg:px-8 py-5 pb-16 flex flex-col gap-4 font-sans animate-fadeIn">
+            {isTargetLimitReached && (
+                <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 flex items-center justify-between gap-4 shrink-0 shadow-xs">
+                    <div className="flex items-center gap-3">
+                        <div className="size-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30">
+                            <AlertTriangle size={18} weight="bold" />
+                        </div>
+                        <div>
+                            <p className="text-xs font-bold text-amber-400 m-0">
+                                Target Inventory Limit Reached ({targetUsed} / {targetLimit} targets registered)
+                            </p>
+                            <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5">
+                                You have utilized all available target asset slots on the {planTier} plan. Delete unused targets or upgrade to Pro Researcher for higher capacity.
+                            </p>
+                        </div>
+                    </div>
+                    <Link
+                        href="/pricing"
+                        className="shrink-0 px-3.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold transition-all no-underline border border-amber-500/30 shadow-2xs"
+                    >
+                        Upgrade Plan
+                    </Link>
+                </div>
+            )}
+
             <TargetHeaderCard
                 targets={apiTargets}
                 groupsCount={filters.groups.length}

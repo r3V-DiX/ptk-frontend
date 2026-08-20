@@ -2,6 +2,7 @@
 // src/components/targets/AddInventoryModal.tsx
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { ptkClient } from '@/lib/api/client';
 import type { ApiTarget } from '@/app/dashboard/targets/shared';
 import { extractApiError } from '@/lib/utils/api-error';
@@ -555,8 +556,16 @@ export default function AddInventoryModal({
           )}
 
           {error && (
-            <div className="p-4 rounded-xl bg-[var(--sev-critical-bg)] border border-[var(--sev-critical-border)] text-xs text-[var(--sev-critical-text)] font-semibold leading-relaxed">
-              {error}
+            <div className="p-4 rounded-xl bg-[var(--sev-critical-bg)] border border-[var(--sev-critical-border)] text-xs text-[var(--sev-critical-text)] font-semibold leading-relaxed flex items-center justify-between gap-3">
+              <span>{error}</span>
+              {(error.toLowerCase().includes('limit') || error.toLowerCase().includes('quota') || error.toLowerCase().includes('upgrade')) && (
+                <Link
+                  href="/pricing"
+                  className="shrink-0 px-3 py-1 rounded-lg bg-[var(--accent-primary)] text-white text-xs font-bold no-underline hover:opacity-90 transition-all shadow-2xs"
+                >
+                  Upgrade
+                </Link>
+              )}
             </div>
           )}
         </div>

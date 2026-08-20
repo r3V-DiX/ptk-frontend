@@ -2,8 +2,10 @@
 // src/components/targets/BulkImportModal.tsx
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { ptkClient } from '@/lib/api/client';
 import type { ApiTarget } from '@/app/dashboard/targets/shared';
+import { extractApiError } from '@/lib/utils/api-error';
 import TypeBadge from './TypeBadge';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import {
@@ -59,6 +61,7 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<{ created: number; duplicates: number; errors: number } | null>(null);
   const [importFailed, setImportFailed] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const trapRef = useFocusTrap(true);
@@ -149,8 +152,9 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
         errors: data.summary.errors,
       });
       if (data.created.length > 0) onCreated(data.created);
-    } catch {
+    } catch (err: unknown) {
       setImportFailed(true);
+      setErrorMessage(extractApiError(err, 'Failed to import targets'));
       setResult({ created: 0, duplicates: 0, errors: validCount });
     } finally {
       setSaving(false);
@@ -222,9 +226,19 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
                 </h3>
                 <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5 max-w-md mx-auto">
                   {importFailed
-                    ? 'Unable to communicate with the target registry API. Verify your connection or try again.'
+                    ? (errorMessage || 'Unable to communicate with the target registry API. Verify your connection or try again.')
                     : 'All valid perimeter assets have been cataloged into your active organization inventory.'}
                 </p>
+                {importFailed && errorMessage && (errorMessage.toLowerCase().includes('limit') || errorMessage.toLowerCase().includes('quota') || errorMessage.toLowerCase().includes('upgrade')) && (
+                  <div className="pt-2">
+                    <Link
+                      href="/pricing"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary)]/90 text-white text-xs font-bold transition-all no-underline shadow-xs"
+                    >
+                      <span>Upgrade Plan</span>
+                    </Link>
+                  </div>
+                )}
               </div>
 
               {/* Summary Stats Grid */}
