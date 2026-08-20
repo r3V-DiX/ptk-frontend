@@ -213,41 +213,41 @@ export default function TargetsPage() {
     return (
         <div className="w-full px-4 sm:px-6 lg:px-8 py-5 pb-16 flex flex-col gap-4 font-sans animate-fadeIn">
             {isTargetLimitReached && (
-                <div className="relative overflow-hidden rounded-2xl border border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/20 p-4 sm:p-5 shadow-xs backdrop-blur-md">
+                <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-amber-500/40 p-5 sm:p-6 shadow-xs relative overflow-hidden">
                     {/* Top ambient accent glow */}
                     <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
 
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div className="flex items-start gap-3.5">
-                            <div className="size-10 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 shadow-xs mt-0.5 md:mt-0">
-                                <AlertTriangle size={20} weight="fill" />
+                            <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-500 shadow-2xs shrink-0 mt-0.5 lg:mt-0">
+                                <AlertTriangle size={22} weight="bold" />
                             </div>
-                            <div className="space-y-1.5">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <h3 className="text-sm font-bold text-slate-900 dark:text-white m-0 leading-snug">
-                                        Target Asset Limit Reached
-                                    </h3>
-                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/40 shadow-2xs">
-                                        <span className="size-1.5 rounded-full bg-amber-500 mr-1.5 animate-pulse" />
-                                        {targetUsed} / {targetLimit} TARGETS ({planTier} TIER)
+                            <div>
+                                <div className="flex items-center gap-3 flex-wrap">
+                                    <h2 className="text-base sm:text-lg font-black tracking-tight text-[var(--text-primary)] m-0">
+                                        Target Inventory Capacity Reached
+                                    </h2>
+                                    <span className="px-3 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-amber-500/30 font-mono text-xs font-bold text-amber-500 shadow-2xs">
+                                        {targetUsed} / {targetLimit} Targets ({planTier} Plan)
                                     </span>
                                 </div>
-                                <p className="text-xs text-slate-700 dark:text-slate-300 m-0 leading-relaxed max-w-2xl">
-                                    You have reached the maximum active target capacity for your <span className="font-bold text-slate-900 dark:text-white">{planTier} Plan</span>. To add new perimeter domains, subnets, or URLs, delete inactive assets or upgrade to <span className="font-bold text-amber-700 dark:text-amber-300 underline decoration-amber-500/40">Pro Researcher</span> for higher capacity.
+                                <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1 m-0 leading-relaxed max-w-3xl">
+                                    You have utilized all allocated target slots on the <strong className="text-[var(--text-primary)] font-semibold">{planTier} Plan</strong>. To register new domains, IPs, or CIDR blocks, delete inactive targets or upgrade to <strong className="text-[var(--accent-primary)] font-semibold">Pro Researcher</strong> for higher capacity.
                                 </p>
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-2.5 shrink-0 self-end md:self-center pl-13 md:pl-0">
+                        {/* Action buttons */}
+                        <div className="flex items-center gap-2.5 shrink-0 self-end lg:self-center">
                             <Link
                                 href="/dashboard/settings?tab=plan"
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700/80 border border-amber-300 dark:border-amber-700/50 transition-colors no-underline shadow-2xs cursor-pointer"
+                                className="inline-flex items-center justify-center h-9 px-4 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all no-underline shadow-2xs cursor-pointer"
                             >
                                 Plan Details
                             </Link>
                             <Link
                                 href="/pricing"
-                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 dark:bg-amber-400 dark:hover:bg-amber-300 transition-all no-underline shadow-sm hover:shadow-md cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1.5 h-9 px-4 text-xs font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--text-inverse)] transition-all no-underline shadow-2xs cursor-pointer"
                             >
                                 <Sparkles size={14} weight="bold" />
                                 <span>Upgrade Plan</span>
