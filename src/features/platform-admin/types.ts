@@ -180,8 +180,38 @@ export interface PlatformUser {
   usage?: PlatformUserUsage;
 }
 
+export interface PlatformUserSession {
+  id: string;
+  ip_address: string;
+  user_agent: string;
+  last_activity?: string | null;
+  created_at?: string | null;
+  expires_at?: string | null;
+  remember_me: boolean;
+}
+
+export interface PlatformUserAuthLog {
+  id: string;
+  event: string;
+  success: boolean;
+  ip_address?: string | null;
+  user_agent?: string | null;
+  timestamp?: string | null;
+}
+
+export interface PlatformUserRecentScan {
+  id: string;
+  target: string;
+  status: string;
+  preset: string;
+  created_at?: string | null;
+}
+
 export interface PlatformUserDetail extends PlatformUser {
   memberships: PlatformUserMembership[];
+  sessions?: PlatformUserSession[];
+  auth_logs?: PlatformUserAuthLog[];
+  recent_scans?: PlatformUserRecentScan[];
 }
 
 export interface PlatformUserListParams {
