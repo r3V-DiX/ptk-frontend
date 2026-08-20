@@ -10,7 +10,6 @@ import {
   Layers,
   Server,
   Activity,
-  CheckCircle2,
   AlertTriangle,
   AlertOctagon,
   RefreshCw,
@@ -18,12 +17,9 @@ import {
   Zap,
   Radio,
   HardDrive,
-  Check,
-  Flame,
-  Info,
 } from 'lucide-react';
 import { usePlatformHealth } from '@/features/platform-admin/hooks/use-platform-admin';
-import type { PlatformHealthSubsystem, OperationalAlert } from '@/features/platform-admin/types';
+import type { OperationalAlert } from '@/features/platform-admin/types';
 
 export default function AdminHealthPage() {
   const [autoRefresh, setAutoRefresh] = useState(true);
@@ -34,23 +30,35 @@ export default function AdminHealthPage() {
   const overallStatus = (health?.status ?? 'healthy').toLowerCase();
   const host = health?.host;
   const subsystems = health?.subsystems;
-  const queues = health?.celery_queues?.depths || health?.queue_depths || {
-    scans_fast: 0,
-    scans_slow: 0,
-    scans_bulk: 0,
-    reports: 0,
-    scheduler: 0,
-  };
+  const rawQueues = health?.celery_queues?.depths ?? health?.queue_depths;
+
+  const scansFast = rawQueues?.scans_fast ?? 0;
+  const scansSlow = rawQueues?.scans_slow ?? 0;
+  const scansBulk = rawQueues?.scans_bulk ?? 0;
+  const reportsDepth = rawQueues?.reports ?? 0;
+  const schedulerDepth = rawQueues?.scheduler ?? 0;
+
   const totalQueueDepth =
     health?.celery_queues?.total_depth ??
-    (queues.scans_fast + queues.scans_slow + queues.scans_bulk + queues.reports + queues.scheduler);
+    (scansFast + scansSlow + scansBulk + reportsDepth + schedulerDepth);
+
   const fleet = health?.scanner_fleet;
+  const runningScans = fleet?.running_scans ?? 0;
+  const queuedScans = fleet?.queued_scans ?? 0;
+  const scheduledScans = fleet?.active_scheduled_scans ?? 0;
+  const rawWorkerStatus = fleet?.worker_status;
+  const workerStatus = rawWorkerStatus
+    ? rawWorkerStatus.charAt(0).toUpperCase() + rawWorkerStatus.slice(1)
+    : runningScans > 0 || queuedScans > 0
+    ? 'Active'
+    : 'Idle';
+
   const alerts: OperationalAlert[] = health?.alerts ?? [];
 
   const cpuPct = host?.cpu?.percent ?? 0;
   const memPct = host?.memory?.percent ?? 0;
   const diskPct = host?.disk?.percent ?? 0;
-  const uptimeStr = host?.uptime_formatted || health?.application?.uptime_formatted || '—';
+  const uptimeStr = host?.uptime_formatted ?? health?.application?.uptime_formatted ?? 'N/A';
 
   return (
     <div className="flex flex-col gap-5 w-full pb-16">
@@ -86,11 +94,11 @@ export default function AdminHealthPage() {
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-muted)] font-mono">
             <span>
-              Env: <strong className="text-[var(--text-primary)]">{health?.application?.environment || health?.environment || 'production'}</strong>
+              Env: <strong className="text-[var(--text-primary)]">{health?.application?.environment ?? health?.environment ?? 'production'}</strong>
             </span>
             <span>•</span>
             <span>
-              Ver: <strong className="text-[var(--text-primary)]">{health?.application?.version || health?.version || '2.0.0'}</strong>
+              Ver: <strong className="text-[var(--text-primary)]">{health?.application?.version ?? health?.version ?? '2.0.0'}</strong>
             </span>
             <span>•</span>
             <span>
@@ -98,7 +106,7 @@ export default function AdminHealthPage() {
             </span>
             <span>•</span>
             <span>
-              Last Probe: <strong className="text-[var(--text-secondary)]">{health?.timestamp ? new Date(health.timestamp).toLocaleTimeString() : new Date().toLocaleTimeString()}</strong>
+              Last Probe: <strong className="text-[var(--text-secondary)]">{health?.timestamp ? new Date(health.timestamp).toLocaleTimeString() : 'N/A'}</strong>
             </span>
           </div>
         </div>
@@ -215,7 +223,7 @@ export default function AdminHealthPage() {
                     : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)]'
                 }`}
               >
-                {host?.cpu?.cores ?? 1} Cores
+                {host?.cpu?.cores !== undefined ? `${host.cpu.cores} Cores` : 'N/A'}
               </span>
             </div>
 
@@ -223,7 +231,7 @@ export default function AdminHealthPage() {
               <div className="flex items-baseline justify-between mb-1.5">
                 <span className="font-mono text-2xl font-black text-[var(--text-primary)]">{cpuPct}%</span>
                 <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                  Load: {host?.cpu?.load_1m ?? '0.00'} (1m)
+                  Load: {host?.cpu?.load_1m !== undefined ? host.cpu.load_1m.toFixed(2) : '0.00'} (1m)
                 </span>
               </div>
               <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
@@ -237,8 +245,8 @@ export default function AdminHealthPage() {
             </div>
 
             <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)] pt-2 border-t border-[var(--border-subtle)]">
-              <span>5m: {host?.cpu?.load_5m ?? '0.00'}</span>
-              <span>15m: {host?.cpu?.load_15m ?? '0.00'}</span>
+              <span>5m: {host?.cpu?.load_5m !== undefined ? host.cpu.load_5m.toFixed(2) : '0.00'}</span>
+              <span>15m: {host?.cpu?.load_15m !== undefined ? host.cpu.load_15m.toFixed(2) : '0.00'}</span>
             </div>
           </div>
 
@@ -260,7 +268,7 @@ export default function AdminHealthPage() {
                     : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)]'
                 }`}
               >
-                {host?.memory?.total_mb ? `${Math.round(host.memory.total_mb / 1024)} GB Total` : '—'}
+                {host?.memory?.total_mb !== undefined ? `${Math.round(host.memory.total_mb / 1024)} GB Total` : 'N/A'}
               </span>
             </div>
 
@@ -268,7 +276,7 @@ export default function AdminHealthPage() {
               <div className="flex items-baseline justify-between mb-1.5">
                 <span className="font-mono text-2xl font-black text-[var(--text-primary)]">{memPct}%</span>
                 <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                  {host?.memory?.used_mb ? `${Math.round(host.memory.used_mb)} MB used` : '—'}
+                  {host?.memory?.used_mb !== undefined ? `${Math.round(host.memory.used_mb)} MB used` : 'N/A'}
                 </span>
               </div>
               <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
@@ -282,7 +290,7 @@ export default function AdminHealthPage() {
             </div>
 
             <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)] pt-2 border-t border-[var(--border-subtle)]">
-              <span>Free: {host?.memory?.available_mb ? `${Math.round(host.memory.available_mb)} MB` : '—'}</span>
+              <span>Free: {host?.memory?.available_mb !== undefined ? `${Math.round(host.memory.available_mb)} MB` : 'N/A'}</span>
               <span className="text-emerald-500">Available</span>
             </div>
           </div>
@@ -305,7 +313,7 @@ export default function AdminHealthPage() {
                     : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)]'
                 }`}
               >
-                {host?.disk?.total_gb ? `${host.disk.total_gb} GB` : '—'}
+                {host?.disk?.total_gb !== undefined ? `${host.disk.total_gb} GB` : 'N/A'}
               </span>
             </div>
 
@@ -313,7 +321,7 @@ export default function AdminHealthPage() {
               <div className="flex items-baseline justify-between mb-1.5">
                 <span className="font-mono text-2xl font-black text-[var(--text-primary)]">{diskPct}%</span>
                 <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                  {host?.disk?.used_gb ? `${host.disk.used_gb} GB used` : '—'}
+                  {host?.disk?.used_gb !== undefined ? `${host.disk.used_gb} GB used` : 'N/A'}
                 </span>
               </div>
               <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
@@ -327,7 +335,7 @@ export default function AdminHealthPage() {
             </div>
 
             <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)] pt-2 border-t border-[var(--border-subtle)]">
-              <span>Free: {host?.disk?.free_gb ? `${host.disk.free_gb} GB` : '—'}</span>
+              <span>Free: {host?.disk?.free_gb !== undefined ? `${host.disk.free_gb} GB` : 'N/A'}</span>
               <span className="text-emerald-500">Healthy</span>
             </div>
           </div>
@@ -352,7 +360,7 @@ export default function AdminHealthPage() {
             </div>
 
             <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)] pt-2 border-t border-[var(--border-subtle)]">
-              <span>{host?.uptime_seconds ? `${host.uptime_seconds.toLocaleString()} seconds` : 'Active'}</span>
+              <span>{host?.uptime_seconds !== undefined ? `${host.uptime_seconds.toLocaleString()} seconds` : 'Active'}</span>
               <span className="text-emerald-400 font-bold flex items-center gap-1">
                 <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 Live
@@ -399,11 +407,11 @@ export default function AdminHealthPage() {
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="text-[var(--text-muted)] text-[10px] uppercase font-bold">Query Latency</span>
                 <span className="font-bold text-[var(--text-primary)]">
-                  {subsystems?.database?.latency_ms !== undefined ? `${subsystems.database.latency_ms} ms` : '—'}
+                  {subsystems?.database?.latency_ms !== undefined ? `${subsystems.database.latency_ms} ms` : 'N/A'}
                 </span>
               </div>
               <p className="text-[10px] text-[var(--text-muted)] m-0 truncate">
-                {subsystems?.database?.message || 'Transactional tables accessible'}
+                {subsystems?.database?.message ?? 'Transactional tables accessible'}
               </p>
             </div>
           </div>
@@ -442,11 +450,11 @@ export default function AdminHealthPage() {
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="text-[var(--text-muted)] text-[10px] uppercase font-bold">Ping Latency</span>
                 <span className="font-bold text-[var(--text-primary)]">
-                  {subsystems?.redis?.latency_ms !== undefined ? `${subsystems.redis.latency_ms} ms` : '—'}
+                  {subsystems?.redis?.latency_ms !== undefined ? `${subsystems.redis.latency_ms} ms` : 'N/A'}
                 </span>
               </div>
               <p className="text-[10px] text-[var(--text-muted)] m-0 truncate">
-                {subsystems?.redis?.message || 'Cache & sessions operational'}
+                {subsystems?.redis?.message ?? 'Cache & sessions operational'}
               </p>
             </div>
           </div>
@@ -474,11 +482,11 @@ export default function AdminHealthPage() {
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="text-[var(--text-muted)] text-[10px] uppercase font-bold">Gateway Latency</span>
                 <span className="font-bold text-[var(--text-primary)]">
-                  {subsystems?.api?.latency_ms !== undefined ? `${subsystems.api.latency_ms} ms` : '1.5 ms'}
+                  {subsystems?.api?.latency_ms !== undefined ? `${subsystems.api.latency_ms} ms` : 'N/A'}
                 </span>
               </div>
               <p className="text-[10px] text-[var(--text-muted)] m-0 truncate">
-                {subsystems?.api?.message || 'FastAPI v2 server online'}
+                {subsystems?.api?.message ?? 'FastAPI v2 server online'}
               </p>
             </div>
           </div>
@@ -512,11 +520,11 @@ export default function AdminHealthPage() {
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="text-[var(--text-muted)] text-[10px] uppercase font-bold">Worker Dispatch</span>
                 <span className="font-bold text-[var(--text-primary)]">
-                  {subsystems?.celery_workers?.latency_ms !== undefined ? `${subsystems.celery_workers.latency_ms} ms` : '2.0 ms'}
+                  {subsystems?.celery_workers?.latency_ms !== undefined ? `${subsystems.celery_workers.latency_ms} ms` : 'N/A'}
                 </span>
               </div>
               <p className="text-[10px] text-[var(--text-muted)] m-0 truncate">
-                {subsystems?.celery_workers?.message || 'Broker queue polling active'}
+                {subsystems?.celery_workers?.message ?? 'Broker queue polling active'}
               </p>
             </div>
           </div>
@@ -540,7 +548,7 @@ export default function AdminHealthPage() {
                 <h3 className="text-xs font-bold text-[var(--text-primary)] m-0">Fleet Execution Metrics</h3>
               </div>
               <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-                Status: {fleet?.worker_status ?? 'Active'}
+                Status: {workerStatus}
               </span>
             </div>
 
@@ -549,10 +557,10 @@ export default function AdminHealthPage() {
               <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Running Scans</span>
-                  <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className={`size-1.5 rounded-full ${runningScans > 0 ? 'bg-emerald-400 animate-pulse' : 'bg-[var(--text-muted)]'}`} />
                 </div>
                 <div className="font-mono text-2xl font-black text-[var(--text-primary)] mt-1.5">
-                  {fleet?.running_scans ?? 0}
+                  {runningScans}
                 </div>
                 <span className="text-[10px] text-[var(--text-muted)]">Active scanner nodes</span>
               </div>
@@ -561,10 +569,10 @@ export default function AdminHealthPage() {
               <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Queued Scans</span>
-                  <span className="size-1.5 rounded-full bg-amber-400" />
+                  <span className={`size-1.5 rounded-full ${queuedScans > 0 ? 'bg-amber-400 animate-pulse' : 'bg-[var(--text-muted)]'}`} />
                 </div>
                 <div className="font-mono text-2xl font-black text-[var(--text-primary)] mt-1.5">
-                  {fleet?.queued_scans ?? 0}
+                  {queuedScans}
                 </div>
                 <span className="text-[10px] text-[var(--text-muted)]">Awaiting worker thread</span>
               </div>
@@ -573,7 +581,7 @@ export default function AdminHealthPage() {
               <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
                 <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block">Scheduled Jobs</span>
                 <div className="font-mono text-2xl font-black text-[var(--text-primary)] mt-1.5">
-                  {fleet?.active_scheduled_scans ?? 0}
+                  {scheduledScans}
                 </div>
                 <span className="text-[10px] text-[var(--text-muted)]">Active cron triggers</span>
               </div>
@@ -590,7 +598,9 @@ export default function AdminHealthPage() {
 
             <div className="p-3 rounded-xl bg-[var(--accent-subtle)]/40 border border-[var(--accent-border)]/40 flex items-center justify-between text-xs">
               <span className="text-[11px] text-[var(--accent-primary-text)] font-semibold">Broker Concurrency</span>
-              <span className="font-mono font-bold text-xs text-[var(--accent-primary-text)]">Nominal Throughput</span>
+              <span className="font-mono font-bold text-xs text-[var(--accent-primary-text)]">
+                {totalQueueDepth === 0 ? 'Nominal (0 Queued)' : `${totalQueueDepth} Queued Tasks`}
+              </span>
             </div>
           </div>
 
@@ -610,11 +620,11 @@ export default function AdminHealthPage() {
 
             <div className="space-y-2.5">
               {[
-                { name: 'scans.fast', label: 'Fast Port & Header Scans', depth: queues.scans_fast, desc: 'Nmap fast probes, SSLScan, Nikto' },
-                { name: 'scans.slow', label: 'Deep Vulnerability Scans', depth: queues.scans_slow, desc: 'Full Nuclei engine, Nikto comprehensive' },
-                { name: 'scans.bulk', label: 'Multi-Target Bulk Scans', depth: queues.scans_bulk, desc: 'Subdomain enumeration & subnet discovery' },
-                { name: 'reports', label: 'Report Generation Pipeline', depth: queues.reports, desc: 'Executive PDF, CSV & JSON compilations' },
-                { name: 'scheduler', label: 'Cron Scheduler Heartbeat', depth: queues.scheduler, desc: 'Celery beat recurring interval triggers' },
+                { name: 'scans.fast', label: 'Fast Port & Header Scans', depth: scansFast, desc: 'Nmap fast probes, SSLScan, Nikto' },
+                { name: 'scans.slow', label: 'Deep Vulnerability Scans', depth: scansSlow, desc: 'Full Nuclei engine, Nikto comprehensive' },
+                { name: 'scans.bulk', label: 'Multi-Target Bulk Scans', depth: scansBulk, desc: 'Subdomain enumeration & subnet discovery' },
+                { name: 'reports', label: 'Report Generation Pipeline', depth: reportsDepth, desc: 'Executive PDF, CSV & JSON compilations' },
+                { name: 'scheduler', label: 'Cron Scheduler Heartbeat', depth: schedulerDepth, desc: 'Celery beat recurring interval triggers' },
               ].map((q) => (
                 <div
                   key={q.name}
