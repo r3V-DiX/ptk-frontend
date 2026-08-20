@@ -34,7 +34,7 @@ export default function AdminLayout({
                 )}
                 sessionGuard={true}
               >
-                <div className="w-full min-w-0 max-w-7xl mx-auto space-y-6">
+                <div className="w-full min-w-0 max-w-[1680px] mx-auto space-y-6">
                   {children}
                 </div>
               </AppShell>

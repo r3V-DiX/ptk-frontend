@@ -189,39 +189,59 @@ function AdminUsersPageContent() {
       <section aria-label="User Summary Metrics" className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
         <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
           {/* Total Users */}
-          <div className="p-4 sm:p-5 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/30 transition-colors">
-            <span className="text-xs font-semibold text-[var(--text-secondary)]">Total Users</span>
-            <div className="mt-2 text-2xl sm:text-[28px] font-bold tracking-tight text-[var(--text-primary)] font-mono">
+          <div className="p-5 sm:p-6 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/30 transition-colors">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">Total Users</span>
+              <div className="size-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 shrink-0">
+                <Users size={16} strokeWidth={2.2} />
+              </div>
+            </div>
+            <div className="mt-3 text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums font-mono">
               <CountUp target={globalTotalUsers} />
             </div>
-            <span className="mt-1 text-[11px] text-[var(--text-muted)]">Registered platform accounts</span>
+            <span className="mt-1.5 text-[11px] font-medium text-[var(--text-muted)]">Registered platform accounts</span>
           </div>
 
           {/* Active Users */}
-          <div className="p-4 sm:p-5 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/30 transition-colors">
-            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Active</span>
-            <div className="mt-2 text-2xl sm:text-[28px] font-bold tracking-tight text-emerald-600 dark:text-emerald-400 font-mono">
+          <div className="p-5 sm:p-6 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/30 transition-colors">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Active</span>
+              <div className="size-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/25 shrink-0">
+                <UserCheck size={16} strokeWidth={2.2} />
+              </div>
+            </div>
+            <div className="mt-3 text-3xl sm:text-[34px] font-black tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums font-mono">
               <CountUp target={globalActiveUsers} />
             </div>
-            <span className="mt-1 text-[11px] text-[var(--text-muted)]">Accounts with full access</span>
+            <span className="mt-1.5 text-[11px] font-medium text-[var(--text-muted)]">Accounts with full access</span>
           </div>
 
           {/* Suspended Users */}
-          <div className="p-4 sm:p-5 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/30 transition-colors">
-            <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">Suspended</span>
-            <div className="mt-2 text-2xl sm:text-[28px] font-bold tracking-tight text-rose-600 dark:text-rose-400 font-mono">
+          <div className="p-5 sm:p-6 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/30 transition-colors">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Suspended</span>
+              <div className="size-8 rounded-xl bg-gradient-to-br from-rose-500 to-red-600 text-white flex items-center justify-center shadow-md shadow-rose-500/25 shrink-0">
+                <UserX size={16} strokeWidth={2.2} />
+              </div>
+            </div>
+            <div className="mt-3 text-3xl sm:text-[34px] font-black tracking-tight text-rose-600 dark:text-rose-400 tabular-nums font-mono">
               <CountUp target={globalSuspendedUsers} />
             </div>
-            <span className="mt-1 text-[11px] text-[var(--text-muted)]">Temporarily revoked access</span>
+            <span className="mt-1.5 text-[11px] font-medium text-[var(--text-muted)]">Temporarily revoked access</span>
           </div>
 
           {/* Platform Admins */}
-          <div className="p-4 sm:p-5 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/30 transition-colors">
-            <span className="text-xs font-semibold text-purple-600 dark:text-purple-400">Platform Admins</span>
-            <div className="mt-2 text-2xl sm:text-[28px] font-bold tracking-tight text-purple-600 dark:text-purple-400 font-mono">
+          <div className="p-5 sm:p-6 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/30 transition-colors">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">Platform Admins</span>
+              <div className="size-8 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-purple-500/25 shrink-0">
+                <Shield size={16} strokeWidth={2.2} />
+              </div>
+            </div>
+            <div className="mt-3 text-3xl sm:text-[34px] font-black tracking-tight text-purple-600 dark:text-purple-400 tabular-nums font-mono">
               <CountUp target={globalPlatformAdmins} />
             </div>
-            <span className="mt-1 text-[11px] text-[var(--text-muted)]">Users with platform-wide access</span>
+            <span className="mt-1.5 text-[11px] font-medium text-[var(--text-muted)]">Users with platform-wide access</span>
           </div>
         </div>
       </section>
@@ -387,10 +407,10 @@ function AdminUsersPageContent() {
                         <div className="flex items-center gap-3">
                           {/* Avatar */}
                           <div
-                            className={`size-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 border ${
+                            className={`size-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border ${
                               isPlatformAdmin
-                                ? 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30'
-                                : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-default)]'
+                                ? 'bg-gradient-to-br from-purple-600 to-indigo-600 text-white border-purple-400/40 shadow-md shadow-purple-500/25 ring-2 ring-purple-500/25'
+                                : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-default)] shadow-2xs'
                             }`}
                           >
                             {initial}
@@ -398,12 +418,12 @@ function AdminUsersPageContent() {
 
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="font-semibold text-[13px] text-[var(--text-primary)] truncate max-w-[200px] group-hover:text-[var(--accent-primary)] transition">
+                              <span className="font-bold text-[13px] text-[var(--text-primary)] truncate max-w-[200px] group-hover:text-[var(--accent-primary)] transition">
                                 {displayName}
                               </span>
                             </div>
                             <div className="flex items-center gap-1.5 mt-0.5">
-                              <span className="text-[11px] text-[var(--text-muted)] truncate max-w-[220px]">
+                              <span className="text-[11px] font-mono text-[var(--text-muted)] truncate max-w-[220px]">
                                 {user.email}
                               </span>
                               <button
@@ -426,13 +446,13 @@ function AdminUsersPageContent() {
                       {/* 2. Status Column */}
                       <td className="py-3 px-4">
                         {isSuspended ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30 shadow-2xs">
                             <span className="size-1.5 rounded-full bg-rose-500" />
                             Suspended
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                            <span className="size-1.5 rounded-full bg-emerald-500" />
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 shadow-2xs">
+                            <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
                             Active
                           </span>
                         )}
@@ -441,12 +461,12 @@ function AdminUsersPageContent() {
                       {/* 3. Platform Role Column */}
                       <td className="py-3 px-4">
                         {isPlatformAdmin ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/25">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 shadow-2xs">
                             <Shield size={12} className="text-purple-600 dark:text-purple-400" />
                             Platform Admin
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)]">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)]">
                             User
                           </span>
                         )}
@@ -454,14 +474,14 @@ function AdminUsersPageContent() {
 
                       {/* 4. Organizations Column */}
                       <td className="py-3 px-4">
-                        <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] font-medium">
-                          <Building2 size={13} className="text-[var(--text-muted)]" />
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+                          <Building2 size={12} className="text-[var(--text-muted)]" />
                           {user.organizations_count ?? 0}
                         </span>
                       </td>
 
                       {/* 5. Last Login Column */}
-                      <td className="py-3 px-4 text-xs text-[var(--text-muted)] whitespace-nowrap">
+                      <td className="py-3 px-4 text-xs font-mono text-[var(--text-secondary)] whitespace-nowrap">
                         {user.last_login_at
                           ? new Date(user.last_login_at).toLocaleDateString(undefined, {
                               month: 'short',
@@ -472,7 +492,7 @@ function AdminUsersPageContent() {
                       </td>
 
                       {/* 6. Joined Date Column */}
-                      <td className="py-3 px-4 text-xs text-[var(--text-muted)] whitespace-nowrap">
+                      <td className="py-3 px-4 text-xs font-mono text-[var(--text-secondary)] whitespace-nowrap">
                         {user.created_at
                           ? new Date(user.created_at).toLocaleDateString(undefined, {
                               month: 'short',
