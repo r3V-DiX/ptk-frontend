@@ -7,10 +7,28 @@
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+export const PUBLIC_EMAIL_DOMAINS = new Set([
+  'gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.co.uk', 'yahoo.co.in',
+  'hotmail.com', 'hotmail.co.uk', 'outlook.com', 'outlook.co.uk',
+  'live.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com',
+  'protonmail.com', 'proton.me', 'mail.com', 'gmx.com', 'zoho.com',
+  'yandex.com', 'fastmail.com', 'gmx.net',
+]);
+
 export function validateEmail(value: string): string | null {
   const trimmed = value.trim();
-  if (!trimmed) return 'Enter your business email.';
+  if (!trimmed) return 'Enter your email.';
   if (!EMAIL_RE.test(trimmed)) return 'Enter a valid email address.';
+  return null;
+}
+
+export function validateBusinessEmail(value: string): string | null {
+  const basicErr = validateEmail(value);
+  if (basicErr) return basicErr;
+  const domain = value.trim().split('@')[1]?.toLowerCase() ?? '';
+  if (PUBLIC_EMAIL_DOMAINS.has(domain)) {
+    return 'Use your work email address. Personal domains are not eligible for business accounts.';
+  }
   return null;
 }
 

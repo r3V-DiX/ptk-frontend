@@ -42,7 +42,7 @@ import { LoadingButton } from '@/features/auth/components/buttons';
 import { GoogleButton, MicrosoftButton } from '@/features/auth/components/providers';
 import { FormAlert } from '@/features/auth/components/feedback';
 
-import { CenteredSpinner, TERMS_FOOTER, validateEmail } from '../RegisterShared';
+import { CenteredSpinner, TERMS_FOOTER, validateBusinessEmail, validateEmail } from '../RegisterShared';
 import { AccountTypeSelector } from '../AccountTypeSelector';
 import { BusinessSignupProfile } from './BusinessSignupProfile';
 import { SignupSteps } from './SignupSteps';
@@ -108,7 +108,7 @@ export function BusinessSignupContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const emailErr = validateEmail(email);
+    const emailErr = validateBusinessEmail(email);
     if (emailErr) {
       setFieldErrors({ email: emailErr });
       return;
