@@ -38,6 +38,7 @@ export function dispatchQuotaUpdated() {
 // from re-triggering the wall after consent/accept returns 200.
 let _consentAccepted = false;
 export function markConsentAccepted() { _consentAccepted = true; }
+export function resetConsentAccepted() { _consentAccepted = false; }
 
 function dispatchSessionCleared() {
   if (typeof window !== "undefined") {

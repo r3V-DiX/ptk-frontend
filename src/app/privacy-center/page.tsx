@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ptkClient } from '@/lib/api/client';
+import { ptkClient, resetConsentAccepted, CONSENT_REQUIRED_EVENT } from '@/lib/api/client';
 import { useToast } from '@/contexts/toast-context';
 
 const mono: React.CSSProperties = { fontFamily: "'JetBrains Mono','Fira Code',monospace" };
@@ -183,7 +183,11 @@ function PrivacyCenterContent() {
         setSubmitting('withdraw_consent');
         try {
             await ptkClient.post('/api/v2/privacy/consent/withdraw', {});
+            resetConsentAccepted();
             success('Consent withdrawn. Your data will not be processed going forward.');
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent(CONSENT_REQUIRED_EVENT, { detail: { code: 'CONSENT_REQUIRED' } }));
+            }
             await load();
         } catch (e: any) {
             toastError(e?.error?.detail ?? 'Failed to withdraw consent.');

@@ -41,6 +41,7 @@ import { BreadcrumbProvider } from '@/contexts/breadcrumb-context';
 import { ToastProvider } from '@/contexts/toast-context';
 import { NotificationProvider } from '@/contexts/notification-context';
 import { ConsentProvider } from '@/contexts/consent-context';
+import { ConsentWall } from '@/components/consent/ConsentWall';
 
 export default function DashboardLayout({
   children,
@@ -51,6 +52,7 @@ export default function DashboardLayout({
     <ProtectedRoute>
       <ToastProvider>
       <ConsentProvider>
+      <ConsentWall />
       <OnboardingGate>
       <NotificationProvider>
       <BreadcrumbProvider>

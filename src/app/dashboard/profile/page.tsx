@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { authService, getFullName } from '@/features/auth/services/auth.service';
-import { ptkClient } from '@/lib/api/client';
+import { ptkClient, resetConsentAccepted, CONSENT_REQUIRED_EVENT } from '@/lib/api/client';
 import { AlertTriangle, Shield, Mail, Download, Trash2, FileEdit, XCircle, CalendarDays, BadgeCheck, Link2 } from 'lucide-react';
 import {
   formatDate, Field, FormInput, Card, ActionBtn,
@@ -140,7 +140,11 @@ export default function ProfilePage() {
     setSubmitting('withdraw_consent');
     try {
       await ptkClient.post('/api/v2/privacy/consent/withdraw', {});
+      resetConsentAccepted();
       success('Consent withdrawn successfully.');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(CONSENT_REQUIRED_EVENT, { detail: { code: 'CONSENT_REQUIRED' } }));
+      }
       await loadPrivacy();
     } catch (e: any) {
       toastError((e as { error?: { detail?: string }; message?: string })?.error?.detail ?? (e as { message?: string })?.message ?? 'Failed to withdraw consent.');
