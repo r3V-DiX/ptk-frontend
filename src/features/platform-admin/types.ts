@@ -40,7 +40,64 @@ export interface PlatformOverview {
   recent_activity?: PlatformAuditLog[];
 }
 
+export interface HostCpuMetrics {
+  percent: number;
+  cores: number;
+  load_1m: number;
+  load_5m: number;
+  load_15m: number;
+}
+
+export interface HostMemoryMetrics {
+  percent: number;
+  total_mb: number;
+  available_mb: number;
+  used_mb: number;
+}
+
+export interface HostDiskMetrics {
+  percent: number;
+  total_gb: number;
+  used_gb: number;
+  free_gb: number;
+}
+
+export interface HostTelemetry {
+  cpu: HostCpuMetrics;
+  memory: HostMemoryMetrics;
+  disk: HostDiskMetrics;
+  uptime_seconds: number;
+  uptime_formatted: string;
+}
+
+export interface OperationalAlert {
+  id: string;
+  severity: 'warning' | 'critical' | 'info';
+  title: string;
+  message: string;
+  component: string;
+  timestamp: string;
+}
+
+export interface QueueDepths {
+  scans_fast: number;
+  scans_slow: number;
+  scans_bulk: number;
+  reports: number;
+  scheduler: number;
+  total?: number;
+  total_depth?: number;
+}
+
+export interface ScannerFleetHealth {
+  running_scans: number;
+  queued_scans: number;
+  active_scheduled_scans: number;
+  worker_status?: 'active' | 'idle' | 'degraded' | string;
+}
+
 export interface PlatformHealthSubsystem {
+  name?: string;
   status: 'healthy' | 'degraded' | 'critical' | 'unknown';
   latency_ms?: number;
   message?: string;
@@ -50,15 +107,32 @@ export interface PlatformHealthSubsystem {
 export interface PlatformHealth {
   status: 'healthy' | 'degraded' | 'critical';
   timestamp: string;
+  application?: {
+    version: string;
+    environment: string;
+    uptime_seconds?: number;
+    uptime_formatted?: string;
+  };
   version?: string;
   environment?: string;
+  host?: HostTelemetry;
   subsystems: {
     database: PlatformHealthSubsystem;
     redis: PlatformHealthSubsystem;
+    api?: PlatformHealthSubsystem;
     celery_workers: PlatformHealthSubsystem;
     scanner_queue?: PlatformHealthSubsystem;
     [key: string]: PlatformHealthSubsystem | undefined;
   };
+  celery_queues?: {
+    depths: QueueDepths;
+    total_depth?: number;
+    broker_db?: number;
+    result_backend_db?: number;
+  };
+  queue_depths?: QueueDepths;
+  scanner_fleet?: ScannerFleetHealth;
+  alerts?: OperationalAlert[];
 }
 
 // ─── Platform Users ───────────────────────────────────────────────────────────
