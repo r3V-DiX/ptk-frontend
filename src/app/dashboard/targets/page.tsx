@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Warning as AlertTriangle } from '@phosphor-icons/react';
+import { Warning as AlertTriangle, Sparkle as Sparkles, ArrowSquareOut as ArrowUpRight } from '@phosphor-icons/react';
 import { ptkClient } from '@/lib/api/client';
 import type { ApiTarget } from './shared';
 import { scoreToGrade } from './shared';
@@ -213,26 +213,47 @@ export default function TargetsPage() {
     return (
         <div className="w-full px-4 sm:px-6 lg:px-8 py-5 pb-16 flex flex-col gap-4 font-sans animate-fadeIn">
             {isTargetLimitReached && (
-                <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 flex items-center justify-between gap-4 shrink-0 shadow-xs">
-                    <div className="flex items-center gap-3">
-                        <div className="size-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30">
-                            <AlertTriangle size={18} weight="bold" />
+                <div className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-[var(--bg-card)] to-amber-500/5 p-4 sm:p-5 shadow-sm backdrop-blur-md">
+                    {/* Top ambient glow bar */}
+                    <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-500/60 to-transparent" />
+
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div className="flex items-start gap-3.5">
+                            <div className="size-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0 shadow-inner mt-0.5 md:mt-0">
+                                <AlertTriangle size={20} weight="fill" />
+                            </div>
+                            <div className="space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <h3 className="text-sm font-bold text-[var(--text-primary)] m-0 leading-snug">
+                                        Target Asset Limit Reached
+                                    </h3>
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                        {targetUsed} / {targetLimit} TARGETS ({planTier} TIER)
+                                    </span>
+                                </div>
+                                <p className="text-xs text-[var(--text-secondary)] m-0 leading-relaxed max-w-2xl">
+                                    You have reached the maximum active target capacity for your <span className="font-semibold text-[var(--text-primary)]">{planTier} Plan</span>. To add new perimeter domains, subnets, or URLs, delete inactive assets or upgrade to <span className="font-semibold text-amber-400">Pro Researcher</span> for higher capacity.
+                                </p>
+                            </div>
                         </div>
-                        <div>
-                            <p className="text-xs font-bold text-amber-400 m-0">
-                                Target Inventory Limit Reached ({targetUsed} / {targetLimit} targets registered)
-                            </p>
-                            <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5">
-                                You have utilized all available target asset slots on the {planTier} plan. Delete unused targets or upgrade to Pro Researcher for higher capacity.
-                            </p>
+
+                        <div className="flex items-center gap-2.5 shrink-0 self-end md:self-center pl-13 md:pl-0">
+                            <Link
+                                href="/dashboard/settings?tab=plan"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-colors no-underline shadow-2xs cursor-pointer"
+                            >
+                                Plan Details
+                            </Link>
+                            <Link
+                                href="/pricing"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-black bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 transition-all no-underline shadow-md shadow-amber-500/20 hover:shadow-amber-500/30 cursor-pointer"
+                            >
+                                <Sparkles size={14} weight="bold" />
+                                <span>Upgrade Plan</span>
+                                <ArrowUpRight size={13} weight="bold" />
+                            </Link>
                         </div>
                     </div>
-                    <Link
-                        href="/pricing"
-                        className="shrink-0 px-3.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold transition-all no-underline border border-amber-500/30 shadow-2xs"
-                    >
-                        Upgrade Plan
-                    </Link>
                 </div>
             )}
 
