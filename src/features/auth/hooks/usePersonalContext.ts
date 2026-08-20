@@ -35,7 +35,11 @@ export function usePersonalContext() {
   );
 
   const memberships = useMemo(() => user?.memberships ?? [], [user?.memberships]);
-  const hasOrgMemberships = useMemo(() => memberships.length > 0, [memberships]);
+  const activeMemberships = useMemo(
+    () => memberships.filter(m => m.status === 'ACTIVE' || (m as any).status === 'active'),
+    [memberships]
+  );
+  const hasOrgMemberships = useMemo(() => activeMemberships.length > 0, [activeMemberships]);
 
   // Context-level flags (current active selection)
   const isPersonalContext = useMemo(

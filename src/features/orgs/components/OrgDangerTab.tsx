@@ -18,6 +18,7 @@ import {
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { orgService, type Org, type OrgMember } from '../services/org.service';
 import { orgStore } from '@/lib/store/orgStore';
+import { sessionStore } from '@/lib/store/sessionStore';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useToast } from '@/contexts/toast-context';
 import { useQueryClient } from '@tanstack/react-query';
@@ -403,10 +404,15 @@ function DeleteSection({ org, onDeleted }: { org: Org; onDeleted: () => void }) 
     try {
       await orgService.deleteOrg(org.id, org.version);
       if (orgStore.getOrgId() === org.id) orgStore.clear();
+      if (sessionStore.getActiveOrgId() === org.id) {
+        sessionStore.applyContext({ active_org_id: null, active_workspace_id: null });
+      }
       void queryClient.invalidateQueries({ queryKey: ['organizations'] });
       void queryClient.invalidateQueries({ queryKey: ['v2-organizations'] });
       void queryClient.invalidateQueries({ queryKey: ['v2-capabilities'] });
       void queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
+      void queryClient.invalidateQueries({ queryKey: ['organization-policy'] });
+      void queryClient.invalidateQueries({ queryKey: ['organization-entitlements'] });
       toast.success(`"${org.name}" has been deleted`);
       onDeleted();
     } catch (e: unknown) {

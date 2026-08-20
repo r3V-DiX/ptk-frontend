@@ -67,8 +67,11 @@ export function OrgSwitcher() {
     await switchOrg(orgId);
   }, [switchOrg]);
 
-  // If user is Personal with 0 memberships, hide switcher completely
-  if (!shouldShowOrgSwitcher && !loading) {
+  // If user has 0 organizations or no active memberships, hide switcher completely
+  if (!loading && (orgs.length === 0 || !shouldShowOrgSwitcher)) {
+    return null;
+  }
+  if (loading && orgs.length === 0 && !hasOrgMemberships) {
     return null;
   }
 
