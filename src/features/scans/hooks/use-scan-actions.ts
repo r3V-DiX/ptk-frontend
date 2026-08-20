@@ -60,7 +60,7 @@ export function useScanActions(
             router.push(`/dashboard/scans/${newScanId}`);
         } catch (err: unknown) {
             setRescanError(extractApiError(err, 'Failed to start rescan'));
-            setTimeout(() => setRescanError(null), 3000);
+            setTimeout(() => setRescanError(null), 8000);
         } finally { setRescanning(false); }
     };
 
@@ -89,5 +89,6 @@ export function useScanActions(
         handleCancel, handleDelete, handleRescan,
         handleStatusChange, handleToggleExclusion,
         dismissActionError: () => setActionError(null),
+        dismissRescanError: () => setRescanError(null),
     };
 }

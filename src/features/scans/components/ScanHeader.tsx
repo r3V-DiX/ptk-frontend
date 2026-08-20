@@ -2,7 +2,7 @@
 // src/features/scans/components/ScanHeader.tsx
 
 import React from 'react';
-import { Trash2, RefreshCw, FileText } from 'lucide-react';
+import { Trash2, RefreshCw, FileText, AlertTriangle } from 'lucide-react';
 import ScanStatusBadge from '@/components/scans/ScanStatusBadge';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Link from 'next/link';
@@ -16,24 +16,25 @@ const PRESET_LABELS: Record<string, string> = {
 };
 
 interface Props {
-    scanId:        string;
-    target:        string;
-    targetId?:     string;
-    preset:        string | null;
-    tools:         string[];
-    currentStatus: string;
-    cancelling:    boolean;
-    rescanning?:   boolean;
-    rescanError?:  string | null;
-    hasReport?:    boolean;
-    onCancelClick: () => void;
-    onDeleteClick: () => void;
-    onRescan:      () => void;
+    scanId:               string;
+    target:               string;
+    targetId?:            string;
+    preset:               string | null;
+    tools:                string[];
+    currentStatus:        string;
+    cancelling:           boolean;
+    rescanning?:          boolean;
+    rescanError?:         string | null;
+    onDismissRescanError?: () => void;
+    hasReport?:           boolean;
+    onCancelClick:        () => void;
+    onDeleteClick:        () => void;
+    onRescan:             () => void;
 }
 
 export default function ScanHeader({
     scanId, target, targetId, preset, tools, currentStatus,
-    cancelling, rescanning, rescanError, hasReport, onCancelClick, onDeleteClick, onRescan,
+    cancelling, rescanning, rescanError, onDismissRescanError, hasReport, onCancelClick, onDeleteClick, onRescan,
 }: Props) {
     const [actionError, setActionError] = React.useState<string | null>(null);
 
@@ -115,10 +116,6 @@ export default function ScanHeader({
                         </button>
                     )}
 
-                    {rescanError && (
-                        <span className="text-xs font-semibold text-[var(--sev-high-text)]">{rescanError}</span>
-                    )}
-
                     {isCompleted && (
                         <ScanReportButton scanId={scanId} compact />
                     )}
@@ -134,6 +131,46 @@ export default function ScanHeader({
                     )}
                 </div>
             </div>
+
+            {/* Rescan Quota / Error Banner */}
+            {rescanError && (
+                <div className="p-3.5 sm:p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 flex items-center justify-between gap-4 shrink-0 shadow-xs">
+                    <div className="flex items-center gap-3">
+                        <div className="size-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30">
+                            <AlertTriangle size={16} strokeWidth={2.2} />
+                        </div>
+                        <div>
+                            <p className="text-xs font-bold text-amber-400 m-0">
+                                {rescanError.toLowerCase().includes('limit') || rescanError.toLowerCase().includes('quota')
+                                    ? 'Daily Scan Limit Reached'
+                                    : 'Rescan Notice'}
+                            </p>
+                            <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5">
+                                {rescanError}
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                        {(rescanError.toLowerCase().includes('limit') || rescanError.toLowerCase().includes('quota') || rescanError.toLowerCase().includes('upgrade')) && (
+                            <Link
+                                href="/dashboard/settings?tab=plan"
+                                className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold transition-all no-underline border border-amber-500/30 shadow-2xs"
+                            >
+                                Upgrade Plan
+                            </Link>
+                        )}
+                        {onDismissRescanError && (
+                            <button
+                                type="button"
+                                onClick={onDismissRescanError}
+                                className="text-xs font-bold text-amber-400 hover:text-amber-300 bg-transparent border-none cursor-pointer p-1"
+                            >
+                                ✕
+                            </button>
+                        )}
+                    </div>
+                </div>
+            )}
 
             {/* Error banner */}
             {actionError && (

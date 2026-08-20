@@ -54,17 +54,24 @@ export default function PresetModal({
                     body
                 );
 
-                const data = res.data;
+                const raw = res.data?.data ?? res.data;
+                const scanId = raw?.scan_id ?? raw?.id ?? res.data?.scan_id ?? res.data?.id;
+                const bulkId = raw?.bulk_scan_id ?? res.data?.bulk_scan_id;
+                const mode = raw?.mode ?? res.data?.mode;
 
-                if (data.warnings?.length) {
-                    setWarnings(data.warnings);
+                if (raw?.warnings?.length) {
+                    setWarnings(raw.warnings);
+                } else if (res.data?.warnings?.length) {
+                    setWarnings(res.data.warnings);
                 }
                 onLaunched(selected);
 
-                if (data.mode === 'group') {
-                    router.push(`/dashboard/scans/bulk/${data.bulk_scan_id}`);
+                if (mode === 'group' || (isGroup && (bulkId || scanId))) {
+                    router.push(`/dashboard/scans/bulk/${bulkId ?? scanId}`);
+                } else if (scanId) {
+                    router.push(`/dashboard/scans/${scanId}`);
                 } else {
-                    router.push(`/dashboard/scans/${data.scan_id}`);
+                    router.push('/dashboard/scans');
                 }
 
             } else {

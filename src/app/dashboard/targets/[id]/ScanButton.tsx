@@ -36,19 +36,17 @@ export function ScanButton({
             const res = await ptkClient.post(`/api/v2/targets/${targetId}/scan`, {
                 preset: defaultPreset,
             });
-            const data = res.data;
-            if (data?.mode === 'group') {
-                router.push(`/dashboard/scans/bulk/${data.bulk_scan_id}`);
+            const data = res.data?.data ?? res.data;
+            const scanId = data?.scan_id ?? data?.id ?? res.data?.scan_id ?? res.data?.id;
+            const bulkId = data?.bulk_scan_id ?? res.data?.bulk_scan_id;
+            const mode = data?.mode ?? res.data?.mode;
+
+            if (mode === 'group' || (isGroup && (bulkId || scanId))) {
+                router.push(`/dashboard/scans/bulk/${bulkId ?? scanId}`);
+            } else if (scanId) {
+                router.push(`/dashboard/scans/${scanId}`);
             } else {
-                const scanId = data?.scan_id ?? data?.id;
-                const bulkId = data?.bulk_scan_id;
-                if (bulkId) {
-                    router.push(`/dashboard/scans/bulk/${bulkId}`);
-                } else if (scanId) {
-                    router.push(`/dashboard/scans/${scanId}`);
-                } else {
-                    router.push('/dashboard/scans');
-                }
+                router.push('/dashboard/scans');
             }
             onPresetSaved(defaultPreset!);
         } catch {

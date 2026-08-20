@@ -3,7 +3,7 @@
 
 export const mono: React.CSSProperties = { fontFamily: "'JetBrains Mono', 'Fira Code', monospace" };
 
-export const TABLE_COLS = 'minmax(220px, 1.8fr) 100px 140px 1.5fr 150px 130px 48px';
+export const TABLE_COLS = 'minmax(180px, 1.2fr) 90px 130px 1.4fr 140px 120px 44px';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

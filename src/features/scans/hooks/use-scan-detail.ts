@@ -77,6 +77,11 @@ export function useScanDetail(scanId: string) {
     const nmapBannerDismissed = useRef(false);
 
     const fetchScan = useCallback(async () => {
+        if (!scanId || scanId === 'undefined') {
+            setScanFetchError('not_found');
+            setScanLoading(false);
+            return;
+        }
         setScanFetchError('');
         try {
             const res = await ptkClient.get(`/api/v2/scans/${scanId}`);
@@ -100,6 +105,10 @@ export function useScanDetail(scanId: string) {
     }, [scanId]);
 
     const fetchFindings = useCallback(async () => {
+        if (!scanId || scanId === 'undefined') {
+            setFindingsLoading(false);
+            return;
+        }
         setFindingsLoading(true); setFindingsError('');
         try {
             const res  = await ptkClient.get(`/api/v2/scans/${scanId}/findings`);

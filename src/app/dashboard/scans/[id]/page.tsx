@@ -60,7 +60,7 @@ export default function ScanDetailPage() {
         selectedFinding, setSelectedFinding,
         handleCancel, handleDelete, handleRescan,
         handleStatusChange, handleToggleExclusion,
-        dismissActionError,
+        dismissActionError, dismissRescanError,
     } = actions;
 
     if (scanLoading) return (
@@ -142,6 +142,7 @@ export default function ScanDetailPage() {
                     scanId={scanId} target={scan.target} preset={preset} tools={tools}
                     currentStatus={currentStatus} cancelling={cancelling}
                     rescanning={rescanning} rescanError={rescanError}
+                    onDismissRescanError={dismissRescanError}
                     hasReport={scan.has_report || !!scan.report_path}
                     targetId={scan.target_id ?? undefined}
                     onCancelClick={() => setShowCancelConfirm(true)}
