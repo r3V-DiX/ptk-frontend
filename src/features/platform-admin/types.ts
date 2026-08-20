@@ -174,6 +174,7 @@ export interface PlatformUser {
   is_microsoft_linked?: boolean;
   profile_image?: string | null;
   organizations_count: number;
+  last_login_at?: string | null;
   created_at: string;
   updated_at?: string | null;
   usage?: PlatformUserUsage;
