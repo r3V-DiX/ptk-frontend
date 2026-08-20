@@ -33,6 +33,8 @@ export const API_ENDPOINTS = {
         OAUTH: {
             GOOGLE_URL: '/api/v2/auth/oauth/google/url',
             GOOGLE: '/api/v2/auth/oauth/google',
+            MICROSOFT_URL: '/api/v2/auth/oauth/microsoft/url',
+            MICROSOFT: '/api/v2/auth/oauth/microsoft',
             LINK: '/api/v2/auth/oauth/link',
             UNLINK: '/api/v2/auth/oauth/unlink',
         },

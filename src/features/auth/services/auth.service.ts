@@ -196,10 +196,13 @@ class AuthService {
 
     // ── Microsoft OAuth ───────────────────────────────────────────────────────
 
-    async getMicrosoftAuthUrl(accountType?: 'PERSONAL' | 'BUSINESS' | string): Promise<{ url: string }> {
-        const params = accountType ? { account_type: accountType } : undefined;
-        const res = await authClient.get(API_ENDPOINTS.AUTH.MICROSOFT.AUTHORIZE, { params });
-        return unwrap<{ url: string }>(res);
+    async getMicrosoftAuthUrl(accountType?: 'PERSONAL' | 'BUSINESS' | string): Promise<{ url: string; provider: string; state?: string }> {
+        const res = await authServiceV2.getMicrosoftAuthUrl(accountType);
+        return {
+            url: res.url,
+            provider: res.provider || 'microsoft',
+            state: res.state,
+        };
     }
 
     // ── Session ───────────────────────────────────────────────────────────────

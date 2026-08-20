@@ -73,10 +73,9 @@ function AuthCallbackContent() {
                     const redirect_uri = typeof window !== 'undefined'
                         ? `${window.location.origin}/auth/callback`
                         : undefined;
-                    const res = await authServiceV2.oauthGoogle({
-                        code,
-                        redirect_uri,
-                    });
+                    const res = isMicrosoft
+                        ? await authServiceV2.oauthMicrosoft({ code, redirect_uri })
+                        : await authServiceV2.oauthGoogle({ code, redirect_uri });
 
                     sessionStore.applySession({
                         identity_id: res.identity_id,

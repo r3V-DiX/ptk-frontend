@@ -239,6 +239,22 @@ class AuthServiceV2 {
     return res.data;
   }
 
+  /** GET /auth/oauth/microsoft/url — get Microsoft OAuth consent URL. */
+  async getMicrosoftAuthUrl(accountType?: string): Promise<OAuthUrlResponse> {
+    const params = accountType ? { account_type: accountType } : undefined;
+    const res = await ptkClient.get<OAuthUrlResponse>(
+      API_ENDPOINTS.AUTH_V2.OAUTH.MICROSOFT_URL,
+      { params }
+    );
+    return res.data;
+  }
+
+  /** POST /auth/oauth/microsoft — authorization-code exchange (anonymous). */
+  async oauthMicrosoft(req: OAuthLoginRequest): Promise<OAuthLoginResponse> {
+    const res = await ptkClient.post<OAuthLoginResponse>(API_ENDPOINTS.AUTH_V2.OAUTH.MICROSOFT, req);
+    return res.data;
+  }
+
   /** POST /auth/oauth/link — attach an OAuth credential (bearer required). */
   async linkOAuth(req: OAuthLinkRequest): Promise<OAuthLinkResponse> {
     const res = await ptkClient.post<OAuthLinkResponse>(API_ENDPOINTS.AUTH_V2.OAUTH.LINK, req);
