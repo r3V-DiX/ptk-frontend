@@ -93,8 +93,19 @@
     from { opacity: 0; }
     to   { opacity: 1; }
 }
-.ptk-backdrop-in {
-    animation: ptk-backdrop-in var(--duration-200) var(--ease-standard);
+/* Mode Switch transition — subtle, stable, 150ms */
+@keyframes ptk-mode-switch {
+    from {
+        opacity: 0;
+        transform: translateY(3px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+.ptk-mode-switch {
+    animation: ptk-mode-switch 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Hover lift — cards and interactive surfaces */

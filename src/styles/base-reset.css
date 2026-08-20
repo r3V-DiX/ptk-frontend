@@ -6,8 +6,8 @@
    GLOBAL FOCUS-VISIBLE ACCESSIBILITY (WCAG 2.1 AA)
 ───────────────────────────────────────────────────────────── */
 :focus-visible {
-  outline: 2px solid var(--border-focus) !important;
-  outline-offset: 2px !important;
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 button:focus-visible,
@@ -15,8 +15,18 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--border-focus) !important;
-  outline-offset: 2px !important;
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Allow components to explicitly suppress outline when wrapper owns the border */
+.outline-none,
+.outline-none:focus,
+.outline-none:focus-visible,
+[data-no-focus-outline]:focus,
+[data-no-focus-outline]:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
 }
 
 /* ─────────────────────────────────────────────────────────────

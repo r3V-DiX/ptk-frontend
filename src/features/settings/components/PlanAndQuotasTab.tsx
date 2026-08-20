@@ -18,7 +18,7 @@ export function PlanAndQuotasTab() {
     const targetQuota = policy?.quotas?.targets;
 
     const dailyUsed = dailyQuota?.used ?? 0;
-    const dailyLimit = dailyQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 20 : 4) : planTier === 'PRO' ? 50 : null);
+    const dailyLimit = dailyQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 20 : 4) : planTier === 'PRO' ? (isOrgWorkspace ? 50 : 20) : null);
     const dailyPct = dailyLimit ? Math.min(100, Math.round((dailyUsed / dailyLimit) * 100)) : 0;
 
     const monthlyUsed = monthlyQuota?.used ?? 0;
@@ -26,7 +26,7 @@ export function PlanAndQuotasTab() {
     const monthlyPct = monthlyLimit ? Math.min(100, Math.round((monthlyUsed / monthlyLimit) * 100)) : 0;
 
     const targetUsed = targetQuota?.used ?? 0;
-    const targetLimit = targetQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 15 : 3) : planTier === 'PRO' ? (isOrgWorkspace ? 100 : 25) : null);
+    const targetLimit = targetQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 5 : 2) : planTier === 'PRO' ? (isOrgWorkspace ? 50 : 25) : null);
     const targetPct = targetLimit ? Math.min(100, Math.round((targetUsed / targetLimit) * 100)) : 0;
 
     const entitlements = policy?.entitlements ?? {};

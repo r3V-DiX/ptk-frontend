@@ -214,7 +214,7 @@ export function CopilotDrawer() {
       if (orgId && orgId !== 'personal') headers['X-Org-ID'] = orgId;
       else headers['X-Org-ID'] = 'personal';
 
-      const response = await fetch(`${PTK_BASE_URL}/api/v1/copilot/chat`, {
+      const response = await fetch(`${PTK_BASE_URL}/api/v2/copilot/chat`, {
         method: 'POST',
         headers,
         credentials: 'include',
@@ -234,13 +234,13 @@ export function CopilotDrawer() {
         throw new Error('No response body for streaming');
       }
 
-      // Add placeholder AI message
+      // Add placeholder AI message with streaming enabled
       setMessages(prev => [...prev, {
         id: aiId,
         role: 'ai',
         text: '',
         chat: true,
-        streaming: false,
+        streaming: true,
         actions: buildChatActions(prompts),
       }]);
       setLoadState('ready');
@@ -248,6 +248,7 @@ export function CopilotDrawer() {
       const reader = response.body.getReader();
       const decoder = new TextDecoder('utf-8');
       let buffer = '';
+      let lastScroll = 0;
 
       while (true) {
         const { value, done } = await reader.read();
@@ -255,6 +256,8 @@ export function CopilotDrawer() {
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
         buffer = lines.pop() ?? '';
+
+        let tokensInChunk = '';
 
         for (const line of lines) {
           const trimmed = line.trim();
@@ -271,9 +274,7 @@ export function CopilotDrawer() {
                   : typeof data.token === 'object'
                     ? (data.token.text ?? data.token.content ?? JSON.stringify(data.token))
                     : String(data.token);
-              aiText += tokenText;
-              setMessages(prev => prev.map(m => m.id === aiId ? { ...m, text: aiText } : m));
-              scrollToBottom();
+              tokensInChunk += tokenText;
             }
             if (data.action) {
               aiAction = data.action;
@@ -288,7 +289,18 @@ export function CopilotDrawer() {
             // Ignore partial json parse errors
           }
         }
+
+        if (tokensInChunk) {
+          aiText += tokensInChunk;
+          setMessages(prev => prev.map(m => m.id === aiId ? { ...m, text: aiText } : m));
+          const now = Date.now();
+          if (now - lastScroll > 100) {
+            lastScroll = now;
+            scrollToBottom();
+          }
+        }
       }
+
 
       // Finalize message state
       setMessages(prev => prev.map(m => m.id === aiId ? {

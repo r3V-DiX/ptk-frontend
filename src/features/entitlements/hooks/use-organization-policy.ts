@@ -6,7 +6,7 @@
  * (FE-V2-ENTITLEMENTS-2)
  */
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { entitlementsService } from '../services/entitlements.service';
 import type {
@@ -19,6 +19,7 @@ import type {
 import { TOOLS } from '@/lib/config/tools';
 import { sessionStore } from '@/lib/store/sessionStore';
 import { useAuth } from '@/contexts/auth-context';
+import { QUOTA_UPDATED_EVENT } from '@/lib/api/client';
 
 export const ENTITLEMENTS_QUERY_KEYS = {
   all: ['organization-entitlements'] as const,
@@ -27,26 +28,48 @@ export const ENTITLEMENTS_QUERY_KEYS = {
 };
 
 /**
+ * Invalidate all entitlement and quota queries in the cache.
+ */
+export function invalidateOrganizationPolicy(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: ENTITLEMENTS_QUERY_KEYS.all });
+  queryClient.invalidateQueries({ queryKey: ['organization-policy'] });
+}
+
+/**
  * Hook to retrieve the authoritative effective organization policy.
  * Fail-closed: returns undefined policy and isError=true if fetch fails.
  */
 export function useOrganizationPolicy(orgId?: string | null) {
-  // If orgId is not provided, fallback to activeOrgId from sessionStore
-  const effectiveOrgId = (orgId ?? sessionStore.getActiveOrgId()) || null;
+  const queryClient = useQueryClient();
+  // If orgId is not provided, fallback to activeOrgId from sessionStore or 'personal'
+  const rawOrgId = orgId ?? sessionStore.getActiveOrgId();
+  const effectiveOrgId = (rawOrgId && rawOrgId.trim()) ? rawOrgId : 'personal';
 
-  return useQuery<EffectiveOrganizationPolicy, Error>({
-    queryKey: ENTITLEMENTS_QUERY_KEYS.policy(effectiveOrgId ?? ''),
+  const query = useQuery<EffectiveOrganizationPolicy, Error>({
+    queryKey: ENTITLEMENTS_QUERY_KEYS.policy(effectiveOrgId),
     queryFn: async () => {
-      if (!effectiveOrgId) {
-        throw new Error('Organization context is required to load policy');
-      }
       return entitlementsService.getEffectivePolicy(effectiveOrgId);
     },
     enabled: Boolean(effectiveOrgId && effectiveOrgId.trim()),
-    staleTime: 60 * 1000,          // 60 seconds
+    staleTime: 15 * 1000,          // 15 seconds for snappy updates
     refetchOnWindowFocus: true,    // Re-verify upon window focus
     retry: 1,
   });
+
+  useEffect(() => {
+    const handleQuotaUpdated = () => {
+      queryClient.invalidateQueries({ queryKey: ENTITLEMENTS_QUERY_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: ['organization-policy'] });
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener(QUOTA_UPDATED_EVENT, handleQuotaUpdated);
+      return () => {
+        window.removeEventListener(QUOTA_UPDATED_EVENT, handleQuotaUpdated);
+      };
+    }
+  }, [queryClient]);
+
+  return query;
 }
 
 /**

@@ -7,13 +7,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft,
+  ArrowRight,
   Crosshair,
   Stack,
   Clock,
   Check,
   CaretRight,
-  Terminal,
-  Copy,
   type Icon,
 } from '@phosphor-icons/react';
 import { ptkClient } from '@/lib/api/client';
@@ -29,6 +28,8 @@ import { SchedulePanel, getActiveCron } from './components/SchedulePanel';
 import { ReviewPanel } from './components/ReviewPanel';
 import { PresetPicker, getPreset } from './components/PresetPicker';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
+import { useQuota, useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
+import { AlertTriangle } from 'lucide-react';
 import TargetStep   from './components/TargetStep';
 import ActionBar    from './components/ActionBar';
 import LaunchReview from './components/LaunchReview';
@@ -58,7 +59,7 @@ const MODES: { id: ScanMode; label: string; icon: Icon }[] = [
 
 function InlineModeToggle({ mode, onChange }: { mode: ScanMode; onChange: (m: ScanMode) => void }) {
   return (
-    <div className="flex items-center gap-1 rounded-xl border border-border bg-surface-1 p-1">
+    <div className="inline-flex items-center rounded-lg border border-border bg-surface-1 p-1 gap-1 shadow-2xs">
       {MODES.map(m => {
         const active = mode === m.id;
         const IconComponent = m.icon;
@@ -68,14 +69,18 @@ function InlineModeToggle({ mode, onChange }: { mode: ScanMode; onChange: (m: Sc
             type="button"
             onClick={() => onChange(m.id)}
             className={cn(
-              'inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all duration-150',
+              'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-all duration-150',
               active
-                ? 'bg-card text-primary shadow-sm ring-1 ring-border'
-                : 'text-text-secondary hover:bg-surface-2 hover:text-text-primary'
+                ? 'bg-card text-text-primary shadow-xs font-semibold border border-border/80'
+                : 'text-text-secondary hover:text-text-primary hover:bg-surface-2'
             )}
           >
-            <IconComponent size={14} weight={active ? 'bold' : 'regular'} />
-            <span className="hidden sm:inline">{m.label}</span>
+            <IconComponent
+              size={14}
+              weight={active ? 'bold' : 'regular'}
+              className={cn('transition-colors duration-150 shrink-0', active ? 'text-primary' : 'text-text-muted')}
+            />
+            <span>{m.label}</span>
           </button>
         );
       })}
@@ -106,109 +111,36 @@ function StepBreadcrumbs({
               disabled={!done}
               onClick={() => done && onStepClick(i)}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs transition-colors',
-                done ? 'cursor-pointer hover:bg-surface-2 text-text-secondary' : 'cursor-default',
-                active ? 'font-bold text-primary bg-primary/10 border border-primary/25 shadow-sm' : 'text-text-muted opacity-80'
+                'inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs transition-all duration-150',
+                active
+                  ? 'bg-primary !text-white font-semibold shadow-xs'
+                  : done
+                    ? 'cursor-pointer text-text-secondary hover:text-text-primary'
+                    : 'cursor-default text-text-muted'
               )}
             >
               <span
                 className={cn(
-                  'flex size-4 items-center justify-center rounded-full text-[10px] font-bold font-mono transition-colors',
-                  done ? 'bg-primary text-text-inverse' : active ? 'bg-primary text-text-inverse' : 'bg-surface-2 text-text-muted border border-border'
+                  'flex size-5 items-center justify-center rounded-full text-[11px] font-bold transition-colors duration-150 shrink-0',
+                  active
+                    ? 'bg-white !text-primary shadow-2xs font-bold'
+                    : done
+                      ? 'bg-primary !text-white'
+                      : 'bg-surface-2 text-text-muted border border-border'
                 )}
               >
-                {done ? <Check size={10} weight="bold" /> : i + 1}
+                {done ? <Check size={11} weight="bold" className="!text-white" /> : i + 1}
               </span>
-              <span className="hidden md:inline font-medium">{label}</span>
+              <span className={cn('hidden sm:inline font-medium', active ? '!text-white font-semibold' : '')}>
+                {label}
+              </span>
             </button>
             {i < steps.length - 1 && (
-              <CaretRight size={11} className="text-border shrink-0" />
+              <CaretRight size={12} className="text-border shrink-0" />
             )}
           </React.Fragment>
         );
       })}
-    </div>
-  );
-}
-
-// ─── Bottom Context Strip ─────────────────────────────────────────────────────
-
-function ContextStrip({
-  target,
-  targets,
-  mode,
-  selectedTools,
-  preset,
-}: {
-  target: string;
-  targets: string;
-  mode: ScanMode;
-  selectedTools: string[];
-  preset: string;
-}) {
-  const toast = useToast();
-  const targetCount = targets.split('\n').filter((t) => t.trim()).length;
-  const targetVal =
-    mode === 'bulk'
-      ? (targetCount > 0 ? `${targetCount} target${targetCount !== 1 ? 's' : ''}` : null)
-      : (target.trim() || null);
-  const toolsVal = selectedTools.length > 0 ? `${selectedTools.length} tools` : null;
-
-  const cliCmd = useMemo(() => {
-    if (mode === 'bulk') {
-      return `ptk scan bulk --targets "targets.txt" --preset ${preset}`;
-    }
-    if (mode === 'schedule') {
-      return `ptk schedule create --target "${target || 'example.com'}" --preset ${preset}`;
-    }
-    return `ptk scan create --target "${target || 'example.com'}" --preset ${preset}`;
-  }, [mode, target, preset]);
-
-  const copyCli = () => {
-    navigator.clipboard.writeText(cliCmd);
-    toast.success('CLI command copied to clipboard');
-  };
-
-  return (
-    <div className="flex items-center gap-2 text-xs flex-wrap">
-      {/* Target Pill */}
-      <div className={cn(
-        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono',
-        targetVal
-          ? 'border-border bg-surface-1 text-text-primary font-semibold'
-          : 'border-dashed border-border bg-surface-1/50 text-text-muted'
-      )}>
-        <Crosshair size={13} className={targetVal ? 'text-primary' : 'text-text-muted'} />
-        <span className="truncate max-w-[200px]">{targetVal ?? 'No target specified'}</span>
-      </div>
-
-      {/* Mode Badge */}
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-border bg-surface-1 text-[11px] font-semibold text-text-secondary capitalize">
-        {mode === 'schedule' ? 'Schedule' : `${mode} Scan`}
-      </span>
-
-      {/* Profile Badge */}
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-primary/20 bg-primary/10 text-[11px] font-semibold text-primary capitalize">
-        {preset} Profile
-      </span>
-
-      {toolsVal && (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-border bg-surface-1 text-[11px] font-mono text-text-muted">
-          {toolsVal}
-        </span>
-      )}
-
-      {target.trim() && (
-        <button
-          type="button"
-          onClick={copyCli}
-          title={`Copy CLI invocation:\n${cliCmd}`}
-          className="ml-1 inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-1 px-2.5 py-1 font-mono text-[11px] text-text-secondary hover:border-primary hover:text-primary hover:bg-surface-2 transition-colors"
-        >
-          <Terminal size={12} />
-          <span>Copy CLI</span>
-        </button>
-      )}
     </div>
   );
 }
@@ -223,6 +155,25 @@ export default function NewScanForm() {
   // ── Active tools ───────────────────────────────────────────────────────
   const { tools: activeTools, loading: toolsLoading } = useActiveTools();
   const activeToolIds = new Set(activeTools.map(t => t.id));
+
+  // ── Quotas & Entitlements ──────────────────────────────────────────────
+  const { quota: dailyQuota } = useQuota('scans_per_day');
+  const { quota: monthlyQuota } = useQuota('scans_per_month');
+  const { data: policy } = useOrganizationPolicy();
+
+  const isDailyExceeded = Boolean(
+    dailyQuota &&
+    !dailyQuota.unlimited &&
+    dailyQuota.remaining !== null &&
+    dailyQuota.remaining <= 0
+  );
+  const isMonthlyExceeded = Boolean(
+    monthlyQuota &&
+    !monthlyQuota.unlimited &&
+    monthlyQuota.remaining !== null &&
+    monthlyQuota.remaining <= 0
+  );
+  const isQuotaExceeded = isDailyExceeded || isMonthlyExceeded;
 
   // ── Mode ───────────────────────────────────────────────────────────────
   const modeParam = searchParams.get('mode') || searchParams.get('type');
@@ -325,6 +276,17 @@ export default function NewScanForm() {
   const handleSubmit = async (presetOverride?: string) => {
     setLoading(true);
     setSubmitError(null);
+
+    if (isQuotaExceeded) {
+      setSubmitError(
+        isDailyExceeded
+          ? `Personal daily scan quota exceeded (${dailyQuota?.used}/${dailyQuota?.limit}). Resets daily at 00:00 UTC.`
+          : `Monthly scan quota exceeded (${monthlyQuota?.used}/${monthlyQuota?.limit}). Please upgrade your plan.`
+      );
+      setLoading(false);
+      return;
+    }
+
     try {
       const filteredOptions = getFilteredOptions();
       const currentPreset   = presetOverride ?? scanPreset;
@@ -471,6 +433,7 @@ export default function NewScanForm() {
   // ── Disabled + label ───────────────────────────────────────────────────
   const nextDisabled =
     loading ||
+    isQuotaExceeded ||
     (isPresetStep && toolsLoading) ||
     (step === 0 && (mode === 'bulk'
       ? targets.split('\n').filter(t => t.trim()).length === 0
@@ -480,6 +443,7 @@ export default function NewScanForm() {
 
   const nextLabel =
     loading                                                   ? 'Launching...'     :
+    isQuotaExceeded                                           ? 'Quota Reached'    :
     (isPresetStep && toolsLoading)                            ? 'Loading tools...' :
     isLastStep                                                ? 'Deploy Schedule'  :
     (isPresetStep && !isCustomPreset && mode !== 'schedule')  ? 'Launch Scan'      :
@@ -511,44 +475,79 @@ export default function NewScanForm() {
   // ── Global Keyboard Shortcuts ──────────────────────────────────────────
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey || (e.target as HTMLElement)?.tagName === 'INPUT')) {
-        if (!nextDisabled) {
-          e.preventDefault();
-          handleNext();
-        }
-      } else if (e.key === 'Escape' && step > 0) {
+      if (e.key === 'Escape' && step > 0) {
         e.preventDefault();
         setStep(prev => Math.max(0, prev - 1));
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [nextDisabled, handleNext, step]);
+  }, [step]);
 
   // ── Render ─────────────────────────────────────────────────────────────
   return (
     <div className="flex flex-col h-full overflow-hidden bg-surface-1">
-      {/* ── Wizard header ── */}
-      <div className="h-14 shrink-0 flex items-center justify-between px-5 md:px-7 border-b border-border bg-card gap-4">
-        {/* Left: back link + title + mode toggle */}
-        <div className="flex items-center gap-3 md:gap-4 min-w-0">
+      {/* ── Page Header ── */}
+      <div className="shrink-0 border-b border-border bg-card px-6 md:px-8 py-5 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        {/* Left: Stacked Back Link + Page Title + Subtitle */}
+        <div className="space-y-3">
           <Link
             href="/dashboard/scans"
             aria-label="Back to scans"
-            className="inline-flex size-8 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text-primary hover:bg-surface-2 transition-colors shrink-0"
+            className="group inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium text-text-muted hover:text-text-primary transition-colors duration-150 w-fit"
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft
+              size={13}
+              className="text-text-muted group-hover:text-text-primary group-hover:-translate-x-0.5 transition-all duration-150"
+            />
+            <span>Scans</span>
           </Link>
-          <span className="text-sm font-bold text-text-primary tracking-tight hidden sm:inline shrink-0">
-            Launch Scan
-          </span>
-          <div className="w-px h-5 bg-border hidden sm:block shrink-0" />
-          <InlineModeToggle mode={mode} onChange={handleModeChange} />
+          <div>
+            <h1 className="text-[22px] sm:text-2xl font-semibold text-text-primary tracking-tight leading-tight">
+              Launch Scan
+            </h1>
+            <p className="text-[13px] text-text-secondary mt-1 leading-normal">
+              Configure your security assessment.
+            </p>
+          </div>
         </div>
 
-        {/* Right: interactive step breadcrumbs */}
-        <StepBreadcrumbs steps={steps} current={step} onStepClick={setStep} />
+        {/* Right: Mode Switcher & Stepper */}
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <InlineModeToggle mode={mode} onChange={handleModeChange} />
+          <div className="w-px h-5 bg-border hidden lg:block" />
+          <StepBreadcrumbs steps={steps} current={step} onStepClick={setStep} />
+        </div>
       </div>
+
+      {/* Quota Exceeded Alert Banner */}
+      {isQuotaExceeded && (
+        <div className="mx-6 md:mx-8 mt-4 p-4 rounded-xl border border-red-500/30 bg-red-500/10 flex items-center justify-between gap-4 shrink-0 shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="size-9 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center shrink-0 border border-red-500/30">
+              <AlertTriangle size={18} strokeWidth={2.2} />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-red-400 m-0">
+                {isDailyExceeded
+                  ? `Daily Scan Limit Reached (${dailyQuota?.used} / ${dailyQuota?.limit} scans used today)`
+                  : `Monthly Scan Limit Reached (${monthlyQuota?.used} / ${monthlyQuota?.limit} scans used this month)`}
+              </p>
+              <p className="text-xs text-text-muted m-0 mt-0.5">
+                {isDailyExceeded
+                  ? `Your personal account has reached the daily limit of ${dailyQuota?.limit} scans. Quotas reset daily at 00:00 UTC, or you can upgrade to Pro for higher limits.`
+                  : `Your workspace has exhausted its monthly allowance of ${monthlyQuota?.limit} scans. Upgrade to increase scan capacity.`}
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/dashboard/settings?tab=plan"
+            className="shrink-0 px-3.5 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-300 text-xs font-bold transition-all no-underline border border-red-500/30 shadow-2xs"
+          >
+            Upgrade Plan
+          </Link>
+        </div>
+      )}
 
       {/* ── Wizard Main Stage ── */}
       <div className="flex-1 flex overflow-hidden">
@@ -561,6 +560,7 @@ export default function NewScanForm() {
             onTargetSelect={(host, id) => { setTarget(host); setTargetId(id); }}
             targetPlaceholder={targetPlaceholder}
             targetHint={targetHint}
+            onSubmit={handleNext}
           />
         )}
 
@@ -627,20 +627,31 @@ export default function NewScanForm() {
         )}
       </div>
 
-      {/* ── Wizard Action Bar ── */}
-      <div className="h-14 shrink-0 flex items-center justify-between px-5 md:px-7 border-t border-border bg-card gap-4">
-        {/* Left: Context strip */}
-        <ContextStrip
-          target={target}
-          targets={targets}
-          mode={mode}
-          selectedTools={toolsState.selectedTools}
-          preset={scanPreset}
-        />
+      {/* ── Sticky Action Footer ── */}
+      <div className="h-14 shrink-0 border-t border-border bg-card px-6 md:px-8 flex items-center justify-between gap-4">
+        {/* Left: Clean Target Context */}
+        <div className="flex items-center gap-2 text-xs text-text-secondary min-w-0">
+          {mode === 'bulk' ? (
+            targetCount > 0 ? (
+              <span>
+                <strong className="font-semibold text-text-primary">{targetCount}</strong> target{targetCount !== 1 ? 's' : ''} specified
+              </span>
+            ) : (
+              <span className="text-text-muted">No targets specified</span>
+            )
+          ) : target.trim() ? (
+            <div className="flex items-center gap-1.5 truncate">
+              <span className="text-text-muted">Target:</span>
+              <span className="font-mono text-text-primary font-semibold truncate max-w-xs">{target}</span>
+            </div>
+          ) : (
+            <span className="text-text-muted">No target specified</span>
+          )}
+        </div>
 
         {/* Center: Submit error if any on preset step */}
         {submitError && isPresetStep && (
-          <p className="text-xs text-red-400 font-medium truncate max-w-xs">
+          <p className="text-xs text-red-500 font-medium truncate max-w-xs">
             {submitError}
           </p>
         )}
@@ -651,10 +662,10 @@ export default function NewScanForm() {
             <button
               type="button"
               onClick={() => setStep(step - 1)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors"
             >
               <ArrowLeft size={13} />
-              Back
+              <span>Back</span>
             </button>
           )}
           <button
@@ -662,16 +673,17 @@ export default function NewScanForm() {
             onClick={handleNext}
             disabled={nextDisabled}
             className={cn(
-              'inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold transition-all shadow-sm',
+              'inline-flex items-center justify-center gap-2 rounded-lg px-6 py-2.5 min-w-[120px] text-xs font-semibold transition-all duration-150 shadow-xs',
               nextDisabled
                 ? 'border border-border bg-surface-2 text-text-disabled cursor-not-allowed opacity-60'
-                : 'border border-transparent bg-primary text-text-inverse hover:brightness-110 active:scale-[0.98]'
+                : 'border border-transparent bg-primary !text-white hover:bg-primary/90 active:scale-[0.98] cursor-pointer shadow-sm'
             )}
           >
             {loading ? (
-              <span className="size-3 rounded-full border-2 border-current border-t-transparent animate-spin" />
+              <span className="size-3.5 rounded-full border-2 border-white border-t-transparent animate-spin shrink-0" />
             ) : null}
-            {nextLabel}
+            <span className="!text-white font-semibold">{nextLabel}</span>
+            {!loading && <ArrowRight size={13} className="!text-white shrink-0" />}
           </button>
         </div>
       </div>

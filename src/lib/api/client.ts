@@ -24,6 +24,13 @@ const AUTH_BASE_URL = PTK_BASE_URL;
 export const SESSION_CLEARED_EVENT  = "auth:session_cleared";
 export const CONSENT_REQUIRED_EVENT = "consent:required";
 export const CONSENT_OUTDATED_EVENT = "consent:outdated";
+export const QUOTA_UPDATED_EVENT    = "ptk:quota_updated";
+
+export function dispatchQuotaUpdated() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(QUOTA_UPDATED_EVENT));
+  }
+}
 
 // Once the user accepts consent, silence all further CONSENT_REQUIRED events
 // for the rest of this page lifecycle. Resets automatically on page reload.
@@ -328,6 +335,11 @@ ptkClient.interceptors.response.use(
 
     if (statusCode === 401 && isAuthPlane && !isAuthPolling && typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("session-expired"));
+    }
+
+    // Live Quota update notification on plan/quota limit exhaustion
+    if (statusCode === 402 || errorCode === "PLAN_LIMIT_EXCEEDED" || errorCode === "QUOTA_EXCEEDED") {
+      dispatchQuotaUpdated();
     }
 
     // Consent enforcement — backend returns 403 CONSENT_REQUIRED or CONSENT_OUTDATED

@@ -19,19 +19,22 @@ import { SuggestedActions } from './CopilotSuggestedActions';
 
 export function UserMessage({ text }: { text: string }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'flex-end', animation: 'ptk-slide-up 0.18s ease' }}>
+    <div style={{ display: 'flex', justifyContent: 'flex-end', animation: 'ptk-slide-up 0.2s cubic-bezier(0.16, 1, 0.3, 1)' }}>
       <div
         style={{
-          maxWidth: '82%',
-          padding: '9px 13px',
+          maxWidth: '84%',
+          padding: '10px 15px',
           background: 'var(--accent-subtle)',
           border: '1px solid var(--accent-border)',
-          borderRadius: 'var(--radius-lg)',
-          borderBottomRightRadius: 'var(--radius-xs)',
-          fontSize: 'var(--text-sm)',
+          borderRadius: 14,
+          borderBottomRightRadius: 4,
+          fontSize: '13.5px',
           color: 'var(--text-primary)',
-          lineHeight: 'var(--leading-normal)',
+          lineHeight: '1.55',
+          letterSpacing: '-0.01em',
           fontWeight: 500,
+          boxShadow: '0 2px 8px -2px rgba(0, 0, 0, 0.08)',
+          wordBreak: 'break-word',
         }}
       >
         {text}
@@ -42,77 +45,107 @@ export function UserMessage({ text }: { text: string }) {
 
 function useStreamText(full: string, streaming: boolean, onDone?: () => void) {
   const [shown, setShown] = useState(streaming ? '' : full);
-  const doneRef = useRef(false);
+  const targetTextRef = useRef(full);
+  targetTextRef.current = full;
+  const shownLengthRef = useRef(streaming ? 0 : full.length);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+  const isDoneRef = useRef(!streaming);
 
   useEffect(() => {
     if (!streaming) {
       setShown(full);
+      shownLengthRef.current = full.length;
+      isDoneRef.current = true;
       return;
     }
-    setShown('');
-    doneRef.current = false;
-    let i = 0;
-    const tick = () => {
-      i += Math.ceil(full.length / 300) || 1;
-      if (i >= full.length) {
-        setShown(full);
-        if (!doneRef.current) {
-          doneRef.current = true;
-          onDone?.();
-        }
-        return;
-      }
-      setShown(full.slice(0, i));
-      timer = window.setTimeout(tick, 12);
-    };
-    let timer = window.setTimeout(tick, 60);
-    return () => window.clearTimeout(timer);
-  }, [full, streaming, onDone]);
 
-  const isDone = shown === full;
-  return { shown, isDone };
+    isDoneRef.current = false;
+    let animFrame: number;
+    let lastTime = performance.now();
+
+    const update = (now: number) => {
+      const delta = now - lastTime;
+      const targetLen = targetTextRef.current.length;
+      const curLen = shownLengthRef.current;
+
+      if (curLen < targetLen) {
+        // Dynamic speed: catch up smoothly without blocking
+        const diff = targetLen - curLen;
+        // Faster catchup when lag is big, buttery 1-3 chars per frame on small delta
+        const charsToAdd = Math.max(1, Math.min(diff, Math.ceil(diff * 0.25)));
+        shownLengthRef.current = Math.min(curLen + charsToAdd, targetLen);
+        setShown(targetTextRef.current.slice(0, shownLengthRef.current));
+      } else if (!isDoneRef.current && curLen >= targetLen && targetLen > 0) {
+        isDoneRef.current = true;
+        onDoneRef.current?.();
+      }
+
+      lastTime = now;
+      if (shownLengthRef.current < targetTextRef.current.length || !isDoneRef.current) {
+        animFrame = requestAnimationFrame(update);
+      }
+    };
+
+    animFrame = requestAnimationFrame(update);
+    return () => cancelAnimationFrame(animFrame);
+  }, [streaming]);
+
+  // When text changes during streaming, ensure animation loop keeps running if it paused
+  useEffect(() => {
+    if (!streaming) {
+      setShown(full);
+      shownLengthRef.current = full.length;
+    }
+  }, [full, streaming]);
+
+  const isDone = !streaming || shown.length >= full.length;
+  return { shown: streaming ? shown : full, isDone };
 }
+
 
 function FormattedContent({ text, onClose }: { text: string; onClose: () => void }) {
   return (
     <div
       style={{
-        fontSize: 'var(--text-sm)',
+        fontSize: '13.5px',
         color: 'var(--text-primary)',
-        lineHeight: 'var(--leading-relaxed)',
+        lineHeight: '1.65',
+        letterSpacing: '-0.01em',
+        wordBreak: 'break-word',
       }}
     >
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
           h1: ({ ...props }) => (
-            <h1 style={{ fontSize: 15, fontWeight: 700, margin: '8px 0 4px', color: 'var(--text-primary)' }} {...props} />
+            <h1 style={{ fontSize: '15.5px', fontWeight: 700, margin: '10px 0 6px', color: 'var(--text-primary)', letterSpacing: '-0.015em' }} {...props} />
           ),
           h2: ({ ...props }) => (
-            <h2 style={{ fontSize: 14, fontWeight: 700, margin: '6px 0 3px', color: 'var(--text-primary)' }} {...props} />
+            <h2 style={{ fontSize: '14.5px', fontWeight: 700, margin: '8px 0 4px', color: 'var(--text-primary)', letterSpacing: '-0.015em' }} {...props} />
           ),
           h3: ({ ...props }) => (
-            <h3 style={{ fontSize: 13, fontWeight: 600, margin: '4px 0 2px', color: 'var(--text-primary)' }} {...props} />
+            <h3 style={{ fontSize: '13.5px', fontWeight: 600, margin: '6px 0 3px', color: 'var(--text-primary)' }} {...props} />
           ),
           p: ({ children, ...props }) => (
-            <p style={{ margin: '0 0 6px 0', lineHeight: 1.6 }} {...props}>
+            <p style={{ margin: '0 0 8px 0', lineHeight: 1.65 }} {...props}>
               {children}
             </p>
           ),
           ul: ({ ...props }) => (
-            <ul style={{ margin: '4px 0 6px 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 3 }} {...props} />
+            <ul style={{ margin: '4px 0 8px 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }} {...props} />
           ),
           ol: ({ ...props }) => (
-            <ol style={{ margin: '4px 0 6px 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 3 }} {...props} />
+            <ol style={{ margin: '4px 0 8px 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }} {...props} />
           ),
           li: ({ ...props }) => (
-            <li style={{ margin: 0, lineHeight: 1.55 }} {...props} />
+            <li style={{ margin: 0, lineHeight: 1.6 }} {...props} />
           ),
           strong: ({ ...props }) => (
-            <strong style={{ fontWeight: 600, color: 'var(--text-primary)' }} {...props} />
+            <strong style={{ fontWeight: 650, color: 'var(--text-primary)' }} {...props} />
           ),
           a: ({ ...props }) => (
-            <a style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }} target="_blank" rel="noopener noreferrer" {...props} />
+            <a style={{ color: 'var(--accent-primary)', textDecoration: 'underline', textUnderlineOffset: '2px', fontWeight: 500 }} target="_blank" rel="noopener noreferrer" {...props} />
           ),
           code({ className, children, ...props }: any) {
             const match = /language-(\w+)/.exec(className || '');
@@ -131,12 +164,12 @@ function FormattedContent({ text, onClose }: { text: string; onClose: () => void
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 3,
+                    gap: 4,
                     background: 'var(--accent-subtle)',
                     border: '1px solid var(--accent-border)',
-                    padding: '1px 6px',
+                    padding: '1.5px 7px',
                     borderRadius: 'var(--radius-xs)',
-                    fontSize: '0.88em',
+                    fontSize: '12px',
                     fontFamily: 'var(--font-mono)',
                     color: 'var(--accent-primary)',
                     textDecoration: 'none',
@@ -144,7 +177,7 @@ function FormattedContent({ text, onClose }: { text: string; onClose: () => void
                   }}
                   title="Click to view Bulk Scan"
                 >
-                  <Layers size={10} />
+                  <Layers size={12} />
                   {bid}
                 </Link>
               );
@@ -159,12 +192,12 @@ function FormattedContent({ text, onClose }: { text: string; onClose: () => void
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 3,
+                    gap: 4,
                     background: 'var(--accent-subtle)',
                     border: '1px solid var(--accent-border)',
-                    padding: '1px 6px',
+                    padding: '1.5px 7px',
                     borderRadius: 'var(--radius-xs)',
-                    fontSize: '0.88em',
+                    fontSize: '12px',
                     fontFamily: 'var(--font-mono)',
                     color: 'var(--accent-primary)',
                     textDecoration: 'none',
@@ -172,7 +205,7 @@ function FormattedContent({ text, onClose }: { text: string; onClose: () => void
                   }}
                   title="Click to view Scan Details"
                 >
-                  <Pulse size={10} />
+                  <Pulse size={12} />
                   {sid}
                 </Link>
               );
@@ -190,12 +223,12 @@ function FormattedContent({ text, onClose }: { text: string; onClose: () => void
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 3,
+                    gap: 4,
                     background: 'var(--bg-elevated)',
                     border: '1px solid var(--border-default)',
-                    padding: '1px 6px',
+                    padding: '1.5px 7px',
                     borderRadius: 'var(--radius-xs)',
-                    fontSize: '0.88em',
+                    fontSize: '12px',
                     fontFamily: 'var(--font-mono)',
                     color: 'var(--text-primary)',
                     textDecoration: 'none',
@@ -203,7 +236,7 @@ function FormattedContent({ text, onClose }: { text: string; onClose: () => void
                   }}
                   title={`Click to Launch Scan Wizard on ${tgt}`}
                 >
-                  <Crosshair size={10} color="var(--accent-primary)" />
+                  <Crosshair size={12} color="var(--accent-primary)" />
                   {tgt}
                 </Link>
               );
@@ -213,12 +246,13 @@ function FormattedContent({ text, onClose }: { text: string; onClose: () => void
               <code
                 style={{
                   background: 'var(--bg-elevated)',
-                  padding: '2px 5px',
-                  borderRadius: 'var(--radius-xs)',
-                  fontSize: '0.88em',
+                  padding: '2px 6px',
+                  borderRadius: 4,
+                  fontSize: '12px',
                   fontFamily: 'var(--font-mono)',
                   color: 'var(--accent-primary)',
                   border: '1px solid var(--border-subtle)',
+                  fontWeight: 500,
                 }}
                 {...props}
               >
@@ -233,6 +267,7 @@ function FormattedContent({ text, onClose }: { text: string; onClose: () => void
     </div>
   );
 }
+
 
 interface AIMessageProps {
   message: Message;

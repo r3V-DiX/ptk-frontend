@@ -309,14 +309,22 @@ export default function ScanForm() {
     const searchParams = useSearchParams();
     const { tools: activeTools, allowedToolIds } = useActiveTools();
     const { quota: scanQuota } = useQuota('scans_per_month');
+    const { quota: dailyQuota } = useQuota('scans_per_day');
     const { data: policy } = useOrganizationPolicy();
 
-    const isScanExceeded = Boolean(
+    const isDailyExceeded = Boolean(
+        dailyQuota &&
+        !dailyQuota.unlimited &&
+        dailyQuota.remaining !== null &&
+        dailyQuota.remaining <= 0
+    );
+    const isMonthlyExceeded = Boolean(
         scanQuota &&
         !scanQuota.unlimited &&
         scanQuota.remaining !== null &&
         scanQuota.remaining <= 0
     );
+    const isScanExceeded = isDailyExceeded || isMonthlyExceeded;
     const planName = policy?.plan?.name ?? (policy?.plan?.tier ? policy.plan.tier.toUpperCase() : 'Starter');
 
     const [mode, setMode]               = useState<ScanMode>('single');
@@ -421,7 +429,11 @@ export default function ScanForm() {
     const handleSubmitSingle = async () => {
         setError(null);
         if (isScanExceeded) {
-            setError(`Monthly scan quota exceeded (${scanQuota?.used}/${scanQuota?.limit}). Please upgrade your plan.`);
+            setError(
+                isDailyExceeded
+                    ? `Personal daily scan quota exceeded (${dailyQuota?.used}/${dailyQuota?.limit}). Resets daily at 00:00 UTC.`
+                    : `Monthly scan quota exceeded (${scanQuota?.used}/${scanQuota?.limit}). Please upgrade your plan.`
+            );
             return;
         }
         if (!target.trim()) { setError('Enter a target domain or IP address.'); return; }
@@ -442,7 +454,11 @@ export default function ScanForm() {
     const handleSubmitBulk = async () => {
         setError(null);
         if (isScanExceeded) {
-            setError(`Monthly scan quota exceeded (${scanQuota?.used}/${scanQuota?.limit}). Please upgrade your plan.`);
+            setError(
+                isDailyExceeded
+                    ? `Personal daily scan quota exceeded (${dailyQuota?.used}/${dailyQuota?.limit}). Resets daily at 00:00 UTC.`
+                    : `Monthly scan quota exceeded (${scanQuota?.used}/${scanQuota?.limit}). Please upgrade your plan.`
+            );
             return;
         }
         if (!bulkTargets.length) { setError('Add at least one target.'); return; }
@@ -534,20 +550,24 @@ export default function ScanForm() {
                         </div>
                         <div>
                             <p className="text-xs font-bold" style={{ color: '#ef4444', margin: 0 }}>
-                                Monthly Scan Limit Reached ({scanQuota?.used} / {scanQuota?.limit} scans used)
+                                {isDailyExceeded
+                                    ? `Daily Scan Limit Reached (${dailyQuota?.used} / ${dailyQuota?.limit} scans used today)`
+                                    : `Monthly Scan Limit Reached (${scanQuota?.used} / ${scanQuota?.limit} scans used)`}
                             </p>
                             <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)', margin: 0 }}>
-                                Your organization on the <strong>{planName}</strong> plan has utilized 100% of allocated monthly scans. Upgrade your plan to increase scan capacity.
+                                {isDailyExceeded
+                                    ? `Your personal account on the ${planName} plan has reached the daily quota of ${dailyQuota?.limit} scans. Quotas reset daily at 00:00 UTC, or upgrade your plan.`
+                                    : `Your workspace on the ${planName} plan has utilized 100% of allocated monthly scans. Upgrade your plan to increase scan capacity.`}
                             </p>
                         </div>
                     </div>
                     <Link
-                        href="/dashboard/org-settings?tab=billing"
+                        href="/dashboard/settings?tab=plan"
                         className="px-3 py-1.5 text-xs font-semibold rounded-sm transition-opacity flex-shrink-0"
                         style={{
-                            backgroundColor: '#ef4444',
-                            color: '#fff',
-                            textDecoration: 'none',
+                            backgroundColor: 'rgba(239,68,68,0.2)',
+                            color: '#fca5a5',
+                            border: '1px solid rgba(239,68,68,0.4)',
                         }}
                     >
                         Upgrade Plan

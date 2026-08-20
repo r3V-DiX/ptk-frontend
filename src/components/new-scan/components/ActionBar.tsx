@@ -17,16 +17,16 @@ export default function ActionBar({ onBack, onNext, nextLabel, nextDisabled, loa
   const isLaunch = nextLabel === 'Launch Scan' || nextLabel === 'Deploy Schedule' || nextLabel === 'Launching...' || nextLabel === 'Review & Launch';
 
   return (
-    <div className="h-14 shrink-0 flex items-center justify-between px-5 md:px-7 border-t border-border bg-card">
+    <div className="h-14 shrink-0 flex items-center justify-between px-6 md:px-8 border-t border-border bg-card">
       {/* Back button */}
       <div>
         {onBack && (
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors"
           >
-            <ArrowLeft size={14} />
+            <ArrowLeft size={13} />
             Back
           </button>
         )}
@@ -38,20 +38,19 @@ export default function ActionBar({ onBack, onNext, nextLabel, nextDisabled, loa
         onClick={onNext}
         disabled={nextDisabled}
         className={cn(
-          'inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold transition-all shadow-sm',
+          'inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-all shadow-xs',
           nextDisabled
             ? 'border border-border bg-surface-2 text-text-disabled cursor-not-allowed opacity-60'
             : 'border border-transparent bg-primary text-text-inverse hover:brightness-110 active:scale-[0.98]'
         )}
       >
         {loading ? (
-          <Loader2 size={14} className="animate-spin" />
+          <Loader2 size={13} className="animate-spin" />
         ) : isLaunch ? (
           <Play size={12} fill="currentColor" />
-        ) : (
-          <ArrowRight size={14} />
-        )}
-        {nextLabel}
+        ) : null}
+        <span>{nextLabel}</span>
+        {!loading && !isLaunch && <ArrowRight size={13} />}
       </button>
     </div>
   );
