@@ -243,20 +243,20 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
 
               {/* Status Badge */}
               {isSuspended ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30 shadow-2xs">
-                  <span className="size-2 rounded-full bg-rose-500" />
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-rose-500/40 shadow-2xs">
+                  <span className="size-2 rounded-full bg-rose-500 shadow-sm shadow-rose-500/50" />
                   Suspended
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 shadow-2xs">
-                  <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-emerald-500/40 shadow-2xs">
+                  <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50 animate-pulse" />
                   Active
                 </span>
               )}
 
               {/* Role Badge */}
               {isPlatformAdmin ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 shadow-2xs">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-purple-500/40 shadow-2xs">
                   <Shield size={13} className="text-purple-600 dark:text-purple-400" />
                   Platform Admin
                 </span>
@@ -317,27 +317,27 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
         <div className="flex flex-wrap items-center gap-2.5 border-t lg:border-t-0 lg:border-l border-[var(--border-subtle)] pt-4 lg:pt-0 lg:pl-8">
           {/* Email Verification Status */}
           {user.is_email_verified ? (
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shadow-2xs">
-              <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400" />
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-emerald-500/40 shadow-2xs">
+              <CheckCircle2 size={15} className="text-emerald-600 dark:text-emerald-400" />
               Email Verified
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shadow-2xs">
-              <AlertTriangle size={14} className="text-amber-600 dark:text-amber-400" />
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-amber-500/40 shadow-2xs">
+              <AlertTriangle size={15} className="text-amber-600 dark:text-amber-400" />
               Email Unverified
             </span>
           )}
 
           {/* Google Linked */}
           {user.is_google_linked && (
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30 shadow-2xs">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-blue-500/40 shadow-2xs">
               Google SSO
             </span>
           )}
 
           {/* Microsoft Linked */}
           {user.is_microsoft_linked && (
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 shadow-2xs">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-cyan-500/40 shadow-2xs">
               Microsoft SSO
             </span>
           )}

@@ -446,13 +446,13 @@ function AdminUsersPageContent() {
                       {/* 2. Status Column */}
                       <td className="py-3 px-4">
                         {isSuspended ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30 shadow-2xs">
-                            <span className="size-1.5 rounded-full bg-rose-500" />
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-rose-500/40 shadow-2xs">
+                            <span className="size-1.5 rounded-full bg-rose-500 shadow-sm shadow-rose-500/50" />
                             Suspended
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 shadow-2xs">
-                            <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-emerald-500/40 shadow-2xs">
+                            <span className="size-1.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50 animate-pulse" />
                             Active
                           </span>
                         )}
@@ -461,12 +461,12 @@ function AdminUsersPageContent() {
                       {/* 3. Platform Role Column */}
                       <td className="py-3 px-4">
                         {isPlatformAdmin ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 shadow-2xs">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-purple-500/40 shadow-2xs">
                             <Shield size={12} className="text-purple-600 dark:text-purple-400" />
                             Platform Admin
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)]">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)]">
                             User
                           </span>
                         )}
