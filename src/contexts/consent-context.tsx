@@ -66,7 +66,7 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
     if (checkedRef.current) return;
     checkedRef.current = true;
     try {
-      const res = await ptkClient.get<ConsentStatus>('/api/v1/privacy/consent/status');
+      const res = await ptkClient.get<ConsentStatus>('/api/v2/privacy/consent/status');
       applyStatus(res.data);
     } catch {
       // Network failure — don't block. Real consent errors arrive via the event.

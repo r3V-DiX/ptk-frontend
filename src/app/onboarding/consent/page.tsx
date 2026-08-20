@@ -49,7 +49,7 @@ export default function ConsentPage() {
   const handleAccept = async () => {
     setAccepting(true);
     try {
-      await ptkClient.post('/api/v1/privacy/consent/accept', {
+      await ptkClient.post('/api/v2/privacy/consent/accept', {
         source_page: '/onboarding/consent',
         form_name: 'onboarding_consent_page',
       });

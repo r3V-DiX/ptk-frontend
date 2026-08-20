@@ -64,7 +64,7 @@ export default function ProfilePage() {
     setPrivacyLoading(true);
     try {
       const [statusRes, reqsRes] = await Promise.all([
-        ptkClient.get('/api/v1/privacy/consent/status'),
+        ptkClient.get('/api/v2/privacy/consent/status'),
         ptkClient.get('/api/v1/privacy/requests'),
       ]);
       setConsentStatus(statusRes.data);
@@ -139,7 +139,7 @@ export default function ProfilePage() {
   const handleWithdrawConsent = async () => {
     setSubmitting('withdraw_consent');
     try {
-      await ptkClient.post('/api/v1/privacy/consent/withdraw', {});
+      await ptkClient.post('/api/v2/privacy/consent/withdraw', {});
       success('Consent withdrawn successfully.');
       await loadPrivacy();
     } catch (e: any) {

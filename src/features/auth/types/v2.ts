@@ -151,6 +151,9 @@ export interface V2Identity {
   display_name?: string | null;
   avatar_url?: string | null;
   locale?: string | null;
+  is_google_linked?: boolean;
+  is_microsoft_linked?: boolean;
+  auth_providers?: string[];
   created_at?: string | null;
   updated_at?: string | null;
 }
@@ -202,6 +205,7 @@ export interface V2MeResponse {
   workspace?: V2Workspace | null;
   /** Placeholder — the backend returns [] until a feature-resolution story lands. */
   features: string[];
+  auth_providers?: string[];
 }
 
 // ─── Session / features ───────────────────────────────────────────────────────

@@ -103,6 +103,7 @@ export function mapV2IdentityToProfile(
   memberships?: V2MeResponse['memberships'],
   activeOrgId?: string | null,
   activeWorkspaceId?: string | null,
+  authProviders?: string[],
 ): UserProfile {
   const { first, last } = splitDisplayName(identity.display_name);
 
@@ -119,6 +120,20 @@ export function mapV2IdentityToProfile(
     orgRole = parseOrgRole(activeMembership?.role_id);
   }
 
+  const providers = authProviders ?? identity.auth_providers ?? [];
+  const isGoogleLinked = Boolean(
+    identity.is_google_linked ||
+    providers.includes('google') ||
+    providers.includes('oauth_google') ||
+    providers.includes('OAUTH_GOOGLE')
+  );
+  const isMicrosoftLinked = Boolean(
+    identity.is_microsoft_linked ||
+    providers.includes('microsoft') ||
+    providers.includes('oauth_microsoft') ||
+    providers.includes('OAUTH_MICROSOFT')
+  );
+
   return {
     id: identity.id,
     email: identity.primary_email,
@@ -133,9 +148,8 @@ export function mapV2IdentityToProfile(
     // (the identity only exists once its primary email was verified).
     isEmailVerified: true,
     profileImage: identity.avatar_url ?? null,
-    // OAuth linkage is a V2 credentials-inventory concern, not on the identity.
-    isGoogleLinked: false,
-    isMicrosoftLinked: false,
+    isGoogleLinked,
+    isMicrosoftLinked,
     accountType: identity.account_type,
     activeOrgId: activeOrgId ?? null,
     activeWorkspaceId: activeWorkspaceId ?? null,
@@ -301,7 +315,7 @@ class AuthServiceV2 {
       active_org_id: resolvedOrgId,
       active_workspace_id: me.active_workspace_id ?? null,
     });
-    return mapV2IdentityToProfile(me.identity, me.memberships, resolvedOrgId, me.active_workspace_id);
+    return mapV2IdentityToProfile(me.identity, me.memberships, resolvedOrgId, me.active_workspace_id, me.auth_providers);
   }
 
   /**

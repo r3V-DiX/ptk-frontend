@@ -50,7 +50,7 @@ export function ConsentWall() {
   const handleAccept = async () => {
     setAccepting(true);
     try {
-      await ptkClient.post('/api/v1/privacy/consent/accept', {
+      await ptkClient.post('/api/v2/privacy/consent/accept', {
         source_page: '/dashboard',
         form_name:   'consent_wall',
       });

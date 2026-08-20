@@ -112,8 +112,8 @@ function PrivacyCenterContent() {
         setLoading(true);
         try {
             const [statusRes, historyRes, reqRes] = await Promise.all([
-                ptkClient.get('/api/v1/privacy/consent/status'),
-                ptkClient.get('/api/v1/privacy/consent/history'),
+                ptkClient.get('/api/v2/privacy/consent/status'),
+                ptkClient.get('/api/v2/privacy/consent/history'),
                 ptkClient.get('/api/v1/privacy/requests'),
             ]);
             setConsentStatus(statusRes.data);
@@ -182,7 +182,7 @@ function PrivacyCenterContent() {
     const withdrawConsent = async () => {
         setSubmitting('withdraw_consent');
         try {
-            await ptkClient.post('/api/v1/privacy/consent/withdraw', {});
+            await ptkClient.post('/api/v2/privacy/consent/withdraw', {});
             success('Consent withdrawn. Your data will not be processed going forward.');
             await load();
         } catch (e: any) {
