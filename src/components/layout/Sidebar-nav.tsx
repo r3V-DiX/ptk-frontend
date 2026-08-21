@@ -66,10 +66,8 @@ export const NAV_WORKSPACES: NavWorkspace[] = [
     ],
   },
   {
-    label: 'Engagements & Reporting',
+    label: 'Reporting',
     items: [
-      { href: '/dashboard/engagements', label: 'Engagements', icon: <Briefcase size={18} weight="regular" /> },
-      { href: '/dashboard/clients',     label: 'Clients',     icon: <Users     size={18} weight="regular" /> },
       { href: '/dashboard/reports',     label: 'Reports',     icon: <ChartBar  size={18} weight="regular" /> },
     ],
   },
@@ -88,9 +86,10 @@ export const NAV_WORKSPACES: NavWorkspace[] = [
 export const NAV_MAIN        = NAV_WORKSPACES[0].items;
 export const NAV_ASSETS      = NAV_WORKSPACES[1].items;  // Targets, Scans, Bulk, Scheduled, Tools
 export const NAV_VULNS       = NAV_WORKSPACES[2].items;  // Findings, Threat Graph
-export const NAV_ENGAGEMENTS = NAV_WORKSPACES[3].items;  // Engagements, Clients, Reports
-export const NAV_REPORTS     = NAV_WORKSPACES[3].items.filter(i => i.href === '/dashboard/reports');
-export const NAV_MANAGE      = NAV_WORKSPACES[3].items.filter(i => i.href !== '/dashboard/reports'); // Engagements, Clients
+export const NAV_REPORTING   = NAV_WORKSPACES[3].items;  // Reports
+export const NAV_ENGAGEMENTS = NAV_REPORTING;
+export const NAV_REPORTS     = NAV_REPORTING;
+export const NAV_MANAGE      = [];
 export const NAV_SYSTEM      = NAV_WORKSPACES[4].items;  // Organization, Settings
 export const NAV_CONFIG      = NAV_WORKSPACES[4].items;
 

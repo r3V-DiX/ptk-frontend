@@ -12,7 +12,7 @@ import { useWorkspaceStore } from '@/lib/store/workspaceStore';
 import { getWorkspaceMeta } from '@/lib/shell/workspaces';
 import { LogoutConfirmModal } from '@/components/ui/GlobalModals';
 import {
-  NAV_MAIN, NAV_ASSETS, NAV_VULNS, NAV_ENGAGEMENTS, NAV_REPORTS, NAV_MANAGE, NAV_SYSTEM, NAV_CONFIG, NAV_ADMIN,
+  NAV_MAIN, NAV_ASSETS, NAV_VULNS, NAV_REPORTING, NAV_REPORTS, NAV_CONFIG, NAV_ADMIN,
   NavLink, SectionLabel, findNavItem, type NavItem, type NavWorkspace,
 } from './Sidebar-nav';
 import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
@@ -248,25 +248,17 @@ export function SidebarInner({
               );
             })}
 
-            {/* Engagements & Reporting — Engagements + Clients + Reports */}
-            <SectionLabel label="Engagements & Reporting" current={groupIsCurrent('Engagements & Reporting')} />
-            {NAV_ENGAGEMENTS.map(item => {
-              let locked = false;
-              if (!isAdmin) {
-                if (item.href.includes('engagements') && entitlements) locked = !entitlements.engagements;
-                if (item.href.includes('clients') && entitlements) locked = !entitlements.clients;
-              }
-              return (
-                <NavLink
-                  key={item.href}
-                  item={item}
-                  active={isActive(item.href)}
-                  onNavigate={onNavigate}
-                  locked={locked}
-                  allowPinning={allowPinning}
-                />
-              );
-            })}
+            {/* Reporting — Reports */}
+            <SectionLabel label="Reporting" current={groupIsCurrent('Reporting')} />
+            {NAV_REPORTING.map(item => (
+              <NavLink
+                key={item.href}
+                item={item}
+                active={isActive(item.href)}
+                onNavigate={onNavigate}
+                allowPinning={allowPinning}
+              />
+            ))}
 
             {/* Configuration — Org (org members only) + Settings */}
             <SectionLabel label="Configuration" current={groupIsCurrent('Configuration')} />
