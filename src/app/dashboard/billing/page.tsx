@@ -1047,20 +1047,28 @@ export default function PlansAndBillingPage() {
 
       {/* ── 8. Cancel Subscription Modal ──────────────────────────────────── */}
       {cancelModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fadeUp">
-          <div className="w-full max-w-lg rounded-3xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden ring-1 ring-white/10 space-y-0">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fadeUp"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCancelModalOpen(false);
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="downgrade-modal-title"
+        >
+          <div className="w-full max-w-xl rounded-3xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden ring-1 ring-white/10 space-y-0">
             {/* Modal Header */}
-            <div className="px-6 py-5 border-b border-[var(--border-default)] flex items-center justify-between bg-[var(--bg-elevated)]">
+            <div className="px-6 py-4.5 border-b border-[var(--border-default)] flex items-center justify-between bg-[var(--bg-elevated)]">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center justify-center">
-                  <WarningCircle size={22} weight="bold" />
+                <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                  <WarningCircle size={20} weight="bold" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[var(--text-primary)] m-0 leading-tight">
-                    Downgrade to Free Tier?
+                  <h3 id="downgrade-modal-title" className="text-base font-bold text-[var(--text-primary)] m-0 leading-tight">
+                    Downgrade to Free
                   </h3>
-                  <p className="text-[11px] text-[var(--text-muted)] m-0">
-                    Active Plan: {planName}
+                  <p className="text-[11px] text-[var(--text-muted)] m-0 mt-0.5 font-medium">
+                    Current plan: {planName}
                   </p>
                 </div>
               </div>
@@ -1068,66 +1076,112 @@ export default function PlansAndBillingPage() {
                 type="button"
                 onClick={() => setCancelModalOpen(false)}
                 className="w-8 h-8 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors flex items-center justify-center cursor-pointer border border-transparent hover:border-[var(--border-default)]"
+                aria-label="Close dialog"
               >
-                <X size={18} />
+                <X size={17} />
               </button>
             </div>
 
             {/* Modal Content */}
-            <div className="p-6 space-y-5">
+            <div className="p-6 space-y-4">
+              {/* Intro message */}
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed m-0">
-                Are you sure you want to cancel your <strong>{planName}</strong> subscription? Your plan benefits and premium capabilities will be downgraded immediately:
+                Your {planName} plan will be downgraded to the Free plan. Review the changes below before continuing.
               </p>
 
-              {/* Feature Impact Card */}
-              <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-4 space-y-3">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Quota & Feature Impact
+              {/* What changes comparison table */}
+              <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] overflow-hidden">
+                <div className="px-4 py-2.5 bg-[var(--bg-card)] border-b border-[var(--border-subtle)] flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wider">
+                    What changes
+                  </span>
+                  <div className="grid grid-cols-2 gap-4 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider text-right w-48 sm:w-56">
+                    <span>Current plan</span>
+                    <span>Free plan</span>
+                  </div>
                 </div>
-                <div className="space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[var(--text-secondary)]">Daily Scan Capacity:</span>
-                    <span className="font-semibold text-rose-500">Reduced to 4 / day</span>
+
+                <div className="divide-y divide-[var(--border-subtle)] text-xs">
+                  {/* Row 1: Daily scan capacity */}
+                  <div className="px-4 py-2.5 flex items-center justify-between">
+                    <span className="text-[var(--text-primary)] font-medium">Daily scan capacity</span>
+                    <div className="grid grid-cols-2 gap-4 text-right w-48 sm:w-56 font-mono text-[11px]">
+                      <span className="text-[var(--text-muted)]">{dailyLimit ? `${dailyLimit}/day` : '20/day'}</span>
+                      <span className="text-rose-600 dark:text-rose-400 font-semibold">{isOrgWorkspace ? '20/day' : '4/day'}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[var(--text-secondary)]">Active Targets:</span>
-                    <span className="font-semibold text-rose-500">Reduced to 2 assets</span>
+
+                  {/* Row 2: Active targets */}
+                  <div className="px-4 py-2.5 flex items-center justify-between">
+                    <span className="text-[var(--text-primary)] font-medium">Active targets</span>
+                    <div className="grid grid-cols-2 gap-4 text-right w-48 sm:w-56 font-mono text-[11px]">
+                      <span className="text-[var(--text-muted)]">{targetLimit ?? 25}</span>
+                      <span className="text-rose-600 dark:text-rose-400 font-semibold">{isOrgWorkspace ? '5' : '2'}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[var(--text-secondary)]">Advanced Scanners (WPScan, Nuclei, Sqlmap, Amass):</span>
-                    <span className="font-semibold text-rose-500">Locked</span>
+
+                  {/* Row 3: Advanced scanners */}
+                  <div className="px-4 py-2.5 flex items-center justify-between">
+                    <span className="text-[var(--text-primary)] font-medium">Advanced scanners</span>
+                    <div className="grid grid-cols-2 gap-4 text-right w-48 sm:w-56 text-[11px]">
+                      <span className="text-[var(--text-muted)]">Available</span>
+                      <span className="text-rose-600 dark:text-rose-400 font-semibold">Unavailable</span>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[var(--text-secondary)]">Automated Cron Schedules & AI Remediation:</span>
-                    <span className="font-semibold text-rose-500">Paused</span>
+
+                  {/* Row 4: Scheduled scans */}
+                  <div className="px-4 py-2.5 flex items-center justify-between">
+                    <span className="text-[var(--text-primary)] font-medium">Scheduled scans</span>
+                    <div className="grid grid-cols-2 gap-4 text-right w-48 sm:w-56 text-[11px]">
+                      <span className="text-[var(--text-muted)]">Available</span>
+                      <span className="text-amber-600 dark:text-amber-400 font-semibold">Paused</span>
+                    </div>
+                  </div>
+
+                  {/* Row 5: AI Remediation */}
+                  <div className="px-4 py-2.5 flex items-center justify-between">
+                    <span className="text-[var(--text-primary)] font-medium">AI Remediation</span>
+                    <div className="grid grid-cols-2 gap-4 text-right w-48 sm:w-56 text-[11px]">
+                      <span className="text-[var(--text-muted)]">Available</span>
+                      <span className="text-rose-600 dark:text-rose-400 font-semibold">Unavailable</span>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Reassurance Banner */}
-              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs">
-                <ShieldCheck size={18} weight="bold" className="shrink-0 mt-0.5" />
-                <span className="leading-normal">
-                  Your past scan reports, target inventory, and vulnerability records will remain safely saved in your account.
-                </span>
+              {/* Billing note */}
+              <div className="text-[11px] text-[var(--text-muted)] leading-relaxed flex items-center gap-1.5 px-1">
+                <CreditCard size={14} className="shrink-0 text-[var(--text-muted)]" />
+                <span>Your subscription will be downgraded immediately.</span>
+              </div>
+
+              {/* Data Safety Reassurance */}
+              <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs">
+                <ShieldCheck size={16} weight="bold" className="shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+                <div>
+                  <div className="font-bold text-[var(--text-primary)] text-xs">Your data is safe</div>
+                  <div className="text-[var(--text-secondary)] text-[11px] mt-0.5 leading-relaxed">
+                    Existing reports, targets, and vulnerability findings will remain available in your workspace.
+                  </div>
+                </div>
               </div>
             </div>
 
             {/* Modal Actions */}
-            <div className="px-6 py-4 border-t border-[var(--border-default)] bg-[var(--bg-elevated)] flex flex-col-reverse sm:flex-row items-center justify-end gap-3">
+            <div className="px-6 py-4 border-t border-[var(--border-default)] bg-[var(--bg-elevated)] flex flex-col-reverse sm:flex-row items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={handleCancelSubscription}
                 disabled={cancelling}
-                className="w-full sm:w-auto py-2.5 px-4 rounded-xl text-xs font-semibold text-rose-500 hover:text-white bg-rose-500/10 hover:bg-rose-600 border border-rose-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto py-2.5 px-4 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-500/10 border border-rose-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {cancelling ? (
                   <>
                     <SpinnerGap size={14} className="animate-spin" />
-                    <span>Processing Downgrade...</span>
+                    <span>Downgrading...</span>
                   </>
                 ) : (
-                  <span>Yes, Downgrade Workspace</span>
+                  <span>Downgrade to Free</span>
                 )}
               </button>
               <button
@@ -1135,12 +1189,13 @@ export default function PlansAndBillingPage() {
                 onClick={() => setCancelModalOpen(false)}
                 className="w-full sm:w-auto py-2.5 px-5 rounded-xl text-xs font-bold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
               >
-                <span>Keep Subscription</span>
+                <span>{planName.includes('Pro') ? 'Keep Pro' : 'Keep Subscription'}</span>
               </button>
             </div>
           </div>
         </div>
       )}
+
 
 
       {/* ── 9. Upgrade Success Celebration Modal ───────────────────────── */}
