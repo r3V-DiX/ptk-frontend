@@ -3,7 +3,8 @@
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search, ChevronDown, User, Settings, LogOut, Plus } from 'lucide-react';
+import { Search, ChevronDown, User, Settings, LogOut, Plus, CreditCard } from 'lucide-react';
+
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
 import { useNotificationContext } from '@/contexts/notification-context';
@@ -243,6 +244,16 @@ export function TopNavActions() {
                 </Link>
 
                 <Link
+                  href="/dashboard/billing"
+                  role="menuitem"
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors no-underline"
+                  onClick={() => setUserMenuOpen(false)}
+                >
+                  <CreditCard size={14} className="text-[var(--text-muted)]" />
+                  <span>Plans & Billing</span>
+                </Link>
+
+                <Link
                   href="/dashboard/settings"
                   role="menuitem"
                   className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors no-underline"
@@ -251,6 +262,7 @@ export function TopNavActions() {
                   <Settings size={14} className="text-[var(--text-muted)]" />
                   <span>Platform Preferences</span>
                 </Link>
+
 
                 <div className="my-1 border-t border-[var(--border-subtle)]" />
 

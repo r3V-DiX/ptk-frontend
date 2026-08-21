@@ -19,6 +19,7 @@ import {
   MagnifyingGlass,
   ShareNetwork,
   Buildings,
+  CreditCard,
 } from '@phosphor-icons/react';
 import { useSidebarStore } from '@/lib/store/sideBarStore';
 
@@ -75,12 +76,14 @@ export const NAV_WORKSPACES: NavWorkspace[] = [
   {
     label: 'Configuration',
     items: [
-      { href: '/dashboard/org-settings', label: 'Organization', icon: <Buildings size={18} weight="regular" /> },
-      { href: '/dashboard/profile',      label: 'Profile',      icon: <User      size={18} weight="regular" /> },
-      { href: '/dashboard/settings',     label: 'Settings',     icon: <Gear      size={18} weight="regular" /> },
+      { href: '/dashboard/billing',      label: 'Plans & Billing', icon: <CreditCard  size={18} weight="regular" /> },
+      { href: '/dashboard/org-settings', label: 'Organization',    icon: <Buildings   size={18} weight="regular" /> },
+      { href: '/dashboard/profile',      label: 'Profile',         icon: <User        size={18} weight="regular" /> },
+      { href: '/dashboard/settings',     label: 'Settings',        icon: <Gear        size={18} weight="regular" /> },
     ],
   },
 ];
+
 
 export const NAV_MAIN        = NAV_WORKSPACES[0].items;
 export const NAV_ASSETS      = NAV_WORKSPACES[1].items;  // Targets, Scans, Bulk, Scheduled, Tools

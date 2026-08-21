@@ -29,9 +29,11 @@ const breadcrumbMap: Record<string, string> = {
   clients:           'Clients',
   engagements:       'Engagements',
   targets:           'Targets',
+  billing:           'Plans & Billing',
   'org-settings':    'Organization',
   'manual-findings': 'Manual Findings',
 };
+
 
 function isIdSegment(seg: string): boolean {
   return (
