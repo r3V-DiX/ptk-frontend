@@ -43,10 +43,10 @@ export const WORKSPACES: WorkspaceMeta[] = [
   },
   {
     id: 'reporting',
-    label: 'Engagements & Reporting',
-    description: 'Engagements, clients & reports',
+    label: 'Reporting',
+    description: 'Security & compliance reports',
     icon: <FileBarChart size={16} strokeWidth={1.5} />,
-    keywords: ['reporting', 'reports', 'engagements', 'clients', 'exports'],
+    keywords: ['reporting', 'reports', 'exports', 'audit', 'compliance'],
   },
   {
     id: 'administration',

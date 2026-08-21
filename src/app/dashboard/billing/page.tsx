@@ -28,7 +28,9 @@ import {
   CalendarCheck,
   DownloadSimple,
   Trash,
+  X,
 } from '@phosphor-icons/react';
+
 
 
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
@@ -1045,31 +1047,84 @@ export default function PlansAndBillingPage() {
 
       {/* ── 8. Cancel Subscription Modal ──────────────────────────────────── */}
       {cancelModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeUp">
-          <div className="w-full max-w-md rounded-3xl bg-[var(--bg-card)] border-2 border-rose-500/30 shadow-2xl p-6 sm:p-7 space-y-5">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-500 flex items-center justify-center">
-              <WarningCircle size={26} weight="bold" />
-            </div>
-            <div>
-              <h3 className="text-lg font-black text-[var(--text-primary)] m-0">
-                Downgrade to Community Free?
-              </h3>
-              <p className="text-xs text-[var(--text-muted)] mt-1.5 leading-relaxed m-0">
-                Are you sure you want to cancel your {planName} subscription? Your workspace will revert to <strong>Community Free</strong> quotas (4 scans/day, 2 active targets) and advanced scanners will be locked.
-              </p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fadeUp">
+          <div className="w-full max-w-lg rounded-3xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden ring-1 ring-white/10 space-y-0">
+            {/* Modal Header */}
+            <div className="px-6 py-5 border-b border-[var(--border-default)] flex items-center justify-between bg-[var(--bg-elevated)]">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center justify-center">
+                  <WarningCircle size={22} weight="bold" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[var(--text-primary)] m-0 leading-tight">
+                    Downgrade to Free Tier?
+                  </h3>
+                  <p className="text-[11px] text-[var(--text-muted)] m-0">
+                    Active Plan: {planName}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCancelModalOpen(false)}
+                className="w-8 h-8 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors flex items-center justify-center cursor-pointer border border-transparent hover:border-[var(--border-default)]"
+              >
+                <X size={18} />
+              </button>
             </div>
 
-            <div className="flex items-center gap-3 pt-2">
+            {/* Modal Content */}
+            <div className="p-6 space-y-5">
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed m-0">
+                Are you sure you want to cancel your <strong>{planName}</strong> subscription? Your plan benefits and premium capabilities will be downgraded immediately:
+              </p>
+
+              {/* Feature Impact Card */}
+              <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-4 space-y-3">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  Quota & Feature Impact
+                </div>
+                <div className="space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[var(--text-secondary)]">Daily Scan Capacity:</span>
+                    <span className="font-semibold text-rose-500">Reduced to 4 / day</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[var(--text-secondary)]">Active Targets:</span>
+                    <span className="font-semibold text-rose-500">Reduced to 2 assets</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[var(--text-secondary)]">Advanced Scanners (WPScan, Nuclei, Sqlmap, Amass):</span>
+                    <span className="font-semibold text-rose-500">Locked</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[var(--text-secondary)]">Automated Cron Schedules & AI Remediation:</span>
+                    <span className="font-semibold text-rose-500">Paused</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Reassurance Banner */}
+              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs">
+                <ShieldCheck size={18} weight="bold" className="shrink-0 mt-0.5" />
+                <span className="leading-normal">
+                  Your past scan reports, target inventory, and vulnerability records will remain safely saved in your account.
+                </span>
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="px-6 py-4 border-t border-[var(--border-default)] bg-[var(--bg-elevated)] flex flex-col-reverse sm:flex-row items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={handleCancelSubscription}
                 disabled={cancelling}
-                className="flex-1 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto py-2.5 px-4 rounded-xl text-xs font-semibold text-rose-500 hover:text-white bg-rose-500/10 hover:bg-rose-600 border border-rose-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {cancelling ? (
                   <>
-                    <SpinnerGap size={15} className="animate-spin" />
-                    <span>Downgrading...</span>
+                    <SpinnerGap size={14} className="animate-spin" />
+                    <span>Processing Downgrade...</span>
                   </>
                 ) : (
                   <span>Yes, Downgrade Workspace</span>
@@ -1078,14 +1133,15 @@ export default function PlansAndBillingPage() {
               <button
                 type="button"
                 onClick={() => setCancelModalOpen(false)}
-                className="py-2.5 px-4 rounded-xl text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                className="w-full sm:w-auto py-2.5 px-5 rounded-xl text-xs font-bold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
               >
-                Keep Subscription
+                <span>Keep Subscription</span>
               </button>
             </div>
           </div>
         </div>
       )}
+
 
       {/* ── 9. Upgrade Success Celebration Modal ───────────────────────── */}
       {successModalData && (
