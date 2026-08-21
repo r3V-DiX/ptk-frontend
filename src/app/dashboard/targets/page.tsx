@@ -20,12 +20,14 @@ import ZeroState from '@/components/targets/ZeroState';
 import { useTargetFilters } from '@/components/targets/hooks/useTargetFilters';
 import { useTargetSelection } from '@/components/targets/hooks/useTargetSelection';
 import { useToast } from '@/contexts/toast-context';
+import { useAuth } from '@/contexts/auth-context';
 import { extractApiError } from '@/lib/utils/api-error';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 
 export default function TargetsPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { isPlatformAdmin } = useAuth();
     const { success: toastSuccess, warning: toastWarning, error: toastError } = useToast();
 
     const [apiTargets, setApiTargets] = useState<ApiTarget[]>([]);
@@ -37,7 +39,8 @@ export default function TargetsPage() {
     const targetQuota = policy?.quotas?.targets;
     const targetUsed = targetQuota?.used ?? apiTargets.filter(t => !t.is_group).length;
     const targetLimit = targetQuota?.limit ?? (planTier === 'FREE' ? 2 : planTier === 'PRO' ? 25 : null);
-    const isTargetLimitReached = targetLimit !== null && targetUsed >= targetLimit;
+    const isTargetLimitReached = !isPlatformAdmin && targetLimit !== null && targetUsed >= targetLimit;
+
 
     const filters = useTargetFilters(apiTargets);
     const selection = useTargetSelection(apiTargets);

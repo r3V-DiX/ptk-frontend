@@ -3,8 +3,10 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/contexts/auth-context';
 import { ptkClient } from '@/lib/api/client';
 import type { ApiTarget } from '@/app/dashboard/targets/shared';
+
 import { extractApiError } from '@/lib/utils/api-error';
 import TypeBadge from './TypeBadge';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
@@ -56,8 +58,10 @@ interface Props {
 }
 
 export default function BulkImportModal({ groups, onClose, onCreated, initialText }: Props) {
+  const { isPlatformAdmin } = useAuth();
   const [text, setText] = useState(initialText ?? '');
   const [parentId, setParentId] = useState('');
+
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<{ created: number; duplicates: number; errors: number } | null>(null);
   const [importFailed, setImportFailed] = useState(false);
@@ -229,7 +233,7 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
                     ? (errorMessage || 'Unable to communicate with the target registry API. Verify your connection or try again.')
                     : 'All valid perimeter assets have been cataloged into your active organization inventory.'}
                 </p>
-                {importFailed && errorMessage && (errorMessage.toLowerCase().includes('limit') || errorMessage.toLowerCase().includes('quota') || errorMessage.toLowerCase().includes('upgrade')) && (
+                {!isPlatformAdmin && importFailed && errorMessage && (errorMessage.toLowerCase().includes('limit') || errorMessage.toLowerCase().includes('quota') || errorMessage.toLowerCase().includes('upgrade')) && (
                   <div className="pt-2">
                     <Link
                       href="/pricing"
@@ -239,6 +243,7 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
                     </Link>
                   </div>
                 )}
+
               </div>
 
               {/* Summary Stats Grid */}

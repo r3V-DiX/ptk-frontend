@@ -3,8 +3,10 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/contexts/auth-context';
 import { ptkClient } from '@/lib/api/client';
 import type { ApiTarget } from '@/app/dashboard/targets/shared';
+
 
 const TYPE_COLORS: Record<string, string> = {
     domain:    'var(--accent-primary)',
@@ -51,6 +53,7 @@ export default function AddTargetModal({
     onClose:   () => void;
     onCreated: (t: ApiTarget) => void;
 }) {
+    const { isPlatformAdmin } = useAuth();
     const [host,     setHost]     = useState('');
     const [showMore, setShowMore] = useState(false);
     const [name,     setName]     = useState('');
@@ -58,6 +61,7 @@ export default function AddTargetModal({
     const [parentId, setParentId] = useState('');
     const [saving,   setSaving]   = useState(false);
     const [error,    setError]    = useState('');
+
 
     const detectedType = useMemo(() => detectType(host), [host]);
     const badgeColor   = detectedType ? (TYPE_COLORS[detectedType] ?? 'var(--accent-primary)') : 'var(--accent-primary)';
@@ -180,7 +184,7 @@ export default function AddTargetModal({
                     {error && (
                         <div style={{ padding: '10px 12px', fontSize: 11, color: 'var(--sev-high-text)', backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-sans)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                             <span>{error}</span>
-                            {(error.toLowerCase().includes('limit') || error.toLowerCase().includes('quota') || error.toLowerCase().includes('upgrade')) && (
+                            {!isPlatformAdmin && (error.toLowerCase().includes('limit') || error.toLowerCase().includes('quota') || error.toLowerCase().includes('upgrade')) && (
                                 <Link
                                     href="/pricing"
                                     style={{ flexShrink: 0, padding: '3px 8px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--accent-primary)', color: '#fff', fontSize: 11, fontWeight: 700, textDecoration: 'none' }}
@@ -190,6 +194,7 @@ export default function AddTargetModal({
                             )}
                         </div>
                     )}
+
                 </div>
 
                 {/* Footer */}

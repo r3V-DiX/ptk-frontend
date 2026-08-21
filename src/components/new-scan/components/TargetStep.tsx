@@ -7,7 +7,6 @@ import {
   HardDrives,
   Stack,
   Check,
-  CheckCircle,
   MagnifyingGlass,
   WarningCircle,
   X,

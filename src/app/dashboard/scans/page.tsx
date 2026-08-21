@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ptkClient } from '@/lib/api/client';
 import { Play, RefreshCw, AlertTriangle, Radar, ArrowRight, Sparkles, Layers, Terminal } from 'lucide-react';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
+import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
 import { useEntitlement, useQuota, useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 
@@ -25,6 +26,7 @@ function normaliseBulk(b: BulkScan): BulkScan {
 }
 
 export default function ScansPage() {
+    const { isPlatformAdmin } = useAuth();
     const [singles,    setSingles]    = useState<SingleScan[]>([]);
     const [bulks,      setBulks]      = useState<BulkScan[]>([]);
     const [singlesTotal, setSinglesTotal] = useState(0);
@@ -43,10 +45,11 @@ export default function ScansPage() {
     const { data: policy } = useOrganizationPolicy();
     const dailyQuota = policy?.quotas?.scans_per_day;
     const monthlyQuota = policy?.quotas?.scans_per_month;
-    const isDailyExceeded = Boolean(dailyQuota && dailyQuota.limit !== null && dailyQuota.used >= dailyQuota.limit);
-    const isMonthlyExceeded = Boolean(monthlyQuota && monthlyQuota.limit !== null && monthlyQuota.used >= monthlyQuota.limit);
+    const isDailyExceeded = !isPlatformAdmin && Boolean(dailyQuota && dailyQuota.limit !== null && dailyQuota.used >= dailyQuota.limit);
+    const isMonthlyExceeded = !isPlatformAdmin && Boolean(monthlyQuota && monthlyQuota.limit !== null && monthlyQuota.used >= monthlyQuota.limit);
     const isScanExceeded = isDailyExceeded || isMonthlyExceeded;
     const planName = policy?.plan?.name ?? (policy?.plan?.tier ? policy.plan.tier.toUpperCase() : 'Starter');
+
 
     // Merge polled items into existing list (upsert by id, prepend new ones)
     function mergeInto<T extends { id: string }>(existing: T[], fresh: T[]): T[] {

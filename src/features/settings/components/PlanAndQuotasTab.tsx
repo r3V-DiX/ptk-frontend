@@ -2,11 +2,13 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Lightning, Shield, WarningCircle, Sparkle, Check, ArrowRight, SpinnerGap } from '@phosphor-icons/react';
+import { Lightning, Shield, WarningCircle, Sparkle, Check, ArrowRight, SpinnerGap, ShieldCheck } from '@phosphor-icons/react';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { useToast } from '@/contexts/toast-context';
+import { useAuth } from '@/contexts/auth-context';
 import { ptkClient } from '@/lib/api/client';
 import { Card } from './SettingsUiPrimitives';
+
 
 const INDIVIDUAL_PLANS = [
     {
@@ -90,27 +92,28 @@ const BUSINESS_PLANS = [
 
 export function PlanAndQuotasTab() {
     const { data: policy, refetch } = useOrganizationPolicy();
+    const { isPlatformAdmin } = useAuth();
     const { success: toastSuccess, error: toastError } = useToast();
     const [upgradingId, setUpgradingId] = useState<string | null>(null);
 
     const isOrgWorkspace = policy?.scope === 'organization' || (!policy?.scope && Boolean(policy?.organization_id && !policy?.organization_id.startsWith('personal')));
     const planTier = (policy?.plan?.tier ?? 'FREE').toUpperCase();
-    const planName = policy?.plan?.name ?? (planTier === 'FREE' ? (isOrgWorkspace ? 'Team Starter' : 'Community Free') : `${planTier} Plan`);
+    const planName = isPlatformAdmin ? 'Platform Admin (Universal)' : (policy?.plan?.name ?? (planTier === 'FREE' ? (isOrgWorkspace ? 'Team Starter' : 'Community Free') : `${planTier} Plan`));
 
     const dailyQuota = policy?.quotas?.scans_per_day;
     const monthlyQuota = policy?.quotas?.scans_per_month;
     const targetQuota = policy?.quotas?.targets;
 
     const dailyUsed = dailyQuota?.used ?? 0;
-    const dailyLimit = dailyQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 20 : 4) : planTier === 'PRO' ? (isOrgWorkspace ? 50 : 20) : null);
+    const dailyLimit = isPlatformAdmin ? null : (dailyQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 20 : 4) : planTier === 'PRO' ? (isOrgWorkspace ? 50 : 20) : null));
     const dailyPct = dailyLimit ? Math.min(100, Math.round((dailyUsed / dailyLimit) * 100)) : 0;
 
     const monthlyUsed = monthlyQuota?.used ?? 0;
-    const monthlyLimit = monthlyQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 50 : 20) : planTier === 'PRO' ? (isOrgWorkspace ? 1000 : 500) : null);
+    const monthlyLimit = isPlatformAdmin ? null : (monthlyQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 50 : 20) : planTier === 'PRO' ? (isOrgWorkspace ? 1000 : 500) : null));
     const monthlyPct = monthlyLimit ? Math.min(100, Math.round((monthlyUsed / monthlyLimit) * 100)) : 0;
 
     const targetUsed = targetQuota?.used ?? 0;
-    const targetLimit = targetQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 5 : 2) : planTier === 'PRO' ? (isOrgWorkspace ? 50 : 25) : null);
+    const targetLimit = isPlatformAdmin ? null : (targetQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 5 : 2) : planTier === 'PRO' ? (isOrgWorkspace ? 50 : 25) : null));
     const targetPct = targetLimit ? Math.min(100, Math.round((targetUsed / targetLimit) * 100)) : 0;
 
     const entitlements = policy?.entitlements ?? {};
@@ -141,16 +144,18 @@ export function PlanAndQuotasTab() {
                 title="Current Plan & Capacity Quotas"
                 subtitle="Live server-authoritative entitlement and consumption metrics"
                 action={
-                    <Link
-                        href="/pricing"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent-primary)] text-white text-xs font-bold transition-all hover:opacity-90 no-underline shadow-2xs"
-                    >
-                        <span>Compare All Plans</span>
-                    </Link>
+                    !isPlatformAdmin ? (
+                        <Link
+                            href="/pricing"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent-primary)] text-white text-xs font-bold transition-all hover:opacity-90 no-underline shadow-2xs"
+                        >
+                            <span>Compare All Plans</span>
+                        </Link>
+                    ) : undefined
                 }
             >
                 <div className="space-y-5">
-                    {dailyLimit !== null && dailyUsed >= dailyLimit && (
+                    {!isPlatformAdmin && dailyLimit !== null && dailyUsed >= dailyLimit && (
                         <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 text-xs">
                             <div className="flex items-center gap-2.5 text-amber-400 font-medium">
                                 <WarningCircle size={18} weight="bold" className="shrink-0 text-amber-400" />
@@ -173,7 +178,7 @@ export function PlanAndQuotasTab() {
                             <div className="text-base sm:text-lg font-black text-[var(--text-primary)] mt-0.5">{planName}</div>
                         </div>
                         <span className="px-3 py-1 rounded-full bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-xs font-mono font-bold text-[var(--accent-primary-text)]">
-                            {planTier} TIER
+                            {isPlatformAdmin ? 'PLATFORM ADMIN' : `${planTier} TIER`}
                         </span>
                     </div>
 
@@ -236,115 +241,135 @@ export function PlanAndQuotasTab() {
             </Card>
 
             {/* ── UPGRADE & PLAN SWITCHING CARDS ── */}
-            <Card
-                icon={<Sparkle size={16} />}
-                title="Subscription Plans & Tier Upgrade"
-                subtitle={`Select a plan for your ${isOrgWorkspace ? 'organization' : 'personal account'} to immediately activate higher limits and advanced scanner tools`}
-            >
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {availablePlans.map((p) => {
-                        const isCurrent = policy?.plan?.tier && policy.plan.tier.toUpperCase() === p.tier.toUpperCase();
+            {isPlatformAdmin ? (
+                <Card
+                    icon={<ShieldCheck size={16} />}
+                    title="Platform Administrator Authority"
+                    subtitle="Unrestricted system-wide access and continuous scan capabilities"
+                >
+                    <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--accent-border)] flex items-start gap-3.5">
+                        <div className="p-2.5 rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] shrink-0">
+                            <ShieldCheck size={24} weight="bold" />
+                        </div>
+                        <div>
+                            <div className="text-sm font-bold text-[var(--text-primary)]">Platform Admin Active</div>
+                            <p className="text-xs text-[var(--text-muted)] mt-1 mb-0 leading-relaxed">
+                                You are logged in with Platform Administrator privileges. All security scanner tools (including Nuclei, Nikto, and WPScan), bulk multi-target scanning, scheduled triggers, and reporting capabilities operate without plan-tier restrictions or quota exhaustion limits.
+                            </p>
+                        </div>
+                    </div>
+                </Card>
+            ) : (
+                <Card
+                    icon={<Sparkle size={16} />}
+                    title="Subscription Plans & Tier Upgrade"
+                    subtitle={`Select a plan for your ${isOrgWorkspace ? 'organization' : 'personal account'} to immediately activate higher limits and advanced scanner tools`}
+                >
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {availablePlans.map((p) => {
+                            const isCurrent = policy?.plan?.tier && policy.plan.tier.toUpperCase() === p.tier.toUpperCase();
 
-                        return (
-                            <div
-                                key={p.id}
-                                className={`rounded-2xl p-5 border flex flex-col justify-between transition-all ${
-                                    isCurrent
-                                        ? 'bg-[var(--bg-elevated)] border-emerald-500/40 shadow-xs'
-                                        : p.highlighted
-                                        ? 'bg-[var(--bg-card)] border-[var(--accent-primary)] shadow-sm'
-                                        : 'bg-[var(--bg-card)] border-[var(--border-default)]'
-                                }`}
-                            >
-                                <div>
-                                    <div className="flex items-center justify-between gap-2 mb-2">
-                                        <h3 className="text-base font-bold text-[var(--text-primary)] m-0">{p.name}</h3>
+                            return (
+                                <div
+                                    key={p.id}
+                                    className={`rounded-2xl p-5 border flex flex-col justify-between transition-all ${
+                                        isCurrent
+                                            ? 'bg-[var(--bg-elevated)] border-emerald-500/40 shadow-xs'
+                                            : p.highlighted
+                                            ? 'bg-[var(--bg-card)] border-[var(--accent-primary)] shadow-sm'
+                                            : 'bg-[var(--bg-card)] border-[var(--border-default)]'
+                                    }`}
+                                >
+                                    <div>
+                                        <div className="flex items-center justify-between gap-2 mb-2">
+                                            <h3 className="text-base font-bold text-[var(--text-primary)] m-0">{p.name}</h3>
+                                            {isCurrent ? (
+                                                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 text-[10px] font-bold uppercase tracking-wider">
+                                                    Active Plan
+                                                </span>
+                                            ) : p.highlighted ? (
+                                                <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] text-[10px] font-bold uppercase tracking-wider">
+                                                    Recommended
+                                                </span>
+                                            ) : null}
+                                        </div>
+
+                                        <p className="text-xs text-[var(--text-muted)] m-0 mb-3">{p.tagline}</p>
+
+                                        <div className="text-xl font-black text-[var(--text-primary)] mb-3">{p.price}</div>
+
+                                        {/* Quota Highlights */}
+                                        <div className="grid grid-cols-2 gap-2 mb-4 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs">
+                                            <div>
+                                                <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Daily Limit</span>
+                                                <strong className="text-[var(--text-primary)]">{p.scansDaily}</strong>
+                                            </div>
+                                            <div>
+                                                <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Targets Capacity</span>
+                                                <strong className="text-[var(--text-primary)]">{p.targets}</strong>
+                                            </div>
+                                        </div>
+
+                                        {/* Feature list */}
+                                        <ul className="space-y-2 mb-5 p-0 list-none text-xs text-[var(--text-secondary)]">
+                                            {p.features.map((feat, fIdx) => (
+                                                <li key={fIdx} className="flex items-center gap-2">
+                                                    <Check size={14} className="text-[var(--status-success)] shrink-0" weight="bold" />
+                                                    <span>{feat}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+
+                                    {/* Action Button */}
+                                    <div>
                                         {isCurrent ? (
-                                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 text-[10px] font-bold uppercase tracking-wider">
-                                                Active Plan
-                                            </span>
-                                        ) : p.highlighted ? (
-                                            <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] text-[10px] font-bold uppercase tracking-wider">
-                                                Recommended
-                                            </span>
-                                        ) : null}
+                                            <button
+                                                type="button"
+                                                disabled
+                                                className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center gap-1.5 cursor-default"
+                                            >
+                                                <Check size={15} weight="bold" />
+                                                <span>Current Active Plan</span>
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleSwitchPlan(p.id, p.name)}
+                                                disabled={upgradingId === p.id}
+                                                className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] transition-all flex items-center justify-center gap-2 shadow-2xs cursor-pointer disabled:opacity-50"
+                                            >
+                                                {upgradingId === p.id ? (
+                                                    <>
+                                                        <SpinnerGap size={15} className="animate-spin" />
+                                                        <span>Activating Plan...</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <span>Switch to {p.name}</span>
+                                                        <ArrowRight size={14} weight="bold" />
+                                                    </>
+                                                )}
+                                            </button>
+                                        )}
                                     </div>
-
-                                    <p className="text-xs text-[var(--text-muted)] m-0 mb-3">{p.tagline}</p>
-
-                                    <div className="text-xl font-black text-[var(--text-primary)] mb-3">{p.price}</div>
-
-                                    {/* Quota Highlights */}
-                                    <div className="grid grid-cols-2 gap-2 mb-4 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs">
-                                        <div>
-                                            <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Daily Limit</span>
-                                            <strong className="text-[var(--text-primary)]">{p.scansDaily}</strong>
-                                        </div>
-                                        <div>
-                                            <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Targets Capacity</span>
-                                            <strong className="text-[var(--text-primary)]">{p.targets}</strong>
-                                        </div>
-                                    </div>
-
-                                    {/* Feature list */}
-                                    <ul className="space-y-2 mb-5 p-0 list-none text-xs text-[var(--text-secondary)]">
-                                        {p.features.map((feat, fIdx) => (
-                                            <li key={fIdx} className="flex items-center gap-2">
-                                                <Check size={14} className="text-[var(--status-success)] shrink-0" weight="bold" />
-                                                <span>{feat}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
                                 </div>
-
-                                {/* Action Button */}
-                                <div>
-                                    {isCurrent ? (
-                                        <button
-                                            type="button"
-                                            disabled
-                                            className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center gap-1.5 cursor-default"
-                                        >
-                                            <Check size={15} weight="bold" />
-                                            <span>Current Active Plan</span>
-                                        </button>
-                                    ) : (
-                                        <button
-                                            type="button"
-                                            onClick={() => handleSwitchPlan(p.id, p.name)}
-                                            disabled={upgradingId === p.id}
-                                            className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] transition-all flex items-center justify-center gap-2 shadow-2xs cursor-pointer disabled:opacity-50"
-                                        >
-                                            {upgradingId === p.id ? (
-                                                <>
-                                                    <SpinnerGap size={15} className="animate-spin" />
-                                                    <span>Activating Plan...</span>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <span>Switch to {p.name}</span>
-                                                    <ArrowRight size={14} weight="bold" />
-                                                </>
-                                            )}
-                                        </button>
-                                    )}
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            </Card>
+                            );
+                        })}
+                    </div>
+                </Card>
+            )}
 
             <Card icon={<Shield size={16} />} title="Feature Entitlements" subtitle="Capabilities activated for your account">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {[
                         { name: 'Core Scanning Tools (Nmap, Nuclei, SSLScan, Nikto, Trivy)', enabled: true },
                         { name: 'Live HTML Reports', enabled: true },
-                        { name: 'PDF Report Export', enabled: Boolean(entitlements['reports.export_pdf'] || entitlements['export_reports'] || planTier !== 'FREE') },
+                        { name: 'PDF Report Export', enabled: Boolean(isPlatformAdmin || entitlements['reports.export_pdf'] || entitlements['export_reports'] || planTier !== 'FREE') },
                         { name: 'CSV Data Export', enabled: true },
-                        { name: 'AI Findings Remediation', enabled: Boolean(entitlements['ai_features'] || planTier !== 'FREE') },
-                        { name: 'Scheduled Automated Scans', enabled: Boolean(entitlements['scheduled_scans'] || planTier !== 'FREE') },
-                        { name: 'Bulk Multi-Target Scans', enabled: Boolean(entitlements['bulk_scans'] || planTier === 'ENTERPRISE') },
+                        { name: 'AI Findings Remediation', enabled: Boolean(isPlatformAdmin || entitlements['ai_features'] || planTier !== 'FREE') },
+                        { name: 'Scheduled Automated Scans', enabled: Boolean(isPlatformAdmin || entitlements['scheduled_scans'] || planTier !== 'FREE') },
+                        { name: 'Bulk Multi-Target Scans', enabled: Boolean(isPlatformAdmin || entitlements['bulk_scans'] || planTier === 'ENTERPRISE') },
                     ].map((feat) => (
                         <div
                             key={feat.name}
@@ -363,4 +388,5 @@ export function PlanAndQuotasTab() {
         </div>
     );
 }
+
 

@@ -5,22 +5,12 @@ import React from 'react';
 import type { ScanMode } from './ModeSwitcher';
 import {
   Globe,
-  Target,
   ShieldWarning,
-  Lightning,
-  Sparkle,
-  Gear,
   Clock,
   Stack,
-  Bell,
   Check,
   PencilSimple,
   WarningCircle,
-  SlidersHorizontal,
-  HardDrives,
-  EnvelopeSimple,
-  Bug,
-  Package,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
 import { PRIMARY_PROFILES, getPreset, toolLabel } from './PresetPicker';

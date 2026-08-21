@@ -8,6 +8,8 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   ArrowRight,
+  Play,
+  WarningCircle,
 } from '@phosphor-icons/react';
 import { ptkClient } from '@/lib/api/client';
 import { targetsAPI } from '@/features/targets/services/targets.service';
@@ -16,6 +18,7 @@ import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled
 import type { CreateScheduledScanPayload } from '@/features/scheduled-scans/types';
 import { extractError } from './shared';
 import { useToast } from '@/contexts/toast-context';
+import { useAuth } from '@/contexts/auth-context';
 import { type ScanMode } from './components/ModeSwitcher';
 import { useToolsState } from './components/ToolsPanel';
 import { SchedulePanel, getActiveCron } from './components/SchedulePanel';
@@ -23,10 +26,7 @@ import { ReviewPanel } from './components/ReviewPanel';
 import { PresetPicker, getPreset, PRIMARY_PROFILES } from './components/PresetPicker';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
 import { useQuota, useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
-import { AlertTriangle, Play } from 'lucide-react';
 import TargetStep   from './components/TargetStep';
-import ActionBar    from './components/ActionBar';
-import LaunchReview from './components/LaunchReview';
 import ToolsStep    from './components/ToolsStep';
 import NewScanHeader from './components/NewScanHeader';
 import StepBar       from './components/StepBar';
@@ -50,6 +50,7 @@ function getSteps(m: ScanMode, isCustom: boolean): string[] {
 export default function NewScanForm() {
   const router       = useRouter();
   const searchParams = useSearchParams();
+  const { isPlatformAdmin } = useAuth();
   const { warning: toastWarning } = useToast();
 
   // ── Active tools ───────────────────────────────────────────────────────
@@ -61,18 +62,19 @@ export default function NewScanForm() {
   const { quota: monthlyQuota } = useQuota('scans_per_month');
   const { data: policy } = useOrganizationPolicy();
 
-  const isDailyExceeded = Boolean(
+  const isDailyExceeded = !isPlatformAdmin && Boolean(
     dailyQuota &&
     !dailyQuota.unlimited &&
     dailyQuota.remaining !== null &&
     dailyQuota.remaining <= 0
   );
-  const isMonthlyExceeded = Boolean(
+  const isMonthlyExceeded = !isPlatformAdmin && Boolean(
     monthlyQuota &&
     !monthlyQuota.unlimited &&
     monthlyQuota.remaining !== null &&
     monthlyQuota.remaining <= 0
   );
+
   const isQuotaExceeded = isDailyExceeded || isMonthlyExceeded;
 
   // ── Mode ───────────────────────────────────────────────────────────────
@@ -392,7 +394,7 @@ export default function NewScanForm() {
         <div className="mt-5 p-4 rounded-xl border border-red-500/30 bg-red-500/10 flex items-center justify-between gap-4 shrink-0 shadow-xs">
           <div className="flex items-center gap-3">
             <div className="size-9 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center shrink-0 border border-red-500/30">
-              <AlertTriangle size={18} strokeWidth={2.2} />
+              <WarningCircle size={18} weight="bold" />
             </div>
             <div>
               <p className="text-xs font-bold text-red-400 m-0">
@@ -542,7 +544,7 @@ export default function NewScanForm() {
               <button
                 type="button"
                 onClick={() => setStep(step - 1)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <ArrowLeft size={13} />
                 <span>Back</span>
@@ -553,7 +555,7 @@ export default function NewScanForm() {
               onClick={handleNext}
               disabled={nextDisabled}
               className={cn(
-                'inline-flex items-center justify-center gap-2 rounded-lg px-6 py-2.5 min-w-[120px] text-xs font-semibold transition-all duration-150 shadow-xs',
+                'inline-flex items-center justify-center gap-2 rounded-lg px-6 py-2.5 min-w-[120px] text-xs font-semibold transition-all duration-150 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
                 nextDisabled
                   ? 'border border-border bg-surface-2 text-text-disabled cursor-not-allowed opacity-60'
                   : 'border border-transparent bg-primary !text-white hover:bg-primary/90 active:scale-[0.98] cursor-pointer shadow-sm'

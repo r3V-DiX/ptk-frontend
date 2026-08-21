@@ -6,8 +6,10 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { X } from 'lucide-react';
+import { useAuth } from '@/contexts/auth-context';
 import { ptkClient } from '@/lib/api/client';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
+
 
 const NMAP_PROFILES = [
   {
@@ -54,7 +56,9 @@ function extractErrorMessage(err: unknown): string {
 
 export default function NmapBulkModal({ subdomains, parentTarget, onClose, onLaunched }: Props) {
   const router = useRouter();
+  const { isPlatformAdmin } = useAuth();
   const [profile, setProfile] = useState<NmapProfile>('standard');
+
   const [targets, setTargets] = useState<string[]>(subdomains);
   const [editMode, setEditMode] = useState(false);
   const [editText, setEditText] = useState(subdomains.join('\n'));
@@ -355,7 +359,7 @@ export default function NmapBulkModal({ subdomains, parentTarget, onClose, onLau
                 </svg>
                 <span style={{ lineHeight: 1.4 }}>{error}</span>
               </div>
-              {(error.toLowerCase().includes('quota') || error.toLowerCase().includes('limit') || error.toLowerCase().includes('upgrade')) && (
+              {!isPlatformAdmin && (error.toLowerCase().includes('quota') || error.toLowerCase().includes('limit') || error.toLowerCase().includes('upgrade')) && (
                 <Link
                   href="/pricing"
                   style={{
@@ -367,6 +371,7 @@ export default function NmapBulkModal({ subdomains, parentTarget, onClose, onLau
                   Upgrade
                 </Link>
               )}
+
             </div>
           )}
         </div>

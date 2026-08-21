@@ -3,8 +3,10 @@
 import React from 'react';
 import Link from 'next/link';
 import { Target, Clock, Wrench, Bell, AlertCircle } from 'lucide-react';
+import { useAuth } from '@/contexts/auth-context';
 import { getTool } from '@/lib/config/tools';
 import { describeLocal } from '../CronPreview';
+
 
 interface Props {
   target: string;
@@ -47,7 +49,9 @@ export default function ScheduleReviewStep({
   notifyComplete, setNotifyComplete, notifyFail, setNotifyFail,
   submitError, isEdit,
 }: Props) {
+  const { isPlatformAdmin } = useAuth();
   const cronDescription = activeCron ? describeLocal(activeCron) : '—';
+
 
   return (
     <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
@@ -121,7 +125,7 @@ export default function ScheduleReviewStep({
                 {submitError}
               </span>
             </div>
-            {(submitError.toLowerCase().includes('quota') || submitError.toLowerCase().includes('limit') || submitError.toLowerCase().includes('upgrade')) && (
+            {!isPlatformAdmin && (submitError.toLowerCase().includes('quota') || submitError.toLowerCase().includes('limit') || submitError.toLowerCase().includes('upgrade')) && (
               <Link
                 href="/pricing"
                 style={{
@@ -133,6 +137,7 @@ export default function ScheduleReviewStep({
                 Upgrade
               </Link>
             )}
+
           </div>
         )}
       </div>

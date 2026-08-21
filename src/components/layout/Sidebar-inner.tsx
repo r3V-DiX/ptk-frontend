@@ -213,8 +213,10 @@ export function SidebarInner({
             <SectionLabel label="Assets & Operations" current={groupIsCurrent('Assets & Operations')} />
             {NAV_ASSETS.map(item => {
               let locked = false;
-              if (item.href.includes('bulk-scans') && entitlements) locked = !entitlements.bulk_scans;
-              if (item.href.includes('scheduled-scans') && entitlements) locked = !entitlements.scheduled_scans;
+              if (!isAdmin) {
+                if (item.href.includes('bulk-scans') && entitlements) locked = !entitlements.bulk_scans;
+                if (item.href.includes('scheduled-scans') && entitlements) locked = !entitlements.scheduled_scans;
+              }
               return (
                 <NavLink
                   key={item.href}
@@ -231,7 +233,9 @@ export function SidebarInner({
             <SectionLabel label="Vulnerabilities" current={groupIsCurrent('Vulnerabilities')} />
             {NAV_VULNS.map(item => {
               let locked = false;
-              if (item.href.includes('graph') && entitlements) locked = !entitlements.threat_graph;
+              if (!isAdmin) {
+                if (item.href.includes('graph') && entitlements) locked = !entitlements.threat_graph;
+              }
               return (
                 <NavLink
                   key={item.href}
@@ -248,8 +252,10 @@ export function SidebarInner({
             <SectionLabel label="Engagements & Reporting" current={groupIsCurrent('Engagements & Reporting')} />
             {NAV_ENGAGEMENTS.map(item => {
               let locked = false;
-              if (item.href.includes('engagements') && entitlements) locked = !entitlements.engagements;
-              if (item.href.includes('clients') && entitlements) locked = !entitlements.clients;
+              if (!isAdmin) {
+                if (item.href.includes('engagements') && entitlements) locked = !entitlements.engagements;
+                if (item.href.includes('clients') && entitlements) locked = !entitlements.clients;
+              }
               return (
                 <NavLink
                   key={item.href}

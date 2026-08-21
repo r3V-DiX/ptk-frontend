@@ -13,6 +13,7 @@ import { ptkClient } from '@/lib/api/client';
 import { extractApiError } from '@/lib/utils/api-error';
 import { PRESETS, getPreset, AIPresetSuggestion, toolLabel } from '@/components/new-scan/components/PresetPicker';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
+import { useAuth } from '@/contexts/auth-context';
 
 export interface PresetModalProps {
     targetHost:  string;
@@ -28,7 +29,9 @@ export default function PresetModal({
     targetHost, targetId, isGroup, childHosts, childCount, onClose, onLaunched,
 }: PresetModalProps) {
     const router = useRouter();
+    const { isPlatformAdmin } = useAuth();
     const [selected,  setSelected]  = useState('quick');
+
     const [launching, setLaunching] = useState(false);
     const [error,     setError]     = useState('');
     const [customTools, setCustomTools] = useState<string[]>([]);
@@ -257,7 +260,7 @@ export default function PresetModal({
                         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
                     }}>
                         <span style={{ lineHeight: 1.4 }}>{error}</span>
-                        {(error.toLowerCase().includes('quota') || error.toLowerCase().includes('limit') || error.toLowerCase().includes('upgrade')) && (
+                        {!isPlatformAdmin && (error.toLowerCase().includes('quota') || error.toLowerCase().includes('limit') || error.toLowerCase().includes('upgrade')) && (
                             <Link
                                 href="/pricing"
                                 style={{
@@ -269,6 +272,7 @@ export default function PresetModal({
                                 Upgrade
                             </Link>
                         )}
+
                     </div>
                 )}
 

@@ -29,7 +29,6 @@ export function StepBar({
         {steps.map((label, i) => {
           const isCompleted = i < current;
           const isCurrent   = i === current;
-          const isUpcoming  = i > current;
           const isClickable = isCompleted;
           const isLast      = i === steps.length - 1;
 
