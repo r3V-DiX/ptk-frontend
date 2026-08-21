@@ -92,25 +92,38 @@ export async function initiateRazorpayCheckout({
     }
 
     // 1. Create Checkout Order
-    const { data: resp } = await ptkClient.post('/api/v2/billing/create-checkout', {
+    const rawRes = await ptkClient.post('/api/v2/billing/create-checkout', {
       plan_id: planId,
       organization_id: organizationId,
     });
 
-    const checkoutData = resp.data;
+    const body = rawRes?.data ?? rawRes;
+    const checkoutData = (body?.data ?? body) as any;
+
+    if (!checkoutData || (!checkoutData.order_id && !checkoutData.free_activated)) {
+      throw new Error(body?.detail || body?.message || 'Invalid checkout order response from server.');
+    }
 
     // Free tier immediate activation
     if (checkoutData?.free_activated) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('ptk:quota-updated', { detail: checkoutData }));
+      }
       onSuccess(checkoutData);
       return;
     }
 
+    const keyId =
+      checkoutData.key_id ||
+      process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
+      'rzp_test_TBfjU4zf9zMIpF';
+
     const options: RazorpayOptions = {
-      key: checkoutData.key_id,
+      key: keyId,
       order_id: checkoutData.order_id,
       amount: checkoutData.amount,
       currency: checkoutData.currency || 'INR',
-      name: 'PenToolkit',
+      name: 'PenToolkit Security',
       description: `Subscription Upgrade: ${planName}`,
       image: '/icon.svg',
       prefill: checkoutData.prefill || {},
@@ -129,16 +142,18 @@ export async function initiateRazorpayCheckout({
             organization_id: organizationId,
           });
 
-          const verifyData = verifyResp.data?.data || verifyResp.data;
+          const vBody = verifyResp?.data ?? verifyResp;
+          const verifyData = vBody?.data ?? vBody;
           if (typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('ptk:quota-updated', { detail: verifyData }));
           }
           onSuccess(verifyData);
         } catch (err: any) {
-
+          console.error('[Razorpay Verify Error]:', err);
           const msg =
             err?.response?.data?.detail ||
             err?.response?.data?.error?.message ||
+            err?.message ||
             'Payment verification failed. Please contact support.';
           onError(msg);
         }
@@ -153,10 +168,13 @@ export async function initiateRazorpayCheckout({
     const rzp = new window.Razorpay(options);
     rzp.open();
   } catch (err: any) {
+    console.error('[Razorpay Checkout Launcher Error]:', err);
     const msg =
       err?.response?.data?.detail ||
       err?.response?.data?.error?.message ||
+      err?.message ||
       'Failed to initialize checkout order.';
     onError(msg);
   }
 }
+
