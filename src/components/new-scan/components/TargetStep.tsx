@@ -289,14 +289,14 @@ export default function TargetStep({
               {/* Single Clean Input Control — neutral default, focused purple, error state */}
               <div
                 className={cn(
-                  'flex items-center h-11 sm:h-12 rounded-lg border bg-card px-3.5 transition-all duration-150',
+                  'flex items-center h-12 sm:h-[52px] rounded-lg border bg-card px-4 transition-all duration-150',
                   error
                     ? 'border-red-500/80 focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-500/20'
                     : 'border-border hover:border-border-strong focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20'
                 )}
               >
                 <MagnifyingGlass
-                  size={16}
+                  size={18}
                   className="mr-3 shrink-0 text-text-muted transition-colors"
                 />
                 <input
@@ -320,13 +320,13 @@ export default function TargetStep({
                   placeholder={targetPlaceholder ?? 'Enter a domain, IP address, or CIDR range'}
                   aria-invalid={!!error}
                   aria-describedby="target-examples target-feedback target-error"
-                  className="flex-1 bg-transparent border-0 outline-none shadow-none ring-0 text-sm text-text-primary placeholder:text-text-muted p-0 !outline-none !shadow-none !border-none min-w-0"
+                  className="flex-1 bg-transparent border-0 outline-none shadow-none ring-0 text-[16px] sm:text-[16.5px] font-medium font-mono text-text-primary placeholder:text-[14px] sm:placeholder:text-[15px] placeholder:font-normal placeholder:font-sans placeholder:text-text-muted p-0 !outline-none !shadow-none !border-none min-w-0"
                   style={{ outline: 'none', border: 'none', boxShadow: 'none' }}
                 />
 
                 {/* Target Type Badge if valid */}
                 {classifiedTarget?.isValid && (
-                  <span className="hidden sm:inline-flex items-center text-[11px] font-medium font-mono px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 shrink-0 select-none mr-1">
+                  <span className="hidden sm:inline-flex items-center text-[11px] font-medium font-mono px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 shrink-0 select-none mr-1.5">
                     {classifiedTarget.label}
                   </span>
                 )}
