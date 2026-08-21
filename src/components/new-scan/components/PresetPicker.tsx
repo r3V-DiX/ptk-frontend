@@ -13,9 +13,14 @@ import {
   Sparkle,
   Gear,
   CheckCircle,
+  Check,
   CaretDown,
   Info,
   Clock,
+  EnvelopeSimple,
+  HardDrives,
+  Bug,
+  SlidersHorizontal,
   type Icon,
 } from '@phosphor-icons/react';
 import { relativeTime } from '@/lib/utils/time';
@@ -43,16 +48,34 @@ export const PRESETS: Preset[] = [
     estimated_minutes: 2, tool_category: 'fast', best_for: 'Daily monitoring & quick sanity check on new targets', max_targets: 500,
   },
   {
+    id: 'email', label: 'Email Security & Spoofing', icon: EnvelopeSimple,
+    description: 'DMARC policy enforcement, SPF records, DKIM alignment, and spoofing risk.',
+    tools: ['dmarc', 'dns'],
+    estimated_minutes: 1, tool_category: 'fast', best_for: 'Email domain authentication, anti-spoofing, phishing protection audits', max_targets: 500,
+  },
+  {
     id: 'recon', label: 'Reconnaissance', icon: MagnifyingGlass,
     description: 'Discover subdomains, DNS records, takeovers, and attack surface.',
     tools: ['subfinder', 'dns', 'httpx', 'headers', 'takeover'],
     estimated_minutes: 8, tool_category: 'medium', best_for: 'Mapping unknown scope and subdomain exposure', max_targets: 100,
   },
   {
+    id: 'network', label: 'Network & Port Recon', icon: HardDrives,
+    description: 'Port discovery, running service daemons, and TLS/SSL certificate encryption.',
+    tools: ['nmap', 'tlsinfo'],
+    estimated_minutes: 5, tool_category: 'medium', best_for: 'Port scanning, service enumeration, and infrastructure audits', max_targets: 50,
+  },
+  {
     id: 'vuln', label: 'Vulnerability Scan', icon: ShieldWarning,
     description: 'Automated CVE scanning, exposed panels, and known web vulnerabilities.',
     tools: ['nuclei', 'nikto', 'wpscan', 'waf'],
     estimated_minutes: 20, tool_category: 'slow', best_for: 'Active exploit and web flaw detection', max_targets: 20,
+  },
+  {
+    id: 'injection', label: 'Web Injection Suite', icon: Bug,
+    description: 'Automated parameter discovery and injection testing (SQLi, XSS, Command Injection).',
+    tools: ['arjun', 'sqlmap', 'dalfox', 'commix', 'cors'],
+    estimated_minutes: 15, tool_category: 'slow', best_for: 'Dynamic web application security testing and input fuzzing', max_targets: 10,
   },
   {
     id: 'deep', label: 'Deep Assessment', icon: Target,
@@ -86,6 +109,73 @@ export const PRESETS: Preset[] = [
 export function getPreset(id: string): Preset | undefined {
   return PRESETS.find(p => p.id === id);
 }
+
+// ── Primary 3 Scan Profiles ──────────────────────────────────────────────────
+
+export interface PrimaryProfile {
+  id:            string;
+  name:          string;
+  badge?:        string;
+  tagline:       string;
+  timeEstimate:  string;
+  relativeDepth: string;
+  icon:          Icon;
+  capabilities:  string[];
+  moduleCount:   number;
+  moduleLabel:   string;
+}
+
+export const PRIMARY_PROFILES: PrimaryProfile[] = [
+  {
+    id: 'quick',
+    name: 'Quick',
+    tagline: 'Fast surface assessment for rapid discovery and exposure checks.',
+    timeEstimate: '~2–5 min',
+    relativeDepth: 'Fastest',
+    icon: Lightning,
+    capabilities: [
+      'Fast connectivity & web probing',
+      'Security headers & CORS misconfigs',
+      'DMARC & DNS record validation',
+      'Rapid exposure detection',
+    ],
+    moduleCount: 4,
+    moduleLabel: '4 modules · Fast surface',
+  },
+  {
+    id: 'vuln',
+    name: 'Standard',
+    badge: 'Recommended',
+    tagline: 'Balanced security assessment for web applications and infrastructure.',
+    timeEstimate: '~15–25 min',
+    relativeDepth: 'Balanced',
+    icon: ShieldWarning,
+    capabilities: [
+      'Automated CVE & vulnerability scan',
+      'Web server misconfigurations (Nikto)',
+      'CMS & technology fingerprinting',
+      'WAF firewall & protection checks',
+    ],
+    moduleCount: 4,
+    moduleLabel: '4 modules · Balanced',
+  },
+  {
+    id: 'deep',
+    name: 'Deep',
+    tagline: 'Comprehensive assessment across ports, services, TLS, and vulnerabilities.',
+    timeEstimate: '~45–60 min',
+    relativeDepth: 'Deep',
+    icon: Target,
+    capabilities: [
+      'Full port scanning & services (Nmap)',
+      'Deep vulnerability & exploit checks',
+      'TLS/SSL cipher suite & cert audits',
+      'Extended application surface scan',
+    ],
+    moduleCount: 7,
+    moduleLabel: '7 modules · Comprehensive',
+  },
+];
 
 // ── Speed badge ───────────────────────────────────────────────────────────────
 
@@ -194,18 +284,18 @@ export function AIPresetSuggestion({ targetId, onAccept }: { targetId: string; o
   const presetLabel = PRESET_LABELS[suggestion.preset] ?? suggestion.preset;
 
   return (
-    <div className="mb-4 overflow-hidden rounded-xl border border-primary/30 bg-primary/5 shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-primary/30 bg-primary/5 shadow-xs">
       <div className="flex items-center justify-between border-b border-primary/20 bg-primary/10 px-4 py-2">
         <div className="flex items-center gap-2">
           <Sparkle size={14} weight="fill" className="text-primary" />
-          <span className="text-xs font-bold text-primary">AI Target Recommendation</span>
+          <span className="text-xs font-bold text-primary">AI Recommendation</span>
           <span className="rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-semibold text-text-secondary">
             {suggestion.confidence} confidence
           </span>
         </div>
         <button
           onClick={() => setDismissed(true)}
-          className="rounded p-1 text-text-muted hover:text-text-primary text-xs"
+          className="rounded p-1 text-text-muted hover:text-text-primary text-xs cursor-pointer"
         >
           ✕
         </button>
@@ -220,7 +310,7 @@ export function AIPresetSuggestion({ targetId, onAccept }: { targetId: string; o
         <button
           type="button"
           onClick={() => { onAccept(suggestion.preset); setDismissed(true); }}
-          className="shrink-0 rounded-lg border border-primary/40 bg-card px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary/10 shadow-sm transition-colors"
+          className="shrink-0 rounded-lg border border-primary/40 bg-card px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary/10 shadow-xs transition-colors cursor-pointer"
         >
           Use Suggestion →
         </button>
@@ -251,12 +341,12 @@ function PresetDetail({ preset, targetCount, activeToolIds, totalActiveTools }: 
     : null;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5 shadow-sm space-y-4">
+    <div className="rounded-xl border border-border bg-surface-1 p-4 sm:p-5 shadow-xs space-y-4">
       {/* Header */}
       <div className="flex items-start justify-between gap-3 pb-3 border-b border-border">
         <div className="flex items-center gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <PresetIcon size={20} weight="regular" />
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <PresetIcon size={18} weight="regular" />
           </span>
           <div>
             <h3 className="text-sm font-bold text-text-primary">{preset.label}</h3>
@@ -295,7 +385,7 @@ function PresetDetail({ preset, targetCount, activeToolIds, totalActiveTools }: 
       {isAdaptive && (
         <div className="space-y-2.5">
           <div className="text-xs font-semibold text-text-secondary">Execution Lifecycle</div>
-          <div className="space-y-2 rounded-lg border border-border bg-surface-1 p-3 text-xs">
+          <div className="space-y-2 rounded-lg border border-border bg-card p-3 text-xs">
             {[
               { num: '1', label: 'Phase 1: Recon', desc: 'Web Prober · Headers · DNS Recon · WAF Detector (~5 min)', color: 'text-text-primary' },
               { num: '✦', label: 'Phase 2: AI Routing', desc: 'Analyzes Phase 1 fingerprints & picks vulnerability tools', color: 'text-primary' },
@@ -315,7 +405,7 @@ function PresetDetail({ preset, targetCount, activeToolIds, totalActiveTools }: 
 
       {/* Custom */}
       {isCustom && (
-        <div className="rounded-lg border border-border bg-surface-1 p-3 text-xs text-text-secondary leading-relaxed">
+        <div className="rounded-lg border border-border bg-card p-3 text-xs text-text-secondary leading-relaxed">
           You will select and configure specific tools in the next step. <strong className="text-text-primary">{totalActiveTools} active tools</strong> are available in your workspace.
         </div>
       )}
@@ -359,99 +449,233 @@ interface PresetPickerProps {
 }
 
 export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLabel, targetId }: PresetPickerProps) {
-  const selected = PRESETS.find(p => p.id === selectedPreset) ?? PRESETS[0];
+  const selectedPresetObj = PRESETS.find(p => p.id === selectedPreset) ?? PRESETS[0];
+  const isSecondarySelected = !['quick', 'vuln', 'deep'].includes(selectedPreset);
+  const [showAdvanced, setShowAdvanced] = useState<boolean>(() => isSecondarySelected);
+
+  useEffect(() => {
+    if (isSecondarySelected) {
+      setShowAdvanced(true);
+    }
+  }, [isSecondarySelected]);
 
   const { tools: activeTools } = useActiveTools();
   const activeToolIds = new Set(activeTools.map(t => t.id));
 
   return (
-    <div className="flex-1 flex flex-col items-center p-6 md:p-8 overflow-y-auto bg-surface-1">
-      <div className="w-full max-w-5xl space-y-6">
-        {/* Heading */}
+    <div className="flex-1 flex flex-col items-center pt-5 pb-6 px-4 md:pt-6 md:pb-8 md:px-6 overflow-y-auto bg-surface-1">
+      <div className="w-full max-w-[1000px] space-y-6">
+        {/* Step Heading */}
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
-              <Lightning size={12} weight="bold" />
-              {stepLabel ?? 'Step 2'}
-            </span>
-            <h2 className="text-lg font-bold text-text-primary tracking-tight">
-              Choose Scan Strategy & Preset
-            </h2>
-          </div>
-          <p className="text-xs text-text-muted leading-relaxed">
-            Select a tailored scanning profile — tools, timing, and security checks are calibrated automatically.
+          <h2 className="text-xl font-semibold text-text-primary tracking-tight">
+            Scan Profile
+          </h2>
+          <p className="text-xs sm:text-sm text-text-secondary mt-1">
+            Choose how thoroughly Pentoolkit should assess this target.
           </p>
         </div>
 
-        {/* Two-column layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: AI suggestion + preset grid (7 cols) */}
-          <div className="lg:col-span-7 space-y-4">
-            {targetId && <AIPresetSuggestion targetId={targetId} onAccept={onSelect} />}
+        {/* Primary 3 Profile Cards (3 equal columns on desktop) */}
+        <div
+          role="radiogroup"
+          aria-label="Scan profiles"
+          className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 items-stretch"
+        >
+          {PRIMARY_PROFILES.map((profile) => {
+            const isSelected = selectedPreset === profile.id;
+            const ProfileIcon = profile.icon;
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {PRESETS.map(preset => {
-                const isSelected = selectedPreset === preset.id;
-                const PresetIcon = preset.icon;
-                const activeCount = preset.id === 'custom'
-                  ? activeTools.length
-                  : preset.tools.filter(t => activeToolIds.has(t)).length;
-                const hasDisabled = preset.id !== 'custom' && activeCount < preset.tools.length;
-
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => onSelect(preset.id)}
-                    className={cn(
-                      'group flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all duration-150',
-                      isSelected
-                        ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary/20'
-                        : 'border-border bg-card hover:border-border-strong hover:bg-surface-2'
-                    )}
-                  >
-                    <span className={cn(
-                      'flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors',
-                      isSelected ? 'bg-primary text-text-inverse' : 'bg-surface-2 text-text-secondary group-hover:text-text-primary'
-                    )}>
-                      <PresetIcon size={16} weight="regular" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="mb-1 flex flex-wrap items-center gap-1.5">
-                        <span className={cn(
-                          'text-xs font-semibold',
-                          isSelected ? 'text-primary' : 'text-text-primary'
-                        )}>
-                          {preset.label}
+            return (
+              <button
+                key={profile.id}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                onClick={() => onSelect(profile.id)}
+                className={cn(
+                  'group relative flex flex-col justify-between rounded-xl border p-5 sm:p-6 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none',
+                  isSelected
+                    ? 'border-primary/60 bg-primary/[0.04] ring-1 ring-primary/20 shadow-xs'
+                    : 'border-border bg-card hover:border-border-strong hover:bg-surface-2/60'
+                )}
+              >
+                {/* Top Block */}
+                <div className="space-y-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={cn(
+                          'flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors',
+                          isSelected
+                            ? 'bg-primary text-white border-primary'
+                            : 'bg-surface-2 text-text-secondary border-border group-hover:text-text-primary'
+                        )}
+                      >
+                        <ProfileIcon size={18} weight={isSelected ? 'bold' : 'regular'} />
+                      </span>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={cn(
+                              'text-base font-bold tracking-tight',
+                              isSelected ? 'text-primary' : 'text-text-primary'
+                            )}
+                          >
+                            {profile.name}
+                          </span>
+                          {profile.badge && (
+                            <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/25">
+                              {profile.badge}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[11px] font-mono text-text-muted">
+                          {profile.timeEstimate} · {profile.relativeDepth}
                         </span>
-                        {preset.estimated_minutes && (
-                          <span className="text-[10px] font-mono text-text-muted">~{preset.estimated_minutes}m</span>
-                        )}
-                        {preset.tool_category && <SpeedBadge category={preset.tool_category} />}
-                        {hasDisabled && (
-                          <span className="size-1.5 shrink-0 rounded-full bg-yellow-500" title={`${preset.tools.length - activeCount} tool(s) disabled`} />
-                        )}
                       </div>
-                      <div className="text-[11px] leading-relaxed text-text-muted">{preset.description}</div>
                     </div>
-                    {isSelected && (
-                      <CheckCircle size={16} weight="fill" className="mt-0.5 shrink-0 text-primary" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
 
-          {/* Right: sticky detail panel (5 cols) */}
-          <div className="lg:col-span-5 sticky top-4">
-            <PresetDetail
-              preset={selected}
-              targetCount={targetCount}
-              activeToolIds={activeToolIds}
-              totalActiveTools={activeTools.length}
-            />
-          </div>
+                    {/* Radio Indicator */}
+                    <span
+                      className={cn(
+                        'size-4 rounded-full flex items-center justify-center shrink-0 mt-1 transition-all duration-150',
+                        isSelected
+                          ? 'border-2 border-primary bg-primary text-white'
+                          : 'border border-border bg-card group-hover:border-border-strong'
+                      )}
+                    >
+                      {isSelected && <span className="size-1.5 rounded-full bg-white" />}
+                    </span>
+                  </div>
+
+                  {/* Tagline */}
+                  <p className="text-xs text-text-secondary leading-relaxed min-h-[34px]">
+                    {profile.tagline}
+                  </p>
+
+                  {/* Capability Checklist */}
+                  <ul className="space-y-2 pt-1 text-xs text-text-secondary">
+                    {profile.capabilities.map((cap, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <Check
+                          size={13}
+                          weight="bold"
+                          className={cn('shrink-0 mt-0.5', isSelected ? 'text-primary' : 'text-text-muted')}
+                        />
+                        <span className="leading-tight">{cap}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Bottom Module Summary */}
+                <div className="pt-4 mt-4 border-t border-border/80 flex items-center justify-between text-xs text-text-muted">
+                  <span className="font-mono text-[11px]">{profile.moduleLabel}</span>
+                  {isSelected && (
+                    <span className="text-[11px] font-semibold text-primary">Selected</span>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Advanced configuration Collapsible Area */}
+        <div className="space-y-3 pt-1">
+          <button
+            type="button"
+            onClick={() => setShowAdvanced(!showAdvanced)}
+            className="w-full flex items-center justify-between p-4 rounded-xl border border-border bg-card hover:bg-surface-2/60 transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-text-secondary border border-border">
+                <SlidersHorizontal size={15} />
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold text-text-primary">
+                  Advanced configuration
+                </h3>
+                <p className="text-xs text-text-muted mt-0.5">
+                  Specialized scan presets (Recon, Network, Injection, Container), AI Routing, or custom tool selection.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-xs font-medium text-text-secondary shrink-0 ml-3">
+              <span>{showAdvanced ? 'Hide' : 'Configure'}</span>
+              <CaretDown size={14} className={cn('transition-transform duration-200', showAdvanced && 'rotate-180')} />
+            </div>
+          </button>
+
+          {showAdvanced && (
+            <div className="p-4 sm:p-5 rounded-xl border border-border bg-card space-y-5">
+              {targetId && <AIPresetSuggestion targetId={targetId} onAccept={onSelect} />}
+
+              <div className="space-y-3">
+                <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider">
+                  Specialized Presets & Custom Pipelines
+                </span>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  {PRESETS.filter(p => !['quick', 'vuln', 'deep'].includes(p.id)).map((preset) => {
+                    const isSelected = selectedPreset === preset.id;
+                    const PresetIcon = preset.icon;
+
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => onSelect(preset.id)}
+                        className={cn(
+                          'group flex items-start gap-3 rounded-lg border p-3 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                          isSelected
+                            ? 'border-primary bg-primary/[0.05] ring-1 ring-primary/20'
+                            : 'border-border bg-surface-1 hover:border-border-strong hover:bg-surface-2'
+                        )}
+                      >
+                        <span className={cn(
+                          'flex size-7 shrink-0 items-center justify-center rounded-md transition-colors mt-0.5',
+                          isSelected ? 'bg-primary text-white' : 'bg-surface-2 text-text-secondary group-hover:text-text-primary'
+                        )}>
+                          <PresetIcon size={14} weight="regular" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className={cn(
+                              'text-xs font-semibold',
+                              isSelected ? 'text-primary' : 'text-text-primary'
+                            )}>
+                              {preset.label}
+                            </span>
+                            {preset.estimated_minutes && (
+                              <span className="text-[10px] font-mono text-text-muted">
+                                ~{preset.estimated_minutes}m
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-text-muted mt-0.5 line-clamp-2 leading-relaxed">
+                            {preset.description}
+                          </p>
+                        </div>
+                        {isSelected && (
+                          <CheckCircle size={15} weight="fill" className="text-primary shrink-0 mt-0.5" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Selected Preset Details Panel */}
+              <div className="pt-2">
+                <PresetDetail
+                  preset={selectedPresetObj}
+                  targetCount={targetCount}
+                  activeToolIds={activeToolIds}
+                  totalActiveTools={activeTools.length}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -30,6 +30,7 @@ import {
     ScanLiveFindings,
     ScanExecutionTimeline,
 } from '@/components/scans/ops';
+import NotFound from '@/app/not-found';
 
 export default function ScanDetailPage() {
     const params = useParams();
@@ -70,23 +71,26 @@ export default function ScanDetailPage() {
         </div>
     );
 
-    if (!scan) return (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '80px 0', gap: 12 }}>
-            {scanFetchError === 'load_error' ? (
-                <>
-                    <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>Failed to load scan</p>
-                    <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>Check your connection or try again.</p>
+    if (!scan) {
+        if (scanFetchError === 'load_error') {
+            return (
+                <div className="flex flex-col items-center justify-center py-20 gap-3">
+                    <p className="text-sm font-bold text-[var(--text-primary)] m-0">Failed to load scan</p>
+                    <p className="text-xs text-[var(--text-muted)] m-0">Check your network connection or server status and try again.</p>
                     <button
                         onClick={() => detail.fetchScan()}
-                        style={{ fontSize: 13, color: 'var(--accent-primary)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
-                    >Retry</button>
-                </>
-            ) : (
-                <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>Scan not found</p>
-            )}
-            <Link href="/dashboard/scans" style={{ fontSize: 13, color: 'var(--accent-primary)', textDecoration: 'none' }}>← Back to Scans</Link>
-        </div>
-    );
+                        className="mt-2 px-4 py-2 text-xs font-bold rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition cursor-pointer"
+                    >
+                        Retry Loading
+                    </button>
+                    <Link href="/dashboard/scans" className="text-xs font-semibold text-[var(--accent-primary)] hover:underline mt-2">
+                        ← Back to Scans
+                    </Link>
+                </div>
+            );
+        }
+        return <NotFound />;
+    }
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingBottom: 40 }}>

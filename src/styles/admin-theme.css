@@ -1,0 +1,317 @@
+/* ============================================================
+   PENTOOLKIT — Enterprise Platform Admin Tokens & Utility Styles
+   Centralized enterprise palette without hardcoded inline values.
+   ============================================================ */
+
+:root {
+  /* Surfaces & Structural Tokens */
+  --admin-page-bg:         #F3F6FA;
+  --admin-sidebar-bg:      #E7ECF3;
+  --admin-surface:         #FFFFFF;
+  --admin-surface-subtle:   #F8FAFC;
+  --admin-surface-hover:    #F1F5F9;
+
+  /* Border Tokens */
+  --admin-border:          #D8E0EA;
+  --admin-border-subtle:   #E2E8F0;
+  --admin-border-strong:   #CBD5E1;
+
+  /* Typography Tokens (Solid High-Contrast) */
+  --admin-text-primary:     #0F172A;
+  --admin-text-secondary:   #334155;
+  --admin-text-muted:       #475569;
+  --admin-text-subtle:      #94A3B8;
+
+  /* Brand Colors (Indigo) */
+  --admin-brand:           #4F46E5;
+  --admin-brand-hover:     #4338CA;
+  --admin-brand-soft:      #EEF2FF;
+  --admin-brand-border:    #C7D2FE;
+  --admin-brand-text:      #4338CA;
+
+  /* Success / Active (Emerald) */
+  --admin-success:          #059669;
+  --admin-success-hover:    #047857;
+  --admin-success-soft:     #ECFDF5;
+  --admin-success-border:   #A7F3D0;
+  --admin-success-text:     #047857;
+
+  /* Danger / Suspended (Red) */
+  --admin-danger:           #DC2626;
+  --admin-danger-hover:     #B91C1C;
+  --admin-danger-soft:      #FEF2F2;
+  --admin-danger-border:    #FECACA;
+  --admin-danger-text:      #DC2626;
+
+  /* Warning / Custom Limits (Amber) */
+  --admin-warning:          #D97706;
+  --admin-warning-hover:    #B45309;
+  --admin-warning-soft:     #FFFBEB;
+  --admin-warning-border:   #FDE68A;
+  --admin-warning-text:     #B45309;
+
+  /* Personal Workspace Tokens (Sky/Cyan) */
+  --admin-personal-soft:    #EFF6FF;
+  --admin-personal-border:  #BAE6FD;
+  --admin-personal-text:    #0284C7;
+  --admin-personal-solid:   #0284C7;
+
+  /* Tier Plan Tokens */
+  --admin-plan-free-bg:      #F1F5F9;
+  --admin-plan-free-border:  #CBD5E1;
+  --admin-plan-free-text:    #334155;
+
+  --admin-plan-pro-bg:       #EEF2FF;
+  --admin-plan-pro-border:   #C7D2FE;
+  --admin-plan-pro-text:     #4F46E5;
+
+  --admin-plan-team-bg:      #ECFDF5;
+  --admin-plan-team-border:  #A7F3D0;
+  --admin-plan-team-text:    #059669;
+
+  --admin-plan-ent-bg:       #FAF5FF;
+  --admin-plan-ent-border:   #E9D5FF;
+  --admin-plan-ent-text:     #7E22CE;
+}
+
+/* ── Container & Surfaces ───────────────────────────────────── */
+.admin-card {
+  background-color: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.admin-card-inner {
+  background-color: var(--admin-surface-subtle);
+  border: 1px solid var(--admin-border-subtle);
+  border-radius: 0.75rem;
+}
+
+/* ── Typography Helpers ─────────────────────────────────────── */
+.admin-title {
+  color: var(--admin-text-primary);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.admin-subtitle {
+  color: var(--admin-text-muted);
+  font-weight: 500;
+}
+
+.admin-label {
+  color: var(--admin-text-secondary);
+  font-weight: 700;
+}
+
+.admin-data {
+  color: var(--admin-text-primary);
+  font-family: var(--font-mono, monospace);
+  font-weight: 700;
+}
+
+/* ── Badges ─────────────────────────────────────────────────── */
+.admin-badge-active {
+  background-color: var(--admin-success);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.admin-badge-suspended {
+  background-color: var(--admin-warning);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.admin-badge-archived {
+  background-color: #475569;
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.admin-badge-personal {
+  background-color: var(--admin-personal-soft);
+  color: var(--admin-personal-text);
+  border: 1px solid var(--admin-personal-border);
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.375rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.admin-badge-org {
+  background-color: var(--admin-brand-soft);
+  color: var(--admin-brand-text);
+  border: 1px solid var(--admin-brand-border);
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.375rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.admin-badge-plan-free {
+  background-color: var(--admin-plan-free-bg);
+  color: var(--admin-plan-free-text);
+  border: 1px solid var(--admin-plan-free-border);
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.375rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.admin-badge-plan-pro {
+  background-color: var(--admin-plan-pro-bg);
+  color: var(--admin-plan-pro-text);
+  border: 1px solid var(--admin-plan-pro-border);
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.375rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.admin-badge-plan-team {
+  background-color: var(--admin-plan-team-bg);
+  color: var(--admin-plan-team-text);
+  border: 1px solid var(--admin-plan-team-border);
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.375rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.admin-badge-plan-enterprise {
+  background-color: var(--admin-plan-ent-bg);
+  color: var(--admin-plan-ent-text);
+  border: 1px solid var(--admin-plan-ent-border);
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.375rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.admin-badge-custom {
+  background-color: var(--admin-warning-soft);
+  color: var(--admin-warning-text);
+  border: 1px solid var(--admin-warning-border);
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* ── Button Tokens ──────────────────────────────────────────── */
+.admin-btn-primary {
+  background-color: var(--admin-brand);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  transition: all 150ms ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  box-shadow: 0 1px 2px rgba(79, 70, 229, 0.2);
+  cursor: pointer;
+}
+
+.admin-btn-primary:hover {
+  background-color: var(--admin-brand-hover);
+}
+
+.admin-btn-secondary {
+  background-color: var(--admin-surface);
+  color: var(--admin-text-secondary);
+  border: 1px solid var(--admin-border-strong);
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  transition: all 150ms ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  cursor: pointer;
+}
+
+.admin-btn-secondary:hover {
+  background-color: var(--admin-surface-hover);
+}
+
+.admin-btn-danger-outline {
+  background-color: var(--admin-surface);
+  color: var(--admin-danger);
+  border: 1px solid #FCA5A5;
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 0.5rem;
+  transition: all 150ms ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  cursor: pointer;
+}
+
+.admin-btn-danger-outline:hover {
+  background-color: var(--admin-danger);
+  color: #FFFFFF;
+}
+
+.admin-btn-success-solid {
+  background-color: var(--admin-success);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 0.5rem;
+  transition: all 150ms ease;
+  box-shadow: 0 1px 2px rgba(5, 150, 105, 0.2);
+  cursor: pointer;
+}
+
+.admin-btn-success-solid:hover {
+  background-color: var(--admin-success-hover);
+}

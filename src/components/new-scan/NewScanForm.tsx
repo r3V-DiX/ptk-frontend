@@ -8,12 +8,6 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   ArrowRight,
-  Crosshair,
-  Stack,
-  Clock,
-  Check,
-  CaretRight,
-  type Icon,
 } from '@phosphor-icons/react';
 import { ptkClient } from '@/lib/api/client';
 import { targetsAPI } from '@/features/targets/services/targets.service';
@@ -34,6 +28,8 @@ import TargetStep   from './components/TargetStep';
 import ActionBar    from './components/ActionBar';
 import LaunchReview from './components/LaunchReview';
 import ToolsStep    from './components/ToolsStep';
+import NewScanHeader from './components/NewScanHeader';
+import StepBar       from './components/StepBar';
 import { cn } from '@/lib/cn';
 
 // ─── Step definitions ─────────────────────────────────────────────────────────
@@ -41,108 +37,12 @@ import { cn } from '@/lib/cn';
 function getSteps(m: ScanMode, isCustom: boolean): string[] {
   if (m === 'schedule') {
     return isCustom
-      ? ['Target Scope', 'Recurrence', 'Scan Profile', 'Tool Pipeline', 'Verification']
-      : ['Target Scope', 'Recurrence', 'Scan Profile', 'Verification'];
+      ? ['Target', 'Recurrence', 'Scan Profile', 'Tool Pipeline', 'Review & Launch']
+      : ['Target', 'Recurrence', 'Scan Profile', 'Review & Launch'];
   }
   return isCustom
-    ? ['Target Scope', 'Scan Profile', 'Tool Pipeline', 'Launch']
-    : ['Target Scope', 'Scan Profile', 'Launch'];
-}
-
-// ─── Segmented Mode Toggle ────────────────────────────────────────────────────
-
-const MODES: { id: ScanMode; label: string; icon: Icon }[] = [
-  { id: 'single',   label: 'Single Target', icon: Crosshair },
-  { id: 'bulk',     label: 'Bulk Manifest', icon: Stack },
-  { id: 'schedule', label: 'Schedule',      icon: Clock },
-];
-
-function InlineModeToggle({ mode, onChange }: { mode: ScanMode; onChange: (m: ScanMode) => void }) {
-  return (
-    <div className="inline-flex items-center rounded-lg border border-border bg-surface-1 p-1 gap-1 shadow-2xs">
-      {MODES.map(m => {
-        const active = mode === m.id;
-        const IconComponent = m.icon;
-        return (
-          <button
-            key={m.id}
-            type="button"
-            onClick={() => onChange(m.id)}
-            className={cn(
-              'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-all duration-150',
-              active
-                ? 'bg-card text-text-primary shadow-xs font-semibold border border-border/80'
-                : 'text-text-secondary hover:text-text-primary hover:bg-surface-2'
-            )}
-          >
-            <IconComponent
-              size={14}
-              weight={active ? 'bold' : 'regular'}
-              className={cn('transition-colors duration-150 shrink-0', active ? 'text-primary' : 'text-text-muted')}
-            />
-            <span>{m.label}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-// ─── Stepper Indicator ─────────────────────────────────────────────────────────
-
-function StepBreadcrumbs({
-  steps,
-  current,
-  onStepClick,
-}: {
-  steps: string[];
-  current: number;
-  onStepClick: (idx: number) => void;
-}) {
-  return (
-    <div className="flex items-center gap-1.5">
-      {steps.map((label, i) => {
-        const done = i < current;
-        const active = i === current;
-        return (
-          <React.Fragment key={label}>
-            <button
-              type="button"
-              disabled={!done}
-              onClick={() => done && onStepClick(i)}
-              className={cn(
-                'inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs transition-all duration-150',
-                active
-                  ? 'bg-primary !text-white font-semibold shadow-xs'
-                  : done
-                    ? 'cursor-pointer text-text-secondary hover:text-text-primary'
-                    : 'cursor-default text-text-muted'
-              )}
-            >
-              <span
-                className={cn(
-                  'flex size-5 items-center justify-center rounded-full text-[11px] font-bold transition-colors duration-150 shrink-0',
-                  active
-                    ? 'bg-white !text-primary shadow-2xs font-bold'
-                    : done
-                      ? 'bg-primary !text-white'
-                      : 'bg-surface-2 text-text-muted border border-border'
-                )}
-              >
-                {done ? <Check size={11} weight="bold" className="!text-white" /> : i + 1}
-              </span>
-              <span className={cn('hidden sm:inline font-medium', active ? '!text-white font-semibold' : '')}>
-                {label}
-              </span>
-            </button>
-            {i < steps.length - 1 && (
-              <CaretRight size={12} className="text-border shrink-0" />
-            )}
-          </React.Fragment>
-        );
-      })}
-    </div>
-  );
+    ? ['Target', 'Scan Profile', 'Tool Pipeline', 'Review & Launch']
+    : ['Target', 'Scan Profile', 'Review & Launch'];
 }
 
 // ─── Root Orchestrator ────────────────────────────────────────────────────────
@@ -195,7 +95,7 @@ export default function NewScanForm() {
   const [targetError, setTargetError] = useState<string | null>(null);
 
   // ── Preset state ───────────────────────────────────────────────────────
-  const initPreset = searchParams.get('preset') || 'quick';
+  const initPreset = searchParams.get('preset') || 'vuln';
   const [scanPreset, setScanPreset] = useState(initPreset);
   const scanPresetRef               = useRef(initPreset);
   const isCustomPreset              = scanPreset === 'custom';
@@ -486,43 +386,13 @@ export default function NewScanForm() {
 
   // ── Render ─────────────────────────────────────────────────────────────
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-surface-1">
-      {/* ── Page Header ── */}
-      <div className="shrink-0 border-b border-border bg-card px-6 md:px-8 py-5 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        {/* Left: Stacked Back Link + Page Title + Subtitle */}
-        <div className="space-y-3">
-          <Link
-            href="/dashboard/scans"
-            aria-label="Back to scans"
-            className="group inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium text-text-muted hover:text-text-primary transition-colors duration-150 w-fit"
-          >
-            <ArrowLeft
-              size={13}
-              className="text-text-muted group-hover:text-text-primary group-hover:-translate-x-0.5 transition-all duration-150"
-            />
-            <span>Scans</span>
-          </Link>
-          <div>
-            <h1 className="text-[22px] sm:text-2xl font-semibold text-text-primary tracking-tight leading-tight">
-              Launch Scan
-            </h1>
-            <p className="text-[13px] text-text-secondary mt-1 leading-normal">
-              Configure your security assessment.
-            </p>
-          </div>
-        </div>
-
-        {/* Right: Mode Switcher & Stepper */}
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <InlineModeToggle mode={mode} onChange={handleModeChange} />
-          <div className="w-px h-5 bg-border hidden lg:block" />
-          <StepBreadcrumbs steps={steps} current={step} onStepClick={setStep} />
-        </div>
-      </div>
+    <div className="flex flex-col w-full">
+      {/* ── Page Header (Chunk 1) ── */}
+      <NewScanHeader mode={mode} onModeChange={handleModeChange} />
 
       {/* Quota Exceeded Alert Banner */}
       {isQuotaExceeded && (
-        <div className="mx-6 md:mx-8 mt-4 p-4 rounded-xl border border-red-500/30 bg-red-500/10 flex items-center justify-between gap-4 shrink-0 shadow-xs">
+        <div className="mt-5 p-4 rounded-xl border border-red-500/30 bg-red-500/10 flex items-center justify-between gap-4 shrink-0 shadow-xs">
           <div className="flex items-center gap-3">
             <div className="size-9 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center shrink-0 border border-red-500/30">
               <AlertTriangle size={18} strokeWidth={2.2} />
@@ -549,142 +419,158 @@ export default function NewScanForm() {
         </div>
       )}
 
-      {/* ── Wizard Main Stage ── */}
-      <div className="flex-1 flex overflow-hidden">
-        {step === 0 && (
-          <TargetStep
-            mode={mode}
-            target={target}        setTarget={setTarget}
-            targets={targets}      setTargets={setTargets}
-            error={targetError}    clearError={() => setTargetError(null)}
-            onTargetSelect={(host, id) => { setTarget(host); setTargetId(id); }}
-            targetPlaceholder={targetPlaceholder}
-            targetHint={targetHint}
-            onSubmit={handleNext}
-          />
-        )}
+      {/* ── Stepper Navigation (Chunk 2) ── */}
+      <div className="pt-5 pb-5 sm:pt-5.5 sm:pb-5.5 flex items-center justify-center w-full">
+        <div className="w-full max-w-[1050px]">
+          <StepBar steps={steps} current={step} onStepClick={setStep} />
+        </div>
+      </div>
 
-        {mode === 'schedule' && step === 1 && (
-          <SchedulePanel
-            selectedPreset={selectedSchedulePreset}
-            setPreset={setSchedulePreset}
-            customCron={customCron}
-            setCustomCron={setCustomCron}
-          />
-        )}
-
-        {isPresetStep && (
-          <PresetPicker
-            selectedPreset={scanPreset}
-            onSelect={handlePresetSelect}
-            targetCount={targetCount}
-            stepLabel={presetStepLabel}
-            targetId={targetId || undefined}
-          />
-        )}
-
-        {isToolsStep && (
-          <ToolsStep
-            selectedTools={toolsState.selectedTools}
-            onCheck={toolsHandlers.onCheck}
-            onSelectAll={toolsHandlers.onSelectAll}
-            onClearAll={toolsHandlers.onClearAll}
-            activeTools={activeTools}
-            options={toolsState.options}
-            onFieldChange={toolsHandlers.onFieldChange}
-            getNonDefaults={toolsHandlers.getNonDefaults}
-            mode={mode}
-            target={target}
-            targets={targets}
-            saveAsTargets={saveAsTargets}
-            setSaveAsTargets={setSaveAsTargets}
-            targetTag={targetTag}
-            setTargetTag={setTargetTag}
-            submitError={submitError}
-          />
-        )}
-
-        {isLastStep && mode === 'schedule' && (
-          <div className="flex-1 flex overflow-hidden">
-            <LaunchReview
-              target={target}
-              activeCron={activeCron}
-              toolCount={toolsState.selectedTools.length}
+      {/* ── Wizard Main Stage & Action Footer ── */}
+      <div className="w-full rounded-xl border border-border bg-surface-1 shadow-card overflow-hidden flex flex-col min-h-[460px]">
+        <div className="flex-1 flex overflow-hidden">
+          {step === 0 && (
+            <TargetStep
+              mode={mode}
+              target={target}        setTarget={setTarget}
+              targets={targets}      setTargets={setTargets}
+              error={targetError}    clearError={() => setTargetError(null)}
+              onTargetSelect={(host, id) => { setTarget(host); setTargetId(id); }}
+              targetPlaceholder={targetPlaceholder}
+              targetHint={targetHint}
+              onSubmit={handleNext}
             />
-            <ReviewPanel
+          )}
+
+          {mode === 'schedule' && step === 1 && (
+            <SchedulePanel
+              selectedPreset={selectedSchedulePreset}
+              setPreset={setSchedulePreset}
+              customCron={customCron}
+              setCustomCron={setCustomCron}
+            />
+          )}
+
+          {isPresetStep && (
+            <PresetPicker
+              selectedPreset={scanPreset}
+              onSelect={handlePresetSelect}
+              targetCount={targetCount}
+              stepLabel={presetStepLabel}
+              targetId={targetId || undefined}
+            />
+          )}
+
+          {isToolsStep && (
+            <ToolsStep
+              selectedTools={toolsState.selectedTools}
+              onCheck={toolsHandlers.onCheck}
+              onSelectAll={toolsHandlers.onSelectAll}
+              onClearAll={toolsHandlers.onClearAll}
+              activeTools={activeTools}
+              options={toolsState.options}
+              onFieldChange={toolsHandlers.onFieldChange}
+              getNonDefaults={toolsHandlers.getNonDefaults}
               mode={mode}
               target={target}
               targets={targets}
-              activeCron={activeCron}
-              selectedTools={toolsState.selectedTools}
-              notifyComplete={notifyComplete}  setNotifyComplete={setNotifyComplete}
-              notifyFail={notifyFail}          setNotifyFail={setNotifyFail}
+              saveAsTargets={saveAsTargets}
+              setSaveAsTargets={setSaveAsTargets}
+              targetTag={targetTag}
+              setTargetTag={setTargetTag}
               submitError={submitError}
-              saveAsTargets={saveAsTargets}    setSaveAsTargets={setSaveAsTargets}
-              targetTag={targetTag}            setTargetTag={setTargetTag}
             />
-          </div>
-        )}
-      </div>
+          )}
 
-      {/* ── Sticky Action Footer ── */}
-      <div className="h-14 shrink-0 border-t border-border bg-card px-6 md:px-8 flex items-center justify-between gap-4">
-        {/* Left: Clean Target Context */}
-        <div className="flex items-center gap-2 text-xs text-text-secondary min-w-0">
-          {mode === 'bulk' ? (
-            targetCount > 0 ? (
-              <span>
-                <strong className="font-semibold text-text-primary">{targetCount}</strong> target{targetCount !== 1 ? 's' : ''} specified
-              </span>
-            ) : (
-              <span className="text-text-muted">No targets specified</span>
-            )
-          ) : target.trim() ? (
-            <div className="flex items-center gap-1.5 truncate">
-              <span className="text-text-muted">Target:</span>
-              <span className="font-mono text-text-primary font-semibold truncate max-w-xs">{target}</span>
+          {isLastStep && mode === 'schedule' && (
+            <div className="flex-1 flex overflow-hidden">
+              <LaunchReview
+                target={target}
+                activeCron={activeCron}
+                toolCount={toolsState.selectedTools.length}
+              />
+              <ReviewPanel
+                mode={mode}
+                target={target}
+                targets={targets}
+                activeCron={activeCron}
+                selectedTools={toolsState.selectedTools}
+                notifyComplete={notifyComplete}  setNotifyComplete={setNotifyComplete}
+                notifyFail={notifyFail}          setNotifyFail={setNotifyFail}
+                submitError={submitError}
+                saveAsTargets={saveAsTargets}    setSaveAsTargets={setSaveAsTargets}
+                targetTag={targetTag}            setTargetTag={setTargetTag}
+              />
             </div>
-          ) : (
-            <span className="text-text-muted">No target specified</span>
           )}
         </div>
 
-        {/* Center: Submit error if any on preset step */}
-        {submitError && isPresetStep && (
-          <p className="text-xs text-red-500 font-medium truncate max-w-xs">
-            {submitError}
-          </p>
-        )}
+        {/* ── Sticky Action Footer ── */}
+        <div className="h-14 shrink-0 border-t border-border bg-card px-6 md:px-8 flex items-center justify-between gap-4">
+          {/* Left: Clean Target Context */}
+          <div className="flex items-center gap-2 text-xs text-text-secondary min-w-0">
+            {mode === 'bulk' ? (
+              targetCount > 0 ? (
+                <span>
+                  <strong className="font-semibold text-text-primary">{targetCount}</strong> target{targetCount !== 1 ? 's' : ''} specified
+                </span>
+              ) : (
+                <span className="text-text-muted">No targets specified</span>
+              )
+            ) : target.trim() ? (
+              step === 0 ? (
+                <span className="inline-flex items-center gap-1.5 text-text-secondary font-medium">
+                  <span className="size-1.5 rounded-full bg-emerald-500" />
+                  <span>Target ready</span>
+                </span>
+              ) : (
+                <div className="flex items-center gap-1.5 truncate">
+                  <span className="text-text-muted">Target:</span>
+                  <span className="font-mono text-text-primary font-semibold truncate max-w-xs">{target}</span>
+                </div>
+              )
+            ) : (
+              <span className="text-text-muted">No target specified</span>
+            )}
+          </div>
 
-        {/* Right: Navigation Actions */}
-        <div className="flex items-center gap-2 shrink-0">
-          {step > 0 && (
+          {/* Center: Submit error if any on preset step */}
+          {submitError && isPresetStep && (
+            <p className="text-xs text-red-500 font-medium truncate max-w-xs">
+              {submitError}
+            </p>
+          )}
+
+          {/* Right: Navigation Actions */}
+          <div className="flex items-center gap-2 shrink-0">
+            {step > 0 && (
+              <button
+                type="button"
+                onClick={() => setStep(step - 1)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors cursor-pointer"
+              >
+                <ArrowLeft size={13} />
+                <span>Back</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setStep(step - 1)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors"
+              onClick={handleNext}
+              disabled={nextDisabled}
+              className={cn(
+                'inline-flex items-center justify-center gap-2 rounded-lg px-6 py-2.5 min-w-[120px] text-xs font-semibold transition-all duration-150 shadow-xs',
+                nextDisabled
+                  ? 'border border-border bg-surface-2 text-text-disabled cursor-not-allowed opacity-60'
+                  : 'border border-transparent bg-primary !text-white hover:bg-primary/90 active:scale-[0.98] cursor-pointer shadow-sm'
+              )}
             >
-              <ArrowLeft size={13} />
-              <span>Back</span>
+              {loading ? (
+                <span className="size-3.5 rounded-full border-2 border-white border-t-transparent animate-spin shrink-0" />
+              ) : null}
+              <span className="!text-white font-semibold">{nextLabel}</span>
+              {!loading && <ArrowRight size={13} className="!text-white shrink-0" />}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={handleNext}
-            disabled={nextDisabled}
-            className={cn(
-              'inline-flex items-center justify-center gap-2 rounded-lg px-6 py-2.5 min-w-[120px] text-xs font-semibold transition-all duration-150 shadow-xs',
-              nextDisabled
-                ? 'border border-border bg-surface-2 text-text-disabled cursor-not-allowed opacity-60'
-                : 'border border-transparent bg-primary !text-white hover:bg-primary/90 active:scale-[0.98] cursor-pointer shadow-sm'
-            )}
-          >
-            {loading ? (
-              <span className="size-3.5 rounded-full border-2 border-white border-t-transparent animate-spin shrink-0" />
-            ) : null}
-            <span className="!text-white font-semibold">{nextLabel}</span>
-            {!loading && <ArrowRight size={13} className="!text-white shrink-0" />}
-          </button>
+          </div>
         </div>
       </div>
     </div>

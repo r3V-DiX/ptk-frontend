@@ -9,14 +9,25 @@ import type {
   PlatformUser,
   PlatformUserDetail,
   PlatformUserListParams,
+  PlatformUserSession,
+  PlatformUserAuthLog,
+  PlatformUserLoginHistoryParams,
+  PlatformUserRecentScan,
+  PlatformUserScansParams,
   UpdatePlatformUserStatusPayload,
   UpdatePlatformRolePayload,
   PlatformOrganization,
+  PlatformOrganizationOwner,
   PlatformOrganizationDetail,
   PlatformOrganizationMember,
+  PlatformOrganizationLimits,
   PlatformOrgListParams,
   UpdateOrganizationStatusPayload,
   UpdateOrganizationPlanPayload,
+  UpdateOrganizationQuotasPayload,
+  TransferOrganizationOwnershipPayload,
+  ArchiveOrganizationPayload,
+  RestoreOrganizationPayload,
   AddOrganizationMemberPayload,
   UpdateOrganizationMemberRolePayload,
   PlatformToolConfig,
@@ -88,6 +99,27 @@ export const platformAdminAPI = {
       const res = await ptkClient.get(API.ADMIN_V2.HEALTH);
       return normalizeSingle<PlatformHealth>(res.data);
     },
+
+    /**
+     * Inspect Docker container runtime status, runner images, and tool mappings.
+     * GET /api/v2/admin/health/runners
+     */
+    async getRunnersHealth(): Promise<import('../types').PlatformRunnersHealth> {
+      const res = await ptkClient.get('/api/v2/admin/health/runners');
+      return normalizeSingle<import('../types').PlatformRunnersHealth>(res.data);
+    },
+
+    /**
+     * Trigger a 1-second ping test inside a specific container runner or tool.
+     * POST /api/v2/admin/health/runners/test
+     */
+    async testRunner(payload: string | { runnerId?: string; toolId?: string }): Promise<import('../types').RunnerTestResult> {
+      const body = typeof payload === 'string'
+        ? { runner_id: payload }
+        : { runner_id: payload.runnerId, tool_id: payload.toolId };
+      const res = await ptkClient.post('/api/v2/admin/health/runners/test', body);
+      return normalizeSingle<import('../types').RunnerTestResult>(res.data);
+    },
   },
 
   /**
@@ -129,6 +161,51 @@ export const platformAdminAPI = {
       const res = await ptkClient.patch(API.ADMIN_V2.USERS.UPDATE_ROLE(userId), payload);
       return normalizeSingle<PlatformUser>(res.data);
     },
+
+    /**
+     * List active sessions for a platform user.
+     * GET /api/v2/admin/users/{id}/sessions
+     */
+    async listSessions(userId: string): Promise<PlatformUserSession[]> {
+      const res = await ptkClient.get(API.ADMIN_V2.USERS.SESSIONS(userId));
+      return normalizeSingle<PlatformUserSession[]>(res.data) ?? [];
+    },
+
+    /**
+     * Revoke a single active session for a platform user.
+     * DELETE /api/v2/admin/users/{id}/sessions/{sessionId}
+     */
+    async revokeSession(userId: string, sessionId: string): Promise<{ session_id: string; user_id: string }> {
+      const res = await ptkClient.delete(API.ADMIN_V2.USERS.REVOKE_SESSION(userId, sessionId));
+      return normalizeSingle<{ session_id: string; user_id: string }>(res.data);
+    },
+
+    /**
+     * Revoke all active sessions for a platform user (sign out from all devices).
+     * POST /api/v2/admin/users/{id}/sessions/revoke-all
+     */
+    async revokeAllSessions(userId: string): Promise<{ revoked_count: number; user_id: string }> {
+      const res = await ptkClient.post(API.ADMIN_V2.USERS.REVOKE_ALL_SESSIONS(userId));
+      return normalizeSingle<{ revoked_count: number; user_id: string }>(res.data);
+    },
+
+    /**
+     * List authentication & security audit logs for a platform user.
+     * GET /api/v2/admin/users/{id}/login-history
+     */
+    async loginHistory(userId: string, params?: PlatformUserLoginHistoryParams): Promise<PaginatedResult<PlatformUserAuthLog>> {
+      const res = await ptkClient.get(API.ADMIN_V2.USERS.LOGIN_HISTORY(userId), { params });
+      return normalizePaginated<PlatformUserAuthLog>(res.data, params?.limit ?? 20, params?.offset ?? 0);
+    },
+
+    /**
+     * List security scans initiated by a specific platform user.
+     * GET /api/v2/admin/users/{id}/scans
+     */
+    async listScans(userId: string, params?: PlatformUserScansParams): Promise<PaginatedResult<PlatformUserRecentScan>> {
+      const res = await ptkClient.get(API.ADMIN_V2.USERS.SCANS(userId), { params });
+      return normalizePaginated<PlatformUserRecentScan>(res.data, params?.limit ?? 20, params?.offset ?? 0);
+    },
   },
 
   /**
@@ -168,6 +245,48 @@ export const platformAdminAPI = {
      */
     async updatePlan(orgId: string, payload: UpdateOrganizationPlanPayload): Promise<PlatformOrganization> {
       const res = await ptkClient.patch(API.ADMIN_V2.ORGS.UPDATE_PLAN(orgId), payload);
+      return normalizeSingle<PlatformOrganization>(res.data);
+    },
+
+    /**
+     * Configure organization quota overrides for members, targets, and monthly scans.
+     * PATCH /api/v2/admin/orgs/{id}/quotas
+     */
+    async updateQuotas(
+      orgId: string,
+      payload: UpdateOrganizationQuotasPayload,
+    ): Promise<{ organization_id: string; limits: PlatformOrganizationLimits }> {
+      const res = await ptkClient.patch(API.ADMIN_V2.ORGS.UPDATE_QUOTAS(orgId), payload);
+      return normalizeSingle<{ organization_id: string; limits: PlatformOrganizationLimits }>(res.data);
+    },
+
+    /**
+     * Atomically transfer organization ownership to an active member.
+     * POST /api/v2/admin/orgs/{id}/transfer-ownership
+     */
+    async transferOwnership(
+      orgId: string,
+      payload: TransferOrganizationOwnershipPayload,
+    ): Promise<{ organization_id: string; previous_owner_id?: string; new_owner_id: string; owner: PlatformOrganizationOwner }> {
+      const res = await ptkClient.post(API.ADMIN_V2.ORGS.TRANSFER_OWNERSHIP(orgId), payload);
+      return normalizeSingle<{ organization_id: string; previous_owner_id?: string; new_owner_id: string; owner: PlatformOrganizationOwner }>(res.data);
+    },
+
+    /**
+     * Archive (decommission) an organization.
+     * POST /api/v2/admin/orgs/{id}/archive
+     */
+    async archive(orgId: string, payload: ArchiveOrganizationPayload = {}): Promise<PlatformOrganization> {
+      const res = await ptkClient.post(API.ADMIN_V2.ORGS.ARCHIVE(orgId), payload);
+      return normalizeSingle<PlatformOrganization>(res.data);
+    },
+
+    /**
+     * Restore an archived organization back to active tenant status.
+     * POST /api/v2/admin/orgs/{id}/restore
+     */
+    async restore(orgId: string, payload: RestoreOrganizationPayload = {}): Promise<PlatformOrganization> {
+      const res = await ptkClient.post(API.ADMIN_V2.ORGS.RESTORE(orgId), payload);
       return normalizeSingle<PlatformOrganization>(res.data);
     },
 

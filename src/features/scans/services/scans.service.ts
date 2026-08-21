@@ -364,14 +364,19 @@ export async function getScanStatsSummary(): Promise<ScanStatsSummary> {
 }
 
 export async function getScanToolsSchema(): Promise<ToolSchema[]> {
-    const response = await apiClient.get<ToolSchema[]>('/api/v1/tools');
-    return response.data;
+    const response = await apiClient.get<any>('/api/v2/tools');
+    const raw = response.data;
+    if (Array.isArray(raw)) return raw;
+    if (raw && Array.isArray(raw.tools)) return raw.tools;
+    if (raw && Array.isArray(raw.data?.tools)) return raw.data.tools;
+    return [];
 }
 
 export async function getToolSchema(toolId: string): Promise<ToolSchema | null> {
     try {
-        const response = await apiClient.get<ToolSchema>(`/api/v1/tools/${toolId}`);
-        return response.data;
+        const response = await apiClient.get<any>(`/api/v2/tools/${toolId}`);
+        const raw = response.data;
+        return (raw?.data ?? raw) as ToolSchema;
     } catch {
         return null;
     }
@@ -443,6 +448,28 @@ export async function getComplianceSummary(scanId: string) {
     return res.data?.data ?? res.data;
 }
 
+export interface ScanLogsResponse {
+    scan_id: string;
+    status: string;
+    current_tool?: string;
+    progress_percent?: number;
+    tools?: string[];
+    tool_statuses?: Record<string, string>;
+    raw_outputs?: Record<string, string>;
+    tool_errors?: Record<string, string>;
+    tool?: string;
+    output?: string;
+    error?: string;
+    has_output?: boolean;
+}
+
+export async function getScanLogs(scanId: string, tool?: string): Promise<ScanLogsResponse> {
+    const response = await apiClient.get(`/api/v2/scans/${scanId}/logs`, {
+        params: tool ? { tool } : undefined,
+    });
+    return response.data?.data ?? response.data;
+}
+
 export async function getScanDiff(scanId: string) {
     const res = await apiClient.get(`/api/v2/scans/${scanId}/diff`);
     return (res.data?.data ?? res.data) as import('@/lib/types').ScanDiff;
@@ -481,6 +508,7 @@ export const scansAPI = {
     list:                listScans,
     getById:             getScan,
     getStatus:           getScanStatus,
+    getLogs:             getScanLogs,
     getFindings:         getScanFindings,
     getPresets:          getScanPresets,
     getStatsSummary:     getScanStatsSummary,

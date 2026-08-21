@@ -369,16 +369,16 @@
 }
 
 .sh-nav-link--active {
-  background:  var(--accent-subtle);
-  color:       var(--accent-primary-text);
+  background:  #4F46E5;
+  color:       #FFFFFF;
   font-weight: 700;
-  border:      1px solid var(--accent-border);
-  box-shadow:  0 1px 2px rgba(0, 0, 0, 0.05);
+  border:      1px solid #4338CA;
+  box-shadow:  0 1px 3px rgba(79, 70, 229, 0.3);
 }
 
 .sh-nav-link--active:hover {
-  background: color-mix(in srgb, var(--accent-subtle) 90%, var(--bg-elevated));
-  color:      var(--accent-primary-text);
+  background: #4338CA;
+  color:      #FFFFFF;
 }
 
 /* Collapsed (not expanded): center the icon, hide label + star. */
@@ -402,9 +402,12 @@
   transition:      color var(--duration-150) var(--ease-standard);
 }
 
-.sh-nav-link:hover .sh-nav-link__icon,
-.sh-nav-link--active .sh-nav-link__icon {
+.sh-nav-link:hover .sh-nav-link__icon {
   color: var(--accent-primary);
+}
+
+.sh-nav-link--active .sh-nav-link__icon {
+  color: #FFFFFF;
 }
 
 .sh-nav-link__label {

@@ -1,85 +1,114 @@
-// src/components/new-scan/components/StepBar.tsx
+'use client';
+// Path: src/components/new-scan/components/StepBar.tsx
+// Chunk 2: Modern Enterprise Workflow Stepper with connecting progress lines,
+// accessible navigation, and clear step states (current, completed, upcoming).
 
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check } from '@phosphor-icons/react';
+import { cn } from '@/lib/cn';
 
-interface StepBarProps {
-    steps:   string[];
-    current: number;
+export interface StepBarProps {
+  steps: string[];
+  current: number;
+  onStepClick: (stepIndex: number) => void;
+  className?: string;
 }
 
-export default function StepBar({ steps, current }: StepBarProps) {
-    return (
-        <div style={{
-            display:         'flex',
-            alignItems:      'center',
-            justifyContent:  'center',
-            padding:         '12px clamp(12px, 4vw, 28px)',
-            flexShrink:      0,
-            borderBottom:    '1px solid var(--border-default)',
-            backgroundColor: 'var(--bg-card)',
-            overflowX:       'auto',
-            gap:             0,
-        }}>
-            {steps.map((label, i) => {
-                const done   = i < current;
-                const active = i === current;
-                return (
-                    <React.Fragment key={label}>
-                        {/* Step pill */}
-                        <div style={{
-                            display:         'inline-flex',
-                            alignItems:      'center',
-                            gap:             6,
-                            padding:         '5px 12px',
-                            borderRadius:    'var(--radius-pill)',
-                            border:          `1.5px solid ${active ? 'var(--accent-primary)' : done ? 'var(--accent-border)' : 'var(--border-default)'}`,
-                            backgroundColor: active ? 'var(--accent-primary)' : done ? 'var(--accent-subtle)' : 'transparent',
-                            flexShrink:      0,
-                            transition:      'all .2s',
-                        }}>
-                            {/* Number / check */}
-                            <div style={{
-                                width:           18,
-                                height:          18,
-                                borderRadius:    '50%',
-                                display:         'flex',
-                                alignItems:      'center',
-                                justifyContent:  'center',
-                                backgroundColor: active ? 'rgba(255,255,255,0.25)' : done ? 'var(--accent-primary)' : 'var(--bg-elevated)',
-                                flexShrink:      0,
-                            }}>
-                                {done
-                                    ? <Check size={11} color="var(--text-inverse)" strokeWidth={2.5} />
-                                    : <span style={{ fontSize: 10, fontWeight: 700, color: active ? 'var(--text-inverse)' : 'var(--text-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1 }}>{i + 1}</span>
-                                }
-                            </div>
-                            {/* Label */}
-                            <span style={{
-                                fontSize:   12,
-                                fontWeight: active ? 600 : done ? 500 : 400,
-                                color:      active ? 'var(--text-inverse)' : done ? 'var(--accent-primary)' : 'var(--text-muted)',
-                                whiteSpace: 'nowrap',
-                                fontFamily: 'var(--font-sans)',
-                            }}>
-                                {label}
-                            </span>
-                        </div>
+export function StepBar({
+  steps,
+  current,
+  onStepClick,
+  className = '',
+}: StepBarProps) {
+  return (
+    <nav
+      aria-label="Scan creation progress"
+      className={cn('w-full select-none', className)}
+    >
+      <ol className="flex items-center w-full list-none p-0 m-0">
+        {steps.map((label, i) => {
+          const isCompleted = i < current;
+          const isCurrent   = i === current;
+          const isUpcoming  = i > current;
+          const isClickable = isCompleted;
+          const isLast      = i === steps.length - 1;
 
-                        {/* Connector */}
-                        {i < steps.length - 1 && (
-                            <div style={{
-                                width:           28,
-                                height:          1,
-                                margin:          '0 4px',
-                                flexShrink:      0,
-                                backgroundColor: done ? 'var(--accent-border)' : 'var(--border-default)',
-                                transition:      'background-color .3s',
-                            }} />
-                        )}
-                    </React.Fragment>
-                );
-            })}
-        </div>
-    );
+          return (
+            <li
+              key={label}
+              className={cn(
+                'flex items-center',
+                isLast ? 'shrink-0' : 'flex-1 min-w-0'
+              )}
+            >
+              {/* ── Step Button / Node ── */}
+              <button
+                type="button"
+                disabled={!isClickable}
+                onClick={() => isClickable && onStepClick(i)}
+                aria-current={isCurrent ? 'step' : undefined}
+                aria-disabled={!isClickable}
+                aria-label={`Step ${i + 1}: ${label}${isCurrent ? ' (Current step)' : isCompleted ? ' (Completed, click to navigate back)' : ' (Upcoming)'}`}
+                className={cn(
+                  'group inline-flex items-center gap-2 sm:gap-2.5 rounded-lg py-1 px-1 transition-all duration-150 shrink-0 text-left',
+                  isClickable
+                    ? 'cursor-pointer hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
+                    : isCurrent
+                      ? 'cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
+                      : 'cursor-default'
+                )}
+              >
+                {/* Number / Check Circle (28–32px) */}
+                <span
+                  className={cn(
+                    'flex size-7 sm:size-8 items-center justify-center rounded-full text-xs font-bold transition-all duration-150 shrink-0',
+                    isCurrent
+                      ? 'bg-primary text-white shadow-xs ring-2 ring-primary/25 ring-offset-1 ring-offset-background'
+                      : isCompleted
+                        ? 'bg-primary/15 text-primary border border-primary/30 group-hover:bg-primary/25 group-hover:border-primary/50'
+                        : 'bg-surface-2 text-text-muted border border-border'
+                  )}
+                >
+                  {isCompleted ? (
+                    <Check size={13} weight="bold" className="text-primary" />
+                  ) : (
+                    <span>{i + 1}</span>
+                  )}
+                </span>
+
+                {/* Step Label (13–14px) */}
+                <span
+                  className={cn(
+                    'text-xs sm:text-[13px] md:text-sm transition-colors duration-150 whitespace-nowrap',
+                    isCurrent
+                      ? 'font-semibold text-text-primary'
+                      : isCompleted
+                        ? 'font-medium text-text-secondary group-hover:text-text-primary'
+                        : 'font-normal text-text-muted'
+                  )}
+                >
+                  {label}
+                </span>
+              </button>
+
+              {/* ── Connecting Progress Line (between step nodes) ── */}
+              {!isLast && (
+                <div
+                  aria-hidden="true"
+                  className={cn(
+                    'flex-1 h-[2px] mx-2 sm:mx-3 md:mx-4 transition-colors duration-200 rounded-full',
+                    i < current
+                      ? 'bg-primary'
+                      : 'bg-border'
+                  )}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
 }
+
+export default StepBar;

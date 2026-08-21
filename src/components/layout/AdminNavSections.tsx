@@ -13,6 +13,7 @@ import {
   CalendarClock,
   SlidersHorizontal,
   ShieldAlert,
+  Box,
 } from 'lucide-react';
 import type { NavWorkspace } from './Sidebar-nav';
 
@@ -32,6 +33,7 @@ export const ADMIN_NAV_WORKSPACES: NavWorkspace[] = [
       { href: '/admin/scans',           label: 'Cluster Scans & Queue', icon: <Activity      size={17} strokeWidth={2.2} /> },
       { href: '/admin/scheduled-scans', label: 'Scheduled Scan Fleet',  icon: <CalendarClock size={17} strokeWidth={2.2} /> },
       { href: '/admin/tools',           label: 'Scanner Fleet',         icon: <Wrench        size={17} strokeWidth={2.2} /> },
+      { href: '/admin/docker',          label: 'Docker & Container Fleet', icon: <Box        size={17} strokeWidth={2.2} /> },
     ],
   },
   {

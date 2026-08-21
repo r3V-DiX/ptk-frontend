@@ -135,6 +135,52 @@ export interface PlatformHealth {
   alerts?: OperationalAlert[];
 }
 
+export interface DockerRuntimeInfo {
+  installed: boolean;
+  daemon_active: boolean;
+  version: string;
+  enabled_in_env: boolean;
+  socket_path: string;
+}
+
+export interface RunnerImageInfo {
+  id: string;
+  name: string;
+  image: string;
+  description: string;
+  tools: string[];
+  test_cmd: string[];
+  is_present: boolean;
+}
+
+export interface ToolMappingInfo {
+  tool_id: string;
+  display_name: string;
+  runner_image: string;
+  native_available: boolean;
+  preferred_mode: 'container' | 'native';
+}
+
+export interface PlatformRunnersHealth {
+  docker_runtime: DockerRuntimeInfo;
+  runners: RunnerImageInfo[];
+  tool_mappings: ToolMappingInfo[];
+  total_tools: number;
+  healthy: boolean;
+}
+
+export interface RunnerTestResult {
+  runner_id: string;
+  tool: string;
+  command: string;
+  success: boolean;
+  exit_code: number;
+  stdout: string;
+  stderr: string;
+  duration_ms: number;
+  fallback_used: boolean;
+}
+
 // ─── Platform Users ───────────────────────────────────────────────────────────
 
 export interface PlatformUserMembership {
@@ -183,7 +229,8 @@ export interface PlatformUser {
 export interface PlatformUserSession {
   id: string;
   ip_address: string;
-  user_agent: string;
+  user_agent?: string | null;
+  device_label?: string | null;
   last_activity?: string | null;
   created_at?: string | null;
   expires_at?: string | null;
@@ -196,7 +243,9 @@ export interface PlatformUserAuthLog {
   success: boolean;
   ip_address?: string | null;
   user_agent?: string | null;
+  device_label?: string | null;
   timestamp?: string | null;
+  metadata?: Record<string, unknown> | null;
 }
 
 export interface PlatformUserRecentScan {
@@ -204,7 +253,17 @@ export interface PlatformUserRecentScan {
   target: string;
   status: string;
   preset: string;
+  scan_mode?: string | null;
+  findings_count?: number;
   created_at?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+}
+
+export interface PlatformUserScansParams {
+  limit?: number;
+  offset?: number;
+  status?: string;
 }
 
 export interface PlatformUserDetail extends PlatformUser {
@@ -212,6 +271,16 @@ export interface PlatformUserDetail extends PlatformUser {
   sessions?: PlatformUserSession[];
   auth_logs?: PlatformUserAuthLog[];
   recent_scans?: PlatformUserRecentScan[];
+  failed_otp_attempts?: number;
+  locked_until?: string | null;
+  is_locked?: boolean;
+}
+
+export interface PlatformUserLoginHistoryParams {
+  limit?: number;
+  offset?: number;
+  status?: string;
+  event_type?: string;
 }
 
 export interface PlatformUserListParams {
@@ -236,39 +305,77 @@ export interface UpdatePlatformRolePayload {
 
 // ─── Platform Organizations ───────────────────────────────────────────────────
 
-export interface PlatformOrganizationMember {
+export interface PlatformOrganizationOwner {
   id: string;
+  full_name: string;
+  email?: string | null;
+}
+
+export interface PlatformOrganizationMember {
+  membership_id?: string;
   user_id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  role: 'owner' | 'admin' | 'analyst' | 'member' | 'viewer';
-  status: 'active' | 'pending' | 'suspended';
+  email?: string | null;
+  name?: string | null;
+  firstName?: string;
+  lastName?: string;
+  role: 'owner' | 'admin' | 'analyst' | 'member' | 'viewer' | string;
+  status: 'active' | 'pending' | 'suspended' | string;
   joined_at: string;
+}
+
+export interface QuotaLimitItem {
+  plan: number | null;
+  override: number | null;
+  effective: number | null;
+}
+
+export interface PlatformOrganizationLimits {
+  members: QuotaLimitItem;
+  targets: QuotaLimitItem;
+  scans_per_month: QuotaLimitItem;
+  scans_per_day: QuotaLimitItem;
+}
+
+export interface PlatformOrganizationUsage {
+  members_count?: number;
+  targets_count: number;
+  scans_count: number;
+  scans_per_month_count?: number;
+  scans_per_day_count?: number;
+  scheduled_scans_count: number;
+  findings_count: number;
 }
 
 export interface PlatformOrganization {
   id: string;
   name: string;
   slug: string;
-  owner_id: string;
+  is_personal?: boolean;
+  workspace_type?: 'PERSONAL' | 'ORGANIZATION' | string;
+  owner?: PlatformOrganizationOwner | null;
+  owner_id?: string | null;
   owner_email?: string;
   is_active: boolean;
+  is_archived?: boolean;
+  archived_at?: string | null;
+  status?: 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED' | string;
   plan: 'FREE' | 'PRO' | 'TEAM' | 'ENTERPRISE' | string;
   created_at: string;
   updated_at?: string;
   members_count: number;
-  active_scans_count?: number;
 }
 
 export interface PlatformOrganizationDetail extends PlatformOrganization {
   members: PlatformOrganizationMember[];
+  usage?: PlatformOrganizationUsage;
+  limits?: PlatformOrganizationLimits;
 }
 
 export interface PlatformOrgListParams {
   search?: string;
-  status?: 'active' | 'suspended' | string;
+  status?: 'active' | 'suspended' | 'archived' | string;
   plan?: string;
+  type?: 'all' | 'organization' | 'personal' | string;
   limit?: number;
   offset?: number;
 }
@@ -280,6 +387,30 @@ export interface UpdateOrganizationStatusPayload {
 
 export interface UpdateOrganizationPlanPayload {
   plan: 'FREE' | 'PRO' | 'TEAM' | 'ENTERPRISE' | string;
+  reason?: string;
+}
+
+export interface UpdateOrganizationQuotasPayload {
+  max_members?: number | null;
+  max_targets?: number | null;
+  max_scans_per_month?: number | null;
+  clear_max_members?: boolean;
+  clear_max_targets?: boolean;
+  clear_max_scans_per_month?: boolean;
+  reason?: string;
+}
+
+export interface TransferOrganizationOwnershipPayload {
+  new_owner_id?: string;
+  email?: string;
+  reason?: string;
+}
+
+export interface ArchiveOrganizationPayload {
+  reason?: string;
+}
+
+export interface RestoreOrganizationPayload {
   reason?: string;
 }
 

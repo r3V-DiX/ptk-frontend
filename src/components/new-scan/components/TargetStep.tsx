@@ -4,6 +4,9 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Globe,
+  HardDrives,
+  Stack,
+  Check,
   CheckCircle,
   MagnifyingGlass,
   WarningCircle,
@@ -39,6 +42,39 @@ interface TargetStepProps {
   onSubmit?: () => void;
 }
 
+export type TargetType = 'domain' | 'ip' | 'cidr' | 'ipv6' | 'unknown';
+
+export function classifyTarget(raw: string): { type: TargetType; label: string; isValid: boolean } | null {
+  const v = raw.trim();
+  if (!v) return null;
+
+  // IPv4 CIDR regex: e.g. 192.168.1.0/24, 10.0.0.0/8
+  const ipv4CidrRegex = /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}\/(?:[0-9]|[1-2][0-9]|3[0-2])$/;
+  if (ipv4CidrRegex.test(v)) {
+    return { type: 'cidr', label: 'CIDR Range', isValid: true };
+  }
+
+  // IPv4 Regex: e.g. 192.168.1.1, 10.0.0.1
+  const ipv4Regex = /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+  if (ipv4Regex.test(v)) {
+    return { type: 'ip', label: 'IP Address', isValid: true };
+  }
+
+  // IPv6 Regex
+  const ipv6Regex = /^(([0-9a-fA-F]{1,4}:){7,7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:)|fe80:(:[0-9a-fA-F]{0,4}){0,4}%[0-9a-zA-Z]{1,}|::(ffff(:0{1,4}){0,1}:){0,1}((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])|([0-9a-fA-F]{1,4}:){1,4}:((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9]))$/;
+  if (v.includes(':') && ipv6Regex.test(v)) {
+    return { type: 'ipv6', label: 'IPv6 Address', isValid: true };
+  }
+
+  // Domain / Hostname regex
+  const domainRegex = /^(localhost|(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,})$/;
+  if (domainRegex.test(v)) {
+    return { type: 'domain', label: 'Domain', isValid: true };
+  }
+
+  return { type: 'unknown', label: 'Target', isValid: false };
+}
+
 function cleanTargetInput(raw: string): string {
   let cleaned = raw.trim();
   if (cleaned.startsWith('https://')) cleaned = cleaned.replace('https://', '');
@@ -70,11 +106,20 @@ export default function TargetStep({
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<FilterTag>('all');
   const [assetSearchQuery, setAssetSearchQuery] = useState('');
+  const [isEditing, setIsEditing] = useState<boolean>(() => !target.trim());
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    inputRef.current?.focus();
-  }, [mode]);
+    if (!target.trim()) {
+      setIsEditing(true);
+    }
+  }, [target]);
+
+  useEffect(() => {
+    if (isEditing) {
+      inputRef.current?.focus();
+    }
+  }, [isEditing, mode]);
 
   useEffect(() => {
     if (isBulk) return;
@@ -116,9 +161,20 @@ export default function TargetStep({
     return list;
   }, [savedTargets, activeFilter, assetSearchQuery, target]);
 
+  const classifiedTarget = useMemo(() => classifyTarget(target), [target]);
+
+  const selectedAsset = useMemo(() => {
+    return savedTargets.find(
+      (t) => t.id === selectedTargetId || t.host.toLowerCase() === target.trim().toLowerCase()
+    );
+  }, [savedTargets, selectedTargetId, target]);
+
+  const showSelectedCard = !isEditing && target.trim().length > 0 && classifiedTarget?.isValid;
+
   const handleSelect = (t: SavedTarget) => {
     setTarget(t.host);
     setSelectedTargetId(t.id);
+    setIsEditing(false);
     clearError();
     if (onTargetSelect) onTargetSelect(t.host, t.id);
   };
@@ -131,8 +187,8 @@ export default function TargetStep({
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center py-6 px-4 md:py-8 md:px-6 overflow-y-auto bg-surface-1">
-      <div key={mode} className="w-full max-w-3xl space-y-6 ptk-mode-switch">
+    <div className="flex-1 flex flex-col items-center pt-5 pb-6 px-4 md:pt-6 md:pb-8 md:px-6 overflow-y-auto bg-surface-1">
+      <div key={mode} className="w-full max-w-[900px] space-y-6 ptk-mode-switch">
         {/* Section Header */}
         <div>
           <h2 className="text-xl font-semibold text-text-primary tracking-tight">
@@ -153,6 +209,75 @@ export default function TargetStep({
             error={error}
             onClear={clearError}
           />
+        ) : showSelectedCard ? (
+          /* Selected Target Summary Card */
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider">
+                Target selected
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs transition-all">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                {/* Left: Icon + Hostname + Type & Metadata */}
+                <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                  <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20 mt-0.5 sm:mt-0">
+                    {classifiedTarget?.type === 'ip' || classifiedTarget?.type === 'ipv6' ? (
+                      <HardDrives size={20} weight="regular" />
+                    ) : classifiedTarget?.type === 'cidr' ? (
+                      <Stack size={20} weight="regular" />
+                    ) : (
+                      <Globe size={20} weight="regular" />
+                    )}
+                  </div>
+
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <span className="text-base sm:text-lg font-mono font-bold text-text-primary truncate">
+                        {target}
+                      </span>
+                      {selectedAsset?.name && (
+                        <span className="text-xs text-text-muted truncate">
+                          ({selectedAsset.name})
+                        </span>
+                      )}
+                      <span className="inline-flex items-center text-[11px] font-medium font-mono px-2 py-0.5 rounded bg-surface-2 text-text-secondary border border-border shrink-0">
+                        {classifiedTarget?.label ?? 'Target'}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-xs text-text-muted mt-1 flex-wrap">
+                      <span className="inline-flex items-center gap-1 text-emerald-500 font-medium">
+                        <Check size={13} weight="bold" />
+                        <span>Ready for scan</span>
+                      </span>
+                      <span className="text-border">·</span>
+                      <span>
+                        {selectedAsset?.last_scanned_at
+                          ? `Last scanned ${relativeTime(selectedAsset.last_scanned_at)}`
+                          : selectedAsset
+                            ? 'Never scanned'
+                            : 'Manual target'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right: Change target action */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditing(true);
+                    clearError();
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors cursor-pointer shrink-0 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <span>Change target</span>
+                </button>
+              </div>
+            </div>
+          </div>
         ) : (
           <div className="space-y-6">
             {/* Primary Target Entry Section */}
@@ -161,18 +286,18 @@ export default function TargetStep({
                 What do you want to scan?
               </label>
 
-              {/* Single Clean Input Control — exactly 1 border, no nested outlines */}
+              {/* Single Clean Input Control — neutral default, focused purple, error state */}
               <div
                 className={cn(
-                  'flex items-center h-11 sm:h-12 rounded-lg border bg-card px-3.5 transition-colors duration-150',
+                  'flex items-center h-11 sm:h-12 rounded-lg border bg-card px-3.5 transition-all duration-150',
                   error
-                    ? 'border-red-500'
-                    : 'border-border hover:border-border-strong focus-within:border-primary'
+                    ? 'border-red-500/80 focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-500/20'
+                    : 'border-border hover:border-border-strong focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20'
                 )}
               >
                 <MagnifyingGlass
-                  size={15}
-                  className="mr-3 shrink-0 text-text-muted"
+                  size={16}
+                  className="mr-3 shrink-0 text-text-muted transition-colors"
                 />
                 <input
                   id="target-input"
@@ -184,20 +309,33 @@ export default function TargetStep({
                     if (e.key === 'Enter') {
                       e.preventDefault();
                       e.stopPropagation();
-                      if (target.trim()) {
+                      if (target.trim() && classifiedTarget?.isValid) {
+                        setIsEditing(false);
+                        clearError();
+                      } else if (target.trim()) {
                         onSubmit?.();
                       }
                     }
                   }}
-                  placeholder={targetPlaceholder ?? 'Enter a domain, IP address, or CIDR range...'}
-                  className="flex-1 bg-transparent border-0 outline-none shadow-none ring-0 text-sm text-text-primary placeholder:text-text-muted p-0 !outline-none !shadow-none !border-none"
+                  placeholder={targetPlaceholder ?? 'Enter a domain, IP address, or CIDR range'}
+                  aria-invalid={!!error}
+                  aria-describedby="target-examples target-feedback target-error"
+                  className="flex-1 bg-transparent border-0 outline-none shadow-none ring-0 text-sm text-text-primary placeholder:text-text-muted p-0 !outline-none !shadow-none !border-none min-w-0"
                   style={{ outline: 'none', border: 'none', boxShadow: 'none' }}
                 />
+
+                {/* Target Type Badge if valid */}
+                {classifiedTarget?.isValid && (
+                  <span className="hidden sm:inline-flex items-center text-[11px] font-medium font-mono px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 shrink-0 select-none mr-1">
+                    {classifiedTarget.label}
+                  </span>
+                )}
+
                 {target.trim() && (
                   <button
                     type="button"
                     onClick={() => handleInputChange('')}
-                    className="rounded p-1 text-text-muted hover:bg-surface-2 hover:text-text-primary transition-colors ml-1"
+                    className="rounded p-1 text-text-muted hover:bg-surface-2 hover:text-text-primary transition-colors ml-1 cursor-pointer"
                     aria-label="Clear target"
                   >
                     <X size={14} />
@@ -205,36 +343,44 @@ export default function TargetStep({
                 )}
               </div>
 
-              {/* Quiet Helper Examples */}
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-muted pt-0.5">
-                <span className="text-text-secondary">Examples:</span>
-                {['domain.com', '192.168.1.1', '10.0.0.0/24'].map((fmt, idx, arr) => (
-                  <React.Fragment key={fmt}>
-                    <button
-                      type="button"
-                      onClick={() => handleInputChange(fmt)}
-                      className="font-mono text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
-                    >
-                      {fmt}
-                    </button>
-                    {idx < arr.length - 1 && <span className="text-text-muted/50">·</span>}
-                  </React.Fragment>
-                ))}
-              </div>
-
-              {error && (
-                <div className="flex items-center gap-1.5 text-xs font-medium text-red-500 pt-1">
+              {/* Status / Validation Feedback */}
+              {error ? (
+                <div id="target-error" className="flex items-center gap-1.5 text-xs font-medium text-red-500 pt-0.5" role="alert">
                   <WarningCircle size={14} weight="fill" className="shrink-0" />
                   <span>{error}</span>
                 </div>
-              )}
+              ) : target.trim() && classifiedTarget?.isValid ? (
+                <div id="target-feedback" className="flex items-center gap-1.5 text-xs text-text-secondary pt-0.5">
+                  <Check size={13} weight="bold" className="text-primary shrink-0" />
+                  <span>Valid {classifiedTarget.label.toLowerCase()}</span>
+                </div>
+              ) : target.trim() && !classifiedTarget?.isValid ? (
+                <div id="target-feedback" className="flex items-center gap-1.5 text-xs text-text-muted pt-0.5">
+                  <span>Enter a valid domain, IP address, or CIDR range.</span>
+                </div>
+              ) : null}
+
+              {/* Inline Examples */}
+              <div id="target-examples" className="flex flex-wrap items-center gap-2 text-xs text-text-muted pt-1">
+                <span className="text-text-muted font-medium text-xs">Examples:</span>
+                {['domain.com', '192.168.1.1', '10.0.0.0/24'].map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => handleInputChange(fmt)}
+                    className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[11px] sm:text-xs text-text-secondary hover:text-text-primary bg-surface-2/60 hover:bg-surface-2 border border-border/60 transition-colors cursor-pointer"
+                  >
+                    {fmt}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Quiet OR Divider */}
-            <div className="relative flex items-center justify-center my-7">
-              <div className="w-full border-t border-border/70" />
-              <span className="absolute bg-surface-1 px-3 text-[11px] font-medium tracking-wider text-text-muted uppercase">
-                OR
+            {/* Subtle Divider */}
+            <div className="relative flex items-center justify-center my-6 sm:my-7">
+              <div className="w-full border-t border-border" />
+              <span className="absolute bg-surface-1 px-3 text-xs font-medium text-text-muted">
+                or choose an existing asset
               </span>
             </div>
 
@@ -248,11 +394,11 @@ export default function TargetStep({
                       Workspace Assets
                     </h3>
                     <p className="text-xs text-text-muted mt-0.5">
-                      Select an existing asset from your workspace.
+                      Choose an existing asset from your workspace.
                     </p>
                   </div>
-                  <span className="text-xs font-medium text-text-muted px-2 py-0.5 rounded-md bg-surface-2 border border-border shrink-0">
-                    {filteredTargets.length} {filteredTargets.length === 1 ? 'Asset' : 'Assets'}
+                  <span className="text-xs font-medium text-text-muted px-2.5 py-0.5 rounded-md bg-surface-2 border border-border shrink-0">
+                    {filteredTargets.length} available
                   </span>
                 </div>
 
@@ -276,10 +422,10 @@ export default function TargetStep({
                           type="button"
                           onClick={() => setActiveFilter(f.id)}
                           className={cn(
-                            'rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 shrink-0',
+                            'h-7 sm:h-8 px-2.5 sm:px-3 rounded-md text-xs font-medium transition-all duration-150 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                             isActive
-                              ? 'bg-surface-2 text-text-primary font-semibold border border-border shadow-2xs'
-                              : 'text-text-muted hover:text-text-primary hover:bg-surface-1'
+                              ? 'bg-primary/10 text-primary font-semibold border border-primary/20 shadow-2xs'
+                              : 'text-text-muted hover:text-text-primary hover:bg-surface-2'
                           )}
                         >
                           {f.label}
@@ -289,20 +435,22 @@ export default function TargetStep({
                   </div>
 
                   {/* Asset Search Input */}
-                  <div className="flex items-center rounded-md border border-border bg-card px-2.5 py-1 text-xs text-text-primary focus-within:border-primary transition-colors">
+                  <div className="flex items-center h-7 sm:h-8 w-full sm:w-56 md:w-60 rounded-md border border-border bg-card px-2.5 text-xs text-text-primary focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
                     <MagnifyingGlass size={13} className="mr-1.5 text-text-muted shrink-0" />
                     <input
                       type="text"
                       value={assetSearchQuery}
                       onChange={(e) => setAssetSearchQuery(e.target.value)}
-                      placeholder="Search assets..."
-                      className="bg-transparent border-0 outline-none shadow-none ring-0 text-xs text-text-primary placeholder:text-text-muted w-32 sm:w-36 p-0"
+                      placeholder="Search assets"
+                      aria-label="Search workspace assets"
+                      className="bg-transparent border-0 outline-none shadow-none ring-0 text-xs text-text-primary placeholder:text-text-muted w-full p-0 !outline-none !shadow-none !border-none"
                     />
                     {assetSearchQuery && (
                       <button
                         type="button"
                         onClick={() => setAssetSearchQuery('')}
-                        className="text-text-muted hover:text-text-primary ml-1"
+                        className="text-text-muted hover:text-text-primary ml-1 cursor-pointer"
+                        aria-label="Clear asset search"
                       >
                         <X size={12} />
                       </button>
@@ -312,53 +460,91 @@ export default function TargetStep({
               </div>
 
               {/* Target List */}
-              <div className="max-h-72 overflow-y-auto divide-y divide-border">
+              <div
+                role="radiogroup"
+                aria-label="Workspace assets"
+                className="max-h-80 overflow-y-auto divide-y divide-border"
+              >
                 {loadingTargets ? (
-                  <div className="flex items-center justify-center gap-2 py-6 text-xs text-text-muted">
-                    <span className="size-4 animate-spin rounded-full border-2 border-border border-t-primary" />
-                    Loading workspace assets…
+                  <div className="p-4 space-y-3">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="flex items-center justify-between py-2 animate-pulse">
+                        <div className="flex items-center gap-3">
+                          <div className="size-4 rounded-full bg-surface-2" />
+                          <div className="size-4 rounded bg-surface-2" />
+                          <div className="space-y-1.5">
+                            <div className="h-3.5 w-36 rounded bg-surface-2" />
+                            <div className="h-2.5 w-24 rounded bg-surface-2" />
+                          </div>
+                        </div>
+                        <div className="h-5 w-16 rounded bg-surface-2" />
+                      </div>
+                    ))}
                   </div>
                 ) : filteredTargets.length === 0 ? (
-                  <div className="py-6 px-4 text-center space-y-1">
-                    <p className="text-xs font-medium text-text-secondary">
-                      {assetSearchQuery ? 'No matching assets found.' : 'No workspace assets available.'}
+                  <div className="py-8 px-4 text-center space-y-1.5">
+                    <p className="text-xs font-semibold text-text-primary">
+                      {assetSearchQuery || activeFilter !== 'all'
+                        ? 'No assets found'
+                        : 'No workspace assets yet'}
                     </p>
-                    <p className="text-[11px] text-text-muted">
-                      You can continue with the target entered above.
+                    <p className="text-xs text-text-muted">
+                      {assetSearchQuery || activeFilter !== 'all'
+                        ? 'Try changing your filters or search.'
+                        : 'Add a target manually above or create an asset from Targets.'}
                     </p>
                   </div>
                 ) : (
                   filteredTargets.map((t) => {
                     const isSelected = target.trim() === t.host || selectedTargetId === t.id;
+                    const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(t.host);
+                    const typeStr = isIp ? 'IP address' : 'Domain';
+                    const scanStr = t.last_scanned_at
+                      ? `Last scanned ${relativeTime(t.last_scanned_at)}`
+                      : 'Never scanned';
+
                     return (
-                      <div
+                      <button
                         key={t.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        aria-label={`${t.host}, ${typeStr}, ${scanStr}`}
                         onClick={() => handleSelect(t)}
                         className={cn(
-                          'group flex items-center justify-between px-4 py-3 cursor-pointer transition-colors duration-150',
+                          'group w-full flex items-center justify-between px-4 py-3 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset select-none',
                           isSelected
-                            ? 'bg-primary/[0.04] border-l-2 border-l-primary'
+                            ? 'bg-primary/[0.05] border-l-2 border-l-primary'
                             : 'hover:bg-surface-1 border-l-2 border-l-transparent'
                         )}
                       >
+                        {/* Left: Radio + Icon + Host / Metadata */}
                         <div className="flex items-center gap-3 min-w-0">
-                          <div
+                          {/* Radio indicator */}
+                          <span
                             className={cn(
-                              'size-5 rounded-full flex items-center justify-center shrink-0 transition-colors',
+                              'size-4 rounded-full flex items-center justify-center shrink-0 transition-all duration-150',
                               isSelected
-                                ? 'text-primary'
-                                : 'text-text-muted group-hover:text-text-primary'
+                                ? 'border-2 border-primary bg-primary text-white'
+                                : 'border border-border bg-card group-hover:border-border-strong'
                             )}
                           >
-                            {isSelected ? (
-                              <CheckCircle size={17} weight="fill" />
+                            {isSelected && <span className="size-1.5 rounded-full bg-white" />}
+                          </span>
+
+                          {/* Asset type icon */}
+                          <span className={cn('shrink-0 transition-colors', isSelected ? 'text-primary' : 'text-text-muted group-hover:text-text-secondary')}>
+                            {isIp ? (
+                              <HardDrives size={15} weight="regular" />
                             ) : (
                               <Globe size={15} weight="regular" />
                             )}
-                          </div>
+                          </span>
+
+                          {/* Asset labels */}
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="text-xs sm:text-sm font-mono font-semibold text-text-primary truncate">
+                              <span className={cn('text-xs sm:text-sm font-mono truncate', isSelected ? 'font-bold text-text-primary' : 'font-semibold text-text-primary')}>
                                 {t.host}
                               </span>
                               {t.name && (
@@ -367,32 +553,29 @@ export default function TargetStep({
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-text-muted mt-0.5">
-                              {t.last_scanned_at
-                                ? `Last scanned ${relativeTime(t.last_scanned_at)}`
-                                : 'Never scanned'}
-                            </div>
+                            <p className="text-[11px] text-text-muted mt-0.5 m-0 leading-tight">
+                              {typeStr} · {scanStr}
+                            </p>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-3 shrink-0">
-                          <span className="text-xs text-text-muted hidden sm:inline">
-                            {t.last_scanned_at ? 'Scanned' : 'Unscanned'}
-                          </span>
-                          <button
-                            type="button"
-                            tabIndex={-1}
-                            className={cn(
-                              'text-xs font-medium px-2.5 py-1 rounded-md border transition-all duration-150',
-                              isSelected
-                                ? 'border-primary bg-primary !text-white font-medium shadow-2xs'
-                                : 'border-border bg-card text-text-secondary group-hover:border-border-strong group-hover:text-text-primary'
-                            )}
-                          >
-                            {isSelected ? '✓ Selected' : 'Select'}
-                          </button>
+                        {/* Right: Status badge */}
+                        <div className="shrink-0 ml-3">
+                          {isSelected ? (
+                            <span className="inline-flex items-center text-xs font-semibold text-primary px-2 py-0.5 rounded bg-primary/10 border border-primary/20">
+                              Selected
+                            </span>
+                          ) : t.last_scanned_at ? (
+                            <span className="inline-flex items-center text-[11px] font-medium text-text-secondary px-2 py-0.5 rounded bg-surface-2 border border-border/80">
+                              Scanned
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center text-[11px] font-medium text-text-muted px-2 py-0.5 rounded bg-surface-2/60 border border-border/50">
+                              Unscanned
+                            </span>
+                          )}
                         </div>
-                      </div>
+                      </button>
                     );
                   })
                 )}

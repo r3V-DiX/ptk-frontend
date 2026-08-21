@@ -8,6 +8,7 @@ import {
   Wrench,
 } from '@phosphor-icons/react';
 import { ptkClient } from '@/lib/api/client';
+import { API } from '@/config/api.config';
 import { platformAdminAPI } from '@/features/platform-admin/services/platform-admin.service';
 import { ToolEntry, CategorySection } from './tools-components';
 import { useToast } from '@/contexts/toast-context';
@@ -53,7 +54,7 @@ export default function ToolsPage() {
     setError(null);
 
     try {
-      const grouped = await ptkClient.get<GroupedToolsData>('/api/v1/tools/grouped');
+      const grouped = await ptkClient.get<GroupedToolsData>(API.TOOLS.GROUPED);
       setData(grouped.data);
     } catch {
       setError('Failed to load tool catalog');
@@ -178,21 +179,26 @@ export default function ToolsPage() {
     }
   };
 
-  const executeQuickScan = async () => {
-    if (!quickRunTool || !targetInput.trim()) return;
+  const executeQuickScan = async (target: string, toolOptions?: Record<string, any>) => {
+    if (!quickRunTool || !target.trim()) return;
     setLaunching(true);
     try {
-      const res = await ptkClient.post('/api/v2/scans', {
-        target: targetInput.trim(),
+      const payload: any = {
+        target: target.trim(),
         tools: [quickRunTool.id],
-      });
+      };
+      if (toolOptions && Object.keys(toolOptions).length > 0) {
+        payload.options = { [quickRunTool.id]: toolOptions };
+      }
+      const res = await ptkClient.post('/api/v2/scans', payload);
       const resData = res.data?.data ?? res.data;
       const scanId = resData?.id ?? resData?.scan_id ?? res.data?.scan_id ?? res.data?.id;
       toast.success(`Scan launched with ${quickRunTool.label}!`);
       setQuickRunTool(null);
       if (scanId) router.push(`/dashboard/scans/${scanId}`);
-    } catch {
-      toast.error('Failed to launch scan');
+    } catch (err: any) {
+      const msg = err?.error?.detail || err?.message || 'Failed to launch scan';
+      toast.error(msg);
     } finally {
       setLaunching(false);
     }

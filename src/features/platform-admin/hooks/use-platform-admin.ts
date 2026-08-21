@@ -7,12 +7,18 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { platformAdminAPI } from '../services/platform-admin.service';
 import type {
   PlatformUserListParams,
+  PlatformUserLoginHistoryParams,
+  PlatformUserScansParams,
   PlatformOrgListParams,
   PlatformAuditLogListParams,
   UpdatePlatformUserStatusPayload,
   UpdatePlatformRolePayload,
   UpdateOrganizationStatusPayload,
   UpdateOrganizationPlanPayload,
+  UpdateOrganizationQuotasPayload,
+  TransferOrganizationOwnershipPayload,
+  ArchiveOrganizationPayload,
+  RestoreOrganizationPayload,
   AddOrganizationMemberPayload,
   UpdateOrganizationMemberRolePayload,
   UpdateToolConfigPayload,
@@ -25,8 +31,12 @@ export const platformAdminKeys = {
   all: ['platform-admin'] as const,
   overview: () => [...platformAdminKeys.all, 'overview'] as const,
   health: () => [...platformAdminKeys.all, 'health'] as const,
+  runnersHealth: () => [...platformAdminKeys.all, 'runners-health'] as const,
   users: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'users', params] as const,
   user: (id: string) => [...platformAdminKeys.all, 'user', id] as const,
+  userSessions: (id: string) => [...platformAdminKeys.all, 'user', id, 'sessions'] as const,
+  userLoginHistory: (id: string, params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'user', id, 'login-history', params] as const,
+  userScans: (id: string, params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'user', id, 'scans', params] as const,
   organizations: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'organizations', params] as const,
   organization: (id: string) => [...platformAdminKeys.all, 'organization', id] as const,
   tools: () => [...platformAdminKeys.all, 'tools'] as const,
@@ -66,6 +76,30 @@ export function usePlatformHealth(options?: { refetchInterval?: number | false }
 }
 
 /**
+ * Fetch Docker runtime status, runner images, and tool mappings.
+ */
+export function useRunnersHealth() {
+  return useQuery({
+    queryKey: platformAdminKeys.runnersHealth(),
+    queryFn: () => platformAdminAPI.health.getRunnersHealth(),
+    refetchInterval: 15_000,
+  });
+}
+
+/**
+ * Trigger a 1-second ping test inside a specific container runner or tool.
+ */
+export function useTestRunner() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: string | { runnerId?: string; toolId?: string }) => platformAdminAPI.health.testRunner(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.runnersHealth() });
+    },
+  });
+}
+
+/**
  * Fetch paginated list of platform users with filters.
  */
 export function usePlatformUsers(params?: PlatformUserListParams) {
@@ -85,6 +119,85 @@ export function usePlatformUser(userId: string | null | undefined) {
     queryFn: () => platformAdminAPI.users.getById(userId!),
     enabled: Boolean(userId),
     staleTime: 30_000,
+  });
+}
+
+/**
+ * Fetch real active sessions and connected devices for a user.
+ */
+export function usePlatformUserSessions(userId: string | null | undefined) {
+  return useQuery({
+    queryKey: platformAdminKeys.userSessions(userId ?? ''),
+    queryFn: () => platformAdminAPI.users.listSessions(userId!),
+    enabled: Boolean(userId),
+    staleTime: 15_000,
+  });
+}
+
+/**
+ * Fetch real authentication & security login history logs for a user.
+ */
+export function usePlatformUserLoginHistory(
+  userId: string | null | undefined,
+  params?: PlatformUserLoginHistoryParams
+) {
+  return useQuery({
+    queryKey: platformAdminKeys.userLoginHistory(userId ?? '', (params ?? {}) as Record<string, unknown>),
+    queryFn: () => platformAdminAPI.users.loginHistory(userId!, params),
+    enabled: Boolean(userId),
+    staleTime: 20_000,
+  });
+}
+
+/**
+ * Fetch real security scans initiated by a user with server-side pagination and filters.
+ */
+export function usePlatformUserScans(
+  userId: string | null | undefined,
+  params?: PlatformUserScansParams
+) {
+  return useQuery({
+    queryKey: platformAdminKeys.userScans(userId ?? '', (params ?? {}) as Record<string, unknown>),
+    queryFn: () => platformAdminAPI.users.listScans(userId!, params),
+    enabled: Boolean(userId),
+    staleTime: 20_000,
+  });
+}
+
+/**
+ * Revoke a single active user session.
+ */
+export function useRevokePlatformUserSession() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ userId, sessionId }: { userId: string; sessionId: string }) =>
+      platformAdminAPI.users.revokeSession(userId, sessionId),
+    onSuccess: (_, { userId }) => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.userSessions(userId) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.user(userId) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.userLoginHistory(userId) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Revoke all active sessions for a user (sign out all devices).
+ */
+export function useRevokeAllPlatformUserSessions() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ userId }: { userId: string }) =>
+      platformAdminAPI.users.revokeAllSessions(userId),
+    onSuccess: (_, { userId }) => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.userSessions(userId) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.user(userId) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.userLoginHistory(userId) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
   });
 }
 
@@ -212,6 +325,78 @@ export function useUpdateOrganizationPlan() {
     onSuccess: (_, { orgId }) => {
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.organizations() });
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.organization(orgId) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Configure organization quota overrides.
+ */
+export function useUpdateOrganizationQuotas() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ orgId, payload }: { orgId: string; payload: UpdateOrganizationQuotasPayload }) =>
+      platformAdminAPI.organizations.updateQuotas(orgId, payload),
+    onSuccess: (_, { orgId }) => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.organization(orgId) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.organizations() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Atomically transfer organization ownership.
+ */
+export function useTransferOrganizationOwnership() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ orgId, payload }: { orgId: string; payload: TransferOrganizationOwnershipPayload }) =>
+      platformAdminAPI.organizations.transferOwnership(orgId, payload),
+    onSuccess: (_, { orgId }) => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.organization(orgId) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.organizations() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Archive (decommission) an organization.
+ */
+export function useArchiveOrganization() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ orgId, payload }: { orgId: string; payload?: ArchiveOrganizationPayload }) =>
+      platformAdminAPI.organizations.archive(orgId, payload),
+    onSuccess: (_, { orgId }) => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.organization(orgId) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.organizations() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Restore an archived organization.
+ */
+export function useRestoreOrganization() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ orgId, payload }: { orgId: string; payload?: RestoreOrganizationPayload }) =>
+      platformAdminAPI.organizations.restore(orgId, payload),
+    onSuccess: (_, { orgId }) => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.organization(orgId) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.organizations() });
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
     },

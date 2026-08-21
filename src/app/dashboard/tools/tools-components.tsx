@@ -19,15 +19,32 @@ import {
   XCircle,
 } from '@phosphor-icons/react';
 
+export interface ToolGuide {
+  target_types?: string[];
+  placeholder?: string;
+  default_target?: string;
+  speed?: string;
+  checks?: string[];
+  usage_tip?: string;
+}
+
 export interface ToolEntry {
   id: string;
+  name?: string;
   label: string;
+  display_name?: string;
   description: string;
   category: string;
+  color?: string;
   report_color?: string;
   report_icon?: string;
-  has_options: boolean;
+  has_options?: boolean;
+  configurable?: boolean;
   enabled: boolean;
+  capabilities?: string[];
+  guide?: ToolGuide;
+  options?: Record<string, any>;
+  fields?: any[];
 }
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
@@ -36,6 +53,9 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   'Recon': <Binoculars size={15} color="var(--sev-medium-text)" />,
   'Email Security': <EnvelopeSimple size={15} color="var(--status-success)" />,
   'CMS': <Article size={15} color="var(--warn)" />,
+  'Injection & Fuzzing': <Wrench size={15} color="var(--accent-primary)" />,
+  'Cloud & DevSecOps': <HardDrives size={15} color="var(--status-info)" />,
+  'Intel API': <Globe size={15} color="var(--status-success)" />,
 };
 
 const TOOL_CAPABILITIES: Record<string, string[]> = {
@@ -64,7 +84,10 @@ export function ToolCard({
   isAdminDisabled?: boolean;
   onQuickRun?: (toolId: string) => void;
 }) {
-  const capabilities = TOOL_CAPABILITIES[tool.id] || ['Security Inspection', 'Automated Testing'];
+  const capabilities =
+    tool.capabilities && tool.capabilities.length > 0
+      ? tool.capabilities
+      : TOOL_CAPABILITIES[tool.id] || ['Security Inspection', 'Automated Testing'];
   const categoryIcon = CATEGORY_ICONS[tool.category] || <Wrench size={15} color="var(--text-muted)" />;
 
   return (

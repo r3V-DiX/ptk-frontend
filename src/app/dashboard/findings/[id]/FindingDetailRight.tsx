@@ -382,14 +382,55 @@ export default function FindingDetailRight({ finding, status, onFindingUpdate }:
               {finding.scan_info?.target ?? finding.target ?? '—'}
             </p>
           </div>
-          {finding.tool && (
+          {((finding as any).corroborated_by || (finding as any).tools || finding.tool) && (
             <div>
               <p style={{ fontSize: 10, color: 'var(--text-muted)', margin: '0 0 2px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Tool Engine
+                Tool Engine(s)
               </p>
-              <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, fontFamily: 'var(--font-mono)' }}>
-                {finding.tool}
-              </p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
+                {Array.isArray((finding as any).corroborated_by || (finding as any).tools) ? (
+                  ((finding as any).corroborated_by || (finding as any).tools).map((t: string) => (
+                    <span
+                      key={t}
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        fontFamily: 'var(--font-mono)',
+                        padding: '2px 6px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'var(--bg-elevated)',
+                        color: 'var(--accent-primary)',
+                        border: '1px solid var(--border-default)',
+                      }}
+                    >
+                      {t}
+                    </span>
+                  ))
+                ) : (
+                  <span style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, fontFamily: 'var(--font-mono)' }}>
+                    {finding.tool}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+          {((finding as any).confidence === 'confirmed' || ((finding as any).corroboration_count ?? 1) >= 2) && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '6px 8px',
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--status-success-bg)',
+                border: '1px solid var(--status-success-border)',
+                color: 'var(--status-success)',
+                fontSize: 11,
+                fontWeight: 600,
+              }}
+            >
+              <CheckCircle size={13} weight="fill" />
+              <span>Multi-Engine Corroborated</span>
             </div>
           )}
           {finding.scan_id && (

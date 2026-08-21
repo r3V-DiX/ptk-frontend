@@ -64,12 +64,21 @@ export const API_ENDPOINTS = {
             UPDATE_STATUS: (id: string) => `/api/v2/admin/users/${id}/status`,
             UPDATE_ROLE: (id: string) => `/api/v2/admin/users/${id}/role`,
             UPDATE_PLATFORM_ROLE: (id: string) => `/api/v2/admin/users/${id}/platform-role`,
+            SESSIONS: (id: string) => `/api/v2/admin/users/${id}/sessions`,
+            REVOKE_SESSION: (userId: string, sessionId: string) => `/api/v2/admin/users/${userId}/sessions/${sessionId}`,
+            REVOKE_ALL_SESSIONS: (id: string) => `/api/v2/admin/users/${id}/sessions/revoke-all`,
+            LOGIN_HISTORY: (id: string) => `/api/v2/admin/users/${id}/login-history`,
+            SCANS: (id: string) => `/api/v2/admin/users/${id}/scans`,
         },
         ORGS: {
             LIST: '/api/v2/admin/orgs',
             GET: (id: string) => `/api/v2/admin/orgs/${id}`,
             UPDATE_STATUS: (id: string) => `/api/v2/admin/orgs/${id}/status`,
             UPDATE_PLAN: (id: string) => `/api/v2/admin/orgs/${id}/plan`,
+            UPDATE_QUOTAS: (id: string) => `/api/v2/admin/orgs/${id}/quotas`,
+            TRANSFER_OWNERSHIP: (id: string) => `/api/v2/admin/orgs/${id}/transfer-ownership`,
+            ARCHIVE: (id: string) => `/api/v2/admin/orgs/${id}/archive`,
+            RESTORE: (id: string) => `/api/v2/admin/orgs/${id}/restore`,
             ADD_MEMBER: (id: string) => `/api/v2/admin/orgs/${id}/members`,
             UPDATE_MEMBER: (id: string, userId: string) => `/api/v2/admin/orgs/${id}/members/${userId}`,
             REMOVE_MEMBER: (id: string, userId: string) => `/api/v2/admin/orgs/${id}/members/${userId}`,
@@ -200,7 +209,11 @@ export const API_ENDPOINTS = {
         STATS:          '/api/v2/scans/stats/summary',
     },
 
-    TOOLS: { LIST: '/api/v1/tools' },
+    TOOLS: {
+        LIST: '/api/v2/tools',
+        GROUPED: '/api/v2/tools/grouped',
+        GET: (id: string) => `/api/v2/tools/${encodeURIComponent(id)}`,
+    },
 
     NOTIFICATIONS_V2: {
         LIST:          '/api/v2/notifications',

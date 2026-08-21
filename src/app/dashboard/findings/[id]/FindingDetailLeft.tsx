@@ -12,11 +12,13 @@ import {
   FloppyDisk,
   ShieldCheck,
   Terminal,
+  Copy,
 } from '@phosphor-icons/react';
 import type { Finding } from '@/lib/types/index';
 import { findingsAPI } from '@/features/findings/services/findings.service';
 import { AIAnalysisPanel } from '@/components/investigation/AIAnalysisPanel';
 import FindingCommentsPanel from '@/components/findings/FindingCommentsPanel';
+import { generateCurlCommand } from '@/lib/utils/curl-reproducer';
 
 interface Props {
   finding: Finding;
@@ -89,6 +91,16 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
   const [notes, setNotes] = useState(finding.notes ?? '');
   const [savingNotes, setSavingNotes] = useState(false);
   const [notesSaved, setNotesSaved] = useState(false);
+  const [copiedCurl, setCopiedCurl] = useState(false);
+
+  const curlCmd = React.useMemo(() => generateCurlCommand(finding), [finding]);
+
+  const copyCurl = () => {
+    if (!curlCmd) return;
+    navigator.clipboard.writeText(curlCmd);
+    setCopiedCurl(true);
+    setTimeout(() => setCopiedCurl(false), 2000);
+  };
 
   const saveNotes = async () => {
     setSavingNotes(true);
@@ -138,34 +150,115 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
         </div>
       )}
 
-      {/* Card 3 — Evidence & PoC */}
-      {finding.evidence && (
+      {/* Card 3 — Evidence, Multi-Engine Corroboration & 1-Click cURL Reproducer */}
+      {(finding.evidence || finding.target) && (
         <div style={cardStyle}>
           <CardHeader
             icon={<Code size={14} color="var(--text-muted)" />}
-            title="Proof of Concept & Payload Evidence"
+            title="Proof of Concept & Reproducer"
+            right={
+              curlCmd ? (
+                <button
+                  type="button"
+                  onClick={copyCurl}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    padding: '4px 10px',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--border-default)',
+                    background: copiedCurl ? 'var(--status-success-bg)' : 'var(--bg-elevated)',
+                    color: copiedCurl ? 'var(--status-success)' : 'var(--text-primary)',
+                    fontSize: 11,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s',
+                  }}
+                  title="Copy ready-to-run cURL command"
+                >
+                  {copiedCurl ? <Check size={12} weight="bold" /> : <Copy size={12} />}
+                  {copiedCurl ? 'cURL Copied!' : 'Copy cURL'}
+                </button>
+              ) : undefined
+            }
           />
-          <div style={{ padding: 18 }}>
-            <pre
-              style={{
-                background: 'var(--bg-base)',
-                border: '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-sm)',
-                padding: '14px 16px',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 12,
-                color: 'var(--text-primary)',
-                lineHeight: 1.6,
-                overflowX: 'auto',
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-all',
-                maxHeight: 400,
-                overflowY: 'auto',
-                margin: 0,
-              }}
-            >
-              {finding.evidence}
-            </pre>
+          <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {curlCmd && (
+              <div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    marginBottom: 6,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: 'var(--accent-primary)',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em',
+                  }}
+                >
+                  <Terminal size={13} weight="bold" />
+                  1-Click Terminal Reproduction
+                </div>
+                <pre
+                  style={{
+                    background: 'var(--bg-base)',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: 'var(--radius-sm)',
+                    padding: '12px 14px',
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 12,
+                    color: 'var(--accent-primary-text)',
+                    lineHeight: 1.5,
+                    overflowX: 'auto',
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-all',
+                    margin: 0,
+                  }}
+                >
+                  {curlCmd}
+                </pre>
+              </div>
+            )}
+
+            {finding.evidence && (
+              <div>
+                <div
+                  style={{
+                    marginBottom: 6,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: 'var(--text-muted)',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em',
+                  }}
+                >
+                  Raw Scanner Output & Evidence
+                </div>
+                <pre
+                  style={{
+                    background: 'var(--bg-base)',
+                    border: '1px solid var(--border-default)',
+                    borderRadius: 'var(--radius-sm)',
+                    padding: '14px 16px',
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 12,
+                    color: 'var(--text-primary)',
+                    lineHeight: 1.6,
+                    overflowX: 'auto',
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-all',
+                    maxHeight: 350,
+                    overflowY: 'auto',
+                    margin: 0,
+                  }}
+                >
+                  {finding.evidence}
+                </pre>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -65,11 +65,15 @@ export function findingsColor(count: number): string {
 // ── Preset icon + label lookup ────────────────────────────────────────────────
 
 const PRESET_MAP: Record<string, { icon: string; label: string; color: string }> = {
-    quick:  { icon: '⚡', label: 'Quick Check',        color: 'var(--sev-info-text)'     },
-    recon:  { icon: '🔍', label: 'Recon',              color: 'var(--accent-primary-text)' },
-    vuln:   { icon: '⚑',  label: 'Vulnerability',      color: 'var(--sev-high-text)'     },
-    deep:   { icon: '◎',  label: 'Deep Assessment',    color: 'var(--sev-medium-text)'   },
-    custom: { icon: '⚙',  label: 'Custom',             color: 'var(--text-muted)'        },
+    quick:     { icon: '⚡', label: 'Quick Check',             color: 'var(--sev-info-text)'     },
+    email:     { icon: '✉',  label: 'Email Security',          color: 'var(--status-success)'    },
+    recon:     { icon: '🔍', label: 'Reconnaissance',          color: 'var(--accent-primary-text)' },
+    network:   { icon: '⌖',  label: 'Network & Port Recon',    color: 'var(--status-info)'       },
+    vuln:      { icon: '⚑',  label: 'Vulnerability Scan',      color: 'var(--sev-high-text)'     },
+    injection: { icon: '💉', label: 'Web Injection Suite',     color: 'var(--accent-primary)'    },
+    deep:      { icon: '◎',  label: 'Deep Assessment',         color: 'var(--sev-medium-text)'   },
+    container: { icon: '◫',  label: 'Container Scan',          color: 'var(--sev-info-text)'     },
+    custom:    { icon: '⚙',  label: 'Custom',                  color: 'var(--text-muted)'        },
 };
 
 function inferPreset(tools: string[]): string | null {
@@ -77,10 +81,14 @@ function inferPreset(tools: string[]): string | null {
     const toolSet = new Set(tools);
 
     const TOOL_PRESETS: Record<string, string[]> = {
-        quick:  ['httpx', 'headers', 'cors', 'dmarc'],
-        recon:  ['subfinder', 'dns', 'httpx', 'headers', 'takeover'],
-        vuln:   ['nuclei', 'nikto', 'wpscan', 'waf'],
-        deep:   ['nmap', 'nuclei', 'nikto', 'tlsinfo', 'headers', 'cors', 'waf'],
+        quick:     ['httpx', 'headers', 'cors', 'dmarc'],
+        email:     ['dmarc', 'dns'],
+        recon:     ['subfinder', 'dns', 'httpx', 'headers', 'takeover'],
+        network:   ['nmap', 'tlsinfo'],
+        vuln:      ['nuclei', 'nikto', 'wpscan', 'waf'],
+        injection: ['arjun', 'sqlmap', 'dalfox', 'commix', 'cors'],
+        deep:      ['nmap', 'nuclei', 'nikto', 'tlsinfo', 'headers', 'cors', 'waf'],
+        container: ['trivy'],
     };
 
     let bestMatch = '';

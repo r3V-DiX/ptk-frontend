@@ -28,8 +28,8 @@ export function ScanExecutionTimeline({
 
     const tabs = ([
         hasPipeline ? { key: 'pipeline' as Tab, label: 'Pipeline' } : null,
-        { key: 'activity' as Tab, label: 'Activity' },
-        { key: 'logs'    as Tab, label: 'Logs'     },
+        { key: 'logs'    as Tab, label: 'CLI Terminal' },
+        { key: 'activity' as Tab, label: 'Activity Feed' },
     ] as const).filter((t): t is { key: Tab; label: string } => t !== null);
 
     return (
@@ -63,6 +63,14 @@ export function ScanExecutionTimeline({
                 </div>
             )}
 
+            {/* Logs */}
+            {activeTab === 'logs' && (
+                <ScanLogViewer
+                    scan={scan} toolStatuses={toolStatuses}
+                    scanStatus={scanStatus} maxHeight={340}
+                />
+            )}
+
             {/* Activity */}
             {activeTab === 'activity' && (
                 <div style={{ padding: '12px 16px' }}>
@@ -72,14 +80,6 @@ export function ScanExecutionTimeline({
                         scanStatus={scanStatus} compact
                     />
                 </div>
-            )}
-
-            {/* Logs */}
-            {activeTab === 'logs' && (
-                <ScanLogViewer
-                    scan={scan} toolStatuses={toolStatuses}
-                    scanStatus={scanStatus} maxHeight={280}
-                />
             )}
         </div>
     );
