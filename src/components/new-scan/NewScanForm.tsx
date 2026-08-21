@@ -10,6 +10,7 @@ import {
   ArrowRight,
   Play,
   WarningCircle,
+  Sparkle,
 } from '@phosphor-icons/react';
 import { ptkClient } from '@/lib/api/client';
 import { targetsAPI } from '@/features/targets/services/targets.service';
@@ -31,6 +32,7 @@ import ToolsStep    from './components/ToolsStep';
 import NewScanHeader from './components/NewScanHeader';
 import StepBar       from './components/StepBar';
 import { cn } from '@/lib/cn';
+import { QuotaExhaustedModal } from '@/components/billing/QuotaExhaustedModal';
 
 // ─── Step definitions ─────────────────────────────────────────────────────────
 
@@ -60,7 +62,7 @@ export default function NewScanForm() {
   // ── Quotas & Entitlements ──────────────────────────────────────────────
   const { quota: dailyQuota } = useQuota('scans_per_day');
   const { quota: monthlyQuota } = useQuota('scans_per_month');
-  const { data: policy } = useOrganizationPolicy();
+  const { data: policy, refetch: refetchPolicy } = useOrganizationPolicy();
 
   const isDailyExceeded = !isPlatformAdmin && Boolean(
     dailyQuota &&
@@ -77,6 +79,17 @@ export default function NewScanForm() {
 
   const isQuotaExceeded = isDailyExceeded || isMonthlyExceeded;
 
+  const isNearDailyQuota = !isPlatformAdmin && Boolean(
+    dailyQuota &&
+    !dailyQuota.unlimited &&
+    dailyQuota.remaining !== null &&
+    dailyQuota.remaining > 0 &&
+    dailyQuota.remaining <= 1
+  );
+
+  const [quotaModalOpen, setQuotaModalOpen] = useState(false);
+  const [quotaModalType, setQuotaModalType] = useState<'daily_scans' | 'monthly_scans' | 'targets_limit' | 'tool_locked'>('daily_scans');
+
   // ── Mode ───────────────────────────────────────────────────────────────
   const modeParam = searchParams.get('mode') || searchParams.get('type');
   const initMode = (
@@ -87,6 +100,7 @@ export default function NewScanForm() {
 
   // ── Step state ─────────────────────────────────────────────────────────
   const [step, setStep] = useState(0);
+
 
   // ── Target state ───────────────────────────────────────────────────────
   const initTarget   = searchParams.get('target')    ?? '';
@@ -389,34 +403,102 @@ export default function NewScanForm() {
       {/* ── Page Header (Chunk 1) ── */}
       <NewScanHeader mode={mode} onModeChange={handleModeChange} />
 
-      {/* Quota Exceeded Alert Banner */}
-      {isQuotaExceeded && (
-        <div className="mt-5 p-4 rounded-xl border border-red-500/30 bg-red-500/10 flex items-center justify-between gap-4 shrink-0 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="size-9 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center shrink-0 border border-red-500/30">
-              <WarningCircle size={18} weight="bold" />
+      {/* Near Quota Warning Banner (80% / 1 scan left) */}
+      {isNearDailyQuota && !isQuotaExceeded && (
+        <div className="mt-5 w-full rounded-2xl border border-amber-500/30 bg-card p-4 sm:p-5 shadow-xs relative overflow-hidden">
+          {/* Subtle accent bar & background glow */}
+          <div className="absolute top-0 left-0 bottom-0 w-1.5 bg-amber-500" />
+          <div className="absolute inset-0 bg-gradient-to-r from-amber-500/[0.08] via-amber-500/[0.02] to-transparent pointer-events-none" />
+
+          <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
+            {/* Left: Icon + Content */}
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div className="size-11 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0 border border-amber-500/25 mt-0.5 shadow-2xs">
+                <WarningCircle size={22} weight="fill" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h3 className="text-sm sm:text-[15px] font-bold text-text-primary">
+                    Approaching Daily Scan Limit
+                  </h3>
+                  <span className="inline-flex items-center text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                    1 scan remaining today
+                  </span>
+                </div>
+                <p className="text-xs sm:text-[13px] text-text-secondary leading-relaxed max-w-3xl">
+                  Quotas reset every 24 hours at 00:00 UTC. Upgrade to Pro now to avoid interruptions and unlock 20+ scans per day with parallel execution.
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-xs font-bold text-red-400 m-0">
-                {isDailyExceeded
-                  ? `Daily Scan Limit Reached (${dailyQuota?.used} / ${dailyQuota?.limit} scans used today)`
-                  : `Monthly Scan Limit Reached (${monthlyQuota?.used} / ${monthlyQuota?.limit} scans used this month)`}
-              </p>
-              <p className="text-xs text-text-muted m-0 mt-0.5">
-                {isDailyExceeded
-                  ? `You have reached your daily scan limit. Please come back tomorrow (quotas reset daily at 00:00 UTC) or upgrade to Pro for higher limits.`
-                  : `Your workspace has exhausted its monthly allowance of ${monthlyQuota?.limit} scans. Upgrade your plan to increase scan capacity.`}
-              </p>
+
+            {/* Right: Action */}
+            <div className="flex items-center gap-2.5 shrink-0 self-start md:self-center pl-14 md:pl-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setQuotaModalType('daily_scans');
+                  setQuotaModalOpen(true);
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold transition-all shadow-sm shadow-amber-500/25 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
+              >
+                <Sparkle size={16} weight="fill" />
+                <span>Upgrade Plan</span>
+              </button>
             </div>
           </div>
-          <Link
-            href="/dashboard/settings?tab=plan"
-            className="shrink-0 px-3.5 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-300 text-xs font-bold transition-all no-underline border border-red-500/30 shadow-2xs"
-          >
-            Upgrade Plan
-          </Link>
         </div>
       )}
+
+      {/* Quota Exceeded Alert Banner */}
+      {isQuotaExceeded && (
+        <div className="mt-5 w-full rounded-2xl border border-red-500/30 bg-card p-4 sm:p-5 shadow-xs relative overflow-hidden">
+          {/* Subtle accent bar & background glow */}
+          <div className="absolute top-0 left-0 bottom-0 w-1.5 bg-red-500" />
+          <div className="absolute inset-0 bg-gradient-to-r from-red-500/[0.08] via-red-500/[0.02] to-transparent pointer-events-none" />
+
+          <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
+            {/* Left: Icon + Content */}
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div className="size-11 rounded-xl bg-red-500/15 text-red-500 flex items-center justify-center shrink-0 border border-red-500/25 mt-0.5 shadow-2xs">
+                <WarningCircle size={22} weight="fill" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h3 className="text-sm sm:text-[15px] font-bold text-text-primary">
+                    {isDailyExceeded ? 'Daily Scan Limit Reached' : 'Monthly Scan Limit Reached'}
+                  </h3>
+                  <span className="inline-flex items-center text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-500 border border-red-500/30">
+                    {isDailyExceeded
+                      ? `${dailyQuota?.used ?? 0} / ${dailyQuota?.limit ?? 0} scans today`
+                      : `${monthlyQuota?.used ?? 0} / ${monthlyQuota?.limit ?? 0} scans this month`}
+                  </span>
+                </div>
+                <p className="text-xs sm:text-[13px] text-text-secondary leading-relaxed max-w-3xl">
+                  {isDailyExceeded
+                    ? 'You have reached your daily scan allowance. Daily quotas reset at 00:00 UTC, or upgrade to Pro to unlock 20+ scans per day with parallel execution.'
+                    : `Your workspace has exhausted its monthly allowance of ${monthlyQuota?.limit} scans. Upgrade your subscription to continue running assessments without interruption.`}
+                </p>
+              </div>
+            </div>
+
+            {/* Right: Action */}
+            <div className="flex items-center gap-2.5 shrink-0 self-start md:self-center pl-14 md:pl-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setQuotaModalType(isDailyExceeded ? 'daily_scans' : 'monthly_scans');
+                  setQuotaModalOpen(true);
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs sm:text-sm font-semibold transition-all shadow-sm shadow-primary/25 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              >
+                <Sparkle size={16} weight="fill" />
+                <span>Upgrade Plan</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
 
       {/* ── Stepper Navigation (Chunk 2) ── */}
       <div className="pt-5 pb-5 sm:pt-5.5 sm:pb-5.5 flex items-center justify-center w-full">
@@ -572,7 +654,19 @@ export default function NewScanForm() {
           </div>
         </div>
       </div>
+
+      {/* ── Quota Exhausted Modal with 1-Click Razorpay Upgrade ── */}
+      <QuotaExhaustedModal
+        isOpen={quotaModalOpen}
+        onClose={() => setQuotaModalOpen(false)}
+        quotaType={quotaModalType}
+        onSuccess={() => {
+          refetchPolicy();
+          setQuotaModalOpen(false);
+        }}
+      />
     </div>
   );
 }
+
 

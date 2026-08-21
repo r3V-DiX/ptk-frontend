@@ -24,7 +24,12 @@ import {
   FilePdf,
   Robot,
   UsersThree,
+  CheckCircle,
+  CalendarCheck,
+  DownloadSimple,
+  Trash,
 } from '@phosphor-icons/react';
+
 
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { useToast } from '@/contexts/toast-context';
@@ -65,6 +70,7 @@ const INDIVIDUAL_PLANS: PlanItem[] = [
     seats: '1 seat',
     features: [
       '4 scans / day (resets daily at 00:00 UTC)',
+      '20 scans / month calendar capacity',
       '2 active target inventory slots',
       'Core tools (Nmap, Nuclei, SSLScan, Nikto, Trivy)',
       'Live HTML reports & downloads',
@@ -87,10 +93,11 @@ const INDIVIDUAL_PLANS: PlanItem[] = [
     features: [
       '20 scans / day & 500 scans / month',
       '25 active targets inventory capacity',
-      'Full scanner toolsuite (WPScan, Amass, Arjun, Sqlmap, etc.)',
-      'AI findings remediation & risk summaries',
-      'Automated recurring scan schedules',
-      'Executive PDF & CSV report exports',
+      'Full scanner toolsuite (WPScan, Amass, Arjun, Sqlmap, Katana, etc.)',
+      'AI findings remediation & automated risk summaries',
+      'Automated recurring scan schedules (Cron)',
+      'Executive PDF & CSV compliance exports',
+      'Priority execution worker queue',
       'Priority email & ticket support',
     ],
   },
@@ -167,26 +174,45 @@ const BUSINESS_PLANS: PlanItem[] = [
 
 // ─── FAQ Data ─────────────────────────────────────────────────────────────────
 
-const FAQS = [
+const INDIVIDUAL_FAQS = [
   {
-    q: 'How and when do daily scan limits reset?',
-    a: 'Daily scan quotas automatically reset every 24 hours at 00:00 UTC. Your current usage counter is synchronized authoritatively with the server database.',
+    q: 'How do daily scan limits work on Individual plans?',
+    a: 'Daily scan quotas automatically reset every 24 hours at 00:00 UTC. Community Free gives you 4 daily scans, while Pro Researcher unlocks 20 scans per day and up to 500 scans per month.',
   },
   {
     q: 'How does payment processing work with Razorpay?',
     a: 'We support all major Indian and international Credit/Debit Cards, UPI (Google Pay, PhonePe, Paytm, BHIM), NetBanking across 50+ banks, and Digital Wallets via secure, encrypted Razorpay checkout sessions.',
   },
   {
-    q: 'What happens immediately when I upgrade?',
-    a: 'Your workspace quotas and tool entitlements unlock instantaneously upon successful payment verification without requiring server restart or re-login.',
+    q: 'What happens immediately when I upgrade to Pro Researcher?',
+    a: 'Your personal workspace quotas and tool entitlements unlock instantaneously upon successful payment verification without requiring server restart or re-login.',
   },
   {
-    q: 'Can I switch between personal and organization workspaces?',
-    a: 'Yes. PenToolkit supports separate subscription plans for your Personal Workspace and each Organization you manage. Use the workspace selector in the top navigation bar to switch contexts.',
+    q: 'Can I upgrade to an Organization / Team plan later?',
+    a: 'Yes. You can create or join an Organization at any time. Your personal account and your organization workspaces maintain separate billing plans and quotas.',
   },
   {
     q: 'Where can I download tax invoices and payment receipts?',
-    a: 'All payment transaction receipts and invoice records are logged in the "Payment History & Receipts" section below on this page immediately after checkout.',
+    a: 'All payment transaction receipts and invoice records are logged in the "Payment History & Invoices" section below on this page immediately after checkout.',
+  },
+];
+
+const BUSINESS_FAQS = [
+  {
+    q: 'How are shared workspace quotas distributed among team members?',
+    a: 'All members of your organization share the pool of daily/monthly scans and target inventory slots defined by your organization subscription tier.',
+  },
+  {
+    q: 'How do seat licenses and role-based access control (RBAC) work?',
+    a: 'Business Pro includes 10 team seats with roles: Owner, Admin, Member, and Auditor. Enterprise allows unlimited seats with custom permissions and SAML SSO.',
+  },
+  {
+    q: 'How does payment processing work with Razorpay?',
+    a: 'We support Credit/Debit Cards, UPI, NetBanking, and Corporate invoicing with GST compliance via secure Razorpay checkout.',
+  },
+  {
+    q: 'Can our organization request custom scanner scripts and private runners?',
+    a: 'Yes, our Enterprise plan supports dedicated on-premise runner nodes, custom scanning scripts, and tailored SLA agreements.',
   },
 ];
 
@@ -199,14 +225,14 @@ export default function PlansAndBillingPage() {
     policy?.scope === 'organization' ||
     (!policy?.scope && Boolean(policy?.organization_id && !policy?.organization_id.startsWith('personal')));
 
-  const [audienceTab, setAudienceTab] = useState<'individual' | 'business'>(
-    isOrgWorkspace ? 'business' : 'individual'
-  );
   const [annualBilling, setAnnualBilling] = useState(false);
   const [upgradingId, setUpgradingId] = useState<string | null>(null);
 
   const [invoices, setInvoices] = useState<any[]>([]);
   const [loadingInvoices, setLoadingInvoices] = useState(false);
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [successModalData, setSuccessModalData] = useState<{
     planName: string;
@@ -244,8 +270,6 @@ export default function PlansAndBillingPage() {
     : targetQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 5 : 2) : planTier === 'PRO' ? (isOrgWorkspace ? 50 : 25) : null);
   const targetPct = targetLimit ? Math.min(100, Math.round((targetUsed / targetLimit) * 100)) : 0;
 
-  const entitlements = policy?.entitlements ?? {};
-
   // Fetch Invoices
   const fetchInvoices = useCallback(async () => {
     setLoadingInvoices(true);
@@ -265,6 +289,49 @@ export default function PlansAndBillingPage() {
   useEffect(() => {
     fetchInvoices();
   }, [fetchInvoices]);
+
+  // Download PDF Invoice
+  const handleDownloadPdf = async (paymentId: string) => {
+    try {
+      setDownloadingInvoiceId(paymentId);
+      const response = await ptkClient.get(`/api/v2/billing/invoices/${paymentId}/pdf`, {
+        responseType: 'blob',
+      });
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `INV-2026-${paymentId.slice(-6).toUpperCase()}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      toastSuccess('Official PDF Tax Invoice downloaded successfully.');
+    } catch {
+      toastError('Unable to generate invoice PDF. Please try again.');
+    } finally {
+      setDownloadingInvoiceId(null);
+    }
+  };
+
+  // Cancel / Downgrade Subscription
+  const handleCancelSubscription = async () => {
+    try {
+      setCancelling(true);
+      await ptkClient.post('/api/v2/billing/cancel-subscription', {
+        organization_id: isOrgWorkspace ? policy?.organization_id : undefined,
+        reason: 'User self-service cancellation',
+      });
+      toastSuccess('Subscription downgraded. Your workspace is now on Community Free.');
+      setCancelModalOpen(false);
+      await refetchPolicy();
+      await fetchInvoices();
+    } catch (err: any) {
+      toastError(err?.response?.data?.detail || 'Failed to downgrade subscription.');
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   // Handle Plan Upgrade / Switch
   const handleUpgradePlan = async (plan: PlanItem) => {
@@ -301,58 +368,61 @@ export default function PlansAndBillingPage() {
     });
   };
 
-
-  const displayedPlans = audienceTab === 'business' ? BUSINESS_PLANS : INDIVIDUAL_PLANS;
+  const displayedPlans = isOrgWorkspace ? BUSINESS_PLANS : INDIVIDUAL_PLANS;
+  const currentFaqs = isOrgWorkspace ? BUSINESS_FAQS : INDIVIDUAL_FAQS;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
       {/* ── 1. Header Banner ────────────────────────────────────────────────── */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-6 border-b border-[var(--border-default)]">
         <div>
-          <div className="flex items-center gap-2.5 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-[var(--accent-primary-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] shadow-2xs">
+          <div className="flex flex-wrap items-center gap-2.5 mb-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-[var(--accent-primary-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] shadow-2xs">
               <CreditCard size={14} weight="bold" />
-              <span>Subscription & Capacity Hub</span>
+              <span>{isOrgWorkspace ? 'Organization Billing & Quotas' : 'Personal Plans & Capacity'}</span>
             </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
+
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
               {isOrgWorkspace ? (
                 <>
                   <Buildings size={14} className="text-[var(--accent-primary)]" />
-                  <span>Organization Workspace</span>
+                  <span>Organization Workspace: <strong className="text-[var(--text-primary)]">{policy?.organization_id || 'Active Org'}</strong></span>
                 </>
               ) : (
                 <>
                   <User size={14} className="text-[var(--accent-primary)]" />
-                  <span>Personal Account</span>
+                  <span>Personal Researcher Account</span>
                 </>
               )}
             </span>
           </div>
+
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--text-primary)] m-0">
-            Plans, Capacity & Billing
+            {isOrgWorkspace ? 'Organization Subscription & Quotas' : 'Individual Plans & Capacity'}
           </h1>
-          <p className="text-sm text-[var(--text-muted)] mt-1 mb-0 max-w-2xl">
-            Monitor real-time daily and monthly scan capacity, manage subscription tiers, and audit payment receipts for{' '}
-            <strong className="text-[var(--text-primary)]">{isOrgWorkspace ? 'your organization' : 'your personal account'}</strong>.
+          <p className="text-sm text-[var(--text-muted)] mt-1.5 mb-0 max-w-2xl">
+            {isOrgWorkspace
+              ? 'Manage shared team scan capacity, seats, and enterprise security pipeline quotas for your organization.'
+              : 'Dedicated scan limits, tool unlocking, and subscription management tailored specifically for your individual account.'}
           </p>
         </div>
 
         {/* Current Active Plan Badge */}
-        <div className="flex items-center gap-3 p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-sm">
-          <div className="w-11 h-11 rounded-xl bg-[var(--accent-primary)] text-white flex items-center justify-center shadow-md">
-            {isPlatformAdmin ? <Crown size={24} weight="fill" /> : <Lightning size={24} weight="fill" />}
+        <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs">
+          <div className="w-12 h-12 rounded-xl bg-[var(--accent-primary)] text-white flex items-center justify-center shadow-md shrink-0">
+            {isPlatformAdmin ? <Crown size={26} weight="fill" /> : <Lightning size={26} weight="fill" />}
           </div>
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-              Active Plan Tier
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+              Active Tier
             </span>
-            <div className="text-base font-black text-[var(--text-primary)] leading-tight flex items-center gap-1.5">
+            <div className="text-base font-black text-[var(--text-primary)] leading-tight flex items-center gap-1.5 mt-0.5">
               <span>{planName}</span>
               {planTier === 'PRO' && <Sparkle size={15} className="text-amber-400" weight="fill" />}
             </div>
-            <span className="text-[11px] font-medium text-emerald-500 flex items-center gap-1 mt-0.5">
-              <Check size={12} weight="bold" />
-              <span>Server Verified & Active</span>
+            <span className="text-[11px] font-medium text-emerald-500 flex items-center gap-1 mt-1">
+              <CheckCircle size={13} weight="fill" />
+              <span>Verified & Active</span>
             </span>
           </div>
         </div>
@@ -391,8 +461,8 @@ export default function PlansAndBillingPage() {
               </div>
             </div>
             <div className="text-[11px] text-[var(--text-muted)] mt-4 flex items-center justify-between">
-              <span>Fair use daily execution allowance</span>
-              <strong className="text-[var(--text-secondary)] font-mono">{dailyLimit === null ? '∞' : `${dailyLimit - dailyUsed} remaining`}</strong>
+              <span>Daily execution allowance</span>
+              <strong className="text-[var(--text-secondary)] font-mono">{dailyLimit === null ? '∞' : `${Math.max(0, dailyLimit - dailyUsed)} remaining`}</strong>
             </div>
           </div>
 
@@ -416,7 +486,7 @@ export default function PlansAndBillingPage() {
             </div>
             <div className="text-[11px] text-[var(--text-muted)] mt-4 flex items-center justify-between">
               <span>Calendar month capacity</span>
-              <strong className="text-[var(--text-secondary)] font-mono">{monthlyLimit === null ? '∞' : `${monthlyLimit - monthlyUsed} remaining`}</strong>
+              <strong className="text-[var(--text-secondary)] font-mono">{monthlyLimit === null ? '∞' : `${Math.max(0, monthlyLimit - monthlyUsed)} remaining`}</strong>
             </div>
           </div>
 
@@ -440,7 +510,7 @@ export default function PlansAndBillingPage() {
             </div>
             <div className="text-[11px] text-[var(--text-muted)] mt-4 flex items-center justify-between">
               <span>Active scope & asset slots</span>
-              <strong className="text-[var(--text-secondary)] font-mono">{targetLimit === null ? '∞' : `${targetLimit - targetUsed} available`}</strong>
+              <strong className="text-[var(--text-secondary)] font-mono">{targetLimit === null ? '∞' : `${Math.max(0, targetLimit - targetUsed)} available`}</strong>
             </div>
           </div>
         </div>
@@ -449,63 +519,49 @@ export default function PlansAndBillingPage() {
       {/* ── 3. Plan Selector & Pricing Cards ────────────────────────────────── */}
       {!isPlatformAdmin && (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold text-[var(--text-primary)] m-0">Available Subscription Plans</h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-xl font-bold text-[var(--text-primary)] m-0">
+                  {isOrgWorkspace ? 'Organization Subscription Plans' : 'Individual Plans & Upgrades'}
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--accent-primary-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
+                  {isOrgWorkspace ? 'Organization Scope' : 'Individual Solo Scope'}
+                </span>
+              </div>
               <p className="text-xs text-[var(--text-muted)] mt-1 mb-0">
-                Upgrade instantly with Razorpay using Cards, UPI, NetBanking, or Wallets
+                {isOrgWorkspace
+                  ? 'Upgrade your team workspace instantly with Razorpay via Cards, UPI, NetBanking, or Wallets'
+                  : 'Upgrade your personal researcher workspace with instant server activation'}
               </p>
             </div>
 
-            {/* Audience Toggle & Billing Cycle */}
-            <div className="flex items-center gap-3">
-              {/* Individual vs Business Switch */}
-              <div className="p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center">
-                <button
-                  type="button"
-                  onClick={() => setAudienceTab('individual')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    audienceTab === 'individual'
-                      ? 'bg-[var(--bg-card)] text-[var(--accent-primary)] shadow-2xs'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  Individual
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAudienceTab('business')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    audienceTab === 'business'
-                      ? 'bg-[var(--bg-card)] text-[var(--accent-primary)] shadow-2xs'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  Business / Teams
-                </button>
-              </div>
-
-              {/* Annual Billing Switch */}
+            {/* Annual Billing Switch */}
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setAnnualBilling(!annualBilling)}
-                className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-2xs ${
                   annualBilling
                     ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30 font-bold'
-                    : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border-default)]'
+                    : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-default)] hover:border-[var(--border-strong)]'
                 }`}
               >
-                <span>Annual (Save 20%)</span>
+                <CalendarCheck size={16} weight={annualBilling ? 'bold' : 'regular'} />
+                <span>Annual Billing</span>
+                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-500 text-white uppercase">
+                  Save 20%
+                </span>
               </button>
             </div>
           </div>
 
           {/* Pricing Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className={`grid grid-cols-1 ${displayedPlans.length === 2 ? 'md:grid-cols-2 max-w-4xl' : 'md:grid-cols-3'} gap-6`}>
             {displayedPlans.map((p) => {
               const isCurrent =
                 (planTier === p.tier && p.tier !== 'FREE') ||
-                (planTier === 'FREE' && p.tier === 'FREE' && ((audienceTab === 'business' && isOrgWorkspace) || (audienceTab === 'individual' && !isOrgWorkspace)));
+                (planTier === 'FREE' && p.tier === 'FREE');
 
               const monthlyPrice = annualBilling ? Math.round(p.monthlyPriceInr * 0.8) : p.monthlyPriceInr;
 
@@ -514,67 +570,78 @@ export default function PlansAndBillingPage() {
                   key={p.id}
                   className={`rounded-2xl p-6 flex flex-col justify-between transition-all duration-200 ${
                     p.highlighted
-                      ? 'bg-[var(--bg-card)] border-2 border-[var(--accent-primary)] shadow-lg relative'
-                      : 'bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs'
+                      ? 'bg-[var(--bg-card)] border-2 border-[var(--accent-primary)] shadow-lg relative ring-4 ring-[var(--accent-primary)]/10'
+                      : 'bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs hover:border-[var(--border-strong)]'
                   }`}
                 >
                   {p.highlighted && (
-                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[var(--accent-primary)] text-white shadow-md">
-                      Most Popular & Recommended
+                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[var(--accent-primary)] text-white shadow-md flex items-center gap-1">
+                      <Sparkle size={12} weight="fill" className="text-amber-300" />
+                      <span>Most Popular & Recommended</span>
                     </div>
                   )}
 
                   <div>
                     {/* Header */}
                     <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-lg font-black text-[var(--text-primary)] m-0">{p.name}</h3>
+                      <h3 className="text-xl font-black text-[var(--text-primary)] m-0">{p.name}</h3>
                       <span className="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono uppercase bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
                         {p.tier}
                       </span>
                     </div>
 
-                    <p className="text-xs text-[var(--text-muted)] m-0 mb-4 min-h-[32px]">{p.tagline}</p>
+                    <p className="text-xs text-[var(--text-muted)] m-0 mb-5 min-h-[32px]">{p.tagline}</p>
 
                     {/* Price */}
                     <div className="flex items-baseline gap-1.5 mb-5 pb-4 border-b border-[var(--border-subtle)]">
-                      <span className="text-3xl font-black text-[var(--text-primary)] tracking-tight">
+                      <span className="text-3xl sm:text-4xl font-black text-[var(--text-primary)] tracking-tight">
                         {p.monthlyPriceInr === 0 ? '₹0' : `₹${monthlyPrice.toLocaleString()}`}
                       </span>
                       <span className="text-xs text-[var(--text-muted)] font-medium">/ month</span>
+                      {annualBilling && p.monthlyPriceInr > 0 && (
+                        <span className="ml-auto text-[11px] font-semibold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-md">
+                          Billed Annually
+                        </span>
+                      )}
                     </div>
 
                     {/* Quota Highlights */}
                     <div className="grid grid-cols-2 gap-2 mb-5 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs">
                       <div>
                         <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Daily Limit</span>
-                        <strong className="text-[var(--text-primary)]">{p.scansDaily}</strong>
+                        <strong className="text-[var(--text-primary)] text-xs sm:text-sm font-bold">{p.scansDaily}</strong>
                       </div>
                       <div>
                         <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Targets Capacity</span>
-                        <strong className="text-[var(--text-primary)]">{p.targets}</strong>
+                        <strong className="text-[var(--text-primary)] text-xs sm:text-sm font-bold">{p.targets}</strong>
                       </div>
                     </div>
 
                     {/* Feature List */}
-                    <ul className="space-y-2.5 mb-6 p-0 list-none text-xs text-[var(--text-secondary)]">
-                      {p.features.map((feat, fIdx) => (
-                        <li key={fIdx} className="flex items-start gap-2">
-                          <Check size={15} className="text-emerald-500 shrink-0 mt-0.5" weight="bold" />
-                          <span className="leading-snug">{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="mb-6">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-3">
+                        Included Features:
+                      </span>
+                      <ul className="space-y-2.5 p-0 list-none text-xs text-[var(--text-secondary)]">
+                        {p.features.map((feat, fIdx) => (
+                          <li key={fIdx} className="flex items-start gap-2.5">
+                            <Check size={15} className="text-emerald-500 shrink-0 mt-0.5" weight="bold" />
+                            <span className="leading-snug">{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
 
                   {/* Action CTA */}
-                  <div>
+                  <div className="pt-4 border-t border-[var(--border-subtle)]">
                     {isCurrent ? (
                       <button
                         type="button"
                         disabled
                         className="w-full py-3 px-4 rounded-xl text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center gap-1.5 cursor-default"
                       >
-                        <Check size={16} weight="bold" />
+                        <CheckCircle size={16} weight="fill" />
                         <span>Current Active Plan</span>
                       </button>
                     ) : (
@@ -606,133 +673,204 @@ export default function PlansAndBillingPage() {
               );
             })}
           </div>
+
+          {/* Multi-seat / Organization Callout for Personal Accounts */}
+          {!isOrgWorkspace && (
+            <div className="p-5 rounded-2xl bg-gradient-to-r from-[var(--bg-card)] to-[var(--bg-elevated)] border border-[var(--border-default)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3.5">
+                <div className="p-2.5 rounded-xl bg-[var(--accent-primary-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] shrink-0">
+                  <UsersThree size={22} weight="bold" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">Looking for Team & Multi-Seat Collaboration?</h4>
+                  <p className="text-xs text-[var(--text-muted)] mt-1 mb-0 max-w-2xl">
+                    Need to share asset inventories, collaborate with squad members, configure RBAC permissions, or run bulk scans? Manage an organization workspace.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/dashboard/settings?tab=organizations"
+                className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-primary)] no-underline transition-all shadow-2xs"
+              >
+                <span>Manage Organizations</span>
+                <ArrowRight size={14} weight="bold" />
+              </Link>
+            </div>
+          )}
         </div>
       )}
 
       {/* ── 4. Comprehensive Feature Comparison Matrix ──────────────────────── */}
       <div className="space-y-4">
-        <h2 className="text-xl font-bold text-[var(--text-primary)] m-0 flex items-center gap-2">
-          <Stack size={20} className="text-[var(--accent-primary)]" />
-          <span>Full Feature & Tool Comparison Matrix</span>
-        </h2>
-
-        <p className="text-xs text-[var(--text-muted)] m-0">
-          Compare capabilities, scanner tools, AI features, and compliance reporting across all subscription tiers
-        </p>
+        <div>
+          <h2 className="text-xl font-bold text-[var(--text-primary)] m-0 flex items-center gap-2">
+            <Stack size={20} className="text-[var(--accent-primary)]" />
+            <span>{isOrgWorkspace ? 'Organization Feature Comparison Matrix' : 'Individual Plan Feature Comparison Matrix'}</span>
+          </h2>
+          <p className="text-xs text-[var(--text-muted)] mt-1 mb-0">
+            {isOrgWorkspace
+              ? 'Compare scanner tools, automated workflows, and enterprise compliance across organization subscription tiers.'
+              : 'Direct comparison between Community Free and Pro Researcher for solo researchers and security engineers.'}
+          </p>
+        </div>
 
         <div className="overflow-x-auto rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs">
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
               <tr>
                 <th className="px-6 py-4">Capability & Scanner Tool</th>
-                <th className="px-6 py-4 text-center">Community Free</th>
-                <th className="px-6 py-4 text-center bg-[var(--accent-primary-subtle)]/30 text-[var(--accent-primary-text)] font-black">
-                  Pro Researcher
-                </th>
-                <th className="px-6 py-4 text-center">Business Pro</th>
-                <th className="px-6 py-4 text-center">Enterprise</th>
+                {isOrgWorkspace ? (
+                  <>
+                    <th className="px-6 py-4 text-center">Team Starter</th>
+                    <th className="px-6 py-4 text-center bg-[var(--accent-primary-subtle)]/30 text-[var(--accent-primary-text)] font-black">
+                      Business Pro
+                    </th>
+                    <th className="px-6 py-4 text-center">Enterprise</th>
+                  </>
+                ) : (
+                  <>
+                    <th className="px-6 py-4 text-center w-1/4">Community Free</th>
+                    <th className="px-6 py-4 text-center w-1/3 bg-[var(--accent-primary-subtle)]/30 text-[var(--accent-primary-text)] font-black">
+                      Pro Researcher (Recommended)
+                    </th>
+                  </>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
-              {/* Category: Scanner Tools */}
+              {/* Category 1: Scanner Tools */}
               <tr className="bg-[var(--bg-elevated)]/60 font-bold text-[11px] text-[var(--text-primary)] uppercase">
-                <td colSpan={5} className="px-6 py-2">
+                <td colSpan={isOrgWorkspace ? 4 : 3} className="px-6 py-2.5">
                   1. Scanner Tools & Integrations
                 </td>
               </tr>
               <tr>
                 <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">
-                  Core Tools (Nmap, Nuclei, SSLScan, Nikto, Trivy)
+                  Core Scanners (Nmap, Nuclei, SSLScan, Nikto, Trivy)
                 </td>
                 <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Included</td>
                 <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓ Included</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Included</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Included</td>
+                {isOrgWorkspace && (
+                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Included</td>
+                )}
               </tr>
               <tr>
                 <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">
-                  Web & CMS Tools (WPScan, Arjun, Katana)
+                  Web & CMS Scanners (WPScan, Arjun, Katana)
                 </td>
-                <td className="px-6 py-3.5 text-center text-[var(--text-muted)]">Locked 🔒</td>
+                <td className="px-6 py-3.5 text-center text-[var(--text-muted)]">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[10px] font-semibold">
+                    🔒 Locked
+                  </span>
+                </td>
                 <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓ Full Access</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Full Access</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Full Access</td>
+                {isOrgWorkspace && (
+                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Full Access</td>
+                )}
               </tr>
               <tr>
                 <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">
                   Reconnaissance & OSINT (Amass, Sublist3r, Assetfinder)
                 </td>
-                <td className="px-6 py-3.5 text-center text-[var(--text-muted)]">Locked 🔒</td>
+                <td className="px-6 py-3.5 text-center text-[var(--text-muted)]">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[10px] font-semibold">
+                    🔒 Locked
+                  </span>
+                </td>
                 <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓ Full Access</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Full Access</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Full Access</td>
+                {isOrgWorkspace && (
+                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Full Access</td>
+                )}
               </tr>
 
-              {/* Category: Execution & Automation */}
+              {/* Category 2: Execution Quotas */}
               <tr className="bg-[var(--bg-elevated)]/60 font-bold text-[11px] text-[var(--text-primary)] uppercase">
-                <td colSpan={5} className="px-6 py-2">
+                <td colSpan={isOrgWorkspace ? 4 : 3} className="px-6 py-2.5">
                   2. Execution Quotas & Pipelines
                 </td>
               </tr>
               <tr>
                 <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Daily Scan Capacity</td>
-                <td className="px-6 py-3.5 text-center font-mono">4 scans / day</td>
-                <td className="px-6 py-3.5 text-center font-mono font-bold text-[var(--accent-primary)] bg-[var(--accent-primary-subtle)]/10">
-                  20 scans / day
+                <td className="px-6 py-3.5 text-center font-mono">
+                  {isOrgWorkspace ? '20 scans / day' : '4 scans / day'}
                 </td>
-                <td className="px-6 py-3.5 text-center font-mono">50 scans / day</td>
-                <td className="px-6 py-3.5 text-center font-mono font-bold text-emerald-500">Unlimited</td>
+                <td className="px-6 py-3.5 text-center font-mono font-bold text-[var(--accent-primary)] bg-[var(--accent-primary-subtle)]/10">
+                  {isOrgWorkspace ? '50 scans / day' : '20 scans / day'}
+                </td>
+                {isOrgWorkspace && (
+                  <td className="px-6 py-3.5 text-center font-mono font-bold text-emerald-500">Unlimited</td>
+                )}
+              </tr>
+              <tr>
+                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Monthly Scan Allowance</td>
+                <td className="px-6 py-3.5 text-center font-mono">
+                  {isOrgWorkspace ? '50 scans / mo' : '20 scans / mo'}
+                </td>
+                <td className="px-6 py-3.5 text-center font-mono font-bold text-[var(--accent-primary)] bg-[var(--accent-primary-subtle)]/10">
+                  {isOrgWorkspace ? '1,000 scans / mo' : '500 scans / mo'}
+                </td>
+                {isOrgWorkspace && (
+                  <td className="px-6 py-3.5 text-center font-mono font-bold text-emerald-500">Unlimited</td>
+                )}
               </tr>
               <tr>
                 <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Active Target Slots</td>
-                <td className="px-6 py-3.5 text-center font-mono">2 targets</td>
-                <td className="px-6 py-3.5 text-center font-mono font-bold text-[var(--accent-primary)] bg-[var(--accent-primary-subtle)]/10">
-                  25 targets
+                <td className="px-6 py-3.5 text-center font-mono">
+                  {isOrgWorkspace ? '5 targets' : '2 targets'}
                 </td>
-                <td className="px-6 py-3.5 text-center font-mono">50 targets</td>
-                <td className="px-6 py-3.5 text-center font-mono font-bold text-emerald-500">Unlimited</td>
+                <td className="px-6 py-3.5 text-center font-mono font-bold text-[var(--accent-primary)] bg-[var(--accent-primary-subtle)]/10">
+                  {isOrgWorkspace ? '50 targets' : '25 targets'}
+                </td>
+                {isOrgWorkspace && (
+                  <td className="px-6 py-3.5 text-center font-mono font-bold text-emerald-500">Unlimited</td>
+                )}
               </tr>
               <tr>
                 <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Automated Scheduled Scans (Cron)</td>
                 <td className="px-6 py-3.5 text-center text-[var(--text-muted)]">—</td>
                 <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓ Included</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Included</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Included</td>
-              </tr>
-              <tr>
-                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Bulk Multi-Target Discovery</td>
-                <td className="px-6 py-3.5 text-center text-[var(--text-muted)]">—</td>
-                <td className="px-6 py-3.5 text-center text-[var(--text-muted)] bg-[var(--accent-primary-subtle)]/10">—</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Included</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Included</td>
+                {isOrgWorkspace && (
+                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Included</td>
+                )}
               </tr>
 
-              {/* Category: Reporting & Compliance */}
+              {/* Category 3: Reporting & AI */}
               <tr className="bg-[var(--bg-elevated)]/60 font-bold text-[11px] text-[var(--text-primary)] uppercase">
-                <td colSpan={5} className="px-6 py-2">
+                <td colSpan={isOrgWorkspace ? 4 : 3} className="px-6 py-2.5">
                   3. Reports & AI Remediation
                 </td>
               </tr>
               <tr>
-                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Live Interactive HTML Viewer</td>
+                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Live Interactive HTML Reports</td>
                 <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓</td>
                 <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓</td>
+                {isOrgWorkspace && (
+                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓</td>
+                )}
               </tr>
               <tr>
                 <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Executive PDF & CSV Compliance Export</td>
                 <td className="px-6 py-3.5 text-center text-[var(--text-muted)]">—</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Custom Brand</td>
+                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓ Full Export</td>
+                {isOrgWorkspace && (
+                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Custom Brand</td>
+                )}
               </tr>
               <tr>
                 <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">AI Vulnerability Remediation Workflows</td>
                 <td className="px-6 py-3.5 text-center text-[var(--text-muted)]">—</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Dedicated LLM</td>
+                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓ AI Remediation</td>
+                {isOrgWorkspace && (
+                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Dedicated LLM</td>
+                )}
+              </tr>
+              <tr>
+                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Worker Execution Queue</td>
+                <td className="px-6 py-3.5 text-center text-[var(--text-muted)]">Standard</td>
+                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">Priority Worker</td>
+                {isOrgWorkspace && (
+                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">Dedicated Cluster</td>
+                )}
               </tr>
             </tbody>
           </table>
@@ -756,7 +894,7 @@ export default function PlansAndBillingPage() {
             type="button"
             onClick={fetchInvoices}
             disabled={loadingInvoices}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold transition-all hover:bg-[var(--bg-hover)] cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold transition-all hover:bg-[var(--bg-hover)] cursor-pointer shadow-2xs"
           >
             <ArrowClockwise size={14} className={loadingInvoices ? 'animate-spin' : ''} />
             <span>Refresh History</span>
@@ -765,7 +903,7 @@ export default function PlansAndBillingPage() {
 
         {invoices.length === 0 ? (
           <div className="p-10 text-center rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)]">
-            <CreditCard size={36} className="mx-auto text-[var(--text-muted)] mb-3" />
+            <CreditCard size={40} className="mx-auto text-[var(--text-muted)] mb-3 opacity-60" />
             <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">No Payment Records Found</h3>
             <p className="text-xs text-[var(--text-muted)] mt-1 mb-0 max-w-md mx-auto">
               When you upgrade to a paid tier via Razorpay, your payments, invoices, and transaction references will appear here.
@@ -782,6 +920,7 @@ export default function PlansAndBillingPage() {
                   <th className="px-6 py-3.5">Amount</th>
                   <th className="px-6 py-3.5">Payment Method</th>
                   <th className="px-6 py-3.5">Status</th>
+                  <th className="px-6 py-3.5 text-right">Tax Invoice</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -803,27 +942,74 @@ export default function PlansAndBillingPage() {
                       {inv.method || 'Card/UPI'}
                     </td>
                     <td className="px-6 py-3.5">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
                         {inv.status}
                       </span>
+                    </td>
+                    <td className="px-6 py-3.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadPdf(inv.payment_id)}
+                        disabled={downloadingInvoiceId === inv.payment_id}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-border)] text-xs font-semibold transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                        title="Download official PDF Tax Receipt"
+                      >
+                        {downloadingInvoiceId === inv.payment_id ? (
+                          <SpinnerGap size={14} className="animate-spin text-[var(--accent-primary)]" />
+                        ) : (
+                          <DownloadSimple size={14} className="text-[var(--accent-primary)]" />
+                        )}
+                        <span>PDF Invoice</span>
+                      </button>
                     </td>
                   </tr>
                 ))}
               </tbody>
+
             </table>
           </div>
         )}
       </div>
 
-      {/* ── 6. Frequently Asked Questions ─────────────────────────────────── */}
+      {/* ── 6. Manage Active Subscription (If Paid Tier) ────────────────── */}
+      {planTier !== 'FREE' && !isPlatformAdmin && (
+        <div className="p-6 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs space-y-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 flex items-center justify-center">
+                <CheckCircle size={22} weight="fill" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">
+                  Active Subscription: {planName}
+                </h3>
+                <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5">
+                  Your plan is active and backed by verified Razorpay checkout billing.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setCancelModalOpen(true)}
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-500 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 transition-all cursor-pointer flex items-center gap-1.5"
+            >
+              <Trash size={14} />
+              <span>Cancel / Downgrade Plan</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── 7. Frequently Asked Questions ─────────────────────────────────── */}
       <div className="space-y-4 pt-4 border-t border-[var(--border-default)]">
         <h2 className="text-xl font-bold text-[var(--text-primary)] m-0 flex items-center gap-2">
           <Info size={20} className="text-[var(--accent-primary)]" />
-          <span>Billing & Plan Management FAQs</span>
+          <span>Frequently Asked Questions</span>
         </h2>
 
         <div className="space-y-3">
-          {FAQS.map((faq, idx) => {
+          {currentFaqs.map((faq, idx) => {
             const isOpen = openFaqIndex === idx;
             return (
               <div
@@ -854,7 +1040,51 @@ export default function PlansAndBillingPage() {
         </div>
       </div>
 
-      {/* ── 7. Upgrade Success Celebration Modal ───────────────────────── */}
+      {/* ── 8. Cancel Subscription Modal ──────────────────────────────────── */}
+      {cancelModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeUp">
+          <div className="w-full max-w-md rounded-3xl bg-[var(--bg-card)] border-2 border-rose-500/30 shadow-2xl p-6 sm:p-7 space-y-5">
+            <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-500 flex items-center justify-center">
+              <WarningCircle size={26} weight="bold" />
+            </div>
+            <div>
+              <h3 className="text-lg font-black text-[var(--text-primary)] m-0">
+                Downgrade to Community Free?
+              </h3>
+              <p className="text-xs text-[var(--text-muted)] mt-1.5 leading-relaxed m-0">
+                Are you sure you want to cancel your {planName} subscription? Your workspace will revert to <strong>Community Free</strong> quotas (4 scans/day, 2 active targets) and advanced scanners will be locked.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={handleCancelSubscription}
+                disabled={cancelling}
+                className="flex-1 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                {cancelling ? (
+                  <>
+                    <SpinnerGap size={15} className="animate-spin" />
+                    <span>Downgrading...</span>
+                  </>
+                ) : (
+                  <span>Yes, Downgrade Workspace</span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCancelModalOpen(false)}
+                className="py-2.5 px-4 rounded-xl text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+              >
+                Keep Subscription
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── 9. Upgrade Success Celebration Modal ───────────────────────── */}
       {successModalData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeUp">
           <div className="w-full max-w-md rounded-3xl bg-[var(--bg-card)] border-2 border-[var(--accent-primary)] shadow-2xl p-6 sm:p-8 text-center relative space-y-6">
@@ -924,4 +1154,5 @@ export default function PlansAndBillingPage() {
     </div>
   );
 }
+
 

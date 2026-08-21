@@ -186,8 +186,8 @@ export default function TargetStep({
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center pt-5 pb-6 px-4 md:pt-6 md:pb-8 md:px-6 overflow-y-auto bg-surface-1">
-      <div key={mode} className="w-full max-w-[900px] space-y-6 ptk-mode-switch">
+    <div className="flex-1 flex flex-col items-center pt-6 pb-8 px-4 sm:px-6 md:px-8 overflow-y-auto bg-surface-1">
+      <div key={mode} className="w-full max-w-[1050px] space-y-7 ptk-mode-switch">
         {/* Section Header */}
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-text-primary tracking-tight">
@@ -221,13 +221,20 @@ export default function TargetStep({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 {/* Left: Icon + Hostname + Type & Metadata */}
                 <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                  <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20 mt-0.5 sm:mt-0">
+                  <div className={cn(
+                    'size-11 rounded-xl flex items-center justify-center shrink-0 border mt-0.5 sm:mt-0',
+                    classifiedTarget?.type === 'ip' || classifiedTarget?.type === 'ipv6'
+                      ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/25'
+                      : classifiedTarget?.type === 'cidr'
+                        ? 'bg-purple-500/10 text-purple-500 border-purple-500/25'
+                        : 'bg-sky-500/10 text-sky-500 border-sky-500/25'
+                  )}>
                     {classifiedTarget?.type === 'ip' || classifiedTarget?.type === 'ipv6' ? (
-                      <HardDrives size={20} weight="regular" />
+                      <HardDrives size={22} weight="fill" />
                     ) : classifiedTarget?.type === 'cidr' ? (
-                      <Stack size={20} weight="regular" />
+                      <Stack size={22} weight="fill" />
                     ) : (
-                      <Globe size={20} weight="regular" />
+                      <Globe size={22} weight="fill" />
                     )}
                   </div>
 
@@ -241,14 +248,21 @@ export default function TargetStep({
                           ({selectedAsset.name})
                         </span>
                       )}
-                      <span className="inline-flex items-center text-[11px] font-medium font-mono px-2 py-0.5 rounded bg-surface-2 text-text-secondary border border-border shrink-0">
+                      <span className={cn(
+                        'inline-flex items-center text-xs font-medium font-mono px-2.5 py-0.5 rounded-full border shrink-0',
+                        classifiedTarget?.type === 'ip' || classifiedTarget?.type === 'ipv6'
+                          ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/25'
+                          : classifiedTarget?.type === 'cidr'
+                            ? 'bg-purple-500/10 text-purple-500 border-purple-500/25'
+                            : 'bg-sky-500/10 text-sky-500 border-sky-500/25'
+                      )}>
                         {classifiedTarget?.label ?? 'Target'}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-xs text-text-muted mt-1 flex-wrap">
-                      <span className="inline-flex items-center gap-1 text-emerald-500 font-medium">
-                        <Check size={13} weight="bold" />
+                    <div className="flex items-center gap-2 text-xs text-text-muted mt-1.5 flex-wrap">
+                      <span className="inline-flex items-center gap-1 text-emerald-500 font-semibold">
+                        <Check size={14} weight="bold" />
                         <span>Ready for scan</span>
                       </span>
                       <span className="text-border">·</span>
@@ -270,7 +284,7 @@ export default function TargetStep({
                     setIsEditing(true);
                     clearError();
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors cursor-pointer shrink-0 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-4 py-2 text-xs font-semibold text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors cursor-pointer shrink-0 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-2xs"
                 >
                   <span>Change target</span>
                 </button>
@@ -278,24 +292,25 @@ export default function TargetStep({
             </div>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-6 sm:space-y-7">
             {/* Primary Target Entry Section */}
-            <div className="space-y-2">
-              <label htmlFor="target-input" className="block text-xs sm:text-[13px] font-medium text-text-primary">
+            <div className="space-y-2.5">
+              <label htmlFor="target-input" className="block text-xs sm:text-sm font-semibold text-text-primary">
                 What do you want to scan?
               </label>
 
               {/* Single Clean Input Control — neutral default, focused purple, error state */}
               <div
                 className={cn(
-                  'flex items-center h-12 sm:h-[52px] rounded-lg border bg-card px-4 transition-all duration-150',
+                  'flex items-center h-12 sm:h-[52px] rounded-xl border bg-card px-4 transition-all duration-150 shadow-2xs',
                   error
                     ? 'border-red-500/80 focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-500/20'
                     : 'border-border hover:border-border-strong focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20'
                 )}
               >
                 <MagnifyingGlass
-                  size={18}
+                  size={19}
+                  weight="bold"
                   className="mr-3 shrink-0 text-text-muted transition-colors"
                 />
                 <input
@@ -319,13 +334,20 @@ export default function TargetStep({
                   placeholder={targetPlaceholder ?? 'Enter a domain, IP address, or CIDR range'}
                   aria-invalid={!!error}
                   aria-describedby="target-examples target-feedback target-error"
-                  className="flex-1 bg-transparent border-0 outline-none shadow-none ring-0 text-[16px] sm:text-[16.5px] font-medium font-mono text-text-primary placeholder:text-[14px] sm:placeholder:text-[15px] placeholder:font-normal placeholder:font-sans placeholder:text-text-muted p-0 !outline-none !shadow-none !border-none min-w-0"
+                  className="flex-1 bg-transparent border-0 outline-none shadow-none ring-0 text-[16px] sm:text-[17px] font-medium font-mono text-text-primary placeholder:text-[14px] sm:placeholder:text-[15px] placeholder:font-normal placeholder:font-sans placeholder:text-text-muted p-0 !outline-none !shadow-none !border-none min-w-0"
                   style={{ outline: 'none', border: 'none', boxShadow: 'none' }}
                 />
 
                 {/* Target Type Badge if valid */}
                 {classifiedTarget?.isValid && (
-                  <span className="hidden sm:inline-flex items-center text-[11px] font-medium font-mono px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 shrink-0 select-none mr-1.5">
+                  <span className={cn(
+                    'hidden sm:inline-flex items-center text-xs font-semibold font-mono px-2.5 py-0.5 rounded-md border shrink-0 select-none mr-1.5',
+                    classifiedTarget.type === 'ip' || classifiedTarget.type === 'ipv6'
+                      ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/25'
+                      : classifiedTarget.type === 'cidr'
+                        ? 'bg-purple-500/10 text-purple-500 border-purple-500/25'
+                        : 'bg-sky-500/10 text-sky-500 border-sky-500/25'
+                  )}>
                     {classifiedTarget.label}
                   </span>
                 )}
@@ -337,14 +359,14 @@ export default function TargetStep({
                     className="rounded p-1 text-text-muted hover:bg-surface-2 hover:text-text-primary transition-colors ml-1 cursor-pointer"
                     aria-label="Clear target"
                   >
-                    <X size={14} />
+                    <X size={15} />
                   </button>
                 )}
               </div>
 
               {/* Status / Validation Feedback */}
               {error ? (
-                <div id="target-error" className="flex items-center gap-1.5 text-xs font-medium text-red-500 pt-0.5" role="alert">
+                <div id="target-error" className="flex items-center gap-1.5 text-xs font-semibold text-red-500 pt-0.5" role="alert">
                   <WarningCircle size={14} weight="fill" className="shrink-0" />
                   <span>{error}</span>
                 </div>
@@ -367,7 +389,7 @@ export default function TargetStep({
                     key={fmt}
                     type="button"
                     onClick={() => handleInputChange(fmt)}
-                    className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[11px] sm:text-xs text-text-secondary hover:text-text-primary bg-surface-2/60 hover:bg-surface-2 border border-border/60 transition-colors cursor-pointer"
+                    className="inline-flex items-center px-2.5 py-1 rounded-md font-mono text-xs font-medium text-text-secondary hover:text-text-primary bg-surface-2 hover:bg-surface-2/80 border border-border transition-colors cursor-pointer"
                   >
                     {fmt}
                   </button>
@@ -386,25 +408,25 @@ export default function TargetStep({
             {/* Saved Workspace Assets Card (Secondary Path) */}
             <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
               {/* Panel Header */}
-              <div className="border-b border-border bg-card p-4 space-y-3">
+              <div className="border-b border-border bg-card p-4 sm:p-5 space-y-3.5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-semibold text-text-primary">
+                    <h3 className="text-sm sm:text-[15px] font-bold text-text-primary">
                       Workspace Assets
                     </h3>
-                    <p className="text-xs text-text-muted mt-0.5">
+                    <p className="text-xs text-text-secondary mt-0.5">
                       Choose an existing asset from your workspace.
                     </p>
                   </div>
-                  <span className="text-xs font-medium text-text-muted px-2.5 py-0.5 rounded-md bg-surface-2 border border-border shrink-0">
+                  <span className="text-xs font-semibold text-text-muted px-2.5 py-0.5 rounded-full bg-surface-2 border border-border shrink-0">
                     {filteredTargets.length} available
                   </span>
                 </div>
 
                 {/* Filter Toolbar & Search */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                   {/* Category Filter Segments */}
-                  <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0">
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
                     {(
                       [
                         { id: 'all', label: 'All' },
@@ -421,9 +443,9 @@ export default function TargetStep({
                           type="button"
                           onClick={() => setActiveFilter(f.id)}
                           className={cn(
-                            'h-7 sm:h-8 px-2.5 sm:px-3 rounded-md text-xs font-medium transition-all duration-150 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                            'h-8 px-3 rounded-lg text-xs font-medium transition-all duration-150 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                             isActive
-                              ? 'bg-primary/10 text-primary font-semibold border border-primary/20 shadow-2xs'
+                              ? 'bg-primary/10 text-primary font-bold border border-primary/25 shadow-2xs'
                               : 'text-text-muted hover:text-text-primary hover:bg-surface-2'
                           )}
                         >
@@ -434,8 +456,8 @@ export default function TargetStep({
                   </div>
 
                   {/* Asset Search Input */}
-                  <div className="flex items-center h-7 sm:h-8 w-full sm:w-56 md:w-60 rounded-md border border-border bg-card px-2.5 text-xs text-text-primary focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
-                    <MagnifyingGlass size={13} className="mr-1.5 text-text-muted shrink-0" />
+                  <div className="flex items-center h-8 w-full sm:w-60 rounded-lg border border-border bg-card px-2.5 text-xs text-text-primary focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+                    <MagnifyingGlass size={14} className="mr-2 text-text-muted shrink-0" />
                     <input
                       type="text"
                       value={assetSearchQuery}
@@ -451,7 +473,7 @@ export default function TargetStep({
                         className="text-text-muted hover:text-text-primary ml-1 cursor-pointer"
                         aria-label="Clear asset search"
                       >
-                        <X size={12} />
+                        <X size={13} />
                       </button>
                     )}
                   </div>
@@ -470,7 +492,7 @@ export default function TargetStep({
                       <div key={i} className="flex items-center justify-between py-2 animate-pulse">
                         <div className="flex items-center gap-3">
                           <div className="size-4 rounded-full bg-surface-2" />
-                          <div className="size-4 rounded bg-surface-2" />
+                          <div className="size-8 rounded-lg bg-surface-2" />
                           <div className="space-y-1.5">
                             <div className="h-3.5 w-36 rounded bg-surface-2" />
                             <div className="h-2.5 w-24 rounded bg-surface-2" />
@@ -482,7 +504,7 @@ export default function TargetStep({
                   </div>
                 ) : filteredTargets.length === 0 ? (
                   <div className="py-8 px-4 text-center space-y-1.5">
-                    <p className="text-xs font-semibold text-text-primary">
+                    <p className="text-xs sm:text-sm font-semibold text-text-primary">
                       {assetSearchQuery || activeFilter !== 'all'
                         ? 'No assets found'
                         : 'No workspace assets yet'}
@@ -497,7 +519,8 @@ export default function TargetStep({
                   filteredTargets.map((t) => {
                     const isSelected = target.trim() === t.host || selectedTargetId === t.id;
                     const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(t.host);
-                    const typeStr = isIp ? 'IP address' : 'Domain';
+                    const isCidr = /^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(t.host);
+                    const typeStr = isCidr ? 'CIDR range' : isIp ? 'IP address' : 'Domain';
                     const scanStr = t.last_scanned_at
                       ? `Last scanned ${relativeTime(t.last_scanned_at)}`
                       : 'Never scanned';
@@ -511,14 +534,14 @@ export default function TargetStep({
                         aria-label={`${t.host}, ${typeStr}, ${scanStr}`}
                         onClick={() => handleSelect(t)}
                         className={cn(
-                          'group w-full flex items-center justify-between px-4 py-3 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset select-none',
+                          'group w-full flex items-center justify-between px-4 sm:px-5 py-3 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset select-none',
                           isSelected
                             ? 'bg-primary/[0.05] border-l-2 border-l-primary'
                             : 'hover:bg-surface-1 border-l-2 border-l-transparent'
                         )}
                       >
-                        {/* Left: Radio + Icon + Host / Metadata */}
-                        <div className="flex items-center gap-3 min-w-0">
+                        {/* Left: Radio + Colorful Icon + Host / Metadata */}
+                        <div className="flex items-center gap-3.5 min-w-0">
                           {/* Radio indicator */}
                           <span
                             className={cn(
@@ -531,12 +554,27 @@ export default function TargetStep({
                             {isSelected && <span className="size-1.5 rounded-full bg-white" />}
                           </span>
 
-                          {/* Asset type icon */}
-                          <span className={cn('shrink-0 transition-colors', isSelected ? 'text-primary' : 'text-text-muted group-hover:text-text-secondary')}>
+                          {/* Asset type colorful icon badge */}
+                          <span className={cn(
+                            'flex size-8 shrink-0 items-center justify-center rounded-lg border transition-all duration-150',
+                            isSelected
+                              ? isIp
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                                : isCidr
+                                  ? 'bg-purple-600 text-white border-purple-600 shadow-2xs'
+                                  : 'bg-sky-500 text-white border-sky-500 shadow-2xs'
+                              : isIp
+                                ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/25 group-hover:scale-105'
+                                : isCidr
+                                  ? 'bg-purple-500/10 text-purple-500 border-purple-500/25 group-hover:scale-105'
+                                  : 'bg-sky-500/10 text-sky-500 border-sky-500/25 group-hover:scale-105'
+                          )}>
                             {isIp ? (
-                              <HardDrives size={15} weight="regular" />
+                              <HardDrives size={16} weight="fill" />
+                            ) : isCidr ? (
+                              <Stack size={16} weight="fill" />
                             ) : (
-                              <Globe size={15} weight="regular" />
+                              <Globe size={16} weight="fill" />
                             )}
                           </span>
 
@@ -547,12 +585,12 @@ export default function TargetStep({
                                 {t.host}
                               </span>
                               {t.name && (
-                                <span className="text-[11px] text-text-muted truncate">
+                                <span className="text-xs text-text-muted truncate">
                                   ({t.name})
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-text-muted mt-0.5 m-0 leading-tight">
+                            <p className="text-xs text-text-muted mt-0.5 m-0 leading-tight">
                               {typeStr} · {scanStr}
                             </p>
                           </div>
@@ -561,15 +599,15 @@ export default function TargetStep({
                         {/* Right: Status badge */}
                         <div className="shrink-0 ml-3">
                           {isSelected ? (
-                            <span className="inline-flex items-center text-xs font-semibold text-primary px-2 py-0.5 rounded bg-primary/10 border border-primary/20">
+                            <span className="inline-flex items-center text-xs font-semibold text-primary px-2.5 py-1 rounded-md bg-primary/10 border border-primary/20">
                               Selected
                             </span>
                           ) : t.last_scanned_at ? (
-                            <span className="inline-flex items-center text-[11px] font-medium text-text-secondary px-2 py-0.5 rounded bg-surface-2 border border-border/80">
+                            <span className="inline-flex items-center text-xs font-medium text-text-secondary px-2.5 py-0.5 rounded-md bg-surface-2 border border-border/80">
                               Scanned
                             </span>
                           ) : (
-                            <span className="inline-flex items-center text-[11px] font-medium text-text-muted px-2 py-0.5 rounded bg-surface-2/60 border border-border/50">
+                            <span className="inline-flex items-center text-xs font-medium text-text-muted px-2.5 py-0.5 rounded-md bg-surface-2/60 border border-border/50">
                               Unscanned
                             </span>
                           )}
