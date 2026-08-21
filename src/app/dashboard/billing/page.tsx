@@ -30,6 +30,8 @@ import {
   Trash,
   X,
 } from '@phosphor-icons/react';
+import { createPortal } from 'react-dom';
+
 
 
 
@@ -243,6 +245,26 @@ export default function PlansAndBillingPage() {
     targets: string;
     features: string[];
   } | null>(null);
+
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Escape key handler to dismiss modals cleanly
+  useEffect(() => {
+    if (!cancelModalOpen && !successModalData) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (cancelModalOpen) setCancelModalOpen(false);
+        if (successModalData) setSuccessModalData(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [cancelModalOpen, successModalData]);
+
+
 
   // Derive active plan data
   const planTier = (policy?.plan?.tier ?? 'FREE').toUpperCase();
@@ -1046,9 +1068,9 @@ export default function PlansAndBillingPage() {
       </div>
 
       {/* ── 8. Cancel Subscription Modal ──────────────────────────────────── */}
-      {cancelModalOpen && (
+      {mounted && cancelModalOpen && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fadeUp"
+          className="fixed inset-0 z-[var(--z-dialog,600)] flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-[2px] animate-fadeUp"
           onClick={(e) => {
             if (e.target === e.currentTarget) setCancelModalOpen(false);
           }}
@@ -1056,7 +1078,7 @@ export default function PlansAndBillingPage() {
           aria-modal="true"
           aria-labelledby="downgrade-modal-title"
         >
-          <div className="w-full max-w-[620px] rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden ring-1 ring-white/10 space-y-0 text-left">
+          <div className="w-full max-w-[620px] rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden ring-1 ring-white/10 space-y-0 text-left relative z-10">
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-elevated)]">
               <div className="flex items-center gap-3">
@@ -1244,15 +1266,13 @@ export default function PlansAndBillingPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-
-
-
       {/* ── 9. Upgrade Success Celebration Modal ───────────────────────── */}
-      {successModalData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeUp">
+      {mounted && successModalData && createPortal(
+        <div className="fixed inset-0 z-[var(--z-dialog,600)] flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-[2px] animate-fadeUp">
           <div className="w-full max-w-md rounded-3xl bg-[var(--bg-card)] border-2 border-[var(--accent-primary)] shadow-2xl p-6 sm:p-8 text-center relative space-y-6">
             <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 flex items-center justify-center mx-auto shadow-md">
               <Sparkle size={32} weight="fill" className="text-amber-400" />
@@ -1315,10 +1335,12 @@ export default function PlansAndBillingPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
 }
+
 
 
