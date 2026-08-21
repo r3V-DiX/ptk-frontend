@@ -4,15 +4,18 @@ const isDev = process.env.NODE_ENV !== 'production';
 
 const cspHeader = `
   default-src 'self';
-  script-src 'self' 'unsafe-eval' 'unsafe-inline' https:;
+  script-src 'self' 'unsafe-eval' 'unsafe-inline' https: https://checkout.razorpay.com https://*.razorpay.com;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   font-src 'self' https://fonts.gstatic.com data:;
   img-src 'self' data: blob: https:;
-  connect-src 'self' http://localhost:* http://127.0.0.1:* ws: wss: ${process.env.NEXT_PUBLIC_PTK_URL || ''} https:;
+  connect-src 'self' http://localhost:* http://127.0.0.1:* ws: wss: ${process.env.NEXT_PUBLIC_PTK_URL || ''} https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com https:;
+  frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com https:;
+  child-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com https:;
   frame-ancestors 'none';
   base-uri 'self';
-  form-action 'self';
+  form-action 'self' https://api.razorpay.com https://*.razorpay.com;
 `.replace(/\s{2,}/g, ' ').trim();
+
 
 const securityHeaders = [
   {
