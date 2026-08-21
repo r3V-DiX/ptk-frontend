@@ -19,11 +19,15 @@ import {
   FileText,
   Loader2,
 } from 'lucide-react';
-import { ptkClient } from '@/lib/api/client';
 import { useAuth } from '@/contexts/auth-context';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { useToast } from '@/contexts/toast-context';
+import { initiateRazorpayCheckout } from '@/lib/razorpay';
 import { FadeUp } from '../components/motion';
+import { ptkClient } from '@/lib/api/client';
+
+
+
 
 interface PlanFeature {
   feature_code: string;
@@ -216,20 +220,25 @@ export default function PricingPage() {
     }
 
     setUpgradingId(plan.id);
-    try {
-      await ptkClient.post('/api/v2/plans/select', {
-        plan_id: plan.id,
-        organization_id: policy?.scope === 'organization' ? policy?.organization_id : undefined,
-      });
-      toastSuccess(`Plan successfully switched to ${plan.name}! Your workspace quotas and features are now active.`);
-      await refetchPolicy();
-    } catch (err: any) {
-      const msg = err?.response?.data?.detail || err?.response?.data?.error?.message || 'Failed to update subscription plan';
-      toastError(msg);
-    } finally {
-      setUpgradingId(null);
-    }
+    await initiateRazorpayCheckout({
+      planId: plan.id,
+      planName: plan.name,
+      organizationId: policy?.scope === 'organization' ? policy?.organization_id : undefined,
+      onSuccess: async () => {
+        toastSuccess(`Plan successfully upgraded to ${plan.name}! Your workspace quotas and features are now active.`);
+        await refetchPolicy();
+        setUpgradingId(null);
+      },
+      onError: (errorMsg) => {
+        toastError(errorMsg);
+        setUpgradingId(null);
+      },
+      onDismiss: () => {
+        setUpgradingId(null);
+      },
+    });
   };
+
 
   const toggleFaq = (idx: number) => {
     setFaqOpen((prev) => ({ ...prev, [idx]: !prev[idx] }));

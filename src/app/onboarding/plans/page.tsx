@@ -9,6 +9,7 @@ import { useOnboardingStore } from '@/features/onboarding/onboardingStore';
 import { ptkClient } from '@/lib/api/client';
 import { sessionStore } from '@/lib/store/sessionStore';
 import { orgStore } from '@/lib/store/orgStore';
+import { initiateRazorpayCheckout } from '@/lib/razorpay';
 import type { OnboardingPlan } from '@/features/onboarding/onboardingTypes';
 
 export default function OnboardingPlansPage() {
@@ -66,22 +67,50 @@ export default function OnboardingPlansPage() {
         targetOrgId = 'personal';
       }
 
-      // 5. Assign plan to the active organization or personal workspace
+      // 5. If paid plan, launch Razorpay Checkout modal
+      const isPaid = (plan.priceMonthly && plan.priceMonthly > 0) || (plan.tier && plan.tier !== 'FREE');
+      if (isPaid) {
+        await initiateRazorpayCheckout({
+          planId: plan.id,
+          planName: plan.name,
+          organizationId: targetOrgId !== 'personal' ? targetOrgId : undefined,
+          onSuccess: async () => {
+            if (targetOrgId !== 'personal') {
+              sessionStore.applyContext({ active_org_id: targetOrgId });
+              orgStore.setOrgId(targetOrgId);
+            }
+            completeOnboarding(currentIdentityId);
+            router.push('/dashboard');
+          },
+          onError: (errMsg) => {
+            setErrorMsg(errMsg);
+            setIsSubmitting(false);
+          },
+          onDismiss: () => {
+            setIsSubmitting(false);
+          },
+        });
+        return;
+      }
+
+      // 6. Free tier immediate assignment
       await ptkClient.post(`/api/v2/organizations/${targetOrgId}/plan`, { plan_id: plan.id });
       
       if (targetOrgId !== 'personal') {
         sessionStore.applyContext({ active_org_id: targetOrgId });
         orgStore.setOrgId(targetOrgId);
       }
+      completeOnboarding(currentIdentityId);
+      router.push('/dashboard');
     } catch (err: any) {
       console.warn('[OnboardingPlansPage] Warning during plan assignment:', err);
+      completeOnboarding(currentIdentityId);
+      router.push('/dashboard');
     } finally {
       setIsSubmitting(false);
     }
-
-    completeOnboarding(currentIdentityId);
-    router.push('/dashboard');
   };
+
 
   const handleBack = () => {
     router.push(backHref);

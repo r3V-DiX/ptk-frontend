@@ -93,7 +93,7 @@ export function ReviewPanel({
       <div className="w-full max-w-[1050px] space-y-6">
         {/* Step Heading */}
         <div>
-          <h2 className="text-xl font-semibold text-text-primary tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-bold text-text-primary tracking-tight">
             Review & Launch
           </h2>
           <p className="text-xs sm:text-sm text-text-secondary mt-1">

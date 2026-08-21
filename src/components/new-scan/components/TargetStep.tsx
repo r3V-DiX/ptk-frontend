@@ -190,7 +190,7 @@ export default function TargetStep({
       <div key={mode} className="w-full max-w-[900px] space-y-6 ptk-mode-switch">
         {/* Section Header */}
         <div>
-          <h2 className="text-xl font-semibold text-text-primary tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-bold text-text-primary tracking-tight">
             {isBulk ? 'Target Manifest' : 'Target Scope'}
           </h2>
           <p className="text-xs sm:text-sm text-text-secondary mt-1">

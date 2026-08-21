@@ -1,14 +1,27 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { Lightning, Shield, WarningCircle, Sparkle, Check, ArrowRight, SpinnerGap, ShieldCheck } from '@phosphor-icons/react';
+import {
+    Lightning,
+    Shield,
+    WarningCircle,
+    Sparkle,
+    Check,
+    ArrowRight,
+    SpinnerGap,
+    ShieldCheck,
+    Receipt,
+    CreditCard,
+    ArrowClockwise,
+} from '@phosphor-icons/react';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/contexts/auth-context';
 import { ptkClient } from '@/lib/api/client';
 import { initiateRazorpayCheckout } from '@/lib/razorpay';
 import { Card } from './SettingsUiPrimitives';
+
 
 
 
@@ -122,6 +135,28 @@ export function PlanAndQuotasTab() {
 
     const availablePlans = isOrgWorkspace ? BUSINESS_PLANS : INDIVIDUAL_PLANS;
 
+    const [invoices, setInvoices] = useState<any[]>([]);
+    const [loadingInvoices, setLoadingInvoices] = useState(false);
+
+    const fetchInvoices = useCallback(async () => {
+        setLoadingInvoices(true);
+        try {
+            const orgId = isOrgWorkspace ? policy?.organization_id : undefined;
+            const res = await ptkClient.get('/api/v2/billing/invoices', {
+                params: orgId ? { organization_id: orgId } : undefined,
+            });
+            setInvoices(res.data?.data?.items || []);
+        } catch {
+            setInvoices([]);
+        } finally {
+            setLoadingInvoices(false);
+        }
+    }, [isOrgWorkspace, policy?.organization_id]);
+
+    useEffect(() => {
+        fetchInvoices();
+    }, [fetchInvoices]);
+
     const handleSwitchPlan = async (planId: string, planDisplayName: string) => {
         setUpgradingId(planId);
         await initiateRazorpayCheckout({
@@ -131,6 +166,7 @@ export function PlanAndQuotasTab() {
             onSuccess: async () => {
                 toastSuccess(`Plan successfully upgraded to ${planDisplayName}! Your updated quotas are now active.`);
                 await refetch();
+                await fetchInvoices();
                 setUpgradingId(null);
             },
             onError: (errorMsg) => {
@@ -142,6 +178,7 @@ export function PlanAndQuotasTab() {
             },
         });
     };
+
 
 
     return (
@@ -392,8 +429,78 @@ export function PlanAndQuotasTab() {
                     ))}
                 </div>
             </Card>
+
+            {/* Billing Invoices & Receipts */}
+            <Card
+                icon={<Receipt size={16} />}
+                title="Payment History & Receipts"
+                subtitle="Authoritative audit trail of Razorpay subscription payments and transactions"
+                action={
+                    <button
+                        type="button"
+                        onClick={fetchInvoices}
+                        disabled={loadingInvoices}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold transition-all hover:bg-[var(--bg-hover)] cursor-pointer shadow-2xs"
+                    >
+                        <ArrowClockwise size={13} className={loadingInvoices ? 'animate-spin' : ''} />
+                        <span>Refresh</span>
+                    </button>
+                }
+            >
+                {invoices.length === 0 ? (
+                    <div className="p-8 text-center rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                        <CreditCard size={32} className="mx-auto text-[var(--text-muted)] mb-2" />
+                        <div className="text-sm font-bold text-[var(--text-primary)]">No Payment Transactions Yet</div>
+                        <p className="text-xs text-[var(--text-muted)] mt-1 mb-0 max-w-sm mx-auto">
+                            When you upgrade your subscription using Cards, UPI, or NetBanking, your receipts and transaction audit records will appear here.
+                        </p>
+                    </div>
+                ) : (
+                    <div className="overflow-x-auto rounded-xl border border-[var(--border-default)]">
+                        <table className="w-full text-left text-xs">
+                            <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                                <tr>
+                                    <th className="px-4 py-3">Date</th>
+                                    <th className="px-4 py-3">Payment ID</th>
+                                    <th className="px-4 py-3">Plan</th>
+                                    <th className="px-4 py-3">Amount</th>
+                                    <th className="px-4 py-3">Method</th>
+                                    <th className="px-4 py-3">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[var(--border-subtle)] bg-[var(--bg-card)]">
+                                {invoices.map((inv) => (
+                                    <tr key={inv.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
+                                        <td className="px-4 py-3 font-mono text-[var(--text-secondary)]">
+                                            {inv.created_at ? new Date(inv.created_at).toLocaleDateString() : '—'}
+                                        </td>
+                                        <td className="px-4 py-3 font-mono font-semibold text-[var(--text-primary)]">
+                                            {inv.payment_id}
+                                        </td>
+                                        <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
+                                            {inv.plan_id || 'Subscription'}
+                                        </td>
+                                        <td className="px-4 py-3 font-bold font-mono text-[var(--text-primary)]">
+                                            ₹{inv.amount} {inv.currency}
+                                        </td>
+                                        <td className="px-4 py-3 uppercase text-[11px] font-mono text-[var(--text-muted)]">
+                                            {inv.method || 'Card/UPI'}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
+                                                {inv.status}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </Card>
         </div>
     );
 }
+
 
 

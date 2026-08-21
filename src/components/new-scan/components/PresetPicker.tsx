@@ -453,33 +453,33 @@ function SelectedConfigSummary({
     : null;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs space-y-3.5 transition-all">
+    <div className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4 transition-all">
       {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border/70">
-        <div className="flex items-center gap-3">
-          <span className={cn('flex size-8.5 shrink-0 items-center justify-center rounded-lg border', summaryStyle.iconBg, summaryStyle.iconColor, summaryStyle.iconBorder)}>
-            <PresetIcon size={18} weight={summaryStyle.weight} />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border/70">
+        <div className="flex items-center gap-3.5">
+          <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl border', summaryStyle.iconBg, summaryStyle.iconColor, summaryStyle.iconBorder)}>
+            <PresetIcon size={20} weight={summaryStyle.weight} />
           </span>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-text-muted font-medium">
+              <span className="text-xs font-mono uppercase tracking-wider text-text-muted font-semibold">
                 Selected configuration:
               </span>
-              <h3 className="text-sm font-bold text-text-primary">{title}</h3>
+              <h3 className="text-base sm:text-lg font-bold text-text-primary">{title}</h3>
             </div>
-            <p className="text-xs text-text-muted mt-0.5">{tagline}</p>
+            <p className="text-xs sm:text-[13px] text-text-secondary mt-0.5">{tagline}</p>
           </div>
         </div>
 
         {/* Timing & Module Count Metadata */}
         <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto text-xs font-mono text-text-secondary">
           {timeEstimate && (
-            <span className="px-2 py-0.5 rounded bg-surface-2 border border-border text-[11px]">
+            <span className="px-2.5 py-1 rounded-md bg-surface-2 border border-border text-xs font-medium">
               {targetCount > 1 && estTotal ? `~${estTotal}m total` : timeEstimate}
             </span>
           )}
           {!isCustom && !isAdaptive && moduleCount > 0 && (
-            <span className="px-2 py-0.5 rounded bg-surface-2 border border-border text-[11px]">
+            <span className="px-2.5 py-1 rounded-md bg-surface-2 border border-border text-xs font-medium">
               {moduleCount} {moduleCount === 1 ? 'module' : 'modules'}
             </span>
           )}
@@ -488,20 +488,20 @@ function SelectedConfigSummary({
 
       {/* Included Modules / Tools */}
       {!isCustom && !isAdaptive && preset.tools.length > 0 && (
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-text-muted">
-            <span>Included modules</span>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs font-semibold text-text-muted">
+            <span>Included modules ({availableTools.length})</span>
             {hasInactive && (
-              <span className="text-[10px] text-amber-400">
+              <span className="text-[11px] text-amber-400">
                 {inactiveTools.length} unavailable in workspace
               </span>
             )}
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {availableTools.map(t => (
               <span
                 key={t}
-                className="rounded-md px-2.5 py-1 text-xs font-mono border border-border bg-surface-2 text-text-secondary"
+                className="rounded-lg px-3 py-1.5 text-xs font-mono border border-border bg-surface-2 text-text-secondary font-medium transition-colors hover:border-border-strong hover:text-text-primary"
               >
                 {toolLabel(t)}
               </span>
@@ -509,7 +509,7 @@ function SelectedConfigSummary({
             {inactiveTools.map(t => (
               <span
                 key={t}
-                className="rounded-md px-2.5 py-1 text-xs font-mono border border-border bg-surface-1 text-text-muted line-through opacity-60"
+                className="rounded-lg px-3 py-1.5 text-xs font-mono border border-border bg-surface-1 text-text-muted line-through opacity-60"
               >
                 {toolLabel(t)}
               </span>
@@ -520,24 +520,24 @@ function SelectedConfigSummary({
 
       {/* Custom Profile Summary */}
       {isCustom && (
-        <div className="rounded-lg border border-border bg-surface-1 p-3 text-xs text-text-secondary leading-relaxed">
+        <div className="rounded-lg border border-border bg-surface-1 p-3.5 text-xs sm:text-[13px] text-text-secondary leading-relaxed">
           You will configure individual modules and execution options in the pipeline step. <strong className="text-text-primary">{totalActiveTools} active tools</strong> available in workspace.
         </div>
       )}
 
       {/* Adaptive Summary */}
       {isAdaptive && (
-        <div className="rounded-lg border border-border bg-surface-1 p-3 text-xs text-text-secondary leading-relaxed space-y-1">
+        <div className="rounded-lg border border-border bg-surface-1 p-3.5 text-xs sm:text-[13px] text-text-secondary leading-relaxed space-y-1">
           <div className="font-semibold text-text-primary">Phase 1: Recon → Phase 2: AI Routing → Phase 3: Targeted Exploits</div>
-          <div className="text-[11px] text-text-muted">Runs preliminary exposure probes, then dynamically invokes verified vulnerability engines.</div>
+          <div className="text-xs text-text-muted">Runs preliminary exposure probes, then dynamically invokes verified vulnerability engines.</div>
         </div>
       )}
 
       {/* Best For Row & Collapsible Execution Details Toggle */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-border/60 text-xs">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-semibold text-text-muted text-[11px] shrink-0">Best for:</span>
-          <span className="text-text-secondary truncate text-[11px]">{preset.best_for}</span>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t border-border/60 text-xs sm:text-[13px]">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-semibold text-text-muted text-xs shrink-0">Best for:</span>
+          <span className="text-text-secondary truncate text-xs sm:text-[13px]">{preset.best_for}</span>
         </div>
 
         {(isAdaptive || hasInactive || overLimit) && (
@@ -545,7 +545,7 @@ function SelectedConfigSummary({
             type="button"
             onClick={() => setShowDetails(!showDetails)}
             aria-expanded={showDetails}
-            className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer shrink-0 self-start sm:self-auto"
+            className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer shrink-0 self-start sm:self-auto"
           >
             {showDetails ? 'Hide execution details' : 'View execution details'}
           </button>
@@ -613,11 +613,11 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
   const activeToolIds = new Set(activeTools.map(t => t.id));
 
   return (
-    <div className="flex-1 flex flex-col items-center pt-5 pb-6 px-4 md:pt-6 md:pb-8 md:px-6 overflow-y-auto bg-surface-1">
-      <div className="w-full max-w-[1050px] space-y-6">
+    <div className="flex-1 flex flex-col items-center pt-6 pb-8 px-4 sm:px-6 md:px-8 overflow-y-auto bg-surface-1">
+      <div className="w-full max-w-[1050px] space-y-7">
         {/* Step Heading */}
         <div>
-          <h2 className="text-xl font-semibold text-text-primary tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-bold text-text-primary tracking-tight">
             Scan Profile
           </h2>
           <p className="text-xs sm:text-sm text-text-secondary mt-1">
@@ -625,7 +625,7 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
           </p>
         </div>
 
-        {/* Primary 3 Profile Cards (3 equal columns on desktop) */}
+        {/* Primary 3 Profiles Grid (Quick / Standard / Deep) */}
         <div
           role="radiogroup"
           aria-label="Scan profiles"
@@ -644,7 +644,7 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                 aria-checked={isSelected}
                 onClick={() => onSelect(profile.id)}
                 className={cn(
-                  'group relative flex flex-col justify-between rounded-xl border p-5 sm:p-5.5 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none',
+                  'group relative flex flex-col justify-between rounded-xl border p-5 sm:p-6 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none',
                   isSelected
                     ? 'border-primary/50 bg-primary/[0.03] ring-1 ring-primary/15 shadow-xs'
                     : 'border-border bg-card hover:border-border-strong hover:bg-surface-2/50'
@@ -653,23 +653,23 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                 {/* Top Block */}
                 <div>
                   {/* Card Header: Icon + Title/Badge + Radio */}
-                  <div className="flex items-start justify-between gap-2 pb-3">
-                    <div className="flex items-center gap-2.5">
+                  <div className="flex items-start justify-between gap-3 pb-3.5">
+                    <div className="flex items-center gap-3">
                       <span
                         className={cn(
-                          'flex size-9 shrink-0 items-center justify-center rounded-lg border transition-all duration-150',
+                          'flex size-10 shrink-0 items-center justify-center rounded-xl border transition-all duration-150',
                           isSelected
                             ? cn(profileStyle.activeBg, 'shadow-xs')
                             : cn(profileStyle.iconBg, profileStyle.iconColor, profileStyle.iconBorder, 'group-hover:scale-105')
                         )}
                       >
-                        <ProfileIcon size={18} weight={profileStyle.weight} />
+                        <ProfileIcon size={20} weight={profileStyle.weight} />
                       </span>
                       <div>
                         <div className="flex items-center gap-2">
                           <span
                             className={cn(
-                              'text-[15px] font-semibold tracking-tight',
+                              'text-base sm:text-[17px] font-bold tracking-tight',
                               isSelected ? 'text-primary' : 'text-text-primary'
                             )}
                           >
@@ -681,7 +681,7 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-text-muted mt-0.5 leading-normal">
+                        <p className="text-xs text-text-secondary mt-0.5 leading-normal">
                           {profile.tagline}
                         </p>
                       </div>
@@ -690,7 +690,7 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                     {/* Radio Indicator */}
                     <span
                       className={cn(
-                        'size-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 transition-all duration-150',
+                        'size-4 rounded-full flex items-center justify-center shrink-0 mt-1 transition-all duration-150',
                         isSelected
                           ? 'border-2 border-primary bg-primary text-white'
                           : 'border border-border bg-card group-hover:border-border-strong'
@@ -701,30 +701,33 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                   </div>
 
                   {/* Timing & Relative Depth Metadata */}
-                  <p className="text-[11px] font-mono text-text-muted pb-3.5">
-                    {profile.timeEstimate} · {profile.relativeDepth}
-                  </p>
+                  <div className="flex items-center justify-between py-2.5 px-0.5 border-y border-border/50 my-3 text-xs font-mono text-text-muted">
+                    <span>{profile.timeEstimate}</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-surface-2 border border-border/70 text-text-muted">
+                      {profile.relativeDepth}
+                    </span>
+                  </div>
 
                   {/* Capability Checklist (3 concise items) */}
-                  <ul className="space-y-2 text-xs text-text-secondary pt-3.5 border-t border-border/50">
+                  <ul className="space-y-2.5 text-xs sm:text-[13px] text-text-secondary pt-1">
                     {profile.capabilities.map((cap, i) => (
-                      <li key={i} className="flex items-center gap-2">
+                      <li key={i} className="flex items-center gap-2.5">
                         <Check
-                          size={13}
+                          size={14}
                           weight="bold"
                           className={cn('shrink-0', isSelected ? 'text-primary' : 'text-text-muted')}
                         />
-                        <span className="leading-tight">{cap}</span>
+                        <span className="leading-snug">{cap}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
                 {/* Bottom Module Summary */}
-                <div className="pt-3.5 mt-5 border-t border-border/70 flex items-center justify-between text-xs text-text-muted">
-                  <span className="font-mono text-[11px] text-text-muted">{profile.moduleLabel}</span>
+                <div className="pt-3.5 mt-5 border-t border-border/60 flex items-center justify-between text-xs text-text-muted">
+                  <span className="font-mono text-xs text-text-muted">{profile.moduleLabel}</span>
                   {isSelected && (
-                    <span className="text-[11px] font-semibold text-primary">Selected</span>
+                    <span className="text-xs font-semibold text-primary">Selected</span>
                   )}
                 </div>
               </button>
@@ -740,24 +743,24 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
             aria-expanded={showAdvanced}
             aria-controls="advanced-config-panel"
             onClick={() => setShowAdvanced(!showAdvanced)}
-            className="w-full flex items-center justify-between p-4 sm:p-4.5 text-left transition-colors hover:bg-surface-2/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset select-none"
+            className="w-full flex items-center justify-between p-4 sm:p-5 text-left transition-colors hover:bg-surface-2/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset select-none"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-500 border border-violet-500/25">
-                <SlidersHorizontal size={16} weight="bold" />
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-500 border border-violet-500/25">
+                <SlidersHorizontal size={18} weight="bold" />
               </span>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-sm font-semibold text-text-primary">
+                  <h3 className="text-sm sm:text-[15px] font-semibold text-text-primary">
                     Advanced configuration
                   </h3>
                   {isSecondarySelected && (
-                    <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 shrink-0">
+                    <span className="inline-flex items-center text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 shrink-0">
                       {selectedPresetObj.label} active
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-text-muted mt-0.5 truncate">
+                <p className="text-xs text-text-secondary mt-0.5 truncate">
                   Fine-tune tools, specialized presets, and scan behavior.
                 </p>
               </div>
@@ -778,16 +781,16 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
           {showAdvanced && (
             <div
               id="advanced-config-panel"
-              className="border-t border-border p-4 sm:p-5 space-y-5 bg-card"
+              className="border-t border-border p-5 sm:p-6 space-y-6 bg-card"
             >
               {targetId && <AIPresetSuggestion targetId={targetId} onAccept={onSelect} />}
 
-              <div className="space-y-3">
+              <div className="space-y-3.5">
                 <div className="space-y-1">
-                  <h4 className="text-xs sm:text-[13px] font-semibold text-text-primary">
+                  <h4 className="text-sm font-semibold text-text-primary">
                     Specialized presets
                   </h4>
-                  <p className="text-xs text-text-muted">
+                  <p className="text-xs text-text-secondary">
                     Choose a focused workflow for a specific assessment goal.
                   </p>
                 </div>
@@ -795,7 +798,7 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                 <div
                   role="radiogroup"
                   aria-label="Specialized scan presets"
-                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"
                 >
                   {PRESETS.filter(p => !['quick', 'vuln', 'deep'].includes(p.id)).map((preset) => {
                     const isSelected = selectedPreset === preset.id;
@@ -811,29 +814,29 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                         aria-checked={isSelected}
                         onClick={() => onSelect(preset.id)}
                         className={cn(
-                          'group relative flex flex-col justify-between rounded-lg border p-3.5 text-left transition-all duration-150 cursor-pointer min-h-[96px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none',
+                          'group relative flex flex-col justify-between rounded-xl border p-4 text-left transition-all duration-150 cursor-pointer min-h-[105px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none',
                           isSelected
                             ? 'border-primary/50 bg-primary/[0.03] ring-1 ring-primary/20 shadow-2xs'
                             : isCustom
-                              ? 'border-dashed border-border bg-surface-1/80 hover:border-border-strong hover:bg-surface-2/60'
+                              ? 'border-dashed border-border bg-surface-1 hover:border-border-strong hover:bg-surface-2/60'
                               : 'border-border bg-surface-1 hover:border-border-strong hover:bg-surface-2/60'
                         )}
                       >
                         {/* Header Row: Icon + Name + Radio */}
-                        <div className="flex items-start justify-between gap-2 w-full">
-                          <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-start justify-between gap-2.5 w-full">
+                          <div className="flex items-center gap-2.5 min-w-0">
                             <span
                               className={cn(
-                                'flex size-7.5 shrink-0 items-center justify-center rounded-md border transition-all duration-150',
+                                'flex size-8 shrink-0 items-center justify-center rounded-lg border transition-all duration-150',
                                 isSelected
                                   ? cn(presetStyle.activeBg, 'shadow-2xs')
                                   : cn(presetStyle.iconBg, presetStyle.iconColor, presetStyle.iconBorder, 'group-hover:scale-105')
                               )}
                             >
-                              <PresetIcon size={15} weight={presetStyle.weight} />
+                              <PresetIcon size={16} weight={presetStyle.weight} />
                             </span>
                             <span className={cn(
-                              'text-xs sm:text-[13px] font-semibold truncate',
+                              'text-xs sm:text-[13px] font-bold truncate',
                               isSelected ? 'text-primary' : 'text-text-primary'
                             )}>
                               {preset.label}
@@ -854,18 +857,16 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                         </div>
 
                         {/* Description */}
-                        <p className="text-[11px] text-text-muted leading-relaxed line-clamp-2 mt-1.5">
+                        <p className="text-xs text-text-muted leading-relaxed line-clamp-2 mt-2">
                           {preset.description}
                         </p>
 
                         {/* Timing / Footer metadata */}
-                        <div className="mt-2 pt-1 flex items-center justify-between text-[10px] font-mono text-text-muted">
+                        <div className="mt-3 pt-2 border-t border-border/50 flex items-center justify-between text-[11px] font-mono text-text-muted">
                           <span>
                             {preset.estimated_minutes ? `~${preset.estimated_minutes} min` : isCustom ? 'Custom setup' : 'Adaptive'}
                           </span>
-                          {isSelected && (
-                            <span className="font-semibold text-primary font-sans">Active</span>
-                          )}
+                          <span className="text-[11px] text-text-muted">{preset.tools.length > 0 ? `${preset.tools.length} tools` : isCustom ? 'Custom' : '3 phases'}</span>
                         </div>
                       </button>
                     );
