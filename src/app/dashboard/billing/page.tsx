@@ -278,13 +278,16 @@ export default function PlansAndBillingPage() {
       const res = await ptkClient.get('/api/v2/billing/invoices', {
         params: orgId ? { organization_id: orgId } : undefined,
       });
-      setInvoices(res.data?.data?.items || []);
+      const raw = res?.data?.data ?? res?.data;
+      const list = raw?.items || (Array.isArray(raw) ? raw : []);
+      setInvoices(list);
     } catch {
       setInvoices([]);
     } finally {
       setLoadingInvoices(false);
     }
   }, [isOrgWorkspace, policy?.organization_id]);
+
 
   useEffect(() => {
     fetchInvoices();
