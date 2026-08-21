@@ -123,13 +123,13 @@ export async function initiateRazorpayCheckout({
       order_id: checkoutData.order_id,
       amount: checkoutData.amount,
       currency: checkoutData.currency || 'INR',
-      name: 'PenToolkit Security',
-      description: `Subscription Upgrade: ${planName}`,
-      image: '/icon.svg',
+      name: 'PenToolkit Security Platform',
+      description: `${planName} · Enterprise Activation`,
+      image: typeof window !== 'undefined' ? `${window.location.origin}/icon.svg` : '/icon.svg',
       prefill: checkoutData.prefill || {},
       notes: checkoutData.notes || {},
       theme: {
-        color: '#4f46e5',
+        color: '#7c3aed',
       },
       handler: async (response) => {
         try {
@@ -164,6 +164,7 @@ export async function initiateRazorpayCheckout({
         },
       },
     };
+
 
     const rzp = new window.Razorpay(options);
     rzp.open();

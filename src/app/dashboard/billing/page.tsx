@@ -29,8 +29,10 @@ import {
   DownloadSimple,
   Trash,
   X,
+  Lock,
 } from '@phosphor-icons/react';
 import { createPortal } from 'react-dom';
+
 
 
 
@@ -238,6 +240,7 @@ export default function PlansAndBillingPage() {
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [reviewOrderPlan, setReviewOrderPlan] = useState<PlanItem | null>(null);
   const [successModalData, setSuccessModalData] = useState<{
     planName: string;
     planTier: string;
@@ -253,16 +256,18 @@ export default function PlansAndBillingPage() {
 
   // Escape key handler to dismiss modals cleanly
   useEffect(() => {
-    if (!cancelModalOpen && !successModalData) return;
+    if (!cancelModalOpen && !successModalData && !reviewOrderPlan) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (cancelModalOpen) setCancelModalOpen(false);
         if (successModalData) setSuccessModalData(null);
+        if (reviewOrderPlan) setReviewOrderPlan(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [cancelModalOpen, successModalData]);
+  }, [cancelModalOpen, successModalData, reviewOrderPlan]);
+
 
 
 
@@ -360,19 +365,24 @@ export default function PlansAndBillingPage() {
     }
   };
 
-  // Handle Plan Upgrade / Switch
-  const handleUpgradePlan = async (plan: PlanItem) => {
+  // Handle Plan Upgrade / Switch - Opens Pre-Checkout Order Review
+  const handleUpgradePlan = (plan: PlanItem) => {
     if (plan.tier === 'ENTERPRISE') {
       window.location.href = 'mailto:sales@pentoolkit.com?subject=Enterprise%20Plan%20Inquiry';
       return;
     }
+    setReviewOrderPlan(plan);
+  };
 
+  // Launch Razorpay Payment Gateway from Order Review
+  const executeRazorpayCheckout = async (plan: PlanItem) => {
     setUpgradingId(plan.id);
     await initiateRazorpayCheckout({
       planId: plan.id,
       planName: plan.name,
       organizationId: isOrgWorkspace ? policy?.organization_id : undefined,
       onSuccess: async () => {
+        setReviewOrderPlan(null);
         toastSuccess(`Plan successfully upgraded to ${plan.name}! Your workspace quotas and features are now active.`);
         await refetchPolicy();
         await fetchInvoices();
@@ -394,6 +404,7 @@ export default function PlansAndBillingPage() {
       },
     });
   };
+
 
   const displayedPlans = isOrgWorkspace ? BUSINESS_PLANS : INDIVIDUAL_PLANS;
   const currentFaqs = isOrgWorkspace ? BUSINESS_FAQS : INDIVIDUAL_FAQS;
@@ -1270,7 +1281,186 @@ export default function PlansAndBillingPage() {
         document.body
       )}
 
+      {/* ── 8b. Pre-Checkout Order Review Modal ────────────────────────────── */}
+      {mounted && reviewOrderPlan && createPortal(
+
+        <div
+          className="fixed inset-0 z-[var(--z-dialog,600)] flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-[2px] animate-fadeUp"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !upgradingId) setReviewOrderPlan(null);
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="order-review-modal-title"
+        >
+          <div className="w-full max-w-2xl rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden ring-1 ring-white/10 space-y-0 text-left relative z-10">
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-elevated)]">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[var(--accent-primary-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] flex items-center justify-center shrink-0 shadow-2xs">
+                  <Crown size={20} weight="fill" />
+                </div>
+                <div>
+                  <h3 id="order-review-modal-title" className="text-base font-bold text-[var(--text-primary)] m-0 leading-tight">
+                    Review & Complete Upgrade
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5 font-normal">
+                    Workspace: {isOrgWorkspace ? (policy?.organization_name ?? 'Organization Workspace') : 'Personal Workspace'} · {annualBilling ? 'Annual Billing (20% Off)' : 'Monthly Billing'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewOrderPlan(null)}
+                disabled={Boolean(upgradingId)}
+                className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors flex items-center justify-center cursor-pointer disabled:opacity-50"
+                aria-label="Close dialog"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Content Body: Split Layout */}
+            <div className="p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
+              {/* Left Column: What's Unlocked */}
+              <div className="md:col-span-7 space-y-4">
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      Selected Plan
+                    </span>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--accent-primary-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
+                      {reviewOrderPlan.tier}
+                    </span>
+                  </div>
+                  <h4 className="text-lg font-bold text-[var(--text-primary)] m-0 mt-1">
+                    {reviewOrderPlan.name}
+                  </h4>
+                  <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5">
+                    {reviewOrderPlan.tagline}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 space-y-2.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                    Capabilities & Quotas Unlocked
+                  </span>
+                  <ul className="space-y-2 p-0 list-none text-xs text-[var(--text-secondary)] m-0">
+                    <li className="flex items-center gap-2">
+                      <Lightning size={14} className="text-[var(--accent-primary)] shrink-0" weight="bold" />
+                      <span><strong>{reviewOrderPlan.scansDaily}</strong> Daily Scans (high-speed queue)</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Shield size={14} className="text-[var(--accent-primary)] shrink-0" weight="bold" />
+                      <span><strong>{reviewOrderPlan.targets}</strong> Active Security Monitoring Targets</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Stack size={14} className="text-[var(--accent-primary)] shrink-0" weight="bold" />
+                      <span>Full Scanner Suite (WPScan, Nuclei, Nikto, Amass)</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Sparkle size={14} className="text-[var(--accent-primary)] shrink-0" weight="bold" />
+                      <span>AI Vulnerability Remediation & Studio Reports</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <CalendarCheck size={14} className="text-[var(--accent-primary)] shrink-0" weight="bold" />
+                      <span>Automated Cron Pipeline & Instant Webhooks</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Right Column: Itemized Tax Invoice Breakdown */}
+              <div className="md:col-span-5 flex flex-col justify-between space-y-4">
+                <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-4 space-y-3">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                    Order Summary
+                  </span>
+                  
+                  {(() => {
+                    const inrTotal = annualBilling
+                      ? Math.round(reviewOrderPlan.monthlyPriceInr * 12 * 0.8)
+                      : (reviewOrderPlan.monthlyPriceInr || 2499);
+                    const subtotal = Math.round((inrTotal / 1.18) * 100) / 100;
+                    const gst = Math.round((inrTotal - subtotal) * 100) / 100;
+
+
+                    return (
+                      <div className="space-y-2 text-xs">
+                        <div className="flex justify-between text-[var(--text-secondary)]">
+                          <span>Subtotal ({annualBilling ? 'Annual' : 'Monthly'})</span>
+                          <span className="font-mono text-[var(--text-primary)]">INR {subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                        </div>
+                        <div className="flex justify-between text-[var(--text-secondary)]">
+                          <span>18% GST (CGST + SGST)</span>
+                          <span className="font-mono text-[var(--text-primary)]">INR {gst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                        </div>
+                        <div className="pt-2 border-t border-[var(--border-subtle)] flex justify-between items-baseline font-bold">
+                          <span className="text-[var(--text-primary)]">Total Due Today</span>
+                          <span className="text-base text-[var(--accent-primary)] font-mono">
+                            ₹{inrTotal.toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* Trust Seals */}
+                <div className="space-y-1.5 px-1 text-[11px] text-[var(--text-muted)]">
+                  <div className="flex items-center gap-1.5">
+                    <ShieldCheck size={14} className="text-emerald-500 shrink-0" weight="bold" />
+                    <span>256-Bit Bank-Grade TLS Encryption</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle size={14} className="text-emerald-500 shrink-0" weight="bold" />
+                    <span>Instant Workspace Entitlements Activation</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Receipt size={14} className="text-emerald-500 shrink-0" weight="bold" />
+                    <span>Official GST Tax Invoice with Email Delivery</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setReviewOrderPlan(null)}
+                disabled={Boolean(upgradingId)}
+                className="py-2 px-4 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={() => executeRazorpayCheckout(reviewOrderPlan)}
+                disabled={Boolean(upgradingId)}
+                className="py-2.5 px-6 rounded-xl text-xs font-bold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md disabled:opacity-75"
+              >
+                {upgradingId === reviewOrderPlan.id ? (
+                  <>
+                    <SpinnerGap size={15} className="animate-spin" />
+                    <span>Connecting Gateway...</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock size={14} weight="bold" />
+                    <span>Proceed to Secure Payment</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
       {/* ── 9. Upgrade Success Celebration Modal ───────────────────────── */}
+
       {mounted && successModalData && createPortal(
         <div className="fixed inset-0 z-[var(--z-dialog,600)] flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-[2px] animate-fadeUp">
           <div className="w-full max-w-md rounded-3xl bg-[var(--bg-card)] border-2 border-[var(--accent-primary)] shadow-2xl p-6 sm:p-8 text-center relative space-y-6">
