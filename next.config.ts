@@ -45,8 +45,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
   logging: {
-
     fetches: {
       fullUrl: false,
     },
