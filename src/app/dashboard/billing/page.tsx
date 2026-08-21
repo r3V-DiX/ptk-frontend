@@ -208,6 +208,13 @@ export default function PlansAndBillingPage() {
   const [invoices, setInvoices] = useState<any[]>([]);
   const [loadingInvoices, setLoadingInvoices] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [successModalData, setSuccessModalData] = useState<{
+    planName: string;
+    planTier: string;
+    scansDaily: string;
+    targets: string;
+    features: string[];
+  } | null>(null);
 
   // Derive active plan data
   const planTier = (policy?.plan?.tier ?? 'FREE').toUpperCase();
@@ -276,6 +283,13 @@ export default function PlansAndBillingPage() {
         await refetchPolicy();
         await fetchInvoices();
         setUpgradingId(null);
+        setSuccessModalData({
+          planName: plan.name,
+          planTier: plan.tier,
+          scansDaily: plan.scansDaily,
+          targets: plan.targets,
+          features: plan.features,
+        });
       },
       onError: (errorMsg) => {
         toastError(errorMsg);
@@ -286,6 +300,7 @@ export default function PlansAndBillingPage() {
       },
     });
   };
+
 
   const displayedPlans = audienceTab === 'business' ? BUSINESS_PLANS : INDIVIDUAL_PLANS;
 
@@ -838,6 +853,75 @@ export default function PlansAndBillingPage() {
           })}
         </div>
       </div>
+
+      {/* ── 7. Upgrade Success Celebration Modal ───────────────────────── */}
+      {successModalData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeUp">
+          <div className="w-full max-w-md rounded-3xl bg-[var(--bg-card)] border-2 border-[var(--accent-primary)] shadow-2xl p-6 sm:p-8 text-center relative space-y-6">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 flex items-center justify-center mx-auto shadow-md">
+              <Sparkle size={32} weight="fill" className="text-amber-400" />
+            </div>
+
+            <div>
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-[var(--accent-primary-subtle)] text-[var(--accent-primary-text)] mb-2">
+                🎉 Payment Verified & Activated
+              </span>
+              <h3 className="text-2xl font-black text-[var(--text-primary)] m-0">
+                Welcome to {successModalData.planName}!
+              </h3>
+              <p className="text-xs text-[var(--text-muted)] mt-1.5 mb-0">
+                Your workspace quotas, scanner toolsets, and advanced capabilities have been immediately unlocked.
+              </p>
+            </div>
+
+            {/* Unlocked Highlights */}
+            <div className="p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-left space-y-2.5 text-xs">
+              <div className="flex items-center justify-between font-bold">
+                <span className="text-[var(--text-muted)]">Daily Scan Capacity:</span>
+                <span className="text-[var(--accent-primary)] font-mono">{successModalData.scansDaily}</span>
+              </div>
+              <div className="flex items-center justify-between font-bold">
+                <span className="text-[var(--text-muted)]">Active Targets Capacity:</span>
+                <span className="text-emerald-500 font-mono">{successModalData.targets}</span>
+              </div>
+              <div className="pt-2 border-t border-[var(--border-subtle)]">
+                <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block mb-1.5">
+                  Unlocked Entitlements:
+                </span>
+                <ul className="space-y-1 p-0 list-none text-[11px] text-[var(--text-secondary)]">
+                  <li className="flex items-center gap-1.5">
+                    <Check size={13} className="text-emerald-500" weight="bold" />
+                    <span>Advanced Scanners (WPScan, Nuclei, Nikto, Amass, Arjun)</span>
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <Check size={13} className="text-emerald-500" weight="bold" />
+                    <span>AI Vulnerability Remediation & PDF/CSV compliance exports</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="space-y-2">
+              <Link
+                href="/dashboard/scans/new"
+                className="w-full py-3 px-4 rounded-xl text-xs font-bold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] transition-all flex items-center justify-center gap-2 shadow-md no-underline"
+              >
+                <span>Launch New Scan Now</span>
+                <ArrowRight size={15} weight="bold" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setSuccessModalData(null)}
+                className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
