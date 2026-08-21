@@ -129,8 +129,13 @@ export async function initiateRazorpayCheckout({
             organization_id: organizationId,
           });
 
-          onSuccess(verifyResp.data?.data || verifyResp.data);
+          const verifyData = verifyResp.data?.data || verifyResp.data;
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('ptk:quota-updated', { detail: verifyData }));
+          }
+          onSuccess(verifyData);
         } catch (err: any) {
+
           const msg =
             err?.response?.data?.detail ||
             err?.response?.data?.error?.message ||
