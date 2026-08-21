@@ -15,6 +15,8 @@ import {
   CheckCircle,
   Check,
   CaretDown,
+  CaretRight,
+  CaretUp,
   Info,
   Clock,
   EnvelopeSimple,
@@ -49,19 +51,19 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'email', label: 'Email Security & Spoofing', icon: EnvelopeSimple,
-    description: 'DMARC policy enforcement, SPF records, DKIM alignment, and spoofing risk.',
+    description: 'Assess DMARC, SPF, DKIM, and email spoofing exposure.',
     tools: ['dmarc', 'dns'],
     estimated_minutes: 1, tool_category: 'fast', best_for: 'Email domain authentication, anti-spoofing, phishing protection audits', max_targets: 500,
   },
   {
     id: 'recon', label: 'Reconnaissance', icon: MagnifyingGlass,
-    description: 'Discover subdomains, DNS records, takeovers, and attack surface.',
+    description: 'Discover subdomains, DNS records, and attack surface.',
     tools: ['subfinder', 'dns', 'httpx', 'headers', 'takeover'],
     estimated_minutes: 8, tool_category: 'medium', best_for: 'Mapping unknown scope and subdomain exposure', max_targets: 100,
   },
   {
     id: 'network', label: 'Network & Port Recon', icon: HardDrives,
-    description: 'Port discovery, running service daemons, and TLS/SSL certificate encryption.',
+    description: 'Enumerate ports, services, and network exposure.',
     tools: ['nmap', 'tlsinfo'],
     estimated_minutes: 5, tool_category: 'medium', best_for: 'Port scanning, service enumeration, and infrastructure audits', max_targets: 50,
   },
@@ -73,7 +75,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'injection', label: 'Web Injection Suite', icon: Bug,
-    description: 'Automated parameter discovery and injection testing (SQLi, XSS, Command Injection).',
+    description: 'Test common application injection weaknesses.',
     tools: ['arjun', 'sqlmap', 'dalfox', 'commix', 'cors'],
     estimated_minutes: 15, tool_category: 'slow', best_for: 'Dynamic web application security testing and input fuzzing', max_targets: 10,
   },
@@ -85,14 +87,14 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'container', label: 'Container & Repo Scan', icon: Package,
-    description: 'Software dependency vulnerabilities and Docker container image scan.',
+    description: 'Assess repository and dependency security issues.',
     tools: ['trivy'],
     estimated_minutes: 3, tool_category: 'fast',
     best_for: 'Docker images, CI/CD pipelines, package audits', max_targets: 50,
   },
   {
     id: 'adaptive', label: 'Adaptive AI Assessment', icon: Sparkle,
-    description: 'AI-guided scan. Runs reconnaissance first, then targets verified technologies.',
+    description: 'Use AI-assisted routing to choose relevant scan paths.',
     tools: [],
     estimated_minutes: 25, tool_category: 'slow',
     best_for: 'Unknown architectures — AI picks precision tools for you',
@@ -100,7 +102,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'custom', label: 'Custom Profile', icon: Gear,
-    description: 'Hand-pick specific tools and configure individual execution options.',
+    description: 'Choose individual tools and configure execution manually.',
     tools: [], estimated_minutes: null, tool_category: null,
     best_for: 'Tailored assessments with custom parameters', max_targets: null,
   },
@@ -129,51 +131,48 @@ export const PRIMARY_PROFILES: PrimaryProfile[] = [
   {
     id: 'quick',
     name: 'Quick',
-    tagline: 'Fast surface assessment for rapid discovery and exposure checks.',
+    tagline: 'Fast surface assessment',
     timeEstimate: '~2–5 min',
     relativeDepth: 'Fastest',
     icon: Lightning,
     capabilities: [
-      'Fast connectivity & web probing',
-      'Security headers & CORS misconfigs',
-      'DMARC & DNS record validation',
-      'Rapid exposure detection',
+      'Connectivity & web probing',
+      'Headers & CORS checks',
+      'DNS & DMARC validation',
     ],
     moduleCount: 4,
-    moduleLabel: '4 modules · Fast surface',
+    moduleLabel: '4 modules',
   },
   {
     id: 'vuln',
     name: 'Standard',
     badge: 'Recommended',
-    tagline: 'Balanced security assessment for web applications and infrastructure.',
+    tagline: 'Balanced security assessment',
     timeEstimate: '~15–25 min',
     relativeDepth: 'Balanced',
     icon: ShieldWarning,
     capabilities: [
-      'Automated CVE & vulnerability scan',
-      'Web server misconfigurations (Nikto)',
-      'CMS & technology fingerprinting',
-      'WAF firewall & protection checks',
+      'CVE & vulnerability scanning',
+      'Web misconfiguration checks',
+      'CMS & WAF detection',
     ],
     moduleCount: 4,
-    moduleLabel: '4 modules · Balanced',
+    moduleLabel: '4 modules',
   },
   {
     id: 'deep',
     name: 'Deep',
-    tagline: 'Comprehensive assessment across ports, services, TLS, and vulnerabilities.',
+    tagline: 'Comprehensive assessment',
     timeEstimate: '~45–60 min',
     relativeDepth: 'Deep',
     icon: Target,
     capabilities: [
-      'Full port scanning & services (Nmap)',
-      'Deep vulnerability & exploit checks',
-      'TLS/SSL cipher suite & cert audits',
-      'Extended application surface scan',
+      'Full port & service discovery',
+      'Extended vulnerability checks',
+      'TLS/SSL & application analysis',
     ],
     moduleCount: 7,
-    moduleLabel: '7 modules · Comprehensive',
+    moduleLabel: '7 modules',
   },
 ];
 
@@ -319,119 +318,176 @@ export function AIPresetSuggestion({ targetId, onAccept }: { targetId: string; o
   );
 }
 
-// ── Preset detail panel ───────────────────────────────────────────────────────
+// ── Selected Configuration Summary Panel ─────────────────────────────────────
 
-function PresetDetail({ preset, targetCount, activeToolIds, totalActiveTools }: {
+function SelectedConfigSummary({
+  preset,
+  selectedPreset,
+  targetCount,
+  activeToolIds,
+  totalActiveTools,
+}: {
   preset: Preset;
+  selectedPreset: string;
   targetCount: number;
   activeToolIds: Set<string>;
   totalActiveTools: number;
 }) {
-  const isCustom   = preset.id === 'custom';
+  const [showDetails, setShowDetails] = useState(false);
+  const primaryProfile = PRIMARY_PROFILES.find(p => p.id === selectedPreset);
+
+  const title = primaryProfile ? primaryProfile.name : preset.label;
+  const tagline = primaryProfile ? primaryProfile.tagline : preset.description;
+  const timeEstimate = primaryProfile
+    ? primaryProfile.timeEstimate
+    : preset.estimated_minutes
+      ? `~${preset.estimated_minutes} min`
+      : null;
+  const moduleCount = primaryProfile ? primaryProfile.moduleCount : preset.tools.length;
+
+  const PresetIcon = primaryProfile ? primaryProfile.icon : preset.icon;
+  const isCustom = preset.id === 'custom';
   const isAdaptive = preset.id === 'adaptive';
-  const PresetIcon = preset.icon;
 
   const availableTools = preset.tools.filter(t => activeToolIds.has(t));
-  const inactiveTools  = preset.tools.filter(t => !activeToolIds.has(t));
-  const hasInactive    = inactiveTools.length > 0;
+  const inactiveTools = preset.tools.filter(t => !activeToolIds.has(t));
+  const hasInactive = inactiveTools.length > 0;
 
   const overLimit = preset.max_targets !== null && targetCount > preset.max_targets;
-  const estTotal  = preset.estimated_minutes && preset.max_targets
+  const estTotal = preset.estimated_minutes && preset.max_targets && targetCount > 1
     ? Math.round(preset.estimated_minutes * targetCount)
     : null;
 
   return (
-    <div className="rounded-xl border border-border bg-surface-1 p-4 sm:p-5 shadow-xs space-y-4">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-3 pb-3 border-b border-border">
+    <div className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs space-y-3.5 transition-all">
+      {/* Header Row */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border/70">
         <div className="flex items-center gap-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <PresetIcon size={18} weight="regular" />
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary border border-primary/20">
+            <PresetIcon size={17} weight="bold" />
           </span>
           <div>
-            <h3 className="text-sm font-bold text-text-primary">{preset.label}</h3>
-            <p className="text-xs text-text-muted mt-0.5">{preset.description}</p>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-text-muted font-medium">
+                Selected configuration:
+              </span>
+              <h3 className="text-sm font-bold text-text-primary">{title}</h3>
+            </div>
+            <p className="text-xs text-text-muted mt-0.5">{tagline}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {preset.estimated_minutes && (
-            <span className="text-xs font-mono font-medium text-text-secondary">
-              ~{targetCount > 1 && estTotal ? `${estTotal}m total` : `${preset.estimated_minutes}m`}
+
+        {/* Timing & Module Count Metadata */}
+        <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto text-xs font-mono text-text-secondary">
+          {timeEstimate && (
+            <span className="px-2 py-0.5 rounded bg-surface-2 border border-border text-[11px]">
+              {targetCount > 1 && estTotal ? `~${estTotal}m total` : timeEstimate}
             </span>
           )}
-          <SpeedBadge category={preset.tool_category} />
+          {!isCustom && !isAdaptive && moduleCount > 0 && (
+            <span className="px-2 py-0.5 rounded bg-surface-2 border border-border text-[11px]">
+              {moduleCount} {moduleCount === 1 ? 'module' : 'modules'}
+            </span>
+          )}
         </div>
       </div>
 
-      {/* Tools Roster */}
+      {/* Included Modules / Tools */}
       {!isCustom && !isAdaptive && preset.tools.length > 0 && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-text-secondary">
-            <span>Pipeline Tools ({availableTools.length}/{preset.tools.length} active)</span>
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-text-muted">
+            <span>Included modules</span>
             {hasInactive && (
-              <span className="rounded px-1.5 py-0.5 text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                {inactiveTools.length} unavailable
+              <span className="text-[10px] text-amber-400">
+                {inactiveTools.length} unavailable in workspace
               </span>
             )}
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {availableTools.map(t => <ToolChip key={t} name={t} />)}
-            {inactiveTools.map(t => <ToolChip key={t} name={t} inactive />)}
-          </div>
-        </div>
-      )}
-
-      {/* Adaptive phases */}
-      {isAdaptive && (
-        <div className="space-y-2.5">
-          <div className="text-xs font-semibold text-text-secondary">Execution Lifecycle</div>
-          <div className="space-y-2 rounded-lg border border-border bg-card p-3 text-xs">
-            {[
-              { num: '1', label: 'Phase 1: Recon', desc: 'Web Prober · Headers · DNS Recon · WAF Detector (~5 min)', color: 'text-text-primary' },
-              { num: '✦', label: 'Phase 2: AI Routing', desc: 'Analyzes Phase 1 fingerprints & picks vulnerability tools', color: 'text-primary' },
-              { num: '2', label: 'Phase 3: Targeted Scan', desc: 'Executes high-confidence vulnerability modules', color: 'text-text-primary' },
-            ].map(row => (
-              <div key={row.label} className="flex items-start gap-2.5">
-                <span className={cn('font-mono font-bold shrink-0 w-4 text-center', row.color)}>{row.num}</span>
-                <div>
-                  <span className={cn('font-semibold block', row.color)}>{row.label}</span>
-                  <span className="text-[11px] text-text-muted">{row.desc}</span>
-                </div>
-              </div>
+            {availableTools.map(t => (
+              <span
+                key={t}
+                className="rounded-md px-2.5 py-1 text-xs font-mono border border-border bg-surface-2 text-text-secondary"
+              >
+                {toolLabel(t)}
+              </span>
+            ))}
+            {inactiveTools.map(t => (
+              <span
+                key={t}
+                className="rounded-md px-2.5 py-1 text-xs font-mono border border-border bg-surface-1 text-text-muted line-through opacity-60"
+              >
+                {toolLabel(t)}
+              </span>
             ))}
           </div>
         </div>
       )}
 
-      {/* Custom */}
+      {/* Custom Profile Summary */}
       {isCustom && (
-        <div className="rounded-lg border border-border bg-card p-3 text-xs text-text-secondary leading-relaxed">
-          You will select and configure specific tools in the next step. <strong className="text-text-primary">{totalActiveTools} active tools</strong> are available in your workspace.
+        <div className="rounded-lg border border-border bg-surface-1 p-3 text-xs text-text-secondary leading-relaxed">
+          You will configure individual modules and execution options in the pipeline step. <strong className="text-text-primary">{totalActiveTools} active tools</strong> available in workspace.
         </div>
       )}
 
-      {/* Best for + max targets */}
-      <div className="flex items-start justify-between gap-4 text-xs pt-2 border-t border-border">
-        <div>
-          <span className="block font-semibold text-text-muted text-[11px]">Recommended for</span>
-          <span className="text-text-secondary leading-normal mt-0.5 block">{preset.best_for}</span>
+      {/* Adaptive Summary */}
+      {isAdaptive && (
+        <div className="rounded-lg border border-border bg-surface-1 p-3 text-xs text-text-secondary leading-relaxed space-y-1">
+          <div className="font-semibold text-text-primary">Phase 1: Recon → Phase 2: AI Routing → Phase 3: Targeted Exploits</div>
+          <div className="text-[11px] text-text-muted">Runs preliminary exposure probes, then dynamically invokes verified vulnerability engines.</div>
         </div>
-        {preset.max_targets && (
-          <div className="text-right shrink-0">
-            <span className="block font-semibold text-text-muted text-[11px]">Max Targets</span>
-            <span className="font-mono font-semibold text-text-primary mt-0.5 block">{preset.max_targets.toLocaleString()}</span>
-          </div>
+      )}
+
+      {/* Best For Row & Collapsible Execution Details Toggle */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-border/60 text-xs">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="font-semibold text-text-muted text-[11px] shrink-0">Best for:</span>
+          <span className="text-text-secondary truncate text-[11px]">{preset.best_for}</span>
+        </div>
+
+        {(isAdaptive || hasInactive || overLimit) && (
+          <button
+            type="button"
+            onClick={() => setShowDetails(!showDetails)}
+            aria-expanded={showDetails}
+            className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer shrink-0 self-start sm:self-auto"
+          >
+            {showDetails ? 'Hide execution details' : 'View execution details'}
+          </button>
         )}
       </div>
 
-      {/* Over-limit warning */}
-      {overLimit && !isCustom && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
-          <ShieldWarning size={16} className="shrink-0 text-amber-400 mt-0.5" />
-          <div>
-            <div className="font-semibold">{targetCount} targets exceeds recommended maximum of {preset.max_targets}</div>
-            <div className="text-[11px] text-amber-300/80 mt-0.5">Estimated runtime: ~{estTotal}m. Consider Quick Check for bulk manifests.</div>
-          </div>
+      {/* Collapsible Execution Details */}
+      {showDetails && (
+        <div className="pt-3 border-t border-border space-y-3">
+          {isAdaptive && (
+            <div className="space-y-2 rounded-lg border border-border bg-surface-1 p-3 text-xs">
+              {[
+                { num: '1', label: 'Phase 1: Reconnaissance', desc: 'Web Prober · Headers · DNS Recon · WAF Detector (~5 min)', color: 'text-text-primary' },
+                { num: '✦', label: 'Phase 2: AI Routing Engine', desc: 'Analyzes Phase 1 fingerprints & dispatches specialized engines', color: 'text-primary' },
+                { num: '2', label: 'Phase 3: Targeted Scan', desc: 'Executes high-confidence vulnerability modules', color: 'text-text-primary' },
+              ].map(row => (
+                <div key={row.label} className="flex items-start gap-2.5">
+                  <span className={cn('font-mono font-bold shrink-0 w-4 text-center', row.color)}>{row.num}</span>
+                  <div>
+                    <span className={cn('font-semibold block', row.color)}>{row.label}</span>
+                    <span className="text-[11px] text-text-muted">{row.desc}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {overLimit && !isCustom && (
+            <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
+              <ShieldWarning size={16} className="shrink-0 text-amber-400 mt-0.5" />
+              <div>
+                <div className="font-semibold">{targetCount} targets exceeds recommended maximum of {preset.max_targets}</div>
+                <div className="text-[11px] text-amber-300/80 mt-0.5">Estimated runtime: ~{estTotal}m. Consider Quick Check for bulk manifests.</div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -464,7 +520,7 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
 
   return (
     <div className="flex-1 flex flex-col items-center pt-5 pb-6 px-4 md:pt-6 md:pb-8 md:px-6 overflow-y-auto bg-surface-1">
-      <div className="w-full max-w-[1000px] space-y-6">
+      <div className="w-full max-w-[1050px] space-y-6">
         {/* Step Heading */}
         <div>
           <h2 className="text-xl font-semibold text-text-primary tracking-tight">
@@ -493,52 +549,53 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                 aria-checked={isSelected}
                 onClick={() => onSelect(profile.id)}
                 className={cn(
-                  'group relative flex flex-col justify-between rounded-xl border p-5 sm:p-6 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none',
+                  'group relative flex flex-col justify-between rounded-xl border p-5 sm:p-5.5 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none',
                   isSelected
-                    ? 'border-primary/60 bg-primary/[0.04] ring-1 ring-primary/20 shadow-xs'
-                    : 'border-border bg-card hover:border-border-strong hover:bg-surface-2/60'
+                    ? 'border-primary/50 bg-primary/[0.03] ring-1 ring-primary/15 shadow-xs'
+                    : 'border-border bg-card hover:border-border-strong hover:bg-surface-2/50'
                 )}
               >
                 {/* Top Block */}
-                <div className="space-y-3.5">
-                  <div className="flex items-start justify-between gap-2">
+                <div>
+                  {/* Card Header: Icon + Title/Badge + Radio */}
+                  <div className="flex items-start justify-between gap-2 pb-3">
                     <div className="flex items-center gap-2.5">
                       <span
                         className={cn(
-                          'flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors',
+                          'flex size-8.5 shrink-0 items-center justify-center rounded-lg border transition-colors',
                           isSelected
                             ? 'bg-primary text-white border-primary'
                             : 'bg-surface-2 text-text-secondary border-border group-hover:text-text-primary'
                         )}
                       >
-                        <ProfileIcon size={18} weight={isSelected ? 'bold' : 'regular'} />
+                        <ProfileIcon size={17} weight={isSelected ? 'bold' : 'regular'} />
                       </span>
                       <div>
                         <div className="flex items-center gap-2">
                           <span
                             className={cn(
-                              'text-base font-bold tracking-tight',
+                              'text-[15px] font-semibold tracking-tight',
                               isSelected ? 'text-primary' : 'text-text-primary'
                             )}
                           >
                             {profile.name}
                           </span>
                           {profile.badge && (
-                            <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/25">
+                            <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                               {profile.badge}
                             </span>
                           )}
                         </div>
-                        <span className="text-[11px] font-mono text-text-muted">
-                          {profile.timeEstimate} · {profile.relativeDepth}
-                        </span>
+                        <p className="text-xs text-text-muted mt-0.5 leading-normal">
+                          {profile.tagline}
+                        </p>
                       </div>
                     </div>
 
                     {/* Radio Indicator */}
                     <span
                       className={cn(
-                        'size-4 rounded-full flex items-center justify-center shrink-0 mt-1 transition-all duration-150',
+                        'size-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 transition-all duration-150',
                         isSelected
                           ? 'border-2 border-primary bg-primary text-white'
                           : 'border border-border bg-card group-hover:border-border-strong'
@@ -548,19 +605,19 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                     </span>
                   </div>
 
-                  {/* Tagline */}
-                  <p className="text-xs text-text-secondary leading-relaxed min-h-[34px]">
-                    {profile.tagline}
+                  {/* Timing & Relative Depth Metadata */}
+                  <p className="text-[11px] font-mono text-text-muted pb-3.5">
+                    {profile.timeEstimate} · {profile.relativeDepth}
                   </p>
 
-                  {/* Capability Checklist */}
-                  <ul className="space-y-2 pt-1 text-xs text-text-secondary">
+                  {/* Capability Checklist (3 concise items) */}
+                  <ul className="space-y-2 text-xs text-text-secondary pt-3.5 border-t border-border/50">
                     {profile.capabilities.map((cap, i) => (
-                      <li key={i} className="flex items-start gap-2">
+                      <li key={i} className="flex items-center gap-2">
                         <Check
                           size={13}
                           weight="bold"
-                          className={cn('shrink-0 mt-0.5', isSelected ? 'text-primary' : 'text-text-muted')}
+                          className={cn('shrink-0', isSelected ? 'text-primary' : 'text-text-muted')}
                         />
                         <span className="leading-tight">{cap}</span>
                       </li>
@@ -569,8 +626,8 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                 </div>
 
                 {/* Bottom Module Summary */}
-                <div className="pt-4 mt-4 border-t border-border/80 flex items-center justify-between text-xs text-text-muted">
-                  <span className="font-mono text-[11px]">{profile.moduleLabel}</span>
+                <div className="pt-3.5 mt-5 border-t border-border/70 flex items-center justify-between text-xs text-text-muted">
+                  <span className="font-mono text-[11px] text-text-muted">{profile.moduleLabel}</span>
                   {isSelected && (
                     <span className="text-[11px] font-semibold text-primary">Selected</span>
                   )}
@@ -580,103 +637,155 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
           })}
         </div>
 
-        {/* Advanced configuration Collapsible Area */}
-        <div className="space-y-3 pt-1">
+        {/* Advanced configuration Section */}
+        <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden transition-all duration-150">
+          {/* Collapsible Header Button */}
           <button
             type="button"
+            aria-expanded={showAdvanced}
+            aria-controls="advanced-config-panel"
             onClick={() => setShowAdvanced(!showAdvanced)}
-            className="w-full flex items-center justify-between p-4 rounded-xl border border-border bg-card hover:bg-surface-2/60 transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="w-full flex items-center justify-between p-4 sm:p-4.5 text-left transition-colors hover:bg-surface-2/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset select-none"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-text-secondary border border-border">
-                <SlidersHorizontal size={15} />
+                <SlidersHorizontal size={16} />
               </span>
-              <div>
-                <h3 className="text-sm font-semibold text-text-primary">
-                  Advanced configuration
-                </h3>
-                <p className="text-xs text-text-muted mt-0.5">
-                  Specialized scan presets (Recon, Network, Injection, Container), AI Routing, or custom tool selection.
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-sm font-semibold text-text-primary">
+                    Advanced configuration
+                  </h3>
+                  {isSecondarySelected && (
+                    <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 shrink-0">
+                      {selectedPresetObj.label} active
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-text-muted mt-0.5 truncate">
+                  Fine-tune tools, specialized presets, and scan behavior.
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 text-xs font-medium text-text-secondary shrink-0 ml-3">
+
+            {/* Right Action */}
+            <div className="flex items-center gap-1.5 text-xs font-medium text-text-secondary shrink-0 ml-3">
               <span>{showAdvanced ? 'Hide' : 'Configure'}</span>
-              <CaretDown size={14} className={cn('transition-transform duration-200', showAdvanced && 'rotate-180')} />
+              {showAdvanced ? (
+                <CaretUp size={13} weight="bold" className="text-text-muted" />
+              ) : (
+                <CaretRight size={13} weight="bold" className="text-text-muted" />
+              )}
             </div>
           </button>
 
+          {/* Expanded Content Panel */}
           {showAdvanced && (
-            <div className="p-4 sm:p-5 rounded-xl border border-border bg-card space-y-5">
+            <div
+              id="advanced-config-panel"
+              className="border-t border-border p-4 sm:p-5 space-y-5 bg-card"
+            >
               {targetId && <AIPresetSuggestion targetId={targetId} onAccept={onSelect} />}
 
               <div className="space-y-3">
-                <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider">
-                  Specialized Presets & Custom Pipelines
-                </span>
+                <div className="space-y-1">
+                  <h4 className="text-xs sm:text-[13px] font-semibold text-text-primary">
+                    Specialized presets
+                  </h4>
+                  <p className="text-xs text-text-muted">
+                    Choose a focused workflow for a specific assessment goal.
+                  </p>
+                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                <div
+                  role="radiogroup"
+                  aria-label="Specialized scan presets"
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+                >
                   {PRESETS.filter(p => !['quick', 'vuln', 'deep'].includes(p.id)).map((preset) => {
                     const isSelected = selectedPreset === preset.id;
                     const PresetIcon = preset.icon;
+                    const isCustom = preset.id === 'custom';
 
                     return (
                       <button
                         key={preset.id}
                         type="button"
+                        role="radio"
+                        aria-checked={isSelected}
                         onClick={() => onSelect(preset.id)}
                         className={cn(
-                          'group flex items-start gap-3 rounded-lg border p-3 text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                          'group relative flex flex-col justify-between rounded-lg border p-3.5 text-left transition-all duration-150 cursor-pointer min-h-[96px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary select-none',
                           isSelected
-                            ? 'border-primary bg-primary/[0.05] ring-1 ring-primary/20'
-                            : 'border-border bg-surface-1 hover:border-border-strong hover:bg-surface-2'
+                            ? 'border-primary/50 bg-primary/[0.03] ring-1 ring-primary/20 shadow-2xs'
+                            : isCustom
+                              ? 'border-dashed border-border bg-surface-1/80 hover:border-border-strong hover:bg-surface-2/60'
+                              : 'border-border bg-surface-1 hover:border-border-strong hover:bg-surface-2/60'
                         )}
                       >
-                        <span className={cn(
-                          'flex size-7 shrink-0 items-center justify-center rounded-md transition-colors mt-0.5',
-                          isSelected ? 'bg-primary text-white' : 'bg-surface-2 text-text-secondary group-hover:text-text-primary'
-                        )}>
-                          <PresetIcon size={14} weight="regular" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
+                        {/* Header Row: Icon + Name + Radio */}
+                        <div className="flex items-start justify-between gap-2 w-full">
+                          <div className="flex items-center gap-2 min-w-0">
                             <span className={cn(
-                              'text-xs font-semibold',
+                              'flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors',
+                              isSelected
+                                ? 'bg-primary text-white border-primary'
+                                : 'bg-card text-text-secondary border-border group-hover:text-text-primary'
+                            )}>
+                              <PresetIcon size={14} weight={isSelected ? 'bold' : 'regular'} />
+                            </span>
+                            <span className={cn(
+                              'text-xs sm:text-[13px] font-semibold truncate',
                               isSelected ? 'text-primary' : 'text-text-primary'
                             )}>
                               {preset.label}
                             </span>
-                            {preset.estimated_minutes && (
-                              <span className="text-[10px] font-mono text-text-muted">
-                                ~{preset.estimated_minutes}m
-                              </span>
-                            )}
                           </div>
-                          <p className="text-[11px] text-text-muted mt-0.5 line-clamp-2 leading-relaxed">
-                            {preset.description}
-                          </p>
+
+                          {/* Radio Indicator */}
+                          <span
+                            className={cn(
+                              'size-3.5 rounded-full flex items-center justify-center shrink-0 mt-0.5 transition-all duration-150',
+                              isSelected
+                                ? 'border-2 border-primary bg-primary text-white'
+                                : 'border border-border bg-card group-hover:border-border-strong'
+                            )}
+                          >
+                            {isSelected && <span className="size-1 rounded-full bg-white" />}
+                          </span>
                         </div>
-                        {isSelected && (
-                          <CheckCircle size={15} weight="fill" className="text-primary shrink-0 mt-0.5" />
-                        )}
+
+                        {/* Description */}
+                        <p className="text-[11px] text-text-muted leading-relaxed line-clamp-2 mt-1.5">
+                          {preset.description}
+                        </p>
+
+                        {/* Timing / Footer metadata */}
+                        <div className="mt-2 pt-1 flex items-center justify-between text-[10px] font-mono text-text-muted">
+                          <span>
+                            {preset.estimated_minutes ? `~${preset.estimated_minutes} min` : isCustom ? 'Custom setup' : 'Adaptive'}
+                          </span>
+                          {isSelected && (
+                            <span className="font-semibold text-primary font-sans">Active</span>
+                          )}
+                        </div>
                       </button>
                     );
                   })}
                 </div>
               </div>
-
-              {/* Selected Preset Details Panel */}
-              <div className="pt-2">
-                <PresetDetail
-                  preset={selectedPresetObj}
-                  targetCount={targetCount}
-                  activeToolIds={activeToolIds}
-                  totalActiveTools={activeTools.length}
-                />
-              </div>
             </div>
           )}
         </div>
+
+        {/* Selected Configuration Summary Panel (Always visible) */}
+        <SelectedConfigSummary
+          preset={selectedPresetObj}
+          selectedPreset={selectedPreset}
+          targetCount={targetCount}
+          activeToolIds={activeToolIds}
+          totalActiveTools={activeTools.length}
+        />
       </div>
     </div>
   );

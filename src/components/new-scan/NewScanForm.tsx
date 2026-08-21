@@ -20,10 +20,10 @@ import { type ScanMode } from './components/ModeSwitcher';
 import { useToolsState } from './components/ToolsPanel';
 import { SchedulePanel, getActiveCron } from './components/SchedulePanel';
 import { ReviewPanel } from './components/ReviewPanel';
-import { PresetPicker, getPreset } from './components/PresetPicker';
+import { PresetPicker, getPreset, PRIMARY_PROFILES } from './components/PresetPicker';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
 import { useQuota, useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Play } from 'lucide-react';
 import TargetStep   from './components/TargetStep';
 import ActionBar    from './components/ActionBar';
 import LaunchReview from './components/LaunchReview';
@@ -304,24 +304,16 @@ export default function NewScanForm() {
 
     if (isPresetStep) {
       if (isCustomPreset) {
-        setStep(step + 1);
+        setStep(toolsStepIdx);
       } else {
-        if (mode === 'schedule') {
-          setStep(launchStepIdx);
-        } else {
-          await handleSubmit(scanPresetRef.current);
-        }
+        setStep(launchStepIdx);
       }
       return;
     }
 
     if (isToolsStep) {
       if (toolsState.selectedTools.length === 0) return;
-      if (mode === 'schedule') {
-        setStep(launchStepIdx);
-      } else {
-        await handleSubmit(scanPresetRef.current);
-      }
+      setStep(launchStepIdx);
       return;
     }
 
@@ -345,10 +337,15 @@ export default function NewScanForm() {
     loading                                                   ? 'Launching...'     :
     isQuotaExceeded                                           ? 'Quota Reached'    :
     (isPresetStep && toolsLoading)                            ? 'Loading tools...' :
-    isLastStep                                                ? 'Deploy Schedule'  :
-    (isPresetStep && !isCustomPreset && mode !== 'schedule')  ? 'Launch Scan'      :
-    (isToolsStep  && mode !== 'schedule')                     ? 'Launch Scan'      :
+    isLastStep                                                ? (mode === 'schedule' ? 'Deploy Schedule' : 'Launch Scan') :
+    (isPresetStep && !isCustomPreset)                         ? 'Review scan'      :
+    (isToolsStep)                                             ? 'Review scan'      :
     'Continue';
+
+  const selectedPresetName =
+    PRIMARY_PROFILES.find(p => p.id === scanPreset)?.name ??
+    getPreset(scanPreset)?.label ??
+    scanPreset;
 
   const targetCount = mode === 'bulk'
     ? targets.split('\n').filter(t => t.trim()).length
@@ -482,32 +479,29 @@ export default function NewScanForm() {
             />
           )}
 
-          {isLastStep && mode === 'schedule' && (
-            <div className="flex-1 flex overflow-hidden">
-              <LaunchReview
-                target={target}
-                activeCron={activeCron}
-                toolCount={toolsState.selectedTools.length}
-              />
-              <ReviewPanel
-                mode={mode}
-                target={target}
-                targets={targets}
-                activeCron={activeCron}
-                selectedTools={toolsState.selectedTools}
-                notifyComplete={notifyComplete}  setNotifyComplete={setNotifyComplete}
-                notifyFail={notifyFail}          setNotifyFail={setNotifyFail}
-                submitError={submitError}
-                saveAsTargets={saveAsTargets}    setSaveAsTargets={setSaveAsTargets}
-                targetTag={targetTag}            setTargetTag={setTargetTag}
-              />
-            </div>
+          {isLastStep && (
+            <ReviewPanel
+              mode={mode}
+              target={target}
+              targetId={targetId || undefined}
+              targets={targets}
+              scanPreset={scanPreset}
+              activeCron={activeCron}
+              selectedTools={toolsState.selectedTools}
+              notifyComplete={notifyComplete}  setNotifyComplete={setNotifyComplete}
+              notifyFail={notifyFail}          setNotifyFail={setNotifyFail}
+              submitError={submitError}
+              saveAsTargets={saveAsTargets}    setSaveAsTargets={setSaveAsTargets}
+              targetTag={targetTag}            setTargetTag={setTargetTag}
+              onEditTarget={() => setStep(0)}
+              onEditProfile={() => setStep(presetStepIdx)}
+            />
           )}
         </div>
 
         {/* ── Sticky Action Footer ── */}
         <div className="h-14 shrink-0 border-t border-border bg-card px-6 md:px-8 flex items-center justify-between gap-4">
-          {/* Left: Clean Target Context */}
+          {/* Left: Clean Target & Profile Context */}
           <div className="flex items-center gap-2 text-xs text-text-secondary min-w-0">
             {mode === 'bulk' ? (
               targetCount > 0 ? (
@@ -525,8 +519,9 @@ export default function NewScanForm() {
                 </span>
               ) : (
                 <div className="flex items-center gap-1.5 truncate">
-                  <span className="text-text-muted">Target:</span>
                   <span className="font-mono text-text-primary font-semibold truncate max-w-xs">{target}</span>
+                  <span className="text-text-muted">·</span>
+                  <span className="font-medium text-text-secondary">{selectedPresetName}</span>
                 </div>
               )
             ) : (
@@ -566,9 +561,11 @@ export default function NewScanForm() {
             >
               {loading ? (
                 <span className="size-3.5 rounded-full border-2 border-white border-t-transparent animate-spin shrink-0" />
+              ) : isLastStep ? (
+                <Play size={12} fill="currentColor" className="!text-white shrink-0" />
               ) : null}
               <span className="!text-white font-semibold">{nextLabel}</span>
-              {!loading && <ArrowRight size={13} className="!text-white shrink-0" />}
+              {!loading && !isLastStep && <ArrowRight size={13} className="!text-white shrink-0" />}
             </button>
           </div>
         </div>

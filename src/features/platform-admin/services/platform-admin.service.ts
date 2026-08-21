@@ -385,6 +385,18 @@ export const platformAdminAPI = {
     },
 
     /**
+     * Activate or deactivate a subscription plan.
+     * PATCH /api/v2/admin/plans/{id}/status
+     */
+    async updateStatus(
+      planId: string,
+      payload: import('../types').UpdatePlanStatusPayload,
+    ): Promise<PlatformPlan> {
+      const res = await ptkClient.patch(API.ADMIN_V2.PLANS.UPDATE_STATUS(planId), payload);
+      return normalizeSingle<PlatformPlan>(res.data);
+    },
+
+    /**
      * Reconcile feature entitlements for a subscription plan tier.
      * PUT /api/v2/admin/plans/{id}/entitlements
      */

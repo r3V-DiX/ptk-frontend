@@ -535,6 +535,24 @@ export function useUpdatePlanEntitlements() {
   });
 }
 
+/**
+ * Activate or deactivate a subscription plan.
+ */
+export function useUpdatePlatformPlanStatus() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ planId, payload }: { planId: string; payload: import('../types').UpdatePlanStatusPayload }) =>
+      platformAdminAPI.plans.updateStatus(planId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.plans() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.organizations() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
 // ─── Scans & Fleet Hooks (FE-V2-ADMIN-PARITY-1) ───────────────────────────────
 
 /**
