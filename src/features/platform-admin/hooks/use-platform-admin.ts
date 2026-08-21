@@ -48,6 +48,9 @@ export const platformAdminKeys = {
   privacyRequest: (id: string) => [...platformAdminKeys.all, 'privacy', 'request', id] as const,
   privacyStats: () => [...platformAdminKeys.all, 'privacy', 'stats'] as const,
   auditLogs: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'audit-logs', params] as const,
+  billingMetrics: () => [...platformAdminKeys.all, 'billing', 'metrics'] as const,
+  billingTransactions: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'billing', 'transactions', params] as const,
+  billingLogs: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'billing', 'logs', params] as const,
 };
 
 // ─── Query Hooks ──────────────────────────────────────────────────────────────
@@ -751,3 +754,37 @@ export function usePlatformPrivacyStats() {
     staleTime: 30_000,
   });
 }
+
+/**
+ * Fetch platform revenue telemetry and subscription MRR metrics.
+ */
+export function usePlatformBillingMetrics() {
+  return useQuery({
+    queryKey: platformAdminKeys.billingMetrics(),
+    queryFn: () => platformAdminAPI.billing.getMetrics(),
+    staleTime: 15_000,
+  });
+}
+
+/**
+ * Fetch paginated platform billing payments & subscriptions.
+ */
+export function usePlatformBillingTransactions(params?: import('../types').PlatformBillingTransactionListParams) {
+  return useQuery({
+    queryKey: platformAdminKeys.billingTransactions((params as Record<string, unknown>) ?? {}),
+    queryFn: () => platformAdminAPI.billing.listTransactions(params),
+    staleTime: 10_000,
+  });
+}
+
+/**
+ * Fetch paginated platform billing audit log stream.
+ */
+export function usePlatformBillingLogs(params?: { limit?: number; offset?: number; search?: string }) {
+  return useQuery({
+    queryKey: platformAdminKeys.billingLogs((params as Record<string, unknown>) ?? {}),
+    queryFn: () => platformAdminAPI.billing.listLogs(params),
+    staleTime: 10_000,
+  });
+}
+

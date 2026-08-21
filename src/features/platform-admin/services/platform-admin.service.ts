@@ -571,5 +571,42 @@ export const platformAdminAPI = {
       return normalizeSingle<import('../types').PlatformPrivacyStats>(res.data);
     },
   },
+
+  /**
+   * Platform Billing & Subscription Revenue telemetry and transactions (FE-V2-PLATFORM-ADMIN-BILLING).
+   */
+  billing: {
+    /**
+     * Get platform revenue metrics, MRR, and subscriber counts.
+     * GET /api/v2/admin/billing/metrics
+     */
+    async getMetrics(): Promise<import('../types').PlatformBillingMetrics> {
+      const res = await ptkClient.get(API.ADMIN_V2.BILLING.METRICS);
+      return normalizeSingle<import('../types').PlatformBillingMetrics>(res.data);
+    },
+
+    /**
+     * List all billing payments and subscriptions across all tenants.
+     * GET /api/v2/admin/billing/transactions
+     */
+    async listTransactions(
+      params?: import('../types').PlatformBillingTransactionListParams,
+    ): Promise<PaginatedResult<import('../types').PlatformBillingTransaction>> {
+      const res = await ptkClient.get(API.ADMIN_V2.BILLING.TRANSACTIONS, { params });
+      return normalizePaginated<import('../types').PlatformBillingTransaction>(res.data, params?.limit ?? 50, params?.offset ?? 0);
+    },
+
+    /**
+     * List immutable billing & subscription lifecycle audit logs.
+     * GET /api/v2/admin/billing/logs
+     */
+    async listLogs(
+      params?: { limit?: number; offset?: number; search?: string },
+    ): Promise<PaginatedResult<import('../types').PlatformBillingLog>> {
+      const res = await ptkClient.get(API.ADMIN_V2.BILLING.LOGS, { params });
+      return normalizePaginated<import('../types').PlatformBillingLog>(res.data, params?.limit ?? 50, params?.offset ?? 0);
+    },
+  },
 };
+
 

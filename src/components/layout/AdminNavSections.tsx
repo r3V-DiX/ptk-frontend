@@ -7,6 +7,7 @@ import {
   Building2,
   Wrench,
   CreditCard,
+  Receipt,
   ClipboardList,
   HeartPulse,
   Activity,
@@ -25,6 +26,7 @@ export const ADMIN_NAV_WORKSPACES: NavWorkspace[] = [
       { href: '/admin/users',         label: 'Users',                icon: <Users         size={17} strokeWidth={2.2} /> },
       { href: '/admin/organizations', label: 'Organizations',        icon: <Building2     size={17} strokeWidth={2.2} /> },
       { href: '/admin/plans',         label: 'Plans & Entitlements', icon: <CreditCard    size={17} strokeWidth={2.2} /> },
+      { href: '/admin/billing',       label: 'Billing & Revenue',    icon: <Receipt       size={17} strokeWidth={2.2} /> },
     ],
   },
   {

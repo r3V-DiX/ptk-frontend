@@ -18,11 +18,9 @@ import {
   Buildings,
   Crown,
   CaretDown,
-  Info,
+  CaretRight,
   Clock,
   Stack,
-  FilePdf,
-  Robot,
   UsersThree,
   CheckCircle,
   CalendarCheck,
@@ -30,12 +28,14 @@ import {
   Trash,
   X,
   Lock,
+  Globe,
+  FileText,
+  EnvelopeSimple,
+  Question,
+  Crosshair,
+  Pulse,
 } from '@phosphor-icons/react';
 import { createPortal } from 'react-dom';
-
-
-
-
 
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { useToast } from '@/contexts/toast-context';
@@ -43,7 +43,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { ptkClient } from '@/lib/api/client';
 import { initiateRazorpayCheckout } from '@/lib/razorpay';
 
-// ─── Plan Data ────────────────────────────────────────────────────────────────
+// ─── Plan Data Models ──────────────────────────────────────────────────────────
 
 interface PlanItem {
   id: string;
@@ -69,17 +69,17 @@ const INDIVIDUAL_PLANS: PlanItem[] = [
     audience: 'individual',
     monthlyPriceUsd: 0,
     monthlyPriceInr: 0,
-    tagline: 'Essential security auditing for solo researchers and developers',
+    tagline: 'Essential security auditing for individual researchers and engineers.',
     scansDaily: '4 scans / day',
     scansMonthly: '20 scans / mo',
     targets: '2 targets',
     seats: '1 seat',
     features: [
-      '4 scans / day (resets daily at 00:00 UTC)',
-      '20 scans / month calendar capacity',
+      '4 daily scans (resets at 00:00 UTC)',
+      '20 monthly scans capacity',
       '2 active target inventory slots',
       'Core tools (Nmap, Nuclei, SSLScan, Nikto, Trivy)',
-      'Live HTML reports & downloads',
+      'Interactive HTML reports & downloads',
       'Community knowledgebase support',
     ],
   },
@@ -90,16 +90,16 @@ const INDIVIDUAL_PLANS: PlanItem[] = [
     audience: 'individual',
     monthlyPriceUsd: 29,
     monthlyPriceInr: 2499,
-    tagline: 'High-capacity scanning with AI analysis and full tool unlocking',
+    tagline: 'High-capacity perimeter scanning with AI analysis and full tool unlocking.',
     scansDaily: '20 scans / day',
     scansMonthly: '500 scans / mo',
     targets: '25 targets',
     seats: '1 seat',
     highlighted: true,
     features: [
-      '20 scans / day & 500 scans / month',
-      '25 active targets inventory capacity',
-      'Full scanner toolsuite (WPScan, Amass, Arjun, Sqlmap, Katana, etc.)',
+      '20 daily scans & 500 monthly scans',
+      '25 active target inventory slots',
+      'Full scanner toolsuite (WPScan, Amass, Arjun, Katana, etc.)',
       'AI findings remediation & automated risk summaries',
       'Automated recurring scan schedules (Cron)',
       'Executive PDF & CSV compliance exports',
@@ -117,14 +117,14 @@ const BUSINESS_PLANS: PlanItem[] = [
     audience: 'business',
     monthlyPriceUsd: 0,
     monthlyPriceInr: 0,
-    tagline: 'Multi-member collaborative workspace for small security squads',
+    tagline: 'Collaborative multi-member workspace for small security squads.',
     scansDaily: '20 scans / day',
     scansMonthly: '50 scans / mo',
     targets: '5 targets',
     seats: '3 seats',
     features: [
-      '20 scans / day (resets at 00:00 UTC)',
-      '50 scans / month shared workspace capacity',
+      '20 daily scans (resets at 00:00 UTC)',
+      '50 monthly shared workspace capacity',
       '5 active targets & 3 team member seats',
       'Shared asset inventory & findings tracker',
       'Core scanner toolsuite & HTML reports',
@@ -137,14 +137,14 @@ const BUSINESS_PLANS: PlanItem[] = [
     audience: 'business',
     monthlyPriceUsd: 99,
     monthlyPriceInr: 7999,
-    tagline: 'Continuous perimeter scanning, bulk discovery, and compliance exports',
+    tagline: 'Continuous perimeter scanning, bulk discovery, and compliance exports.',
     scansDaily: '50 scans / day',
     scansMonthly: '1,000 scans / mo',
     targets: '50 targets',
     seats: '10 seats',
     highlighted: true,
     features: [
-      '50 scans / day & 1,000 scans / month',
+      '50 daily scans & 1,000 monthly scans',
       '50 active target inventory slots & 10 team seats',
       'Bulk multi-target asset discovery & scanning',
       'Automated recurring schedule pipelines',
@@ -161,7 +161,7 @@ const BUSINESS_PLANS: PlanItem[] = [
     audience: 'business',
     monthlyPriceUsd: 299,
     monthlyPriceInr: 24999,
-    tagline: 'Dedicated infrastructure, custom toolchains, and tailored SLAs',
+    tagline: 'Dedicated infrastructure, custom toolchains, and tailored SLAs.',
     scansDaily: 'Unlimited',
     scansMonthly: 'Unlimited',
     targets: 'Unlimited',
@@ -183,23 +183,23 @@ const BUSINESS_PLANS: PlanItem[] = [
 const INDIVIDUAL_FAQS = [
   {
     q: 'How do daily scan limits work on Individual plans?',
-    a: 'Daily scan quotas automatically reset every 24 hours at 00:00 UTC. Community Free gives you 4 daily scans, while Pro Researcher unlocks 20 scans per day and up to 500 scans per month.',
+    a: 'Daily scan quotas automatically reset every 24 hours at 00:00 UTC. Community Free includes 4 daily scans, while Pro Researcher unlocks 20 scans per day and up to 500 scans per month.',
   },
   {
     q: 'How does payment processing work with Razorpay?',
-    a: 'We support all major Indian and international Credit/Debit Cards, UPI (Google Pay, PhonePe, Paytm, BHIM), NetBanking across 50+ banks, and Digital Wallets via secure, encrypted Razorpay checkout sessions.',
+    a: 'We support all major Indian and international Credit/Debit Cards, UPI (Google Pay, PhonePe, Paytm, BHIM), NetBanking across 50+ banks, and Digital Wallets via 256-bit bank-grade TLS encrypted Razorpay checkout sessions.',
   },
   {
     q: 'What happens immediately when I upgrade to Pro Researcher?',
-    a: 'Your personal workspace quotas and tool entitlements unlock instantaneously upon successful payment verification without requiring server restart or re-login.',
+    a: 'Your workspace quotas and tool entitlements unlock instantaneously upon successful payment verification without requiring server restart or re-login.',
   },
   {
-    q: 'Can I upgrade to an Organization / Team plan later?',
+    q: 'Can I upgrade to an Organization or Team plan later?',
     a: 'Yes. You can create or join an Organization at any time. Your personal account and your organization workspaces maintain separate billing plans and quotas.',
   },
   {
-    q: 'Where can I download tax invoices and payment receipts?',
-    a: 'All payment transaction receipts and invoice records are logged in the "Payment History & Invoices" section below on this page immediately after checkout.',
+    q: 'Where can I download GST tax invoices and payment receipts?',
+    a: 'All payment transaction receipts and official GST invoice PDFs are logged in the "Payment History & Invoices" section below on this page immediately after checkout.',
   },
 ];
 
@@ -213,17 +213,17 @@ const BUSINESS_FAQS = [
     a: 'Business Pro includes 10 team seats with roles: Owner, Admin, Member, and Auditor. Enterprise allows unlimited seats with custom permissions and SAML SSO.',
   },
   {
-    q: 'How does payment processing work with Razorpay?',
-    a: 'We support Credit/Debit Cards, UPI, NetBanking, and Corporate invoicing with GST compliance via secure Razorpay checkout.',
+    q: 'How does tax invoicing work for businesses?',
+    a: 'All invoices include itemized 18% GST (CGST + SGST) breakdown and support input tax credit for registered corporate entities.',
   },
   {
     q: 'Can our organization request custom scanner scripts and private runners?',
-    a: 'Yes, our Enterprise plan supports dedicated on-premise runner nodes, custom scanning scripts, and tailored SLA agreements.',
+    a: 'Yes, our Enterprise plan supports dedicated runner nodes, custom scanning scripts, and tailored SLA agreements.',
   },
 ];
 
 export default function PlansAndBillingPage() {
-  const { isPlatformAdmin } = useAuth();
+  const { isPlatformAdmin, user } = useAuth();
   const { data: policy, refetch: refetchPolicy } = useOrganizationPolicy();
   const { success: toastSuccess, error: toastError } = useToast();
 
@@ -240,6 +240,21 @@ export default function PlansAndBillingPage() {
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+
+  // Comparison categories collapsible states
+  const [openMatrixSections, setOpenMatrixSections] = useState<Record<string, boolean>>({
+    tools: true,
+    quotas: true,
+    reporting: false,
+  });
+
+  const toggleMatrixSection = (sectionKey: string) => {
+    setOpenMatrixSections((prev) => ({
+      ...prev,
+      [sectionKey]: !prev[sectionKey],
+    }));
+  };
+
   const [reviewOrderPlan, setReviewOrderPlan] = useState<PlanItem | null>(null);
   const [successModalData, setSuccessModalData] = useState<{
     planName: string;
@@ -268,13 +283,10 @@ export default function PlansAndBillingPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [cancelModalOpen, successModalData, reviewOrderPlan]);
 
-
-
-
   // Derive active plan data
   const planTier = (policy?.plan?.tier ?? 'FREE').toUpperCase();
   const planName = isPlatformAdmin
-    ? 'Platform Admin (Universal)'
+    ? 'Platform Admin'
     : policy?.plan?.name ?? (planTier === 'FREE' ? (isOrgWorkspace ? 'Team Starter' : 'Community Free') : `${planTier} Plan`);
 
   const dailyQuota = policy?.quotas?.scans_per_day;
@@ -317,7 +329,6 @@ export default function PlansAndBillingPage() {
     }
   }, [isOrgWorkspace, policy?.organization_id]);
 
-
   useEffect(() => {
     fetchInvoices();
   }, [fetchInvoices]);
@@ -338,9 +349,9 @@ export default function PlansAndBillingPage() {
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
-      toastSuccess('Official PDF Tax Invoice downloaded successfully.');
+      toastSuccess('Official PDF Tax Invoice downloaded.');
     } catch {
-      toastError('Unable to generate invoice PDF. Please try again.');
+      toastError('Unable to generate invoice PDF.');
     } finally {
       setDownloadingInvoiceId(null);
     }
@@ -354,7 +365,7 @@ export default function PlansAndBillingPage() {
         organization_id: isOrgWorkspace ? policy?.organization_id : undefined,
         reason: 'User self-service cancellation',
       });
-      toastSuccess('Subscription downgraded. Your workspace is now on Community Free.');
+      toastSuccess('Subscription downgraded. Workspace is now on Community Free.');
       setCancelModalOpen(false);
       await refetchPolicy();
       await fetchInvoices();
@@ -383,7 +394,7 @@ export default function PlansAndBillingPage() {
       organizationId: isOrgWorkspace ? policy?.organization_id : undefined,
       onSuccess: async () => {
         setReviewOrderPlan(null);
-        toastSuccess(`Plan successfully upgraded to ${plan.name}! Your workspace quotas and features are now active.`);
+        toastSuccess(`Plan upgraded to ${plan.name}! Quotas and features are active.`);
         await refetchPolicy();
         await fetchInvoices();
         setUpgradingId(null);
@@ -405,683 +416,835 @@ export default function PlansAndBillingPage() {
     });
   };
 
-
   const displayedPlans = isOrgWorkspace ? BUSINESS_PLANS : INDIVIDUAL_PLANS;
   const currentFaqs = isOrgWorkspace ? BUSINESS_FAQS : INDIVIDUAL_FAQS;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
-      {/* ── 1. Header Banner ────────────────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-6 border-b border-[var(--border-default)]">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5 mb-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-[var(--accent-primary-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] shadow-2xs">
-              <CreditCard size={14} weight="bold" />
-              <span>{isOrgWorkspace ? 'Organization Billing & Quotas' : 'Personal Plans & Capacity'}</span>
-            </span>
-
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
-              {isOrgWorkspace ? (
-                <>
-                  <Buildings size={14} className="text-[var(--accent-primary)]" />
-                  <span>Organization Workspace: <strong className="text-[var(--text-primary)]">{policy?.organization_id || 'Active Org'}</strong></span>
-                </>
-              ) : (
-                <>
-                  <User size={14} className="text-[var(--accent-primary)]" />
-                  <span>Personal Researcher Account</span>
-                </>
-              )}
-            </span>
-          </div>
-
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--text-primary)] m-0">
-            {isOrgWorkspace ? 'Organization Subscription & Quotas' : 'Individual Plans & Capacity'}
-          </h1>
-          <p className="text-sm text-[var(--text-muted)] mt-1.5 mb-0 max-w-2xl">
-            {isOrgWorkspace
-              ? 'Manage shared team scan capacity, seats, and enterprise security pipeline quotas for your organization.'
-              : 'Dedicated scan limits, tool unlocking, and subscription management tailored specifically for your individual account.'}
-          </p>
-        </div>
-
-        {/* Current Active Plan Badge */}
-        <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs">
-          <div className="w-12 h-12 rounded-xl bg-[var(--accent-primary)] text-white flex items-center justify-center shadow-md shrink-0">
-            {isPlatformAdmin ? <Crown size={26} weight="fill" /> : <Lightning size={26} weight="fill" />}
-          </div>
+    <div className="w-full min-w-0 px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      {/* ── Single Elevated Workspace Surface ───────────────────────────────── */}
+      <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-sm p-6 sm:p-8 lg:p-10 space-y-8 sm:space-y-10">
+        
+        {/* ── Section 1: Page Header ────────────────────────────────────────── */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--border-default)]">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-              Active Tier
-            </span>
-            <div className="text-base font-black text-[var(--text-primary)] leading-tight flex items-center gap-1.5 mt-0.5">
-              <span>{planName}</span>
-              {planTier === 'PRO' && <Sparkle size={15} className="text-amber-400" weight="fill" />}
-            </div>
-            <span className="text-[11px] font-medium text-emerald-500 flex items-center gap-1 mt-1">
-              <CheckCircle size={13} weight="fill" />
-              <span>Verified & Active</span>
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* ── 2. Live Capacity Quotas ─────────────────────────────────────────── */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2 m-0">
-            <Clock size={20} className="text-[var(--accent-primary)]" />
-            <span>Real-Time Workspace Quotas</span>
-          </h2>
-          <span className="text-xs text-[var(--text-muted)] flex items-center gap-1">
-            <Info size={14} />
-            <span>Daily limits reset every day at 00:00 UTC</span>
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {/* Daily Scan Quota */}
-          <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-xs mb-2">
-                <span className="font-bold text-[var(--text-muted)] uppercase tracking-wider">Daily Scan Quota</span>
-                <span className="font-bold font-mono text-[var(--text-primary)]">
-                  {dailyLimit === null ? 'Unlimited' : `${dailyUsed} / ${dailyLimit} used`}
-                </span>
-              </div>
-              <div className="w-full h-2.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${
-                    dailyPct >= 100 ? 'bg-red-500' : dailyPct >= 80 ? 'bg-amber-500' : 'bg-[var(--accent-primary)]'
-                  }`}
-                  style={{ width: `${dailyLimit === null ? 15 : dailyPct}%` }}
-                />
-              </div>
-            </div>
-            <div className="text-[11px] text-[var(--text-muted)] mt-4 flex items-center justify-between">
-              <span>Daily execution allowance</span>
-              <strong className="text-[var(--text-secondary)] font-mono">{dailyLimit === null ? '∞' : `${Math.max(0, dailyLimit - dailyUsed)} remaining`}</strong>
-            </div>
-          </div>
-
-          {/* Monthly Scan Quota */}
-          <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-xs mb-2">
-                <span className="font-bold text-[var(--text-muted)] uppercase tracking-wider">Monthly Scan Quota</span>
-                <span className="font-bold font-mono text-[var(--text-primary)]">
-                  {monthlyLimit === null ? 'Unlimited' : `${monthlyUsed} / ${monthlyLimit} used`}
-                </span>
-              </div>
-              <div className="w-full h-2.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${
-                    monthlyPct >= 100 ? 'bg-red-500' : monthlyPct >= 80 ? 'bg-amber-500' : 'bg-emerald-500'
-                  }`}
-                  style={{ width: `${monthlyLimit === null ? 15 : monthlyPct}%` }}
-                />
-              </div>
-            </div>
-            <div className="text-[11px] text-[var(--text-muted)] mt-4 flex items-center justify-between">
-              <span>Calendar month capacity</span>
-              <strong className="text-[var(--text-secondary)] font-mono">{monthlyLimit === null ? '∞' : `${Math.max(0, monthlyLimit - monthlyUsed)} remaining`}</strong>
-            </div>
-          </div>
-
-          {/* Active Targets Inventory */}
-          <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-xs mb-2">
-                <span className="font-bold text-[var(--text-muted)] uppercase tracking-wider">Target Inventory Slots</span>
-                <span className="font-bold font-mono text-[var(--text-primary)]">
-                  {targetLimit === null ? 'Unlimited' : `${targetUsed} / ${targetLimit} targets`}
-                </span>
-              </div>
-              <div className="w-full h-2.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${
-                    targetPct >= 100 ? 'bg-red-500' : targetPct >= 80 ? 'bg-amber-500' : 'bg-blue-500'
-                  }`}
-                  style={{ width: `${targetLimit === null ? 15 : targetPct}%` }}
-                />
-              </div>
-            </div>
-            <div className="text-[11px] text-[var(--text-muted)] mt-4 flex items-center justify-between">
-              <span>Active scope & asset slots</span>
-              <strong className="text-[var(--text-secondary)] font-mono">{targetLimit === null ? '∞' : `${Math.max(0, targetLimit - targetUsed)} available`}</strong>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── 3. Plan Selector & Pricing Cards ────────────────────────────────── */}
-      {!isPlatformAdmin && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold text-[var(--text-primary)] m-0">
-                  {isOrgWorkspace ? 'Organization Subscription Plans' : 'Individual Plans & Upgrades'}
-                </h2>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--accent-primary-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
-                  {isOrgWorkspace ? 'Organization Scope' : 'Individual Solo Scope'}
-                </span>
-              </div>
-              <p className="text-xs text-[var(--text-muted)] mt-1 mb-0">
-                {isOrgWorkspace
-                  ? 'Upgrade your team workspace instantly with Razorpay via Cards, UPI, NetBanking, or Wallets'
-                  : 'Upgrade your personal researcher workspace with instant server activation'}
-              </p>
-            </div>
-
-            {/* Annual Billing Switch */}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setAnnualBilling(!annualBilling)}
-                className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-2xs ${
-                  annualBilling
-                    ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30 font-bold'
-                    : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-default)] hover:border-[var(--border-strong)]'
-                }`}
-              >
-                <CalendarCheck size={16} weight={annualBilling ? 'bold' : 'regular'} />
-                <span>Annual Billing</span>
-                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-500 text-white uppercase">
-                  Save 20%
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Pricing Grid */}
-          <div className={`grid grid-cols-1 ${displayedPlans.length === 2 ? 'md:grid-cols-2 max-w-4xl' : 'md:grid-cols-3'} gap-6`}>
-            {displayedPlans.map((p) => {
-              const isCurrent =
-                (planTier === p.tier && p.tier !== 'FREE') ||
-                (planTier === 'FREE' && p.tier === 'FREE');
-
-              const monthlyPrice = annualBilling ? Math.round(p.monthlyPriceInr * 0.8) : p.monthlyPriceInr;
-
-              return (
-                <div
-                  key={p.id}
-                  className={`rounded-2xl p-6 flex flex-col justify-between transition-all duration-200 ${
-                    p.highlighted
-                      ? 'bg-[var(--bg-card)] border-2 border-[var(--accent-primary)] shadow-lg relative ring-4 ring-[var(--accent-primary)]/10'
-                      : 'bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs hover:border-[var(--border-strong)]'
-                  }`}
-                >
-                  {p.highlighted && (
-                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[var(--accent-primary)] text-white shadow-md flex items-center gap-1">
-                      <Sparkle size={12} weight="fill" className="text-amber-300" />
-                      <span>Most Popular & Recommended</span>
-                    </div>
-                  )}
-
-                  <div>
-                    {/* Header */}
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-xl font-black text-[var(--text-primary)] m-0">{p.name}</h3>
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono uppercase bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
-                        {p.tier}
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-[var(--text-muted)] m-0 mb-5 min-h-[32px]">{p.tagline}</p>
-
-                    {/* Price */}
-                    <div className="flex items-baseline gap-1.5 mb-5 pb-4 border-b border-[var(--border-subtle)]">
-                      <span className="text-3xl sm:text-4xl font-black text-[var(--text-primary)] tracking-tight">
-                        {p.monthlyPriceInr === 0 ? '₹0' : `₹${monthlyPrice.toLocaleString()}`}
-                      </span>
-                      <span className="text-xs text-[var(--text-muted)] font-medium">/ month</span>
-                      {annualBilling && p.monthlyPriceInr > 0 && (
-                        <span className="ml-auto text-[11px] font-semibold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-md">
-                          Billed Annually
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Quota Highlights */}
-                    <div className="grid grid-cols-2 gap-2 mb-5 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs">
-                      <div>
-                        <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Daily Limit</span>
-                        <strong className="text-[var(--text-primary)] text-xs sm:text-sm font-bold">{p.scansDaily}</strong>
-                      </div>
-                      <div>
-                        <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Targets Capacity</span>
-                        <strong className="text-[var(--text-primary)] text-xs sm:text-sm font-bold">{p.targets}</strong>
-                      </div>
-                    </div>
-
-                    {/* Feature List */}
-                    <div className="mb-6">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-3">
-                        Included Features:
-                      </span>
-                      <ul className="space-y-2.5 p-0 list-none text-xs text-[var(--text-secondary)]">
-                        {p.features.map((feat, fIdx) => (
-                          <li key={fIdx} className="flex items-start gap-2.5">
-                            <Check size={15} className="text-emerald-500 shrink-0 mt-0.5" weight="bold" />
-                            <span className="leading-snug">{feat}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-
-                  {/* Action CTA */}
-                  <div className="pt-4 border-t border-[var(--border-subtle)]">
-                    {isCurrent ? (
-                      <button
-                        type="button"
-                        disabled
-                        className="w-full py-3 px-4 rounded-xl text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center gap-1.5 cursor-default"
-                      >
-                        <CheckCircle size={16} weight="fill" />
-                        <span>Current Active Plan</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleUpgradePlan(p)}
-                        disabled={upgradingId === p.id}
-                        className={`w-full py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all disabled:opacity-50 ${
-                          p.highlighted
-                            ? 'bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white'
-                            : 'bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-strong)]'
-                        }`}
-                      >
-                        {upgradingId === p.id ? (
-                          <>
-                            <SpinnerGap size={16} className="animate-spin" />
-                            <span>Opening Razorpay Checkout...</span>
-                          </>
-                        ) : (
-                          <>
-                            <span>{p.tier === 'ENTERPRISE' ? 'Contact Sales' : `Upgrade to ${p.name}`}</span>
-                            <ArrowRight size={14} weight="bold" />
-                          </>
-                        )}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Multi-seat / Organization Callout for Personal Accounts */}
-          {!isOrgWorkspace && (
-            <div className="p-5 rounded-2xl bg-gradient-to-r from-[var(--bg-card)] to-[var(--bg-elevated)] border border-[var(--border-default)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-3.5">
-                <div className="p-2.5 rounded-xl bg-[var(--accent-primary-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] shrink-0">
-                  <UsersThree size={22} weight="bold" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">Looking for Team & Multi-Seat Collaboration?</h4>
-                  <p className="text-xs text-[var(--text-muted)] mt-1 mb-0 max-w-2xl">
-                    Need to share asset inventories, collaborate with squad members, configure RBAC permissions, or run bulk scans? Manage an organization workspace.
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/dashboard/settings?tab=organizations"
-                className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-primary)] no-underline transition-all shadow-2xs"
-              >
-                <span>Manage Organizations</span>
-                <ArrowRight size={14} weight="bold" />
-              </Link>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ── 4. Comprehensive Feature Comparison Matrix ──────────────────────── */}
-      <div className="space-y-4">
-        <div>
-          <h2 className="text-xl font-bold text-[var(--text-primary)] m-0 flex items-center gap-2">
-            <Stack size={20} className="text-[var(--accent-primary)]" />
-            <span>{isOrgWorkspace ? 'Organization Feature Comparison Matrix' : 'Individual Plan Feature Comparison Matrix'}</span>
-          </h2>
-          <p className="text-xs text-[var(--text-muted)] mt-1 mb-0">
-            {isOrgWorkspace
-              ? 'Compare scanner tools, automated workflows, and enterprise compliance across organization subscription tiers.'
-              : 'Direct comparison between Community Free and Pro Researcher for solo researchers and security engineers.'}
-          </p>
-        </div>
-
-        <div className="overflow-x-auto rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
-              <tr>
-                <th className="px-6 py-4">Capability & Scanner Tool</th>
+            <div className="flex items-center gap-3 mb-1.5">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)] m-0">
+                Plans & Billing
+              </h1>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
                 {isOrgWorkspace ? (
                   <>
-                    <th className="px-6 py-4 text-center">Team Starter</th>
-                    <th className="px-6 py-4 text-center bg-[var(--accent-primary-subtle)]/30 text-[var(--accent-primary-text)] font-black">
-                      Business Pro
-                    </th>
-                    <th className="px-6 py-4 text-center">Enterprise</th>
+                    <Buildings size={14} className="text-[var(--accent-primary)]" />
+                    <span>Organization: <strong className="text-[var(--text-primary)]">{policy?.organization_id || 'Active'}</strong></span>
                   </>
                 ) : (
                   <>
-                    <th className="px-6 py-4 text-center w-1/4">Community Free</th>
-                    <th className="px-6 py-4 text-center w-1/3 bg-[var(--accent-primary-subtle)]/30 text-[var(--accent-primary-text)] font-black">
-                      Pro Researcher (Recommended)
-                    </th>
+                    <User size={14} className="text-[var(--accent-primary)]" />
+                    <span>Personal Workspace</span>
                   </>
                 )}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)]">
-              {/* Category 1: Scanner Tools */}
-              <tr className="bg-[var(--bg-elevated)]/60 font-bold text-[11px] text-[var(--text-primary)] uppercase">
-                <td colSpan={isOrgWorkspace ? 4 : 3} className="px-6 py-2.5">
-                  1. Scanner Tools & Integrations
-                </td>
-              </tr>
-              <tr>
-                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">
-                  Core Scanners (Nmap, Nuclei, SSLScan, Nikto, Trivy)
-                </td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Included</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓ Included</td>
-                {isOrgWorkspace && (
-                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Included</td>
-                )}
-              </tr>
-              <tr>
-                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">
-                  Web & CMS Scanners (WPScan, Arjun, Katana)
-                </td>
-                <td className="px-6 py-3.5 text-center text-[var(--text-muted)]">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[10px] font-semibold">
-                    🔒 Locked
-                  </span>
-                </td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓ Full Access</td>
-                {isOrgWorkspace && (
-                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Full Access</td>
-                )}
-              </tr>
-              <tr>
-                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">
-                  Reconnaissance & OSINT (Amass, Sublist3r, Assetfinder)
-                </td>
-                <td className="px-6 py-3.5 text-center text-[var(--text-muted)]">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[10px] font-semibold">
-                    🔒 Locked
-                  </span>
-                </td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓ Full Access</td>
-                {isOrgWorkspace && (
-                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Full Access</td>
-                )}
-              </tr>
-
-              {/* Category 2: Execution Quotas */}
-              <tr className="bg-[var(--bg-elevated)]/60 font-bold text-[11px] text-[var(--text-primary)] uppercase">
-                <td colSpan={isOrgWorkspace ? 4 : 3} className="px-6 py-2.5">
-                  2. Execution Quotas & Pipelines
-                </td>
-              </tr>
-              <tr>
-                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Daily Scan Capacity</td>
-                <td className="px-6 py-3.5 text-center font-mono">
-                  {isOrgWorkspace ? '20 scans / day' : '4 scans / day'}
-                </td>
-                <td className="px-6 py-3.5 text-center font-mono font-bold text-[var(--accent-primary)] bg-[var(--accent-primary-subtle)]/10">
-                  {isOrgWorkspace ? '50 scans / day' : '20 scans / day'}
-                </td>
-                {isOrgWorkspace && (
-                  <td className="px-6 py-3.5 text-center font-mono font-bold text-emerald-500">Unlimited</td>
-                )}
-              </tr>
-              <tr>
-                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Monthly Scan Allowance</td>
-                <td className="px-6 py-3.5 text-center font-mono">
-                  {isOrgWorkspace ? '50 scans / mo' : '20 scans / mo'}
-                </td>
-                <td className="px-6 py-3.5 text-center font-mono font-bold text-[var(--accent-primary)] bg-[var(--accent-primary-subtle)]/10">
-                  {isOrgWorkspace ? '1,000 scans / mo' : '500 scans / mo'}
-                </td>
-                {isOrgWorkspace && (
-                  <td className="px-6 py-3.5 text-center font-mono font-bold text-emerald-500">Unlimited</td>
-                )}
-              </tr>
-              <tr>
-                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Active Target Slots</td>
-                <td className="px-6 py-3.5 text-center font-mono">
-                  {isOrgWorkspace ? '5 targets' : '2 targets'}
-                </td>
-                <td className="px-6 py-3.5 text-center font-mono font-bold text-[var(--accent-primary)] bg-[var(--accent-primary-subtle)]/10">
-                  {isOrgWorkspace ? '50 targets' : '25 targets'}
-                </td>
-                {isOrgWorkspace && (
-                  <td className="px-6 py-3.5 text-center font-mono font-bold text-emerald-500">Unlimited</td>
-                )}
-              </tr>
-              <tr>
-                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Automated Scheduled Scans (Cron)</td>
-                <td className="px-6 py-3.5 text-center text-[var(--text-muted)]">—</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓ Included</td>
-                {isOrgWorkspace && (
-                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Included</td>
-                )}
-              </tr>
-
-              {/* Category 3: Reporting & AI */}
-              <tr className="bg-[var(--bg-elevated)]/60 font-bold text-[11px] text-[var(--text-primary)] uppercase">
-                <td colSpan={isOrgWorkspace ? 4 : 3} className="px-6 py-2.5">
-                  3. Reports & AI Remediation
-                </td>
-              </tr>
-              <tr>
-                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Live Interactive HTML Reports</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓</td>
-                {isOrgWorkspace && (
-                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓</td>
-                )}
-              </tr>
-              <tr>
-                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Executive PDF & CSV Compliance Export</td>
-                <td className="px-6 py-3.5 text-center text-[var(--text-muted)]">—</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓ Full Export</td>
-                {isOrgWorkspace && (
-                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Custom Brand</td>
-                )}
-              </tr>
-              <tr>
-                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">AI Vulnerability Remediation Workflows</td>
-                <td className="px-6 py-3.5 text-center text-[var(--text-muted)]">—</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">✓ AI Remediation</td>
-                {isOrgWorkspace && (
-                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">✓ Dedicated LLM</td>
-                )}
-              </tr>
-              <tr>
-                <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">Worker Execution Queue</td>
-                <td className="px-6 py-3.5 text-center text-[var(--text-muted)]">Standard</td>
-                <td className="px-6 py-3.5 text-center text-emerald-500 font-bold bg-[var(--accent-primary-subtle)]/10">Priority Worker</td>
-                {isOrgWorkspace && (
-                  <td className="px-6 py-3.5 text-center text-emerald-500 font-bold">Dedicated Cluster</td>
-                )}
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* ── 5. Payment History & Invoices ──────────────────────────────────── */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold text-[var(--text-primary)] m-0 flex items-center gap-2">
-              <Receipt size={20} className="text-[var(--accent-primary)]" />
-              <span>Payment History & Invoices</span>
-            </h2>
-            <p className="text-xs text-[var(--text-muted)] mt-1 mb-0">
-              Audit trail of all verified Razorpay subscription transactions
+              </span>
+            </div>
+            <p className="text-sm text-[var(--text-secondary)] m-0">
+              Manage your subscription, security execution quotas, and workspace billing history.
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={fetchInvoices}
-            disabled={loadingInvoices}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold transition-all hover:bg-[var(--bg-hover)] cursor-pointer shadow-2xs"
-          >
-            <ArrowClockwise size={14} className={loadingInvoices ? 'animate-spin' : ''} />
-            <span>Refresh History</span>
-          </button>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={fetchInvoices}
+              disabled={loadingInvoices}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+              title="Refresh quotas and invoices"
+            >
+              <ArrowClockwise size={14} className={loadingInvoices ? 'animate-spin text-[var(--accent-primary)]' : ''} />
+              <span>Refresh Status</span>
+            </button>
+
+            <a
+              href="#invoices-section"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] text-xs font-semibold transition-colors no-underline shadow-xs"
+            >
+              <Receipt size={14} className="text-[var(--accent-primary)]" />
+              <span>Invoices</span>
+            </a>
+          </div>
         </div>
 
-        {invoices.length === 0 ? (
-          <div className="p-10 text-center rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)]">
-            <CreditCard size={40} className="mx-auto text-[var(--text-muted)] mb-3 opacity-60" />
-            <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">No Payment Records Found</h3>
-            <p className="text-xs text-[var(--text-muted)] mt-1 mb-0 max-w-md mx-auto">
-              When you upgrade to a paid tier via Razorpay, your payments, invoices, and transaction references will appear here.
-            </p>
+        {/* ── Section 2: Current Plan (Prominent Hero) ───────────────────────── */}
+        <section aria-labelledby="current-plan-heading" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                CURRENT SUBSCRIPTION
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span>ACTIVE</span>
+              </span>
+            </div>
           </div>
-        ) : (
-          <div className="overflow-x-auto rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
-                <tr>
-                  <th className="px-6 py-3.5">Date</th>
-                  <th className="px-6 py-3.5">Transaction / Payment ID</th>
-                  <th className="px-6 py-3.5">Plan Tier</th>
-                  <th className="px-6 py-3.5">Amount</th>
-                  <th className="px-6 py-3.5">Payment Method</th>
-                  <th className="px-6 py-3.5">Status</th>
-                  <th className="px-6 py-3.5 text-right">Tax Invoice</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-subtle)]">
-                {invoices.map((inv) => (
-                  <tr key={inv.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
-                    <td className="px-6 py-3.5 font-mono text-[var(--text-secondary)]">
-                      {inv.created_at ? new Date(inv.created_at).toLocaleDateString() : '—'}
-                    </td>
-                    <td className="px-6 py-3.5 font-mono font-semibold text-[var(--text-primary)]">
-                      {inv.payment_id}
-                    </td>
-                    <td className="px-6 py-3.5 font-medium text-[var(--text-primary)]">
-                      {inv.plan_id || 'Subscription'}
-                    </td>
-                    <td className="px-6 py-3.5 font-bold font-mono text-[var(--text-primary)]">
-                      ₹{inv.amount} {inv.currency}
-                    </td>
-                    <td className="px-6 py-3.5 uppercase text-[11px] font-mono text-[var(--text-muted)]">
-                      {inv.method || 'Card/UPI'}
-                    </td>
-                    <td className="px-6 py-3.5">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
-                        {inv.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadPdf(inv.payment_id)}
-                        disabled={downloadingInvoiceId === inv.payment_id}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-border)] text-xs font-semibold transition-all cursor-pointer shadow-2xs disabled:opacity-50"
-                        title="Download official PDF Tax Receipt"
-                      >
-                        {downloadingInvoiceId === inv.payment_id ? (
-                          <SpinnerGap size={14} className="animate-spin text-[var(--accent-primary)]" />
-                        ) : (
-                          <DownloadSimple size={14} className="text-[var(--accent-primary)]" />
-                        )}
-                        <span>PDF Invoice</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
 
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* ── 6. Manage Active Subscription (If Paid Tier) ────────────────── */}
-      {planTier !== 'FREE' && !isPlatformAdmin && (
-        <div className="p-6 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs space-y-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 flex items-center justify-center">
-                <CheckCircle size={22} weight="fill" />
+          <div className="rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-default)] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="flex items-start sm:items-center gap-4">
+              <div className="w-12 h-12 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] flex items-center justify-center shrink-0 shadow-xs">
+                {isPlatformAdmin ? (
+                  <Crown size={26} weight="fill" />
+                ) : planTier === 'ENTERPRISE' ? (
+                  <ShieldCheck size={26} weight="fill" />
+                ) : (
+                  <Lightning size={26} weight="fill" />
+                )}
               </div>
-              <div>
-                <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">
-                  Active Subscription: {planName}
-                </h3>
-                <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5">
-                  Your plan is active and backed by verified Razorpay checkout billing.
+
+              <div className="space-y-1">
+                <div className="flex items-baseline gap-3 flex-wrap">
+                  <h2 id="current-plan-heading" className="text-2xl font-bold text-[var(--text-primary)] m-0">
+                    {planName}
+                  </h2>
+                  <span className="text-base font-bold text-[var(--text-secondary)]">
+                    {planTier === 'FREE' ? '₹0 / month' : isOrgWorkspace ? '₹7,999 / month' : '₹2,499 / month'}
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-[var(--text-muted)] m-0">
+                  {isPlatformAdmin
+                    ? 'Platform Administrator with universal bypass and infinite scan execution capacity.'
+                    : planTier === 'FREE'
+                    ? 'Community Free tier for solo research. Upgrade to unlock 20+ daily scans, AI remediation, and automated Cron pipelines.'
+                    : 'Active Razorpay subscription. Quotas, priority queues, and compliance exports are fully operational.'}
                 </p>
               </div>
             </div>
 
+            <div className="flex items-center gap-3 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-[var(--border-subtle)]">
+              {planTier === 'FREE' && !isPlatformAdmin ? (
+                <a
+                  href="#plans-selection"
+                  className="px-4 py-2.5 rounded-lg text-xs font-bold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] transition-colors flex items-center gap-2 shadow-xs no-underline cursor-pointer"
+                >
+                  <Sparkle size={14} weight="fill" className="text-amber-300" />
+                  <span>Upgrade to Pro</span>
+                  <ArrowRight size={13} weight="bold" />
+                </a>
+              ) : planTier !== 'FREE' && !isPlatformAdmin ? (
+                <div className="flex items-center gap-2.5">
+                  <a
+                    href="#plans-selection"
+                    className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-strong)] transition-colors no-underline shadow-xs"
+                  >
+                    Change Plan
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setCancelModalOpen(true)}
+                    className="px-3 py-2 rounded-lg text-xs font-medium text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 transition-colors flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash size={13} />
+                    <span>Downgrade</span>
+                  </button>
+                </div>
+              ) : (
+                <span className="text-xs font-medium text-[var(--text-muted)]">
+                  Universal Admin Access
+                </span>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* ── Section 3: Usage & Limits ─────────────────────────────────────── */}
+        <section aria-labelledby="usage-heading" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Clock size={18} className="text-[var(--accent-primary)]" />
+              <h2 id="usage-heading" className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] m-0">
+                Usage & Limits
+              </h2>
+            </div>
+            <span className="text-xs text-[var(--text-muted)]">
+              Daily quotas reset at 00:00 UTC
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Daily Scans */}
+            <div className="p-4 sm:p-5 rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-default)] shadow-xs flex flex-col justify-between space-y-3">
+              <div>
+                <div className="flex items-center justify-between text-sm mb-2">
+                  <span className="font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
+                    <Pulse size={16} className="text-[var(--accent-primary)]" />
+                    <span>Daily Scans</span>
+                  </span>
+                  <span className="font-bold font-mono text-base text-[var(--text-primary)]">
+                    {dailyLimit === null ? 'Unlimited' : `${dailyUsed} / ${dailyLimit}`}
+                  </span>
+                </div>
+                <div className="w-full h-2.5 rounded-full bg-[var(--bg-card)] overflow-hidden border border-[var(--border-subtle)]">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      dailyPct >= 100
+                        ? 'bg-[var(--status-error,#ef4444)]'
+                        : dailyPct >= 80
+                        ? 'bg-[var(--status-warning,#f59e0b)]'
+                        : 'bg-[var(--accent-primary)]'
+                    }`}
+                    style={{ width: `${dailyLimit === null ? 10 : dailyPct}%` }}
+                  />
+                </div>
+              </div>
+              <div className="text-xs text-[var(--text-muted)] flex items-center justify-between pt-1 border-t border-[var(--border-subtle)]">
+                <span>Remaining capacity</span>
+                <strong className="text-[var(--text-primary)] font-mono text-xs">
+                  {dailyLimit === null ? '∞' : `${Math.max(0, dailyLimit - dailyUsed)} scans`}
+                </strong>
+              </div>
+            </div>
+
+            {/* Monthly Scans */}
+            <div className="p-4 sm:p-5 rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-default)] shadow-xs flex flex-col justify-between space-y-3">
+              <div>
+                <div className="flex items-center justify-between text-sm mb-2">
+                  <span className="font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
+                    <CalendarCheck size={16} className="text-[var(--accent-primary)]" />
+                    <span>Monthly Scans</span>
+                  </span>
+                  <span className="font-bold font-mono text-base text-[var(--text-primary)]">
+                    {monthlyLimit === null ? 'Unlimited' : `${monthlyUsed} / ${monthlyLimit}`}
+                  </span>
+                </div>
+                <div className="w-full h-2.5 rounded-full bg-[var(--bg-card)] overflow-hidden border border-[var(--border-subtle)]">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      monthlyPct >= 100
+                        ? 'bg-[var(--status-error,#ef4444)]'
+                        : monthlyPct >= 80
+                        ? 'bg-[var(--status-warning,#f59e0b)]'
+                        : 'bg-[var(--accent-primary)]'
+                    }`}
+                    style={{ width: `${monthlyLimit === null ? 10 : monthlyPct}%` }}
+                  />
+                </div>
+              </div>
+              <div className="text-xs text-[var(--text-muted)] flex items-center justify-between pt-1 border-t border-[var(--border-subtle)]">
+                <span>Monthly allowance</span>
+                <strong className="text-[var(--text-primary)] font-mono text-xs">
+                  {monthlyLimit === null ? '∞' : `${Math.max(0, monthlyLimit - monthlyUsed)} scans`}
+                </strong>
+              </div>
+            </div>
+
+            {/* Target Inventory */}
+            <div className="p-4 sm:p-5 rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-default)] shadow-xs flex flex-col justify-between space-y-3">
+              <div>
+                <div className="flex items-center justify-between text-sm mb-2">
+                  <span className="font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
+                    <Crosshair size={16} className="text-[var(--accent-primary)]" />
+                    <span>Target Inventory</span>
+                  </span>
+                  <span className="font-bold font-mono text-base text-[var(--text-primary)]">
+                    {targetLimit === null ? 'Unlimited' : `${targetUsed} / ${targetLimit}`}
+                  </span>
+                </div>
+                <div className="w-full h-2.5 rounded-full bg-[var(--bg-card)] overflow-hidden border border-[var(--border-subtle)]">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      targetPct >= 100
+                        ? 'bg-[var(--status-error,#ef4444)]'
+                        : targetPct >= 80
+                        ? 'bg-[var(--status-warning,#f59e0b)]'
+                        : 'bg-[var(--accent-primary)]'
+                    }`}
+                    style={{ width: `${targetLimit === null ? 10 : targetPct}%` }}
+                  />
+                </div>
+              </div>
+              <div className="text-xs text-[var(--text-muted)] flex items-center justify-between pt-1 border-t border-[var(--border-subtle)]">
+                <span>Active scope slots</span>
+                <strong className="text-[var(--text-primary)] font-mono text-xs">
+                  {targetLimit === null ? '∞' : `${Math.max(0, targetLimit - targetUsed)} available`}
+                </strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Section 4: Available Plans ─────────────────────────────────────── */}
+        {!isPlatformAdmin && (
+          <section id="plans-selection" aria-labelledby="available-plans-heading" className="space-y-5 pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 id="available-plans-heading" className="text-lg font-bold text-[var(--text-primary)] m-0">
+                  {isOrgWorkspace ? 'Organization Subscription Plans' : 'Available Subscription Plans'}
+                </h2>
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5 mb-0">
+                  Select the capacity and scanner toolchain tailored to your security requirements.
+                </p>
+              </div>
+
+              {/* Annual Billing Switch */}
+              <button
+                type="button"
+                onClick={() => setAnnualBilling(!annualBilling)}
+                className={`px-3.5 py-2 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-xs ${
+                  annualBilling
+                    ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30'
+                    : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-default)] hover:border-[var(--border-strong)]'
+                }`}
+                aria-pressed={annualBilling}
+              >
+                <CalendarCheck size={15} weight={annualBilling ? 'bold' : 'regular'} />
+                <span>Annual Billing</span>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500 text-white uppercase">
+                  Save 20%
+                </span>
+              </button>
+            </div>
+
+            {/* Pricing Grid */}
+            <div className={`grid grid-cols-1 ${displayedPlans.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'} gap-6`}>
+              {displayedPlans.map((p) => {
+                const isCurrent =
+                  (planTier === p.tier && p.tier !== 'FREE') ||
+                  (planTier === 'FREE' && p.tier === 'FREE');
+
+                const monthlyPrice = annualBilling ? Math.round(p.monthlyPriceInr * 0.8) : p.monthlyPriceInr;
+
+                return (
+                  <div
+                    key={p.id}
+                    className={`rounded-xl p-6 flex flex-col justify-between transition-all duration-200 ${
+                      p.highlighted
+                        ? 'bg-[var(--bg-card)] border-2 border-[var(--accent-primary)] shadow-md relative ring-2 ring-[var(--accent-primary)]/10'
+                        : 'bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs hover:border-[var(--border-strong)]'
+                    }`}
+                  >
+                    {p.highlighted && (
+                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--accent-primary)] text-white shadow-xs flex items-center gap-1">
+                        <Sparkle size={11} weight="fill" className="text-amber-300" />
+                        <span>Recommended</span>
+                      </div>
+                    )}
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <h3 className="text-lg font-bold text-[var(--text-primary)] m-0">{p.name}</h3>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono bg-[var(--bg-elevated)] text-[var(--text-muted)]">
+                          {p.tier}
+                        </span>
+                      </div>
+
+                      <p className="text-xs sm:text-sm text-[var(--text-secondary)] m-0 mb-4 min-h-[36px] leading-relaxed">
+                        {p.tagline}
+                      </p>
+
+                      {/* Price */}
+                      <div className="flex items-baseline gap-1.5 mb-5 pb-4 border-b border-[var(--border-subtle)]">
+                        <span className="text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+                          {p.monthlyPriceInr === 0 ? '₹0' : `₹${monthlyPrice.toLocaleString()}`}
+                        </span>
+                        <span className="text-xs text-[var(--text-muted)]">/ month</span>
+                        {annualBilling && p.monthlyPriceInr > 0 && (
+                          <span className="ml-auto text-xs font-semibold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded">
+                            Billed Annually
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Capacity Summary */}
+                      <div className="grid grid-cols-2 gap-2 mb-5 p-3 rounded-lg bg-[var(--bg-elevated)]/60 text-xs">
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Daily Limit</span>
+                          <strong className="text-[var(--text-primary)] text-xs sm:text-sm font-semibold">{p.scansDaily}</strong>
+                        </div>
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Targets</span>
+                          <strong className="text-[var(--text-primary)] text-xs sm:text-sm font-semibold">{p.targets}</strong>
+                        </div>
+                      </div>
+
+                      {/* Feature list */}
+                      <div className="mb-5">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-3">
+                          Included Capabilities:
+                        </span>
+                        <ul className="space-y-2.5 p-0 list-none text-xs sm:text-sm text-[var(--text-secondary)] m-0">
+                          {p.features.map((feat, fIdx) => (
+                            <li key={fIdx} className="flex items-start gap-2.5">
+                              <Check size={15} className="text-emerald-500 shrink-0 mt-0.5" weight="bold" />
+                              <span className="leading-snug">{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    {/* CTA Button */}
+                    <div className="pt-4 border-t border-[var(--border-subtle)]">
+                      {isCurrent ? (
+                        <button
+                          type="button"
+                          disabled
+                          className="w-full py-2.5 px-4 rounded-lg text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center gap-1.5 cursor-default"
+                        >
+                          <CheckCircle size={16} weight="fill" />
+                          <span>Current Active Plan</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleUpgradePlan(p)}
+                          disabled={upgradingId === p.id}
+                          className={`w-full py-2.5 px-4 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all disabled:opacity-50 ${
+                            p.highlighted
+                              ? 'bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white shadow-xs'
+                              : 'bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-strong)]'
+                          }`}
+                        >
+                          {upgradingId === p.id ? (
+                            <>
+                              <SpinnerGap size={15} className="animate-spin" />
+                              <span>Connecting...</span>
+                            </>
+                          ) : (
+                            <>
+                              <span>{p.tier === 'ENTERPRISE' ? 'Contact Sales' : `Upgrade to ${p.name}`}</span>
+                              <ArrowRight size={13} weight="bold" />
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Organization Callout for Personal Scope */}
+            {!isOrgWorkspace && (
+              <div className="p-4 sm:p-5 rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-default)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3.5">
+                  <div className="p-2 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] shrink-0">
+                    <UsersThree size={22} weight="bold" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">
+                      Looking for Multi-Seat Team Workspaces & Shared Quotas?
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5 mb-0">
+                      Organizations support pooled scan quotas, shared asset scopes, RBAC permission roles, and corporate billing.
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/dashboard/settings?tab=organizations"
+                  className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-primary)] no-underline transition-colors shadow-xs"
+                >
+                  <span>Manage Organizations</span>
+                  <ArrowRight size={13} weight="bold" />
+                </Link>
+              </div>
+            )}
+          </section>
+        )}
+
+        <div className="border-t border-[var(--border-default)]" />
+
+        {/* ── Section 5: Feature Comparison Matrix ──────────────────────────── */}
+        <section aria-labelledby="comparison-heading" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Stack size={18} className="text-[var(--accent-primary)]" />
+              <h2 id="comparison-heading" className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] m-0">
+                Plan Feature Comparison
+              </h2>
+            </div>
+            <span className="text-xs text-[var(--text-muted)]">
+              Click categories to expand or collapse details
+            </span>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+            <table className="w-full text-left text-xs sm:text-sm border-collapse">
+              <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                <tr>
+                  <th className="px-5 py-3.5">Capability & Toolchain</th>
+                  {isOrgWorkspace ? (
+                    <>
+                      <th className="px-5 py-3.5 text-center">Team Starter</th>
+                      <th className="px-5 py-3.5 text-center bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] font-bold">
+                        Business Pro
+                      </th>
+                      <th className="px-5 py-3.5 text-center">Enterprise</th>
+                    </>
+                  ) : (
+                    <>
+                      <th className="px-5 py-3.5 text-center w-1/4">Community Free</th>
+                      <th className="px-5 py-3.5 text-center w-1/3 bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] font-bold">
+                        Pro Researcher
+                      </th>
+                    </>
+                  )}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)]">
+                {/* Category 1: Scanner Tools */}
+                <tr
+                  onClick={() => toggleMatrixSection('tools')}
+                  className="bg-[var(--bg-elevated)]/60 font-bold text-xs text-[var(--text-primary)] cursor-pointer hover:bg-[var(--bg-elevated)] transition-colors select-none"
+                >
+                  <td colSpan={isOrgWorkspace ? 4 : 3} className="px-5 py-3">
+                    <div className="flex items-center justify-between">
+                      <span className="uppercase tracking-wider">1. Scanner Toolchains & Modules</span>
+                      {openMatrixSections.tools ? <CaretDown size={14} /> : <CaretRight size={14} />}
+                    </div>
+                  </td>
+                </tr>
+                {openMatrixSections.tools && (
+                  <>
+                    <tr>
+                      <td className="px-5 py-3 font-medium text-[var(--text-primary)]">
+                        Core Scanners (Nmap, Nuclei, SSLScan, Nikto, Trivy)
+                      </td>
+                      <td className="px-5 py-3 text-center text-emerald-500 font-semibold">Included</td>
+                      <td className="px-5 py-3 text-center text-emerald-500 font-semibold bg-[var(--accent-subtle)]/30">Included</td>
+                      {isOrgWorkspace && (
+                        <td className="px-5 py-3 text-center text-emerald-500 font-semibold">Included</td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="px-5 py-3 font-medium text-[var(--text-primary)]">
+                        Web Application & CMS Scanners (WPScan, Arjun, Katana)
+                      </td>
+                      <td className="px-5 py-3 text-center text-[var(--text-muted)]">
+                        <span className="inline-flex items-center gap-1 text-xs">
+                          <Lock size={12} /> Locked
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-center text-emerald-500 font-semibold bg-[var(--accent-subtle)]/30">Full Access</td>
+                      {isOrgWorkspace && (
+                        <td className="px-5 py-3 text-center text-emerald-500 font-semibold">Full Access</td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="px-5 py-3 font-medium text-[var(--text-primary)]">
+                        Reconnaissance & OSINT (Amass, Sublist3r, Assetfinder)
+                      </td>
+                      <td className="px-5 py-3 text-center text-[var(--text-muted)]">
+                        <span className="inline-flex items-center gap-1 text-xs">
+                          <Lock size={12} /> Locked
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-center text-emerald-500 font-semibold bg-[var(--accent-subtle)]/30">Full Access</td>
+                      {isOrgWorkspace && (
+                        <td className="px-5 py-3 text-center text-emerald-500 font-semibold">Full Access</td>
+                      )}
+                    </tr>
+                  </>
+                )}
+
+                {/* Category 2: Execution Quotas */}
+                <tr
+                  onClick={() => toggleMatrixSection('quotas')}
+                  className="bg-[var(--bg-elevated)]/60 font-bold text-xs text-[var(--text-primary)] cursor-pointer hover:bg-[var(--bg-elevated)] transition-colors select-none"
+                >
+                  <td colSpan={isOrgWorkspace ? 4 : 3} className="px-5 py-3">
+                    <div className="flex items-center justify-between">
+                      <span className="uppercase tracking-wider">2. Execution Limits & Pipeline Schedules</span>
+                      {openMatrixSections.quotas ? <CaretDown size={14} /> : <CaretRight size={14} />}
+                    </div>
+                  </td>
+                </tr>
+                {openMatrixSections.quotas && (
+                  <>
+                    <tr>
+                      <td className="px-5 py-3 font-medium text-[var(--text-primary)]">Daily Scan Quota</td>
+                      <td className="px-5 py-3 text-center font-mono">
+                        {isOrgWorkspace ? '20 scans / day' : '4 scans / day'}
+                      </td>
+                      <td className="px-5 py-3 text-center font-mono font-bold text-[var(--accent-primary)] bg-[var(--accent-subtle)]/30">
+                        {isOrgWorkspace ? '50 scans / day' : '20 scans / day'}
+                      </td>
+                      {isOrgWorkspace && (
+                        <td className="px-5 py-3 text-center font-mono font-bold text-emerald-500">Unlimited</td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="px-5 py-3 font-medium text-[var(--text-primary)]">Monthly Scan Quota</td>
+                      <td className="px-5 py-3 text-center font-mono">
+                        {isOrgWorkspace ? '50 scans / mo' : '20 scans / mo'}
+                      </td>
+                      <td className="px-5 py-3 text-center font-mono font-bold text-[var(--accent-primary)] bg-[var(--accent-subtle)]/30">
+                        {isOrgWorkspace ? '1,000 scans / mo' : '500 scans / mo'}
+                      </td>
+                      {isOrgWorkspace && (
+                        <td className="px-5 py-3 text-center font-mono font-bold text-emerald-500">Unlimited</td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="px-5 py-3 font-medium text-[var(--text-primary)]">Active Target Slots</td>
+                      <td className="px-5 py-3 text-center font-mono">
+                        {isOrgWorkspace ? '5 targets' : '2 targets'}
+                      </td>
+                      <td className="px-5 py-3 text-center font-mono font-bold text-[var(--accent-primary)] bg-[var(--accent-subtle)]/30">
+                        {isOrgWorkspace ? '50 targets' : '25 targets'}
+                      </td>
+                      {isOrgWorkspace && (
+                        <td className="px-5 py-3 text-center font-mono font-bold text-emerald-500">Unlimited</td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="px-5 py-3 font-medium text-[var(--text-primary)]">Automated Scheduled Pipelines (Cron)</td>
+                      <td className="px-5 py-3 text-center text-[var(--text-muted)]">—</td>
+                      <td className="px-5 py-3 text-center text-emerald-500 font-semibold bg-[var(--accent-subtle)]/30">Included</td>
+                      {isOrgWorkspace && (
+                        <td className="px-5 py-3 text-center text-emerald-500 font-semibold">Included</td>
+                      )}
+                    </tr>
+                  </>
+                )}
+
+                {/* Category 3: Reporting & AI */}
+                <tr
+                  onClick={() => toggleMatrixSection('reporting')}
+                  className="bg-[var(--bg-elevated)]/60 font-bold text-xs text-[var(--text-primary)] cursor-pointer hover:bg-[var(--bg-elevated)] transition-colors select-none"
+                >
+                  <td colSpan={isOrgWorkspace ? 4 : 3} className="px-5 py-3">
+                    <div className="flex items-center justify-between">
+                      <span className="uppercase tracking-wider">3. Reporting & AI Remediation</span>
+                      {openMatrixSections.reporting ? <CaretDown size={14} /> : <CaretRight size={14} />}
+                    </div>
+                  </td>
+                </tr>
+                {openMatrixSections.reporting && (
+                  <>
+                    <tr>
+                      <td className="px-5 py-3 font-medium text-[var(--text-primary)]">Live Interactive HTML Reports</td>
+                      <td className="px-5 py-3 text-center text-emerald-500 font-semibold">Included</td>
+                      <td className="px-5 py-3 text-center text-emerald-500 font-semibold bg-[var(--accent-subtle)]/30">Included</td>
+                      {isOrgWorkspace && (
+                        <td className="px-5 py-3 text-center text-emerald-500 font-semibold">Included</td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="px-5 py-3 font-medium text-[var(--text-primary)]">Executive PDF & CSV Compliance Export</td>
+                      <td className="px-5 py-3 text-center text-[var(--text-muted)]">—</td>
+                      <td className="px-5 py-3 text-center text-emerald-500 font-semibold bg-[var(--accent-subtle)]/30">Full Export</td>
+                      {isOrgWorkspace && (
+                        <td className="px-5 py-3 text-center text-emerald-500 font-semibold">Custom Branded</td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="px-5 py-3 font-medium text-[var(--text-primary)]">AI Vulnerability Remediation Guides</td>
+                      <td className="px-5 py-3 text-center text-[var(--text-muted)]">—</td>
+                      <td className="px-5 py-3 text-center text-emerald-500 font-semibold bg-[var(--accent-subtle)]/30">Included</td>
+                      {isOrgWorkspace && (
+                        <td className="px-5 py-3 text-center text-emerald-500 font-semibold">Dedicated LLM</td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="px-5 py-3 font-medium text-[var(--text-primary)]">Worker Execution Queue</td>
+                      <td className="px-5 py-3 text-center text-[var(--text-muted)]">Standard</td>
+                      <td className="px-5 py-3 text-center text-emerald-500 font-semibold bg-[var(--accent-subtle)]/30">Priority Worker</td>
+                      {isOrgWorkspace && (
+                        <td className="px-5 py-3 text-center text-emerald-500 font-semibold">Dedicated Cluster</td>
+                      )}
+                    </tr>
+                  </>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div className="border-t border-[var(--border-default)]" />
+
+        {/* ── Section 6: Billing & Invoicing (Compact Row Grid) ─────────────── */}
+        <section aria-labelledby="billing-specs-heading" className="space-y-4">
+          <div className="flex items-center gap-2">
+            <ShieldCheck size={18} className="text-[var(--accent-primary)]" />
+            <h2 id="billing-specs-heading" className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] m-0">
+              Billing & Invoicing
+            </h2>
+          </div>
+
+          <div className="rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-default)] p-5 shadow-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 text-xs sm:text-sm">
+              <div className="space-y-1">
+                <span className="text-xs font-semibold text-[var(--text-muted)] block">Payment Method</span>
+                <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                  <CreditCard size={15} className="text-emerald-500 shrink-0" />
+                  <span>Razorpay (256-Bit TLS)</span>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <span className="text-xs font-semibold text-[var(--text-muted)] block">Tax Compliance</span>
+                <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                  <Receipt size={15} className="text-[var(--accent-primary)] shrink-0" />
+                  <span>18% GST Compliant</span>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <span className="text-xs font-semibold text-[var(--text-muted)] block">Billing Workspace</span>
+                <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5 truncate">
+                  <Globe size={15} className="text-[var(--accent-primary)] shrink-0" />
+                  <span className="truncate">{isOrgWorkspace ? (policy?.organization_name || policy?.organization_id) : 'Personal Workspace'}</span>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <span className="text-xs font-semibold text-[var(--text-muted)] block">Receipt Contact</span>
+                <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5 truncate">
+                  <EnvelopeSimple size={15} className="text-[var(--accent-primary)] shrink-0" />
+                  <span className="truncate">{user?.email || 'Account Contact'}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="border-t border-[var(--border-default)]" />
+
+        {/* ── Section 7: Payment History & Invoices ──────────────────────────── */}
+        <section id="invoices-section" aria-labelledby="invoices-heading" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Receipt size={18} className="text-[var(--accent-primary)]" />
+              <h2 id="invoices-heading" className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] m-0">
+                Payment History & Invoices
+              </h2>
+            </div>
+
             <button
               type="button"
-              onClick={() => setCancelModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-500 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 transition-all cursor-pointer flex items-center gap-1.5"
+              onClick={fetchInvoices}
+              disabled={loadingInvoices}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-medium transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer shadow-xs"
             >
-              <Trash size={14} />
-              <span>Cancel / Downgrade Plan</span>
+              <ArrowClockwise size={13} className={loadingInvoices ? 'animate-spin' : ''} />
+              <span>Refresh</span>
             </button>
           </div>
-        </div>
-      )}
 
-      {/* ── 7. Frequently Asked Questions ─────────────────────────────────── */}
-      <div className="space-y-4 pt-4 border-t border-[var(--border-default)]">
-        <h2 className="text-xl font-bold text-[var(--text-primary)] m-0 flex items-center gap-2">
-          <Info size={20} className="text-[var(--accent-primary)]" />
-          <span>Frequently Asked Questions</span>
-        </h2>
+          {invoices.length === 0 ? (
+            <div className="p-8 text-center rounded-xl bg-[var(--bg-elevated)]/30 border border-[var(--border-default)]">
+              <CreditCard size={36} className="mx-auto text-[var(--text-muted)] mb-2.5 opacity-50" />
+              <h3 className="text-sm font-semibold text-[var(--text-primary)] m-0">No Invoices Found</h3>
+              <p className="text-xs text-[var(--text-muted)] mt-1 mb-0 max-w-sm mx-auto">
+                When you purchase or renew a subscription, official GST receipts and PDF downloads will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                  <tr>
+                    <th className="px-5 py-3.5">Date</th>
+                    <th className="px-5 py-3.5">Payment Ref</th>
+                    <th className="px-5 py-3.5">Plan Tier</th>
+                    <th className="px-5 py-3.5">Amount</th>
+                    <th className="px-5 py-3.5">Method</th>
+                    <th className="px-5 py-3.5">Status</th>
+                    <th className="px-5 py-3.5 text-right">Tax Invoice</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {invoices.map((inv) => (
+                    <tr key={inv.id} className="hover:bg-[var(--bg-elevated)]/50 transition-colors">
+                      <td className="px-5 py-3.5 font-mono text-[var(--text-secondary)]">
+                        {inv.created_at ? new Date(inv.created_at).toLocaleDateString() : '—'}
+                      </td>
+                      <td className="px-5 py-3.5 font-mono font-semibold text-[var(--text-primary)]">
+                        {inv.payment_id}
+                      </td>
+                      <td className="px-5 py-3.5 font-medium text-[var(--text-primary)]">
+                        {inv.plan_id || 'Subscription'}
+                      </td>
+                      <td className="px-5 py-3.5 font-bold font-mono text-[var(--text-primary)]">
+                        ₹{inv.amount} {inv.currency}
+                      </td>
+                      <td className="px-5 py-3.5 uppercase text-xs font-mono text-[var(--text-muted)]">
+                        {inv.method || 'Card/UPI'}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
+                          {inv.status}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadPdf(inv.payment_id)}
+                          disabled={downloadingInvoiceId === inv.payment_id}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs font-medium transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+                          title="Download official PDF Tax Receipt"
+                        >
+                          {downloadingInvoiceId === inv.payment_id ? (
+                            <SpinnerGap size={13} className="animate-spin text-[var(--accent-primary)]" />
+                          ) : (
+                            <DownloadSimple size={13} className="text-[var(--accent-primary)]" />
+                          )}
+                          <span>PDF</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
-        <div className="space-y-3">
-          {currentFaqs.map((faq, idx) => {
-            const isOpen = openFaqIndex === idx;
-            return (
-              <div
-                key={idx}
-                className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs"
-              >
-                <button
-                  type="button"
-                  onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                  className="w-full px-6 py-4 text-left text-xs sm:text-sm font-bold text-[var(--text-primary)] flex items-center justify-between gap-4 cursor-pointer hover:bg-[var(--bg-elevated)] transition-colors"
+        <div className="border-t border-[var(--border-default)]" />
+
+        {/* ── Section 8: Frequently Asked Questions ─────────────────────────── */}
+        <section aria-labelledby="faq-heading" className="space-y-4">
+          <div className="flex items-center gap-2">
+            <Question size={18} className="text-[var(--accent-primary)]" />
+            <h2 id="faq-heading" className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] m-0">
+              Frequently Asked Questions
+            </h2>
+          </div>
+
+          <div className="space-y-2.5">
+            {currentFaqs.map((faq, idx) => {
+              const isOpen = openFaqIndex === idx;
+              return (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/30 overflow-hidden shadow-xs"
                 >
-                  <span>{faq.q}</span>
-                  <CaretDown
-                    size={16}
-                    className={`text-[var(--text-muted)] transition-transform duration-200 ${
-                      isOpen ? 'rotate-180 text-[var(--accent-primary)]' : ''
-                    }`}
-                  />
-                </button>
-                {isOpen && (
-                  <div className="px-6 pb-4 text-xs text-[var(--text-secondary)] leading-relaxed border-t border-[var(--border-subtle)] pt-3">
-                    {faq.a}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                    className="w-full px-5 py-3.5 text-left text-sm font-semibold text-[var(--text-primary)] flex items-center justify-between gap-4 cursor-pointer hover:bg-[var(--bg-elevated)]/60 transition-colors"
+                  >
+                    <span>{faq.q}</span>
+                    <CaretDown
+                      size={14}
+                      className={`text-[var(--text-muted)] transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-[var(--accent-primary)]' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-5 pb-4 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed border-t border-[var(--border-subtle)] pt-3">
+                      {faq.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
       </div>
 
-      {/* ── 8. Cancel Subscription Modal ──────────────────────────────────── */}
+      {/* ── Dialog 1: Downgrade Confirmation Modal ────────────────────────────── */}
       {mounted && cancelModalOpen && createPortal(
         <div
-          className="fixed inset-0 z-[var(--z-dialog,600)] flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-[2px] animate-fadeUp"
+          className="fixed inset-0 z-[var(--z-gate,950)] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fadeUp"
           onClick={(e) => {
             if (e.target === e.currentTarget) setCancelModalOpen(false);
           }}
@@ -1089,19 +1252,18 @@ export default function PlansAndBillingPage() {
           aria-modal="true"
           aria-labelledby="downgrade-modal-title"
         >
-          <div className="w-full max-w-[620px] rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden ring-1 ring-white/10 space-y-0 text-left relative z-10">
-            {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-elevated)]">
+          <div className="w-full max-w-[560px] rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden text-left relative z-10">
+            <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-elevated)]">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center shrink-0">
                   <WarningCircle size={18} weight="bold" />
                 </div>
                 <div>
-                  <h3 id="downgrade-modal-title" className="text-base font-semibold text-[var(--text-primary)] m-0 leading-tight">
-                    Downgrade to Free
+                  <h3 id="downgrade-modal-title" className="text-sm font-bold text-[var(--text-primary)] m-0 leading-tight">
+                    Confirm Downgrade to Community Free
                   </h3>
-                  <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5 font-normal">
-                    You&apos;re currently on {planName}
+                  <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5">
+                    Currently active on {planName}
                   </p>
                 </div>
               </div>
@@ -1111,153 +1273,95 @@ export default function PlansAndBillingPage() {
                 className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors flex items-center justify-center cursor-pointer"
                 aria-label="Close dialog"
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             </div>
 
-            {/* Modal Content */}
-            <div className="p-6 space-y-4">
-              {/* Intro message */}
-              <p className="text-xs text-[var(--text-secondary)] leading-relaxed m-0">
-                Downgrading will remove access to several Pro capabilities and reduce your workspace limits. Review the changes before continuing.
+            <div className="p-5 space-y-4">
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed m-0">
+                Downgrading will reduce your workspace execution limits and restrict advanced scanner tools immediately.
               </p>
 
-              {/* What You'll Lose Plan Comparison Card */}
-              <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-4 space-y-2.5">
-                {/* Column Headers */}
+              {/* Comparison table */}
+              <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3.5 space-y-2">
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
-                  <span className="text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
-                    WHAT YOU&apos;LL LOSE
+                  <span className="text-xs font-bold tracking-wider uppercase text-[var(--text-muted)]">
+                    CAPABILITY COMPARISON
                   </span>
-                  <div className="flex items-center text-[10px] font-bold tracking-wider uppercase">
-                    <span className="text-[var(--text-primary)] text-right w-24 sm:w-28">
+                  <div className="flex items-center text-xs font-bold tracking-wider uppercase">
+                    <span className="text-[var(--text-primary)] text-right w-24">
                       {planName.toUpperCase()}
                     </span>
-                    <span className="text-[var(--text-muted)] text-right w-20 sm:w-24">
+                    <span className="text-[var(--text-muted)] text-right w-20">
                       FREE
                     </span>
                   </div>
                 </div>
 
-                {/* Rows with contextual icons */}
-                <div className="divide-y divide-[var(--border-subtle)] text-xs">
-                  {/* Row 1: Daily scans */}
+                <div className="divide-y divide-[var(--border-subtle)] text-xs sm:text-sm">
                   <div className="py-2 flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-[var(--text-primary)]">
-                      <Lightning size={14} className="text-[var(--accent-primary)] shrink-0" />
-                      <span className="font-medium">Daily scans</span>
+                    <div className="flex items-center gap-1.5 text-[var(--text-primary)]">
+                      <Lightning size={14} className="text-[var(--accent-primary)]" />
+                      <span>Daily scans</span>
                     </div>
-                    <div className="flex items-center text-xs font-mono">
-                      <span className="text-[var(--text-primary)] font-medium text-right w-24 sm:w-28">
-                        {dailyLimit ? `${dailyLimit}/day` : '20/day'}
-                      </span>
-                      <span className="text-neutral-500 dark:text-neutral-400 font-medium text-right w-20 sm:w-24">
-                        {isOrgWorkspace ? '20/day' : '4/day'}
-                      </span>
+                    <div className="flex items-center font-mono text-xs">
+                      <span className="text-[var(--text-primary)] font-medium text-right w-24">{dailyLimit ? `${dailyLimit}/day` : '20/day'}</span>
+                      <span className="text-[var(--text-muted)] text-right w-20">{isOrgWorkspace ? '20/day' : '4/day'}</span>
                     </div>
                   </div>
 
-                  {/* Row 2: Active targets */}
                   <div className="py-2 flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-[var(--text-primary)]">
-                      <Shield size={14} className="text-[var(--accent-primary)] shrink-0" />
-                      <span className="font-medium">Active targets</span>
+                    <div className="flex items-center gap-1.5 text-[var(--text-primary)]">
+                      <Crosshair size={14} className="text-[var(--accent-primary)]" />
+                      <span>Active targets</span>
                     </div>
-                    <div className="flex items-center text-xs font-mono">
-                      <span className="text-[var(--text-primary)] font-medium text-right w-24 sm:w-28">
-                        {targetLimit ?? 25}
-                      </span>
-                      <span className="text-neutral-500 dark:text-neutral-400 font-medium text-right w-20 sm:w-24">
-                        {isOrgWorkspace ? '5' : '2'}
-                      </span>
+                    <div className="flex items-center font-mono text-xs">
+                      <span className="text-[var(--text-primary)] font-medium text-right w-24">{targetLimit ?? 25}</span>
+                      <span className="text-[var(--text-muted)] text-right w-20">{isOrgWorkspace ? '5' : '2'}</span>
                     </div>
                   </div>
 
-                  {/* Row 3: Advanced scanners */}
                   <div className="py-2 flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-[var(--text-primary)]">
-                      <Stack size={14} className="text-[var(--accent-primary)] shrink-0" />
-                      <span className="font-medium">Advanced scanners</span>
+                    <div className="flex items-center gap-1.5 text-[var(--text-primary)]">
+                      <Stack size={14} className="text-[var(--accent-primary)]" />
+                      <span>Advanced scanners</span>
                     </div>
                     <div className="flex items-center text-xs">
-                      <span className="text-[var(--text-primary)] font-medium text-right w-24 sm:w-28">
-                        Included
-                      </span>
-                      <span className="text-rose-500 font-medium text-right w-20 sm:w-24">
-                        Locked
-                      </span>
+                      <span className="text-[var(--text-primary)] font-medium text-right w-24">Included</span>
+                      <span className="text-rose-500 font-medium text-right w-20">Locked</span>
                     </div>
                   </div>
 
-                  {/* Row 4: Scheduled scans */}
                   <div className="py-2 flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-[var(--text-primary)]">
-                      <CalendarCheck size={14} className="text-[var(--accent-primary)] shrink-0" />
-                      <span className="font-medium">Scheduled scans</span>
+                    <div className="flex items-center gap-1.5 text-[var(--text-primary)]">
+                      <Sparkle size={14} className="text-[var(--accent-primary)]" />
+                      <span>AI Remediation</span>
                     </div>
                     <div className="flex items-center text-xs">
-                      <span className="text-[var(--text-primary)] font-medium text-right w-24 sm:w-28">
-                        Included
-                      </span>
-                      <span className="text-amber-500 font-medium text-right w-20 sm:w-24">
-                        Paused
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Row 5: AI Remediation */}
-                  <div className="py-2 flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-[var(--text-primary)]">
-                      <Sparkle size={14} className="text-[var(--accent-primary)] shrink-0" />
-                      <span className="font-medium">AI Remediation</span>
-                    </div>
-                    <div className="flex items-center text-xs">
-                      <span className="text-[var(--text-primary)] font-medium text-right w-24 sm:w-28">
-                        Included
-                      </span>
-                      <span className="text-rose-500 font-medium text-right w-20 sm:w-24">
-                        Unavailable
-                      </span>
+                      <span className="text-[var(--text-primary)] font-medium text-right w-24">Included</span>
+                      <span className="text-rose-500 font-medium text-right w-20">Locked</span>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* After downgrade note */}
-              <div className="space-y-1 text-xs">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  After downgrade
-                </div>
-                <p className="text-[11px] text-[var(--text-muted)] leading-relaxed m-0">
-                  Your workspace will continue to work on the Free plan with reduced scan capacity and feature access.
-                </p>
-              </div>
-
-              {/* Billing Information Row */}
-              <div className="flex items-center justify-between text-xs py-2 border-t border-[var(--border-subtle)]">
-                <span className="text-[var(--text-muted)]">Subscription change</span>
-                <span className="font-medium text-[var(--text-primary)]">Effective immediately</span>
-              </div>
-
-              {/* Compact Data Safety Callout */}
-              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-500/[0.07] border border-emerald-500/20 text-xs">
+              <div className="flex items-start gap-2.5 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs sm:text-sm">
                 <CheckCircle size={16} weight="bold" className="shrink-0 mt-0.5 text-emerald-500" />
                 <div>
-                  <div className="font-bold text-[var(--text-primary)] text-xs">Your data is safe</div>
-                  <div className="text-[var(--text-secondary)] text-[11px] mt-0.5 leading-relaxed">
-                    Existing reports, targets, and vulnerability findings will remain available in your workspace.
-                  </div>
+                  <strong className="text-[var(--text-primary)] block text-xs">Your data and past reports are safe</strong>
+                  <span className="text-[var(--text-secondary)] text-xs leading-tight block mt-0.5">
+                    Existing reports, scan histories, and inventory definitions will remain preserved.
+                  </span>
                 </div>
               </div>
             </div>
 
-            {/* Modal Footer - Actions aligned together on the right */}
-            <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-end gap-3">
+            <div className="px-5 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick={handleCancelSubscription}
                 disabled={cancelling}
-                className="py-2 px-4 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-500/10 border border-rose-500/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="py-2 px-3.5 rounded-lg text-xs font-semibold text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {cancelling ? (
                   <>
@@ -1271,9 +1375,9 @@ export default function PlansAndBillingPage() {
               <button
                 type="button"
                 onClick={() => setCancelModalOpen(false)}
-                className="py-2 px-5 rounded-xl text-xs font-semibold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                className="py-2 px-4 rounded-lg text-xs font-semibold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
               >
-                <span>{planName.includes('Pro') ? 'Keep Pro' : 'Keep Subscription'}</span>
+                <span>Keep Current Plan</span>
               </button>
             </div>
           </div>
@@ -1281,11 +1385,10 @@ export default function PlansAndBillingPage() {
         document.body
       )}
 
-      {/* ── 8b. Pre-Checkout Order Review Modal ────────────────────────────── */}
+      {/* ── Dialog 2: Pre-Checkout Order Review Modal ───────────────────────── */}
       {mounted && reviewOrderPlan && createPortal(
-
         <div
-          className="fixed inset-0 z-[var(--z-dialog,600)] flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-[2px] animate-fadeUp"
+          className="fixed inset-0 z-[var(--z-gate,950)] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fadeUp"
           onClick={(e) => {
             if (e.target === e.currentTarget && !upgradingId) setReviewOrderPlan(null);
           }}
@@ -1293,19 +1396,18 @@ export default function PlansAndBillingPage() {
           aria-modal="true"
           aria-labelledby="order-review-modal-title"
         >
-          <div className="w-full max-w-2xl rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden ring-1 ring-white/10 space-y-0 text-left relative z-10">
-            {/* Header */}
-            <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-elevated)]">
+          <div className="w-full max-w-xl rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden text-left relative z-10">
+            <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-elevated)]">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[var(--accent-primary-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] flex items-center justify-center shrink-0 shadow-2xs">
-                  <Crown size={20} weight="fill" />
+                <div className="w-8 h-8 rounded-lg bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] flex items-center justify-center shrink-0">
+                  <Crown size={18} weight="fill" />
                 </div>
                 <div>
-                  <h3 id="order-review-modal-title" className="text-base font-bold text-[var(--text-primary)] m-0 leading-tight">
-                    Review & Complete Upgrade
+                  <h3 id="order-review-modal-title" className="text-sm font-bold text-[var(--text-primary)] m-0 leading-tight">
+                    Review Order & Checkout
                   </h3>
-                  <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5 font-normal">
-                    Workspace: {isOrgWorkspace ? (policy?.organization_name ?? 'Organization Workspace') : 'Personal Workspace'} · {annualBilling ? 'Annual Billing (20% Off)' : 'Monthly Billing'}
+                  <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5">
+                    {isOrgWorkspace ? (policy?.organization_name || 'Organization Workspace') : 'Personal Workspace'} · {annualBilling ? 'Annual (20% Off)' : 'Monthly'}
                   </p>
                 </div>
               </div>
@@ -1316,121 +1418,95 @@ export default function PlansAndBillingPage() {
                 className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors flex items-center justify-center cursor-pointer disabled:opacity-50"
                 aria-label="Close dialog"
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             </div>
 
-            {/* Content Body: Split Layout */}
-            <div className="p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
-              {/* Left Column: What's Unlocked */}
-              <div className="md:col-span-7 space-y-4">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-3">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] block">
                       Selected Plan
                     </span>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--accent-primary-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
-                      {reviewOrderPlan.tier}
-                    </span>
+                    <h4 className="text-base font-bold text-[var(--text-primary)] m-0 mt-0.5">
+                      {reviewOrderPlan.name}
+                    </h4>
+                    <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5">
+                      {reviewOrderPlan.tagline}
+                    </p>
                   </div>
-                  <h4 className="text-lg font-bold text-[var(--text-primary)] m-0 mt-1">
-                    {reviewOrderPlan.name}
-                  </h4>
-                  <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5">
-                    {reviewOrderPlan.tagline}
-                  </p>
-                </div>
 
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 space-y-2.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-                    Capabilities & Quotas Unlocked
-                  </span>
-                  <ul className="space-y-2 p-0 list-none text-xs text-[var(--text-secondary)] m-0">
-                    <li className="flex items-center gap-2">
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 space-y-2 text-xs">
+                    <div className="flex items-center gap-2">
                       <Lightning size={14} className="text-[var(--accent-primary)] shrink-0" weight="bold" />
-                      <span><strong>{reviewOrderPlan.scansDaily}</strong> Daily Scans (high-speed queue)</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Shield size={14} className="text-[var(--accent-primary)] shrink-0" weight="bold" />
-                      <span><strong>{reviewOrderPlan.targets}</strong> Active Security Monitoring Targets</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Stack size={14} className="text-[var(--accent-primary)] shrink-0" weight="bold" />
-                      <span>Full Scanner Suite (WPScan, Nuclei, Nikto, Amass)</span>
-                    </li>
-                    <li className="flex items-center gap-2">
+                      <span><strong>{reviewOrderPlan.scansDaily}</strong> Daily Scans</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Crosshair size={14} className="text-[var(--accent-primary)] shrink-0" weight="bold" />
+                      <span><strong>{reviewOrderPlan.targets}</strong> Targets</span>
+                    </div>
+                    <div className="flex items-center gap-2">
                       <Sparkle size={14} className="text-[var(--accent-primary)] shrink-0" weight="bold" />
-                      <span>AI Vulnerability Remediation & Studio Reports</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CalendarCheck size={14} className="text-[var(--accent-primary)] shrink-0" weight="bold" />
-                      <span>Automated Cron Pipeline & Instant Webhooks</span>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-
-              {/* Right Column: Itemized Tax Invoice Breakdown */}
-              <div className="md:col-span-5 flex flex-col justify-between space-y-4">
-                <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-4 space-y-3">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-                    Order Summary
-                  </span>
-                  
-                  {(() => {
-                    const inrTotal = annualBilling
-                      ? Math.round(reviewOrderPlan.monthlyPriceInr * 12 * 0.8)
-                      : (reviewOrderPlan.monthlyPriceInr || 2499);
-                    const subtotal = Math.round((inrTotal / 1.18) * 100) / 100;
-                    const gst = Math.round((inrTotal - subtotal) * 100) / 100;
-
-
-                    return (
-                      <div className="space-y-2 text-xs">
-                        <div className="flex justify-between text-[var(--text-secondary)]">
-                          <span>Subtotal ({annualBilling ? 'Annual' : 'Monthly'})</span>
-                          <span className="font-mono text-[var(--text-primary)]">INR {subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                        </div>
-                        <div className="flex justify-between text-[var(--text-secondary)]">
-                          <span>18% GST (CGST + SGST)</span>
-                          <span className="font-mono text-[var(--text-primary)]">INR {gst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                        </div>
-                        <div className="pt-2 border-t border-[var(--border-subtle)] flex justify-between items-baseline font-bold">
-                          <span className="text-[var(--text-primary)]">Total Due Today</span>
-                          <span className="text-base text-[var(--accent-primary)] font-mono">
-                            ₹{inrTotal.toLocaleString('en-IN')}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })()}
+                      <span>AI Remediation & PDF Exports</span>
+                    </div>
+                  </div>
                 </div>
 
-                {/* Trust Seals */}
-                <div className="space-y-1.5 px-1 text-[11px] text-[var(--text-muted)]">
-                  <div className="flex items-center gap-1.5">
-                    <ShieldCheck size={14} className="text-emerald-500 shrink-0" weight="bold" />
-                    <span>256-Bit Bank-Grade TLS Encryption</span>
+                <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3.5 flex flex-col justify-between space-y-3">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-2">
+                      Itemized Breakdown
+                    </span>
+
+                    {(() => {
+                      const inrTotal = annualBilling
+                        ? Math.round(reviewOrderPlan.monthlyPriceInr * 12 * 0.8)
+                        : (reviewOrderPlan.monthlyPriceInr || 2499);
+                      const subtotal = Math.round((inrTotal / 1.18) * 100) / 100;
+                      const gst = Math.round((inrTotal - subtotal) * 100) / 100;
+
+                      return (
+                        <div className="space-y-1.5 text-xs">
+                          <div className="flex justify-between text-[var(--text-secondary)]">
+                            <span>Subtotal</span>
+                            <span className="font-mono text-[var(--text-primary)]">INR {subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                          </div>
+                          <div className="flex justify-between text-[var(--text-secondary)]">
+                            <span>18% GST (CGST+SGST)</span>
+                            <span className="font-mono text-[var(--text-primary)]">INR {gst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                          </div>
+                          <div className="pt-2 border-t border-[var(--border-subtle)] flex justify-between items-baseline font-bold">
+                            <span className="text-[var(--text-primary)]">Total Due</span>
+                            <span className="text-base text-[var(--accent-primary)] font-mono">
+                              ₹{inrTotal.toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle size={14} className="text-emerald-500 shrink-0" weight="bold" />
-                    <span>Instant Workspace Entitlements Activation</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Receipt size={14} className="text-emerald-500 shrink-0" weight="bold" />
-                    <span>Official GST Tax Invoice with Email Delivery</span>
+
+                  <div className="text-xs text-[var(--text-muted)] space-y-1 pt-2 border-t border-[var(--border-subtle)]">
+                    <div className="flex items-center gap-1.5">
+                      <ShieldCheck size={13} className="text-emerald-500 shrink-0" weight="bold" />
+                      <span>256-Bit Bank-Grade TLS Encryption</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Receipt size={13} className="text-emerald-500 shrink-0" weight="bold" />
+                      <span>Official GST Tax Invoice via Email</span>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Modal Footer */}
-            <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3">
+            <div className="px-5 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setReviewOrderPlan(null)}
                 disabled={Boolean(upgradingId)}
-                className="py-2 px-4 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer disabled:opacity-50"
+                className="py-2 px-3.5 rounded-lg text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -1439,16 +1515,16 @@ export default function PlansAndBillingPage() {
                 type="button"
                 onClick={() => executeRazorpayCheckout(reviewOrderPlan)}
                 disabled={Boolean(upgradingId)}
-                className="py-2.5 px-6 rounded-xl text-xs font-bold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md disabled:opacity-75"
+                className="py-2 px-5 rounded-lg text-xs font-bold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs disabled:opacity-75"
               >
                 {upgradingId === reviewOrderPlan.id ? (
                   <>
-                    <SpinnerGap size={15} className="animate-spin" />
+                    <SpinnerGap size={14} className="animate-spin" />
                     <span>Connecting Gateway...</span>
                   </>
                 ) : (
                   <>
-                    <Lock size={14} weight="bold" />
+                    <Lock size={13} weight="bold" />
                     <span>Proceed to Secure Payment</span>
                   </>
                 )}
@@ -1459,69 +1535,51 @@ export default function PlansAndBillingPage() {
         document.body
       )}
 
-      {/* ── 9. Upgrade Success Celebration Modal ───────────────────────── */}
-
+      {/* ── Dialog 3: Upgrade Celebration Modal ─────────────────────────────── */}
       {mounted && successModalData && createPortal(
-        <div className="fixed inset-0 z-[var(--z-dialog,600)] flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-[2px] animate-fadeUp">
-          <div className="w-full max-w-md rounded-3xl bg-[var(--bg-card)] border-2 border-[var(--accent-primary)] shadow-2xl p-6 sm:p-8 text-center relative space-y-6">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 flex items-center justify-center mx-auto shadow-md">
-              <Sparkle size={32} weight="fill" className="text-amber-400" />
+        <div className="fixed inset-0 z-[var(--z-gate,950)] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fadeUp">
+          <div className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border-2 border-[var(--accent-primary)] shadow-2xl p-6 text-center relative space-y-5">
+            <div className="w-14 h-14 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 flex items-center justify-center mx-auto shadow-xs">
+              <Sparkle size={28} weight="fill" className="text-amber-400" />
             </div>
 
             <div>
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-[var(--accent-primary-subtle)] text-[var(--accent-primary-text)] mb-2">
-                🎉 Payment Verified & Activated
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 mb-2">
+                Payment Verified & Activated
               </span>
-              <h3 className="text-2xl font-black text-[var(--text-primary)] m-0">
-                Welcome to {successModalData.planName}!
+              <h3 className="text-xl font-bold text-[var(--text-primary)] m-0">
+                Welcome to {successModalData.planName}
               </h3>
-              <p className="text-xs text-[var(--text-muted)] mt-1.5 mb-0">
-                Your workspace quotas, scanner toolsets, and advanced capabilities have been immediately unlocked.
+              <p className="text-xs text-[var(--text-muted)] mt-1 mb-0">
+                Your workspace execution limits and toolchain entitlements are immediately unlocked.
               </p>
             </div>
 
-            {/* Unlocked Highlights */}
-            <div className="p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-left space-y-2.5 text-xs">
-              <div className="flex items-center justify-between font-bold">
+            <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-left space-y-2 text-xs">
+              <div className="flex items-center justify-between font-semibold">
                 <span className="text-[var(--text-muted)]">Daily Scan Capacity:</span>
                 <span className="text-[var(--accent-primary)] font-mono">{successModalData.scansDaily}</span>
               </div>
-              <div className="flex items-center justify-between font-bold">
-                <span className="text-[var(--text-muted)]">Active Targets Capacity:</span>
+              <div className="flex items-center justify-between font-semibold">
+                <span className="text-[var(--text-muted)]">Active Targets:</span>
                 <span className="text-emerald-500 font-mono">{successModalData.targets}</span>
-              </div>
-              <div className="pt-2 border-t border-[var(--border-subtle)]">
-                <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block mb-1.5">
-                  Unlocked Entitlements:
-                </span>
-                <ul className="space-y-1 p-0 list-none text-[11px] text-[var(--text-secondary)]">
-                  <li className="flex items-center gap-1.5">
-                    <Check size={13} className="text-emerald-500" weight="bold" />
-                    <span>Advanced Scanners (WPScan, Nuclei, Nikto, Amass, Arjun)</span>
-                  </li>
-                  <li className="flex items-center gap-1.5">
-                    <Check size={13} className="text-emerald-500" weight="bold" />
-                    <span>AI Vulnerability Remediation & PDF/CSV compliance exports</span>
-                  </li>
-                </ul>
               </div>
             </div>
 
-            {/* Actions */}
             <div className="space-y-2">
               <Link
                 href="/dashboard/scans/new"
-                className="w-full py-3 px-4 rounded-xl text-xs font-bold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] transition-all flex items-center justify-center gap-2 shadow-md no-underline"
+                className="w-full py-2.5 px-4 rounded-lg text-xs font-bold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] transition-all flex items-center justify-center gap-2 shadow-xs no-underline"
               >
-                <span>Launch New Scan Now</span>
-                <ArrowRight size={15} weight="bold" />
+                <span>Launch New Scan</span>
+                <ArrowRight size={14} weight="bold" />
               </Link>
               <button
                 type="button"
                 onClick={() => setSuccessModalData(null)}
-                className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                className="w-full py-2 px-4 rounded-lg text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
               >
-                Done
+                Dismiss
               </button>
             </div>
           </div>
@@ -1531,6 +1589,3 @@ export default function PlansAndBillingPage() {
     </div>
   );
 }
-
-
-

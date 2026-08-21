@@ -721,3 +721,54 @@ export interface PlatformPrivacyStats {
   completed_requests: number;
   overdue_requests: number;
 }
+
+// ─── Platform Billing & Transactions ──────────────────────────────────────────
+
+export interface PlatformBillingMetrics {
+  total_transactions: number;
+  total_volume_inr: number;
+  estimated_mrr_inr: number;
+  active_paying_organizations: number;
+  pro_tier_subscribers: number;
+  enterprise_tier_subscribers: number;
+}
+
+export interface PlatformBillingTransaction {
+  id: string;
+  payment_id: string;
+  order_id?: string;
+  plan_id: string;
+  amount: number;
+  currency: string;
+  status: string;
+  method: string;
+  receipt?: string;
+  identity_id?: string;
+  user_email: string;
+  user_name: string;
+  org_id?: string;
+  org_name: string;
+  created_at: string;
+}
+
+export interface PlatformBillingTransactionListParams {
+  limit?: number;
+  offset?: number;
+  search?: string;
+  status?: string;
+  plan_id?: string;
+}
+
+export interface PlatformBillingLog {
+  id: number;
+  action: string;
+  level: string;
+  message: string;
+  user_id?: string;
+  user_email?: string;
+  org_id?: string;
+  ip_address?: string;
+  detail?: Record<string, unknown>;
+  created_at: string;
+}
+

@@ -94,6 +94,11 @@ export const API_ENDPOINTS = {
             UPDATE_STATUS: (planId: string) => `/api/v2/admin/plans/${planId}/status`,
             UPDATE_ENTITLEMENTS: (planId: string) => `/api/v2/admin/plans/${planId}/entitlements`,
         },
+        BILLING: {
+            METRICS: '/api/v2/admin/billing/metrics',
+            TRANSACTIONS: '/api/v2/admin/billing/transactions',
+            LOGS: '/api/v2/admin/billing/logs',
+        },
         SCANS: {
             LIST: '/api/v2/admin/scans',
         },
