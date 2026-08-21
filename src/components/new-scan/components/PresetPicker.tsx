@@ -176,6 +176,99 @@ export const PRIMARY_PROFILES: PrimaryProfile[] = [
   },
 ];
 
+// ── Preset Color and Icon Styling ─────────────────────────────────────────────
+
+export interface PresetStyle {
+  iconColor:  string;
+  iconBg:     string;
+  iconBorder: string;
+  activeBg:   string;
+  weight:     'regular' | 'bold' | 'fill' | 'duotone';
+}
+
+export const PRESET_STYLES: Record<string, PresetStyle> = {
+  quick: {
+    iconColor:  'text-amber-500 dark:text-amber-400',
+    iconBg:     'bg-amber-500/10 dark:bg-amber-500/15',
+    iconBorder: 'border-amber-500/25',
+    activeBg:   'bg-amber-500 text-white border-amber-500',
+    weight:     'fill',
+  },
+  vuln: {
+    iconColor:  'text-blue-500 dark:text-blue-400',
+    iconBg:     'bg-blue-500/10 dark:bg-blue-500/15',
+    iconBorder: 'border-blue-500/25',
+    activeBg:   'bg-blue-600 text-white border-blue-600',
+    weight:     'fill',
+  },
+  deep: {
+    iconColor:  'text-rose-500 dark:text-rose-400',
+    iconBg:     'bg-rose-500/10 dark:bg-rose-500/15',
+    iconBorder: 'border-rose-500/25',
+    activeBg:   'bg-rose-600 text-white border-rose-600',
+    weight:     'bold',
+  },
+  email: {
+    iconColor:  'text-sky-500 dark:text-sky-400',
+    iconBg:     'bg-sky-500/10 dark:bg-sky-500/15',
+    iconBorder: 'border-sky-500/25',
+    activeBg:   'bg-sky-500 text-white border-sky-500',
+    weight:     'fill',
+  },
+  recon: {
+    iconColor:  'text-emerald-500 dark:text-emerald-400',
+    iconBg:     'bg-emerald-500/10 dark:bg-emerald-500/15',
+    iconBorder: 'border-emerald-500/25',
+    activeBg:   'bg-emerald-600 text-white border-emerald-600',
+    weight:     'bold',
+  },
+  network: {
+    iconColor:  'text-indigo-500 dark:text-indigo-400',
+    iconBg:     'bg-indigo-500/10 dark:bg-indigo-500/15',
+    iconBorder: 'border-indigo-500/25',
+    activeBg:   'bg-indigo-600 text-white border-indigo-600',
+    weight:     'fill',
+  },
+  injection: {
+    iconColor:  'text-orange-500 dark:text-orange-400',
+    iconBg:     'bg-orange-500/10 dark:bg-orange-500/15',
+    iconBorder: 'border-orange-500/25',
+    activeBg:   'bg-orange-500 text-white border-orange-500',
+    weight:     'fill',
+  },
+  container: {
+    iconColor:  'text-cyan-500 dark:text-cyan-400',
+    iconBg:     'bg-cyan-500/10 dark:bg-cyan-500/15',
+    iconBorder: 'border-cyan-500/25',
+    activeBg:   'bg-cyan-600 text-white border-cyan-600',
+    weight:     'fill',
+  },
+  adaptive: {
+    iconColor:  'text-purple-500 dark:text-purple-400',
+    iconBg:     'bg-purple-500/10 dark:bg-purple-500/15',
+    iconBorder: 'border-purple-500/25',
+    activeBg:   'bg-purple-600 text-white border-purple-600',
+    weight:     'fill',
+  },
+  custom: {
+    iconColor:  'text-slate-400',
+    iconBg:     'bg-slate-500/10',
+    iconBorder: 'border-slate-500/25',
+    activeBg:   'bg-slate-600 text-white border-slate-600',
+    weight:     'fill',
+  },
+};
+
+export function getPresetStyle(id: string): PresetStyle {
+  return PRESET_STYLES[id] ?? {
+    iconColor:  'text-primary',
+    iconBg:     'bg-primary/10',
+    iconBorder: 'border-primary/25',
+    activeBg:   'bg-primary text-white border-primary',
+    weight:     'fill',
+  };
+}
+
 // ── Speed badge ───────────────────────────────────────────────────────────────
 
 function SpeedBadge({ category }: { category: Preset['tool_category'] }) {
@@ -348,6 +441,7 @@ function SelectedConfigSummary({
   const PresetIcon = primaryProfile ? primaryProfile.icon : preset.icon;
   const isCustom = preset.id === 'custom';
   const isAdaptive = preset.id === 'adaptive';
+  const summaryStyle = getPresetStyle(preset.id);
 
   const availableTools = preset.tools.filter(t => activeToolIds.has(t));
   const inactiveTools = preset.tools.filter(t => !activeToolIds.has(t));
@@ -363,8 +457,8 @@ function SelectedConfigSummary({
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border/70">
         <div className="flex items-center gap-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary border border-primary/20">
-            <PresetIcon size={17} weight="bold" />
+          <span className={cn('flex size-8.5 shrink-0 items-center justify-center rounded-lg border', summaryStyle.iconBg, summaryStyle.iconColor, summaryStyle.iconBorder)}>
+            <PresetIcon size={18} weight={summaryStyle.weight} />
           </span>
           <div>
             <div className="flex items-center gap-2">
@@ -540,6 +634,7 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
           {PRIMARY_PROFILES.map((profile) => {
             const isSelected = selectedPreset === profile.id;
             const ProfileIcon = profile.icon;
+            const profileStyle = getPresetStyle(profile.id);
 
             return (
               <button
@@ -562,13 +657,13 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                     <div className="flex items-center gap-2.5">
                       <span
                         className={cn(
-                          'flex size-8.5 shrink-0 items-center justify-center rounded-lg border transition-colors',
+                          'flex size-9 shrink-0 items-center justify-center rounded-lg border transition-all duration-150',
                           isSelected
-                            ? 'bg-primary text-white border-primary'
-                            : 'bg-surface-2 text-text-secondary border-border group-hover:text-text-primary'
+                            ? cn(profileStyle.activeBg, 'shadow-xs')
+                            : cn(profileStyle.iconBg, profileStyle.iconColor, profileStyle.iconBorder, 'group-hover:scale-105')
                         )}
                       >
-                        <ProfileIcon size={17} weight={isSelected ? 'bold' : 'regular'} />
+                        <ProfileIcon size={18} weight={profileStyle.weight} />
                       </span>
                       <div>
                         <div className="flex items-center gap-2">
@@ -648,8 +743,8 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
             className="w-full flex items-center justify-between p-4 sm:p-4.5 text-left transition-colors hover:bg-surface-2/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset select-none"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-text-secondary border border-border">
-                <SlidersHorizontal size={16} />
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-500 border border-violet-500/25">
+                <SlidersHorizontal size={16} weight="bold" />
               </span>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -706,6 +801,7 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                     const isSelected = selectedPreset === preset.id;
                     const PresetIcon = preset.icon;
                     const isCustom = preset.id === 'custom';
+                    const presetStyle = getPresetStyle(preset.id);
 
                     return (
                       <button
@@ -726,13 +822,15 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                         {/* Header Row: Icon + Name + Radio */}
                         <div className="flex items-start justify-between gap-2 w-full">
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className={cn(
-                              'flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors',
-                              isSelected
-                                ? 'bg-primary text-white border-primary'
-                                : 'bg-card text-text-secondary border-border group-hover:text-text-primary'
-                            )}>
-                              <PresetIcon size={14} weight={isSelected ? 'bold' : 'regular'} />
+                            <span
+                              className={cn(
+                                'flex size-7.5 shrink-0 items-center justify-center rounded-md border transition-all duration-150',
+                                isSelected
+                                  ? cn(presetStyle.activeBg, 'shadow-2xs')
+                                  : cn(presetStyle.iconBg, presetStyle.iconColor, presetStyle.iconBorder, 'group-hover:scale-105')
+                              )}
+                            >
+                              <PresetIcon size={15} weight={presetStyle.weight} />
                             </span>
                             <span className={cn(
                               'text-xs sm:text-[13px] font-semibold truncate',

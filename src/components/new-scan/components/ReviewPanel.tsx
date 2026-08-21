@@ -13,7 +13,7 @@ import {
   WarningCircle,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
-import { PRIMARY_PROFILES, getPreset, toolLabel } from './PresetPicker';
+import { PRIMARY_PROFILES, getPreset, toolLabel, getPresetStyle } from './PresetPicker';
 import { GlowToggle } from '../shared';
 
 interface ReviewPanelProps {
@@ -69,6 +69,7 @@ export function ReviewPanel({
   const profileTagline = primaryProfile?.tagline ?? presetObj?.description ?? '';
   const timeEstimate   = primaryProfile?.timeEstimate ?? (presetObj?.estimated_minutes ? `~${presetObj.estimated_minutes} min` : null);
   const ProfileIcon    = primaryProfile?.icon ?? presetObj?.icon ?? ShieldWarning;
+  const profileStyle   = getPresetStyle(scanPreset);
 
   const isCustom   = scanPreset === 'custom';
   const isAdaptive = scanPreset === 'adaptive';
@@ -158,8 +159,8 @@ export function ReviewPanel({
 
               <div className="flex items-start justify-between gap-3 p-3.5 rounded-lg border border-border/80 bg-surface-1">
                 <div className="flex items-start gap-3 min-w-0">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary border border-primary/20 mt-0.5">
-                    <ProfileIcon size={18} weight="bold" />
+                  <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg border mt-0.5', profileStyle.iconBg, profileStyle.iconColor, profileStyle.iconBorder)}>
+                    <ProfileIcon size={18} weight={profileStyle.weight} />
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">

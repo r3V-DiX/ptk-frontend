@@ -7,7 +7,9 @@ import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organiz
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/contexts/auth-context';
 import { ptkClient } from '@/lib/api/client';
+import { initiateRazorpayCheckout } from '@/lib/razorpay';
 import { Card } from './SettingsUiPrimitives';
+
 
 
 const INDIVIDUAL_PLANS = [
@@ -122,20 +124,25 @@ export function PlanAndQuotasTab() {
 
     const handleSwitchPlan = async (planId: string, planDisplayName: string) => {
         setUpgradingId(planId);
-        try {
-            await ptkClient.post('/api/v2/plans/select', {
-                plan_id: planId,
-                organization_id: isOrgWorkspace ? policy?.organization_id : undefined,
-            });
-            toastSuccess(`Plan successfully switched to ${planDisplayName}! Your updated quotas are now active.`);
-            await refetch();
-        } catch (err: any) {
-            const msg = err?.response?.data?.detail || err?.response?.data?.error?.message || 'Failed to update subscription plan';
-            toastError(msg);
-        } finally {
-            setUpgradingId(null);
-        }
+        await initiateRazorpayCheckout({
+            planId,
+            planName: planDisplayName,
+            organizationId: isOrgWorkspace ? policy?.organization_id : undefined,
+            onSuccess: async () => {
+                toastSuccess(`Plan successfully upgraded to ${planDisplayName}! Your updated quotas are now active.`);
+                await refetch();
+                setUpgradingId(null);
+            },
+            onError: (errorMsg) => {
+                toastError(errorMsg);
+                setUpgradingId(null);
+            },
+            onDismiss: () => {
+                setUpgradingId(null);
+            },
+        });
     };
+
 
     return (
         <div className="space-y-6">
