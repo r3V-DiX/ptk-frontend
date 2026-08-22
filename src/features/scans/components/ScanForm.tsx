@@ -562,7 +562,7 @@ export default function ScanForm() {
                         </div>
                     </div>
                     <Link
-                        href="/dashboard/settings?tab=plan"
+                        href="/dashboard/billing"
                         className="px-3 py-1.5 text-xs font-semibold rounded-sm transition-opacity flex-shrink-0"
                         style={{
                             backgroundColor: 'rgba(239,68,68,0.2)',

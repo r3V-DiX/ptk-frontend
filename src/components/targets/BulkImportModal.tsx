@@ -236,7 +236,7 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
                 {!isPlatformAdmin && importFailed && errorMessage && (errorMessage.toLowerCase().includes('limit') || errorMessage.toLowerCase().includes('quota') || errorMessage.toLowerCase().includes('upgrade')) && (
                   <div className="pt-2">
                     <Link
-                      href="/pricing"
+                      href="/dashboard/billing"
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary)]/90 text-white text-xs font-bold transition-all no-underline shadow-xs"
                     >
                       <span>Upgrade Plan</span>

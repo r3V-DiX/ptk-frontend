@@ -104,15 +104,15 @@ const DEFAULT_STATE: V2SessionState = {
 function readStorage(): V2SessionState {
   try {
     if (typeof window === 'undefined') return { ...DEFAULT_STATE };
-    // Check sessionStorage first (tab session), then localStorage (persistent)
-    const sessionRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(STORAGE_KEY) : null;
-    if (sessionRaw) {
-      const parsed = JSON.parse(sessionRaw) as Partial<V2SessionState>;
-      return { ...DEFAULT_STATE, ...parsed };
-    }
+    // Check localStorage first (shared across all tabs), fallback to sessionStorage
     const localRaw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
     if (localRaw) {
       const parsed = JSON.parse(localRaw) as Partial<V2SessionState>;
+      return { ...DEFAULT_STATE, ...parsed };
+    }
+    const sessionRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(STORAGE_KEY) : null;
+    if (sessionRaw) {
+      const parsed = JSON.parse(sessionRaw) as Partial<V2SessionState>;
       return { ...DEFAULT_STATE, ...parsed };
     }
     return { ...DEFAULT_STATE };
@@ -125,12 +125,12 @@ function writeStorage(state: V2SessionState): void {
   try {
     if (typeof window === 'undefined') return;
     const serialized = JSON.stringify(state);
-    if (state.remember_me) {
-      if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, serialized);
-      if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(STORAGE_KEY);
-    } else {
-      if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(STORAGE_KEY, serialized);
-      if (typeof localStorage !== 'undefined') localStorage.removeItem(STORAGE_KEY);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(STORAGE_KEY, serialized);
+    }
+    // Clean up any stale sessionStorage copy
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(STORAGE_KEY);
     }
   } catch {
     // quota exceeded or private browsing — silently degrade to in-memory
@@ -147,6 +147,22 @@ function clearAllStorage(): void {
 }
 
 let _state: V2SessionState = readStorage();
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY) {
+      if (event.newValue) {
+        try {
+          _state = { ...DEFAULT_STATE, ...JSON.parse(event.newValue) };
+        } catch {
+          _state = { ...DEFAULT_STATE };
+        }
+      } else {
+        _state = { ...DEFAULT_STATE };
+      }
+    }
+  });
+}
 
 /** Persist to storage and keep the in-memory cache in sync. */
 function commit(next: V2SessionState): void {

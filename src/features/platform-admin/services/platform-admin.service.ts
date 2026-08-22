@@ -601,7 +601,7 @@ export const platformAdminAPI = {
      * GET /api/v2/admin/billing/logs
      */
     async listLogs(
-      params?: { limit?: number; offset?: number; search?: string },
+      params?: { limit?: number; offset?: number; search?: string; action?: string; sort?: string },
     ): Promise<PaginatedResult<import('../types').PlatformBillingLog>> {
       const res = await ptkClient.get(API.ADMIN_V2.BILLING.LOGS, { params });
       return normalizePaginated<import('../types').PlatformBillingLog>(res.data, params?.limit ?? 50, params?.offset ?? 0);

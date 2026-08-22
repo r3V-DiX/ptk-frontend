@@ -507,7 +507,7 @@ export default function PricingPage() {
                   </div>
                 </div>
                 <Link
-                  href="/dashboard/settings?tab=plan"
+                  href="/dashboard/billing"
                   style={{
                     padding: '8px 16px',
                     borderRadius: 8,

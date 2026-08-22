@@ -186,7 +186,7 @@ export default function AddTargetModal({
                             <span>{error}</span>
                             {!isPlatformAdmin && (error.toLowerCase().includes('limit') || error.toLowerCase().includes('quota') || error.toLowerCase().includes('upgrade')) && (
                                 <Link
-                                    href="/pricing"
+                                    href="/dashboard/billing"
                                     style={{ flexShrink: 0, padding: '3px 8px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--accent-primary)', color: '#fff', fontSize: 11, fontWeight: 700, textDecoration: 'none' }}
                                 >
                                     Upgrade

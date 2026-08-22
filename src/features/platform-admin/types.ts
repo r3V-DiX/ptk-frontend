@@ -766,9 +766,12 @@ export interface PlatformBillingLog {
   message: string;
   user_id?: string;
   user_email?: string;
+  user_name?: string;
   org_id?: string;
+  org_name?: string;
   ip_address?: string;
   detail?: Record<string, unknown>;
   created_at: string;
 }
+
 

@@ -127,7 +127,7 @@ export default function ScheduleReviewStep({
             </div>
             {!isPlatformAdmin && (submitError.toLowerCase().includes('quota') || submitError.toLowerCase().includes('limit') || submitError.toLowerCase().includes('upgrade')) && (
               <Link
-                href="/pricing"
+                href="/dashboard/billing"
                 style={{
                   flexShrink: 0, padding: '4px 10px', borderRadius: 'var(--radius-xs)',
                   backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',

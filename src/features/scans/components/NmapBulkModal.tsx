@@ -361,7 +361,7 @@ export default function NmapBulkModal({ subdomains, parentTarget, onClose, onLau
               </div>
               {!isPlatformAdmin && (error.toLowerCase().includes('quota') || error.toLowerCase().includes('limit') || error.toLowerCase().includes('upgrade')) && (
                 <Link
-                  href="/pricing"
+                  href="/dashboard/billing"
                   style={{
                     flexShrink: 0, padding: '4px 10px', borderRadius: 'var(--radius-xs)',
                     backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',

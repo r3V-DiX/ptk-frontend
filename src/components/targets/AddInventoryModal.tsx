@@ -564,7 +564,7 @@ export default function AddInventoryModal({
               <span>{error}</span>
               {!isPlatformAdmin && (error.toLowerCase().includes('limit') || error.toLowerCase().includes('quota') || error.toLowerCase().includes('upgrade')) && (
                 <Link
-                  href="/pricing"
+                  href="/dashboard/billing"
                   className="shrink-0 px-3 py-1 rounded-lg bg-[var(--accent-primary)] text-white text-xs font-bold no-underline hover:opacity-90 transition-all shadow-2xs"
                 >
                   Upgrade

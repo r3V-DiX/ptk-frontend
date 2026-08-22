@@ -354,13 +354,13 @@ export default function ScansPage() {
 
                         <div className="flex items-center gap-2.5 shrink-0 self-end lg:self-center">
                             <Link
-                                href="/dashboard/settings?tab=plan"
+                                href="/dashboard/billing"
                                 className="inline-flex items-center justify-center h-9 px-4 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all no-underline shadow-2xs cursor-pointer"
                             >
                                 Plan Details
                             </Link>
                             <Link
-                                href="/pricing"
+                                href="/dashboard/billing"
                                 className="inline-flex items-center justify-center gap-1.5 h-9 px-4 text-xs font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--text-inverse)] transition-all no-underline shadow-2xs cursor-pointer"
                             >
                                 <Sparkles size={14} />

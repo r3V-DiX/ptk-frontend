@@ -153,7 +153,7 @@ export default function ScanHeader({
                     <div className="flex items-center gap-2 shrink-0">
                         {(rescanError.toLowerCase().includes('limit') || rescanError.toLowerCase().includes('quota') || rescanError.toLowerCase().includes('upgrade')) && (
                             <Link
-                                href="/dashboard/settings?tab=plan"
+                                href="/dashboard/billing"
                                 className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold transition-all no-underline border border-amber-500/30 shadow-2xs"
                             >
                                 Upgrade Plan

@@ -780,11 +780,12 @@ export function usePlatformBillingTransactions(params?: import('../types').Platf
 /**
  * Fetch paginated platform billing audit log stream.
  */
-export function usePlatformBillingLogs(params?: { limit?: number; offset?: number; search?: string }) {
+export function usePlatformBillingLogs(params?: { limit?: number; offset?: number; search?: string; action?: string; sort?: string }) {
   return useQuery({
     queryKey: platformAdminKeys.billingLogs((params as Record<string, unknown>) ?? {}),
     queryFn: () => platformAdminAPI.billing.listLogs(params),
     staleTime: 10_000,
   });
 }
+
 

@@ -262,7 +262,7 @@ export default function PresetModal({
                         <span style={{ lineHeight: 1.4 }}>{error}</span>
                         {!isPlatformAdmin && (error.toLowerCase().includes('quota') || error.toLowerCase().includes('limit') || error.toLowerCase().includes('upgrade')) && (
                             <Link
-                                href="/pricing"
+                                href="/dashboard/billing"
                                 style={{
                                     flexShrink: 0, padding: '4px 10px', borderRadius: 'var(--radius-xs)',
                                     backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',

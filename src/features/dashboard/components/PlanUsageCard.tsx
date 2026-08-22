@@ -108,14 +108,14 @@ export function PlanUsageCard() {
         <div className="flex items-center gap-2">
           {planTier !== 'ENTERPRISE' && (
             <Link
-              href="/pricing"
+              href="/dashboard/billing"
               className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition-all hover:opacity-90 no-underline"
             >
               <Sparkles size={13} strokeWidth={2.2} /> Upgrade Plan
             </Link>
           )}
           <Link
-            href="/dashboard/settings?tab=plan"
+            href="/dashboard/billing"
             className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] shadow-2xs no-underline"
           >
             Details
@@ -133,7 +133,7 @@ export function PlanUsageCard() {
             </span>
           </div>
           <Link
-            href="/dashboard/settings?tab=plan"
+            href="/dashboard/billing"
             className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold no-underline transition-all"
           >
             Upgrade

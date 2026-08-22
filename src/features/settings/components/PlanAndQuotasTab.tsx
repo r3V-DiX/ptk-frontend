@@ -190,7 +190,7 @@ export function PlanAndQuotasTab() {
                 action={
                     !isPlatformAdmin ? (
                         <Link
-                            href="/pricing"
+                            href="/dashboard/billing"
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent-primary)] text-white text-xs font-bold transition-all hover:opacity-90 no-underline shadow-2xs"
                         >
                             <span>Compare All Plans</span>
@@ -208,7 +208,7 @@ export function PlanAndQuotasTab() {
                                 </span>
                             </div>
                             <Link
-                                href="/pricing"
+                                href="/dashboard/billing"
                                 className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold no-underline transition-all"
                             >
                                 Upgrade

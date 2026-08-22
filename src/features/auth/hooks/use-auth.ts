@@ -211,6 +211,20 @@ export function useAuth(): UseAuthReturn {
         };
     }, [syncSession]);
 
+    // ── Cross-tab Session Sync ────────────────────────────────────────────────
+    useEffect(() => {
+        const handleStorageChange = (e: StorageEvent) => {
+            if (e.key === 'ptk_v2_session') {
+                syncSession();
+                refreshUser();
+            }
+        };
+        window.addEventListener('storage', handleStorageChange);
+        return () => {
+            window.removeEventListener('storage', handleStorageChange);
+        };
+    }, [syncSession, refreshUser]);
+
     // ── Role-based redirect ───────────────────────────────────────────────────
 
     const redirectAfterLogin = useCallback((role: UserProfile['role']) => {

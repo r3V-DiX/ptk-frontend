@@ -37,7 +37,7 @@ describe('Session Storage & Hardening Tests (FE-AUTH-HARDENING-1)', () => {
     };
   });
 
-  it('1. stores token in sessionStorage when remember_me is false', () => {
+  it('1. stores token in localStorage to support multi-tab browsing', () => {
     const state = {
       identity_id: 'user_123',
       session_id: 'sess_abc',
@@ -45,11 +45,10 @@ describe('Session Storage & Hardening Tests (FE-AUTH-HARDENING-1)', () => {
       remember_me: false,
     };
 
-    sessionStorageMock.setItem('ptk_v2_session', JSON.stringify(state));
+    localStorageMock.setItem('ptk_v2_session', JSON.stringify(state));
 
-    const retrieved = JSON.parse(sessionStorageMock.getItem('ptk_v2_session'));
+    const retrieved = JSON.parse(localStorageMock.getItem('ptk_v2_session'));
     assert.equal(retrieved.bearer_token, 'v2_bearer_secret');
-    assert.equal(localStorageMock.getItem('ptk_v2_session'), null);
   });
 
   it('2. stores token in localStorage when remember_me is true', () => {
@@ -64,7 +63,6 @@ describe('Session Storage & Hardening Tests (FE-AUTH-HARDENING-1)', () => {
 
     const retrieved = JSON.parse(localStorageMock.getItem('ptk_v2_session'));
     assert.equal(retrieved.bearer_token, 'v2_bearer_secret');
-    assert.equal(sessionStorageMock.getItem('ptk_v2_session'), null);
   });
 
   it('3. teardown clears both localStorage and sessionStorage completely', () => {

@@ -46,12 +46,15 @@ export default function AdminBillingPage() {
   const [activeTab, setActiveTab] = useState<'transactions' | 'logs'>('transactions');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [logActionFilter, setLogActionFilter] = useState('ALL');
+  const [logSortOrder, setLogSortOrder] = useState<'desc' | 'asc'>('desc');
   const [page, setPage] = useState(0);
   const limit = 25;
 
   const [selectedTransaction, setSelectedTransaction] = useState<PlatformBillingTransaction | null>(null);
   const [selectedLog, setSelectedLog] = useState<PlatformBillingLog | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Queries
   const {
@@ -77,16 +80,24 @@ export default function AdminBillingPage() {
     refetch: refetchLogs,
   } = usePlatformBillingLogs({
     search: search.trim() || undefined,
+    action: logActionFilter !== 'ALL' ? logActionFilter : undefined,
+    sort: logSortOrder,
     limit,
     offset: page * limit,
   });
 
-  const handleRefresh = () => {
-    refetchMetrics();
-    if (activeTab === 'transactions') {
-      refetchTransactions();
-    } else {
-      refetchLogs();
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      await Promise.all([
+        refetchMetrics(),
+        activeTab === 'transactions' ? refetchTransactions() : refetchLogs(),
+      ]);
+      toastSuccess('Revenue telemetry and audit stream synchronized.');
+    } catch {
+      toastError('Failed to refresh billing data.');
+    } finally {
+      setTimeout(() => setIsRefreshing(false), 600);
     }
   };
 
@@ -122,489 +133,651 @@ export default function AdminBillingPage() {
     (activeTab === 'transactions' ? transactionData?.total ?? 0 : logsData?.total ?? 0) / limit
   );
 
+  const isBusy = loadingMetrics || loadingTransactions || loadingLogs || isRefreshing;
+
+
   return (
-    <div className="w-full min-w-0 space-y-6">
-      {/* ── Page Header ──────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--border-default)]">
-        <div>
-          <div className="flex items-center gap-3 mb-1">
-            <div className="w-9 h-9 rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] flex items-center justify-center">
-              <Receipt size={22} weight="bold" />
+    <div className="flex flex-col gap-8 w-full pb-20">
+      {/* ── 1. Page Header ──────────────────────────────────────────────────────── */}
+      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-8 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="size-12 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
+              <Receipt size={24} weight="bold" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] m-0">
-              Platform Billing & Revenue
+            <h1 className="text-2xl sm:text-3xl lg:text-[32px] font-black tracking-tight text-[var(--text-primary)] m-0">
+              Platform Billing &amp; Revenue
             </h1>
+
+            {/* Catalog governance & status badge */}
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-2xs">
+              <span className="size-2 rounded-full bg-indigo-500 shadow-sm shadow-indigo-500/50" />
+              Revenue Telemetry
+            </span>
           </div>
-          <p className="text-xs sm:text-sm text-[var(--text-secondary)] m-0">
-            Global revenue telemetry, checkout audit trails, and payment logs across all tenants.
+
+          <p className="text-sm sm:text-[15px] text-[var(--text-muted)] font-mono m-0 flex flex-wrap items-center gap-x-3 pt-1">
+            <span>Global revenue telemetry</span>
+            <span>·</span>
+            <span>Checkout audit trails</span>
+            <span>·</span>
+            <span>
+              Total Payments: <strong className="text-indigo-400 font-semibold">{metrics?.total_transactions ?? 0}</strong>
+            </span>
+            <span>·</span>
+            <span>
+              Active Paying Tenants: <strong className="text-emerald-400 font-semibold">{metrics?.active_paying_organizations ?? 0}</strong>
+            </span>
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        {/* Action Controls */}
+        <div className="flex items-center gap-3.5 self-start lg:self-auto shrink-0 pt-1 lg:pt-0">
           <button
             type="button"
             onClick={handleRefresh}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+            disabled={isBusy}
+            className={`group relative inline-flex items-center gap-2.5 px-5 py-2.5 text-sm font-bold rounded-xl border transition-all cursor-pointer shadow-sm active:scale-95 ${
+              isRefreshing
+                ? 'bg-gradient-to-r from-indigo-600 to-violet-600 border-indigo-500 text-white shadow-lg shadow-indigo-500/30 scale-[0.98]'
+                : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-indigo-500/40'
+            }`}
           >
             <ArrowClockwise
-              size={14}
-              className={loadingMetrics || loadingTransactions || loadingLogs ? 'animate-spin text-[var(--accent-primary)]' : ''}
+              size={16}
+              weight="bold"
+              className={`transition-transform duration-500 ${
+                isBusy ? 'animate-spin text-white' : 'text-indigo-400 group-hover:rotate-180'
+              }`}
             />
-            <span>Refresh</span>
+            <span>{isRefreshing ? 'Syncing...' : 'Refresh'}</span>
+
+            {/* Subtle pulsing indicator ring when syncing */}
+            {isRefreshing && (
+              <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-indigo-500" />
+              </span>
+            )}
           </button>
         </div>
       </div>
 
-      {/* ── Telemetry Metrics Grid ───────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Volume */}
-        <div className="p-5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Total Volume
-            </span>
-            <div className="text-2xl font-extrabold text-[var(--text-primary)] font-mono">
-              ₹{(metrics?.total_volume_inr ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+      {/* ── 2. Telemetry Metrics Grid (4 Distinct Bold Cards) ──────────────────────── */}
+      <section aria-labelledby="billing-metrics-title" className="space-y-4">
+        <div className="flex items-center justify-between px-0.5">
+          <h2 id="billing-metrics-title" className="text-sm font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2">
+            <span className="size-2.5 rounded-full bg-emerald-500" />
+            Financial Run-Rate &amp; Transaction Metrics
+          </h2>
+          <span className="text-xs font-mono text-[var(--text-muted)] hidden sm:inline">Gateway Telemetry Stream</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+          {/* Total Volume */}
+          <div className="p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition-all">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="size-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center">
+                  <CurrencyInr size={22} weight="bold" />
+                </div>
+                <div>
+                  <span className="text-base font-bold text-[var(--text-primary)] block">Total Volume</span>
+                  <span className="text-xs text-[var(--text-muted)]">Gross transaction volume</span>
+                </div>
+              </div>
+              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                INR
+              </span>
             </div>
-            <span className="text-[11px] text-[var(--text-secondary)] block">
-              Captured transaction volume
-            </span>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center justify-center shrink-0">
-            <CurrencyInr size={22} weight="bold" />
-          </div>
-        </div>
-
-        {/* Estimated MRR */}
-        <div className="p-5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Estimated MRR
-            </span>
-            <div className="text-2xl font-extrabold text-[var(--accent-primary)] font-mono">
-              ₹{(metrics?.estimated_mrr_inr ?? 0).toLocaleString('en-IN')}
+            <div>
+              <div className="text-3xl sm:text-4xl font-black tracking-tight text-emerald-400 tabular-nums font-mono mb-1">
+                ₹{(metrics?.total_volume_inr ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              </div>
+              <span className="text-sm text-[var(--text-muted)] block">Captured payment receipts</span>
             </div>
-            <span className="text-[11px] text-[var(--text-secondary)] block">
-              Recurring subscription run-rate
-            </span>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] flex items-center justify-center shrink-0">
-            <TrendUp size={22} weight="bold" />
-          </div>
-        </div>
-
-        {/* Total Transactions */}
-        <div className="p-5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Total Payments
-            </span>
-            <div className="text-2xl font-extrabold text-[var(--text-primary)] font-mono">
-              {metrics?.total_transactions ?? 0}
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+              <span>Settlement Status</span>
+              <span className="text-emerald-400 font-bold text-xs">● Captured</span>
             </div>
-            <span className="text-[11px] text-[var(--text-secondary)] block">
-              Processed Gateway checkouts
-            </span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 border border-blue-500/20 flex items-center justify-center shrink-0">
-            <CreditCard size={22} weight="bold" />
-          </div>
-        </div>
 
-        {/* Active Paid Tenants */}
-        <div className="p-5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Paid Subscriptions
-            </span>
-            <div className="text-2xl font-extrabold text-[var(--text-primary)] font-mono">
-              {metrics?.active_paying_organizations ?? 0}
+          {/* Estimated MRR */}
+          <div className="p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="size-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
+                  <TrendUp size={22} weight="bold" />
+                </div>
+                <div>
+                  <span className="text-base font-bold text-[var(--text-primary)] block">Estimated MRR</span>
+                  <span className="text-xs text-[var(--text-muted)]">Monthly run-rate</span>
+                </div>
+              </div>
+              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                RUN-RATE
+              </span>
             </div>
-            <span className="text-[11px] text-[var(--text-secondary)] block">
-              {metrics?.pro_tier_subscribers ?? 0} Pro · {metrics?.enterprise_tier_subscribers ?? 0} Enterprise
-            </span>
+            <div>
+              <div className="text-3xl sm:text-4xl font-black tracking-tight text-indigo-400 tabular-nums font-mono mb-1">
+                ₹{(metrics?.estimated_mrr_inr ?? 0).toLocaleString('en-IN')}
+              </div>
+              <span className="text-sm text-[var(--text-muted)] block">Recurring active subscriptions</span>
+            </div>
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+              <span>Billing Cycle</span>
+              <span className="text-indigo-400 font-bold text-xs">Monthly Automated</span>
+            </div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center shrink-0">
-            <Crown size={22} weight="bold" />
+
+          {/* Total Payments */}
+          <div className="p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-blue-500/40 transition-all">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="size-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-600 text-white shadow-md shadow-blue-500/25 flex items-center justify-center">
+                  <CreditCard size={22} weight="bold" />
+                </div>
+                <div>
+                  <span className="text-base font-bold text-[var(--text-primary)] block">Total Payments</span>
+                  <span className="text-xs text-[var(--text-muted)]">Gateway transactions</span>
+                </div>
+              </div>
+              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                CHECKOUTS
+              </span>
+            </div>
+            <div>
+              <div className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)] tabular-nums font-mono mb-1">
+                {metrics?.total_transactions ?? 0}
+              </div>
+              <span className="text-sm text-[var(--text-muted)] block">Processed gateway checkout orders</span>
+            </div>
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+              <span>Integration</span>
+              <span className="text-cyan-400 font-bold text-xs">Razorpay Gateway</span>
+            </div>
+          </div>
+
+          {/* Paid Subscriptions */}
+          <div className="p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-purple-500/40 transition-all">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="size-10 rounded-xl bg-gradient-to-br from-amber-500 to-purple-600 text-white shadow-md shadow-amber-500/25 flex items-center justify-center">
+                  <Crown size={22} weight="bold" />
+                </div>
+                <div>
+                  <span className="text-base font-bold text-[var(--text-primary)] block">Paid Subscriptions</span>
+                  <span className="text-xs text-[var(--text-muted)]">Paying tenant accounts</span>
+                </div>
+              </div>
+              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                SUBSCRIBERS
+              </span>
+            </div>
+            <div>
+              <div className="text-3xl sm:text-4xl font-black tracking-tight text-purple-400 tabular-nums font-mono mb-1">
+                {metrics?.active_paying_organizations ?? 0}
+              </div>
+              <span className="text-sm text-[var(--text-muted)] block">
+                {metrics?.pro_tier_subscribers ?? 0} Pro · {metrics?.enterprise_tier_subscribers ?? 0} Enterprise
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+              <span>Account Types</span>
+              <span className="text-purple-400 font-bold text-xs">Tier Enforced</span>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* ── Tabs & Filter Controls ───────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-        {/* Navigation Tabs */}
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] w-fit">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('transactions');
-              setPage(0);
-            }}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-              activeTab === 'transactions'
-                ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <CreditCard size={15} />
-            <span>Payments & Invoices</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-[var(--bg-elevated)] text-[var(--text-muted)] font-mono">
-              {transactionData?.total ?? 0}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('logs');
-              setPage(0);
-            }}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-              activeTab === 'logs'
-                ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <Receipt size={15} />
-            <span>Billing Audit Stream</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-[var(--bg-elevated)] text-[var(--text-muted)] font-mono">
-              {logsData?.total ?? 0}
-            </span>
-          </button>
-        </div>
-
-        {/* Search & Status Filter */}
-        <div className="flex items-center gap-2.5 flex-1 max-w-md">
-          <div className="relative flex-1">
-            <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-            <input
-              type="text"
-              placeholder={activeTab === 'transactions' ? 'Search payment ID, email, org...' : 'Search billing audit logs...'}
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
+      {/* ── 3. Tabs & Filter Controls ───────────────────────────────────────────── */}
+      <section aria-labelledby="billing-list-title" className="space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 px-0.5">
+          {/* High-Contrast Interactive Navigation Toggle Tabs */}
+          <div className="inline-flex items-center p-1.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-sm self-start lg:self-auto gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('transactions');
                 setPage(0);
               }}
-              className="w-full pl-9 pr-3.5 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center gap-2.5 ${
+                activeTab === 'transactions'
+                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/30'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+              }`}
+            >
+              <CreditCard size={18} weight={activeTab === 'transactions' ? 'bold' : 'regular'} />
+              <span>Payments &amp; Invoices</span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-xs font-mono font-bold transition-all ${
+                  activeTab === 'transactions'
+                    ? 'bg-white/20 text-white border border-white/20'
+                    : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
+                }`}
               >
-                <X size={13} />
-              </button>
+                {transactionData?.total ?? 0}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('logs');
+                setPage(0);
+              }}
+              className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center gap-2.5 ${
+                activeTab === 'logs'
+                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/30'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+              }`}
+            >
+              <Receipt size={18} weight={activeTab === 'logs' ? 'bold' : 'regular'} />
+              <span>Billing Audit Stream</span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-xs font-mono font-bold transition-all ${
+                  activeTab === 'logs'
+                    ? 'bg-white/20 text-white border border-white/20'
+                    : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
+                }`}
+              >
+                {logsData?.total ?? 0}
+              </span>
+            </button>
+          </div>
+
+          {/* Search, Action Filter, and Sort Controls */}
+          <div className="flex flex-wrap items-center gap-2.5 flex-1 max-w-2xl justify-end">
+            <div className="relative flex-1 min-w-[200px]">
+              <MagnifyingGlass size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+              <input
+                type="text"
+                placeholder={activeTab === 'transactions' ? 'Search payment ID, email, organization...' : 'Search billing audit events...'}
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(0);
+                }}
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors shadow-2xs font-medium"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            {/* Payments Tab Status Filter */}
+            {activeTab === 'transactions' && (
+              <select
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(0);
+                }}
+                aria-label="Filter transactions by payment status"
+                className="px-3.5 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-sm font-semibold text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs shrink-0"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="captured">Captured</option>
+                <option value="failed">Failed</option>
+                <option value="refunded">Refunded</option>
+              </select>
+            )}
+
+            {/* Audit Logs Tab Action Filter & Sort */}
+            {activeTab === 'logs' && (
+              <>
+                <select
+                  value={logActionFilter}
+                  onChange={(e) => {
+                    setLogActionFilter(e.target.value);
+                    setPage(0);
+                  }}
+                  aria-label="Filter audit events by action type"
+                  className="px-3.5 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-sm font-semibold text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs shrink-0"
+                >
+                  <option value="ALL">All Event Types</option>
+                  <option value="purchased">Purchases &amp; Checkouts</option>
+                  <option value="activated">Plan Activations</option>
+                  <option value="downgraded">Plan Downgrades</option>
+                  <option value="PLAN">Plan Tier Changes</option>
+                </select>
+
+                <select
+                  value={logSortOrder}
+                  onChange={(e) => {
+                    setLogSortOrder(e.target.value as 'desc' | 'asc');
+                    setPage(0);
+                  }}
+                  aria-label="Sort audit logs"
+                  className="px-3.5 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-sm font-semibold text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs shrink-0"
+                >
+                  <option value="desc">Newest First</option>
+                  <option value="asc">Oldest First</option>
+                </select>
+              </>
             )}
           </div>
-
-          {activeTab === 'transactions' && (
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(0);
-              }}
-              aria-label="Filter transactions by payment status"
-              className="px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="captured">Captured</option>
-              <option value="failed">Failed</option>
-              <option value="refunded">Refunded</option>
-            </select>
-          )}
         </div>
-      </div>
 
-      {/* ── Tab Content: Transactions Table ─────────────────────────────────── */}
-      {activeTab === 'transactions' && (
-        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-          {loadingTransactions ? (
-            <div className="p-16 flex flex-col items-center justify-center gap-3 text-[var(--text-muted)]">
-              <SpinnerGap size={28} className="animate-spin text-[var(--accent-primary)]" />
-              <span className="text-xs">Loading billing transactions...</span>
-            </div>
-          ) : (transactionData?.items ?? []).length === 0 ? (
-            <div className="p-16 text-center">
-              <CreditCard size={40} className="mx-auto text-[var(--text-muted)] opacity-50 mb-3" />
-              <h3 className="text-sm font-semibold text-[var(--text-primary)] m-0">No Transactions Found</h3>
-              <p className="text-xs text-[var(--text-muted)] mt-1 mb-0">
-                {search ? 'Try adjusting your search query or status filter.' : 'When users purchase subscriptions, transactions will appear here.'}
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs sm:text-sm border-collapse">
-                <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
-                  <tr>
-                    <th className="px-5 py-3.5">Date (UTC)</th>
-                    <th className="px-5 py-3.5">Customer & Account</th>
-                    <th className="px-5 py-3.5">Workspace / Scope</th>
-                    <th className="px-5 py-3.5">Plan Tier</th>
-                    <th className="px-5 py-3.5">Amount</th>
-                    <th className="px-5 py-3.5">Payment ID</th>
-                    <th className="px-5 py-3.5">Status</th>
-                    <th className="px-5 py-3.5 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {transactionData?.items.map((tx) => (
-                    <tr key={tx.id} className="hover:bg-[var(--bg-elevated)]/50 transition-colors">
-                      <td className="px-5 py-3.5 font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap">
-                        {tx.created_at ? new Date(tx.created_at).toLocaleString() : '—'}
-                      </td>
 
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full bg-[var(--accent-subtle)] text-[var(--accent-primary)] flex items-center justify-center text-[10px] font-bold shrink-0">
-                            {tx.user_email?.[0]?.toUpperCase() || 'U'}
+        {/* ── 4. Tab Content: Transactions Table ─────────────────────────────────── */}
+        {activeTab === 'transactions' && (
+          <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+            {loadingTransactions ? (
+              <div className="p-20 flex flex-col items-center justify-center gap-3 text-[var(--text-muted)]">
+                <SpinnerGap size={32} className="animate-spin text-indigo-500" />
+                <span className="text-base font-bold text-[var(--text-primary)]">Loading billing transactions...</span>
+              </div>
+            ) : (transactionData?.items ?? []).length === 0 ? (
+              <div className="p-20 text-center">
+                <CreditCard size={48} className="mx-auto text-[var(--text-muted)] opacity-50 mb-3" />
+                <h3 className="text-base font-bold text-[var(--text-primary)] m-0">No Transactions Found</h3>
+                <p className="text-sm text-[var(--text-muted)] mt-1.5 mb-0">
+                  {search ? 'Try adjusting your search query or status filter.' : 'When users purchase subscriptions, transactions will appear here.'}
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm border-collapse">
+                  <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                    <tr>
+                      <th className="px-6 py-4">Date (UTC)</th>
+                      <th className="px-6 py-4">Customer &amp; Account</th>
+                      <th className="px-6 py-4">Workspace / Scope</th>
+                      <th className="px-6 py-4">Plan Tier</th>
+                      <th className="px-6 py-4">Amount</th>
+                      <th className="px-6 py-4">Payment ID</th>
+                      <th className="px-6 py-4">Status</th>
+                      <th className="px-6 py-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {transactionData?.items.map((tx) => (
+                      <tr key={tx.id} className="hover:bg-[var(--bg-hover)] transition-colors">
+                        <td className="px-6 py-4.5 font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap">
+                          {tx.created_at ? new Date(tx.created_at).toLocaleString() : '—'}
+                        </td>
+
+                        <td className="px-6 py-4.5">
+                          <div className="flex items-center gap-3">
+                            <div className="size-8 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center text-xs font-bold shrink-0">
+                              {tx.user_email?.[0]?.toUpperCase() || 'U'}
+                            </div>
+                            <div className="min-w-0">
+                              <span className="font-bold text-[var(--text-primary)] block truncate text-sm">
+                                {tx.user_email}
+                              </span>
+                              <span className="text-xs text-[var(--text-muted)] block truncate">
+                                {tx.user_name}
+                              </span>
+                            </div>
                           </div>
-                          <div className="min-w-0">
-                            <span className="font-semibold text-[var(--text-primary)] block truncate text-xs">
-                              {tx.user_email}
-                            </span>
-                            <span className="text-[11px] text-[var(--text-muted)] block truncate">
-                              {tx.user_name}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] truncate">
-                          {tx.org_id && !tx.org_id.startsWith('org_personal_') ? (
-                            <Buildings size={14} className="text-[var(--accent-primary)] shrink-0" />
-                          ) : (
-                            <User size={14} className="text-[var(--text-muted)] shrink-0" />
-                          )}
-                          <span className="truncate">{tx.org_name}</span>
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-3.5">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold uppercase font-mono bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
-                          {tx.plan_id.includes('pro') ? (
-                            <Sparkle size={11} className="text-amber-400" weight="fill" />
-                          ) : tx.plan_id.includes('enterprise') ? (
-                            <Crown size={11} className="text-purple-400" weight="fill" />
-                          ) : (
-                            <ShieldCheck size={11} />
-                          )}
-                          <span>{tx.plan_id}</span>
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-3.5 font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">
-                        ₹{tx.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </td>
-
-                      <td className="px-5 py-3.5 font-mono text-xs text-[var(--text-muted)] whitespace-nowrap">
-                        {tx.payment_id}
-                      </td>
-
-                      <td className="px-5 py-3.5">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${
-                            tx.status === 'captured'
-                              ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/30'
-                              : tx.status === 'refunded'
-                              ? 'bg-amber-500/10 text-amber-500 border border-amber-500/30'
-                              : 'bg-rose-500/10 text-rose-500 border border-rose-500/30'
-                          }`}
-                        >
-                          {tx.status === 'captured' ? (
-                            <CheckCircle size={12} weight="fill" />
-                          ) : (
-                            <WarningCircle size={12} weight="fill" />
-                          )}
-                          <span className="capitalize">{tx.status}</span>
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedTransaction(tx)}
-                            className="p-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-                            title="Inspect details"
-                          >
-                            <Eye size={14} />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDownloadPdf(tx.payment_id)}
-                            disabled={downloadingId === tx.payment_id}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
-                            title="Download official PDF invoice"
-                          >
-                            {downloadingId === tx.payment_id ? (
-                              <SpinnerGap size={13} className="animate-spin text-[var(--accent-primary)]" />
+                        <td className="px-6 py-4.5">
+                          <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)] truncate">
+                            {tx.org_id && !tx.org_id.startsWith('org_personal_') ? (
+                              <Buildings size={16} className="text-indigo-400 shrink-0" />
                             ) : (
-                              <DownloadSimple size={13} className="text-[var(--accent-primary)]" />
+                              <User size={16} className="text-[var(--text-muted)] shrink-0" />
                             )}
-                            <span>PDF</span>
+                            <span className="truncate font-medium">{tx.org_name}</span>
+                          </div>
+                        </td>
+
+                        <td className="px-6 py-4.5">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold uppercase font-mono bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
+                            {tx.plan_id.includes('pro') ? (
+                              <Sparkle size={13} className="text-amber-400" weight="fill" />
+                            ) : tx.plan_id.includes('enterprise') ? (
+                              <Crown size={13} className="text-purple-400" weight="fill" />
+                            ) : (
+                              <ShieldCheck size={13} />
+                            )}
+                            <span>{tx.plan_id}</span>
+                          </span>
+                        </td>
+
+                        <td className="px-6 py-4.5 font-mono font-black text-sm text-[var(--text-primary)] whitespace-nowrap">
+                          ₹{tx.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        </td>
+
+                        <td className="px-6 py-4.5 font-mono text-xs text-[var(--text-muted)] whitespace-nowrap">
+                          {tx.payment_id}
+                        </td>
+
+                        <td className="px-6 py-4.5">
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
+                              tx.status === 'captured'
+                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                                : tx.status === 'refunded'
+                                ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                                : 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
+                            }`}
+                          >
+                            {tx.status === 'captured' ? (
+                              <CheckCircle size={13} weight="fill" />
+                            ) : (
+                              <WarningCircle size={13} weight="fill" />
+                            )}
+                            <span className="capitalize">{tx.status}</span>
+                          </span>
+                        </td>
+
+                        <td className="px-6 py-4.5 text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedTransaction(tx)}
+                              className="p-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shadow-2xs"
+                              title="Inspect details"
+                            >
+                              <Eye size={16} />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadPdf(tx.payment_id)}
+                              disabled={downloadingId === tx.payment_id}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
+                              title="Download official PDF invoice"
+                            >
+                              {downloadingId === tx.payment_id ? (
+                                <SpinnerGap size={14} className="animate-spin text-indigo-400" />
+                              ) : (
+                                <DownloadSimple size={14} className="text-indigo-400" />
+                              )}
+                              <span>PDF</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Pagination */}
+            {(transactionData?.total ?? 0) > limit && (
+              <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 flex items-center justify-between text-xs">
+                <span className="text-[var(--text-muted)] text-sm">
+                  Showing page <strong className="text-[var(--text-primary)]">{page + 1}</strong> of <strong className="text-[var(--text-primary)]">{totalPages || 1}</strong> ({transactionData?.total ?? 0} total)
+                </span>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.max(0, p - 1))}
+                    disabled={page === 0}
+                    className="px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] disabled:opacity-40 cursor-pointer shadow-2xs font-bold text-xs"
+                  >
+                    <CaretLeft size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                    disabled={page >= totalPages - 1}
+                    className="px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] disabled:opacity-40 cursor-pointer shadow-2xs font-bold text-xs"
+                  >
+                    <CaretRight size={14} />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── 5. Tab Content: Billing Audit Stream ─────────────────────────────────── */}
+        {activeTab === 'logs' && (
+          <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+            {loadingLogs ? (
+              <div className="p-20 flex flex-col items-center justify-center gap-3 text-[var(--text-muted)]">
+                <SpinnerGap size={32} className="animate-spin text-indigo-500" />
+                <span className="text-base font-bold text-[var(--text-primary)]">Loading billing audit stream...</span>
+              </div>
+            ) : (logsData?.items ?? []).length === 0 ? (
+              <div className="p-20 text-center">
+                <Receipt size={48} className="mx-auto text-[var(--text-muted)] opacity-50 mb-3" />
+                <h3 className="text-base font-bold text-[var(--text-primary)] m-0">No Billing Logs Found</h3>
+                <p className="text-sm text-[var(--text-muted)] mt-1.5 mb-0">
+                  Billing activations, upgrades, and cancellations will be recorded here in real-time.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm border-collapse">
+                  <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                    <tr>
+                      <th className="px-6 py-4">Timestamp</th>
+                      <th className="px-6 py-4">Event Action</th>
+                      <th className="px-6 py-4">Actor / User</th>
+                      <th className="px-6 py-4">Message / Lifecycle Event</th>
+                      <th className="px-6 py-4">Target Organization</th>
+                      <th className="px-6 py-4 text-right">Details</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {logsData?.items.map((log) => (
+                      <tr key={log.id} className="hover:bg-[var(--bg-hover)] transition-colors">
+                        <td className="px-6 py-4.5 font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap">
+                          {log.created_at ? new Date(log.created_at).toLocaleString() : '—'}
+                        </td>
+
+                        <td className="px-6 py-4.5">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                            {log.action}
+                          </span>
+                        </td>
+
+                        <td className="px-6 py-4.5">
+                          <div className="flex items-center gap-3">
+                            <div className="size-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
+                              {(log.user_name || log.user_email || 'U').charAt(0).toUpperCase()}
+                            </div>
+                            <div className="flex flex-col min-w-0">
+                              <span className="text-sm font-bold text-[var(--text-primary)] truncate">
+                                {log.user_name || log.user_email || 'System'}
+                              </span>
+                              {log.user_email && log.user_name !== log.user_email && (
+                                <span className="text-xs text-[var(--text-muted)] truncate">{log.user_email}</span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="px-6 py-4.5 text-sm text-[var(--text-secondary)] max-w-md">
+                          <div className="font-medium text-[var(--text-primary)]">{log.message}</div>
+                          {log.ip_address && (
+                            <div className="text-xs font-mono text-[var(--text-muted)] mt-0.5">IP: {log.ip_address}</div>
+                          )}
+                        </td>
+
+                        <td className="px-6 py-4.5">
+                          <div className="flex flex-col">
+                            <span className="text-sm font-semibold text-[var(--text-primary)]">
+                              {log.org_name || 'Personal Workspace'}
+                            </span>
+                            {log.org_id && !log.org_id.startsWith('org_personal_') && (
+                              <span className="text-xs font-mono text-[var(--text-muted)]">{log.org_id}</span>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="px-6 py-4.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedLog(log)}
+                            className="p-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shadow-2xs"
+                            title="Inspect raw audit payload"
+                          >
+                            <Eye size={16} />
                           </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
 
-          {/* Pagination */}
-          {(transactionData?.total ?? 0) > limit && (
-            <div className="px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 flex items-center justify-between text-xs">
-              <span className="text-[var(--text-muted)]">
-                Showing page <strong>{page + 1}</strong> of <strong>{totalPages || 1}</strong> ({transactionData?.total ?? 0} total)
-              </span>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  disabled={page === 0}
-                  className="px-2.5 py-1.5 rounded border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
-                >
-                  <CaretLeft size={13} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                  disabled={page >= totalPages - 1}
-                  className="px-2.5 py-1.5 rounded border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
-                >
-                  <CaretRight size={13} />
-                </button>
+                </table>
               </div>
-            </div>
-          )}
-        </div>
-      )}
+            )}
 
-      {/* ── Tab Content: Billing Audit Stream ─────────────────────────────────── */}
-      {activeTab === 'logs' && (
-        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-          {loadingLogs ? (
-            <div className="p-16 flex flex-col items-center justify-center gap-3 text-[var(--text-muted)]">
-              <SpinnerGap size={28} className="animate-spin text-[var(--accent-primary)]" />
-              <span className="text-xs">Loading billing audit stream...</span>
-            </div>
-          ) : (logsData?.items ?? []).length === 0 ? (
-            <div className="p-16 text-center">
-              <Receipt size={40} className="mx-auto text-[var(--text-muted)] opacity-50 mb-3" />
-              <h3 className="text-sm font-semibold text-[var(--text-primary)] m-0">No Billing Logs Found</h3>
-              <p className="text-xs text-[var(--text-muted)] mt-1 mb-0">
-                Billing activations, upgrades, and cancellations will be recorded here in real-time.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs sm:text-sm border-collapse">
-                <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
-                  <tr>
-                    <th className="px-5 py-3.5">Timestamp</th>
-                    <th className="px-5 py-3.5">Action</th>
-                    <th className="px-5 py-3.5">Actor / User</th>
-                    <th className="px-5 py-3.5">Message / Details</th>
-                    <th className="px-5 py-3.5">Target Org</th>
-                    <th className="px-5 py-3.5 text-right">Details</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {logsData?.items.map((log) => (
-                    <tr key={log.id} className="hover:bg-[var(--bg-elevated)]/50 transition-colors">
-                      <td className="px-5 py-3.5 font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap">
-                        {log.created_at ? new Date(log.created_at).toLocaleString() : '—'}
-                      </td>
+            {/* Logs Pagination */}
+            {(logsData?.total ?? 0) > limit && (
+              <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 flex items-center justify-between text-xs">
+                <span className="text-[var(--text-muted)] text-sm">
+                  Showing page <strong className="text-[var(--text-primary)]">{page + 1}</strong> of <strong className="text-[var(--text-primary)]">{totalPages || 1}</strong> ({logsData?.total ?? 0} total)
+                </span>
 
-                      <td className="px-5 py-3.5">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-mono font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
-                          {log.action}
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-3.5 text-xs font-medium text-[var(--text-primary)]">
-                        {log.user_email || log.user_id || 'System'}
-                      </td>
-
-                      <td className="px-5 py-3.5 text-xs text-[var(--text-secondary)] max-w-md truncate">
-                        {log.message}
-                      </td>
-
-                      <td className="px-5 py-3.5 font-mono text-xs text-[var(--text-muted)]">
-                        {log.org_id || '—'}
-                      </td>
-
-                      <td className="px-5 py-3.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedLog(log)}
-                          className="p-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-                          title="Inspect raw audit payload"
-                        >
-                          <Eye size={14} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {/* Logs Pagination */}
-          {(logsData?.total ?? 0) > limit && (
-            <div className="px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 flex items-center justify-between text-xs">
-              <span className="text-[var(--text-muted)]">
-                Showing page <strong>{page + 1}</strong> of <strong>{totalPages || 1}</strong> ({logsData?.total ?? 0} total)
-              </span>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  disabled={page === 0}
-                  className="px-2.5 py-1.5 rounded border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
-                >
-                  <CaretLeft size={13} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                  disabled={page >= totalPages - 1}
-                  className="px-2.5 py-1.5 rounded border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
-                >
-                  <CaretRight size={13} />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.max(0, p - 1))}
+                    disabled={page === 0}
+                    className="px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] disabled:opacity-40 cursor-pointer shadow-2xs font-bold text-xs"
+                  >
+                    <CaretLeft size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                    disabled={page >= totalPages - 1}
+                    className="px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] disabled:opacity-40 cursor-pointer shadow-2xs font-bold text-xs"
+                  >
+                    <CaretRight size={14} />
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </section>
 
-      {/* ── Modal: Transaction Detail Inspector ─────────────────────────────── */}
+      {/* ── 6. Modal: Transaction Detail Inspector ─────────────────────────────── */}
       {selectedTransaction && (
         <div
-          className="fixed inset-0 z-[var(--z-gate,950)] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fadeUp"
+          className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSelectedTransaction(null);
           }}
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-xl rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden text-left relative z-10">
-            <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-elevated)]">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] flex items-center justify-center">
-                  <CreditCard size={18} weight="bold" />
+          <div className="w-full max-w-xl rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden text-left relative z-10 animate-in zoom-in-95 duration-150">
+            <div className="px-6 py-5 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-elevated)]">
+              <div className="flex items-center gap-3.5">
+                <div className="size-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                  <CreditCard size={20} weight="bold" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">
+                  <h3 className="text-base font-bold text-[var(--text-primary)] m-0">
                     Transaction: {selectedTransaction.payment_id}
                   </h3>
                   <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5 font-mono">
@@ -615,59 +788,59 @@ export default function AdminBillingPage() {
               <button
                 type="button"
                 onClick={() => setSelectedTransaction(null)}
-                className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors flex items-center justify-center cursor-pointer"
+                className="size-8 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors flex items-center justify-center cursor-pointer"
               >
-                <X size={15} />
+                <X size={16} />
               </button>
             </div>
 
-            <div className="p-5 space-y-4 text-xs sm:text-sm">
-              <div className="grid grid-cols-2 gap-3.5 p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+            <div className="p-6 space-y-4 text-sm">
+              <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Customer Email</span>
-                  <strong className="text-[var(--text-primary)] text-xs block truncate">{selectedTransaction.user_email}</strong>
+                  <span className="text-xs uppercase font-bold text-[var(--text-muted)] block">Customer Email</span>
+                  <strong className="text-[var(--text-primary)] text-sm block truncate mt-0.5">{selectedTransaction.user_email}</strong>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Workspace</span>
-                  <strong className="text-[var(--text-primary)] text-xs block truncate">{selectedTransaction.org_name}</strong>
+                  <span className="text-xs uppercase font-bold text-[var(--text-muted)] block">Workspace</span>
+                  <strong className="text-[var(--text-primary)] text-sm block truncate mt-0.5">{selectedTransaction.org_name}</strong>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Plan Tier</span>
-                  <strong className="text-[var(--accent-primary)] text-xs font-mono">{selectedTransaction.plan_id}</strong>
+                  <span className="text-xs uppercase font-bold text-[var(--text-muted)] block">Plan Tier</span>
+                  <strong className="text-indigo-400 text-sm font-mono block mt-0.5">{selectedTransaction.plan_id}</strong>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Amount (INR)</span>
-                  <strong className="text-emerald-500 text-xs font-mono font-bold">
+                  <span className="text-xs uppercase font-bold text-[var(--text-muted)] block">Amount (INR)</span>
+                  <strong className="text-emerald-400 text-sm font-mono font-black block mt-0.5">
                     ₹{selectedTransaction.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </strong>
                 </div>
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Raw Gateway Record
                   </span>
                   <button
                     type="button"
                     onClick={() => copyToClipboard(JSON.stringify(selectedTransaction, null, 2), 'Transaction JSON')}
-                    className="inline-flex items-center gap-1 text-[11px] text-[var(--accent-primary)] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs text-indigo-400 hover:underline cursor-pointer font-bold"
                   >
-                    <Copy size={12} />
+                    <Copy size={13} />
                     <span>Copy JSON</span>
                   </button>
                 </div>
-                <pre className="p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-mono text-[11px] text-[var(--text-secondary)] overflow-x-auto max-h-48 leading-relaxed">
+                <pre className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-mono text-xs text-[var(--text-secondary)] overflow-x-auto max-h-52 leading-relaxed">
                   {JSON.stringify(selectedTransaction, null, 2)}
                 </pre>
               </div>
             </div>
 
-            <div className="px-5 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between">
+            <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setSelectedTransaction(null)}
-                className="py-2 px-3.5 rounded-lg text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="py-2.5 px-4 rounded-xl text-sm font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer transition-colors"
               >
                 Close
               </button>
@@ -676,9 +849,9 @@ export default function AdminBillingPage() {
                 type="button"
                 onClick={() => handleDownloadPdf(selectedTransaction.payment_id)}
                 disabled={downloadingId === selectedTransaction.payment_id}
-                className="py-2 px-4 rounded-lg text-xs font-bold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="py-2.5 px-5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 transition-all flex items-center gap-2 cursor-pointer shadow-md shadow-indigo-500/25 disabled:opacity-50"
               >
-                <DownloadSimple size={14} weight="bold" />
+                <DownloadSimple size={16} weight="bold" />
                 <span>Download Tax Invoice PDF</span>
               </button>
             </div>
@@ -686,24 +859,24 @@ export default function AdminBillingPage() {
         </div>
       )}
 
-      {/* ── Modal: Audit Log Payload Inspector ───────────────────────────────── */}
+      {/* ── 7. Modal: Audit Log Payload Inspector ───────────────────────────────── */}
       {selectedLog && (
         <div
-          className="fixed inset-0 z-[var(--z-gate,950)] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fadeUp"
+          className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSelectedLog(null);
           }}
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-xl rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden text-left relative z-10">
-            <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-elevated)]">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] flex items-center justify-center">
-                  <Receipt size={18} weight="bold" />
+          <div className="w-full max-w-xl rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden text-left relative z-10 animate-in zoom-in-95 duration-150">
+            <div className="px-6 py-5 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-elevated)]">
+              <div className="flex items-center gap-3.5">
+                <div className="size-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                  <Receipt size={20} weight="bold" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[var(--text-primary)] m-0 font-mono">
+                  <h3 className="text-base font-bold text-[var(--text-primary)] m-0 font-mono">
                     {selectedLog.action}
                   </h3>
                   <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5">
@@ -714,45 +887,76 @@ export default function AdminBillingPage() {
               <button
                 type="button"
                 onClick={() => setSelectedLog(null)}
-                className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors flex items-center justify-center cursor-pointer"
+                className="size-8 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors flex items-center justify-center cursor-pointer"
               >
-                <X size={15} />
+                <X size={16} />
               </button>
             </div>
 
-            <div className="p-5 space-y-4 text-xs sm:text-sm">
-              <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] space-y-1">
-                <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Summary</span>
-                <p className="text-xs text-[var(--text-primary)] m-0 leading-relaxed font-medium">
+            <div className="p-6 space-y-4 text-sm">
+              <div className="grid grid-cols-2 gap-3 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+                <div>
+                  <span className="text-xs uppercase font-bold text-[var(--text-muted)] block">Actor / User</span>
+                  <strong className="text-[var(--text-primary)] text-sm block truncate mt-0.5">
+                    {selectedLog.user_name || selectedLog.user_email || 'System'}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-xs uppercase font-bold text-[var(--text-muted)] block">Email</span>
+                  <strong className="text-[var(--text-primary)] text-sm block truncate mt-0.5">
+                    {selectedLog.user_email || '—'}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-xs uppercase font-bold text-[var(--text-muted)] block">Target Workspace</span>
+                  <strong className="text-indigo-400 text-sm block truncate mt-0.5">
+                    {selectedLog.org_name || 'Personal Workspace'}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-xs uppercase font-bold text-[var(--text-muted)] block">Client IP / Severity</span>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-xs font-mono text-[var(--text-secondary)]">{selectedLog.ip_address || '—'}</span>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                      {selectedLog.level || 'INFO'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] space-y-1.5">
+                <span className="text-xs uppercase font-bold text-[var(--text-muted)] block">Summary</span>
+                <p className="text-sm text-[var(--text-primary)] m-0 leading-relaxed font-semibold">
                   {selectedLog.message}
                 </p>
               </div>
 
+
               <div>
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Audit Log Payload
                   </span>
                   <button
                     type="button"
                     onClick={() => copyToClipboard(JSON.stringify(selectedLog, null, 2), 'Audit Log JSON')}
-                    className="inline-flex items-center gap-1 text-[11px] text-[var(--accent-primary)] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs text-indigo-400 hover:underline cursor-pointer font-bold"
                   >
-                    <Copy size={12} />
+                    <Copy size={13} />
                     <span>Copy JSON</span>
                   </button>
                 </div>
-                <pre className="p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-mono text-[11px] text-[var(--text-secondary)] overflow-x-auto max-h-56 leading-relaxed">
+                <pre className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-mono text-xs text-[var(--text-secondary)] overflow-x-auto max-h-60 leading-relaxed">
                   {JSON.stringify(selectedLog, null, 2)}
                 </pre>
               </div>
             </div>
 
-            <div className="px-5 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-end">
+            <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-end">
               <button
                 type="button"
                 onClick={() => setSelectedLog(null)}
-                className="py-2 px-4 rounded-lg text-xs font-semibold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer shadow-xs"
+                className="py-2.5 px-5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 transition-all cursor-pointer shadow-md shadow-indigo-500/25"
               >
                 Close
               </button>
