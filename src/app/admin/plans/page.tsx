@@ -118,19 +118,20 @@ export default function AdminPlansPage() {
   const updateStatusMutation = useUpdatePlatformPlanStatus();
   const updateEntitlementsMutation = useUpdatePlanEntitlements();
 
-  // Filter State: ALL | ACTIVE | INACTIVE
+  // Filter State
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+  const [audienceFilter, setAudienceFilter] = useState<'ALL' | 'INDIVIDUAL' | 'BUSINESS'>('ALL');
 
   // Create / Edit Plan Modal State
   const [showPlanModal, setShowPlanModal] = useState(false);
   const [editingPlan, setEditingPlan] = useState<PlatformPlan | null>(null);
   const [planName, setPlanName] = useState('');
-  const [planTier, setPlanTier] = useState('FREE');
+  const [planTier, setPlanTier] = useState<string>('FREE');
   const [planAudience, setPlanAudience] = useState<'business' | 'individual' | 'all'>('business');
   const [planTagline, setPlanTagline] = useState('');
   const [planDescription, setPlanDescription] = useState('');
-  const [priceMonthly, setPriceMonthly] = useState(0);
-  const [isDefault, setIsDefault] = useState(false);
+  const [priceMonthly, setPriceMonthly] = useState<number>(0);
+  const [isDefault, setIsDefault] = useState<boolean>(false);
 
   // Quotas & Unlimited flags
   const [seatLimit, setSeatLimit] = useState<string>('3');
@@ -157,10 +158,20 @@ export default function AdminPlansPage() {
 
   const planList = Array.isArray(plans) ? plans : [];
 
+  const individualPlansCount = planList.filter((p) => p.audience === 'individual' || p.seat_limit === 1).length;
+  const businessPlansCount = planList.filter((p) => p.audience === 'business' || (p.seat_limit && p.seat_limit > 1) || p.tier === 'ENTERPRISE').length;
+
   const filteredPlans = planList.filter((p) => {
     const isActive = p.is_active !== false;
-    if (statusFilter === 'ACTIVE') return isActive;
-    if (statusFilter === 'INACTIVE') return !isActive;
+    if (statusFilter === 'ACTIVE' && !isActive) return false;
+    if (statusFilter === 'INACTIVE' && isActive) return false;
+
+    const isInd = p.audience === 'individual' || p.seat_limit === 1;
+    const isBiz = p.audience === 'business' || (p.seat_limit && p.seat_limit > 1) || p.tier === 'ENTERPRISE';
+
+    if (audienceFilter === 'INDIVIDUAL' && !isInd) return false;
+    if (audienceFilter === 'BUSINESS' && !isBiz) return false;
+
     return true;
   });
 
@@ -597,41 +608,85 @@ export default function AdminPlansPage() {
             </h2>
           </div>
 
-          <div className="inline-flex items-center p-1.5 bg-[var(--bg-elevated)] rounded-xl border border-[var(--border-default)] shadow-2xs self-start sm:self-auto">
-            <button
-              type="button"
-              onClick={() => setStatusFilter('ALL')}
-              className={`px-4 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer ${
-                statusFilter === 'ALL'
-                  ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-xs'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              All Plans ({planList.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('ACTIVE')}
-              className={`px-4 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer ${
-                statusFilter === 'ACTIVE'
-                  ? 'bg-[var(--bg-card)] text-emerald-400 shadow-xs'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              Active ({activePlansCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('INACTIVE')}
-              className={`px-4 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer ${
-                statusFilter === 'INACTIVE'
-                  ? 'bg-[var(--bg-card)] text-[var(--text-secondary)] shadow-xs'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              Inactive ({inactivePlansCount})
-            </button>
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Audience Segment Switcher */}
+            <div className="inline-flex items-center p-1.5 bg-[var(--bg-elevated)] rounded-xl border border-[var(--border-default)] shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setAudienceFilter('ALL')}
+                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                  audienceFilter === 'ALL'
+                    ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <Layers size={13} />
+                All ({planList.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setAudienceFilter('INDIVIDUAL')}
+                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                  audienceFilter === 'INDIVIDUAL'
+                    ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <User size={13} />
+                Personal / Solo ({individualPlansCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setAudienceFilter('BUSINESS')}
+                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                  audienceFilter === 'BUSINESS'
+                    ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <Building size={13} />
+                Business &amp; Teams ({businessPlansCount})
+              </button>
+            </div>
+
+            {/* Lifecycle Status Switcher */}
+            <div className="inline-flex items-center p-1 bg-[var(--bg-elevated)] rounded-xl border border-[var(--border-default)] shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setStatusFilter('ALL')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  statusFilter === 'ALL'
+                    ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-xs'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                All Status
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('ACTIVE')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  statusFilter === 'ACTIVE'
+                    ? 'bg-[var(--bg-card)] text-emerald-400 shadow-xs'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                Active ({activePlansCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('INACTIVE')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  statusFilter === 'INACTIVE'
+                    ? 'bg-[var(--bg-card)] text-[var(--text-secondary)] shadow-xs'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                Inactive ({inactivePlansCount})
+              </button>
+            </div>
           </div>
+
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
@@ -706,18 +761,21 @@ export default function AdminPlansPage() {
                       </h3>
                       <div className="flex items-baseline gap-1.5 mt-1.5">
                         <span className="font-mono text-3xl sm:text-4xl font-black text-[var(--text-primary)]">
-                          {plan.tier === 'ENTERPRISE' ? 'Custom' : `$${plan.price_monthly ?? 0}`}
+                          {plan.tier === 'ENTERPRISE' && (plan.price_monthly ?? 0) === 0
+                            ? 'Custom'
+                            : `₹${(plan.price_monthly ?? 0).toLocaleString('en-IN')}`}
                         </span>
                         <span className="text-sm text-[var(--text-muted)] font-semibold">
-                          {plan.tier === 'ENTERPRISE' ? 'pricing' : '/ mo'}
+                          {plan.tier === 'ENTERPRISE' && (plan.price_monthly ?? 0) === 0 ? 'contract' : '/ mo'}
                         </span>
                       </div>
                       {plan.tagline && (
-                        <p className="text-sm text-[var(--text-secondary)] mt-2 m-0 line-clamp-1">
+                        <p className="text-sm text-[var(--text-secondary)] mt-2 m-0 line-clamp-2">
                           {plan.tagline}
                         </p>
                       )}
                     </div>
+
 
                     {/* Quota Metrics Grid */}
                     <div className="p-4 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-3 text-sm font-mono">
@@ -977,7 +1035,7 @@ export default function AdminPlansPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="admin-plan-price" className="block text-[var(--text-secondary)] font-bold mb-1">
-                    Catalog Price ($ / Month)
+                    Catalog Price (₹ / Month INR)
                   </label>
                   <input
                     id="admin-plan-price"
@@ -989,9 +1047,10 @@ export default function AdminPlansPage() {
                     className="w-full px-3.5 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] font-mono font-bold focus:outline-none focus:border-indigo-500"
                   />
                   <span className="text-[10px] text-[var(--text-muted)] font-medium leading-tight block mt-1">
-                    Used for internal catalog presentation.
+                    Standard monthly tier price in Indian Rupees (INR).
                   </span>
                 </div>
+
                 <div className="flex flex-col justify-between">
                   <div>
                     <label htmlFor="admin-plan-seats" className="block text-[var(--text-secondary)] font-bold mb-1">
