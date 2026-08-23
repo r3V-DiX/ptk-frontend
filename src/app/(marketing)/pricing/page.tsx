@@ -76,13 +76,13 @@ export default function PricingPage() {
         // Fallback standard plans
         setPlans([
           {
-            id: 'plan_free_personal',
+            id: 'plan_individual_free',
             name: 'Community Free',
             tier: 'FREE',
             audience: 'individual',
             tagline: 'Ideal for solo developers, students, and essential security auditing',
             description: 'Core security scanning with fair daily reset quotas',
-            price_label: '$0 / month',
+            price_label: '₹0 / month',
             price_monthly: 0,
             is_default: true,
             seat_limit: 1,
@@ -107,8 +107,8 @@ export default function PricingPage() {
             audience: 'individual',
             tagline: 'Built for bug bounty hunters, pentesters, and active security engineers',
             description: 'Full scanner toolsuite with AI remediation & export formats',
-            price_label: '$29 / month',
-            price_monthly: 29,
+            price_label: '₹2,499 / month',
+            price_monthly: 2499,
             is_default: false,
             seat_limit: 1,
             max_targets: 25,
@@ -128,21 +128,21 @@ export default function PricingPage() {
             highlighted: true,
           },
           {
-            id: 'plan_business_free',
-            name: 'Team Starter (Free)',
+            id: 'plan_business_starter',
+            name: 'Team Starter',
             tier: 'FREE',
             audience: 'business',
             tagline: 'For engineering teams getting started with continuous perimeter security',
             description: 'Multi-seat team workspace with essential scanning capabilities',
-            price_label: '$0 / month',
+            price_label: '₹0 / month',
             price_monthly: 0,
             is_default: false,
             seat_limit: 3,
             max_targets: 5,
             max_scans_per_month: 50,
-            max_scans_per_day: 4,
+            max_scans_per_day: 5,
             features: [
-              '4 scans per day (resets at 00:00 UTC)',
+              '5 scans per day (resets at 00:00 UTC)',
               '50 scans per month',
               '5 active targets',
               'Up to 3 team members',
@@ -159,8 +159,8 @@ export default function PricingPage() {
             audience: 'business',
             tagline: 'For fast-moving security teams requiring automated compliance & bulk scanning',
             description: 'High-capacity scanning, bulk discovery & scheduling',
-            price_label: '$99 / month',
-            price_monthly: 99,
+            price_label: '₹7,999 / month',
+            price_monthly: 7999,
             is_default: false,
             seat_limit: 10,
             max_targets: 50,
@@ -181,13 +181,13 @@ export default function PricingPage() {
           },
           {
             id: 'plan_enterprise',
-            name: 'Enterprise',
+            name: 'Enterprise Dedicated',
             tier: 'ENTERPRISE',
             audience: 'business',
             tagline: 'For enterprises demanding custom runners, compliance, and dedicated support',
             description: 'Dedicated infrastructure with tailored SLAs and integrations',
-            price_label: 'Custom',
-            price_monthly: 0,
+            price_label: '₹24,999 / month',
+            price_monthly: 24999,
             is_default: false,
             seat_limit: null,
             max_targets: null,
@@ -649,7 +649,7 @@ export default function PricingPage() {
                         {price > 0 ? (
                           <>
                             <span style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 38, fontWeight: 800, color: 'var(--mk-text)' }}>
-                              ${finalPrice}
+                              ₹{finalPrice.toLocaleString('en-IN')}
                             </span>
                             <span style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 13, color: 'var(--mk-text-muted)' }}>
                               / month
@@ -662,7 +662,7 @@ export default function PricingPage() {
                         ) : (
                           <>
                             <span style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 38, fontWeight: 800, color: 'var(--mk-text)' }}>
-                              $0
+                              ₹0
                             </span>
                             <span style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 13, color: 'var(--mk-text-muted)' }}>
                               / forever free
@@ -671,9 +671,9 @@ export default function PricingPage() {
                         )}
                       </div>
                       {annualBilling && price > 0 && (
-                        <p style={{ fontSize: 11, color: 'var(--mk-success)', fontWeight: 600, margin: '4px 0 0 0' }}>
-                          Billed annually (${finalPrice * 12}/year)
-                        </p>
+                        <div style={{ fontSize: 11, color: 'var(--mk-accent-text)', marginTop: 4, fontWeight: 600 }}>
+                          Billed annually (₹{(finalPrice * 12).toLocaleString('en-IN')}/yr) · Save 20%
+                        </div>
                       )}
                     </div>
 

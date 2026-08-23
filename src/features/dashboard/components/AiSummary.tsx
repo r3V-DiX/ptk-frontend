@@ -17,7 +17,7 @@
 //
 // FI-4.5 — Refined spacing, typography, and icon consistency.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import {
   Sparkles, ArrowUpRight, ArrowDownRight, ChevronRight, Cpu,
@@ -30,6 +30,7 @@ import { WidgetState } from './DashBits';
 import { timeAgo } from '@/lib/utils/time';
 import { scoreColor, sevColor } from '@/components/shell/copilot-types';
 import type { BriefingData } from '@/components/shell/copilot-types';
+import { AiAnalysisModal } from './AiAnalysisModal';
 
 interface AiSummaryProps {
   className?: string;
@@ -147,20 +148,24 @@ const SECTION_ICONS = {
 
 function BriefHeader({ onOpenCopilot }: { onOpenCopilot: () => void }) {
   return (
-    <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+    <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5 bg-[var(--bg-elevated)]/40">
       <div className="min-w-0">
-        <p className="dash-kicker inline-flex items-center gap-1.5">
-          <Sparkles size={12} strokeWidth={2} className="text-[var(--accent-primary)]" />
-          Security briefing
-        </p>
-        <h2 className="dash-card-title">AI operational brief</h2>
+        <div className="flex items-center gap-2">
+          <span className="flex size-5 items-center justify-center rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
+            <Sparkles size={11} strokeWidth={2.2} />
+          </span>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
+            AI Security Intelligence
+          </span>
+        </div>
+        <h2 className="dash-card-title mt-0.5">Operational Briefing</h2>
       </div>
       <button
         type="button"
         onClick={onOpenCopilot}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-inverse)] transition-[background-color,transform] duration-150 ease-out hover:bg-[color-mix(in_srgb,var(--accent-primary)_88%,white)] motion-safe:active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-inverse)] shadow-2xs transition-all hover:bg-[var(--accent-primary-hover)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
       >
-        <Sparkles size={13} strokeWidth={2} /> Open Copilot
+        <Sparkles size={12} strokeWidth={2} /> Ask Copilot
       </button>
     </header>
   );
@@ -171,6 +176,8 @@ export function AiSummary({ className }: AiSummaryProps) {
   const [dismissed, setDismissed] = useState(false);
   const [status, setStatus] = useState<'loading' | 'unavailable' | 'done'>('loading');
   const [briefing, setBriefing] = useState<BriefingData | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const viewAnalysisBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -233,114 +240,100 @@ export function AiSummary({ className }: AiSummaryProps) {
   const next = briefing ? suggestedAction(briefing.needs_attention) : null;
 
   return (
-    <section className={`dash-briefing motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] [animation-delay:230ms] ${className ?? ''}`}>
-      <BriefHeader onOpenCopilot={openCopilot} />
+    <>
+      <section className={`dash-briefing flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs transition-all hover:border-[var(--border-strong)] motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] [animation-delay:230ms] ${className ?? ''}`}>
+        <BriefHeader onOpenCopilot={openCopilot} />
 
-      <div className="flex flex-col gap-4 px-5 py-4">
-        {status === 'loading' ? (
-          <WidgetState loading message="Preparing your briefing…" />
-        ) : (
-          briefing && (
-            <>
-              {/* Score snapshot — the anchor of the brief */}
-              <div className="flex items-center gap-3">
-                <span className="dash-metric-lg" style={{ color: scoreColor(briefing.current_score) }}>
-                  {briefing.current_score}
-                </span>
-                <div className="flex flex-col gap-1">
-                  <DeltaChip delta={briefing.score_delta} />
-                  <span className="dash-caption">vs last briefing</span>
-                </div>
-              </div>
-
-              {/* Today's Highlights */}
-              <div className="flex flex-col gap-2 rounded-lg border border-border bg-[var(--bg-elevated)] px-3.5 py-3">
-                <SectionLabel icon={SECTION_ICONS.highlights}>Today&apos;s highlights</SectionLabel>
-                <p className="m-0 text-sm leading-relaxed text-foreground">{briefing.score_summary}</p>
-              </div>
-
-              {/* Key Risks */}
-              <div className="flex flex-col gap-2">
-                <SectionLabel icon={SECTION_ICONS.risks}>Key risks</SectionLabel>
-                <AttentionList items={briefing.needs_attention} />
-              </div>
-
-              {/* Recommendations — numbered for scannability */}
-              {recs.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <SectionLabel icon={SECTION_ICONS.recommendations}>Recommendations</SectionLabel>
-                  <ul className="flex flex-col gap-1">
-                    {recs.map((r, i) => (
-                      <li key={r.label}>
-                        <Link
-                          href={r.href}
-                          className="group/rec inline-flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-xs font-medium text-secondary-foreground no-underline transition-colors hover:bg-[var(--bg-elevated)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-primary)]"
-                        >
-                          <span aria-hidden="true" className="flex size-4 shrink-0 items-center justify-center rounded-full bg-[var(--accent-subtle)] text-xs font-bold text-[var(--accent-primary)]">
-                            {i + 1}
-                          </span>
-                          <span className="min-w-0 flex-1">{r.label}</span>
-                          <ChevronRight size={12} strokeWidth={2} className="shrink-0 text-muted-foreground opacity-0 transition-[opacity,transform] duration-150 ease-out group-hover/rec:translate-x-0.5 group-hover/rec:opacity-100" />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Positive Signals */}
-              {briefing.positive_note && (
-                <div className="flex flex-col gap-2 rounded-lg border border-border bg-[var(--bg-elevated)] px-3.5 py-3">
-                  <SectionLabel icon={SECTION_ICONS.positive}>Positive signals</SectionLabel>
-                  <p className="m-0 text-xs leading-relaxed text-[var(--status-success)]">{briefing.positive_note}</p>
-                </div>
-              )}
-
-              {/* Recent changes — only when there's a story to tell */}
-              {briefing.change_reason && (
-                <div className="flex flex-col gap-2">
-                  <SectionLabel icon={SECTION_ICONS.changes}>Recent changes</SectionLabel>
-                  <p className="m-0 text-xs leading-relaxed text-muted-foreground">{briefing.change_reason}</p>
-                </div>
-              )}
-
-              {/* Recommended Next Action */}
-              {next && (
-                <div className="flex flex-col gap-2 border-t border-border pt-3.5">
-                  <SectionLabel icon={SECTION_ICONS.nextAction}>Recommended next action</SectionLabel>
-                  <Link
-                    href={next.href}
-                    className="group/next inline-flex items-center justify-between gap-2 rounded-md bg-[var(--accent-primary)] px-3 py-2 text-xs font-semibold text-[var(--text-inverse)] no-underline transition-[background-color,box-shadow,transform] duration-150 ease-out hover:bg-[color-mix(in_srgb,var(--accent-primary)_88%,white)] hover:shadow-md motion-safe:active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
-                  >
-                    {next.label}
-                    <ChevronRight size={13} strokeWidth={2} className="transition-transform duration-150 ease-out group-hover/next:translate-x-0.5" />
-                  </Link>
-                </div>
-              )}
-
-              {/* Sources — model + generated time (honest provenance) */}
-              <div className="flex items-center justify-between gap-3 border-t border-border pt-2.5">
-                <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                  <Cpu size={12} strokeWidth={2} className="shrink-0" />
-                  <span className="truncate">{briefing.model}</span>
-                </span>
-                <div className="flex shrink-0 items-center gap-3">
-                  <span className="text-xs text-muted-foreground">
-                    Updated {briefing.generated_at ? timeAgo(briefing.generated_at) : 'recently'}
+        <div className="flex flex-col gap-3.5 px-5 py-4">
+          {status === 'loading' ? (
+            <WidgetState loading message="Preparing your briefing…" />
+          ) : (
+            briefing && (
+              <>
+                {/* Score snapshot + Summary */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-3xl font-black tracking-tight" style={{ color: scoreColor(briefing.current_score) }}>
+                      {briefing.current_score}
+                    </span>
+                    <div className="flex flex-col gap-0.5">
+                      <DeltaChip delta={briefing.score_delta} />
+                      <span className="text-[10px] text-[var(--text-muted)] font-medium">vs last briefing</span>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-mono text-[var(--text-muted)]">
+                    <Cpu size={11} className="shrink-0" />
+                    <span className="truncate max-w-[110px]">{briefing.model}</span>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => { dismissBriefing(); setDismissed(true); }}
-                    className="text-xs text-muted-foreground underline-offset-2 transition-colors hover:text-secondary-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-primary)]"
-                  >
-                    Dismiss 24h
-                  </button>
                 </div>
-              </div>
-            </>
-          )
-        )}
-      </div>
-    </section>
+
+                {/* Score highlights narrative */}
+                <p className="m-0 text-xs sm:text-[13px] leading-relaxed text-[var(--text-primary)] font-medium">
+                  {briefing.score_summary}
+                </p>
+
+                {/* Top Priority Action */}
+                {briefing.needs_attention && briefing.needs_attention.length > 0 && (
+                  <div className="flex flex-col gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      Top Priority
+                    </span>
+                    <div className="flex items-center gap-2 rounded-lg bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)]">
+                      <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--sev-critical)] shrink-0" />
+                      <span className="truncate flex-1">{briefing.needs_attention[0]}</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Actions: View Full Analysis + Ask Copilot */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
+                  <div className="flex items-center gap-2">
+                    <button
+                      ref={viewAnalysisBtnRef}
+                      type="button"
+                      onClick={() => setModalOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-inverse)] shadow-2xs hover:bg-[var(--accent-primary-hover)] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+                    >
+                      <Sparkles size={12} />
+                      <span>View full analysis</span>
+                    </button>
+
+                    {next && (
+                      <Link
+                        href={next.href}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-all shadow-2xs no-underline"
+                      >
+                        <span>{next.label}</span>
+                        <ChevronRight size={11} strokeWidth={2.2} />
+                      </Link>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 text-[10px] text-[var(--text-muted)]">
+                    <span>{briefing.generated_at ? timeAgo(briefing.generated_at) : 'recently'}</span>
+                    <span>•</span>
+                    <button
+                      type="button"
+                      onClick={() => { dismissBriefing(); setDismissed(true); }}
+                      className="hover:text-[var(--text-secondary)] hover:underline cursor-pointer"
+                    >
+                      Dismiss 24h
+                    </button>
+                  </div>
+                </div>
+              </>
+            )
+          )}
+        </div>
+      </section>
+
+      {/* Center Modal with Full Analysis */}
+      <AiAnalysisModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        briefing={briefing}
+        triggerRef={viewAnalysisBtnRef}
+      />
+    </>
   );
 }

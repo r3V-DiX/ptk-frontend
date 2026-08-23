@@ -28,6 +28,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         auth.otpLoading,
         auth.otpSent,
         auth.otpExpiresIn,
+        auth.activeOrgId,
+        auth.activeWorkspaceId,
+        auth.identityId,
+        auth.sessionId,
+        auth.hasV2Session,
     ]);
     return <AuthContext.Provider value={memoizedAuth}>{children}</AuthContext.Provider>;
 }

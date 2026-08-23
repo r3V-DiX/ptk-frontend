@@ -187,10 +187,9 @@ function OrgStrip({ lastScanAt }: { lastScanAt: string | null }) {
 export function DashboardHero({
   score, trend, prevScore, critical, high, totalV,
   newThisWeek, fixedTotal, scansThisWeek, activeScans, lastScanAt,
-  assetsScanned, assetsTotal, scoreHistory,
-}: DashboardHeroProps) {
+  assetsScanned, assetsTotal, scoreHistory, className,
+}: DashboardHeroProps & { className?: string }) {
   const { user } = useAuth();
-  const openCopilot = useShellStore((s) => s.openCopilot);
   const fullName = getFullName(user);
   const firstName = fullName.split(' ')[0] || 'there';
 
@@ -203,132 +202,84 @@ export function DashboardHero({
     : trend === 'declining' || trend === 'worsening' ? TrendingDown : Minus;
 
   const headline =
-    critical > 0 ? `${critical} critical issue${critical !== 1 ? 's' : ''} require${critical === 1 ? 's' : ''} immediate action`
-    : high > 0   ? `${high} high-severity issue${high !== 1 ? 's' : ''} need${high === 1 ? 's' : ''} attention`
-    : totalV > 0 ? `${totalV} open findings — no critical issues`
+    critical > 0 ? `${critical} critical issue${critical !== 1 ? 's' : ''} require immediate action`
+    : high > 0   ? `${high} high-severity issue${high !== 1 ? 's' : ''} need attention`
+    : totalV > 0 ? `${totalV} open findings — no critical flaws`
     :              'No open vulnerabilities detected';
 
   return (
-    <section className="dash-hero relative min-w-0 overflow-hidden rounded-lg border border-border bg-card shadow-card motion-safe:animate-[ptk-slide-up_350ms_ease-out_both]">
-      {/* Section heading — the page's single h1 ("Security Dashboard") is
-          owned by DashboardShell; the hero contributes the first h2. */}
-      <h2 className="sr-only">Security Overview</h2>
+    <section className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 shadow-xs transition-all hover:border-[var(--border-strong)] motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] ${className ?? ''}`}>
+      <h2 className="sr-only">Security Posture</h2>
 
-      {/* ── Header — org identity + actions ─────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-border px-5 py-3.5">
+      {/* Header — Org Identity & Quick View */}
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
         <OrgStrip lastScanAt={lastScanAt} />
-
-        <div className="flex flex-wrap items-center gap-2">
+        {critical > 0 ? (
           <Link
-            href="/dashboard/scans/new"
-            className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-sm font-semibold text-[var(--text-inverse)] no-underline transition-[background-color,box-shadow,transform] duration-150 ease-out hover:bg-[color-mix(in_srgb,var(--accent-primary)_88%,white)] hover:shadow-md motion-safe:active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+            href="/dashboard/findings?severity=critical"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sev-critical-text)] hover:underline no-underline"
           >
-            <Play size={14} fill="currentColor" /> New Scan
+            <span>Critical triage</span>
+            <ChevronRight size={13} strokeWidth={2.2} />
           </Link>
-          {critical > 0 ? (
-            <Link
-              href="/dashboard/findings?severity=critical"
-              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] px-3.5 py-2 text-sm font-medium text-[var(--sev-critical-text)] no-underline transition-colors hover:border-[var(--sev-critical-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sev-critical-text)]"
-            >
-              <ScanSearch size={14} strokeWidth={2} /> View critical
-            </Link>
-          ) : (
-            <Link
-              href="/dashboard/findings"
-              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-border px-3.5 py-2 text-sm text-secondary-foreground no-underline transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
-            >
-              All findings →
-            </Link>
-          )}
-        </div>
+        ) : (
+          <Link
+            href="/dashboard/findings"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-primary)] hover:underline no-underline"
+          >
+            <span>All findings</span>
+            <ChevronRight size={13} strokeWidth={2.2} />
+          </Link>
+        )}
       </div>
 
-      {/* ── Body — score flows into the narrative, no dividers ─────── */}
-      <div className="grid gap-6 px-5 py-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.6fr)] lg:gap-10 lg:px-6 lg:py-6">
-        {/* Score — halo + arc + trend + 30-day sparkline */}
-        <div className="flex min-w-0 flex-col items-center justify-center gap-3 lg:flex-row lg:items-center lg:gap-6">
-          <div className="dash-score-halo relative flex shrink-0 items-center justify-center">
-            <ScoreArc score={score} radius={46} />
-          </div>
-          <div className="flex min-w-0 flex-col items-center gap-2 lg:items-start">
+      {/* Body — Score Arc + Posture Summary */}
+      <div className="mt-4 flex flex-col sm:flex-row items-center gap-5 sm:gap-6">
+        {/* Score Visual */}
+        <div className="relative flex shrink-0 items-center justify-center">
+          <ScoreArc score={score} radius={44} />
+        </div>
+
+        {/* Narrative & Metrics */}
+        <div className="flex flex-col min-w-0 w-full">
+          <div className="flex flex-wrap items-center gap-2">
             <span
               className="rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wide"
               style={{ color: riskClr, backgroundColor: `color-mix(in srgb, ${riskClr} 14%, transparent)` }}
             >
               {RISK_LABEL(score)}
             </span>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
               <TrendIcon size={13} strokeWidth={2} style={{ color: trendClr }} />
               <span style={{ color: trendClr }}>{TREND_LABEL(trend)}</span>
               <span>·</span>
               <span style={{ color }}>{label}</span>
             </div>
             <ScoreDelta score={score} prevScore={prevScore} />
-
-            {scoreHistory.length >= 2 && (
-              <div className="mt-0.5 flex flex-col items-center gap-1 lg:items-start">
-                <ScoreSparkline data={scoreHistory} />
-                <span className="dash-caption">Score · last 30 days</span>
-              </div>
-            )}
           </div>
-        </div>
 
-        {/* Narrative + findings + activity + AI recommendation */}
-        <div className="flex min-w-0 flex-col justify-center gap-3">
-          <p
-            className={`dash-narrative ${critical > 0 ? '!text-[var(--sev-critical-text)]' : ''}`}
-          >
-            {firstName}, {headline.charAt(0).toLowerCase() + headline.slice(1)}
+          <p className={`mt-2 font-medium text-xs sm:text-sm text-[var(--text-primary)] leading-snug truncate ${critical > 0 ? '!text-[var(--sev-critical-text)] font-semibold' : ''}`}>
+            {headline}
           </p>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--sev-critical-text)]">
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-md border border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sev-critical-text)]">
               {critical} critical
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sev-high-border)] bg-[var(--sev-high-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--sev-high-text)]">
+            <span className="inline-flex items-center gap-1 rounded-md border border-[var(--sev-high-border)] bg-[var(--sev-high-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sev-high-text)]">
               {high} high
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-secondary-foreground">
+            <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
               {totalV} open
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-            <span><b className="font-semibold text-secondary-foreground">{newThisWeek}</b> new this week</span>
-            <span><b className="font-semibold text-secondary-foreground">{fixedTotal}</b> resolved</span>
-            <span><b className="font-semibold text-secondary-foreground">{scansThisWeek}</b> scans this week</span>
-            {activeScans > 0 && (
-              <span className="inline-flex items-center gap-1.5 text-[var(--score-up)]">
-                <span className="relative flex size-2">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-[var(--score-up)] opacity-70 motion-reduce:hidden" />
-                  <span className="relative inline-flex size-2 rounded-full bg-[var(--score-up)]" />
-                </span>
-                {activeScans} running
-              </span>
-            )}
-          </div>
-
-          <Coverage scanned={assetsScanned} total={assetsTotal} />
-
-          {lastScanAt && (
-            <span className="dash-caption">
-              Updated <b className="font-semibold text-secondary-foreground">{timeAgo(lastScanAt)}</b>
-            </span>
+          {scoreHistory.length >= 2 && (
+            <div className="mt-3 flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
+              <ScoreSparkline data={scoreHistory} />
+              <span className="text-[10px] text-[var(--text-muted)] font-mono">30d trend</span>
+            </div>
           )}
-
-          {/* AI recommendation affordance — no fetch, opens the drawer */}
-          <button
-            type="button"
-            onClick={openCopilot}
-            className="inline-flex w-fit items-center gap-1.5 rounded-md border border-border bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-[var(--accent-border)] hover:text-secondary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
-          >
-            <Sparkles size={13} strokeWidth={2} className="text-[var(--accent-primary)]" />
-            <span className="font-medium">AI operational briefing</span>
-            <span className="inline-flex items-center text-[var(--accent-primary)]">
-              Open <ChevronRight size={12} strokeWidth={2} />
-            </span>
-          </button>
         </div>
       </div>
     </section>

@@ -31,36 +31,47 @@ function SkeletonBlock({ className }: { className?: string }) {
 
 export function DashboardSkeleton() {
   return (
-    <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading dashboard">
-      {/* Executive hero — one cohesive surface */}
-      <SkeletonBlock className="h-64 rounded-lg" />
+    <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading dashboard">
+      {/* 1 · Executive hero */}
+      <SkeletonBlock className="h-64 rounded-2xl" />
 
-      {/* Quick actions */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <SkeletonBlock key={`qa-${i}`} className="h-28 rounded-lg" />
-        ))}
-      </div>
+      {/* Quick actions toolbar */}
+      <SkeletonBlock className="h-12 rounded-xl" />
 
-      {/* KPI strip */}
+      {/* 2 · Needs attention (tri-column panel) */}
+      <SkeletonBlock className="h-56 rounded-2xl" />
+
+      {/* 3 · KPI strip */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {Array.from({ length: 6 }).map((_, i) => (
-          <SkeletonBlock key={`kpi-${i}`} className="h-24 rounded-lg" />
+          <SkeletonBlock key={`kpi-${i}`} className="h-24 rounded-2xl" />
         ))}
       </div>
 
-      {/* Risk distribution */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SkeletonBlock className="h-64 rounded-lg" />
-        <SkeletonBlock className="h-64 rounded-lg" />
-        <SkeletonBlock className="h-56 rounded-lg lg:col-span-2" />
+      {/* Scan Health & Coverage */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <SkeletonBlock className="h-48 rounded-2xl" />
+        <SkeletonBlock className="h-48 rounded-2xl" />
       </div>
 
-      {/* Lower grid — live activity + needs attention */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <SkeletonBlock className="h-80 rounded-lg lg:col-span-2" />
-        <SkeletonBlock className="h-80 rounded-lg" />
+      {/* 4 · Risk distribution */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SkeletonBlock className="h-64 rounded-2xl" />
+        <SkeletonBlock className="h-64 rounded-2xl" />
+        <SkeletonBlock className="h-56 rounded-2xl lg:col-span-2" />
       </div>
+
+      {/* 5 · Activity + Intelligence */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SkeletonBlock className="h-80 rounded-2xl" />
+        <SkeletonBlock className="h-80 rounded-2xl" />
+      </div>
+
+      {/* 6 · Recent Reports */}
+      <SkeletonBlock className="h-44 rounded-2xl" />
+
+      {/* 7 · Plan & Usage */}
+      <SkeletonBlock className="h-36 rounded-2xl" />
     </div>
   );
 }

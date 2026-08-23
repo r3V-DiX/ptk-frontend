@@ -19,7 +19,8 @@ import { DashboardHero } from './DashboardHero';
 import { QuickActions } from './QuickActions';
 import { PlanUsageCard } from './PlanUsageCard';
 import { SecurityKpis } from './SecurityKpis';
-import { RiskDistribution } from './RiskDistribution';
+import { ScanHealthCard, SecurityCoverageCard } from './DashBits';
+import { SeverityDistributionCard, PostureTrendCard } from './RiskDistribution';
 import { LiveActivity } from './LiveActivity';
 import { NeedsAttention } from './NeedsAttention';
 import { AiSummary } from './AiSummary';
@@ -31,7 +32,7 @@ type FetchStatus = 'loading' | 'error' | 'done';
 const EMPTY_SEVERITY = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
 
 export function DashboardShell() {
-  const { user } = useAuth();
+  const { user, activeOrgId, activeWorkspaceId } = useAuth();
   const fullName = getFullName(user);
 
   const [data, setData]         = useState<ExtendedDashboardData | null>(null);
@@ -51,7 +52,7 @@ export function DashboardShell() {
   // sessions (no V2 bearer) are unaffected — this concept is V2-only.
   const hasV2Session = sessionStore.hasSession();
   const sessionQuery = useQuery({
-    queryKey: ONBOARDING_SESSION_KEY,
+    queryKey: [...ONBOARDING_SESSION_KEY, activeOrgId, activeWorkspaceId],
     queryFn: () => authServiceV2.getV2Session(),
     enabled: hasV2Session,
   });
@@ -107,18 +108,20 @@ export function DashboardShell() {
     setStatus((prev) => (prev === 'loading' ? 'error' : prev));
   }, []);
 
+  // Reload and reset status on workspace or context changes
   useEffect(() => {
-    // Explicit dependency, not a timer — wait for the live workspace-context
-    // read to resolve one way or another before firing anything.
+    setStatus('loading');
+  }, [activeOrgId, activeWorkspaceId]);
+
+  useEffect(() => {
     if (workspaceContextResolving) return;
     let cancelled = false;
     loadDashboard(hasWorkspace)
       .then((r) => { if (!cancelled) applyResults(r); })
       .catch((err) => { if (!cancelled) failLoad(err); });
     return () => { cancelled = true; };
-  }, [workspaceContextResolving, hasWorkspace, loadDashboard, applyResults, failLoad]);
+  }, [workspaceContextResolving, hasWorkspace, activeOrgId, activeWorkspaceId, loadDashboard, applyResults, failLoad]);
 
-  // Poll — fast while scans are active, slow otherwise.
   const activeScans = data?.scan_stats?.active_scans ?? 0;
   useEffect(() => {
     if (workspaceContextResolving) return;
@@ -135,12 +138,13 @@ export function DashboardShell() {
 
   if (status === 'error' && !data) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-lg border border-border bg-card px-6 py-14 text-center shadow-card">
-        <p className="m-0 text-sm text-[var(--danger-text)]">Failed to load dashboard data</p>
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-12 text-center shadow-xs">
+        <h2 className="text-base font-bold text-[var(--text-primary)]">Unable to load security dashboard</h2>
+        <p className="mt-1 text-xs text-[var(--text-muted)]">Check your network connection and credentials.</p>
         <button
           type="button"
           onClick={() => { setStatus('loading'); loadDashboard(hasWorkspace).then(applyResults).catch(failLoad); }}
-          className="rounded-md border border-border bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-medium text-secondary-foreground transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--text-inverse)] transition-all hover:bg-[var(--accent-primary-hover)] shadow-2xs"
         >
           Retry
         </button>
@@ -156,8 +160,7 @@ export function DashboardShell() {
   const high      = vuln?.by_severity?.high ?? 0;
   const score     = Math.round(insights?.security_score ?? 0);
 
-  // Empty first-run state — no scans have ever run.
-  if ((scans?.total_scans ?? 0) === 0) {
+  if ((scans?.total_scans ?? 0) === 0 && targets.length === 0) {
     return <DashboardEmpty fullName={fullName} />;
   }
 
@@ -165,15 +168,6 @@ export function DashboardShell() {
   const failedScans = recentScans.filter((s) => s.status === 'failed' || s.status === 'timeout');
   const lastScanAt = data?.last_scan_at ?? recentScans.find((s) => s.completed_at)?.completed_at ?? null;
 
-  // Asset types from the target list.
-  const typeCount = new Map<string, number>();
-  for (const t of targets) {
-    const type = t.type || 'unknown';
-    typeCount.set(type, (typeCount.get(type) ?? 0) + 1);
-  }
-  const assetTypes = Array.from(typeCount.entries()).map(([type, count]) => ({ type, count }));
-
-  // FI-3.5 derived metrics — all honest, no new fetches.
   const prevScore = scoreHistory.length >= 2 ? scoreHistory[scoreHistory.length - 2].score : null;
   const assetsScanned = targets.filter((t) => (t.stats?.total_scans ?? 0) > 0).length;
   const atRiskCount = targets.filter(
@@ -181,34 +175,45 @@ export function DashboardShell() {
   ).length;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4 sm:gap-5">
       <h1 className="sr-only">Security Dashboard</h1>
 
-      {/* 1 · How healthy are we? */}
-      <DashboardHero
-        score={score}
-        trend={insights?.trend}
-        prevScore={prevScore}
-        critical={critical}
-        high={high}
-        totalV={totalV}
-        newThisWeek={vuln?.new_this_week ?? 0}
-        fixedTotal={vuln?.fixed_vulnerabilities ?? 0}
-        scansThisWeek={scans?.this_week ?? 0}
-        activeScans={activeScans}
-        lastScanAt={lastScanAt}
-        assetsScanned={assetsScanned}
-        assetsTotal={targets.length}
-        scoreHistory={scoreHistory}
-      />
+      {/* ── 1. Top Security Command Row (5:4:3 ratio on desktop) ── */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4 items-stretch">
+        <DashboardHero
+          score={score}
+          trend={insights?.trend}
+          prevScore={prevScore}
+          critical={critical}
+          high={high}
+          totalV={totalV}
+          newThisWeek={vuln?.new_this_week ?? 0}
+          fixedTotal={vuln?.fixed_vulnerabilities ?? 0}
+          scansThisWeek={scans?.this_week ?? 0}
+          activeScans={activeScans}
+          lastScanAt={lastScanAt}
+          assetsScanned={assetsScanned}
+          assetsTotal={targets.length}
+          scoreHistory={scoreHistory}
+          className="xl:col-span-5"
+        />
 
-      {/* 2 · What can I do right now? */}
-      <QuickActions />
+        <ScanHealthCard
+          totalScans={scans?.total_scans ?? 0}
+          completedScans={scans?.completed_scans ?? 0}
+          failedScans={scans?.failed_scans ?? 0}
+          activeScans={activeScans}
+          lastScanAt={lastScanAt}
+          className="xl:col-span-4"
+        />
 
-      {/* Subscription & Live Usage Quotas */}
-      <PlanUsageCard />
+        <SecurityCoverageCard
+          targets={targets}
+          className="md:col-span-2 xl:col-span-3"
+        />
+      </div>
 
-      {/* 3 · At-a-glance numbers */}
+      {/* ── 2. Executive Security KPI Strip (6-col) ── */}
       <SecurityKpis
         assets={targets.length}
         scans={scans?.total_scans ?? 0}
@@ -220,28 +225,38 @@ export function DashboardShell() {
         scansThisWeek={scans?.this_week ?? 0}
       />
 
-      {/* 4 · What needs attention? — promoted to a full-width panel */}
-      <NeedsAttention
-        failedScans={failedScans}
-        openFindings={critical + high}
-        atRiskCount={atRiskCount}
-      />
+      {/* ── 3. Operational Priority Row (8:4 ratio on desktop) ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <NeedsAttention
+          failedScans={failedScans}
+          openFindings={critical + high}
+          atRiskCount={atRiskCount}
+          className="lg:col-span-8"
+        />
 
-      {/* 5 · Where is the risk? — operational analytics */}
-      <RiskDistribution
-        bySeverity={vuln?.by_severity ?? EMPTY_SEVERITY}
-        assetTypes={assetTypes}
-        scoreHistory={scoreHistory}
-      />
-
-      {/* 6 · What is happening now? + 7 · What should we do? */}
-      <div className="grid gap-4 lg:grid-cols-2 items-start">
-        <LiveActivity recentScans={recentScans} className="lg:col-span-1" />
-        <AiSummary className="lg:col-span-1" />
+        <LiveActivity
+          recentScans={recentScans}
+          className="lg:col-span-4"
+        />
       </div>
 
-      {/* 8 · What have we shipped? */}
-      <RecentReports />
+      {/* ── 4. Security Intelligence Row (4:4:4 on desktop) ── */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
+        <SeverityDistributionCard bySeverity={vuln?.by_severity ?? EMPTY_SEVERITY} />
+        <PostureTrendCard scoreHistory={scoreHistory} />
+        <AiSummary className="md:col-span-2 xl:col-span-1" />
+      </div>
+
+      {/* ── 5. Output Row: Recent Reports (8 col) + Quick Actions (4 col) ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <RecentReports className="lg:col-span-8" />
+        <div className="lg:col-span-4 flex flex-col justify-start">
+          <QuickActions />
+        </div>
+      </div>
+
+      {/* ── 6. Supporting Capacity: Plan & Usage Strip ── */}
+      <PlanUsageCard />
     </div>
   );
 }

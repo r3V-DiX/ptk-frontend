@@ -4,7 +4,8 @@
 // (animated token-colored bars), assets by type, and the 30-day posture
 // trend (ScoreHistoryChart). All colors/spacing via FI-1 tokens.
 
-import { Layers, Radar } from 'lucide-react';
+import Link from 'next/link';
+import { Radar, TrendingUp, ShieldAlert, ArrowRight } from 'lucide-react';
 import { DashCard } from './DashCard';
 import { EmptyState } from './DashBits';
 import { ScoreHistoryChart } from './ScoreHistoryChart';
@@ -30,16 +31,13 @@ interface RiskDistributionProps {
   scoreHistory: ScorePoint[];
 }
 
-const ASSET_TYPE_COLOR: Record<string, string> = {
-  domain:    'var(--accent-primary)',
-  subdomain: 'var(--score-good)',
-  ip:        'var(--score-up)',
-  ipv6:      'var(--sev-info)',
-  url:       'var(--sev-medium)',
-  cidr:      'var(--sev-high)',
-};
-
-export function RiskDistribution({ bySeverity, assetTypes, scoreHistory }: RiskDistributionProps) {
+export function SeverityDistributionCard({
+  bySeverity,
+  className,
+}: {
+  bySeverity: SeverityCounts;
+  className?: string;
+}) {
   const severityRows = SEVERITY_CFG.map((cfg) => ({
     cfg,
     count: bySeverity[cfg.key] ?? 0,
@@ -47,74 +45,145 @@ export function RiskDistribution({ bySeverity, assetTypes, scoreHistory }: RiskD
   const total = severityRows.reduce((sum, row) => sum + row.count, 0);
 
   return (
-    <section aria-labelledby="risk-dist-title" className="grid min-w-0 gap-4 lg:grid-cols-2">
-      <h2 id="risk-dist-title" className="sr-only">Risk Distribution</h2>
-
-      {/* ── Severity breakdown ── */}
-      <DashCard title="Severity breakdown" subtitle="Open findings by severity" className="motion-safe:animate-[ptk-fade-in_300ms_ease-out_both] [animation-delay:150ms]">
-        {total === 0 ? (
-          <EmptyState icon={<Radar size={18} />} title="No findings yet" description="Run a scan to see the risk distribution here." />
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {severityRows.map(({ cfg, count }) => {
-              const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-              return (
-                <li key={cfg.key}>
+    <DashCard
+      title="Severity distribution"
+      subtitle={`${total} active finding${total !== 1 ? 's' : ''} by risk`}
+      actions={
+        <Link
+          href="/dashboard/findings"
+          className="inline-flex items-center gap-0.5 text-xs font-semibold text-[var(--accent-primary)] hover:underline no-underline"
+        >
+          <span>All findings</span>
+          <ArrowRight size={12} strokeWidth={2.2} />
+        </Link>
+      }
+      className={`motion-safe:animate-[ptk-fade-in_300ms_ease-out_both] [animation-delay:150ms] ${className ?? ''}`}
+    >
+      {total === 0 ? (
+        <EmptyState
+          icon={<Radar size={18} />}
+          title="No findings detected"
+          description="Run a security scan across targets to discover vulnerabilities."
+        />
+      ) : (
+        <ul className="flex flex-col gap-3 list-none m-0 p-0">
+          {severityRows.map(({ cfg, count }) => {
+            const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+            const isUrgent = (cfg.key === 'critical' || cfg.key === 'high') && count > 0;
+            return (
+              <li key={cfg.key}>
+                <Link
+                  href={`/dashboard/findings?severity=${cfg.key}`}
+                  className="group flex flex-col gap-1 no-underline"
+                >
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1.5 font-medium text-secondary-foreground">
-                      <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: cfg.color }} />
-                      {cfg.label}
-                    </span>
-                    <span className="flex items-baseline gap-1 tabular-nums">
-                      <span className="font-semibold text-foreground">{count}</span>
-                      <span className="dash-caption">· {pct}%</span>
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        aria-hidden="true"
+                        className="size-2 rounded-full shrink-0"
+                        style={{ backgroundColor: cfg.color }}
+                      />
+                      <span className={`font-bold text-[11px] sm:text-xs transition-colors ${
+                        isUrgent ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
+                      } group-hover:text-[var(--accent-primary)]`}>
+                        {cfg.label}
+                      </span>
+                    </div>
+                    <div className="flex items-baseline gap-1.5 tabular-nums">
+                      <span className={`font-mono font-bold ${
+                        isUrgent ? 'text-[var(--text-primary)] text-xs' : 'text-[var(--text-secondary)] text-xs'
+                      }`}>
+                        {count}
+                      </span>
+                      <span className="font-mono text-[10px] text-[var(--text-muted)] font-medium">
+                        ({pct}%)
+                      </span>
+                    </div>
                   </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-hover)]" role="progressbar" aria-valuenow={count} aria-valuemin={0} aria-valuemax={total} aria-label={`${cfg.label} findings`}>
+
+                  <div
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
+                    role="progressbar"
+                    aria-valuenow={count}
+                    aria-valuemin={0}
+                    aria-valuemax={total}
+                    aria-label={`${cfg.label} findings`}
+                  >
                     <div
-                      className="h-full w-[var(--bar-w)] rounded-full transition-[width] duration-500 ease-out"
-                      style={{ '--bar-w': `${pct}%`, backgroundColor: cfg.color } as React.CSSProperties}
+                      className="h-full rounded-full transition-all duration-500 ease-out group-hover:brightness-110"
+                      style={{ width: `${pct}%`, backgroundColor: cfg.color }}
                     />
                   </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </DashCard>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </DashCard>
+  );
+}
 
-      {/* ── Assets by type ── */}
-      <DashCard title="Assets by type" subtitle="Tracked targets grouped by asset class" className="motion-safe:animate-[ptk-fade-in_300ms_ease-out_both] [animation-delay:190ms]">
-        {assetTypes.length === 0 ? (
-          <EmptyState icon={<Layers size={18} />} title="No assets tracked" description="Import targets to see them grouped by type." />
-        ) : (
-          <ul className="flex flex-col gap-2.5">
-            {assetTypes.map(({ type, count }) => {
-              const color = ASSET_TYPE_COLOR[type] ?? 'var(--text-muted)';
-              return (
-                <li key={type} className="flex items-center justify-between gap-2 rounded-md border border-border bg-[var(--bg-elevated)] px-3 py-2 text-xs">
-                  <span className="inline-flex items-center gap-2 font-medium text-secondary-foreground">
-                    <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: color }} />
-                    <span className="capitalize">{type}</span>
-                  </span>
-                  <span className="font-semibold tabular-nums text-foreground">{count}</span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </DashCard>
+export function PostureTrendCard({
+  scoreHistory,
+  className,
+}: {
+  scoreHistory: ScorePoint[];
+  className?: string;
+}) {
+  const hasHistory = scoreHistory.length >= 2;
+  const currentScore = hasHistory ? scoreHistory[scoreHistory.length - 1].score : null;
+  const initialScore = hasHistory ? scoreHistory[0].score : null;
+  const scoreDiff = currentScore !== null && initialScore !== null ? currentScore - initialScore : null;
 
-      {/* ── Posture trend ── */}
-      <DashCard title="Posture trend" subtitle="Security score · last 30 days" className="motion-safe:animate-[ptk-fade-in_300ms_ease-out_both] [animation-delay:230ms] lg:col-span-2">
-        {scoreHistory.length < 2 ? (
-          <EmptyState icon={<Radar size={18} />} title="Not enough data yet" description="Your security score trend will appear once you run a few scans." />
-        ) : (
-          <div className="h-60 w-full">
+  return (
+    <DashCard
+      title="Security posture trend"
+      subtitle="30-day recorded security score trajectory"
+      actions={
+        scoreDiff !== null && (
+          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
+            scoreDiff >= 0
+              ? 'bg-[var(--status-success)]/10 text-[var(--status-success)]'
+              : 'bg-[var(--status-error)]/10 text-[var(--status-error)]'
+          }`}>
+            <TrendingUp size={12} strokeWidth={2.2} className={scoreDiff < 0 ? 'rotate-180' : ''} />
+            <span>{scoreDiff >= 0 ? `+${scoreDiff}` : scoreDiff} pts (30d)</span>
+          </span>
+        )
+      }
+      className={`motion-safe:animate-[ptk-fade-in_300ms_ease-out_both] [animation-delay:190ms] ${className ?? ''}`}
+    >
+      {scoreHistory.length < 2 ? (
+        <EmptyState
+          icon={<Radar size={18} />}
+          title="Insufficient trend data"
+          description="Security score trajectory builds automatically as periodic scans are executed."
+        />
+      ) : (
+        <div className="w-full flex flex-col justify-between h-full">
+          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+            <span className="font-medium">Score Trajectory</span>
+            {currentScore !== null && (
+              <span className="font-mono font-bold text-[var(--text-primary)]">
+                {currentScore}/100
+              </span>
+            )}
+          </div>
+          <div className="w-full pt-2">
             <ScoreHistoryChart data={scoreHistory} />
           </div>
-        )}
-      </DashCard>
+        </div>
+      )}
+    </DashCard>
+  );
+}
+
+export function RiskDistribution({ bySeverity, assetTypes, scoreHistory }: RiskDistributionProps) {
+  return (
+    <section aria-label="Security Telemetry" className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <SeverityDistributionCard bySeverity={bySeverity} />
+      <PostureTrendCard scoreHistory={scoreHistory} />
     </section>
   );
 }

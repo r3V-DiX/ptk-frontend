@@ -122,17 +122,17 @@ export const SEVERITY_CFG: SeverityCfg[] = [
 // ─── Derived posture helpers ────────────────────────────────────────────────
 
 export const POSTURE_LABEL = (score: number): string =>
-  score >= 90 ? 'Excellent' : score >= 75 ? 'Good' : score >= 60 ? 'Fair' : score >= 40 ? 'Poor' : 'Critical';
+  score >= 90 ? 'Excellent' : score >= 80 ? 'Good' : score >= 60 ? 'Moderate' : score >= 40 ? 'Poor' : 'Critical';
 
 export const POSTURE_COLOR = (score: number): string =>
-  score >= 90 ? 'var(--score-excellent)' : score >= 75 ? 'var(--score-good)' :
+  score >= 90 ? 'var(--score-excellent)' : score >= 80 ? 'var(--score-good)' :
   score >= 60 ? 'var(--score-fair)'      : score >= 40 ? 'var(--score-poor)' : 'var(--score-critical)';
 
 export const RISK_LABEL = (score: number): string =>
-  score >= 75 ? 'Low Risk' : score >= 60 ? 'Moderate Risk' : score >= 40 ? 'High Risk' : 'Critical Risk';
+  score >= 80 ? 'Low Risk' : score >= 60 ? 'Moderate Risk' : score >= 40 ? 'High Risk' : 'Critical Risk';
 
 export const RISK_COLOR = (score: number): string =>
-  score >= 75 ? 'var(--score-excellent)' : score >= 60 ? 'var(--score-fair)' :
+  score >= 80 ? 'var(--score-excellent)' : score >= 60 ? 'var(--score-fair)' :
   score >= 40 ? 'var(--score-poor)'      : 'var(--score-critical)';
 
 export const TREND_LABEL = (trend?: string): string =>

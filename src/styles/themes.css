@@ -18,45 +18,45 @@
 :root {
 
   /* ── Backgrounds ─────────────────────────────────────────── */
-  --bg-primary:    #0F172A;   /* Page background — darkest navy  */
+  --bg-primary:    #08111F;   /* Page canvas — deep command center navy */
   --bg-base:       var(--bg-primary); /* Alias for legacy/protected-route refs */
   --bg-app:        var(--bg-primary); /* Alias for app shells */
-  --bg-secondary:  #1E293B;   /* Sidebar                         */
-  --bg-card:       #1E293B;   /* Card surfaces                   */
-  --bg-elevated:   #273548;   /* Elevated / hover surfaces        */
-  --bg-hover:      #2D3F57;   /* Interactive hover state          */
-  --bg-subtle:     #162032;   /* Very subtle tinted background    */
-  --bg-input:      #0F172A;   /* Input field backgrounds          */
-  --bg-overlay:    rgba(0, 0, 0, 0.65); /* Modal backdrop         */
+  --bg-secondary:  #0E1A2B;   /* Sidebar */
+  --bg-card:       #0E1A2B;   /* Primary card surfaces */
+  --bg-elevated:   #142236;   /* Secondary / nested surface */
+  --bg-hover:      #192A40;   /* Interactive hover / elevated surface */
+  --bg-subtle:     #0D1929;   /* Subtle tinted background */
+  --bg-input:      #08111F;   /* Input field backgrounds */
+  --bg-overlay:    rgba(0, 0, 0, 0.70); /* Modal backdrop */
 
   /* ── Text ────────────────────────────────────────────────── */
-  --text-primary:   #F1F5F9;
-  --text-secondary: #94A3B8;
-  --text-muted:     #94A3B8;  /* raised from #64748B — WCAG AA 5.9:1 on --bg-card */
+  --text-primary:   #F1F5F9;  /* Crisp near-white */
+  --text-secondary: #A8B4C5;  /* Slate/blue-gray */
+  --text-muted:     #718096;  /* Muted readable gray */
   --text-disabled:  #475569;
-  --text-faint:     #94A3B8;  /* alias → text-muted               */
-  --text-inverse:   #FFFFFF;  /* text on colored/accent surfaces  */
+  --text-faint:     #718096;
+  --text-inverse:   #FFFFFF;
 
-  /* ── Accent — Indigo ──────────────────────────────────────── */
-  --accent-primary:       #6366F1;
-  --accent-primary-hover: #4F46E5;
-  --accent-secondary:     #4338CA;
-  --accent-subtle:        rgba(99, 102, 241, 0.12);
-  --accent-border:        rgba(99, 102, 241, 0.30);
+  /* ── Accent — Pentoolkit Indigo ───────────────────────────── */
+  --accent-primary:       #6D5DFB;
+  --accent-primary-hover: #806FFF;
+  --accent-secondary:     #5B4CF0;
+  --accent-subtle:        rgba(109, 93, 251, 0.12);
+  --accent-border:        rgba(109, 93, 251, 0.30);
   /* legacy aliases */
-  --accent-primary-muted: rgba(99, 102, 241, 0.12); /* → accent-subtle      */
-  --accent-primary-text:  #818CF8;                  /* light indigo for text*/
-  --accent:               #6366F1;                  /* → accent-primary     */
-  --accent-hover:         #4F46E5;                  /* → accent-primary-hover */
-  --accent-dim:           rgba(99, 102, 241, 0.12); /* → accent-subtle      */
-  --accent-text:          #818CF8;                  /* → accent-primary-text */
+  --accent-primary-muted: rgba(109, 93, 251, 0.12);
+  --accent-primary-text:  #9D91FC;
+  --accent:               #6D5DFB;
+  --accent-hover:         #806FFF;
+  --accent-dim:           rgba(109, 93, 251, 0.12);
+  --accent-text:          #9D91FC;
 
   /* ── Borders ─────────────────────────────────────────────── */
-  --border-default: rgba(148, 163, 184, 0.12);
-  --border-strong:  rgba(148, 163, 184, 0.24);
-  --border-subtle:  rgba(148, 163, 184, 0.08);  /* lighter variant          */
-  --border-accent:  rgba(99, 102, 241, 0.30);   /* → accent-border          */
-  --border-focus:   #6366F1;                    /* input focus ring         */
+  --border-default: #26384F;
+  --border-strong:  #364D69;
+  --border-subtle:  #1F3045;
+  --border-accent:  rgba(109, 93, 251, 0.30);
+  --border-focus:   #6D5DFB;
 
   /* ── Severity ────────────────────────────────────────────── */
   --sev-critical:        #DC2626;
@@ -183,6 +183,25 @@
   --score-down:      #EF4444;
   --score-flat:      #64748B;
 
+  /* ── Standard Semantic Aliases (v2 Foundation) ────────────── */
+  --background:       var(--bg-primary);
+  --surface:          var(--bg-card);
+  --surface-elevated: var(--bg-elevated);
+  --surface-muted:    var(--bg-hover);
+  --border:           var(--border-default);
+  --primary:          var(--accent-primary);
+  --primary-hover:    var(--accent-primary-hover);
+  --primary-subtle:   var(--accent-subtle);
+  --success-surface:  var(--status-success-bg);
+  --warning-surface:  var(--status-warning-bg);
+  --danger-surface:   var(--status-error-bg);
+  --info-surface:     var(--status-info-bg);
+  --severity-critical: var(--sev-critical);
+  --severity-high:     var(--sev-high);
+  --severity-medium:   var(--sev-medium);
+  --severity-low:      var(--sev-low);
+  --severity-info:     var(--sev-info);
+
   /* ── Shadows ─────────────────────────────────────────────── */
   --shadow-xs:       0 1px 2px rgba(0, 0, 0, 0.30);
   --shadow-sm:       0 2px 4px rgba(0, 0, 0, 0.35);
@@ -237,44 +256,44 @@
 [data-theme="light"] {
 
   /* ── Backgrounds ─────────────────────────────────────────── */
-  --bg-primary:    #F1F5F9;
+  --bg-primary:    #EFF3F8;   /* Cool gray-blue canvas — clear card boundary separation */
   --bg-base:       var(--bg-primary);
   --bg-app:        var(--bg-primary);
-  --bg-secondary:  #E2E8F0;
-  --bg-card:       #FFFFFF;
-  --bg-elevated:   #F8FAFC;
-  --bg-hover:      #F1F5F9;
-  --bg-subtle:     #EFF6FF;
+  --bg-secondary:  #E2E9F2;
+  --bg-card:       #FFFFFF;   /* Crisp white card surface */
+  --bg-elevated:   #F8FAFC;   /* Secondary / nested surface */
+  --bg-hover:      #F1F5F9;   /* Interactive hover / elevated surface */
+  --bg-subtle:     #EEF2F6;
   --bg-input:      #FFFFFF;
-  --bg-overlay:    rgba(0, 0, 0, 0.40);
+  --bg-overlay:    rgba(15, 23, 42, 0.45);
 
   /* ── Text ────────────────────────────────────────────────── */
-  --text-primary:   #0F172A;
-  --text-secondary: #475569;
-  --text-muted:     #6B7280;  /* raised from #94A3B8 — WCAG AA 4.6:1 on --bg-card */
+  --text-primary:   #0F172A;  /* Deep navy */
+  --text-secondary: #475569;  /* Slate */
+  --text-muted:     #748196;  /* Readable slate muted text */
   --text-disabled:  #CBD5E1;
-  --text-faint:     #6B7280;  /* alias → text-muted */
+  --text-faint:     #748196;
   --text-inverse:   #FFFFFF;
 
-  /* ── Accent — deeper indigo for light bg ─────────────────── */
-  --accent-primary:       #4F46E5;
-  --accent-primary-hover: #4338CA;
-  --accent-secondary:     #3730A3;
-  --accent-subtle:        rgba(79, 70, 229, 0.08);
-  --accent-border:        rgba(79, 70, 229, 0.25);
-  --accent-primary-muted: rgba(79, 70, 229, 0.08);
-  --accent-primary-text:  #4F46E5;
-  --accent:               #4F46E5;
-  --accent-hover:         #4338CA;
-  --accent-dim:           rgba(79, 70, 229, 0.08);
-  --accent-text:          #4F46E5;
+  /* ── Accent — Deeper Pentoolkit Indigo for light bg ───────── */
+  --accent-primary:       #5B4CF0;
+  --accent-primary-hover: #4938E6;
+  --accent-secondary:     #3D2CC8;
+  --accent-subtle:        rgba(91, 76, 240, 0.08);
+  --accent-border:        rgba(91, 76, 240, 0.25);
+  --accent-primary-muted: rgba(91, 76, 240, 0.08);
+  --accent-primary-text:  #5B4CF0;
+  --accent:               #5B4CF0;
+  --accent-hover:         #4938E6;
+  --accent-dim:           rgba(91, 76, 240, 0.08);
+  --accent-text:          #5B4CF0;
 
   /* ── Borders ─────────────────────────────────────────────── */
-  --border-default: rgba(15, 23, 42, 0.12);
-  --border-strong:  rgba(15, 23, 42, 0.22);
-  --border-subtle:  rgba(15, 23, 42, 0.06);
-  --border-accent:  rgba(79, 70, 229, 0.25);
-  --border-focus:   #4F46E5;
+  --border-default: #DCE3EC;
+  --border-strong:  #CBD5E1;
+  --border-subtle:  #E7ECF2;
+  --border-accent:  rgba(91, 76, 240, 0.25);
+  --border-focus:   #5B4CF0;
 
   /* ── Severity ────────────────────────────────────────────── */
   --sev-critical:        #DC2626;
@@ -400,6 +419,25 @@
   --score-up:        #16A34A;
   --score-down:      #DC2626;
   --score-flat:      #6B7280;
+
+  /* ── Standard Semantic Aliases (v2 Foundation) ────────────── */
+  --background:       var(--bg-primary);
+  --surface:          var(--bg-card);
+  --surface-elevated: var(--bg-elevated);
+  --surface-muted:    var(--bg-hover);
+  --border:           var(--border-default);
+  --primary:          var(--accent-primary);
+  --primary-hover:    var(--accent-primary-hover);
+  --primary-subtle:   var(--accent-subtle);
+  --success-surface:  var(--status-success-bg);
+  --warning-surface:  var(--status-warning-bg);
+  --danger-surface:   var(--status-error-bg);
+  --info-surface:     var(--status-info-bg);
+  --severity-critical: var(--sev-critical);
+  --severity-high:     var(--sev-high);
+  --severity-medium:   var(--sev-medium);
+  --severity-low:      var(--sev-low);
+  --severity-info:     var(--sev-info);
 
   /* ── Shadows — softer for light surfaces ─────────────────── */
   --shadow-xs:       0 1px 2px rgba(0, 0, 0, 0.06);

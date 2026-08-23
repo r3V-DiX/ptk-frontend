@@ -7,7 +7,7 @@ import { DashboardShell } from '@/features/dashboard/components/DashboardShell';
 
 export default function DashboardPage() {
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[var(--content-max-width-wide)]">
+    <div className="mx-auto w-full min-w-0 max-w-[1680px] px-1 sm:px-2 lg:px-4">
       <DashboardShell />
     </div>
   );

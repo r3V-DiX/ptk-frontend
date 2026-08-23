@@ -226,23 +226,23 @@ function ScanRow({ scan, count = 1, isLast }: { scan: RecentScanItem; count?: nu
 export function LiveActivity({ recentScans, className }: LiveActivityProps) {
   return (
     <DashCard
-      title="Live activity"
-      subtitle="Recent scan activity across your organization"
-      actions={<MoreLink href="/dashboard/scans" label="View all" />}
+      title="Recent security activity"
+      subtitle="Operational scan execution & audit event feed"
+      actions={<MoreLink href="/dashboard/scans" label="All scans" />}
       className={`motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] [animation-delay:200ms] ${className ?? ''}`}
       bodyClassName="pt-2"
     >
       {recentScans.length === 0 ? (
         <EmptyState
           icon={<Search size={20} strokeWidth={2} />}
-          title="No scan activity yet"
-          description="When scans run, their progress and results will show up here."
+          title="No security activity yet"
+          description="Security scan execution events and discovered vulnerability alerts will appear here."
           ctaLabel="Start a scan"
           ctaHref="/dashboard/scans/new"
         />
       ) : (
-        <ul className="flex flex-col pt-1">
-          {groupConsecutiveByTarget(recentScans).slice(0, 5).map((group, i, groups) => (
+        <ul className="flex flex-col pt-1 list-none m-0 p-0">
+          {groupConsecutiveByTarget(recentScans).slice(0, 3).map((group, i, groups) => (
             <ScanRow
               key={group.key}
               scan={group.scan}
