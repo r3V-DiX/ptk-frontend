@@ -78,8 +78,11 @@ export function ScoreHistoryChart({ data }: ScoreHistoryChartProps) {
 
                 {data.map((d, i) => {
                     const c = dotColor(d.score);
+                    const formattedScore = Number.isInteger(d.score) ? d.score.toString() : (Math.round(d.score * 10) / 10).toFixed(1);
+                    const formattedDate = new Date(d.recorded_at).toLocaleDateString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
                     return (
-                        <g key={i}>
+                        <g key={i} className="cursor-pointer">
+                            <title>{`Score: ${formattedScore}/100 (${formattedDate})`}</title>
                             <circle cx={xPos(i)} cy={yPos(d.score)} r="3.5"
                                 fill="var(--bg-card)" stroke={c} strokeWidth="1.5" />
                             <circle cx={xPos(i)} cy={yPos(d.score)} r="1.5" fill={c} />

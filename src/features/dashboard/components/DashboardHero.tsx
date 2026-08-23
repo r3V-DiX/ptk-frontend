@@ -54,20 +54,28 @@ interface DashboardHeroProps {
 
 // ─── Score delta — "Δ +3 vs previous 79" ─────────────────────────────────────
 
+function formatScoreVal(v: number): string {
+  const rounded = Math.round(v * 10) / 10;
+  return Number.isInteger(rounded) ? rounded.toString() : rounded.toFixed(1);
+}
+
 function ScoreDelta({ score, prevScore }: { score: number; prevScore: number | null }) {
   if (prevScore == null) return null;
-  const delta = score - prevScore;
-  const up = delta >= 0;
+  const rawDelta = score - prevScore;
+  const roundedDelta = Math.round(rawDelta * 10) / 10;
+  const up = roundedDelta >= 0;
   const Icon = up ? ArrowUpRight : ArrowDownRight;
   const color = up ? 'var(--score-up)' : 'var(--score-down)';
+  const deltaStr = (up ? '+' : '') + (Number.isInteger(roundedDelta) ? roundedDelta.toString() : roundedDelta.toFixed(1));
+
   return (
     <span
       className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold"
       style={{ color, backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)` }}
     >
       <Icon size={13} strokeWidth={2} />
-      {up ? '+' : ''}{delta}
-      <span className="font-medium text-muted-foreground">vs {prevScore}</span>
+      {deltaStr}
+      <span className="font-medium text-muted-foreground">vs {formatScoreVal(prevScore)}</span>
     </span>
   );
 }

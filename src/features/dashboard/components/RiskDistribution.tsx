@@ -134,21 +134,29 @@ export function PostureTrendCard({
   const hasHistory = scoreHistory.length >= 2;
   const currentScore = hasHistory ? scoreHistory[scoreHistory.length - 1].score : null;
   const initialScore = hasHistory ? scoreHistory[0].score : null;
-  const scoreDiff = currentScore !== null && initialScore !== null ? currentScore - initialScore : null;
+  const rawDiff = currentScore !== null && initialScore !== null ? currentScore - initialScore : null;
+  const roundedDiff = rawDiff !== null ? Math.round(rawDiff * 10) / 10 : null;
+  const diffStr = roundedDiff !== null
+    ? (roundedDiff >= 0 ? `+${Number.isInteger(roundedDiff) ? roundedDiff : roundedDiff.toFixed(1)}` : `${Number.isInteger(roundedDiff) ? roundedDiff : roundedDiff.toFixed(1)}`)
+    : null;
+
+  const formattedCurrentScore = currentScore !== null
+    ? (Number.isInteger(currentScore) ? currentScore.toString() : (Math.round(currentScore * 10) / 10).toFixed(1))
+    : null;
 
   return (
     <DashCard
       title="Security posture trend"
       subtitle="30-day recorded security score trajectory"
       actions={
-        scoreDiff !== null && (
+        roundedDiff !== null && diffStr !== null && (
           <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
-            scoreDiff >= 0
+            roundedDiff >= 0
               ? 'bg-[var(--status-success)]/10 text-[var(--status-success)]'
               : 'bg-[var(--status-error)]/10 text-[var(--status-error)]'
           }`}>
-            <TrendingUp size={12} strokeWidth={2.2} className={scoreDiff < 0 ? 'rotate-180' : ''} />
-            <span>{scoreDiff >= 0 ? `+${scoreDiff}` : scoreDiff} pts (30d)</span>
+            <TrendingUp size={12} strokeWidth={2.2} className={roundedDiff < 0 ? 'rotate-180' : ''} />
+            <span>{diffStr} pts (30d)</span>
           </span>
         )
       }
@@ -164,9 +172,9 @@ export function PostureTrendCard({
         <div className="w-full flex flex-col justify-between h-full">
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
             <span className="font-medium">Score Trajectory</span>
-            {currentScore !== null && (
+            {formattedCurrentScore !== null && (
               <span className="font-mono font-bold text-[var(--text-primary)]">
-                {currentScore}/100
+                {formattedCurrentScore}/100
               </span>
             )}
           </div>
