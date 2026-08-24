@@ -57,6 +57,10 @@ export interface ReportsTableProps {
    * empty-state copy from "no reports yet" to "no matches". */
   hasActiveQuery: boolean;
   onClearQuery: () => void;
+  onGenerateReport?: () => void;
+  hasOtherOrgs?: boolean;
+  orgName?: string;
+  hasCompletedScans?: boolean;
 }
 
 export function ReportsTable({
@@ -72,6 +76,10 @@ export function ReportsTable({
   downloadingKeys,
   hasActiveQuery,
   onClearQuery,
+  onGenerateReport,
+  hasOtherOrgs = false,
+  orgName,
+  hasCompletedScans = false,
 }: ReportsTableProps) {
   if (error) {
     return (
@@ -138,17 +146,74 @@ export function ReportsTable({
                     <div className="w-14 h-14 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] flex items-center justify-center mb-4 shadow-xs">
                       <FileText size={26} strokeWidth={2.2} aria-hidden="true" />
                     </div>
-                    <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">No reports generated yet</h3>
-                    <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5 mb-5 leading-relaxed">
-                      Run your first security assessment to generate a report.
-                    </p>
-                    <Link
-                      href="/dashboard/scans/new"
-                      className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white no-underline transition-colors shadow-2xs"
-                    >
-                      <Play size={12} className="fill-current" aria-hidden="true" />
-                      <span>New Scan</span>
-                    </Link>
+                    
+                    {hasOtherOrgs ? (
+                      <>
+                        <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">
+                          {orgName ? `No reports in ${orgName}` : 'No reports in this workspace'}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5 mb-5 leading-relaxed">
+                          Reports are organization-specific. Switch organizations to view reports from another workspace, or generate a report from a completed assessment here.
+                        </p>
+                        <div className="flex items-center gap-2.5 flex-wrap justify-center">
+                          {onGenerateReport && (
+                            <button
+                              type="button"
+                              onClick={onGenerateReport}
+                              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white transition-colors cursor-pointer shadow-2xs"
+                            >
+                              <span>Generate Report</span>
+                            </button>
+                          )}
+                          <Link
+                            href="/dashboard/scans/new"
+                            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] transition-colors no-underline shadow-2xs"
+                          >
+                            <Play size={12} className="fill-current" aria-hidden="true" />
+                            <span>New Scan</span>
+                          </Link>
+                        </div>
+                      </>
+                    ) : hasCompletedScans ? (
+                      <>
+                        <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">No reports generated yet</h3>
+                        <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5 mb-5 leading-relaxed">
+                          Generate a report from one of your completed assessments.
+                        </p>
+                        <div className="flex items-center gap-2.5 flex-wrap justify-center">
+                          {onGenerateReport && (
+                            <button
+                              type="button"
+                              onClick={onGenerateReport}
+                              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white transition-colors cursor-pointer shadow-2xs"
+                            >
+                              <span>Generate Report</span>
+                            </button>
+                          )}
+                          <Link
+                            href="/dashboard/scans/new"
+                            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] transition-colors no-underline shadow-2xs"
+                          >
+                            <Play size={12} className="fill-current" aria-hidden="true" />
+                            <span>New Scan</span>
+                          </Link>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">No reports generated yet</h3>
+                        <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5 mb-5 leading-relaxed">
+                          Run your first security assessment to generate a report.
+                        </p>
+                        <Link
+                          href="/dashboard/scans/new"
+                          className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white no-underline transition-colors shadow-2xs"
+                        >
+                          <Play size={12} className="fill-current" aria-hidden="true" />
+                          <span>New Scan</span>
+                        </Link>
+                      </>
+                    )}
                   </div>
                 )}
               </td>

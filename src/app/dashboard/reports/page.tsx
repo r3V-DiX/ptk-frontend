@@ -14,6 +14,8 @@ import { GenerateReportModal } from '@/features/reports/components/GenerateRepor
 import { ReportsTable } from '@/features/reports/components/ReportsTable';
 import { ReportFilters } from '@/features/reports/components/ReportFilters';
 import { ActiveReportFilters } from '@/features/reports/components/ActiveReportFilters';
+import { useAuth } from '@/contexts/auth-context';
+import { listScans } from '@/features/scans/services/scans.service';
 import { DEFAULT_REPORTS_LIST_QUERY, DEFAULT_REPORTS_SUMMARY_RANGE } from '@/features/reports/types';
 import type { ReportsListQuery, ReportsListSort, ReportsSource, ReportFormat, ReportStatus, ReportsSummaryRange } from '@/features/reports/types';
 
@@ -85,6 +87,30 @@ export default function ReportsPage() {
         error: summaryError,
         refresh: refreshSummary,
     } = useReportsSummary(summaryRange);
+
+    const { user, activeOrgId } = useAuth();
+    const [hasCompletedScans, setHasCompletedScans] = useState(false);
+
+    useEffect(() => {
+        let mounted = true;
+        (async () => {
+            try {
+                const res = await listScans({ limit: 1, status: 'completed' });
+                if (mounted) {
+                    setHasCompletedScans((res.total ?? 0) > 0 || (res.items && res.items.length > 0));
+                }
+            } catch {
+                if (mounted) setHasCompletedScans(false);
+            }
+        })();
+        return () => {
+            mounted = false;
+        };
+    }, [activeOrgId]);
+
+    const memberships = user?.memberships || [];
+    const hasOtherOrgs = memberships.length > 1;
+    const orgName = (activeOrgId && activeOrgId !== 'personal') ? 'this organization' : 'Personal Workspace';
 
     const handleRefreshAll = () => {
         refreshList();
@@ -328,6 +354,10 @@ export default function ReportsPage() {
                 downloadingKeys={downloading}
                 hasActiveQuery={hasActiveQuery}
                 onClearQuery={clearAllCriteria}
+                onGenerateReport={() => setIsGenerateModalOpen(true)}
+                hasOtherOrgs={hasOtherOrgs}
+                orgName={orgName}
+                hasCompletedScans={hasCompletedScans}
             />
 
             {/* ── 6. Generate Report Modal ─────────────────────────────────────── */}
