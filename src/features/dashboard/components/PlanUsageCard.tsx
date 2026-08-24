@@ -52,7 +52,7 @@ export function PlanUsageCard() {
     return (
       <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3">
             <span className="flex size-9 items-center justify-center rounded-xl bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] shadow-2xs">
               <ShieldCheck size={20} strokeWidth={2.2} />
             </span>
@@ -70,7 +70,7 @@ export function PlanUsageCard() {
           </div>
           <Link
             href="/admin/plans"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-bold text-[var(--text-primary)] transition-all hover:bg-[var(--bg-hover)] shadow-2xs no-underline"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] transition-all hover:bg-[var(--bg-hover)] shadow-2xs no-underline"
           >
             <span>Manage Plans</span>
             <ArrowUpRight size={13} strokeWidth={2.2} />
@@ -85,7 +85,7 @@ export function PlanUsageCard() {
   return (
     <>
       <section aria-labelledby="plan-usage-title" className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5 bg-[var(--bg-elevated)]/40">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3 bg-[var(--bg-elevated)]/40">
           <div className="flex items-center gap-3">
             <span className="flex size-8 items-center justify-center rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] shadow-2xs">
               <Zap size={16} strokeWidth={2.2} />

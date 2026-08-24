@@ -161,7 +161,7 @@ export function OrgSecurityPosture({ stats, policy, loading }: OrgSecurityPostur
 
       {/* Severity Matrix Grid */}
       <div className="pt-6">
-        <div className="flex items-center justify-between mb-3.5">
+        <div className="flex items-center justify-between mb-3">
           <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
             Vulnerability Severity Distribution
           </span>
@@ -172,7 +172,7 @@ export function OrgSecurityPosture({ stats, policy, loading }: OrgSecurityPostur
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           {/* Critical */}
           <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] flex flex-col justify-between shadow-2xs">
             <div className="flex items-center justify-between mb-2">

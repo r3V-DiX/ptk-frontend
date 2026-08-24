@@ -41,7 +41,7 @@ export function ScanExecutionTimeline({
                         key={tab.key}
                         type="button"
                         onClick={() => setActiveTab(tab.key)}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                             activeTab === tab.key
                                 ? 'bg-[var(--bg-card)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] shadow-2xs'
                                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]/50'

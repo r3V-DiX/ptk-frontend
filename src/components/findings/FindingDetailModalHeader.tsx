@@ -71,7 +71,7 @@ export default function FindingDetailModalHeader({
   return (
     <div className="border-b border-[var(--border-default)] bg-[var(--bg-card)] flex-shrink-0">
       {/* Top Header Row */}
-      <div className="p-4 sm:p-5 pb-3.5">
+      <div className="p-4 sm:p-5 pb-3">
         <div className="flex items-center justify-between gap-3 mb-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <FindingSeverityBadge severity={finding.severity} />
@@ -122,7 +122,7 @@ export default function FindingDetailModalHeader({
         {/* Meta row + Status pills */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
           {(host || finding.scan_info?.scan_date) && (
-            <div className="flex flex-wrap items-center gap-3.5 text-xs text-[var(--text-muted)]">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
               {host && (
                 <span className="inline-flex items-center gap-1.5">
                   <HardDrives size={13} className="text-[var(--text-muted)]" />

@@ -73,7 +73,7 @@ export function ScheduledScanRow({
       }`}
     >
       {/* Status Pill */}
-      <td className="px-4 py-3.5 whitespace-nowrap">
+      <td className="px-4 py-3 whitespace-nowrap">
         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase"
           style={{
             backgroundColor: scan.is_active ? (urgent ? 'var(--danger-dim)' : 'var(--status-success-bg)') : 'var(--bg-elevated)',
@@ -90,7 +90,7 @@ export function ScheduledScanRow({
       </td>
 
       {/* Target Hostname */}
-      <td className="px-4 py-3.5 max-w-[240px]">
+      <td className="px-4 py-3 max-w-[240px]">
         <div className="font-mono text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
           {scan.target ?? (
             <span className="font-sans text-xs font-semibold text-[var(--text-secondary)]">
@@ -111,7 +111,7 @@ export function ScheduledScanRow({
       </td>
 
       {/* Schedule Interval */}
-      <td className="px-4 py-3.5 whitespace-nowrap">
+      <td className="px-4 py-3 whitespace-nowrap">
         <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
           <Clock size={12} className="text-[var(--text-muted)] flex-shrink-0" />
           <span>{schedule}</span>
@@ -122,7 +122,7 @@ export function ScheduledScanRow({
       </td>
 
       {/* Tools */}
-      <td className="px-4 py-3.5">
+      <td className="px-4 py-3">
         <div className="flex items-center gap-1.5 flex-wrap">
           {scan.tools.slice(0, 3).map((t) => (
             <span
@@ -146,7 +146,7 @@ export function ScheduledScanRow({
       </td>
 
       {/* Next run */}
-      <td className="px-4 py-3.5 whitespace-nowrap">
+      <td className="px-4 py-3 whitespace-nowrap">
         {scan.is_active ? (
           <span
             className="text-xs"
@@ -163,7 +163,7 @@ export function ScheduledScanRow({
       </td>
 
       {/* Runs / last run */}
-      <td className="px-4 py-3.5 whitespace-nowrap">
+      <td className="px-4 py-3 whitespace-nowrap">
         <div className="text-xs text-[var(--text-secondary)] font-medium">
           {scan.last_run_at ? timeAgo(scan.last_run_at) : 'Never'}
         </div>
@@ -173,7 +173,7 @@ export function ScheduledScanRow({
       </td>
 
       {/* Notify indicators */}
-      <td className="px-4 py-3.5">
+      <td className="px-4 py-3">
         <div className="flex items-center gap-2">
           <span title={scan.notify_on_complete ? 'Notifies on complete' : 'No completion notification'}>
             <Bell
@@ -194,7 +194,7 @@ export function ScheduledScanRow({
 
       {/* Actions */}
       <td
-        className="px-4 py-3.5 text-right"
+        className="px-4 py-3 text-right"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-end gap-1.5">
@@ -307,7 +307,7 @@ export function ScheduledScansTable({
               {COLS.map((h, idx) => (
                 <th
                   key={h}
-                  className={`px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-sans whitespace-nowrap ${
+                  className={`px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] font-sans whitespace-nowrap ${
                     idx === COLS.length - 1 ? 'text-right' : 'text-left'
                   }`}
                 >

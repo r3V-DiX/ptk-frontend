@@ -109,7 +109,7 @@ export function TableHead({
 export function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
   return (
     <td
-      className={cn('p-3.5 px-4 align-middle text-foreground font-sans leading-snug', className)}
+      className={cn('py-3 px-4 align-middle text-foreground font-sans leading-snug', className)}
       {...props}
     />
   );

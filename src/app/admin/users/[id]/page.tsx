@@ -383,7 +383,7 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
             type="button"
             onClick={handleRefreshAll}
             disabled={isLoading || isRefetching}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] transition text-[var(--text-primary)] shadow-2xs cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] transition text-[var(--text-primary)] shadow-2xs cursor-pointer disabled:opacity-60"
             title="Refresh user data"
           >
             <RefreshCw size={13} strokeWidth={2.2} className={isRefetching ? 'animate-spin text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'} />
@@ -726,17 +726,17 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-[var(--bg-elevated)]/60 border-b border-[var(--border-subtle)] text-[var(--text-muted)] uppercase text-[11px] tracking-wider font-bold">
                   <tr>
-                    <th className="py-3.5 px-4 sm:px-5">Organization</th>
-                    <th className="py-3.5 px-4">Tenant Role</th>
-                    <th className="py-3.5 px-4">Membership Status</th>
-                    <th className="py-3.5 px-4">Joined Date</th>
-                    <th className="py-3.5 px-4 sm:px-5 text-right">Actions</th>
+                    <th className="py-3 px-4 sm:px-5">Organization</th>
+                    <th className="py-3 px-4">Tenant Role</th>
+                    <th className="py-3 px-4">Membership Status</th>
+                    <th className="py-3 px-4">Joined Date</th>
+                    <th className="py-3 px-4 sm:px-5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
                   {memberships.map((mem) => (
                     <tr key={mem.membership_id || mem.org_id} className="hover:bg-[var(--bg-elevated)]/30 transition">
-                      <td className="py-3.5 px-4 sm:px-5">
+                      <td className="py-3 px-4 sm:px-5">
                         <div className="flex items-center gap-3">
                           <div className="size-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center font-bold text-xs text-[var(--text-primary)] shadow-2xs">
                             <Building2 size={14} className="text-[var(--accent-primary)]" />
@@ -755,20 +755,20 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold capitalize bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)]">
                           {mem.role}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
                           <span className="size-1.5 rounded-full bg-emerald-500" />
                           {mem.status || 'ACTIVE'}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4 text-xs font-mono font-medium text-[var(--text-secondary)]">
+                      <td className="py-3 px-4 text-xs font-mono font-medium text-[var(--text-secondary)]">
                         {mem.joined_at
                           ? new Date(mem.joined_at).toLocaleDateString(undefined, {
                               month: 'short',
@@ -778,7 +778,7 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
                           : '—'}
                       </td>
 
-                      <td className="py-3.5 px-4 sm:px-5 text-right">
+                      <td className="py-3 px-4 sm:px-5 text-right">
                         <Link
                           href={`/admin/organizations/${mem.org_id}`}
                           className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-primary)] hover:underline"
@@ -821,7 +821,7 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
                 type="button"
                 onClick={() => setConfirmDialog({ open: true, action: 'revoke_all_sessions' })}
                 disabled={revokeAllSessionsMutation.isPending}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold rounded-xl border border-rose-500/40 text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 transition cursor-pointer self-start sm:self-auto disabled:opacity-60 shadow-2xs"
+                className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-bold rounded-xl border border-rose-500/40 text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 transition cursor-pointer self-start sm:self-auto disabled:opacity-60 shadow-2xs"
               >
                 <LogOut size={13} strokeWidth={2.2} />
                 <span>Sign Out All Sessions</span>
@@ -839,18 +839,18 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-[var(--bg-elevated)]/60 border-b border-[var(--border-subtle)] text-[var(--text-muted)] uppercase text-[11px] tracking-wider font-bold">
                   <tr>
-                    <th className="py-3.5 px-4 sm:px-5">Device / Client</th>
-                    <th className="py-3.5 px-4">IP Address</th>
-                    <th className="py-3.5 px-4">Last Activity</th>
-                    <th className="py-3.5 px-4">Created</th>
-                    <th className="py-3.5 px-4">Expires</th>
-                    <th className="py-3.5 px-4 sm:px-5 text-right">Actions</th>
+                    <th className="py-3 px-4 sm:px-5">Device / Client</th>
+                    <th className="py-3 px-4">IP Address</th>
+                    <th className="py-3 px-4">Last Activity</th>
+                    <th className="py-3 px-4">Created</th>
+                    <th className="py-3 px-4">Expires</th>
+                    <th className="py-3 px-4 sm:px-5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
                   {activeSessionsList.map((sess) => (
                     <tr key={sess.id} className="hover:bg-[var(--bg-elevated)]/30 transition">
-                      <td className="py-3.5 px-4 sm:px-5">
+                      <td className="py-3 px-4 sm:px-5">
                         <div className="flex items-center gap-3">
                           <div className="size-9 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 shadow-2xs">
                             <Laptop size={15} />
@@ -866,11 +866,11 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4 font-mono font-bold text-xs text-[var(--text-primary)]">
+                      <td className="py-3 px-4 font-mono font-bold text-xs text-[var(--text-primary)]">
                         {sess.ip_address || 'Unknown'}
                       </td>
 
-                      <td className="py-3.5 px-4 font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                      <td className="py-3 px-4 font-mono font-bold text-emerald-600 dark:text-emerald-400">
                         {sess.last_activity
                           ? new Date(sess.last_activity).toLocaleString(undefined, {
                               month: 'short',
@@ -881,7 +881,7 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
                           : '—'}
                       </td>
 
-                      <td className="py-3.5 px-4 font-mono text-[var(--text-secondary)] font-medium">
+                      <td className="py-3 px-4 font-mono text-[var(--text-secondary)] font-medium">
                         {sess.created_at
                           ? new Date(sess.created_at).toLocaleDateString(undefined, {
                               month: 'short',
@@ -891,7 +891,7 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
                           : '—'}
                       </td>
 
-                      <td className="py-3.5 px-4 font-mono text-[var(--text-muted)]">
+                      <td className="py-3 px-4 font-mono text-[var(--text-muted)]">
                         {sess.expires_at
                           ? new Date(sess.expires_at).toLocaleDateString(undefined, {
                               month: 'short',
@@ -901,7 +901,7 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
                           : '—'}
                       </td>
 
-                      <td className="py-3.5 px-4 sm:px-5 text-right">
+                      <td className="py-3 px-4 sm:px-5 text-right">
                         <button
                           type="button"
                           onClick={() => setConfirmDialog({ open: true, action: 'revoke_session', sessionId: sess.id })}
@@ -1022,21 +1022,21 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
                 <tbody className="divide-y divide-[var(--border-subtle)]">
                   {[...Array(5)].map((_, i) => (
                     <tr key={i} className="animate-pulse h-14">
-                      <td className="py-3.5 px-4 sm:px-5">
+                      <td className="py-3 px-4 sm:px-5">
                         <div className="h-4 w-32 bg-[var(--bg-elevated)] rounded mb-1.5" />
                         <div className="h-3 w-20 bg-[var(--bg-elevated)]/60 rounded" />
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         <div className="h-6 w-20 bg-[var(--bg-elevated)] rounded-full" />
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         <div className="h-4 w-24 bg-[var(--bg-elevated)] rounded" />
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         <div className="h-4 w-28 bg-[var(--bg-elevated)] rounded mb-1" />
                         <div className="h-3 w-36 bg-[var(--bg-elevated)]/60 rounded" />
                       </td>
-                      <td className="py-3.5 px-4 sm:px-5">
+                      <td className="py-3 px-4 sm:px-5">
                         <div className="h-4 w-32 bg-[var(--bg-elevated)] rounded" />
                       </td>
                     </tr>
@@ -1144,7 +1144,7 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
 
               {/* Pagination Footer */}
               {authLogsData && (authLogsData.total > 0 || authLogsList.length > 0) && (
-                <div className="p-3.5 sm:p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                <div className="p-3 sm:p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                   <span className="text-[var(--text-muted)] font-medium">
                     Showing <strong className="text-[var(--text-primary)] font-bold">{(authLogsData.total ?? 0) === 0 ? 0 : (logPage - 1) * LOGS_PER_PAGE + 1}–{Math.min(authLogsData.total ?? 0, logPage * LOGS_PER_PAGE)}</strong> of{' '}
                     <strong className="text-[var(--text-primary)] font-bold">{authLogsData.total ?? authLogsList.length}</strong> events
@@ -1418,7 +1418,7 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
 
               {/* Scans Pagination Footer */}
               {totalScansCount > 0 && (
-                <div className="p-3.5 sm:p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                <div className="p-3 sm:p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                   <span className="text-[var(--text-muted)] font-medium">
                     Showing <strong className="text-[var(--text-primary)] font-bold">{scanStart}–{scanEnd}</strong> of{' '}
                     <strong className="text-[var(--text-primary)] font-bold">{totalScansCount}</strong> scans

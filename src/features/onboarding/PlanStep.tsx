@@ -8,7 +8,20 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { ArrowRight, Check, CheckCircle as CheckCircle2, Crown, SpinnerGap as Loader2, ShieldCheck, Sparkle as Sparkles, Lightning as Zap } from '@phosphor-icons/react';
+import {
+  ArrowRight,
+  Check,
+  CheckCircle as CheckCircle2,
+  Crown,
+  SpinnerGap as Loader2,
+  ShieldCheck,
+  Sparkle as Sparkles,
+  Lightning as Zap,
+  Users,
+  Target,
+  Clock,
+  ChartLineUp,
+} from '@phosphor-icons/react';
 import { Button } from '@/features/auth/components/buttons';
 import { FormAlert } from '@/features/auth/components/feedback';
 import { AuthActions, AuthPanel, AuthSection } from '@/features/auth/layouts';
@@ -20,6 +33,10 @@ export interface PlanStepProps {
   plans: OnboardingPlan[];
   /** Set while plan catalog loads. */
   loading?: boolean;
+  /** Submitting/checkout state */
+  submitting?: boolean;
+  /** Error message to display */
+  error?: string | null;
   /** Active audience selection (individual | business). */
   audience?: 'individual' | 'business';
   /** Audience change callback. */
@@ -40,6 +57,8 @@ function getPlanTierIcon(planId: string) {
 export function PlanStep({
   plans,
   loading = false,
+  submitting = false,
+  error = null,
   audience = 'business',
   onAudienceChange,
   onSelect,
@@ -73,11 +92,11 @@ export function PlanStep({
                   Choose your plan
                 </h1>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Select your starting workspace tier — explore features with no upfront payment.
+                  Select your workspace tier matching your team&apos;s security and scanning capacity.
                 </p>
               </div>
 
-              {/* Segmented audience switcher */}
+              {/* Segmented audience switcher (only rendered when explicit change callback provided) */}
               {onAudienceChange && (
                 <div className="inline-flex self-center sm:self-auto rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)] p-1">
                   <button
@@ -108,8 +127,14 @@ export function PlanStep({
               )}
             </div>
 
-            <FormAlert variant="info" title="No billing today" className="py-2 text-xs">
-              Your selection sets initial limits. You can adjust your plan at any time from Organization Settings.
+            {error && (
+              <FormAlert variant="error" title="Error" className="py-2 text-xs">
+                {error}
+              </FormAlert>
+            )}
+
+            <FormAlert variant="info" title="Workspace Subscription" className="py-2 text-xs">
+              Your tier sets initial quotas and scan concurrency. You can adjust your plan at any time from Organization Settings.
             </FormAlert>
 
             {loading ? (
@@ -141,11 +166,20 @@ export function PlanStep({
                   variant="primary"
                   size="md"
                   fullWidth
-                  icon={ArrowRight}
-                  disabled={!selected}
+                  icon={submitting ? undefined : ArrowRight}
+                  disabled={!selected || submitting}
                   onClick={() => selected && onSelect(selected)}
                 >
-                  {selected ? `Continue with ${selected.name}` : 'Select a plan to continue'}
+                  {submitting ? (
+                    <span className="flex items-center gap-2">
+                      <Loader2 size={16} className="animate-spin" />
+                      <span>Setting up plan…</span>
+                    </span>
+                  ) : selected ? (
+                    `Continue with ${selected.name}`
+                  ) : (
+                    'Select a plan to continue'
+                  )}
                 </Button>
               }
             />
@@ -189,7 +223,7 @@ function PlanCard({ plan, selected, onSelect }: PlanCardProps) {
         </span>
       ) : null}
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
@@ -216,9 +250,29 @@ function PlanCard({ plan, selected, onSelect }: PlanCardProps) {
           )}
         </div>
 
-        <div className="pt-1">
-          <p className="text-lg font-bold tracking-tight text-foreground">{plan.priceLabel}</p>
+        <div className="pt-0.5">
+          <p className="text-xl font-bold tracking-tight text-foreground">{plan.priceLabel}</p>
           <p className="text-[11px] leading-snug text-muted-foreground mt-0.5 line-clamp-2">{plan.description}</p>
+        </div>
+
+        {/* Quotas matrix matching admin control plane template */}
+        <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)]/70 p-2 text-[11px]">
+          <div className="flex items-center gap-1.5 text-muted-foreground">
+            <Users size={13} className="shrink-0 text-[var(--accent-primary)]" />
+            <span>Seats: <strong className="text-foreground font-semibold">{plan.seatLimit ?? 'Unlimited'}</strong></span>
+          </div>
+          <div className="flex items-center gap-1.5 text-muted-foreground">
+            <Target size={13} className="shrink-0 text-[var(--accent-primary)]" />
+            <span>Targets: <strong className="text-foreground font-semibold">{plan.maxTargets ?? 'Unlimited'}</strong></span>
+          </div>
+          <div className="flex items-center gap-1.5 text-muted-foreground">
+            <Clock size={13} className="shrink-0 text-amber-500" />
+            <span>Daily: <strong className="text-foreground font-semibold">{plan.maxScansPerDay ?? 'Unlimited'}</strong></span>
+          </div>
+          <div className="flex items-center gap-1.5 text-muted-foreground">
+            <ChartLineUp size={13} className="shrink-0 text-emerald-500" />
+            <span>Monthly: <strong className="text-foreground font-semibold">{plan.maxScansPerMonth ? plan.maxScansPerMonth.toLocaleString() : 'Unlimited'}</strong></span>
+          </div>
         </div>
       </div>
 

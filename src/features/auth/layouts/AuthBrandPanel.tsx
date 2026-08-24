@@ -82,7 +82,7 @@ function ScanPreview() {
         </span>
       </div>
 
-      <div className="flex flex-col gap-2.5 p-3.5">
+      <div className="flex flex-col gap-2.5 p-3">
         <div className="flex items-center gap-2">
           <Globe size={12} style={{ color: 'var(--brand-accent)' }} />
           <span className="font-mono text-xs" style={{ color: 'var(--brand-text)' }}>

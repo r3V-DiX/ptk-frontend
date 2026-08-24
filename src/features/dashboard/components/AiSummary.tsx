@@ -148,7 +148,7 @@ const SECTION_ICONS = {
 
 function BriefHeader({ onOpenCopilot }: { onOpenCopilot: () => void }) {
   return (
-    <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5 bg-[var(--bg-elevated)]/40">
+    <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-3 bg-[var(--bg-elevated)]/40">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <span className="flex size-5 items-center justify-center rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
@@ -244,7 +244,7 @@ export function AiSummary({ className }: AiSummaryProps) {
       <section className={`dash-briefing flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs transition-all hover:border-[var(--border-strong)] motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] [animation-delay:230ms] ${className ?? ''}`}>
         <BriefHeader onOpenCopilot={openCopilot} />
 
-        <div className="flex flex-col gap-3.5 px-5 py-4">
+        <div className="flex flex-col gap-3 px-5 py-4">
           {status === 'loading' ? (
             <WidgetState loading message="Preparing your briefing…" />
           ) : (

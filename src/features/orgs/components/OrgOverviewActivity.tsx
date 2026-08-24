@@ -192,7 +192,7 @@ export function ActivityTimeline({ events, orgId, orgName, loading, filter, setF
         {loading ? (
           <div className="space-y-4 py-3">
             {[1, 2, 3].map(i => (
-              <div key={i} className="flex gap-3.5 items-start">
+              <div key={i} className="flex gap-3 items-start">
                 <div className="w-8 h-8 rounded-xl bg-[var(--bg-elevated)] animate-pulse flex-shrink-0" />
                 <div className="flex-1 space-y-2 py-1">
                   <div className="h-3 w-3/4 bg-[var(--bg-elevated)] rounded" />

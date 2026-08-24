@@ -178,7 +178,7 @@ function AdminUsersPageContent() {
           type="button"
           onClick={handleRefresh}
           disabled={isLoading || isRefetching}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer self-start sm:self-auto disabled:opacity-60"
+          className="inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer self-start sm:self-auto disabled:opacity-60"
         >
           <RefreshCw size={13} strokeWidth={2.2} className={isLoading || isRefetching ? 'animate-spin text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'} />
           <span>Refresh Users</span>
@@ -295,7 +295,7 @@ function AdminUsersPageContent() {
               setPage(0);
               updateUrlParams(search, statusFilter, next);
             }}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl border transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-xl border transition-all cursor-pointer ${
               adminOnly
                 ? 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30 shadow-2xs'
                 : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-default)] hover:bg-[var(--bg-hover)]'
@@ -313,13 +313,13 @@ function AdminUsersPageContent() {
           <table className="w-full text-left text-xs border-collapse">
             <thead className="bg-[var(--bg-elevated)]/60 border-b border-[var(--border-subtle)] text-[var(--text-muted)] uppercase text-[11px] tracking-wider font-semibold">
               <tr>
-                <th className="py-3.5 px-4 sm:px-5">User</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4">Platform Role</th>
-                <th className="py-3.5 px-4">Organizations</th>
-                <th className="py-3.5 px-4">Last Login</th>
-                <th className="py-3.5 px-4">Joined</th>
-                <th className="py-3.5 px-4 sm:px-5 text-right">Actions</th>
+                <th className="py-3 px-4 sm:px-5">User</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Platform Role</th>
+                <th className="py-3 px-4">Organizations</th>
+                <th className="py-3 px-4">Last Login</th>
+                <th className="py-3 px-4">Joined</th>
+                <th className="py-3 px-4 sm:px-5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -523,7 +523,7 @@ function AdminUsersPageContent() {
                               <Link
                                 href={`/admin/users/${user.id}`}
                                 onClick={() => setActiveMenuUserId(null)}
-                                className="flex items-center gap-2 px-3.5 py-2 text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition"
+                                className="flex items-center gap-2 px-3 py-2 text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition"
                               >
                                 <ExternalLink size={13} className="text-[var(--text-muted)]" />
                                 <span>View Details</span>
@@ -539,7 +539,7 @@ function AdminUsersPageContent() {
                                     setActiveMenuUserId(null);
                                     setConfirmDialog({ open: true, user, action: 'activate' });
                                   }}
-                                  className="w-full flex items-center gap-2 px-3.5 py-2 text-emerald-600 dark:text-emerald-400 hover:bg-[var(--bg-elevated)] transition text-left cursor-pointer"
+                                  className="w-full flex items-center gap-2 px-3 py-2 text-emerald-600 dark:text-emerald-400 hover:bg-[var(--bg-elevated)] transition text-left cursor-pointer"
                                 >
                                   <UserCheck size={13} />
                                   <span>Reactivate Account</span>
@@ -551,7 +551,7 @@ function AdminUsersPageContent() {
                                     setActiveMenuUserId(null);
                                     setConfirmDialog({ open: true, user, action: 'suspend' });
                                   }}
-                                  className="w-full flex items-center gap-2 px-3.5 py-2 text-rose-600 dark:text-rose-400 hover:bg-[var(--bg-elevated)] transition text-left cursor-pointer"
+                                  className="w-full flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-[var(--bg-elevated)] transition text-left cursor-pointer"
                                 >
                                   <UserX size={13} />
                                   <span>Suspend Account</span>
@@ -566,7 +566,7 @@ function AdminUsersPageContent() {
                                     setActiveMenuUserId(null);
                                     setConfirmDialog({ open: true, user, action: 'demote' });
                                   }}
-                                  className="w-full flex items-center gap-2 px-3.5 py-2 text-amber-600 dark:text-amber-400 hover:bg-[var(--bg-elevated)] transition text-left cursor-pointer"
+                                  className="w-full flex items-center gap-2 px-3 py-2 text-amber-600 dark:text-amber-400 hover:bg-[var(--bg-elevated)] transition text-left cursor-pointer"
                                 >
                                   <ShieldAlert size={13} />
                                   <span>Revoke Admin</span>
@@ -578,7 +578,7 @@ function AdminUsersPageContent() {
                                     setActiveMenuUserId(null);
                                     setConfirmDialog({ open: true, user, action: 'promote' });
                                   }}
-                                  className="w-full flex items-center gap-2 px-3.5 py-2 text-purple-600 dark:text-purple-400 hover:bg-[var(--bg-elevated)] transition text-left cursor-pointer"
+                                  className="w-full flex items-center gap-2 px-3 py-2 text-purple-600 dark:text-purple-400 hover:bg-[var(--bg-elevated)] transition text-left cursor-pointer"
                                 >
                                   <ShieldCheck size={13} />
                                   <span>Make Platform Admin</span>
@@ -598,7 +598,7 @@ function AdminUsersPageContent() {
 
         {/* ── 5. Pagination Bar ───────────────────────────────── */}
         {total > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between px-5 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 text-xs text-[var(--text-muted)] gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-between px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 text-xs text-[var(--text-muted)] gap-3">
             <div>
               Showing <span className="font-semibold text-[var(--text-primary)] font-mono">{startRecord}</span>–
               <span className="font-semibold text-[var(--text-primary)] font-mono">{endRecord}</span> of{' '}

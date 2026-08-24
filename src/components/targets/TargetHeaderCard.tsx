@@ -35,7 +35,7 @@ export default function TargetHeaderCard({
         <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 sm:p-6 shadow-xs">
             {/* Upper Row: Title + Status + Action CTAs */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
-                <div className="flex items-center gap-3.5">
+                <div className="flex items-center gap-3">
                     <div className="p-3 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] shadow-2xs">
                         <Crosshair size={24} weight="bold" />
                     </div>
@@ -143,7 +143,7 @@ export default function TargetHeaderCard({
                                 key={t.key}
                                 type="button"
                                 onClick={() => onTabChange(t.key)}
-                                className={`inline-flex items-center gap-2 h-8 px-3.5 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                                className={`inline-flex items-center gap-2 h-8 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
                                     isActive
                                         ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-md shadow-[var(--accent-primary)]/20'
                                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]/60'

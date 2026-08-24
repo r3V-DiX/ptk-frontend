@@ -141,7 +141,7 @@ export default function ScanDetailPage() {
             )}
 
             {/* ══ HEADER CARD ═══════════════════════════════════════════ */}
-            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 sm:p-5 shadow-xs flex flex-col gap-3.5">
+            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 sm:p-5 shadow-xs flex flex-col gap-3">
                 <ScanHeader
                     scanId={scanId} target={scan.target} preset={preset} tools={tools}
                     currentStatus={currentStatus} cancelling={cancelling}
@@ -257,7 +257,7 @@ export default function ScanDetailPage() {
                             {scan.target_id && (
                                 <Link
                                     href={`/dashboard/targets/${scan.target_id}`}
-                                    className="inline-flex items-center justify-between h-9 px-3.5 text-xs font-bold rounded-xl text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-white transition-all no-underline shadow-2xs"
+                                    className="inline-flex items-center justify-between h-9 px-3 text-xs font-bold rounded-xl text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-white transition-all no-underline shadow-2xs"
                                 >
                                     <span>View Target Profile</span>
                                     <span className="text-xs">→</span>
@@ -266,7 +266,7 @@ export default function ScanDetailPage() {
                             {findings.length > 0 && (
                                 <Link
                                     href={`/dashboard/findings?scan_id=${scanId}`}
-                                    className="inline-flex items-center justify-between h-9 px-3.5 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all no-underline shadow-2xs"
+                                    className="inline-flex items-center justify-between h-9 px-3 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all no-underline shadow-2xs"
                                 >
                                     <span>All Findings</span>
                                     <span className="text-xs">→</span>
@@ -274,7 +274,7 @@ export default function ScanDetailPage() {
                             )}
                             <Link
                                 href={`/dashboard/scheduled-scans/new?target=${encodeURIComponent(scan.target)}&tools=${encodeURIComponent(tools.join(','))}`}
-                                className="inline-flex items-center gap-2 h-9 px-3.5 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all no-underline shadow-2xs"
+                                className="inline-flex items-center gap-2 h-9 px-3 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all no-underline shadow-2xs"
                             >
                                 <CalendarClock size={13} />
                                 <span>Schedule Recurring</span>

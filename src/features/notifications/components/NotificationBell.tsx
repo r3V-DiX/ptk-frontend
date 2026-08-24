@@ -181,7 +181,7 @@ export function NotificationBell() {
         >
           {/* Header */}
           <div className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
-            <div className="flex items-center justify-between p-3.5 sm:p-4 gap-2 flex-wrap sm:flex-nowrap">
+            <div className="flex items-center justify-between p-3 sm:p-4 gap-2 flex-wrap sm:flex-nowrap">
               <div className="flex items-center gap-2 flex-shrink-0">
                 <Bell size={16} className="text-[var(--accent-primary)]" strokeWidth={2} />
                 <span className="text-sm font-bold text-[var(--text-primary)] tracking-tight">

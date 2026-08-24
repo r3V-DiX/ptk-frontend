@@ -318,7 +318,7 @@ export default function AdminSeverityRulesPage() {
           <button
             type="submit"
             disabled={applyMutation.isPending || !applyScanId.trim()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-[var(--accent-primary)] text-white shadow-2xs hover:opacity-90 disabled:opacity-40 transition-all cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-[var(--accent-primary)] text-white shadow-2xs hover:opacity-90 disabled:opacity-40 transition-all cursor-pointer whitespace-nowrap"
           >
             {applyMutation.isPending ? <RefreshCw size={12} className="animate-spin" /> : <Play size={12} />}
             <span>Apply Rules</span>
@@ -364,24 +364,24 @@ export default function AdminSeverityRulesPage() {
               <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
                 {rules.map((rule: PlatformSeverityRule) => (
                   <tr key={rule.id} className="hover:bg-[var(--bg-elevated)]/40 transition-colors">
-                    <td className="py-3.5 px-4 font-mono font-bold text-[var(--accent-primary-text)]">
+                    <td className="py-3 px-4 font-mono font-bold text-[var(--accent-primary-text)]">
                       #{rule.priority}
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       <div className="flex flex-col">
                         <span className="font-bold text-[var(--text-primary)]">{rule.name}</span>
                         <span className="font-mono text-[10px] text-[var(--text-muted)]">{rule.id}</span>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-[11px]">
+                    <td className="py-3 px-4 font-mono text-[11px]">
                       <span className="text-[var(--accent-primary)] font-bold">{rule.condition_field}</span>{' '}
                       <span className="text-[var(--text-muted)]">{rule.condition_operator}</span>{' '}
                       <span className="text-emerald-400 font-bold">&quot;{rule.condition_value}&quot;</span>
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       <SeverityBadge severity={rule.new_severity} />
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       <div className="flex flex-wrap gap-1">
                         {rule.tag_cwe_id && (
                           <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20">
@@ -397,7 +397,7 @@ export default function AdminSeverityRulesPage() {
                         {!rule.tag_cwe_id && !rule.tag_owasp_category && <span className="text-[var(--text-muted)]">—</span>}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       {rule.is_active ? (
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400">
                           <CheckCircle2 size={12} />
@@ -409,7 +409,7 @@ export default function AdminSeverityRulesPage() {
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-3 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
@@ -457,7 +457,7 @@ export default function AdminSeverityRulesPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveRule} className="flex flex-col gap-3.5 text-xs">
+            <form onSubmit={handleSaveRule} className="flex flex-col gap-3 text-xs">
               <div>
                 <label className="block font-bold text-[var(--text-secondary)] mb-1">Rule Name *</label>
                 <input

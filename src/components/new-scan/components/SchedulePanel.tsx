@@ -55,7 +55,7 @@ function PresetCard({
       type="button"
       onClick={onSelect}
       className={cn(
-        'group flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150 relative overflow-hidden',
+        'group flex flex-col justify-between rounded-xl border p-3 text-left transition-all duration-150 relative overflow-hidden',
         selected
           ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary/20'
           : 'border-border bg-card hover:border-border-strong hover:bg-surface-2'
@@ -159,7 +159,7 @@ export function SchedulePanel({
               onChange={e => setCustomCron(e.target.value)}
               placeholder="0 9 * * 1-5"
               autoFocus
-              className="w-full rounded-lg border border-border bg-surface-1 px-3.5 py-2 font-mono text-sm text-text-primary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-lg border border-border bg-surface-1 px-3 py-2 font-mono text-sm text-text-primary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
             <div className="flex items-center gap-2 flex-wrap pt-1">
               <span className="text-[11px] text-text-muted">Quick templates:</span>

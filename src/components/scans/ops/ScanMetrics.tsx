@@ -118,7 +118,7 @@ export function ScanMetricsGrid({ findings, findingsLoading, durationSeconds, to
     const critHigh = (counts.critical ?? 0) + (counts.high ?? 0);
 
     return (
-        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 sm:p-5 shadow-xs flex flex-col gap-3.5">
+        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 sm:p-5 shadow-xs flex flex-col gap-3">
             {/* Top Summary Row: 3 metrics in clean horizontal dividing strip */}
             <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-default)] bg-[var(--bg-elevated)] rounded-xl border border-[var(--border-default)] shadow-2xs">
                 <MetricCard

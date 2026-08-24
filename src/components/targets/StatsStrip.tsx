@@ -75,7 +75,7 @@ export default function StatsStrip({
     ];
 
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 py-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 py-1">
             {cards.map(c => {
                 const Icon = c.icon;
                 const isSelected = activeRiskFilter === c.id && c.id !== '';

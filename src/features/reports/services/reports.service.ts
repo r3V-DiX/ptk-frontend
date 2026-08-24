@@ -58,6 +58,15 @@ export async function getReportStatus(scanId: string): Promise<ReportStatusData>
   return response.data?.data ?? (response.data as unknown as ReportStatusData);
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// V2 REPORTS LIST + SUMMARY (Chunk 2A/2B backend)
+// Implemented in reports-list.service.ts (kept separate to stay under the
+// 350-line file-size limit) and re-exported here so this remains the one
+// canonical import path for the reports feature's services.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export { listReports, getReportsSummary } from './reports-list.service';
+
 /**
  * Trigger file download for a generated report.
  * Uses the backend-provided presigned URL without silently triggering a new generation job.

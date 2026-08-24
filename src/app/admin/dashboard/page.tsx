@@ -341,7 +341,7 @@ export default function AdminDashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* System Health */}
         <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between overflow-hidden">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5 bg-[var(--bg-elevated)]/40">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3 bg-[var(--bg-elevated)]/40">
             <div className="flex items-center gap-2.5">
               <div className="p-1.5 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-2xs">
                 <Server size={15} strokeWidth={2.2} />
@@ -387,7 +387,7 @@ export default function AdminDashboardPage() {
 
         {/* Scanner Fleet Configuration */}
         <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between overflow-hidden">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5 bg-[var(--bg-elevated)]/40">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3 bg-[var(--bg-elevated)]/40">
             <div className="flex items-center gap-2.5">
               <div className="p-1.5 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-2xs">
                 <Wrench size={15} strokeWidth={2.2} />
@@ -400,19 +400,19 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-2.5 p-5">
-            <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
+            <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
               <div className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Total Tools</div>
               <div className="text-2xl font-black font-mono text-[var(--text-primary)] mt-1">{totalTools}</div>
             </div>
-            <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
+            <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
               <div className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Online &amp; Active</div>
               <div className="text-2xl font-black font-mono text-emerald-400 mt-1">{enabledTools}</div>
             </div>
-            <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
+            <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
               <div className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">Maintenance</div>
               <div className="text-2xl font-black font-mono text-amber-400 mt-1">{maintenanceTools}</div>
             </div>
-            <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
+            <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)]">
               <div className="text-[10px] font-bold text-rose-400 uppercase tracking-wider">Disabled</div>
               <div className="text-2xl font-black font-mono text-rose-400 mt-1">{disabledTools}</div>
             </div>
@@ -428,7 +428,7 @@ export default function AdminDashboardPage() {
 
         {/* Subscription Distribution */}
         <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between overflow-hidden">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5 bg-[var(--bg-elevated)]/40">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3 bg-[var(--bg-elevated)]/40">
             <div className="flex items-center gap-2.5">
               <div className="p-1.5 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-2xs">
                 <CreditCard size={15} strokeWidth={2.2} />
@@ -484,7 +484,7 @@ export default function AdminDashboardPage() {
 
       {/* ── 4. Recent Administrative & Security Audit Feed ──── */}
       <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5 bg-[var(--bg-elevated)]/40">
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3 bg-[var(--bg-elevated)]/40">
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-2xs">
               <ShieldAlert size={15} strokeWidth={2.2} />

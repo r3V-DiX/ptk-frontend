@@ -220,7 +220,7 @@ function AdminOrganizationsPageContent() {
       </section>
 
       {/* ── 3. Filters & Search Bar ─────────────────────────── */}
-      <div className="p-4 admin-card flex flex-col lg:flex-row gap-3.5 items-center justify-between">
+      <div className="p-4 admin-card flex flex-col lg:flex-row gap-3 items-center justify-between">
         <div className="relative w-full lg:w-96">
           <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -252,7 +252,7 @@ function AdminOrganizationsPageContent() {
               setPage(0);
             }}
             aria-label="Filter by workspace type"
-            className="px-3.5 py-2 text-xs font-bold rounded-xl bg-white border border-slate-200 text-slate-800 focus:outline-none focus:border-[#4F46E5] transition cursor-pointer"
+            className="px-3 py-2 text-xs font-bold rounded-xl bg-white border border-slate-200 text-slate-800 focus:outline-none focus:border-[#4F46E5] transition cursor-pointer"
           >
             <option value="all">All Workspace Types</option>
             <option value="organization">🏢 Organizations (Teams)</option>
@@ -271,7 +271,7 @@ function AdminOrganizationsPageContent() {
               setPage(0);
             }}
             aria-label="Filter by organization status"
-            className="px-3.5 py-2 text-xs font-bold rounded-xl bg-white border border-slate-200 text-slate-800 focus:outline-none focus:border-[#4F46E5] transition cursor-pointer"
+            className="px-3 py-2 text-xs font-bold rounded-xl bg-white border border-slate-200 text-slate-800 focus:outline-none focus:border-[#4F46E5] transition cursor-pointer"
           >
             <option value="all">All Statuses</option>
             <option value="active">Active Only</option>
@@ -291,7 +291,7 @@ function AdminOrganizationsPageContent() {
               setPage(0);
             }}
             aria-label="Filter by subscription plan"
-            className="px-3.5 py-2 text-xs font-bold rounded-xl bg-white border border-slate-200 text-slate-800 focus:outline-none focus:border-[#4F46E5] transition cursor-pointer"
+            className="px-3 py-2 text-xs font-bold rounded-xl bg-white border border-slate-200 text-slate-800 focus:outline-none focus:border-[#4F46E5] transition cursor-pointer"
           >
             <option value="all">All Plans</option>
             <option value="free">FREE</option>
@@ -359,7 +359,7 @@ function AdminOrganizationsPageContent() {
                     >
                       {/* Organization Column */}
                       <td className="py-4 px-5">
-                        <div className="flex items-center gap-3.5">
+                        <div className="flex items-center gap-3">
                           <div
                             className={`size-10 rounded-xl flex items-center justify-center font-black text-sm shrink-0 shadow-2xs border ${
                               isPersonal
@@ -489,7 +489,7 @@ function AdminOrganizationsPageContent() {
                         <div className="inline-flex items-center gap-2 justify-end">
                           <Link
                             href={`/admin/organizations/${org.id}`}
-                            className="px-3.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold transition shadow-2xs cursor-pointer"
+                            className="px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold transition shadow-2xs cursor-pointer"
                           >
                             Details
                           </Link>
@@ -536,7 +536,7 @@ function AdminOrganizationsPageContent() {
               <button
                 disabled={page === 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white disabled:opacity-40 hover:bg-slate-100 text-slate-800 transition flex items-center gap-1 font-bold cursor-pointer disabled:cursor-not-allowed shadow-2xs"
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white disabled:opacity-40 hover:bg-slate-100 text-slate-800 transition flex items-center gap-1 font-bold cursor-pointer disabled:cursor-not-allowed shadow-2xs"
               >
                 <ChevronLeft size={14} /> Previous
               </button>
@@ -546,7 +546,7 @@ function AdminOrganizationsPageContent() {
               <button
                 disabled={page + 1 >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white disabled:opacity-40 hover:bg-slate-100 text-slate-800 transition flex items-center gap-1 font-bold cursor-pointer disabled:cursor-not-allowed shadow-2xs"
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white disabled:opacity-40 hover:bg-slate-100 text-slate-800 transition flex items-center gap-1 font-bold cursor-pointer disabled:cursor-not-allowed shadow-2xs"
               >
                 Next <ChevronRight size={14} />
               </button>

@@ -126,7 +126,7 @@ export default function AdminHealthPage() {
       {/* ── 1. Top Health Summary & Action Header ───────────────────────── */}
       <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-3.5">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="size-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
               <Activity size={20} strokeWidth={2.4} />
             </div>
@@ -152,8 +152,8 @@ export default function AdminHealthPage() {
         </div>
 
         {/* Polling Controls */}
-        <div className="flex items-center gap-3.5 self-start lg:self-auto shrink-0 pt-1 lg:pt-0">
-          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer bg-[var(--bg-elevated)] px-3.5 py-2.5 border border-[var(--border-default)] rounded-xl shadow-2xs hover:bg-[var(--bg-hover)] transition-colors">
+        <div className="flex items-center gap-3 self-start lg:self-auto shrink-0 pt-1 lg:pt-0">
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer bg-[var(--bg-elevated)] px-3 py-2.5 border border-[var(--border-default)] rounded-xl shadow-2xs hover:bg-[var(--bg-hover)] transition-colors">
             <input
               id="admin-health-autopoll"
               name="autopoll"
@@ -198,7 +198,7 @@ export default function AdminHealthPage() {
                     : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
                 }`}
               >
-                <div className="flex items-start gap-3.5">
+                <div className="flex items-start gap-3">
                   {isCritical ? (
                     <AlertOctagon size={20} className="text-rose-400 shrink-0 mt-0.5" />
                   ) : (
@@ -230,7 +230,7 @@ export default function AdminHealthPage() {
           })}
         </div>
       ) : (
-        <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] flex items-center gap-3.5 shadow-2xs">
+        <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] flex items-center gap-3 shadow-2xs">
           <div className="size-7 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
             <Check size={16} strokeWidth={2.5} />
           </div>
@@ -547,7 +547,7 @@ export default function AdminHealthPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left: Fleet Execution KPIs (5 Cols Desktop) */}
           <div className="lg:col-span-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3.5">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <div className="flex items-center gap-3">
                 <div className="size-9 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center">
                   <Radar size={18} strokeWidth={2.2} />
@@ -563,9 +563,9 @@ export default function AdminHealthPage() {
             </div>
 
             {/* 4 Clean Aligned KPIs */}
-            <div className="grid grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-2 gap-3">
               {/* Running Scans */}
-              <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
+              <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
                 <div className="flex items-center justify-between text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
                   <span>Running</span>
                   <span className={`size-2 rounded-full ${runningScans > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-[var(--text-muted)]'}`} />
@@ -577,7 +577,7 @@ export default function AdminHealthPage() {
               </div>
 
               {/* Queued Scans */}
-              <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
+              <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
                 <div className="flex items-center justify-between text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
                   <span>Queued</span>
                   <span className={`size-2 rounded-full ${queuedScans > 0 ? 'bg-amber-400 animate-pulse' : 'bg-[var(--text-muted)]'}`} />
@@ -589,7 +589,7 @@ export default function AdminHealthPage() {
               </div>
 
               {/* Scheduled Jobs */}
-              <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
+              <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
                 <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Scheduled</div>
                 <div className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
                   {scheduledScans}
@@ -598,7 +598,7 @@ export default function AdminHealthPage() {
               </div>
 
               {/* Total Backlog */}
-              <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
+              <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
                 <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Backlog</div>
                 <div className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
                   {totalQueueDepth}
@@ -615,7 +615,7 @@ export default function AdminHealthPage() {
 
           {/* Right: Broker Queue Health (7 Cols Desktop) */}
           <div className="lg:col-span-7 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3.5">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <div className="flex items-center gap-3">
                 <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
                   <Layers3 size={18} strokeWidth={2.2} />
@@ -716,7 +716,7 @@ export default function AdminHealthPage() {
         <button
           type="button"
           onClick={() => setShowTechDetails(!showTechDetails)}
-          className="w-full px-6 py-3.5 flex items-center justify-between text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/50 transition-colors cursor-pointer"
+          className="w-full px-6 py-3 flex items-center justify-between text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/50 transition-colors cursor-pointer"
         >
           <span className="flex items-center gap-2">
             <span>Technical Details &amp; Low-Level Infrastructure</span>

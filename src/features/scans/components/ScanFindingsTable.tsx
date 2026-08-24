@@ -201,7 +201,7 @@ export function ScanFindingsTable({
                                 ].map((h, i) => (
                                     <th
                                         key={i}
-                                        className={`px-5 py-3.5 text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap ${h.cls}`}
+                                        className={`px-5 py-3 text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap ${h.cls}`}
                                     >
                                         {h.label}
                                     </th>
@@ -227,7 +227,7 @@ export function ScanFindingsTable({
                                         }`}
                                     >
                                         {/* Severity */}
-                                        <td className="px-5 py-3.5 whitespace-nowrap">
+                                        <td className="px-5 py-3 whitespace-nowrap">
                                             <div className="flex items-center gap-1.5">
                                                 <FindingSeverityBadge severity={displaySeverity} size="sm" />
                                                 {isOverride && (
@@ -242,7 +242,7 @@ export function ScanFindingsTable({
                                         </td>
 
                                         {/* Title + meta */}
-                                        <td className="px-5 py-3.5 max-w-sm">
+                                        <td className="px-5 py-3 max-w-sm">
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 <span className="text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors">
                                                     {finding.title}
@@ -265,14 +265,14 @@ export function ScanFindingsTable({
                                         </td>
 
                                         {/* Tool (with user-friendly display name) */}
-                                        <td className="fcol-tool px-5 py-3.5 whitespace-nowrap">
+                                        <td className="fcol-tool px-5 py-3 whitespace-nowrap">
                                             <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
                                                 {getToolDisplayName(finding.tool)}
                                             </span>
                                         </td>
 
                                         {/* CVSS */}
-                                        <td className="fcol-cve px-5 py-3.5 whitespace-nowrap">
+                                        <td className="fcol-cve px-5 py-3 whitespace-nowrap">
                                             {cvss != null ? (
                                                 <span
                                                     className="text-xs font-black font-mono"
@@ -288,7 +288,7 @@ export function ScanFindingsTable({
                                         </td>
 
                                         {/* CVE */}
-                                        <td className="fcol-cve px-5 py-3.5 whitespace-nowrap">
+                                        <td className="fcol-cve px-5 py-3 whitespace-nowrap">
                                             {cveList.length > 0 ? (
                                                 <a
                                                     href={`https://nvd.nist.gov/vuln/detail/${cveList[0]}`}
@@ -306,17 +306,17 @@ export function ScanFindingsTable({
                                         </td>
 
                                         {/* Status */}
-                                        <td className="fcol-status px-5 py-3.5">
+                                        <td className="fcol-status px-5 py-3">
                                             <FindingStatusBadge status={finding.status} size="sm" />
                                         </td>
 
                                         {/* Report exclusion toggle */}
-                                        <td className="px-5 py-3.5">
+                                        <td className="px-5 py-3">
                                             <ExclusionToggle finding={finding} onExclusionChange={onExclusionChange} />
                                         </td>
 
                                         {/* Details action */}
-                                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                                        <td className="px-5 py-3 text-right whitespace-nowrap">
                                             <button
                                                 type="button"
                                                 onClick={(e) => { e.stopPropagation(); onSelectFinding(finding); }}

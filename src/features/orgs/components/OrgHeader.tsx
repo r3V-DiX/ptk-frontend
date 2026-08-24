@@ -120,7 +120,7 @@ export function OrgHeader({
           <button
             type="button"
             onClick={onOpenPolicy}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer shadow-xs"
             title="Inspect authoritative server entitlements & policy"
           >
             <Code size={13} className="text-[var(--accent-primary-text)]" />
@@ -143,7 +143,7 @@ export function OrgHeader({
 
       {/* Keyboard shortcuts dropdown helper */}
       {showShortcuts && (
-        <div className="mt-3 p-3.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] flex items-center justify-between text-xs text-[var(--text-secondary)] animate-fadeUp shadow-sm">
+        <div className="mt-3 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] flex items-center justify-between text-xs text-[var(--text-secondary)] animate-fadeUp shadow-sm">
           <div className="flex flex-wrap gap-4 items-center">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               Quick Shortcuts:

@@ -412,7 +412,7 @@ export default function NewScanForm() {
 
           <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
             {/* Left: Icon + Content */}
-            <div className="flex items-start gap-3.5 min-w-0">
+            <div className="flex items-start gap-3 min-w-0">
               <div className="size-11 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0 border border-amber-500/25 mt-0.5 shadow-2xs">
                 <WarningCircle size={22} weight="fill" />
               </div>
@@ -458,7 +458,7 @@ export default function NewScanForm() {
 
           <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
             {/* Left: Icon + Content */}
-            <div className="flex items-start gap-3.5 min-w-0">
+            <div className="flex items-start gap-3 min-w-0">
               <div className="size-11 rounded-xl bg-red-500/15 text-red-500 flex items-center justify-center shrink-0 border border-red-500/25 mt-0.5 shadow-2xs">
                 <WarningCircle size={22} weight="fill" />
               </div>
@@ -626,7 +626,7 @@ export default function NewScanForm() {
               <button
                 type="button"
                 onClick={() => setStep(step - 1)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <ArrowLeft size={13} />
                 <span>Back</span>

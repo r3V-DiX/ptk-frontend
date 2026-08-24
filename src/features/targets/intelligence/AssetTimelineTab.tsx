@@ -41,7 +41,7 @@ function RecentScansTable({ intel }: { intel: AssetIntelligenceProfile }) {
 
     return (
         <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
                 <span className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-2">
                     <History size={14} className="text-[var(--accent-primary)]" />
                     <span>Scan History</span>
@@ -186,7 +186,7 @@ export function AssetTimelineTab({ intel }: { intel: AssetIntelligenceProfile })
 
             <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
                 {/* Header + filter pills */}
-                <div className="px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3 flex-wrap">
+                <div className="px-5 py-3 border-b border-[var(--border-default)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3 flex-wrap">
                     <span className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-2">
                         <Clock size={14} className="text-[var(--accent-primary)]" />
                         <span>Security Event Timeline</span>

@@ -527,7 +527,7 @@ export default function ScanForm() {
             {/* Quota Exceeded Alert Banner */}
             {isScanExceeded && (
                 <div
-                    className="mx-6 mt-4 p-3.5 rounded-sm flex items-center justify-between gap-4 flex-shrink-0"
+                    className="mx-6 mt-4 p-3 rounded-sm flex items-center justify-between gap-4 flex-shrink-0"
                     style={{
                         backgroundColor: 'rgba(239,68,68,0.08)',
                         border: '1px solid rgba(239,68,68,0.35)',

@@ -63,7 +63,7 @@ export function FindingSection({
         </div>
         {action}
       </div>
-      <div className="px-4 py-3.5">{children}</div>
+      <div className="px-4 py-3">{children}</div>
     </div>
   );
 }

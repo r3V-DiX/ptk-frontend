@@ -251,7 +251,7 @@ export function AiAnalysisModal({ open, onClose, briefing, triggerRef }: AiAnaly
               <Link
                 href={ctaSeverityParam ? `/dashboard/findings?severity=${ctaSeverityParam}` : '/dashboard/findings'}
                 onClick={onClose}
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-white no-underline shadow-2xs hover:bg-[var(--accent-primary-hover)] transition-all"
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white no-underline shadow-2xs hover:bg-[var(--accent-primary-hover)] transition-all"
               >
                 <span>{ctaLabel}</span>
                 <ChevronRight size={13} strokeWidth={2.2} />
@@ -261,7 +261,7 @@ export function AiAnalysisModal({ open, onClose, briefing, triggerRef }: AiAnaly
 
           {/* Positive Signals (if available) */}
           {briefing.positive_note && (
-            <div className="flex flex-col gap-2 p-3.5 rounded-xl border border-[var(--status-success)]/20 bg-[var(--status-success-bg)]/20">
+            <div className="flex flex-col gap-2 p-3 rounded-xl border border-[var(--status-success)]/20 bg-[var(--status-success-bg)]/20">
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--status-success)]">
                 <ShieldCheck size={14} />
                 <span>Positive Security Signals</span>
@@ -287,7 +287,7 @@ export function AiAnalysisModal({ open, onClose, briefing, triggerRef }: AiAnaly
         </div>
 
         {/* Modal Footer */}
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] px-6 py-3.5 bg-[var(--bg-elevated)]/50 shrink-0 text-xs">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] px-6 py-3 bg-[var(--bg-elevated)]/50 shrink-0 text-xs">
           <div className="flex items-center gap-3 text-[var(--text-muted)]">
             <span className="flex items-center gap-1">
               <Cpu size={12} />
@@ -307,7 +307,7 @@ export function AiAnalysisModal({ open, onClose, briefing, triggerRef }: AiAnaly
                 onClose();
                 openCopilot();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-inverse)] shadow-2xs hover:bg-[var(--accent-primary-hover)] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-inverse)] shadow-2xs hover:bg-[var(--accent-primary-hover)] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
             >
               <Sparkles size={12} />
               <span>Ask Copilot</span>

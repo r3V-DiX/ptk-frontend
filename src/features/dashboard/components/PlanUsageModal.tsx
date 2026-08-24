@@ -160,7 +160,7 @@ export function PlanUsageModal({ open, onClose, policy, triggerRef }: PlanUsageM
         <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6 text-sm text-[var(--text-primary)]">
           {/* Plan Status Banner */}
           <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60">
-            <div className="flex items-center gap-3.5">
+            <div className="flex items-center gap-3">
               <span className="flex size-10 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-white shadow-2xs">
                 <ShieldCheck size={20} strokeWidth={2.2} />
               </span>
@@ -350,7 +350,7 @@ export function PlanUsageModal({ open, onClose, policy, triggerRef }: PlanUsageM
         </div>
 
         {/* Footer */}
-        <footer className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] px-6 py-3.5 bg-[var(--bg-elevated)]/50 shrink-0 text-xs">
+        <footer className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] px-6 py-3 bg-[var(--bg-elevated)]/50 shrink-0 text-xs">
           <span className="text-[var(--text-muted)]">
             {canManageBilling ? 'Need additional capacity? Upgrades apply instantly.' : 'Workspace quotas and active subscription limits.'}
           </span>
@@ -360,7 +360,7 @@ export function PlanUsageModal({ open, onClose, policy, triggerRef }: PlanUsageM
               <Link
                 href="/dashboard/billing"
                 onClick={onClose}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-inverse)] shadow-2xs hover:bg-[var(--accent-primary-hover)] transition-all no-underline"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-inverse)] shadow-2xs hover:bg-[var(--accent-primary-hover)] transition-all no-underline"
               >
                 <Sparkles size={12} strokeWidth={2.2} />
                 <span>Upgrade Plan</span>

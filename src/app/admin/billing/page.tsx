@@ -172,7 +172,7 @@ export default function AdminBillingPage() {
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-3.5 self-start lg:self-auto shrink-0 pt-1 lg:pt-0">
+        <div className="flex items-center gap-3 self-start lg:self-auto shrink-0 pt-1 lg:pt-0">
           <button
             type="button"
             onClick={handleRefresh}
@@ -420,7 +420,7 @@ export default function AdminBillingPage() {
                   setPage(0);
                 }}
                 aria-label="Filter transactions by payment status"
-                className="px-3.5 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-sm font-semibold text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs shrink-0"
+                className="px-3 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-sm font-semibold text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs shrink-0"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="captured">Captured</option>
@@ -439,7 +439,7 @@ export default function AdminBillingPage() {
                     setPage(0);
                   }}
                   aria-label="Filter audit events by action type"
-                  className="px-3.5 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-sm font-semibold text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs shrink-0"
+                  className="px-3 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-sm font-semibold text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs shrink-0"
                 >
                   <option value="ALL">All Event Types</option>
                   <option value="purchased">Purchases &amp; Checkouts</option>
@@ -455,7 +455,7 @@ export default function AdminBillingPage() {
                     setPage(0);
                   }}
                   aria-label="Sort audit logs"
-                  className="px-3.5 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-sm font-semibold text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs shrink-0"
+                  className="px-3 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-sm font-semibold text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs shrink-0"
                 >
                   <option value="desc">Newest First</option>
                   <option value="asc">Oldest First</option>
@@ -591,7 +591,7 @@ export default function AdminBillingPage() {
                               type="button"
                               onClick={() => handleDownloadPdf(tx.payment_id)}
                               disabled={downloadingId === tx.payment_id}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
+                              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
                               title="Download official PDF invoice"
                             >
                               {downloadingId === tx.payment_id ? (
@@ -777,7 +777,7 @@ export default function AdminBillingPage() {
         >
           <div className="w-full max-w-xl rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden text-left relative z-10 animate-in zoom-in-95 duration-150">
             <div className="px-6 py-5 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-elevated)]">
-              <div className="flex items-center gap-3.5">
+              <div className="flex items-center gap-3">
                 <div className="size-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center">
                   <CreditCard size={20} weight="bold" />
                 </div>
@@ -876,7 +876,7 @@ export default function AdminBillingPage() {
         >
           <div className="w-full max-w-xl rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden text-left relative z-10 animate-in zoom-in-95 duration-150">
             <div className="px-6 py-5 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-elevated)]">
-              <div className="flex items-center gap-3.5">
+              <div className="flex items-center gap-3">
                 <div className="size-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center">
                   <Receipt size={20} weight="bold" />
                 </div>

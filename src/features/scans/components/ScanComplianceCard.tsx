@@ -135,7 +135,7 @@ function DrillDownPanel({
     return (
         <div className="absolute inset-0 bg-[var(--bg-card)] rounded-[inherit] z-20 flex flex-col overflow-hidden animate-fadeIn">
             {/* Header */}
-            <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3 shrink-0">
+            <div className="px-5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-2.5 min-w-0">
                     <span
                         className="px-2.5 py-1 rounded-md text-xs font-mono font-black tracking-wide shrink-0"
@@ -176,7 +176,7 @@ function DrillDownPanel({
                 ) : matched.map(f => (
                     <div
                         key={f.id}
-                        className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60 hover:bg-[var(--bg-elevated)] transition-all shadow-2xs flex flex-col gap-2"
+                        className="p-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60 hover:bg-[var(--bg-elevated)] transition-all shadow-2xs flex flex-col gap-2"
                     >
                         <div className="flex items-center justify-between gap-2.5 flex-wrap">
                             <div className="flex items-center gap-2">
@@ -305,7 +305,7 @@ export function ScanComplianceCard({ scanId, findings = [] }: Props) {
 
             {/* ── AI Business Insights Strip ── */}
             {bullets.length === 3 && (
-                <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 flex flex-col gap-2.5">
+                <div className="px-5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 flex flex-col gap-2.5">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
                         ✦ Security & Business Impact
                     </span>

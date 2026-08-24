@@ -287,7 +287,7 @@ function ScheduledScansListContent() {
 
       {/* Filter Bar */}
       {!loading && scans.length > 0 && (
-        <div className="flex items-center justify-between gap-3.5 flex-wrap bg-[var(--bg-card)] p-3 sm:p-4 rounded-2xl border border-[var(--border-default)] shadow-xs">
+        <div className="flex items-center justify-between gap-3 flex-wrap bg-[var(--bg-card)] p-3 sm:p-4 rounded-2xl border border-[var(--border-default)] shadow-xs">
           <div className="flex items-center gap-3 flex-wrap flex-1 min-w-[300px]">
             {/* Elevated Search Input */}
             <div className="relative flex-1 min-w-[240px] max-w-md">

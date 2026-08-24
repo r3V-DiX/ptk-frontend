@@ -446,7 +446,7 @@ export default function AdminPlansPage() {
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-3.5 self-start lg:self-auto shrink-0 pt-1 lg:pt-0">
+        <div className="flex items-center gap-3 self-start lg:self-auto shrink-0 pt-1 lg:pt-0">
           <button
             type="button"
             onClick={() => refetch()}
@@ -614,7 +614,7 @@ export default function AdminPlansPage() {
               <button
                 type="button"
                 onClick={() => setAudienceFilter('ALL')}
-                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
                   audienceFilter === 'ALL'
                     ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -626,7 +626,7 @@ export default function AdminPlansPage() {
               <button
                 type="button"
                 onClick={() => setAudienceFilter('INDIVIDUAL')}
-                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
                   audienceFilter === 'INDIVIDUAL'
                     ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -638,7 +638,7 @@ export default function AdminPlansPage() {
               <button
                 type="button"
                 onClick={() => setAudienceFilter('BUSINESS')}
-                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
                   audienceFilter === 'BUSINESS'
                     ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -820,7 +820,7 @@ export default function AdminPlansPage() {
                       <button
                         type="button"
                         onClick={() => handleOpenEditModal(plan)}
-                        className="flex-1 py-2.5 px-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] text-sm font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs"
+                        className="flex-1 py-2.5 px-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] text-sm font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs"
                       >
                         <Edit2 size={14} />
                         <span>Edit Quotas</span>
@@ -865,7 +865,7 @@ export default function AdminPlansPage() {
 
         <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
           <div className="p-6 sm:p-7 border-b border-[var(--border-subtle)] flex items-center justify-between">
-            <div className="flex items-center gap-3.5">
+            <div className="flex items-center gap-3">
               <div className="size-10 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white shadow-md shadow-purple-500/25 flex items-center justify-center">
                 <Layers size={20} strokeWidth={2.2} />
               </div>
@@ -952,7 +952,7 @@ export default function AdminPlansPage() {
 
             {/* Affected Organization Notice */}
             {editingPlan && assignedOrgsCount > 0 && (
-              <div className="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-start gap-2.5 text-xs text-indigo-300">
+              <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-start gap-2.5 text-xs text-indigo-300">
                 <Info size={16} className="text-indigo-400 shrink-0 mt-0.5" />
                 <div>
                   <span className="font-bold text-[var(--text-primary)]">{assignedOrgsCount} organization{assignedOrgsCount === 1 ? '' : 's'}</span> currently use this plan. Changes to quotas will affect their effective limits unless tenant-specific overrides exist.
@@ -962,7 +962,7 @@ export default function AdminPlansPage() {
 
             {/* Lower-Limit Warning Advisory */}
             {isLoweringQuotas && (
-              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-xs text-amber-300">
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-xs text-amber-300">
                 <AlertTriangle size={16} className="text-amber-400 shrink-0 mt-0.5" />
                 <div>
                   <div className="font-bold text-amber-400">Advisory: Lowering Plan Quota Limits</div>
@@ -986,7 +986,7 @@ export default function AdminPlansPage() {
                   placeholder="e.g. Enterprise Advanced or Pro Researcher"
                   value={planName}
                   onChange={(e) => setPlanName(e.target.value)}
-                  className={`w-full px-3.5 py-2.5 bg-[var(--bg-elevated)] border rounded-xl text-[var(--text-primary)] focus:outline-none font-semibold ${
+                  className={`w-full px-3 py-2.5 bg-[var(--bg-elevated)] border rounded-xl text-[var(--text-primary)] focus:outline-none font-semibold ${
                     isDuplicateName ? 'border-rose-400 focus:border-rose-500' : 'border-[var(--border-default)] focus:border-indigo-500'
                   }`}
                 />
@@ -1007,7 +1007,7 @@ export default function AdminPlansPage() {
                     name="tier"
                     value={planTier}
                     onChange={(e) => setPlanTier(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 font-semibold"
+                    className="w-full px-3 py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 font-semibold"
                   >
                     <option value="FREE">FREE</option>
                     <option value="PRO">PRO</option>
@@ -1023,7 +1023,7 @@ export default function AdminPlansPage() {
                     name="audience"
                     value={planAudience}
                     onChange={(e) => setPlanAudience(e.target.value as 'business' | 'individual' | 'all')}
-                    className="w-full px-3.5 py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 font-semibold"
+                    className="w-full px-3 py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 font-semibold"
                   >
                     <option value="business">Business / Team Workspace</option>
                     <option value="individual">Individual / Solo Researcher</option>
@@ -1044,7 +1044,7 @@ export default function AdminPlansPage() {
                     min="0"
                     value={priceMonthly}
                     onChange={(e) => setPriceMonthly(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    className="w-full px-3.5 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] font-mono font-bold focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] font-mono font-bold focus:outline-none focus:border-indigo-500"
                   />
                   <span className="text-[10px] text-[var(--text-muted)] font-medium leading-tight block mt-1">
                     Standard monthly tier price in Indian Rupees (INR).
@@ -1065,7 +1065,7 @@ export default function AdminPlansPage() {
                       placeholder={unlimitedSeats ? 'Unlimited' : 'e.g. 10'}
                       value={seatLimit}
                       onChange={(e) => setSeatLimit(e.target.value)}
-                      className="w-full px-3.5 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] font-mono font-bold focus:outline-none focus:border-indigo-500 disabled:opacity-50"
+                      className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] font-mono font-bold focus:outline-none focus:border-indigo-500 disabled:opacity-50"
                     />
                   </div>
                   <label className="flex items-center gap-1.5 mt-1 cursor-pointer">
@@ -1172,7 +1172,7 @@ export default function AdminPlansPage() {
                   placeholder="e.g. Dedicated security workspace for fast-growing engineering teams"
                   value={planTagline}
                   onChange={(e) => setPlanTagline(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-indigo-500"
                 />
               </div>
 

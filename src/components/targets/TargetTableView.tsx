@@ -41,7 +41,7 @@ export default function TargetTableView({
             <div className="overflow-x-auto min-w-0">
                 <div className="min-w-[620px] md:min-w-0">
                     {/* Table header */}
-                    <div className="tgt-tbl-hdr grid grid-cols-[40px_1fr_85px_140px_140px_120px] items-center gap-4 px-6 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
+                    <div className="tgt-tbl-hdr grid grid-cols-[40px_1fr_85px_140px_140px_120px] items-center gap-4 px-6 py-3 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
                         <div />
                         <SortHeader label="Target Perimeter Scope" sortKey="host" currentSort={sortKey} currentDir={sortDir} onSort={onSort} />
                         <SortHeader label="Grade" sortKey="risk" currentSort={sortKey} currentDir={sortDir} onSort={onSort} />

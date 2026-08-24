@@ -181,7 +181,7 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
       >
         {/* Header */}
         <div className="px-6 sm:px-8 py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between flex-shrink-0">
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] shadow-2xs">
               <FileSpreadsheet size={22} strokeWidth={2.2} />
             </div>
@@ -339,7 +339,7 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
                   }}
                   onDragLeave={() => setIsDragging(false)}
                   onDrop={handleDrop}
-                  className={`flex items-center justify-between p-3.5 rounded-xl border transition-all shadow-2xs ${
+                  className={`flex items-center justify-between p-3 rounded-xl border transition-all shadow-2xs ${
                     isDragging
                       ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)]/50'
                       : 'bg-[var(--bg-elevated)] border-[var(--border-default)] hover:border-[var(--border-strong)]'
@@ -365,7 +365,7 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] transition-colors cursor-pointer shadow-2xs"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] transition-colors cursor-pointer shadow-2xs"
                   >
                     <Upload size={13} />
                     <span>Browse File</span>
@@ -447,7 +447,7 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
                     {preview.map((row, i) => (
                       <div
                         key={i}
-                        className={`flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs transition-colors ${
+                        className={`flex items-center justify-between gap-3 px-3 py-2.5 text-xs transition-colors ${
                           row.valid ? 'hover:bg-[var(--bg-card)]' : 'bg-[var(--sev-critical-bg)]/40 text-[var(--sev-critical-text)]'
                         }`}
                       >

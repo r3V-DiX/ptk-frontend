@@ -43,7 +43,7 @@ export function DashCard({
       )}
     >
       {hasHeader && (
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5 bg-[var(--bg-elevated)]/40">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3 bg-[var(--bg-elevated)]/40">
           <div className="min-w-0">
             {title && <Heading className="text-sm font-bold text-[var(--text-primary)] m-0">{title}</Heading>}
             {subtitle && <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0">{subtitle}</p>}

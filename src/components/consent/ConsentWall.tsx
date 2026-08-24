@@ -170,7 +170,7 @@ export function ConsentWall() {
               return (
                 <div
                   key={sec.title}
-                  className="group flex items-start gap-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60 p-3.5 text-left transition hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]/40"
+                  className="group flex items-start gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60 p-3 text-left transition hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]/40"
                 >
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] mt-0.5">
                     <Icon size={16} weight="bold" />
@@ -204,7 +204,7 @@ export function ConsentWall() {
 
           {/* Grace Period Alert */}
           {isUpdate && gracePeriodUntil && (
-            <div className="flex items-center gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-300">
+            <div className="flex items-center gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-300">
               <AlertTriangle size={18} className="shrink-0 text-amber-400" />
               <span>
                 You must accept by{' '}

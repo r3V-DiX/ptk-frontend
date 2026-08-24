@@ -202,7 +202,7 @@ export function OrgBillingTab({ org, myRole }: Props) {
               {currentTier !== 'enterprise' && (
                 <a
                   href="mailto:sales@rkavach.com?subject=Pentoolkit%20Plan%20Upgrade"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[var(--accent-subtle)] hover:bg-[var(--accent-primary)] text-[var(--accent-primary-text)] hover:text-[var(--text-inverse)] border border-[var(--accent-border)] rounded-lg text-xs font-semibold transition-all shadow-xs flex-shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--accent-subtle)] hover:bg-[var(--accent-primary)] text-[var(--accent-primary-text)] hover:text-[var(--text-inverse)] border border-[var(--accent-border)] rounded-lg text-xs font-semibold transition-all shadow-xs flex-shrink-0"
                 >
                   <Zap size={12} /> Upgrade Plan
                 </a>
@@ -257,7 +257,7 @@ export function OrgBillingTab({ org, myRole }: Props) {
         {/* Right Column (6 cols): Active Entitlements Matrix */}
         <div className="lg:col-span-6 bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl p-6 flex flex-col justify-between shadow-xs">
           <div>
-            <div className="flex items-center justify-between pb-3.5 border-b border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2">
                 <Layers size={14} className="text-[var(--accent-primary-text)]" />
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0">

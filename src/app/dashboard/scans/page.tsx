@@ -300,7 +300,7 @@ export default function ScansPage() {
                 </div>
 
                 {/* Bottom Metric Badges Row */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5 pt-5 border-t border-[var(--border-subtle)]">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3 pt-5 border-t border-[var(--border-subtle)]">
                     {[
                         { label: 'Total Scans', value: scanStats?.total ?? (singlesTotal + bulksTotal), color: 'text-[var(--text-primary)]' },
                         { label: 'Completed', value: scanStats?.completed ?? completedCount, color: 'text-[var(--status-success)]' },
@@ -310,7 +310,7 @@ export default function ScansPage() {
                     ].map((s) => (
                         <div
                             key={s.label}
-                            className={`p-3.5 sm:p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs text-center flex flex-col items-center justify-center ${s.extraClass ?? ''}`}
+                            className={`p-3 sm:p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs text-center flex flex-col items-center justify-center ${s.extraClass ?? ''}`}
                         >
                             <span className={`text-xl sm:text-3xl font-black font-mono leading-none tracking-tight ${s.color}`}>
                                 {s.value}
@@ -329,7 +329,7 @@ export default function ScansPage() {
                     <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
 
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                        <div className="flex items-start gap-3.5">
+                        <div className="flex items-start gap-3">
                             <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-500 shadow-2xs shrink-0 mt-0.5 lg:mt-0">
                                 <AlertTriangle size={22} />
                             </div>
@@ -408,7 +408,7 @@ export default function ScansPage() {
             {/* ── SCAN TABLE ──────────────────────────────────────────────────── */}
             <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
                 {/* Table header — desktop only, mobile uses cards */}
-                <div className="scans-table-header hidden md:grid items-center gap-4 px-6 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]" style={{
+                <div className="scans-table-header hidden md:grid items-center gap-4 px-6 py-3 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]" style={{
                     gridTemplateColumns: TABLE_COLS,
                 }}>
                     {['TARGET', 'TYPE', 'STATUS', 'TOOLS', 'FINDINGS', 'STARTED', ''].map((h, i) => (
@@ -446,7 +446,7 @@ export default function ScansPage() {
                                     href="/dashboard/scans/new?preset=quick"
                                     className="p-5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer group shadow-2xs no-underline block"
                                 >
-                                    <div className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--accent-primary)] w-fit mb-3.5 shadow-2xs group-hover:scale-105 transition-transform">
+                                    <div className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--accent-primary)] w-fit mb-3 shadow-2xs group-hover:scale-105 transition-transform">
                                         <Sparkles size={18} />
                                     </div>
                                     <h3 className="text-sm font-bold text-[var(--text-primary)] m-0 group-hover:text-[var(--accent-primary)] transition-colors">
@@ -465,7 +465,7 @@ export default function ScansPage() {
                                     href="/dashboard/scans/new?preset=full"
                                     className="p-5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer group shadow-2xs no-underline block"
                                 >
-                                    <div className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--status-info)] w-fit mb-3.5 shadow-2xs group-hover:scale-105 transition-transform">
+                                    <div className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--status-info)] w-fit mb-3 shadow-2xs group-hover:scale-105 transition-transform">
                                         <Terminal size={18} />
                                     </div>
                                     <h3 className="text-sm font-bold text-[var(--text-primary)] m-0 group-hover:text-[var(--accent-primary)] transition-colors">
@@ -484,7 +484,7 @@ export default function ScansPage() {
                                     href="/dashboard/scans/new?type=bulk"
                                     className="p-5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer group shadow-2xs no-underline block"
                                 >
-                                    <div className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--status-success)] w-fit mb-3.5 shadow-2xs group-hover:scale-105 transition-transform">
+                                    <div className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--status-success)] w-fit mb-3 shadow-2xs group-hover:scale-105 transition-transform">
                                         <Layers size={18} />
                                     </div>
                                     <h3 className="text-sm font-bold text-[var(--text-primary)] m-0 group-hover:text-[var(--accent-primary)] transition-colors">

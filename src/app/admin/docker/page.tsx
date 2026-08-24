@@ -194,7 +194,7 @@ export default function AdminDockerPage() {
             type="button"
             onClick={handleTestAllFleet}
             disabled={activeTestingId === 'all'}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-default)] hover:bg-[var(--bg-card)] hover:border-[var(--border-strong)] transition cursor-pointer disabled:opacity-50 shadow-2xs"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-default)] hover:bg-[var(--bg-card)] hover:border-[var(--border-strong)] transition cursor-pointer disabled:opacity-50 shadow-2xs"
           >
             {activeTestingId === 'all' ? <RefreshCw className="size-3.5 animate-spin" /> : <Play className="size-3.5 text-[var(--accent-primary)] fill-current" />}
             {activeTestingId === 'all' ? 'Diagnosing Fleet…' : 'Test All Runners'}
@@ -423,7 +423,7 @@ export default function AdminDockerPage() {
               ✕ Close
             </button>
           </div>
-          <pre className="m-0 p-3.5 rounded-xl bg-black/80 font-mono text-[11px] text-emerald-400 leading-relaxed overflow-x-auto whitespace-pre-wrap max-h-[300px]">
+          <pre className="m-0 p-3 rounded-xl bg-black/80 font-mono text-[11px] text-emerald-400 leading-relaxed overflow-x-auto whitespace-pre-wrap max-h-[300px]">
             {testResult.stdout || testResult.stderr || 'Command executed successfully with 0 output.'}
           </pre>
         </div>
@@ -522,12 +522,12 @@ export default function AdminDockerPage() {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-[var(--border-default)] text-[var(--text-muted)] font-bold text-[11px] uppercase tracking-wider">
-                  <th className="py-3 px-3.5">Scanner ID</th>
-                  <th className="py-3 px-3.5">Display Name</th>
-                  <th className="py-3 px-3.5">Assigned Container Runner</th>
-                  <th className="py-3 px-3.5">Native Host Binary</th>
-                  <th className="py-3 px-3.5">Active Dispatch Mode</th>
-                  <th className="py-3 px-3.5 text-right">Quick Diagnostics</th>
+                  <th className="py-3 px-3">Scanner ID</th>
+                  <th className="py-3 px-3">Display Name</th>
+                  <th className="py-3 px-3">Assigned Container Runner</th>
+                  <th className="py-3 px-3">Native Host Binary</th>
+                  <th className="py-3 px-3">Active Dispatch Mode</th>
+                  <th className="py-3 px-3 text-right">Quick Diagnostics</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)] text-[11px]">
@@ -542,16 +542,16 @@ export default function AdminDockerPage() {
                     const isTestingThis = activeTestingId === m.tool_id;
                     return (
                       <tr key={m.tool_id} className="hover:bg-[var(--bg-elevated)]/60 transition">
-                        <td className="py-3 px-3.5 font-bold font-mono text-[var(--text-primary)]">
+                        <td className="py-3 px-3 font-bold font-mono text-[var(--text-primary)]">
                           {m.tool_id}
                         </td>
-                        <td className="py-3 px-3.5 text-[var(--text-secondary)] font-medium">
+                        <td className="py-3 px-3 text-[var(--text-secondary)] font-medium">
                           {m.display_name}
                         </td>
-                        <td className="py-3 px-3.5 font-mono text-[var(--accent-primary)] font-semibold">
+                        <td className="py-3 px-3 font-mono text-[var(--accent-primary)] font-semibold">
                           {m.runner_image}
                         </td>
-                        <td className="py-3 px-3.5">
+                        <td className="py-3 px-3">
                           {m.native_available ? (
                             <span className="inline-flex items-center gap-1 font-bold text-emerald-600 dark:text-emerald-400">
                               <Check className="size-3 stroke-[3]" /> AVAILABLE
@@ -560,7 +560,7 @@ export default function AdminDockerPage() {
                             <span className="text-[var(--text-muted)] font-mono">✕ HOST ONLY IN DOCKER</span>
                           )}
                         </td>
-                        <td className="py-3 px-3.5">
+                        <td className="py-3 px-3">
                           <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 ${
                             m.preferred_mode === 'container'
                               ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25'
@@ -569,7 +569,7 @@ export default function AdminDockerPage() {
                             {m.preferred_mode === 'container' ? '🐳 CONTAINER' : '⚡ NATIVE'}
                           </span>
                         </td>
-                        <td className="py-3 px-3.5 text-right">
+                        <td className="py-3 px-3 text-right">
                           <button
                             type="button"
                             onClick={() => handleTestTool(m.tool_id)}

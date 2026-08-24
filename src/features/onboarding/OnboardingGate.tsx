@@ -177,6 +177,10 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
     // stage itself honest too.
     const needsOrgSetup = !hasOrgs && accountType === 'business' && !consentRequired;
 
+    // Check if the current organization already has an assigned plan from backend
+    const currentOrg = sessionQuery.data?.organization;
+    const hasPlan = Boolean(currentOrg?.plan_id);
+
     const resolved = resolveOnboardingStage({
       hasOrgs,
       activeOrgId,
@@ -184,6 +188,7 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
       onboardingComplete: false,
       accountType,
       needsOrgSetup,
+      hasPlan,
     });
 
     // FE-ONB-V2-3: the terminal 'complete' transition (→ mount the real
@@ -205,17 +210,12 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
     sessionQuery.isError,
   ]);
 
-  // Personal users (orgs query → []) resolve to 'complete'; persist that once
-  // so every later navigation short-circuits without re-running the reads.
-  // This writes the frontend store, not React state, and only on the resolved
-  // personal-complete outcome (never on a fail-open/expired-session pass).
-  // `stage` only reaches the literal 'complete' string once consent is no
-  // longer required (FE-ONB-V2-3 — see the `consent-pending` downgrade
-  // above), so this effect naturally never fires — and never persists a
-  // premature "done" — while consent is still outstanding.
-  const personalDoneRef = useRef(false);
+  // Once stage resolves to 'complete' (e.g. personal users or business users who already have
+  // an organization, workspace, and plan from backend), persist that completion in the client store
+  // so all subsequent page transitions short-circuit immediately.
+  const completeDoneRef = useRef(false);
   useEffect(() => {
-    const isPersonalComplete =
+    const isStageComplete =
       !isOnboardingComplete &&
       stage === 'complete' &&
       !orgsQuery.isLoading &&
@@ -223,8 +223,8 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
       !orgsQuery.isError &&
       !sessionQuery.isError &&
       sessionQuery.data?.authenticated !== false;
-    if (isPersonalComplete && !personalDoneRef.current) {
-      personalDoneRef.current = true;
+    if (isStageComplete && !completeDoneRef.current) {
+      completeDoneRef.current = true;
       completeOnboarding(currentIdentityId);
     }
   }, [

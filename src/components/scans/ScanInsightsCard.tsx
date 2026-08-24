@@ -350,7 +350,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
   if (uiState === 'idle') {
     return (
       <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3">
           <div className="p-3 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] shadow-2xs">
             <Sparkles size={22} strokeWidth={2.2} />
           </div>

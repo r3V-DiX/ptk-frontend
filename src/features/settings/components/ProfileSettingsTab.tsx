@@ -59,7 +59,7 @@ export function ProfileSettingsTab({
             <div>
                 {editing && (
                     <div className="pb-5 mb-5 border-b border-[var(--border-subtle)] space-y-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <Input value={firstName} onChange={setFirstName} placeholder="First name" disabled={saving} />
                             <Input value={lastName} onChange={setLastName} placeholder="Last name" disabled={saving} />
                         </div>

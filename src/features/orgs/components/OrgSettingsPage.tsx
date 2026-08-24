@@ -64,7 +64,7 @@ function PolicyInspectorModal({ policy, org, onClose }: { policy: unknown; org: 
       >
         {/* Header */}
         <div
-          className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]"
+          className="flex items-center justify-between px-5 py-3 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]"
         >
           <div className="flex items-center gap-2">
             <Code size={16} weight="bold" className="text-[var(--accent-primary)]" />

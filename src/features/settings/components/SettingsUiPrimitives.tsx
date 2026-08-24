@@ -67,7 +67,7 @@ export function Card({
     return (
         <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] overflow-hidden shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-6 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] gap-3">
-                <div className="flex items-center gap-3 sm:gap-3.5">
+                <div className="flex items-center gap-3 sm:gap-3">
                     <span className="flex items-center justify-center w-8 h-8 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)] shadow-2xs flex-shrink-0">
                         {icon}
                     </span>
@@ -134,7 +134,7 @@ export function Btn({
             onClick={onClick}
             disabled={disabled}
             className={`inline-flex items-center justify-center gap-2 font-bold rounded-xl transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0 ${
-                size === 'sm' ? 'h-9 px-3.5 text-xs' : 'h-11 px-5 text-xs sm:text-sm'
+                size === 'sm' ? 'h-9 px-3 text-xs' : 'h-11 px-5 text-xs sm:text-sm'
             } ${variantClasses[variant]}`}
         >
             {children}

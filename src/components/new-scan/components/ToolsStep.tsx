@@ -360,7 +360,7 @@ export default function ToolsStep(props: ToolsStepProps) {
       {/* ── Left: tool selection ── */}
       <div className="w-1/2 flex flex-col border-r border-border overflow-hidden bg-surface-1">
         {/* Search */}
-        <div className="flex items-center gap-2 border-b border-border bg-card px-3.5 py-2 shrink-0">
+        <div className="flex items-center gap-2 border-b border-border bg-card px-3 py-2 shrink-0">
           <Search size={14} className="text-text-muted shrink-0" />
           <input
             type="text"

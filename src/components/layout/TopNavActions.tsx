@@ -150,7 +150,7 @@ export function TopNavActions() {
             onClick={openCommandPalette}
             title="Global search — Ctrl K or ⌘K"
             aria-label="Open global search command palette"
-            className="w-full flex items-center justify-between gap-3 h-9 px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-card)] text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-all cursor-pointer shadow-2xs group"
+            className="w-full flex items-center justify-between gap-3 h-9 px-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-card)] text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-all cursor-pointer shadow-2xs group"
           >
             <span className="flex items-center gap-2.5 truncate">
               <Search size={15} className="text-[var(--text-muted)] group-hover:text-[var(--accent-primary-text)] transition-colors flex-shrink-0" />

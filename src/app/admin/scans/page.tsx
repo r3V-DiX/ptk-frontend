@@ -100,7 +100,7 @@ export default function AdminScansPage() {
         <button
           type="button"
           onClick={() => refetch()}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer self-start sm:self-auto"
         >
           <RefreshCw size={13} strokeWidth={2.2} className={isFetching ? 'animate-spin text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'} />
           <span>Refresh</span>
@@ -221,7 +221,7 @@ export default function AdminScansPage() {
               <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
                 {items.map((scan: PlatformScanItem) => (
                   <tr key={scan.id} className="hover:bg-[var(--bg-elevated)]/40 transition-colors">
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       <div className="flex flex-col">
                         <span className="font-mono font-bold text-[var(--text-primary)] max-w-[220px] truncate" title={scan.target}>
                           {scan.target}
@@ -231,10 +231,10 @@ export default function AdminScansPage() {
                         </span>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       <StatusBadge status={scan.status} />
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       <div className="flex flex-wrap gap-1 max-w-[200px]">
                         {(scan.tools || []).map((tool: string) => (
                           <span
@@ -246,10 +246,10 @@ export default function AdminScansPage() {
                         ))}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 font-mono font-bold text-[var(--text-primary)]">
+                    <td className="py-3 px-4 font-mono font-bold text-[var(--text-primary)]">
                       {scan.findings_count}
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       <div className="flex flex-col">
                         <span className="font-mono text-[10px] text-[var(--text-secondary)]">
                           User: {scan.user_id?.slice(0, 12)}...
@@ -261,13 +261,13 @@ export default function AdminScansPage() {
                         )}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-[11px] text-[var(--text-muted)]">
+                    <td className="py-3 px-4 text-[11px] text-[var(--text-muted)]">
                       <div>Created: {scan.created_at ? new Date(scan.created_at).toLocaleTimeString() : '—'}</div>
                       {scan.duration_seconds && (
                         <div className="font-mono text-[10px] text-[var(--text-secondary)]">Duration: {scan.duration_seconds}s</div>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-3 px-4 text-right">
                       <Link
                         href={`/dashboard/scans/${scan.id}`}
                         className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-all shadow-2xs no-underline"

@@ -236,7 +236,7 @@ export default function AddInventoryModal({
       >
         {/* Modal Header */}
         <div className="px-8 py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between flex-shrink-0">
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-2xs">
               <Shield size={20} strokeWidth={2.2} />
             </div>
@@ -382,7 +382,7 @@ export default function AddInventoryModal({
                           setAssetType(t.key);
                           setError('');
                         }}
-                        className={`p-3.5 rounded-xl border text-left flex items-start gap-3 transition-all duration-150 cursor-pointer shadow-2xs ${
+                        className={`p-3 rounded-xl border text-left flex items-start gap-3 transition-all duration-150 cursor-pointer shadow-2xs ${
                           active
                             ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] ring-2 ring-[var(--accent-primary)] text-[var(--text-primary)]'
                             : 'bg-[var(--bg-elevated)] border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-card)] text-[var(--text-secondary)]'
@@ -503,7 +503,7 @@ export default function AddInventoryModal({
                 </button>
 
                 {showMore && (
-                  <div className="mt-3.5 p-5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] space-y-4 shadow-2xs animate-fadeUp">
+                  <div className="mt-3 p-5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] space-y-4 shadow-2xs animate-fadeUp">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
                         <label htmlFor="inv-asset-label" className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1">
@@ -516,7 +516,7 @@ export default function AddInventoryModal({
                           placeholder="e.g. Production Payment Gateway"
                           value={aLabel}
                           onChange={(e) => setALabel(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] outline-none transition-colors"
+                          className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] outline-none transition-colors"
                         />
                       </div>
 
@@ -531,7 +531,7 @@ export default function AddInventoryModal({
                           placeholder="e.g. production, critical-infra, pci-dss"
                           value={aTags}
                           onChange={(e) => setATags(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] outline-none transition-colors"
+                          className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] outline-none transition-colors"
                         />
                       </div>
                     </div>

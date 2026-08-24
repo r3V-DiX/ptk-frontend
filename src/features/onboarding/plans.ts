@@ -15,10 +15,10 @@ export const ONBOARDING_PLANS_QUERY_KEY = ['onboarding', 'plans'] as const;
 
 export const INDIVIDUAL_DUMMY_PLANS: OnboardingPlan[] = [
   {
-    id: 'plan_free_personal',
+    id: 'plan_individual_free',
     name: 'Community Free',
-    tagline: 'Ideal for solo developers, students, and essential security auditing',
-    priceLabel: '$0 / month',
+    tagline: 'Ideal for solo security researchers, bug bounty beginners, and student auditors',
+    priceLabel: '₹0 / mo',
     priceMonthly: 0,
     audience: 'individual',
     tier: 'FREE',
@@ -26,135 +26,111 @@ export const INDIVIDUAL_DUMMY_PLANS: OnboardingPlan[] = [
     maxScansPerMonth: 20,
     maxTargets: 2,
     seatLimit: 1,
-    description: 'Core security scanning with fair daily reset quotas',
+    description: 'Essential on-demand scanning with standard daily reset quotas and HTML reports.',
     features: [
-      '4 scans per day (resets daily at 00:00 UTC)',
+      '4 scans per day',
       '20 scans per month',
       '2 active targets',
-      '1 individual seat',
-      'Core scanner tools (Nmap, Nuclei, SSLScan, Nikto, Trivy)',
-      'Live HTML report viewer & download',
+      '1 workspace member',
+      'CSV Data Export',
     ],
   },
   {
     id: 'plan_pro_researcher',
     name: 'Pro Researcher',
-    tagline: 'Built for bug bounty hunters, pentesters, and active security engineers',
-    priceLabel: '$29 / month',
-    priceMonthly: 29,
+    tagline: 'Built for active bug bounty hunters, independent pentesters, and AppSec engineers',
+    priceLabel: '₹2,499 / mo',
+    priceMonthly: 2499,
     audience: 'individual',
     tier: 'PRO',
     maxScansPerDay: 20,
     maxScansPerMonth: 500,
     maxTargets: 25,
     seatLimit: 1,
-    description: 'Full scanner toolsuite with AI remediation & export formats',
+    description: 'Full scanner toolchain, AI-powered triage & remediation, scheduled recurring scans, and executive PDF reports.',
     features: [
-      '20 scans per day (resets daily at 00:00 UTC)',
+      '20 scans per day',
       '500 scans per month',
       '25 active targets',
-      '1 individual seat',
-      'Full toolsuite (12+ scanners & custom configs)',
-      'AI vulnerability analysis & remediation insights',
+      '1 workspace member',
+      'Multi-target bulk scanning',
       'Automated recurring scan schedules',
+      'AI findings analysis & remediation',
       'Executive PDF & CSV report exports',
     ],
     highlighted: true,
-  },
-  {
-    id: 'plan_enterprise',
-    name: 'Enterprise',
-    tagline: 'For researchers and consultants requiring dedicated runner appliances',
-    priceLabel: 'Custom',
-    priceMonthly: 0,
-    audience: 'individual',
-    tier: 'ENTERPRISE',
-    maxScansPerDay: null,
-    maxScansPerMonth: null,
-    maxTargets: null,
-    seatLimit: null,
-    description: 'Dedicated infrastructure with tailored SLAs and integrations',
-    features: [
-      'Unlimited daily & monthly scans',
-      'Unlimited active targets',
-      'Dedicated private scanner runner instances',
-      'White-label PDF executive reports',
-      'Custom tool integrations & webhooks',
-      '24/7 dedicated security architect SLA',
-    ],
   },
 ];
 
 export const BUSINESS_DUMMY_PLANS: OnboardingPlan[] = [
   {
-    id: 'plan_business_free',
-    name: 'Team Starter (Free)',
-    tagline: 'For engineering teams getting started with continuous perimeter security',
-    priceLabel: '$0 / month',
+    id: 'plan_business_starter',
+    name: 'Team Starter',
+    tagline: 'For startups and small engineering teams getting started with continuous perimeter security',
+    priceLabel: '₹0 / mo',
     priceMonthly: 0,
     audience: 'business',
     tier: 'FREE',
-    maxScansPerDay: 20,
+    maxScansPerDay: 5,
     maxScansPerMonth: 50,
     maxTargets: 5,
     seatLimit: 3,
-    description: 'Multi-seat team workspace with essential scanning capabilities',
+    description: 'Multi-seat collaborative workspace, shared target assets, and core vulnerability scanning.',
     features: [
-      '20 scans per day (resets daily at 00:00 UTC)',
+      '5 scans per day',
       '50 scans per month',
       '5 active targets',
       'Up to 3 team members',
-      'Shared organization workspace',
-      'Core scanner tools & HTML reports',
-      'Standard email support',
+      'CSV Data Export',
     ],
   },
   {
     id: 'plan_business_pro',
     name: 'Business Pro',
-    tagline: 'For fast-moving security teams requiring automated compliance & bulk scanning',
-    priceLabel: '$99 / month',
-    priceMonthly: 99,
+    tagline: 'For fast-moving security teams requiring automated compliance, bulk discovery & scheduling',
+    priceLabel: '₹7,999 / mo',
+    priceMonthly: 7999,
     audience: 'business',
     tier: 'PRO',
     maxScansPerDay: 50,
     maxScansPerMonth: 1000,
     maxTargets: 50,
     seatLimit: 10,
-    description: 'High-capacity scanning, bulk discovery & scheduling',
+    description: 'High-capacity multi-host scanning, recurring scheduled scan fleets, AI remediation, and executive PDF deliverables.',
     features: [
       '50 scans per day',
       '1,000 scans per month',
       '50 active targets',
-      'Up to 10 team seats',
-      'Bulk multi-target asset discovery',
-      'Automated recurring schedule pipelines',
-      'Executive PDF & CSV compliance reports',
-      'Role-based access control (RBAC)',
+      'Up to 10 team members',
+      'Multi-target bulk scanning',
+      'Automated recurring scan schedules',
+      'AI findings analysis & remediation',
+      'Executive PDF & CSV report exports',
     ],
     highlighted: true,
   },
   {
     id: 'plan_enterprise',
-    name: 'Enterprise',
-    tagline: 'For enterprises demanding custom runners, compliance, and dedicated support',
-    priceLabel: 'Custom',
-    priceMonthly: 0,
+    name: 'Enterprise Dedicated',
+    tagline: 'For enterprises demanding dedicated scanner fleets, custom runner integrations & high-volume quotas',
+    priceLabel: '₹24,999 / mo',
+    priceMonthly: 24999,
     audience: 'business',
     tier: 'ENTERPRISE',
     maxScansPerDay: null,
     maxScansPerMonth: null,
     maxTargets: null,
     seatLimit: null,
-    description: 'Dedicated infrastructure with tailored SLAs and integrations',
+    description: 'Dedicated execution nodes, unlimited seats, custom API integrations, white-label reporting, and SLA.',
     features: [
-      'Unlimited daily & monthly scans',
-      'Unlimited targets & team members',
-      'Dedicated private scanner runner instances',
-      'White-label PDF executive reports',
-      'SAML 2.0 / Okta SSO & SCIM directory sync',
-      'Custom tool integrations & webhooks',
-      '24/7 dedicated security architect SLA',
+      'Unlimited scans per day & month',
+      'Unlimited active targets',
+      'Unlimited team members',
+      'Multi-target bulk scanning',
+      'Automated recurring scan schedules',
+      'AI findings analysis & remediation',
+      'Executive PDF & CSV report exports',
+      'REST API & Integration Access',
     ],
   },
 ];
@@ -185,7 +161,7 @@ export interface OnboardingPlansResult {
 }
 
 export function useOnboardingPlans(audience: 'individual' | 'business' = 'business'): OnboardingPlansResult {
-  const { data, isLoading } = useQuery<{ success: boolean; data: { total: number; items: BackendPlanItem[] } }>({
+  const { data, isLoading } = useQuery<any>({
     queryKey: [...ONBOARDING_PLANS_QUERY_KEY, audience],
     queryFn: async () => {
       const res = await ptkClient.get('/api/v2/plans');
@@ -195,27 +171,36 @@ export function useOnboardingPlans(audience: 'individual' | 'business' = 'busine
     retry: 1,
   });
 
-  const backendPlans = data?.data?.items;
+  const rawList: BackendPlanItem[] = Array.isArray(data)
+    ? data
+    : Array.isArray(data?.items)
+      ? data.items
+      : Array.isArray(data?.data?.items)
+        ? data.data.items
+        : Array.isArray(data?.data)
+          ? data.data
+          : [];
+
   const fallbackPlans = audience === 'individual' ? INDIVIDUAL_DUMMY_PLANS : BUSINESS_DUMMY_PLANS;
 
-  if (!backendPlans || backendPlans.length === 0) {
+  if (!rawList || rawList.length === 0) {
     return { plans: fallbackPlans, loading: isLoading };
   }
 
-  // Filter plans matching audience or generic
-  const filtered = backendPlans.filter((p) => {
+  // Filter plans matching audience or generic ('all' or undefined matches both)
+  const filtered = rawList.filter((p) => {
     if (!p.audience || p.audience === 'all') return true;
     return p.audience === audience;
   });
 
-  const sourcePlans = filtered.length > 0 ? filtered : backendPlans;
+  const sourcePlans = filtered.length > 0 ? filtered : rawList;
 
   const plans: OnboardingPlan[] = sourcePlans.map((p) => ({
     id: p.id,
     name: p.name,
     tagline: p.tagline || (p.tier === 'PRO' ? (audience === 'individual' ? 'Built for bug bounty hunters & researchers' : 'For growing security teams') : (audience === 'individual' ? 'For solo developers getting started' : 'For teams getting started')),
-    priceLabel: p.price_label,
-    priceMonthly: p.price_monthly,
+    priceLabel: p.price_label || (p.price_monthly ? `$${p.price_monthly} / month` : (p.tier === 'ENTERPRISE' ? 'Custom' : '$0 / month')),
+    priceMonthly: p.price_monthly ?? 0,
     audience: (p.audience === 'individual' || p.audience === 'business') ? p.audience : audience,
     tier: p.tier,
     maxScansPerDay: p.max_scans_per_day,

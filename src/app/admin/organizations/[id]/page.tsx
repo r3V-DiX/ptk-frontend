@@ -775,12 +775,12 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-100/70 text-slate-700 font-mono uppercase text-xs tracking-wider">
               <tr>
-                <th className="py-3.5 px-5 font-extrabold">Quota Resource</th>
-                <th className="py-3.5 px-4 font-extrabold">Current Consumed</th>
-                <th className="py-3.5 px-4 font-extrabold">Plan Tier Default</th>
-                <th className="py-3.5 px-4 font-extrabold">Custom Org Override</th>
-                <th className="py-3.5 px-4 font-extrabold">Effective Limit</th>
-                <th className="py-3.5 px-5 font-extrabold text-right">Quota Status</th>
+                <th className="py-3 px-5 font-extrabold">Quota Resource</th>
+                <th className="py-3 px-4 font-extrabold">Current Consumed</th>
+                <th className="py-3 px-4 font-extrabold">Plan Tier Default</th>
+                <th className="py-3 px-4 font-extrabold">Custom Org Override</th>
+                <th className="py-3 px-4 font-extrabold">Effective Limit</th>
+                <th className="py-3 px-5 font-extrabold text-right">Quota Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -885,11 +885,11 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-100/70 text-slate-700 font-mono uppercase text-xs tracking-wider">
               <tr>
-                <th className="py-3.5 px-5 font-extrabold">User / Identity</th>
-                <th className="py-3.5 px-4 font-extrabold">Tenant Role</th>
-                <th className="py-3.5 px-4 font-extrabold">Status</th>
-                <th className="py-3.5 px-4 font-extrabold">Joined Date</th>
-                <th className="py-3.5 px-5 font-extrabold text-right">Actions</th>
+                <th className="py-3 px-5 font-extrabold">User / Identity</th>
+                <th className="py-3 px-4 font-extrabold">Tenant Role</th>
+                <th className="py-3 px-4 font-extrabold">Status</th>
+                <th className="py-3 px-4 font-extrabold">Joined Date</th>
+                <th className="py-3 px-5 font-extrabold text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -1062,7 +1062,7 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
             </div>
 
             <form onSubmit={handleTransferOwnership} className="space-y-4 text-xs">
-              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-start gap-2.5 font-medium">
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-start gap-2.5 font-medium">
                 <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-600" />
                 <div>
                   <div className="font-bold">Important Ownership Invariant</div>
@@ -1156,14 +1156,14 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
                 <button
                   type="button"
                   onClick={() => setShowArchiveModal(false)}
-                  className="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={archiveOrgMutation.isPending}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#DC2626] hover:bg-rose-700 text-white font-bold transition shadow-sm cursor-pointer disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-xl bg-[#DC2626] hover:bg-rose-700 text-white font-bold transition shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {archiveOrgMutation.isPending ? 'Archiving...' : 'Confirm Archive'}
                 </button>
@@ -1201,7 +1201,7 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
                 <button
                   type="button"
                   onClick={() => setShowRestoreModal(false)}
-                  className="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1247,14 +1247,14 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
                 <button
                   type="button"
                   onClick={() => setShowStatusModal(false)}
-                  className="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={updateStatusMutation.isPending}
-                  className={`px-3.5 py-1.5 rounded-xl text-white font-bold transition shadow-sm cursor-pointer disabled:opacity-50 ${
+                  className={`px-3 py-1.5 rounded-xl text-white font-bold transition shadow-sm cursor-pointer disabled:opacity-50 ${
                     org.is_active ? 'bg-[#D97706] hover:bg-amber-700' : 'bg-[#059669] hover:bg-emerald-700'
                   }`}
                 >
@@ -1284,7 +1284,7 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
 
             <form onSubmit={handleSaveQuotas} className="space-y-4 text-xs">
               {/* Member Seats */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="font-bold text-slate-900">Seat Limit (Members)</label>
                   <span className="text-[11px] text-slate-500 font-mono font-medium">
@@ -1314,7 +1314,7 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
               </div>
 
               {/* Target Assets */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="font-bold text-slate-900">Target Asset Limit</label>
                   <span className="text-[11px] text-slate-500 font-mono font-medium">
@@ -1344,7 +1344,7 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
               </div>
 
               {/* Monthly Scans */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="font-bold text-slate-900">Monthly Scan Volume Limit</label>
                   <span className="text-[11px] text-slate-500 font-mono font-medium">
@@ -1443,7 +1443,7 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
               <button
                 type="button"
                 onClick={() => setShowChangePlan(false)}
-                className="px-3.5 py-1.5 text-xs rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
+                className="px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -1496,7 +1496,7 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
                 <button
                   type="button"
                   onClick={() => setShowAddMember(false)}
-                  className="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
                 >
                   Cancel
                 </button>

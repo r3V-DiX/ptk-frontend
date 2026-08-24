@@ -43,7 +43,7 @@ function DangerHeader() {
 
 function DeletedBanner({ org }: { org: Org }) {
   return (
-    <div className="p-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-xs text-[var(--text-secondary)] flex items-start gap-3.5 shadow-xs">
+    <div className="p-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-xs text-[var(--text-secondary)] flex items-start gap-3 shadow-xs">
       <AlertOctagon size={18} className="text-[var(--sev-critical-text)] flex-shrink-0 mt-0.5" />
       <div className="space-y-1">
         <span className="font-bold text-[var(--text-primary)] block">Workspace Deleted</span>
@@ -105,7 +105,7 @@ function TransferSection({ org, onUpdated }: { org: Org; onUpdated?: (org: Org) 
   return (
     <>
       <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-start gap-3.5">
+        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-start gap-3">
           <div className="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--status-warning)] flex-shrink-0 mt-0.5 shadow-2xs">
             <Crown size={18} />
           </div>
@@ -156,7 +156,7 @@ function TransferSection({ org, onUpdated }: { org: Org; onUpdated?: (org: Org) 
                 </select>
                 <ChevronDown
                   size={14}
-                  className="absolute right-3 top-3.5 text-[var(--text-muted)] pointer-events-none"
+                  className="absolute right-3 top-3 text-[var(--text-muted)] pointer-events-none"
                 />
               </div>
             </div>
@@ -225,7 +225,7 @@ function ArchiveSection({ org, onUpdated }: { org: Org; onUpdated?: (org: Org) =
   return (
     <>
       <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-start gap-3.5">
+        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-start gap-3">
           <div className="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--status-warning)] flex-shrink-0 mt-0.5 shadow-2xs">
             <Archive size={18} />
           </div>
@@ -330,7 +330,7 @@ function ReactivateSection({
   return (
     <>
       <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-start gap-3.5">
+        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-start gap-3">
           <div className="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--status-success)] flex-shrink-0 mt-0.5 shadow-2xs">
             <RotateCcw size={18} />
           </div>
@@ -427,7 +427,7 @@ function DeleteSection({ org, onDeleted }: { org: Org; onDeleted: () => void }) 
   return (
     <>
       <div className="rounded-xl border border-[var(--sev-critical-border)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--sev-critical-bg)] flex items-start gap-3.5">
+        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--sev-critical-bg)] flex items-start gap-3">
           <div className="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--sev-critical-border)] text-[var(--sev-critical-text)] flex-shrink-0 mt-0.5 shadow-2xs">
             <AlertOctagon size={18} />
           </div>
@@ -452,7 +452,7 @@ function DeleteSection({ org, onDeleted }: { org: Org; onDeleted: () => void }) 
               onChange={(e) => setConfirmInput(e.target.value)}
               placeholder={`Type "${org.name}" to unlock`}
               disabled={deleting}
-              className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--sev-critical-border)] text-xs text-[var(--text-primary)] font-mono outline-none transition-colors"
+              className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--sev-critical-border)] text-xs text-[var(--text-primary)] font-mono outline-none transition-colors"
             />
           </div>
 
@@ -524,7 +524,7 @@ function LeaveSection({ org, onLeft }: { org: Org; onLeft: () => void }) {
   return (
     <>
       <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-start gap-3.5">
+        <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-start gap-3">
           <div className="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--text-secondary)] flex-shrink-0 mt-0.5 shadow-2xs">
             <LogOut size={18} />
           </div>

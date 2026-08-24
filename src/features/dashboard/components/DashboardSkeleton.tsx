@@ -166,7 +166,7 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-muted)] self-start shadow-2xs">
+          <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-muted)] self-start shadow-2xs">
             <span className="w-2 h-2 rounded-full bg-[var(--status-success)] animate-pulse" />
             <span className="text-[var(--text-secondary)] font-medium">RBAC Role:</span>
             <span className="font-bold text-[var(--text-primary)]">{isAdmin ? 'Administrator' : 'Security Analyst'}</span>
@@ -234,11 +234,11 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
           <span className="text-[11px] font-mono text-[var(--text-muted)]">Step 2 of 3</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
           {/* Step 1: Configured */}
           <Link
             href={isAdmin ? '/dashboard/org-settings' : '/dashboard/profile'}
-            className="flex items-start gap-3.5 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-all shadow-2xs no-underline group"
+            className="flex items-start gap-3 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-all shadow-2xs no-underline group"
           >
             <div className="p-1.5 rounded-lg bg-[var(--status-success-bg)] text-[var(--status-success)] flex-shrink-0 mt-0.5 border border-[var(--status-success)]">
               <CheckCircle2 size={16} strokeWidth={2.5} />
@@ -257,7 +257,7 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
           <button
             type="button"
             onClick={focusScanInput}
-            className="flex items-start gap-3.5 p-4 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] ring-1 ring-[var(--accent-primary)] shadow-2xs text-left cursor-pointer transition-all hover:bg-[var(--accent-subtle)]/80"
+            className="flex items-start gap-3 p-4 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] ring-1 ring-[var(--accent-primary)] shadow-2xs text-left cursor-pointer transition-all hover:bg-[var(--accent-subtle)]/80"
           >
             <div className="p-1.5 rounded-lg bg-[var(--accent-primary)] text-[var(--text-inverse)] flex-shrink-0 mt-0.5">
               <ScanSearch size={16} strokeWidth={2.5} />
@@ -273,7 +273,7 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
           {/* Step 3: Triage */}
           <Link
             href="/dashboard/findings"
-            className="flex items-start gap-3.5 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] opacity-80 hover:opacity-100 transition-all no-underline group"
+            className="flex items-start gap-3 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] opacity-80 hover:opacity-100 transition-all no-underline group"
           >
             <div className="p-1.5 rounded-lg bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-default)] flex-shrink-0 mt-0.5">
               <Circle size={16} />

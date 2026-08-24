@@ -455,7 +455,7 @@ export default function PlansAndBillingPage() {
               type="button"
               onClick={fetchInvoices}
               disabled={loadingInvoices}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold transition-colors cursor-pointer shadow-xs disabled:opacity-50"
               title="Refresh quotas and invoices"
             >
               <ArrowClockwise size={14} className={loadingInvoices ? 'animate-spin text-[var(--accent-primary)]' : ''} />
@@ -464,7 +464,7 @@ export default function PlansAndBillingPage() {
 
             <a
               href="#invoices-section"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] text-xs font-semibold transition-colors no-underline shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] text-xs font-semibold transition-colors no-underline shadow-xs"
             >
               <Receipt size={14} className="text-[var(--accent-primary)]" />
               <span>Invoices</span>
@@ -531,7 +531,7 @@ export default function PlansAndBillingPage() {
                 <div className="flex items-center gap-2.5">
                   <a
                     href="#plans-selection"
-                    className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-strong)] transition-colors no-underline shadow-xs"
+                    className="px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-strong)] transition-colors no-underline shadow-xs"
                   >
                     Change Plan
                   </a>
@@ -686,7 +686,7 @@ export default function PlansAndBillingPage() {
               <button
                 type="button"
                 onClick={() => setAnnualBilling(!annualBilling)}
-                className={`px-3.5 py-2 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-xs ${
+                className={`px-3 py-2 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-xs ${
                   annualBilling
                     ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30'
                     : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-default)] hover:border-[var(--border-strong)]'
@@ -823,7 +823,7 @@ export default function PlansAndBillingPage() {
             {/* Organization Callout for Personal Scope */}
             {!isOrgWorkspace && (
               <div className="p-4 sm:p-5 rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-default)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-start gap-3.5">
+                <div className="flex items-start gap-3">
                   <div className="p-2 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] shrink-0">
                     <UsersThree size={22} weight="bold" />
                   </div>
@@ -868,19 +868,19 @@ export default function PlansAndBillingPage() {
             <table className="w-full text-left text-xs sm:text-sm border-collapse">
               <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
                 <tr>
-                  <th className="px-5 py-3.5">Capability & Toolchain</th>
+                  <th className="px-5 py-3">Capability & Toolchain</th>
                   {isOrgWorkspace ? (
                     <>
-                      <th className="px-5 py-3.5 text-center">Team Starter</th>
-                      <th className="px-5 py-3.5 text-center bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] font-bold">
+                      <th className="px-5 py-3 text-center">Team Starter</th>
+                      <th className="px-5 py-3 text-center bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] font-bold">
                         Business Pro
                       </th>
-                      <th className="px-5 py-3.5 text-center">Enterprise</th>
+                      <th className="px-5 py-3 text-center">Enterprise</th>
                     </>
                   ) : (
                     <>
-                      <th className="px-5 py-3.5 text-center w-1/4">Community Free</th>
-                      <th className="px-5 py-3.5 text-center w-1/3 bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] font-bold">
+                      <th className="px-5 py-3 text-center w-1/4">Community Free</th>
+                      <th className="px-5 py-3 text-center w-1/3 bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] font-bold">
                         Pro Researcher
                       </th>
                     </>
@@ -1141,39 +1141,39 @@ export default function PlansAndBillingPage() {
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
                   <tr>
-                    <th className="px-5 py-3.5">Date</th>
-                    <th className="px-5 py-3.5">Payment Ref</th>
-                    <th className="px-5 py-3.5">Plan Tier</th>
-                    <th className="px-5 py-3.5">Amount</th>
-                    <th className="px-5 py-3.5">Method</th>
-                    <th className="px-5 py-3.5">Status</th>
-                    <th className="px-5 py-3.5 text-right">Tax Invoice</th>
+                    <th className="px-5 py-3">Date</th>
+                    <th className="px-5 py-3">Payment Ref</th>
+                    <th className="px-5 py-3">Plan Tier</th>
+                    <th className="px-5 py-3">Amount</th>
+                    <th className="px-5 py-3">Method</th>
+                    <th className="px-5 py-3">Status</th>
+                    <th className="px-5 py-3 text-right">Tax Invoice</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
                   {invoices.map((inv) => (
                     <tr key={inv.id} className="hover:bg-[var(--bg-elevated)]/50 transition-colors">
-                      <td className="px-5 py-3.5 font-mono text-[var(--text-secondary)]">
+                      <td className="px-5 py-3 font-mono text-[var(--text-secondary)]">
                         {inv.created_at ? new Date(inv.created_at).toLocaleDateString() : '—'}
                       </td>
-                      <td className="px-5 py-3.5 font-mono font-semibold text-[var(--text-primary)]">
+                      <td className="px-5 py-3 font-mono font-semibold text-[var(--text-primary)]">
                         {inv.payment_id}
                       </td>
-                      <td className="px-5 py-3.5 font-medium text-[var(--text-primary)]">
+                      <td className="px-5 py-3 font-medium text-[var(--text-primary)]">
                         {inv.plan_id || 'Subscription'}
                       </td>
-                      <td className="px-5 py-3.5 font-bold font-mono text-[var(--text-primary)]">
+                      <td className="px-5 py-3 font-bold font-mono text-[var(--text-primary)]">
                         ₹{inv.amount} {inv.currency}
                       </td>
-                      <td className="px-5 py-3.5 uppercase text-xs font-mono text-[var(--text-muted)]">
+                      <td className="px-5 py-3 uppercase text-xs font-mono text-[var(--text-muted)]">
                         {inv.method || 'Card/UPI'}
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-5 py-3">
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
                           {inv.status}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-right">
+                      <td className="px-5 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => handleDownloadPdf(inv.payment_id)}
@@ -1219,7 +1219,7 @@ export default function PlansAndBillingPage() {
                   <button
                     type="button"
                     onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                    className="w-full px-5 py-3.5 text-left text-sm font-semibold text-[var(--text-primary)] flex items-center justify-between gap-4 cursor-pointer hover:bg-[var(--bg-elevated)]/60 transition-colors"
+                    className="w-full px-5 py-3 text-left text-sm font-semibold text-[var(--text-primary)] flex items-center justify-between gap-4 cursor-pointer hover:bg-[var(--bg-elevated)]/60 transition-colors"
                   >
                     <span>{faq.q}</span>
                     <CaretDown
@@ -1283,7 +1283,7 @@ export default function PlansAndBillingPage() {
               </p>
 
               {/* Comparison table */}
-              <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3.5 space-y-2">
+              <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3 space-y-2">
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
                   <span className="text-xs font-bold tracking-wider uppercase text-[var(--text-muted)]">
                     CAPABILITY COMPARISON
@@ -1356,12 +1356,12 @@ export default function PlansAndBillingPage() {
               </div>
             </div>
 
-            <div className="px-5 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-end gap-2.5">
+            <div className="px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick={handleCancelSubscription}
                 disabled={cancelling}
-                className="py-2 px-3.5 rounded-lg text-xs font-semibold text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="py-2 px-3 rounded-lg text-xs font-semibold text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {cancelling ? (
                   <>
@@ -1453,7 +1453,7 @@ export default function PlansAndBillingPage() {
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3.5 flex flex-col justify-between space-y-3">
+                <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3 flex flex-col justify-between space-y-3">
                   <div>
                     <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-2">
                       Itemized Breakdown
@@ -1501,12 +1501,12 @@ export default function PlansAndBillingPage() {
               </div>
             </div>
 
-            <div className="px-5 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3">
+            <div className="px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setReviewOrderPlan(null)}
                 disabled={Boolean(upgradingId)}
-                className="py-2 px-3.5 rounded-lg text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer disabled:opacity-50"
+                className="py-2 px-3 rounded-lg text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -1555,7 +1555,7 @@ export default function PlansAndBillingPage() {
               </p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-left space-y-2 text-xs">
+            <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-left space-y-2 text-xs">
               <div className="flex items-center justify-between font-semibold">
                 <span className="text-[var(--text-muted)]">Daily Scan Capacity:</span>
                 <span className="text-[var(--accent-primary)] font-mono">{successModalData.scansDaily}</span>

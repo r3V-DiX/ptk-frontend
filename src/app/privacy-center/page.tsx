@@ -298,7 +298,7 @@ function PrivacyCenterContent() {
           <div className="flex items-center gap-3">
             <Link
               href="/privacy-policy"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-[var(--bg-hover)] transition"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-[var(--bg-hover)] transition"
             >
               <FileText size={14} />
               <span>Privacy Policy</span>
@@ -306,7 +306,7 @@ function PrivacyCenterContent() {
 
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-[var(--bg-hover)] transition"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-[var(--bg-hover)] transition"
             >
               Dashboard
             </Link>
@@ -365,7 +365,7 @@ function PrivacyCenterContent() {
 
         {/* Live Consent Posture Card */}
         <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5">
+          <div className="flex items-start gap-3">
             <div
               className={cn(
                 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border shadow-inner',
@@ -433,7 +433,7 @@ function PrivacyCenterContent() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Card 1: Download Data */}
             <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-4 hover:border-[var(--border-strong)] transition">
-              <div className="flex items-start gap-3.5">
+              <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
                   <DownloadSimple size={20} weight="bold" />
                 </div>
@@ -461,7 +461,7 @@ function PrivacyCenterContent() {
 
             {/* Card 2: Correct Data */}
             <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-4 hover:border-[var(--border-strong)] transition">
-              <div className="flex items-start gap-3.5">
+              <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
                   <PencilSimple size={20} weight="bold" />
                 </div>
@@ -488,7 +488,7 @@ function PrivacyCenterContent() {
 
             {/* Card 3: Withdraw Consent */}
             <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-4 hover:border-[var(--border-strong)] transition">
-              <div className="flex items-start gap-3.5">
+              <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
                   <Lock size={20} weight="bold" />
                 </div>
@@ -515,7 +515,7 @@ function PrivacyCenterContent() {
 
             {/* Card 4: Erasure / Delete Account */}
             <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-5 space-y-4 hover:border-red-500/30 transition">
-              <div className="flex items-start gap-3.5">
+              <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-400 border border-red-500/20">
                   <Trash2 size={20} weight="bold" />
                 </div>
@@ -669,7 +669,7 @@ function PrivacyCenterContent() {
 
         {/* Statutory Grievance Redressal Card */}
         <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5">
+          <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
               <Buildings size={22} weight="bold" />
             </div>

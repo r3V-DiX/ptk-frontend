@@ -88,7 +88,7 @@ export function FindingsTab({ targetId }: FindingsTabProps) {
     return (
         <div className="flex flex-col gap-4 font-sans animate-fadeIn">
             {/* Filter Control Bar */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-col gap-3.5">
+            <div className="p-4 sm:p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-col gap-3">
                 {/* Search & Status Row */}
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                     {/* Search Input */}
@@ -221,10 +221,10 @@ export function FindingsTab({ targetId }: FindingsTabProps) {
                                         onClick={() => setSelected(f)}
                                         className="hover:bg-[var(--bg-elevated)] cursor-pointer transition-colors"
                                     >
-                                        <td className="px-5 py-3.5 whitespace-nowrap align-middle">
+                                        <td className="px-5 py-3 whitespace-nowrap align-middle">
                                             <SeverityBadge severity={f.severity} />
                                         </td>
-                                        <td className="px-5 py-3.5 max-w-md">
+                                        <td className="px-5 py-3 max-w-md">
                                             <div className="font-semibold text-sm text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors truncate">
                                                 {f.title}
                                             </div>
@@ -234,17 +234,17 @@ export function FindingsTab({ targetId }: FindingsTabProps) {
                                                 </div>
                                             )}
                                         </td>
-                                        <td className="px-5 py-3.5 whitespace-nowrap align-middle">
+                                        <td className="px-5 py-3 whitespace-nowrap align-middle">
                                             <ToolPill name={f.tool} />
                                         </td>
-                                        <td className="px-5 py-3.5 whitespace-nowrap align-middle">
+                                        <td className="px-5 py-3 whitespace-nowrap align-middle">
                                             <span className={`font-mono font-bold text-[11px] uppercase ${
                                                 f.status === 'open' ? 'text-[var(--sev-medium-text)]' : f.status === 'fixed' ? 'text-[var(--status-success)]' : 'text-[var(--text-muted)]'
                                             }`}>
                                                 {f.status}
                                             </span>
                                         </td>
-                                        <td className="px-5 py-3.5 text-[11px] text-[var(--text-muted)] whitespace-nowrap align-middle">
+                                        <td className="px-5 py-3 text-[11px] text-[var(--text-muted)] whitespace-nowrap align-middle">
                                             <div className="flex items-center gap-1.5">
                                                 <Clock size={12} className="opacity-60" />
                                                 <span>{timeAgo(f.created_at)}</span>

@@ -4,3 +4,5 @@ export * from './types';
 export * from './services/reports.service';
 export * from './hooks/use-generate-report';
 export * from './hooks/use-report-status';
+export * from './hooks/use-reports-list';
+export * from './hooks/use-reports-summary';

@@ -60,7 +60,7 @@ export default function LaunchReview({ target, activeCron, toolCount }: LaunchRe
           })}
         </div>
 
-        <div className="rounded-lg border border-primary/20 bg-primary/5 p-3.5 text-xs text-text-secondary leading-relaxed flex items-start gap-2.5">
+        <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-text-secondary leading-relaxed flex items-start gap-2.5">
           <RocketLaunch size={16} className="text-primary shrink-0 mt-0.5" />
           <span>
             Once deployed, the scan scheduler will automatically initialize tasks according to your cron specification and notify you upon completion.

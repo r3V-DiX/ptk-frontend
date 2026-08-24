@@ -153,7 +153,7 @@ export default function AdminToolsPage() {
         <button
           type="button"
           onClick={() => refetch()}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer self-start sm:self-auto"
         >
           <RefreshCw size={13} strokeWidth={2.2} className={isLoading ? 'animate-spin text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'} />
           <span>Refresh Fleet</span>
@@ -238,10 +238,10 @@ export default function AdminToolsPage() {
           <table className="w-full text-left text-xs border-collapse">
             <thead className="bg-[var(--bg-elevated)]/50 border-b border-[var(--border-subtle)] text-[var(--text-muted)] uppercase text-[10px] tracking-wider font-bold">
               <tr>
-                <th className="py-3.5 px-5">Scanner Engine</th>
-                <th className="py-3.5 px-4">Operational Status</th>
-                <th className="py-3.5 px-4">Execution Limits</th>
-                <th className="py-3.5 px-5 text-right">Fleet Controls</th>
+                <th className="py-3 px-5">Scanner Engine</th>
+                <th className="py-3 px-4">Operational Status</th>
+                <th className="py-3 px-4">Execution Limits</th>
+                <th className="py-3 px-5 text-right">Fleet Controls</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/50">
@@ -278,7 +278,7 @@ export default function AdminToolsPage() {
                   return (
                     <tr key={toolId} className="hover:bg-surface-1/60 transition-colors group">
                       {/* Tool ID */}
-                      <td className="py-3.5 px-5">
+                      <td className="py-3 px-5">
                         <div className="flex items-center gap-3">
                           <div className="size-8 rounded-lg bg-surface-2 border border-border/80 flex items-center justify-center text-primary shrink-0 group-hover:border-primary/50 transition">
                             <Terminal size={15} />
@@ -293,14 +293,14 @@ export default function AdminToolsPage() {
                       </td>
 
                       {/* Category */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-surface-2 text-text-secondary border border-border">
                           {tool.category || 'General'}
                         </span>
                       </td>
 
                       {/* Operational Status */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         {isMaintenance ? (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/25 uppercase tracking-wide">
                             <AlertTriangle size={12} /> Maintenance
@@ -319,7 +319,7 @@ export default function AdminToolsPage() {
                       </td>
 
                       {/* Execution Limits */}
-                      <td className="py-3.5 px-4 text-text-secondary font-mono text-[11px]">
+                      <td className="py-3 px-4 text-text-secondary font-mono text-[11px]">
                         <span className="flex items-center gap-2">
                           <span className="inline-flex items-center gap-1 bg-surface-1 px-2 py-0.5 rounded border border-border/50">
                             <Layers size={11} className="text-text-muted" /> {maxConc} max
@@ -331,7 +331,7 @@ export default function AdminToolsPage() {
                       </td>
 
                       {/* Fleet Controls */}
-                      <td className="py-3.5 px-5 text-right">
+                      <td className="py-3 px-5 text-right">
                         <div className="inline-flex items-center gap-2 justify-end">
                           <button
                             onClick={() => {
@@ -450,7 +450,7 @@ export default function AdminToolsPage() {
             <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-border/60">
               <button
                 onClick={() => setEditingTool(null)}
-                className="px-3.5 py-1.5 text-xs rounded-lg border border-border hover:bg-surface-2 text-text-secondary transition font-medium"
+                className="px-3 py-1.5 text-xs rounded-lg border border-border hover:bg-surface-2 text-text-secondary transition font-medium"
               >
                 Cancel
               </button>

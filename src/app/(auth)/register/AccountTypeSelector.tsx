@@ -36,7 +36,7 @@ export function AccountTypeSelector({ value, onSelect, disabled }: AccountTypeSe
               if (!selected) onSelect(opt.value);
             }}
             className={cn(
-              'relative flex flex-col items-start gap-1.5 rounded-lg border-2 px-3.5 py-3 text-left',
+              'relative flex flex-col items-start gap-1.5 rounded-lg border-2 px-3 py-3 text-left',
               'transition-colors duration-150 ease-out',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-base)]',
               'disabled:cursor-not-allowed disabled:opacity-50',

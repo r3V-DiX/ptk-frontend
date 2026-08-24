@@ -65,7 +65,7 @@ export function DockerRunnersHealthPanel() {
     <div className="flex flex-col gap-5">
       {/* ── Top Runtime Header ────────────────────────────────────────────── */}
       <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3">
           <div className={`size-11 rounded-xl flex items-center justify-center border shadow-2xs ${
             runtime?.daemon_active
               ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/25'
@@ -95,7 +95,7 @@ export function DockerRunnersHealthPanel() {
 
         <button
           onClick={() => refetch()}
-          className="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl text-xs font-bold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)] transition cursor-pointer"
+          className="inline-flex items-center gap-2 h-9 px-3 rounded-xl text-xs font-bold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)] transition cursor-pointer"
         >
           <RefreshCw className="size-3.5" />
           Refresh Fleet

@@ -60,6 +60,8 @@ export interface OnboardingDecision {
   accountType?: 'individual' | 'business' | null;
   /** Whether a business user needs organization setup (post-consent, pre-org). */
   needsOrgSetup?: boolean;
+  /** Whether the user already has a plan assigned to their organization (source of truth from backend). */
+  hasPlan?: boolean;
 }
 
 /**
@@ -78,7 +80,10 @@ export function resolveOnboardingStage(d: OnboardingDecision): OnboardingStage {
   }
   if (!d.activeOrgId) return 'select-org';
   if (!d.activeWorkspaceId) return 'select-workspace';
-  // Organization + workspace context confirmed → the (dummy) plan step.
+  // If the organization already has an active workspace and an assigned plan on the backend,
+  // onboarding is already complete (no need to show plan selection again).
+  if (d.hasPlan) return 'complete';
+  // Organization + workspace context confirmed without plan → the (dummy) plan step.
   return 'select-plan';
 }
 

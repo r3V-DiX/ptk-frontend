@@ -201,7 +201,7 @@ export function UpgradePrompt({
       {/* ── Top Enterprise Header Card ────────────────────────────────────────── */}
       <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 sm:p-6 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] shadow-2xs">
               <HeaderIcon size={20} strokeWidth={2.2} />
             </div>
@@ -236,7 +236,7 @@ export function UpgradePrompt({
           {meta.metrics.map((m, i) => {
             const MetricIcon = m.icon;
             return (
-              <div key={i} className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs">
+              <div key={i} className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs">
                 <div className="flex items-center gap-2 text-[var(--accent-primary)] mb-1">
                   <MetricIcon size={14} />
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">{m.label}</span>
@@ -291,7 +291,7 @@ export function UpgradePrompt({
         </div>
 
         {/* CTA Buttons */}
-        <div className="flex flex-col sm:flex-row items-center gap-3.5 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
           <Link
             href="/dashboard/org-settings?tab=billing"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] text-xs font-bold transition-all shadow-xs no-underline"

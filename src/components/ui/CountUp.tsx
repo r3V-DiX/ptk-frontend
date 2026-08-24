@@ -11,9 +11,13 @@ interface CountUpProps {
   color?: string;
   /** Animation duration in ms. Default: ~500ms (28 steps × 18ms) */
   duration?: number;
+  /** Optional formatter for the displayed value at every animation step
+   * (e.g. `(n) => n.toLocaleString()` for large counts). Defaults to the
+   * raw number — existing callers are unaffected. */
+  format?: (value: number) => string;
 }
 
-export default function CountUp({ target, color, duration = 504 }: CountUpProps) {
+export default function CountUp({ target, color, duration = 504, format }: CountUpProps) {
   const [val, setVal]   = useState(0);
   const ref             = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -42,5 +46,5 @@ export default function CountUp({ target, color, duration = 504 }: CountUpProps)
     };
   }, [target, duration]);
 
-  return <span style={{ color }}>{val}</span>;
+  return <span style={{ color }}>{format ? format(val) : val}</span>;
 }

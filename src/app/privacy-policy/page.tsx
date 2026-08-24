@@ -98,7 +98,7 @@ export default function PrivacyPolicyPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/privacy-center"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary)] transition hover:bg-[var(--accent-subtle)]/80"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary)] transition hover:bg-[var(--accent-subtle)]/80"
             >
               <span>My Privacy Center</span>
               <ArrowRight size={14} weight="bold" />
@@ -106,7 +106,7 @@ export default function PrivacyPolicyPage() {
 
             <Link
               href="/dashboard"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-[var(--bg-hover)] transition"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-[var(--bg-hover)] transition"
             >
               Dashboard
             </Link>
@@ -267,25 +267,25 @@ export default function PrivacyPolicyPage() {
                 <p>We adhere to strict data minimization principles, collecting only what is strictly necessary to conduct authorized vulnerability testing:</p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60">
+                  <div className="p-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60">
                     <span className="font-semibold text-foreground text-xs block mb-1">Identity & Account Data</span>
                     <p className="text-xs text-muted-foreground">Name, primary email address, linked OAuth IDs (Google / Microsoft), and active workspace tenant IDs.</p>
                   </div>
-                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60">
+                  <div className="p-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60">
                     <span className="font-semibold text-foreground text-xs block mb-1">Target & Scope Telemetry</span>
                     <p className="text-xs text-muted-foreground">Domain names, IP addresses, subdomains, CIDR ranges, and port configuration verified for testing.</p>
                   </div>
-                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60">
+                  <div className="p-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60">
                     <span className="font-semibold text-foreground text-xs block mb-1">Security Findings & Reports</span>
                     <p className="text-xs text-muted-foreground">Vulnerability details, CVE mappings, reproduction evidence, risk scores, and generated audit artifacts.</p>
                   </div>
-                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60">
+                  <div className="p-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60">
                     <span className="font-semibold text-foreground text-xs block mb-1">Audit & Access Logs</span>
                     <p className="text-xs text-muted-foreground">IP address, user-agent, session fingerprints, API key identifiers, and consent timestamp history.</p>
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 flex items-start gap-2.5 text-xs text-emerald-300">
+                <div className="p-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 flex items-start gap-2.5 text-xs text-emerald-300">
                   <CheckCircle size={18} className="shrink-0 text-emerald-400 mt-0.5" />
                   <span>
                     <strong>Excluded Categories:</strong> We do not store raw passwords, payment card numbers (processed exclusively by Stripe / payment gateway), government IDs, biometric data, or health records.
@@ -400,19 +400,19 @@ export default function PrivacyPolicyPage() {
               <div className="space-y-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
                 <p>As a Data Principal, you possess statutory rights enforceable directly via our self-service portal:</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
+                  <div className="p-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
                     <span className="font-semibold text-foreground text-xs block mb-1">Right to Access (§11 DPDP)</span>
                     <p className="text-xs text-muted-foreground">Download a complete structured JSON export of all personal information and scan records.</p>
                   </div>
-                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
+                  <div className="p-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
                     <span className="font-semibold text-foreground text-xs block mb-1">Right to Correction (§12 DPDP)</span>
                     <p className="text-xs text-muted-foreground">Request real-time rectification of inaccurate profile data, corporate email, or billing contacts.</p>
                   </div>
-                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
+                  <div className="p-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
                     <span className="font-semibold text-foreground text-xs block mb-1">Right to Erasure / Forgotten</span>
                     <p className="text-xs text-muted-foreground">Request permanent account and telemetry purging, finalized within statutory 30-day timelines.</p>
                   </div>
-                  <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
+                  <div className="p-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
                     <span className="font-semibold text-foreground text-xs block mb-1">Right to Withdraw Consent (§6)</span>
                     <p className="text-xs text-muted-foreground">Revoke data processing consent at any time without punitive measures.</p>
                   </div>

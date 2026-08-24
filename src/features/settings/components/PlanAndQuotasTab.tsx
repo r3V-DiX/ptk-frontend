@@ -200,7 +200,7 @@ export function PlanAndQuotasTab() {
             >
                 <div className="space-y-5">
                     {!isPlatformAdmin && dailyLimit !== null && dailyUsed >= dailyLimit && (
-                        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 text-xs">
+                        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 text-xs">
                             <div className="flex items-center gap-2.5 text-amber-400 font-medium">
                                 <WarningCircle size={18} weight="bold" className="shrink-0 text-amber-400" />
                                 <span>
@@ -291,7 +291,7 @@ export function PlanAndQuotasTab() {
                     title="Platform Administrator Authority"
                     subtitle="Unrestricted system-wide access and continuous scan capabilities"
                 >
-                    <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--accent-border)] flex items-start gap-3.5">
+                    <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--accent-border)] flex items-start gap-3">
                         <div className="p-2.5 rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] shrink-0">
                             <ShieldCheck size={24} weight="bold" />
                         </div>

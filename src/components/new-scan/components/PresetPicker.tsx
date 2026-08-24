@@ -392,7 +392,7 @@ export function AIPresetSuggestion({ targetId, onAccept }: { targetId: string; o
           ✕
         </button>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3">
         <div className="min-w-0 flex-1">
           <div className="text-xs font-bold text-text-primary mb-0.5">{presetLabel}</div>
           {suggestion.reason && (
@@ -456,7 +456,7 @@ function SelectedConfigSummary({
     <div className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4 transition-all">
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border/70">
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3">
           <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl border', summaryStyle.iconBg, summaryStyle.iconColor, summaryStyle.iconBorder)}>
             <PresetIcon size={20} weight={summaryStyle.weight} />
           </span>
@@ -520,14 +520,14 @@ function SelectedConfigSummary({
 
       {/* Custom Profile Summary */}
       {isCustom && (
-        <div className="rounded-lg border border-border bg-surface-1 p-3.5 text-xs sm:text-[13px] text-text-secondary leading-relaxed">
+        <div className="rounded-lg border border-border bg-surface-1 p-3 text-xs sm:text-[13px] text-text-secondary leading-relaxed">
           You will configure individual modules and execution options in the pipeline step. <strong className="text-text-primary">{totalActiveTools} active tools</strong> available in workspace.
         </div>
       )}
 
       {/* Adaptive Summary */}
       {isAdaptive && (
-        <div className="rounded-lg border border-border bg-surface-1 p-3.5 text-xs sm:text-[13px] text-text-secondary leading-relaxed space-y-1">
+        <div className="rounded-lg border border-border bg-surface-1 p-3 text-xs sm:text-[13px] text-text-secondary leading-relaxed space-y-1">
           <div className="font-semibold text-text-primary">Phase 1: Recon → Phase 2: AI Routing → Phase 3: Targeted Exploits</div>
           <div className="text-xs text-text-muted">Runs preliminary exposure probes, then dynamically invokes verified vulnerability engines.</div>
         </div>
@@ -653,7 +653,7 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                 {/* Top Block */}
                 <div>
                   {/* Card Header: Icon + Title/Badge + Radio */}
-                  <div className="flex items-start justify-between gap-3 pb-3.5">
+                  <div className="flex items-start justify-between gap-3 pb-3">
                     <div className="flex items-center gap-3">
                       <span
                         className={cn(
@@ -724,7 +724,7 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                 </div>
 
                 {/* Bottom Module Summary */}
-                <div className="pt-3.5 mt-5 border-t border-border/60 flex items-center justify-between text-xs text-text-muted">
+                <div className="pt-3 mt-5 border-t border-border/60 flex items-center justify-between text-xs text-text-muted">
                   <span className="font-mono text-xs text-text-muted">{profile.moduleLabel}</span>
                   {isSelected && (
                     <span className="text-xs font-semibold text-primary">Selected</span>
@@ -745,7 +745,7 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
             onClick={() => setShowAdvanced(!showAdvanced)}
             className="w-full flex items-center justify-between p-4 sm:p-5 text-left transition-colors hover:bg-surface-2/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset select-none"
           >
-            <div className="flex items-center gap-3.5 min-w-0">
+            <div className="flex items-center gap-3 min-w-0">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-500 border border-violet-500/25">
                 <SlidersHorizontal size={18} weight="bold" />
               </span>
@@ -798,7 +798,7 @@ export function PresetPicker({ selectedPreset, onSelect, targetCount = 1, stepLa
                 <div
                   role="radiogroup"
                   aria-label="Specialized scan presets"
-                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
                 >
                   {PRESETS.filter(p => !['quick', 'vuln', 'deep'].includes(p.id)).map((preset) => {
                     const isSelected = selectedPreset === preset.id;

@@ -210,7 +210,7 @@ export function ScanDelta({ scanId }: ScanDeltaProps) {
                             key={key}
                             type="button"
                             onClick={() => setTab(key)}
-                            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                                 isActive
                                     ? 'bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-default)] shadow-2xs'
                                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'

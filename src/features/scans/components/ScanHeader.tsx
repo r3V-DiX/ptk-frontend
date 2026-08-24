@@ -78,7 +78,7 @@ export default function ScanHeader({
                             type="button"
                             onClick={onCancelClick}
                             disabled={cancelling}
-                            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-bold rounded-xl border border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical)] hover:text-white transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                            className="inline-flex items-center justify-center gap-1.5 h-9 px-3 text-xs font-bold rounded-xl border border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical)] hover:text-white transition-all cursor-pointer shadow-2xs disabled:opacity-50"
                         >
                             {cancelling ? 'Cancelling...' : '✕ Cancel Scan'}
                         </button>
@@ -88,7 +88,7 @@ export default function ScanHeader({
                         type="button"
                         onClick={onDeleteClick}
                         disabled={currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing' || currentStatus === 'cancelling'}
-                        className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--sev-critical-bg)] hover:border-[var(--sev-critical-border)] text-[var(--text-secondary)] hover:text-[var(--sev-critical-text)] transition-all cursor-pointer shadow-2xs disabled:opacity-40"
+                        className="inline-flex items-center justify-center gap-1.5 h-9 px-3 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--sev-critical-bg)] hover:border-[var(--sev-critical-border)] text-[var(--text-secondary)] hover:text-[var(--sev-critical-text)] transition-all cursor-pointer shadow-2xs disabled:opacity-40"
                     >
                         <Trash2 size={13} />
                         <span>Delete</span>
@@ -99,7 +99,7 @@ export default function ScanHeader({
                             type="button"
                             onClick={onRescan}
                             disabled={rescanning}
-                            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                            className="inline-flex items-center justify-center gap-1.5 h-9 px-3 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
                             title={preset && preset !== 'custom' ? `Scan again with ${PRESET_LABELS[preset] ?? preset}` : 'Re-scan with same tools'}
                         >
                             {rescanning ? (
@@ -134,7 +134,7 @@ export default function ScanHeader({
 
             {/* Rescan Quota / Error Banner */}
             {rescanError && (
-                <div className="p-3.5 sm:p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 flex items-center justify-between gap-4 shrink-0 shadow-xs">
+                <div className="p-3 sm:p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 flex items-center justify-between gap-4 shrink-0 shadow-xs">
                     <div className="flex items-center gap-3">
                         <div className="size-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30">
                             <AlertTriangle size={16} strokeWidth={2.2} />

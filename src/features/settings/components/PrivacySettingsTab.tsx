@@ -13,7 +13,7 @@ export function PrivacySettingsTab() {
                     <p className="text-xs sm:text-sm text-[var(--text-muted)] m-0 leading-relaxed">
                         Control how your personal data is processed, download a copy of your audit data, or request account deletion.
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {[
                             { label: 'Manage Data Rights', href: '/dashboard/profile', desc: 'Download personal audit logs and consent records.' },
                             { label: 'Privacy Center', href: '/privacy-center', desc: 'Self-service data deletion and privacy statements.' },

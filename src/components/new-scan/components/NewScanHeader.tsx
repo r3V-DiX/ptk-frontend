@@ -21,7 +21,7 @@ export interface NewScanHeaderProps {
 
 export function NewScanHeader({ mode, onModeChange }: NewScanHeaderProps) {
   return (
-    <div className="flex flex-col gap-3.5 pb-6 border-b border-border">
+    <div className="flex flex-col gap-3 pb-6 border-b border-border">
       {/* ── Breadcrumb / Back Link ── */}
       <div>
         <Link

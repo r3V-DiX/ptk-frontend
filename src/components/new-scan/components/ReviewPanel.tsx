@@ -121,7 +121,7 @@ export function ReviewPanel({
                 </button>
               </div>
 
-              <div className="flex items-start gap-3 p-3.5 rounded-lg border border-border/80 bg-surface-1">
+              <div className="flex items-start gap-3 p-3 rounded-lg border border-border/80 bg-surface-1">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-text-secondary border border-border mt-0.5">
                   {mode === 'bulk' ? <Stack size={18} /> : <Globe size={18} />}
                 </span>
@@ -157,7 +157,7 @@ export function ReviewPanel({
                 </button>
               </div>
 
-              <div className="flex items-start justify-between gap-3 p-3.5 rounded-lg border border-border/80 bg-surface-1">
+              <div className="flex items-start justify-between gap-3 p-3 rounded-lg border border-border/80 bg-surface-1">
                 <div className="flex items-start gap-3 min-w-0">
                   <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg border mt-0.5', profileStyle.iconBg, profileStyle.iconColor, profileStyle.iconBorder)}>
                     <ProfileIcon size={18} weight={profileStyle.weight} />

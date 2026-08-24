@@ -352,7 +352,7 @@ export function OverviewTab({ target, scans, onScanLaunched, onViewAllScans, onV
             </div>
 
             {/* Quick Metrics 4-card Grid */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {[
                     { label: target.is_group ? 'Subdomains' : 'Total Scans', value: target.is_group ? (stats?.child_count ?? 0) : (stats?.total_scans ?? 0), color: 'text-[var(--text-primary)]' },
                     { label: 'Total Findings', value: stats?.total_findings ?? 0, color: 'text-[var(--sev-high-text)]' },
@@ -390,7 +390,7 @@ export function OverviewTab({ target, scans, onScanLaunched, onViewAllScans, onV
                         </p>
 
                         {/* Preset Cards Selector */}
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 w-full mt-6 text-left">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full mt-6 text-left">
                             <button
                                 type="button"
                                 onClick={() => handleDirectScan('quick')}

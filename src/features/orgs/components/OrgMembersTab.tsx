@@ -172,7 +172,7 @@ function TeamSummary({ members }: { members: OrgMember[] }) {
 
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
+      <div className="p-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
         <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--status-warning)] block mb-1">
           Owners
         </span>
@@ -181,7 +181,7 @@ function TeamSummary({ members }: { members: OrgMember[] }) {
         </div>
       </div>
 
-      <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
+      <div className="p-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
         <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary-text)] block mb-1">
           Admins
         </span>
@@ -190,7 +190,7 @@ function TeamSummary({ members }: { members: OrgMember[] }) {
         </div>
       </div>
 
-      <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
+      <div className="p-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
         <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] block mb-1">
           Security Analysts
         </span>
@@ -199,7 +199,7 @@ function TeamSummary({ members }: { members: OrgMember[] }) {
         </div>
       </div>
 
-      <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
+      <div className="p-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)]">
         <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
           Viewers
         </span>
@@ -236,7 +236,7 @@ function MemberRow({
   return (
     <div className="px-5 py-4 flex items-center justify-between gap-4 hover:bg-[var(--bg-elevated)] transition-colors">
       {/* Identity */}
-      <div className="flex items-center gap-3.5 min-w-0">
+      <div className="flex items-center gap-3 min-w-0">
         <OrgAvatar name={member.user_name || member.user_email} size={36} />
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
@@ -323,7 +323,7 @@ function InviteRow({
   const isExp = days === 0;
 
   return (
-    <div className="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-[var(--bg-elevated)] transition-colors">
+    <div className="px-5 py-3 flex items-center justify-between gap-4 hover:bg-[var(--bg-elevated)] transition-colors">
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-8 h-8 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-muted)]">
           <MailPlus size={14} />
@@ -527,7 +527,7 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
       {/* ── Active Members Card Table ── */}
       <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
         {/* Table Header Filter */}
-        <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between flex-wrap gap-3">
+        <div className="px-5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
               Active Members
@@ -602,7 +602,7 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
       {/* ── Pending Invitations Card Table ── */}
       {canManage && invitations.length > 0 && (
         <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between">
+          <div className="px-5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
                 Pending Invitations

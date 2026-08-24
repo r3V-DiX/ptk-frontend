@@ -26,7 +26,7 @@ export function FindingReferencesTab({ references }: { references: ReferenceItem
   }, [references]);
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-3">
       {/* Category Filter Pills Header */}
       <div className="flex items-center justify-between gap-2 p-2.5 sm:p-3 bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl flex-wrap">
         <div className="flex items-center gap-2">

@@ -1,0 +1,163 @@
+'use client';
+
+/**
+ * src/features/reports/components/ReportsTable.tsx
+ *
+ * The new Reports table (Chunk 5) — replaces the old client-side
+ * scan+bulk-scan list. Backed entirely by GET /api/v2/reports via
+ * useReportsList(); server-side pagination only, via the previously
+ * unused Table/Pagination primitives (src/components/ui/Table.tsx) rather
+ * than hand-rolled markup — Phase 1 flagged that component as built but
+ * never adopted anywhere; this is where it finally gets used.
+ */
+
+import { AlertTriangle, FileText, Play, SearchX } from 'lucide-react';
+import Link from 'next/link';
+import { Table, TableHeader, TableBody, TableRow, TableHead, Pagination } from '@/components/ui/Table';
+import { Skeleton } from '@/components/ui/design-system/metrics';
+import { ReportsTableRow } from './ReportsTableRow';
+import type { ReportListItem, ReportsListPagination, ReportFormat } from '../types';
+
+const COLUMNS = ['Report', 'Target / Scan', 'Type', 'Findings', 'Severity', 'Generated', 'Status', 'Actions'];
+
+function SkeletonRow() {
+  return (
+    <TableRow>
+      <td className="py-3 px-4"><Skeleton width={150} height={13} /><div className="mt-1.5"><Skeleton width={90} height={10} /></div></td>
+      <td className="py-3 px-4"><Skeleton width={130} height={13} /><div className="mt-1.5"><Skeleton width={110} height={10} /></div></td>
+      <td className="py-3 px-4"><Skeleton width={70} height={11} /></td>
+      <td className="py-3 px-4"><Skeleton width={30} height={11} /></td>
+      <td className="py-3 px-4"><Skeleton width={120} height={11} /></td>
+      <td className="py-3 px-4"><Skeleton width={60} height={11} /></td>
+      <td className="py-3 px-4"><Skeleton width={55} height={11} /></td>
+      <td className="py-3 px-4"><Skeleton width={80} height={28} radius={8} /></td>
+    </TableRow>
+  );
+}
+
+export interface ReportsTableProps {
+  reports: ReportListItem[];
+  pagination: ReportsListPagination;
+  isLoading: boolean;
+  error: Error | null;
+  onRetry: () => void;
+  page: number;
+  onPageChange: (page: number) => void;
+  onView: (scanId: string) => void;
+  onDownload: (scanId: string, format: ReportFormat) => void;
+  downloadingKeys: Record<string, boolean>;
+  /** True when a non-default search/source filter is active — changes the
+   * empty-state copy from "no reports yet" to "no matches". */
+  hasActiveQuery: boolean;
+  onClearQuery: () => void;
+}
+
+export function ReportsTable({
+  reports,
+  pagination,
+  isLoading,
+  error,
+  onRetry,
+  page,
+  onPageChange,
+  onView,
+  onDownload,
+  downloadingKeys,
+  hasActiveQuery,
+  onClearQuery,
+}: ReportsTableProps) {
+  if (error) {
+    return (
+      <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] overflow-hidden shadow-xs">
+        <div className="p-10 flex flex-col items-center justify-center text-center gap-3">
+          <div className="w-12 h-12 rounded-xl bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)] flex items-center justify-center shadow-xs">
+            <AlertTriangle size={22} aria-hidden="true" />
+          </div>
+          <h3 className="text-base font-bold text-[var(--text-primary)] m-0">Unable to load reports.</h3>
+          <p className="text-xs text-[var(--text-muted)] max-w-sm m-0">Check your network connection and retry.</p>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="mt-2 px-4 py-2 rounded-lg text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] overflow-hidden shadow-xs">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            {COLUMNS.map((c) => (
+              <TableHead key={c} className={c === 'Actions' || c === 'Findings' ? 'text-right' : ''}>
+                {c}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {isLoading &&
+            Array.from({ length: 6 }).map((_, i) => <SkeletonRow key={i} />)}
+
+          {!isLoading && reports.length === 0 && (
+            <tr>
+              <td colSpan={COLUMNS.length} className="p-0">
+                {hasActiveQuery ? (
+                  <div className="p-12 flex flex-col items-center justify-center text-center max-w-sm mx-auto">
+                    <SearchX size={24} className="text-[var(--text-muted)] mb-2" aria-hidden="true" />
+                    <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">
+                      No reports match your current search or filters.
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={onClearQuery}
+                      className="mt-4 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] cursor-pointer"
+                    >
+                      Clear Filters
+                    </button>
+                  </div>
+                ) : (
+                  <div className="p-12 sm:p-16 flex flex-col items-center justify-center text-center max-w-md mx-auto">
+                    <div className="w-14 h-14 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] flex items-center justify-center mb-4 shadow-xs">
+                      <FileText size={26} strokeWidth={2.2} aria-hidden="true" />
+                    </div>
+                    <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">No reports generated yet</h3>
+                    <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5 mb-5 leading-relaxed">
+                      Run your first security assessment to generate a report.
+                    </p>
+                    <Link
+                      href="/dashboard/scans/new"
+                      className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white no-underline transition-colors shadow-2xs"
+                    >
+                      <Play size={12} className="fill-current" aria-hidden="true" />
+                      <span>New Scan</span>
+                    </Link>
+                  </div>
+                )}
+              </td>
+            </tr>
+          )}
+
+          {!isLoading &&
+            reports.map((item) => (
+              <ReportsTableRow
+                key={item.scan_id}
+                item={item}
+                onView={onView}
+                onDownload={onDownload}
+                downloadingKeys={downloadingKeys}
+              />
+            ))}
+        </TableBody>
+      </Table>
+
+      {!isLoading && pagination.total > 0 && (
+        <Pagination page={page} pageSize={pagination.limit} total={pagination.total} onPageChange={onPageChange} />
+      )}
+    </div>
+  );
+}

@@ -78,7 +78,7 @@ export default function NotFound() {
         </Link>
 
         <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-2 text-xs text-[var(--text-muted)] bg-[var(--bg-card)] border border-[var(--border-subtle)] px-3.5 py-1.5 rounded-full shadow-2xs">
+          <div className="hidden sm:flex items-center gap-2 text-xs text-[var(--text-muted)] bg-[var(--bg-card)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-full shadow-2xs">
             <span className="w-2 h-2 rounded-full bg-[var(--status-success)] animate-pulse" />
             <span className="font-mono font-medium text-[var(--text-secondary)]">SOC Active</span>
           </div>
@@ -154,7 +154,7 @@ export default function NotFound() {
         </div>
 
         {/* Security Status Pill */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs font-mono font-bold text-[var(--text-secondary)] mb-3 tracking-wider shadow-2xs">
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs font-mono font-bold text-[var(--text-secondary)] mb-3 tracking-wider shadow-2xs">
           <span className="w-2 h-2 rounded-full bg-[var(--status-warning)] animate-pulse" />
           <span>HTTP 404 · PACKET_DROPPED_IN_CYBERSPACE</span>
         </div>
@@ -181,7 +181,7 @@ export default function NotFound() {
         )}
 
         {/* Primary Navigation Actions */}
-        <div className="flex items-center justify-center flex-wrap gap-3.5 mb-10 w-full">
+        <div className="flex items-center justify-center flex-wrap gap-3 mb-10 w-full">
           <Link
             href="/dashboard"
             className="inline-flex items-center justify-center gap-2 h-11 px-6 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] text-xs font-bold rounded-xl no-underline shadow-md shadow-[var(--accent-primary)]/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
@@ -212,7 +212,7 @@ export default function NotFound() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--accent-border)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] no-underline transition-all shadow-2xs hover:translate-y-[-1px]"
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--accent-border)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] no-underline transition-all shadow-2xs hover:translate-y-[-1px]"
                 >
                   <Icon size={14} className="text-[var(--accent-primary-text)]" />
                   <span>{link.label}</span>

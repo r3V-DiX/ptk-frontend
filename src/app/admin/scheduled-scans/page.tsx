@@ -116,7 +116,7 @@ export default function AdminScheduledScansPage() {
         <button
           type="button"
           onClick={() => refetch()}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer self-start sm:self-auto"
         >
           <RefreshCw size={13} strokeWidth={2.2} className={isFetching ? 'animate-spin text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'} />
           <span>Refresh</span>
@@ -236,7 +236,7 @@ export default function AdminScheduledScansPage() {
               <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
                 {items.map((scan: PlatformScheduledScanItem) => (
                   <tr key={scan.id} className="hover:bg-[var(--bg-elevated)]/40 transition-colors">
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       <div className="flex flex-col">
                         <span className="font-mono font-bold text-[var(--text-primary)] max-w-[200px] truncate" title={scan.target}>
                           {scan.target}
@@ -246,7 +246,7 @@ export default function AdminScheduledScansPage() {
                         </span>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       {scan.is_active ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                           <span className="size-1.5 rounded-full bg-emerald-400" />
@@ -259,21 +259,21 @@ export default function AdminScheduledScansPage() {
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       <code className="px-2 py-1 rounded text-[11px] font-mono bg-[var(--bg-elevated)] text-[var(--accent-primary-text)] border border-[var(--border-subtle)]">
                         {scan.cron_expression}
                       </code>
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       <div className="flex flex-col">
                         <span className="font-mono text-[10px] text-[var(--text-secondary)]">Org: {scan.org_id}</span>
                         <span className="font-mono text-[10px] text-[var(--text-muted)]">User: {scan.user_id?.slice(0, 12)}...</span>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-[11px] text-[var(--text-muted)]">
+                    <td className="py-3 px-4 text-[11px] text-[var(--text-muted)]">
                       {scan.next_run_at ? new Date(scan.next_run_at).toLocaleString() : '—'}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-3 px-4 text-right">
                       <button
                         type="button"
                         onClick={() => handleToggleActive(scan)}

@@ -223,7 +223,7 @@ export default function AdminPrivacyPage() {
         <button
           type="button"
           onClick={() => refetch()}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer self-start sm:self-auto"
         >
           <RefreshCw size={13} strokeWidth={2.2} className={isFetching ? 'animate-spin text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'} />
           <span>Refresh</span>
@@ -357,7 +357,7 @@ export default function AdminPrivacyPage() {
               <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
                 {items.map((req: PlatformPrivacyRequestItem) => (
                   <tr key={req.id} className="hover:bg-[var(--bg-elevated)]/40 transition-colors">
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-1.5">
                           <RequestTypeBadge type={req.request_type} />
@@ -368,10 +368,10 @@ export default function AdminPrivacyPage() {
                         </span>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       <StatusBadge status={req.status} isOverdue={req.is_overdue} />
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       <div className="flex flex-col">
                         {req.due_at ? (
                           <span className={`font-mono text-xs font-bold ${req.is_overdue ? 'text-rose-400' : 'text-[var(--text-primary)]'}`}>
@@ -387,15 +387,15 @@ export default function AdminPrivacyPage() {
                         )}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 max-w-[220px]">
+                    <td className="py-3 px-4 max-w-[220px]">
                       <div className="truncate text-[11px] text-[var(--text-muted)]" title={req.notes || req.admin_notes || '—'}>
                         {req.notes || req.admin_notes || '—'}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-[11px] text-[var(--text-muted)]">
+                    <td className="py-3 px-4 text-[11px] text-[var(--text-muted)]">
                       {req.created_at ? new Date(req.created_at).toLocaleDateString() : '—'}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-3 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"

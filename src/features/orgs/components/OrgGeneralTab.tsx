@@ -121,7 +121,7 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Acme Security Corp"
                 disabled={saving}
-                className="w-full px-3.5 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none transition-colors"
+                className="w-full px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none transition-colors"
               />
             </div>
             <p className="text-[11px] text-[var(--text-muted)] m-0">
@@ -140,7 +140,7 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
               onChange={(e) => setIndustry(e.target.value)}
               placeholder="Fintech, Healthcare, Defense, SaaS..."
               disabled={saving}
-              className="w-full px-3.5 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none transition-colors"
+              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none transition-colors"
             />
             <p className="text-[11px] text-[var(--text-muted)] m-0">
               Used for compliance benchmarking and vulnerability severity baselines.
@@ -159,7 +159,7 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
                 onChange={(e) => setWebsite(e.target.value)}
                 placeholder="https://example.com"
                 disabled={saving}
-                className="w-full px-3.5 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none transition-colors"
+                className="w-full px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none transition-colors"
               />
             </div>
             <p className="text-[11px] text-[var(--text-muted)] m-0">
@@ -178,7 +178,7 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Brief summary of target security perimeter & assets"
               disabled={saving}
-              className="w-full px-3.5 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none transition-colors"
+              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] font-medium outline-none transition-colors"
             />
             <p className="text-[11px] text-[var(--text-muted)] m-0">
               Summary of engagement boundaries and testing guidelines.
@@ -204,7 +204,7 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
-          <div className="p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+          <div className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)]">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
               Tenant Slug
             </span>
@@ -213,7 +213,7 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
             </div>
           </div>
 
-          <div className="p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+          <div className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)]">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
               Active Tier
             </span>
@@ -222,7 +222,7 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
             </div>
           </div>
 
-          <div className="p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+          <div className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)]">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
               Active Members
             </span>
@@ -231,7 +231,7 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
             </div>
           </div>
 
-          <div className="p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-between">
+          <div className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-between">
             <div className="min-w-0 flex-1 pr-2">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
                 Workspace ID

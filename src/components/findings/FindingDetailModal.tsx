@@ -140,7 +140,7 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
               title="Raw Evidence &amp; Proof of Concept"
               action={<FindingCopyButton text={finding.evidence} label="Copy Full Evidence" />}
             >
-              <pre className="font-mono text-xs leading-relaxed p-3.5 sm:p-4 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg text-[var(--text-primary)] whitespace-pre-wrap break-all overflow-x-auto m-0 max-h-[520px]">
+              <pre className="font-mono text-xs leading-relaxed p-3 sm:p-4 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg text-[var(--text-primary)] whitespace-pre-wrap break-all overflow-x-auto m-0 max-h-[520px]">
                 {finding.evidence}
               </pre>
             </FindingSection>
@@ -155,7 +155,7 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
           )}
 
           {saveOk && currentStatus === 'fixed' && (
-            <div className="p-3.5 rounded-xl bg-[var(--status-success-bg)] border border-[var(--status-success-border)] flex items-center justify-between gap-3 flex-wrap">
+            <div className="p-3 rounded-xl bg-[var(--status-success-bg)] border border-[var(--status-success-border)] flex items-center justify-between gap-3 flex-wrap">
               <span className="text-xs sm:text-sm text-[var(--status-success)] font-semibold">
                 Marked as fixed — re-scan to verify remediation.
               </span>

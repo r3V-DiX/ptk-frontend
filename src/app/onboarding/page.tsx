@@ -14,7 +14,7 @@ import type { V2OrganizationListResponse, V2SessionResponse } from '@/features/a
 
 export default function OnboardingRootPage() {
   const router = useRouter();
-  const { isCompleteFor, accountType, setAccountType } = useOnboardingStore();
+  const { isCompleteFor, accountType, setAccountType, completeOnboarding } = useOnboardingStore();
   const { consentRequired } = useConsent();
 
   const currentIdentityId = sessionStore.getIdentityId();
@@ -69,8 +69,15 @@ export default function OnboardingRootPage() {
     if (effectiveAccountType === 'business') {
       const hasOrgs = (orgsQuery.data?.items.length ?? 0) > 0;
       const activeWorkspaceId = sessionQuery.data?.workspace?.id;
+      const currentOrg = sessionQuery.data?.organization;
       if (!hasOrgs || !activeWorkspaceId) {
         router.replace('/onboarding/setup');
+        return;
+      }
+      // If the user already has an active workspace and an assigned plan, onboarding is finished
+      if (currentOrg?.plan_id) {
+        completeOnboarding(currentIdentityId);
+        router.replace('/dashboard');
         return;
       }
     }
@@ -83,6 +90,8 @@ export default function OnboardingRootPage() {
     consentRequired,
     orgsQuery.data,
     sessionQuery.data,
+    completeOnboarding,
+    currentIdentityId,
     router,
   ]);
 

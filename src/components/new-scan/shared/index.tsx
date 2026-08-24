@@ -108,7 +108,7 @@ function NumberFieldView({ field, value, onChange }: {
   field: NumberField; value: number; onChange: (v: number) => void;
 }) {
   return (
-    <div className="p-3.5 rounded-lg border border-border bg-surface-1">
+    <div className="p-3 rounded-lg border border-border bg-surface-1">
       <div className="flex justify-between items-baseline mb-1">
         <p className="text-xs font-semibold text-text-primary">{field.label}</p>
         <span className="text-base font-mono font-bold text-primary">{value}</span>
