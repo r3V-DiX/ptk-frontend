@@ -67,7 +67,8 @@ function TrendChart({
   const yPos = (v: number) => P.top + innerH - (v / yMax) * innerH;
 
   const pts = data.map((d, i) => `${xPos(i)},${yPos(d.count)}`);
-  const maxLabels = width < 480 ? 4 : 7;
+  // Adaptive label density: narrower charts show fewer labels to prevent collision
+  const maxLabels = width < 380 ? 4 : width < 600 ? 5 : 7;
   const step = Math.max(1, Math.ceil(data.length / maxLabels));
 
   return (
@@ -186,34 +187,32 @@ export function ReportsAnalytics({
 }: ReportsAnalyticsProps) {
   if (isLoading || !summary) {
     return (
-      <div className="space-y-3">
-        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 shadow-xs">
-          <div className="flex items-center justify-between mb-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-stretch">
+        <div className="xl:col-span-2 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3.5 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-2">
             <Skeleton width={130} height={13} />
-            <Skeleton width={120} height={24} radius={6} />
+            <Skeleton width={100} height={22} radius={6} />
           </div>
-          <Skeleton width="100%" height={130} radius={10} />
+          <Skeleton width="100%" height={150} radius={10} />
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 shadow-xs">
-            <div className="mb-3">
-              <Skeleton width={140} height={13} />
-            </div>
-            <div className="space-y-2.5">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} width="100%" height={20} radius={6} />
-              ))}
-            </div>
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3.5 shadow-xs flex flex-col justify-between">
+          <div className="mb-2">
+            <Skeleton width={120} height={13} />
           </div>
-          <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 shadow-xs">
-            <div className="mb-3">
-              <Skeleton width={140} height={13} />
-            </div>
-            <div className="space-y-2.5">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} width="100%" height={20} radius={6} />
-              ))}
-            </div>
+          <div className="space-y-2.5">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} width="100%" height={24} radius={6} />
+            ))}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3.5 shadow-xs flex flex-col justify-between">
+          <div className="mb-2">
+            <Skeleton width={120} height={13} />
+          </div>
+          <div className="space-y-2">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} width="100%" height={18} radius={6} />
+            ))}
           </div>
         </div>
       </div>
@@ -226,21 +225,21 @@ export function ReportsAnalytics({
   const totalFindings = summary.total_findings || 1;
 
   return (
-    <div className="space-y-3">
-      {/* ── 1. Reports Over Time (Full-Width) ────────────────────────────── */}
-      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 mb-1.5 border-b border-[var(--border-subtle)]">
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-stretch">
+      {/* ── 1. Reports Over Time (Desktop ~50% width: 2 cols out of 4) ─── */}
+      <div className="md:col-span-2 xl:col-span-2 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3.5 shadow-xs flex flex-col justify-between">
+        <div className="flex items-center justify-between gap-2 pb-2 mb-1 border-b border-[var(--border-subtle)]">
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] m-0">
               Reports Over Time
             </h3>
             <p className="text-[11px] text-[var(--text-muted)] mt-0.5 m-0">
-              Generated report volume over the selected observation window.
+              Report volume over selected window.
             </p>
           </div>
 
           {/* Range Selector */}
-          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] self-start sm:self-auto shadow-2xs">
+          <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs shrink-0">
             {RANGE_OPTIONS.map((opt) => {
               const active = range === opt.key;
               return (
@@ -248,7 +247,7 @@ export function ReportsAnalytics({
                   key={opt.key}
                   type="button"
                   onClick={() => onRangeChange(opt.key)}
-                  className={`h-5.5 px-2 rounded text-[10px] font-semibold transition-all cursor-pointer ${
+                  className={`h-5 px-2 rounded text-[10px] font-semibold transition-all cursor-pointer ${
                     active
                       ? 'bg-[var(--bg-card)] text-[var(--accent-primary)] font-bold shadow-2xs'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -261,103 +260,106 @@ export function ReportsAnalytics({
           </div>
         </div>
 
-        {trendPoints.length === 0 ? (
-          <div className="py-8 text-center text-xs text-[var(--text-muted)]">
-            No report activity recorded in this period.
-          </div>
-        ) : (
-          <TrendChart points={trendPoints} />
-        )}
+        <div className="flex-1 flex items-center justify-center min-h-[140px]">
+          {trendPoints.length === 0 ? (
+            <div className="py-6 text-center text-xs text-[var(--text-muted)]">
+              No report activity recorded in this period.
+            </div>
+          ) : (
+            <TrendChart points={trendPoints} />
+          )}
+        </div>
       </div>
 
-      {/* ── 2. Top Targets & Severity Breakdown (2-Column Grid) ─────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
-        {/* Top Targets by Findings */}
-        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 shadow-xs">
-          <div>
+      {/* ── 2. Top Targets by Findings (Desktop ~25% width: 1 col out of 4) ─ */}
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3.5 shadow-xs flex flex-col justify-between">
+        <div>
+          <div className="pb-2 mb-2 border-b border-[var(--border-subtle)]">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] m-0">
-              Top Targets by Findings
+              Top Targets
             </h3>
-            <p className="text-[11px] text-[var(--text-muted)] mt-0.5 mb-3 m-0">
-              Targets with the highest cumulative reported issues.
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5 m-0 truncate" title="Targets with highest cumulative reported issues">
+              Highest cumulative findings.
             </p>
-
-            {topTargets.length === 0 ? (
-              <div className="py-6 text-center text-xs text-[var(--text-muted)]">
-                No target finding metrics recorded yet.
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {topTargets.map((item, idx) => {
-                  const pct = Math.max(4, Math.round((item.findings / maxTargetFindings) * 100));
-                  return (
-                    <div key={idx} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-[var(--text-primary)] truncate max-w-[240px]">
-                          {item.target}
-                        </span>
-                        <span className="font-mono text-[var(--text-secondary)] font-bold text-[11px]">
-                          {item.findings.toLocaleString()}
-                        </span>
-                      </div>
-                      <div className="w-full h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-500"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
           </div>
-        </div>
 
-        {/* Findings by Severity */}
-        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 shadow-xs">
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] m-0">
-              Findings by Severity
-            </h3>
-            <p className="text-[11px] text-[var(--text-muted)] mt-0.5 mb-3 m-0">
-              Total security findings across all generated reports.
-            </p>
-
-            <div className="space-y-2">
-              {SEVERITY_ORDER.map((sev) => {
-                const count = summary.severity[sev] ?? 0;
-                const cfg = SEVERITY_CFG[sev];
-                const pct = Math.round((count / totalFindings) * 100);
-                const barWidth = count === 0 ? 0 : Math.max(3, pct);
-
+          {topTargets.length === 0 ? (
+            <div className="py-8 text-center text-xs text-[var(--text-muted)]">
+              No target metrics yet.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {topTargets.slice(0, 4).map((item, idx) => {
+                const pct = Math.max(4, Math.round((item.findings / maxTargetFindings) * 100));
                 return (
-                  <div key={sev} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs font-medium">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: cfg.color }}
-                        />
-                        <span className="text-[var(--text-secondary)]">{cfg.label}</span>
-                      </div>
-                      <div className="font-mono text-xs font-bold" style={{ color: cfg.color }}>
-                        {count.toLocaleString()}
-                        <span className="text-[10px] text-[var(--text-muted)] font-normal ml-1.5">
-                          ({pct}%)
-                        </span>
-                      </div>
+                  <div key={idx} className="space-y-1" title={`${item.target}: ${item.findings} findings`}>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-[var(--text-primary)] truncate max-w-[150px]">
+                        {item.target}
+                      </span>
+                      <span className="font-mono text-[var(--text-secondary)] font-bold text-[11px] shrink-0 ml-1">
+                        {item.findings.toLocaleString()}
+                      </span>
                     </div>
                     <div className="w-full h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
                       <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{ width: `${barWidth}%`, backgroundColor: cfg.color }}
+                        className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-500"
+                        style={{ width: `${pct}%` }}
                       />
                     </div>
                   </div>
                 );
               })}
             </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── 3. Findings by Severity (Desktop ~25% width: 1 col out of 4) ─── */}
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3.5 shadow-xs flex flex-col justify-between">
+        <div>
+          <div className="pb-2 mb-2 border-b border-[var(--border-subtle)]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] m-0">
+              By Severity
+            </h3>
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5 m-0 truncate" title="Total security findings across all generated reports">
+              Total findings distribution.
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            {SEVERITY_ORDER.map((sev) => {
+              const count = summary.severity[sev] ?? 0;
+              const cfg = SEVERITY_CFG[sev];
+              const pct = Math.round((count / totalFindings) * 100);
+              const barWidth = count === 0 ? 0 : Math.max(3, pct);
+
+              return (
+                <div key={sev} className="space-y-0.5">
+                  <div className="flex items-center justify-between text-xs font-medium">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="w-1.5 h-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: cfg.color }}
+                      />
+                      <span className="text-[var(--text-secondary)] text-[11px] truncate">{cfg.label}</span>
+                    </div>
+                    <div className="font-mono text-xs font-bold shrink-0 ml-1" style={{ color: cfg.color }}>
+                      {count.toLocaleString()}
+                      <span className="text-[9.5px] text-[var(--text-muted)] font-normal ml-1">
+                        ({pct}%)
+                      </span>
+                    </div>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{ width: `${barWidth}%`, backgroundColor: cfg.color }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
