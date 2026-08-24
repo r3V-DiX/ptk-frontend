@@ -31,7 +31,7 @@ export interface ReportSeverityBreakdownProps {
 export function ReportSeverityBreakdown({ severity, className }: ReportSeverityBreakdownProps) {
   return (
     <div
-      className={`grid grid-cols-5 gap-1.5 w-[140px] items-center ${className ?? ''}`}
+      className={`grid grid-cols-5 gap-1 w-[135px] items-center ${className ?? ''}`}
       role="group"
       aria-label="Findings by severity"
     >
@@ -42,13 +42,13 @@ export function ReportSeverityBreakdown({ severity, className }: ReportSeverityB
         return (
           <div
             key={sev}
-            className="inline-flex items-center gap-1 text-[11px] font-medium font-mono whitespace-nowrap"
-            style={{ color: isZero ? 'var(--text-faint)' : cfg.color, opacity: isZero ? 0.35 : 1 }}
+            className="inline-flex items-center gap-1 text-[10.5px] font-medium font-mono whitespace-nowrap"
+            style={{ color: isZero ? 'var(--text-faint)' : cfg.color, opacity: isZero ? 0.3 : 1 }}
             title={`${cfg.label.charAt(0)}${cfg.label.slice(1).toLowerCase()}: ${count}`}
           >
             <span
               aria-hidden="true"
-              className="w-1.5 h-1.5 rounded-full shrink-0"
+              className="w-1 h-1 rounded-full shrink-0"
               style={{ backgroundColor: isZero ? 'var(--text-faint)' : cfg.color }}
             />
             <span>{count}</span>

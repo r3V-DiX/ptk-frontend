@@ -61,23 +61,39 @@ export function ReportsTableRow({ item, onView, onDownload, downloadingKeys }: R
   );
 
   return (
-    <TableRow className="cursor-pointer hover:bg-[var(--bg-elevated)]/60 transition-colors group" onClick={() => hasUsableArtifact && onView(item.scan_id)}>
+    <TableRow
+      tabIndex={hasUsableArtifact ? 0 : undefined}
+      onKeyDown={(e) => {
+        if (hasUsableArtifact && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onView(item.scan_id);
+        }
+      }}
+      className={`transition-colors duration-150 ease-out group ${
+        hasUsableArtifact
+          ? 'cursor-pointer hover:bg-[var(--accent-subtle)]/40 focus-visible:bg-[var(--accent-subtle)]/50 focus-visible:outline-none'
+          : 'hover:bg-[var(--bg-elevated)]/40'
+      }`}
+      onClick={() => hasUsableArtifact && onView(item.scan_id)}
+    >
       {/* Target / Assessment (Primary Identity) */}
       <TableCell className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.target}`}>
-        <div className="font-semibold text-[13px] text-[var(--text-primary)] truncate max-w-[280px]">
+        <div className="font-semibold text-[13px] text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] group-focus-within:text-[var(--accent-primary)] transition-colors duration-150 ease-out truncate max-w-[320px]">
           {item.target.display_name}
         </div>
         <div className="text-[11px] text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 flex-wrap">
-          <span className="font-medium" style={{ color: preset.color }}>
+          <span className="font-normal text-[var(--text-secondary)]">
             {preset.label}
           </span>
           <span className="text-[var(--text-faint)]">·</span>
-          <span>{sourceLabel}</span>
+          <span className={item.source === 'scheduled' ? 'text-[var(--accent-primary)] font-medium' : 'text-[var(--text-muted)]'}>
+            {sourceLabel}
+          </span>
         </div>
       </TableCell>
 
       {/* Findings */}
-      <TableCell className={`py-2.5 px-4 font-mono text-xs font-bold text-[var(--text-primary)] ${REPORT_COLUMN_CLASSES.findings}`}>
+      <TableCell className={`py-2.5 px-4 font-mono text-xs font-semibold text-[var(--text-primary)] ${REPORT_COLUMN_CLASSES.findings}`}>
         {item.findings_count.toLocaleString()}
       </TableCell>
 
@@ -88,7 +104,7 @@ export function ReportsTableRow({ item, onView, onDownload, downloadingKeys }: R
 
       {/* Generated */}
       <TableCell className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.generated}`} title={generatedAt ? formatDateTime(generatedAt) : undefined}>
-        <span className="text-xs text-[var(--text-secondary)]">{relativeTime(generatedAt)}</span>
+        <span className="text-xs text-[var(--text-muted)]">{relativeTime(generatedAt)}</span>
       </TableCell>
 
       {/* Status */}
@@ -103,7 +119,7 @@ export function ReportsTableRow({ item, onView, onDownload, downloadingKeys }: R
             type="button"
             disabled={!hasUsableArtifact}
             onClick={() => onView(item.scan_id)}
-            className="inline-flex items-center gap-1.5 h-7.5 px-2.5 rounded-lg text-xs font-semibold bg-[var(--bg-card)] hover:bg-[var(--accent-primary)] text-[var(--text-secondary)] hover:text-white border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[var(--bg-card)] disabled:hover:text-[var(--text-secondary)] whitespace-nowrap shadow-2xs"
+            className="inline-flex items-center gap-1.5 h-7.5 px-2.5 rounded-lg text-xs font-semibold bg-[var(--bg-card)] hover:bg-[var(--accent-primary)] group-hover:border-[var(--accent-border)] text-[var(--text-secondary)] hover:text-white border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[var(--bg-card)] disabled:hover:text-[var(--text-secondary)] whitespace-nowrap shadow-2xs"
           >
             View
           </button>

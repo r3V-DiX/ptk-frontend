@@ -21,12 +21,12 @@ import type { ReportListItem, ReportsListPagination, ReportFormat } from '../typ
 const COLUMNS = ['Target / Assessment', 'Findings', 'Severity', 'Generated', 'Status', 'Actions'];
 
 export const REPORT_COLUMN_CLASSES = {
-  target: 'w-[36%] min-w-[240px] text-left',
-  findings: 'w-[9%] min-w-[75px] text-right',
+  target: 'w-[39%] min-w-[250px] text-left',
+  findings: 'w-[8%] min-w-[70px] text-right',
   severity: 'w-[19%] min-w-[155px] text-left',
-  generated: 'w-[14%] min-w-[110px] text-left',
+  generated: 'w-[13%] min-w-[105px] text-left',
   status: 'w-[10%] min-w-[90px] text-left',
-  actions: 'w-[12%] min-w-[110px] text-right',
+  actions: 'w-[11%] min-w-[105px] text-right',
 };
 
 function SkeletonRow() {
