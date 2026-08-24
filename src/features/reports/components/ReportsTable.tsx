@@ -20,15 +20,24 @@ import type { ReportListItem, ReportsListPagination, ReportFormat } from '../typ
 
 const COLUMNS = ['Target / Assessment', 'Findings', 'Severity', 'Generated', 'Status', 'Actions'];
 
+export const REPORT_COLUMN_CLASSES = {
+  target: 'w-[32%] min-w-[220px] text-left',
+  findings: 'w-[10%] min-w-[80px] text-right',
+  severity: 'w-[22%] min-w-[170px] text-left',
+  generated: 'w-[14%] min-w-[110px] text-left',
+  status: 'w-[10%] min-w-[90px] text-left',
+  actions: 'w-[12%] min-w-[110px] text-right',
+};
+
 function SkeletonRow() {
   return (
     <TableRow>
-      <td className="py-3 px-4"><Skeleton width={180} height={14} /><div className="mt-1.5"><Skeleton width={120} height={11} /></div></td>
-      <td className="py-3 px-4"><Skeleton width={36} height={12} /></td>
-      <td className="py-3 px-4"><Skeleton width={130} height={12} /></td>
-      <td className="py-3 px-4"><Skeleton width={70} height={12} /></td>
-      <td className="py-3 px-4"><Skeleton width={60} height={12} /></td>
-      <td className="py-3 px-4"><Skeleton width={80} height={28} radius={8} /></td>
+      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.target}`}><Skeleton width={180} height={14} /><div className="mt-1.5"><Skeleton width={120} height={11} /></div></td>
+      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.findings}`}><div className="flex justify-end"><Skeleton width={32} height={12} /></div></td>
+      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.severity}`}><Skeleton width={140} height={12} /></td>
+      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.generated}`}><Skeleton width={70} height={12} /></td>
+      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.status}`}><Skeleton width={60} height={12} /></td>
+      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.actions}`}><div className="flex justify-end"><Skeleton width={80} height={28} radius={8} /></div></td>
     </TableRow>
   );
 }
@@ -85,16 +94,22 @@ export function ReportsTable({
     );
   }
 
+  const columnKeys = ['target', 'findings', 'severity', 'generated', 'status', 'actions'] as const;
+
   return (
     <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] overflow-hidden shadow-xs">
-      <Table>
+      <Table className="table-fixed min-w-[840px]">
         <TableHeader>
           <TableRow>
-            {COLUMNS.map((c) => (
-              <TableHead key={c} className={c === 'Actions' || c === 'Findings' ? 'text-right' : ''}>
-                {c}
-              </TableHead>
-            ))}
+            {COLUMNS.map((c, idx) => {
+              const key = columnKeys[idx];
+              const colClass = REPORT_COLUMN_CLASSES[key];
+              return (
+                <TableHead key={c} className={colClass}>
+                  {c}
+                </TableHead>
+              );
+            })}
           </TableRow>
         </TableHeader>
         <TableBody>

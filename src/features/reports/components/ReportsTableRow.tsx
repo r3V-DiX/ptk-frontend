@@ -18,6 +18,7 @@ import { getPresetInfo } from '@/app/dashboard/reports/shared';
 import { ReportSeverityBreakdown } from './ReportSeverityBreakdown';
 import { ReportStatusBadge } from './ReportStatusBadge';
 import { ReportActionsMenu } from './ReportActionsMenu';
+import { REPORT_COLUMN_CLASSES } from './ReportsTable';
 import type { ReportListItem, ReportFormat } from '../types';
 
 /**
@@ -62,7 +63,7 @@ export function ReportsTableRow({ item, onView, onDownload, downloadingKeys }: R
   return (
     <TableRow className="cursor-pointer hover:bg-[var(--bg-elevated)]/60 transition-colors group" onClick={() => hasUsableArtifact && onView(item.scan_id)}>
       {/* Target / Assessment (Primary Identity) */}
-      <TableCell className="py-2.5 px-4 min-w-[220px]">
+      <TableCell className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.target}`}>
         <div className="font-semibold text-[13px] text-[var(--text-primary)] truncate max-w-[280px]">
           {item.target.display_name}
         </div>
@@ -76,27 +77,27 @@ export function ReportsTableRow({ item, onView, onDownload, downloadingKeys }: R
       </TableCell>
 
       {/* Findings */}
-      <TableCell className="py-2.5 px-4 text-right font-mono text-xs font-bold text-[var(--text-primary)] min-w-[60px]">
+      <TableCell className={`py-2.5 px-4 font-mono text-xs font-bold text-[var(--text-primary)] ${REPORT_COLUMN_CLASSES.findings}`}>
         {item.findings_count.toLocaleString()}
       </TableCell>
 
       {/* Severity */}
-      <TableCell className="py-2.5 px-4 min-w-[140px]">
+      <TableCell className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.severity}`}>
         <ReportSeverityBreakdown severity={item.severity} />
       </TableCell>
 
       {/* Generated */}
-      <TableCell className="py-2.5 px-4 min-w-[100px]" title={generatedAt ? formatDateTime(generatedAt) : undefined}>
+      <TableCell className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.generated}`} title={generatedAt ? formatDateTime(generatedAt) : undefined}>
         <span className="text-xs text-[var(--text-secondary)]">{relativeTime(generatedAt)}</span>
       </TableCell>
 
       {/* Status */}
-      <TableCell className="py-2.5 px-4 min-w-[80px]">
+      <TableCell className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.status}`}>
         <ReportStatusBadge status={item.latest_status} />
       </TableCell>
 
       {/* Actions */}
-      <TableCell className="py-2.5 px-4 min-w-[110px]" onClick={(e) => e.stopPropagation()}>
+      <TableCell className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.actions}`} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-end gap-1.5">
           <button
             type="button"

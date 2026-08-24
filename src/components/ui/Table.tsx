@@ -77,6 +77,10 @@ export function TableHead({
   onSort,
   ...props
 }: TableHeadProps) {
+  const isRight = className?.includes('text-right');
+  const isCenter = className?.includes('text-center');
+  const justifyClass = isRight ? 'justify-end' : isCenter ? 'justify-center' : 'justify-start';
+
   return (
     <th
       aria-sort={sortDirection === 'asc' ? 'ascending' : sortDirection === 'desc' ? 'descending' : undefined}
@@ -88,7 +92,7 @@ export function TableHead({
       onClick={sortable ? onSort : undefined}
       {...props}
     >
-      <div className="flex items-center gap-1.5">
+      <div className={cn('flex items-center gap-1.5 w-full', justifyClass)}>
         <span>{children}</span>
         {sortable && (
           <span className="shrink-0 text-muted-foreground">
