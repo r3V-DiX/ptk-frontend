@@ -72,10 +72,10 @@ export function ReportsStats({ summary, isLoading, error, onRetry }: ReportsStat
   return (
     <div className={GRID_CLASSES}>
       <ReportStatCard
-        label="Total Reports"
+        label="Generated Reports"
         value={summary.total_reports}
         icon={FileText}
-        secondary="Scans with a generated report"
+        secondary="Ready report artifacts"
       />
 
       <ReportStatCard

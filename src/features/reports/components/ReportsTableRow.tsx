@@ -14,7 +14,7 @@
 
 import { TableRow, TableCell } from '@/components/ui/Table';
 import { relativeTime, formatDateTime } from '@/lib/utils/time';
-import { getAssessmentTitle, getPresetInfo, TYPE_BADGE } from '@/app/dashboard/reports/shared';
+import { getPresetInfo } from '@/app/dashboard/reports/shared';
 import { ReportSeverityBreakdown } from './ReportSeverityBreakdown';
 import { ReportStatusBadge } from './ReportStatusBadge';
 import { ReportActionsMenu } from './ReportActionsMenu';
@@ -51,13 +51,8 @@ export function ReportsTableRow({ item, onView, onDownload, downloadingKeys }: R
   // "failed regeneration" semantics); a first-ever RUNNING/QUEUED attempt
   // with no prior READY report must not.
   const hasUsableArtifact = item.latest_ready_report != null;
-  const artifactId = item.latest_ready_report?.id ?? item.report.id;
-  const defaultFormat = item.latest_ready_report?.format;
-
   const preset = getPresetInfo(item.scan_type ?? undefined, []);
-  const title = getAssessmentTitle(item.scan_type ?? undefined, [], false);
-  const sourceCfg = TYPE_BADGE[item.source === 'scheduled' ? 'scheduled' : 'single'];
-
+  const sourceLabel = item.source === 'scheduled' ? 'Scheduled' : 'Single Scan';
   const generatedAt = getGeneratedTimestamp(item);
 
   const downloadingFormats = item.available_formats.filter(
@@ -65,71 +60,49 @@ export function ReportsTableRow({ item, onView, onDownload, downloadingKeys }: R
   );
 
   return (
-    <TableRow className="cursor-pointer" onClick={() => hasUsableArtifact && onView(item.scan_id)}>
-      {/* Report */}
-      <TableCell className="min-w-[200px]">
-        <div className="font-semibold text-[var(--text-primary)] truncate max-w-[240px]">{title}</div>
-        <div className="text-[11px] text-[var(--text-muted)] font-mono mt-0.5 flex items-center gap-1.5">
-          <span className="truncate">{artifactId}</span>
-          {defaultFormat && (
-            <span className="uppercase shrink-0 text-[10px] font-bold text-[var(--text-faint)]">
-              · {defaultFormat}
-            </span>
-          )}
-        </div>
-      </TableCell>
-
-      {/* Target / Scan */}
-      <TableCell className="min-w-[180px]">
-        <div className="font-mono font-semibold text-[13px] text-[var(--text-primary)] truncate max-w-[220px]">
+    <TableRow className="cursor-pointer hover:bg-[var(--bg-elevated)]/60 transition-colors group" onClick={() => hasUsableArtifact && onView(item.scan_id)}>
+      {/* Target / Assessment (Primary Identity) */}
+      <TableCell className="py-2.5 px-4 min-w-[220px]">
+        <div className="font-semibold text-[13px] text-[var(--text-primary)] truncate max-w-[280px]">
           {item.target.display_name}
         </div>
         <div className="text-[11px] text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 flex-wrap">
-          <span
-            className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold"
-            style={{ color: sourceCfg.color, backgroundColor: sourceCfg.bg, border: `1px solid ${sourceCfg.border}` }}
-          >
-            {sourceCfg.label}
+          <span className="font-medium" style={{ color: preset.color }}>
+            {preset.label}
           </span>
-          <span className="font-mono truncate">{item.scan_id}</span>
+          <span className="text-[var(--text-faint)]">·</span>
+          <span>{sourceLabel}</span>
         </div>
       </TableCell>
 
-      {/* Type */}
-      <TableCell className="min-w-[90px]">
-        <span className="text-xs font-medium" style={{ color: preset.color }}>
-          {preset.label}
-        </span>
-      </TableCell>
-
       {/* Findings */}
-      <TableCell className="text-right font-mono text-xs font-bold text-[var(--text-primary)] min-w-[60px]">
+      <TableCell className="py-2.5 px-4 text-right font-mono text-xs font-bold text-[var(--text-primary)] min-w-[60px]">
         {item.findings_count.toLocaleString()}
       </TableCell>
 
       {/* Severity */}
-      <TableCell className="min-w-[160px]">
+      <TableCell className="py-2.5 px-4 min-w-[140px]">
         <ReportSeverityBreakdown severity={item.severity} />
       </TableCell>
 
       {/* Generated */}
-      <TableCell className="min-w-[100px]" title={generatedAt ? formatDateTime(generatedAt) : undefined}>
+      <TableCell className="py-2.5 px-4 min-w-[100px]" title={generatedAt ? formatDateTime(generatedAt) : undefined}>
         <span className="text-xs text-[var(--text-secondary)]">{relativeTime(generatedAt)}</span>
       </TableCell>
 
       {/* Status */}
-      <TableCell className="min-w-[80px]">
+      <TableCell className="py-2.5 px-4 min-w-[80px]">
         <ReportStatusBadge status={item.latest_status} />
       </TableCell>
 
       {/* Actions */}
-      <TableCell className="min-w-[110px]" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-end gap-2">
+      <TableCell className="py-2.5 px-4 min-w-[110px]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-end gap-1.5">
           <button
             type="button"
             disabled={!hasUsableArtifact}
             onClick={() => onView(item.scan_id)}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold bg-[var(--bg-card)] hover:bg-[var(--accent-primary)] text-[var(--text-secondary)] hover:text-white border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[var(--bg-card)] disabled:hover:text-[var(--text-secondary)] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 h-7.5 px-2.5 rounded-lg text-xs font-semibold bg-[var(--bg-card)] hover:bg-[var(--accent-primary)] text-[var(--text-secondary)] hover:text-white border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[var(--bg-card)] disabled:hover:text-[var(--text-secondary)] whitespace-nowrap shadow-2xs"
           >
             View
           </button>

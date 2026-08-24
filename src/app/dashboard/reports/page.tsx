@@ -9,11 +9,13 @@ import { useReportsSummary } from '@/features/reports/hooks/use-reports-summary'
 import { useReportsList } from '@/features/reports/hooks/use-reports-list';
 import { ReportsHeader } from '@/features/reports/components/ReportsHeader';
 import { ReportsStats } from '@/features/reports/components/ReportsStats';
+import { ReportsAnalytics } from '@/features/reports/components/ReportsAnalytics';
+import { GenerateReportModal } from '@/features/reports/components/GenerateReportModal';
 import { ReportsTable } from '@/features/reports/components/ReportsTable';
 import { ReportFilters } from '@/features/reports/components/ReportFilters';
 import { ActiveReportFilters } from '@/features/reports/components/ActiveReportFilters';
-import { DEFAULT_REPORTS_LIST_QUERY } from '@/features/reports/types';
-import type { ReportsListQuery, ReportsListSort, ReportsSource, ReportFormat, ReportStatus } from '@/features/reports/types';
+import { DEFAULT_REPORTS_LIST_QUERY, DEFAULT_REPORTS_SUMMARY_RANGE } from '@/features/reports/types';
+import type { ReportsListQuery, ReportsListSort, ReportsSource, ReportFormat, ReportStatus, ReportsSummaryRange } from '@/features/reports/types';
 
 // Bulk is intentionally absent — GET /api/v2/reports does not support
 // unified bulk-report listing yet (bulk export never creates Report rows;
@@ -42,6 +44,8 @@ export default function ReportsPage() {
 
     const [searchInput, setSearchInput] = useState('');
     const [query, setQuery] = useState<Partial<ReportsListQuery>>({ ...DEFAULT_REPORTS_LIST_QUERY });
+    const [summaryRange, setSummaryRange] = useState<ReportsSummaryRange>(DEFAULT_REPORTS_SUMMARY_RANGE);
+    const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
     const [downloading, setDownloading] = useState<Record<string, boolean>>({});
     const [sortOpen, setSortOpen] = useState(false);
     const sortRef = useRef<HTMLDivElement>(null);
@@ -80,7 +84,7 @@ export default function ReportsPage() {
         isRefreshing: summaryRefreshing,
         error: summaryError,
         refresh: refreshSummary,
-    } = useReportsSummary();
+    } = useReportsSummary(summaryRange);
 
     const handleRefreshAll = () => {
         refreshList();
@@ -177,6 +181,7 @@ export default function ReportsPage() {
             <ReportsHeader
                 onRefresh={handleRefreshAll}
                 isRefreshing={listRefreshing || isLoading || summaryRefreshing}
+                onGenerateReport={() => setIsGenerateModalOpen(true)}
             />
 
             {/* ── 2. Summary Stat Cards (GET /api/v2/reports/summary) ────────────── */}
@@ -187,7 +192,15 @@ export default function ReportsPage() {
                 onRetry={refreshSummary}
             />
 
-            {/* ── 3. Search, Source Tabs, Filters & Sort (GET /api/v2/reports) ──── */}
+            {/* ── 3. Reports Analytics (Over Time, Top Targets, Severity) ────────── */}
+            <ReportsAnalytics
+                summary={summary}
+                isLoading={summaryLoading}
+                range={summaryRange}
+                onRangeChange={setSummaryRange}
+            />
+
+            {/* ── 4. Search, Source Tabs, Filters & Sort (GET /api/v2/reports) ──── */}
             <div className="space-y-2.5">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     {/* Search Input */}
@@ -301,7 +314,7 @@ export default function ReportsPage() {
                 />
             </div>
 
-            {/* ── 4. Reports Table (GET /api/v2/reports, server-side pagination) ─── */}
+            {/* ── 5. Reports Table (GET /api/v2/reports, server-side pagination) ─── */}
             <ReportsTable
                 reports={reports}
                 pagination={pagination}
@@ -315,6 +328,16 @@ export default function ReportsPage() {
                 downloadingKeys={downloading}
                 hasActiveQuery={hasActiveQuery}
                 onClearQuery={clearAllCriteria}
+            />
+
+            {/* ── 6. Generate Report Modal ─────────────────────────────────────── */}
+            <GenerateReportModal
+                isOpen={isGenerateModalOpen}
+                onClose={() => setIsGenerateModalOpen(false)}
+                onSuccess={() => {
+                    refreshList();
+                    refreshSummary();
+                }}
             />
         </div>
     );

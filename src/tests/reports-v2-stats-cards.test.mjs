@@ -83,7 +83,7 @@ const EMPTY_SUMMARY = {
 
 describe('Reports Summary Stat Cards (Chunk 4)', () => {
 
-  it('1. Total Reports card maps summary.total_reports', () => {
+  it('1. Generated Reports card maps summary.total_reports (Ready report artifacts)', () => {
     assert.equal(SAMPLE_SUMMARY.total_reports, 108);
   });
 

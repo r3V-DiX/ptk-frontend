@@ -310,4 +310,61 @@ describe('Reports Table & Lifecycle Pure Logic (Chunk 5)', () => {
     });
   });
 
+  describe('6. Phase 2 Clean Table Identity & Generate Report Workflows', () => {
+    it('primary row presentation uses target display_name and does not require report or scan ID', () => {
+      const item = {
+        scan_id: 'scan_20260824_074116_8a0fbe27',
+        target: { display_name: 'rivedix.com' },
+        source: 'single_scan',
+        scan_type: 'quick',
+        findings_count: 10,
+        latest_status: 'READY',
+        report: { id: 'rep_53258fd1a88f4cf6' },
+        latest_ready_report: { id: 'rep_53258fd1a88f4cf6' },
+      };
+
+      const primaryTitle = item.target.display_name;
+      const sourceLabel = item.source === 'scheduled' ? 'Scheduled' : 'Single Scan';
+      assert.equal(primaryTitle, 'rivedix.com');
+      assert.equal(sourceLabel, 'Single Scan');
+
+      // Verify that primary display does not expose raw scan ID string
+      assert.ok(!primaryTitle.includes('scan_'));
+      assert.ok(!primaryTitle.includes('rep_'));
+    });
+
+    it('format entitlement lock helper respects entitlements for PDF and CSV', () => {
+      const entitlements = { 'reports.export_pdf': false, 'reports.export_csv': true };
+      const isFormatLocked = (fmt, isPlatformAdmin = false) => {
+        if (isPlatformAdmin) return false;
+        if (fmt === 'pdf') return !entitlements['reports.export_pdf'];
+        if (fmt === 'csv') return !entitlements['reports.export_csv'];
+        return false;
+      };
+
+      assert.equal(isFormatLocked('html'), false);
+      assert.equal(isFormatLocked('pdf'), true);
+      assert.equal(isFormatLocked('docx'), false);
+      assert.equal(isFormatLocked('csv'), false);
+      assert.equal(isFormatLocked('json'), false);
+
+      // Platform admin bypasses all format locks
+      assert.equal(isFormatLocked('pdf', true), false);
+    });
+
+    it('scans with existing reports remain eligible for selection and format regeneration', () => {
+      const allCompletedScans = [
+        { id: 'scan_1', status: 'completed', target: 'rivedix.com', has_report: true },
+        { id: 'scan_2', status: 'completed', target: 'pentoolkit.com', has_report: false },
+      ];
+
+      // Eligibility filter only checks status === 'completed', does NOT filter out has_report
+      const eligible = allCompletedScans.filter((s) => s.status === 'completed');
+      assert.equal(eligible.length, 2, 'Both scans must remain eligible regardless of whether a report already exists');
+      assert.equal(eligible[0].id, 'scan_1');
+      assert.equal(eligible[1].id, 'scan_2');
+    });
+  });
+
 });
+

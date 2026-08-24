@@ -32,6 +32,13 @@ export function useGenerateReport(orgId?: string | null) {
       queryClient.invalidateQueries({
         queryKey: ['report-status', effectiveOrgId, scanId],
       });
+      // Invalidate Reports list and summary queries
+      queryClient.invalidateQueries({
+        queryKey: ['reports-list'],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['reports-summary'],
+      });
       // Invalidate relevant scan detail cache
       queryClient.invalidateQueries({
         queryKey: ['scan', scanId],

@@ -10,14 +10,15 @@
  */
 
 import Link from 'next/link';
-import { RefreshCw, Play } from 'lucide-react';
+import { RefreshCw, Play, FilePlus } from 'lucide-react';
 
 export interface ReportsHeaderProps {
   onRefresh: () => void;
   isRefreshing: boolean;
+  onGenerateReport?: () => void;
 }
 
-export function ReportsHeader({ onRefresh, isRefreshing }: ReportsHeaderProps) {
+export function ReportsHeader({ onRefresh, isRefreshing, onGenerateReport }: ReportsHeaderProps) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
       <div>
@@ -29,7 +30,7 @@ export function ReportsHeader({ onRefresh, isRefreshing }: ReportsHeaderProps) {
         </p>
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
         <button
           type="button"
           onClick={onRefresh}
@@ -40,6 +41,17 @@ export function ReportsHeader({ onRefresh, isRefreshing }: ReportsHeaderProps) {
           <RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} aria-hidden="true" />
           <span>Refresh</span>
         </button>
+
+        {onGenerateReport && (
+          <button
+            type="button"
+            onClick={onGenerateReport}
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-bold bg-[var(--bg-card)] hover:bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] hover:border-[var(--accent-primary)] transition-all cursor-pointer shadow-2xs"
+          >
+            <FilePlus size={14} aria-hidden="true" />
+            <span>Generate Report</span>
+          </button>
+        )}
 
         <Link
           href="/dashboard/scans/new"

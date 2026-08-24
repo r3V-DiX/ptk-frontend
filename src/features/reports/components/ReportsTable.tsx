@@ -18,18 +18,16 @@ import { Skeleton } from '@/components/ui/design-system/metrics';
 import { ReportsTableRow } from './ReportsTableRow';
 import type { ReportListItem, ReportsListPagination, ReportFormat } from '../types';
 
-const COLUMNS = ['Report', 'Target / Scan', 'Type', 'Findings', 'Severity', 'Generated', 'Status', 'Actions'];
+const COLUMNS = ['Target / Assessment', 'Findings', 'Severity', 'Generated', 'Status', 'Actions'];
 
 function SkeletonRow() {
   return (
     <TableRow>
-      <td className="py-3 px-4"><Skeleton width={150} height={13} /><div className="mt-1.5"><Skeleton width={90} height={10} /></div></td>
-      <td className="py-3 px-4"><Skeleton width={130} height={13} /><div className="mt-1.5"><Skeleton width={110} height={10} /></div></td>
-      <td className="py-3 px-4"><Skeleton width={70} height={11} /></td>
-      <td className="py-3 px-4"><Skeleton width={30} height={11} /></td>
-      <td className="py-3 px-4"><Skeleton width={120} height={11} /></td>
-      <td className="py-3 px-4"><Skeleton width={60} height={11} /></td>
-      <td className="py-3 px-4"><Skeleton width={55} height={11} /></td>
+      <td className="py-3 px-4"><Skeleton width={180} height={14} /><div className="mt-1.5"><Skeleton width={120} height={11} /></div></td>
+      <td className="py-3 px-4"><Skeleton width={36} height={12} /></td>
+      <td className="py-3 px-4"><Skeleton width={130} height={12} /></td>
+      <td className="py-3 px-4"><Skeleton width={70} height={12} /></td>
+      <td className="py-3 px-4"><Skeleton width={60} height={12} /></td>
       <td className="py-3 px-4"><Skeleton width={80} height={28} radius={8} /></td>
     </TableRow>
   );

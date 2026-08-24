@@ -81,6 +81,8 @@ export function useReportStatus(
       }
       queryClient.invalidateQueries({ queryKey: ['scans'] });
       queryClient.invalidateQueries({ queryKey: ['reports'] });
+      queryClient.invalidateQueries({ queryKey: ['reports-list'] });
+      queryClient.invalidateQueries({ queryKey: ['reports-summary'] });
     }
     previousStatusRef.current = currentStatus ?? null;
   }, [currentStatus, scanId, queryClient]);
