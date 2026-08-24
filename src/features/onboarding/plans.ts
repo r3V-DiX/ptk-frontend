@@ -60,7 +60,31 @@ export const INDIVIDUAL_DUMMY_PLANS: OnboardingPlan[] = [
     ],
     highlighted: true,
   },
+  {
+    id: 'plan_individual_enterprise',
+    name: 'Researcher VIP',
+    tagline: 'For elite researchers, independent consultants, and continuous assessment operations',
+    priceLabel: '₹9,999 / mo',
+    priceMonthly: 9999,
+    audience: 'individual',
+    tier: 'ENTERPRISE',
+    maxScansPerDay: null,
+    maxScansPerMonth: null,
+    maxTargets: null,
+    seatLimit: 1,
+    description: 'High-priority execution, unlimited targets and scans, custom tool flags, AI analysis, and executive deliverables.',
+    features: [
+      'Unlimited scans per day & month',
+      'Unlimited active targets',
+      '1 workspace member',
+      'Priority execution worker queue',
+      'Automated recurring scan schedules',
+      'Executive PDF & CSV report exports',
+      'REST API & Integration Access',
+    ],
+  },
 ];
+
 
 export const BUSINESS_DUMMY_PLANS: OnboardingPlan[] = [
   {
