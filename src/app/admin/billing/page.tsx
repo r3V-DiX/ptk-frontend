@@ -532,17 +532,22 @@ export default function AdminBillingPage() {
                         </td>
 
                         <td className="px-6 py-4.5">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold uppercase font-mono bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
-                            {tx.plan_id.includes('pro') ? (
-                              <Sparkle size={13} className="text-amber-400" weight="fill" />
-                            ) : tx.plan_id.includes('enterprise') ? (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold font-mono bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
+                            {tx.plan_id.includes('enterprise') ? (
                               <Crown size={13} className="text-purple-400" weight="fill" />
+                            ) : tx.plan_id.includes('business') ? (
+                              <Buildings size={13} className="text-indigo-400" weight="fill" />
+                            ) : tx.plan_id.includes('pro') ? (
+                              <Sparkle size={13} className="text-amber-400" weight="fill" />
                             ) : (
                               <ShieldCheck size={13} />
                             )}
-                            <span>{tx.plan_id}</span>
+                            <span className="capitalize">
+                              {tx.plan_id.replace(/^plan_/, '').replace(/_/g, ' ')}
+                            </span>
                           </span>
                         </td>
+
 
                         <td className="px-6 py-4.5 font-mono font-black text-sm text-[var(--text-primary)] whitespace-nowrap">
                           ₹{tx.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
