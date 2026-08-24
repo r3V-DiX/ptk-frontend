@@ -63,7 +63,7 @@ interface PlanItem {
 
 const INDIVIDUAL_PLANS: PlanItem[] = [
   {
-    id: 'plan_free_personal',
+    id: 'plan_individual_free',
     name: 'Community Free',
     tier: 'FREE',
     audience: 'individual',

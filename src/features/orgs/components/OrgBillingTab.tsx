@@ -51,7 +51,7 @@ const PLAN_COMPARISON = [
     priceNote: 'forever',
     color: 'var(--text-muted)',
     badge: 'Included',
-    planId: 'plan_business_free',
+    planId: 'plan_business_starter',
     features: [
       'Core vulnerability scanner engines',
       'Basic scan reporting & issue export',
@@ -83,7 +83,7 @@ const PLAN_COMPARISON = [
     priceNote: 'tailored SLA',
     color: 'var(--status-warning)',
     badge: 'Dedicated Control',
-    planId: 'plan_default_enterprise',
+    planId: 'plan_enterprise',
     features: [
       'Unlimited monthly scans & custom targets',
       'Adaptive reconnaissance engine',

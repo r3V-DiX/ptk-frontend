@@ -27,7 +27,7 @@ import { Card } from './SettingsUiPrimitives';
 
 const INDIVIDUAL_PLANS = [
     {
-        id: 'plan_free_personal',
+        id: 'plan_individual_free',
         name: 'Community Free',
         tier: 'FREE',
         price: '$0 / mo',
@@ -67,7 +67,7 @@ const INDIVIDUAL_PLANS = [
 
 const BUSINESS_PLANS = [
     {
-        id: 'plan_business_free',
+        id: 'plan_business_starter',
         name: 'Team Starter',
         tier: 'FREE',
         price: '$0 / mo',
