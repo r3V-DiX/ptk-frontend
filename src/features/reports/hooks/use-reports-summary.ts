@@ -40,11 +40,8 @@ export function useReportsSummary(
     queryKey: REPORTS_SUMMARY_QUERY_KEYS.summary(effectiveOrgId || 'personal', range),
     queryFn: () => getReportsSummary(range),
     enabled: options?.enabled ?? true,
-    // Matches the backend's own short Redis cache TTL for this endpoint
-    // (~30s) — no point treating the frontend copy as fresher than the
-    // data it was actually served from.
-    staleTime: 30_000,
-    refetchOnWindowFocus: false,
+    staleTime: 5_000,
+    refetchOnWindowFocus: true,
   });
 
   return {

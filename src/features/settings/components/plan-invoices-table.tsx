@@ -1,0 +1,89 @@
+'use client';
+// src/features/settings/components/plan-invoices-table.tsx
+// Authoritative Pentoolkit V2 Payment Invoices & Receipts Table
+
+import React from 'react';
+import { Receipt, CreditCard, ArrowClockwise } from '@phosphor-icons/react';
+import { Card } from './SettingsUiPrimitives';
+
+interface PlanInvoicesTableProps {
+  invoices: any[];
+  loadingInvoices: boolean;
+  onRefreshInvoices: () => Promise<void>;
+}
+
+export function PlanInvoicesTable({
+  invoices,
+  loadingInvoices,
+  onRefreshInvoices,
+}: PlanInvoicesTableProps) {
+  return (
+    <Card
+      icon={<Receipt size={16} />}
+      title="Payment History &amp; Receipts"
+      subtitle="Authoritative audit trail of Razorpay subscription payments and transactions"
+      action={
+        <button
+          type="button"
+          onClick={onRefreshInvoices}
+          disabled={loadingInvoices}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold transition-all hover:bg-[var(--bg-hover)] cursor-pointer shadow-2xs"
+        >
+          <ArrowClockwise size={13} className={loadingInvoices ? 'animate-spin' : ''} />
+          <span>Refresh</span>
+        </button>
+      }
+    >
+      {invoices.length === 0 ? (
+        <div className="p-8 text-center rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+          <CreditCard size={32} className="mx-auto text-[var(--text-muted)] mb-2" />
+          <div className="text-sm font-bold text-[var(--text-primary)]">No Payment Transactions Yet</div>
+          <p className="text-xs text-[var(--text-muted)] mt-1 mb-0 max-w-sm mx-auto">
+            When you upgrade your subscription using Cards, UPI, or NetBanking, your receipts and transaction audit records will appear here.
+          </p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-[var(--border-default)]">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+              <tr>
+                <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3">Payment ID</th>
+                <th className="px-4 py-3">Plan</th>
+                <th className="px-4 py-3">Amount</th>
+                <th className="px-4 py-3">Method</th>
+                <th className="px-4 py-3">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-subtle)] bg-[var(--bg-card)]">
+              {invoices.map((inv) => (
+                <tr key={inv.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
+                  <td className="px-4 py-3 font-mono text-[var(--text-secondary)]">
+                    {inv.created_at ? new Date(inv.created_at).toLocaleDateString() : '—'}
+                  </td>
+                  <td className="px-4 py-3 font-mono font-semibold text-[var(--text-primary)]">
+                    {inv.payment_id}
+                  </td>
+                  <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
+                    {inv.plan_id || 'Subscription'}
+                  </td>
+                  <td className="px-4 py-3 font-bold font-mono text-[var(--text-primary)]">
+                    ₹{inv.amount} {inv.currency}
+                  </td>
+                  <td className="px-4 py-3 uppercase text-[11px] font-mono text-[var(--text-muted)]">
+                    {inv.method || 'Card/UPI'}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
+                      {inv.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}

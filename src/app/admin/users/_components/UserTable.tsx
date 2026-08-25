@@ -1,0 +1,204 @@
+// Path: src/app/admin/users/_components/UserTable.tsx
+// Authoritative Pentoolkit V2 Platform Users Directory Table (FE-V2-PLATFORM-ADMIN-USERS)
+
+'use client';
+
+import React, { useState, useRef, useEffect } from 'react';
+import { Users, AlertTriangle } from 'lucide-react';
+import type { PlatformUser } from '@/features/platform-admin/types';
+import { useToast } from '@/contexts/toast-context';
+import { UserTableRow } from './UserTableRow';
+import { UserTablePagination } from './UserTablePagination';
+
+interface UserTableProps {
+  users: PlatformUser[];
+  total: number;
+  page: number;
+  limit: number;
+  isLoading: boolean;
+  error: unknown;
+  onPageChange: (newPage: number) => void;
+  onRefetch: () => void;
+  onOpenConfirm: (user: PlatformUser, action: 'suspend' | 'activate' | 'promote' | 'demote') => void;
+  onClearFilters: () => void;
+  hasActiveFilters: boolean;
+}
+
+export function UserTable({
+  users,
+  total,
+  page,
+  limit,
+  isLoading,
+  error,
+  onPageChange,
+  onRefetch,
+  onOpenConfirm,
+  onClearFilters,
+  hasActiveFilters,
+}: UserTableProps) {
+  const { success } = useToast();
+  const [copiedEmail, setCopiedEmail] = useState<string | null>(null);
+  const [activeMenuUserId, setActiveMenuUserId] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setActiveMenuUserId(null);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleCopyEmail = (e: React.MouseEvent, email: string) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(email);
+    setCopiedEmail(email);
+    success('Email copied to clipboard');
+    setTimeout(() => setCopiedEmail(null), 2000);
+  };
+
+  const handleCopyId = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(id);
+    success('User ID copied to clipboard');
+    setActiveMenuUserId(null);
+  };
+
+  const handleToggleMenu = (e: React.MouseEvent, userId: string) => {
+    e.stopPropagation();
+    setActiveMenuUserId(activeMenuUserId === userId ? null : userId);
+  };
+
+  const totalPages = Math.ceil(total / limit) || 1;
+  const startRecord = total > 0 ? page * limit + 1 : 0;
+  const endRecord = Math.min((page + 1) * limit, total);
+
+  return (
+    <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs border-collapse">
+          <thead className="bg-[var(--bg-elevated)]/60 border-b border-[var(--border-subtle)] text-[var(--text-muted)] uppercase text-[11px] tracking-wider font-bold">
+            <tr>
+              <th className="py-3.5 px-4 sm:px-5">User &amp; Identity</th>
+              <th className="py-3.5 px-4">Status</th>
+              <th className="py-3.5 px-4">Platform Role</th>
+              <th className="py-3.5 px-4">Organizations</th>
+              <th className="py-3.5 px-4">Last Activity</th>
+              <th className="py-3.5 px-4">Registered</th>
+              <th className="py-3.5 px-4 sm:px-5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--border-subtle)]">
+            {isLoading ? (
+              // Loading Skeleton Rows
+              Array.from({ length: 6 }).map((_, idx) => (
+                <tr key={`skeleton-${idx}`} className="animate-pulse">
+                  <td className="py-4 px-4 sm:px-5">
+                    <div className="flex items-center gap-3">
+                      <div className="size-9 rounded-xl bg-[var(--bg-elevated)]" />
+                      <div className="space-y-1.5">
+                        <div className="h-3.5 w-32 rounded bg-[var(--bg-elevated)]" />
+                        <div className="h-2.5 w-44 rounded bg-[var(--bg-elevated)]" />
+                      </div>
+                    </div>
+                  </td>
+                  <td className="py-4 px-4">
+                    <div className="h-6 w-20 rounded-full bg-[var(--bg-elevated)]" />
+                  </td>
+                  <td className="py-4 px-4">
+                    <div className="h-6 w-28 rounded-full bg-[var(--bg-elevated)]" />
+                  </td>
+                  <td className="py-4 px-4">
+                    <div className="h-5 w-12 rounded bg-[var(--bg-elevated)]" />
+                  </td>
+                  <td className="py-4 px-4">
+                    <div className="h-3.5 w-24 rounded bg-[var(--bg-elevated)]" />
+                  </td>
+                  <td className="py-4 px-4">
+                    <div className="h-3.5 w-20 rounded bg-[var(--bg-elevated)]" />
+                  </td>
+                  <td className="py-4 px-4 sm:px-5 text-right">
+                    <div className="size-8 rounded-lg bg-[var(--bg-elevated)] ml-auto" />
+                  </td>
+                </tr>
+              ))
+            ) : error ? (
+              // Error State
+              <tr>
+                <td colSpan={7} className="py-14 px-6 text-center text-rose-500">
+                  <AlertTriangle size={28} className="mx-auto mb-2 text-rose-500" />
+                  <p className="font-bold text-sm">Failed to load platform users</p>
+                  <p className="text-xs text-[var(--text-muted)] mt-1">
+                    {error instanceof Error ? error.message : 'Unknown network or query error'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onRefetch}
+                    className="mt-4 px-4 py-2 text-xs font-bold rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer shadow-2xs"
+                  >
+                    Try Again
+                  </button>
+                </td>
+              </tr>
+            ) : users.length === 0 ? (
+              // Empty State
+              <tr>
+                <td colSpan={7} className="py-16 px-6 text-center text-[var(--text-muted)]">
+                  <div className="size-12 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center mx-auto mb-3 text-[var(--text-muted)] shadow-2xs">
+                    <Users size={24} />
+                  </div>
+                  <p className="font-bold text-sm text-[var(--text-primary)]">
+                    {hasActiveFilters ? 'No matching users found' : 'No users registered on platform'}
+                  </p>
+                  <p className="text-xs text-[var(--text-muted)] mt-1 max-w-sm mx-auto">
+                    {hasActiveFilters
+                      ? 'Try adjusting or clearing your search filters to view registered accounts.'
+                      : 'Newly registered user accounts will automatically appear in this directory.'}
+                  </p>
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={onClearFilters}
+                      className="mt-4 px-4 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-md shadow-indigo-500/25 transition cursor-pointer"
+                    >
+                      Clear All Filters
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ) : (
+              // User Rows
+              users.map((user) => (
+                <UserTableRow
+                  key={user.id}
+                  user={user}
+                  copiedEmail={copiedEmail}
+                  isMenuOpen={activeMenuUserId === user.id}
+                  menuRef={menuRef}
+                  onCopyEmail={handleCopyEmail}
+                  onCopyId={handleCopyId}
+                  onToggleMenu={handleToggleMenu}
+                  onOpenConfirm={onOpenConfirm}
+                />
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Pagination Bar */}
+      <UserTablePagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        startRecord={startRecord}
+        endRecord={endRecord}
+        onPageChange={onPageChange}
+      />
+    </div>
+  );
+}

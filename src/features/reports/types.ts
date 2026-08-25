@@ -52,6 +52,14 @@ export interface ReportFinding {
   is_false_positive?: boolean;
   created_at?: string | null;
   remediation?: string | null;
+  cvss_score?: number | null;
+  cvss_vector?: string | null;
+  cwe_id?: string | null;
+  owasp_category?: string | null;
+  cve_ids?: string[];
+  occurrence_count?: number;
+  first_seen?: string | null;
+  last_seen?: string | null;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -185,6 +193,8 @@ export interface ScanReportData {
   target: string;
   tools: string[];
   status: string;
+  preset?: string | null;
+  scan_mode?: string | null;
   findings_count: number;
   created_at?: string | null;
   started_at?: string | null;
@@ -193,13 +203,8 @@ export interface ScanReportData {
   has_report?: boolean;
   report_url?: string | null;
   ai_insights?: unknown | null;
-  severity_counts: {
-    critical: number;
-    high: number;
-    medium: number;
-    low: number;
-    info: number;
-  };
+  compliance_insight?: unknown | null;
+  severity_counts: SeveritySummary;
   findings_by_tool: Record<string, ReportFinding[]>;
   findings: ReportFinding[];
   tool_raw_outputs?: Record<string, string>;

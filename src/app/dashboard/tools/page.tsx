@@ -1,20 +1,20 @@
 'use client';
+// src/app/dashboard/tools/page.tsx
+// Authoritative Pentoolkit V2 Security Tools Arsenal Page
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  ArrowClockwise,
-  WarningCircle,
-  Wrench,
-} from '@phosphor-icons/react';
 import { ptkClient } from '@/lib/api/client';
 import { API } from '@/config/api.config';
 import { platformAdminAPI } from '@/features/platform-admin/services/platform-admin.service';
-import { ToolEntry, CategorySection } from './tools-components';
+import type { ToolEntry } from './tools-components';
 import { useToast } from '@/contexts/toast-context';
-import { ToolsStatsHud } from '@/components/tools/ToolsStatsHud';
-import { ToolsFilterControls, type FilterState } from '@/components/tools/ToolsFilterControls';
 import { ToolsQuickRunModal } from '@/components/tools/ToolsQuickRunModal';
+
+import { ToolsHeader } from './tools-header';
+import { ToolsMetrics } from './tools-metrics';
+import { ToolsFilterBar, type FilterState } from './tools-filter-bar';
+import { ToolsCategorySection } from './tools-category-section';
 
 interface GroupedToolsData {
   categories: Record<string, ToolEntry[]>;
@@ -48,35 +48,38 @@ export default function ToolsPage() {
   const [targetInput, setTargetInput] = useState('');
   const [launching, setLaunching] = useState(false);
 
-  const fetchTools = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    else setLoading(true);
-    setError(null);
+  const fetchTools = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
+      setError(null);
 
-    try {
-      const grouped = await ptkClient.get<GroupedToolsData>(API.TOOLS.GROUPED);
-      setData(grouped.data);
-    } catch {
-      setError('Failed to load tool catalog');
-      if (isRefresh) setRefreshing(false);
-      else setLoading(false);
-      return;
-    }
+      try {
+        const grouped = await ptkClient.get<GroupedToolsData>(API.TOOLS.GROUPED);
+        setData(grouped.data);
+      } catch {
+        setError('Failed to load tool catalog from backend registry');
+        if (isRefresh) setRefreshing(false);
+        else setLoading(false);
+        return;
+      }
 
-    try {
-      const list = await platformAdminAPI.tools.list();
-      setDisabledTools(list.filter((t) => !t.is_enabled));
-    } catch {
-      setDisabledTools([]);
-    }
+      try {
+        const list = await platformAdminAPI.tools.list();
+        setDisabledTools(list.filter((t) => !t.is_enabled));
+      } catch {
+        setDisabledTools([]);
+      }
 
-    if (isRefresh) {
-      setRefreshing(false);
-      toast.success('Tool registry synchronized');
-    } else {
-      setLoading(false);
-    }
-  }, [toast]);
+      if (isRefresh) {
+        setRefreshing(false);
+        toast.success('Tool registry synchronized');
+      } else {
+        setLoading(false);
+      }
+    },
+    [toast]
+  );
 
   useEffect(() => {
     fetchTools();
@@ -171,6 +174,11 @@ export default function ToolsPage() {
     return result;
   }, [orderedCategories, disabledEntries, search, statusFilter, categoryFilter]);
 
+  const totalFilteredTools = useMemo(
+    () => visibleCategories.reduce((acc, [, tools]) => acc + tools.length, 0),
+    [visibleCategories]
+  );
+
   const handleQuickRun = (toolId: string) => {
     const found = allEnabledTools.find((t) => t.id === toolId);
     if (found) {
@@ -205,91 +213,38 @@ export default function ToolsPage() {
   };
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 20,
-        padding: 'clamp(16px, 3vw, 24px)',
-        minHeight: '100%',
-        background: 'var(--bg-base)',
-        fontFamily: 'var(--font-sans)',
-      }}
-    >
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-            <h1
-              style={{
-                fontSize: 20,
-                fontWeight: 700,
-                color: 'var(--text-primary)',
-                margin: 0,
-                letterSpacing: '-0.01em',
-              }}
-            >
-              Security Tool Arsenal
-            </h1>
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                fontFamily: 'var(--font-mono)',
-                color: 'var(--accent-primary)',
-                backgroundColor: 'var(--accent-subtle)',
-                border: '1px solid var(--accent-border)',
-                borderRadius: 'var(--radius-pill)',
-                padding: '2px 8px',
-              }}
-            >
-              {totalEnabled} Engine{totalEnabled !== 1 ? 's' : ''} Online
-            </span>
-          </div>
-          <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
-            Unified execution framework for network reconnaissance, web vulnerability testing, and compliance scanners.
-          </p>
-        </div>
+    <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8 w-full min-h-full pb-20">
+      {/* 1. Header with Controls */}
+      <ToolsHeader
+        totalEnabled={totalEnabled}
+        refreshing={refreshing}
+        onRefresh={() => fetchTools(true)}
+      />
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      {/* 2. 4 Bold Telemetry Cards */}
+      <ToolsMetrics
+        totalTools={totalTools}
+        totalEnabled={totalEnabled}
+        totalConfigurable={totalConfigurable}
+        categoryCount={categoryCount}
+      />
+
+      {/* Error banner */}
+      {error && (
+        <div className="flex items-center justify-between gap-3 p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-xs sm:text-sm font-semibold text-rose-400 shadow-2xs">
+          <span>{error}</span>
           <button
             type="button"
-            onClick={() => fetchTools(true)}
-            disabled={refreshing}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '7px 14px',
-              borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--border-default)',
-              backgroundColor: 'var(--bg-card)',
-              cursor: 'pointer',
-              color: 'var(--text-secondary)',
-              fontSize: 12,
-              fontWeight: 500,
-              transition: 'all var(--transition-fast)',
-              opacity: refreshing ? 0.6 : 1,
-            }}
+            onClick={() => fetchTools()}
+            className="px-3.5 py-1.5 rounded-xl border border-rose-500/30 bg-rose-500/20 text-rose-300 text-xs font-bold cursor-pointer hover:bg-rose-500/30 transition-colors"
           >
-            <ArrowClockwise size={13} className={refreshing ? 'animate-spin' : ''} />
-            Sync Registry
+            Retry
           </button>
         </div>
-      </div>
-
-      {/* Stats HUD */}
-      {data && (
-        <ToolsStatsHud
-          totalTools={totalTools}
-          totalEnabled={totalEnabled}
-          totalConfigurable={totalConfigurable}
-          categoryCount={categoryCount}
-        />
       )}
 
-      {/* Search & Filter Controls */}
-      <ToolsFilterControls
+      {/* 3. Search & Filter Bar */}
+      <ToolsFilterBar
         search={search}
         setSearch={setSearch}
         statusFilter={statusFilter}
@@ -298,104 +253,30 @@ export default function ToolsPage() {
         setCategoryFilter={setCategoryFilter}
         categoryOrder={CATEGORY_ORDER}
         categories={data?.categories}
+        totalFilteredTools={totalFilteredTools}
       />
 
       {/* Loading Skeletons */}
       {loading && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-          {[4, 3, 2].map((count, gi) => (
-            <div key={gi} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div className="ptk-skeleton" style={{ width: 120, height: 16, borderRadius: 4 }} />
-              <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
-                {[...Array(count)].map((_, i) => (
-                  <div key={i} className="ptk-skeleton" style={{ height: 160, borderRadius: 'var(--radius-lg)' }} />
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Error state */}
-      {error && !loading && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            padding: '16px 20px',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--sev-critical-border)',
-            backgroundColor: 'var(--sev-critical-bg)',
-          }}
-        >
-          <WarningCircle size={18} color="var(--sev-critical)" />
-          <span style={{ fontSize: 13, color: 'var(--sev-critical)', flex: 1 }}>{error}</span>
-          <button
-            type="button"
-            onClick={() => fetchTools()}
-            style={{
-              padding: '6px 14px',
-              borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--border-default)',
-              backgroundColor: 'var(--bg-card)',
-              color: 'var(--text-primary)',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            Retry
-          </button>
-        </div>
-      )}
-
-      {/* Categories Grid */}
-      {!loading && !error && visibleCategories.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
-          {visibleCategories.map(([name, tools, isDisabled]) => (
-            <CategorySection
-              key={name}
-              name={name}
-              tools={tools}
-              allDisabled={isDisabled}
-              onQuickRun={handleQuickRun}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+          {[...Array(6)].map((_, i) => (
+            <div
+              key={i}
+              className="h-44 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] animate-pulse"
+              style={{ opacity: 1 - i * 0.15 }}
             />
           ))}
         </div>
       )}
 
-      {/* Empty Search State */}
+      {/* Empty State */}
       {!loading && !error && visibleCategories.length === 0 && (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '60px 20px',
-            gap: 12,
-            backgroundColor: 'var(--bg-card)',
-            border: '1px solid var(--border-default)',
-            borderRadius: 'var(--radius-lg)',
-          }}
-        >
-          <div
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 'var(--radius-md)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              border: '1px solid var(--border-default)',
-              backgroundColor: 'var(--bg-elevated)',
-            }}
-          >
-            <Wrench size={22} color="var(--text-muted)" />
-          </div>
-          <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
-            No tools match your current filter criteria
+        <div className="p-12 sm:p-16 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-col items-center justify-center text-center gap-3">
+          <p className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">
+            No security engines match your search criteria
+          </p>
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] m-0">
+            Try adjusting your search terms or selecting &ldquo;All Categories&rdquo;.
           </p>
           <button
             type="button"
@@ -404,31 +285,39 @@ export default function ToolsPage() {
               setStatusFilter('all');
               setCategoryFilter('all');
             }}
-            style={{
-              padding: '6px 16px',
-              fontSize: 12,
-              fontWeight: 600,
-              borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--border-default)',
-              backgroundColor: 'var(--bg-elevated)',
-              color: 'var(--accent-primary)',
-              cursor: 'pointer',
-            }}
+            className="mt-2 px-5 py-2.5 text-xs sm:text-sm font-bold rounded-xl text-white bg-indigo-600 hover:bg-indigo-500 cursor-pointer transition-all shadow-md shadow-indigo-500/20"
           >
-            Reset all filters
+            Clear Filters
           </button>
         </div>
       )}
 
-      {/* Quick Run Target Preflight Modal */}
-      <ToolsQuickRunModal
-        tool={quickRunTool}
-        targetInput={targetInput}
-        setTargetInput={setTargetInput}
-        launching={launching}
-        onClose={() => setQuickRunTool(null)}
-        onExecute={executeQuickScan}
-      />
+      {/* 4. Categorized Tool Cards */}
+      {!loading && (
+        <div className="flex flex-col gap-8">
+          {visibleCategories.map(([categoryName, tools, isAdminDisabled]) => (
+            <ToolsCategorySection
+              key={categoryName}
+              name={categoryName}
+              tools={tools}
+              isAdminDisabled={isAdminDisabled}
+              onQuickRun={handleQuickRun}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Quick Run Target Modal */}
+      {quickRunTool && (
+        <ToolsQuickRunModal
+          tool={quickRunTool}
+          targetInput={targetInput}
+          setTargetInput={setTargetInput}
+          launching={launching}
+          onClose={() => setQuickRunTool(null)}
+          onExecute={executeQuickScan}
+        />
+      )}
     </div>
   );
 }

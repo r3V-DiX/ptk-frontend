@@ -1,20 +1,23 @@
 'use client';
 // src/app/dashboard/scans/bulk/[id]/page.tsx
+// Authoritative Pentoolkit V2 Bulk Scan Detail Page (System Health Style)
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { Layers3, AlertTriangle, ArrowLeft, RefreshCw } from 'lucide-react';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { Finding, findingsAPI } from '@/features/findings/services/findings.service';
 import { bulkScansAPI, BulkScanDetail } from '@/features/bulk-scans/services/bulk-scans.service';
 import FindingDetailModal from '@/components/findings/FindingDetailModal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
-import { BulkScanHeader } from './bulk-scan-header';
-import { BulkScanTargets, ChildScan } from './bulk-scan-targets';
-import { BulkScanFindings } from './bulk-scan-findings';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 
-const sans: React.CSSProperties = { fontFamily: 'var(--font-sans)' };
+import { BulkScanHeader } from './bulk-scan-header';
+import { BulkScanMetrics } from './bulk-scan-metrics';
+import { BulkScanSeverityCards } from './bulk-scan-severity-cards';
+import { BulkScanTargets, ChildScan } from './bulk-scan-targets';
+import { BulkScanFindings } from './bulk-scan-findings';
 
 export default function BulkScanDetailPage() {
   const params = useParams();
@@ -35,19 +38,18 @@ export default function BulkScanDetailPage() {
 }
 
 function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
-  const [bulk, setBulk]           = useState<BulkScanDetail | null>(null);
-  const [loading, setLoading]     = useState(true);
-  const [findings, setFindings]   = useState<Finding[]>([]);
+  const [bulk, setBulk] = useState<BulkScanDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [findings, setFindings] = useState<Finding[]>([]);
   const [findLoading, setFindLoading] = useState(false);
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
-  const [severityFilter, setSeverityFilter]   = useState('all');
-  const [targetFilter, setTargetFilter]       = useState('all');
-  const [actionError, setActionError]         = useState<string | null>(null);
+  const [severityFilter, setSeverityFilter] = useState('all');
+  const [targetFilter, setTargetFilter] = useState('all');
+  const [actionError, setActionError] = useState<string | null>(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
-
   const [bulkFetchError, setBulkFetchError] = useState(false);
-  const [findingsError, setFindingsError]   = useState(false);
+  const [findingsError, setFindingsError] = useState(false);
 
   const fetchBulk = useCallback(async () => {
     setBulkFetchError(false);
@@ -60,8 +62,9 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
       } else {
         setBulkFetchError(true);
       }
+    } finally {
+      setLoading(false);
     }
-    finally { setLoading(false); }
   }, [bulkId]);
 
   const fetchFindings = useCallback(async () => {
@@ -69,24 +72,36 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
     setFindingsError(false);
     try {
       const res = await bulkScansAPI.getFindings(bulkId);
-      setFindings(res.items);
-    } catch { setFindingsError(true); }
-    finally { setFindLoading(false); }
+      setFindings(res.items || []);
+    } catch {
+      setFindingsError(true);
+    } finally {
+      setFindLoading(false);
+    }
   }, [bulkId]);
 
-  useEffect(() => { fetchBulk(); fetchFindings(); }, [fetchBulk, fetchFindings]);
+  useEffect(() => {
+    fetchBulk();
+    fetchFindings();
+  }, [fetchBulk, fetchFindings]);
 
   useEffect(() => {
     if (!bulk) return;
-    const isActive = bulk.status === 'running' || bulk.status === 'queued' ||
-                     (bulk.child_scans ?? bulk.scans ?? []).some(s => s.status === 'running' || s.status === 'queued');
+    const isActive =
+      bulk.status === 'running' ||
+      bulk.status === 'queued' ||
+      (bulk.child_scans ?? bulk.scans ?? []).some((s) => s.status === 'running' || s.status === 'queued');
+
     if (!isActive) return;
 
-    // Lightweight status polling
     const t = setInterval(async () => {
       try {
         const st = await bulkScansAPI.getStatus(bulkId);
-        if (st.status !== bulk.status || st.progress_percent !== bulk.progress_percent || st.completed_targets !== bulk.completed_targets) {
+        if (
+          st.status !== bulk.status ||
+          st.progress_percent !== bulk.progress_percent ||
+          st.completed_targets !== bulk.completed_targets
+        ) {
           fetchBulk();
           fetchFindings();
         }
@@ -94,14 +109,17 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         fetchBulk();
       }
     }, 4000);
+
     return () => clearInterval(t);
   }, [bulk, bulkId, fetchBulk, fetchFindings]);
 
   const handleStatusChange = async (id: string, status: Finding['status']) => {
     try {
       const updated = await findingsAPI.update(id, { status });
-      setFindings(prev => prev.map(f => f.id === updated.id ? updated : f));
-      if (selectedFinding?.id === id) setSelectedFinding(prev => prev ? { ...prev, status } : null);
+      setFindings((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
+      if (selectedFinding?.id === id) {
+        setSelectedFinding((prev) => (prev ? { ...prev, status } : null));
+      }
       return { success: true };
     } catch (err: any) {
       const msg = err?.response?.data?.detail ?? err?.message ?? 'Failed to update status';
@@ -114,101 +132,198 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
     try {
       await bulkScansAPI.cancel(bulkId);
       fetchBulk();
-    } catch { setActionError('Failed to cancel bulk scan'); }
-    finally { setIsCancelling(false); }
+    } catch {
+      setActionError('Failed to cancel bulk scan execution');
+    } finally {
+      setIsCancelling(false);
+      setShowCancelConfirm(false);
+    }
   };
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 gap-3" style={sans}>
-        <div className="w-6 h-6 rounded-full animate-spin" style={{ borderWidth: '1px', borderStyle: 'solid', borderTopColor: 'transparent', borderRightColor:'var(--accent-primary)', borderBottomColor:'var(--accent-primary)', borderLeftColor:'var(--accent-primary)' }} />
-        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Loading bulk scan...</span>
+      <div className="flex flex-col items-center justify-center py-32 gap-3">
+        <div className="size-8 rounded-full border-2 border-indigo-500/20 border-t-indigo-500 animate-spin" />
+        <span className="text-xs font-medium text-[var(--text-muted)]">Loading batch telemetry...</span>
       </div>
     );
   }
 
   if (bulkFetchError) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 gap-3" style={sans}>
-        <p className="font-bold mb-2" style={{ color: 'var(--sev-high-text)' }}>Failed to load bulk scan</p>
-        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Check your connection and try again.</p>
-        <button onClick={fetchBulk} style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent-primary)', background: 'none', border: 'none', cursor: 'pointer' }}>Retry →</button>
-        <Link href="/dashboard/scans" className="text-xs" style={{ color:'var(--text-muted)' }}>← Back to scans</Link>
+      <div className="w-full max-w-lg mx-auto my-24 p-8 rounded-2xl border border-rose-500/30 bg-[var(--bg-card)] shadow-xs text-center space-y-4">
+        <div className="size-12 rounded-2xl bg-rose-500/10 text-rose-400 flex items-center justify-center mx-auto shadow-2xs">
+          <AlertTriangle size={24} />
+        </div>
+        <div>
+          <h2 className="text-lg font-bold text-[var(--text-primary)] m-0">Failed to Load Bulk Scan</h2>
+          <p className="text-xs text-[var(--text-muted)] mt-1">
+            Unable to connect to the telemetry backend. Please verify your connection.
+          </p>
+        </div>
+        <div className="flex items-center justify-center gap-3 pt-2">
+          <button
+            type="button"
+            onClick={fetchBulk}
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl text-white bg-indigo-600 hover:bg-indigo-500 transition-all shadow-2xs cursor-pointer"
+          >
+            <RefreshCw size={13} />
+            <span>Retry Connection</span>
+          </button>
+          <Link
+            href="/dashboard/scans"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition-all no-underline"
+          >
+            <ArrowLeft size={13} />
+            <span>Back to Scans</span>
+          </Link>
+        </div>
       </div>
     );
   }
 
   if (!bulk) {
     return (
-      <div className="flex flex-col items-center justify-center py-32" style={sans}>
-        <p className="font-bold mb-2" style={{ color: 'var(--text-secondary)' }}>Bulk scan not found</p>
-        <Link href="/dashboard/scans" className="text-xs" style={{ color:'var(--accent-primary)' }}>← Back to scans</Link>
+      <div className="w-full max-w-lg mx-auto my-24 p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs text-center space-y-4">
+        <div className="size-12 rounded-2xl bg-[var(--bg-elevated)] text-[var(--text-muted)] flex items-center justify-center mx-auto shadow-2xs">
+          <Layers3 size={24} />
+        </div>
+        <div>
+          <h2 className="text-lg font-bold text-[var(--text-primary)] m-0">Bulk Scan Not Found</h2>
+          <p className="text-xs text-[var(--text-muted)] mt-1">
+            The requested batch scan job does not exist or has been removed.
+          </p>
+        </div>
+        <Link
+          href="/dashboard/scans"
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl text-white bg-indigo-600 hover:bg-indigo-500 transition-all shadow-2xs no-underline"
+        >
+          <ArrowLeft size={13} />
+          <span>Back to Scans</span>
+        </Link>
       </div>
     );
   }
 
   const childScans = (bulk.child_scans ?? bulk.scans ?? []) as unknown as ChildScan[];
   const isActive = bulk.status === 'running' || bulk.status === 'queued';
-  const completedPct = bulk.total_targets > 0
-    ? Math.round((bulk.completed_targets / bulk.total_targets) * 100) : 0;
-  const targets = [...new Set(findings.map(f => (f as any).target ?? '').filter(Boolean))];
-  const filteredFindings = findings.filter(f => {
-    if (severityFilter !== 'all' && f.severity !== severityFilter) return false;
+  const completedPct =
+    bulk.total_targets > 0 ? Math.round((bulk.completed_targets / bulk.total_targets) * 100) : 0;
+  const targets = [...new Set(findings.map((f) => (f as any).target ?? '').filter(Boolean))];
+  const filteredFindings = findings.filter((f) => {
+    if (severityFilter !== 'all' && f.severity?.toLowerCase() !== severityFilter.toLowerCase()) return false;
     if (targetFilter !== 'all' && (f as any).target !== targetFilter) return false;
     return true;
   });
 
   return (
-    <div className="p-4 md:p-6 space-y-4 md:space-y-5" style={sans}>
+    <div className="flex flex-col gap-6 w-full pb-20">
+      {/* Optional action error alert */}
       {actionError && (
-        <div className="px-4 py-2 text-xs rounded-sm" style={{ color: 'var(--danger)', backgroundColor: 'var(--danger-dim)', border: '1px solid var(--danger-border)' }}>
-          {actionError}
+        <div className="p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-300 text-xs shadow-2xs flex items-center justify-between">
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="text-rose-400 hover:text-rose-200 text-xs font-bold cursor-pointer"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
+      {/* 1. Header with Controls */}
       <BulkScanHeader
-        bulkId={bulkId} status={bulk.status}
-        totalTargets={bulk.total_targets} completedTargets={bulk.completed_targets}
-        failedTargets={bulk.failed_targets} runningCount={childScans.filter(s => s.status === 'running').length}
-        findingsCount={findings.length} tools={bulk.tools}
-        isActive={isActive} completedPct={completedPct}
+        bulkId={bulkId}
+        status={bulk.status}
+        totalTargets={bulk.total_targets}
+        completedTargets={bulk.completed_targets}
+        failedTargets={bulk.failed_targets}
+        runningCount={childScans.filter((s) => s.status === 'running').length}
+        findingsCount={findings.length}
+        tools={bulk.tools || []}
+        isActive={isActive}
+        completedPct={completedPct}
+        startedAt={bulk.started_at}
+        completedAt={bulk.completed_at}
+        isFetching={findLoading}
+        onRefresh={() => {
+          fetchBulk();
+          fetchFindings();
+        }}
         onCancelClick={() => setShowCancelConfirm(true)}
       />
 
-      <BulkScanTargets childScans={childScans} />
-
-      {findingsError && (
-        <div style={{ margin: '0 24px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 16px', backgroundColor: 'var(--status-error-bg)', border: '1px solid var(--danger-border)', borderRadius: 6 }}>
-          <span style={{ fontSize: 12, color: 'var(--danger)' }}>Failed to load findings.</span>
-          <button onClick={fetchFindings} style={{ fontSize: 11, fontWeight: 600, color: 'var(--danger)', background: 'none', border: 'none', cursor: 'pointer' }}>Retry →</button>
-        </div>
-      )}
-      <BulkScanFindings
-        findings={findings} filteredFindings={filteredFindings}
-        severityFilter={severityFilter} targetFilter={targetFilter} targets={targets}
-        isActive={isActive} findLoading={findLoading}
-        onSeverityFilter={setSeverityFilter} onTargetFilter={setTargetFilter}
-        onClearFilters={() => { setSeverityFilter('all'); setTargetFilter('all'); }}
-        onRefresh={fetchFindings} onSelectFinding={setSelectedFinding}
+      {/* 2. Execution Telemetry & Cluster Overview (5 Bold Cards) */}
+      <BulkScanMetrics
+        totalTargets={bulk.total_targets}
+        completedTargets={bulk.completed_targets}
+        failedTargets={bulk.failed_targets}
+        runningCount={childScans.filter((s) => s.status === 'running').length}
+        findingsCount={findings.length}
+        isActive={isActive}
+        completedPct={completedPct}
       />
 
+      {/* 3. Vulnerability Severity Breakdown (Interactive Filter Cards) */}
+      <BulkScanSeverityCards
+        findings={findings}
+        severityFilter={severityFilter}
+        onSeverityFilter={setSeverityFilter}
+      />
+
+      {/* 4. Per-Target Execution Telemetry Table */}
+      <BulkScanTargets childScans={childScans} />
+
+      {/* 5. Findings Table */}
+      {findingsError && (
+        <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs shadow-2xs flex items-center justify-between">
+          <span>Failed to load findings stream.</span>
+          <button
+            type="button"
+            onClick={fetchFindings}
+            className="text-amber-400 hover:text-amber-200 font-bold cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      <BulkScanFindings
+        findings={findings}
+        filteredFindings={filteredFindings}
+        severityFilter={severityFilter}
+        targetFilter={targetFilter}
+        targets={targets}
+        isActive={isActive}
+        findLoading={findLoading}
+        onSeverityFilter={setSeverityFilter}
+        onTargetFilter={setTargetFilter}
+        onClearFilters={() => {
+          setSeverityFilter('all');
+          setTargetFilter('all');
+        }}
+        onRefresh={fetchFindings}
+        onSelectFinding={setSelectedFinding}
+      />
+
+      {/* Modals & Dialogs */}
       {selectedFinding && (
-        <FindingDetailModal finding={selectedFinding} onClose={() => setSelectedFinding(null)} onStatusChange={handleStatusChange} />
+        <FindingDetailModal
+          finding={selectedFinding}
+          onClose={() => setSelectedFinding(null)}
+          onStatusChange={handleStatusChange}
+        />
       )}
 
       <ConfirmDialog
         open={showCancelConfirm}
-        title="Cancel bulk scan"
-        message={`Stop scanning all ${bulk.total_targets} targets?`}
-        detail="Completed child scans and their findings are preserved."
-        confirmLabel={isCancelling ? 'Cancelling...' : 'Cancel All'}
-        variant="warning"
-        onConfirm={async () => {
-          if (isCancelling) return;
-          await handleCancel();
-          setShowCancelConfirm(false);
-        }}
-        onCancel={() => { if (!isCancelling) setShowCancelConfirm(false); }}
+        title="Cancel Bulk Scan?"
+        message="This will stop all running child scanner tasks for this batch immediately."
+        confirmLabel={isCancelling ? 'Cancelling...' : 'Yes, Cancel Scan'}
+        variant="danger"
+        onConfirm={handleCancel}
+        onCancel={() => setShowCancelConfirm(false)}
       />
     </div>
   );

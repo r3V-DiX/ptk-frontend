@@ -1,29 +1,11 @@
 // Path: src/app/admin/users/page.tsx
-// Authoritative Pentoolkit V2 Platform Users Directory & Governance (FE-V2-PLATFORM-ADMIN-3)
+// Authoritative Pentoolkit V2 Platform Users Directory & Identity Governance Console (FE-V2-PLATFORM-ADMIN-USERS)
 
 'use client';
 
-import React, { useState, useRef, useEffect, Suspense } from 'react';
-import Link from 'next/link';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import {
-  Users,
-  Search,
-  Shield,
-  ShieldCheck,
-  MoreHorizontal,
-  ChevronLeft,
-  ChevronRight,
-  AlertTriangle,
-  RefreshCw,
-  Copy,
-  Check,
-  Building2,
-  ExternalLink,
-  UserX,
-  UserCheck,
-  ShieldAlert,
-} from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import {
   usePlatformUsers,
   usePlatformOverview,
@@ -31,9 +13,15 @@ import {
   useUpdatePlatformRole,
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { PlatformUser } from '@/features/platform-admin/types';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
-import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
+import { UserHeader } from './_components/UserHeader';
+import { UserSecurityAlertBanner } from './_components/UserSecurityAlertBanner';
+import { UserKpiCards } from './_components/UserKpiCards';
+import { UserGovernanceGrid } from './_components/UserGovernanceGrid';
+import { UserFilterBar } from './_components/UserFilterBar';
+import { UserTable } from './_components/UserTable';
+import { UserTechnicalDetails } from './_components/UserTechnicalDetails';
+import { UserActionModals } from './_components/UserActionModals';
 
 function AdminUsersPageContent() {
   const { success, error: showError, info: showInfo } = useToast();
@@ -41,25 +29,12 @@ function AdminUsersPageContent() {
   const router = useRouter();
   const pathname = usePathname();
 
+  const [autoRefresh, setAutoRefresh] = useState(true);
   const [search, setSearch] = useState(searchParams?.get('search') || '');
   const [statusFilter, setStatusFilter] = useState<string>(searchParams?.get('status') || 'all');
   const [adminOnly, setAdminOnly] = useState(searchParams?.get('is_platform_admin') === 'true');
   const [page, setPage] = useState(0);
-  const [copiedEmail, setCopiedEmail] = useState<string | null>(null);
-  const [activeMenuUserId, setActiveMenuUserId] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
   const limit = 20;
-
-  // Close dropdown on outside click
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setActiveMenuUserId(null);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   const updateUrlParams = (newSearch: string, newStatus: string, newAdmin: boolean) => {
     const params = new URLSearchParams();
@@ -71,7 +46,7 @@ function AdminUsersPageContent() {
   };
 
   // Real global platform counters
-  const { data: overview, refetch: refetchOverview } = usePlatformOverview();
+  const { data: overview, refetch: refetchOverview, dataUpdatedAt: overviewUpdatedAt } = usePlatformOverview();
 
   // Paginated user directory query
   const {
@@ -80,6 +55,7 @@ function AdminUsersPageContent() {
     error,
     refetch: refetchUsers,
     isRefetching,
+    dataUpdatedAt: usersUpdatedAt,
   } = usePlatformUsers({
     search: search.trim() || undefined,
     status: statusFilter !== 'all' ? statusFilter : undefined,
@@ -88,11 +64,22 @@ function AdminUsersPageContent() {
     offset: page * limit,
   });
 
+  // Auto-polling (15s)
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const interval = setInterval(() => {
+      refetchUsers();
+      refetchOverview();
+    }, 15_000);
+    return () => clearInterval(interval);
+  }, [autoRefresh, refetchUsers, refetchOverview]);
+
   const updateStatusMutation = useUpdatePlatformUserStatus();
   const updateRoleMutation = useUpdatePlatformRole();
 
   const handleRefresh = async () => {
     await Promise.all([refetchUsers(), refetchOverview()]);
+    success('Platform users directory updated.');
   };
 
   // Confirmation dialog state
@@ -102,12 +89,8 @@ function AdminUsersPageContent() {
     action?: 'suspend' | 'activate' | 'promote' | 'demote';
   }>({ open: false });
 
-  const handleCopyEmail = (e: React.MouseEvent, email: string) => {
-    e.stopPropagation();
-    navigator.clipboard.writeText(email);
-    setCopiedEmail(email);
-    success('Email copied to clipboard');
-    setTimeout(() => setCopiedEmail(null), 2000);
+  const handleOpenConfirm = (user: PlatformUser, action: 'suspend' | 'activate' | 'promote' | 'demote') => {
+    setConfirmDialog({ open: true, user, action });
   };
 
   const handleExecuteAction = async () => {
@@ -142,15 +125,26 @@ function AdminUsersPageContent() {
       }
       setConfirmDialog({ open: false });
       refetchOverview();
+      refetchUsers();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Action Failed', e?.response?.data?.message || e?.message || 'Failed to update user authority or status');
+      showError(
+        'Action Failed',
+        e?.response?.data?.message || e?.message || 'Failed to update user authority or status'
+      );
     }
+  };
+
+  const handleClearFilters = () => {
+    setSearch('');
+    setStatusFilter('all');
+    setAdminOnly(false);
+    setPage(0);
+    updateUrlParams('', 'all', false);
   };
 
   const users = usersData?.items ?? [];
   const total = usersData?.total ?? 0;
-  const totalPages = Math.ceil(total / limit) || 1;
 
   // Global verified counters from backend
   const globalTotalUsers = overview?.metrics?.total_users ?? total;
@@ -158,506 +152,90 @@ function AdminUsersPageContent() {
   const globalSuspendedUsers = overview?.metrics?.suspended_users ?? 0;
   const globalPlatformAdmins = overview?.metrics?.platform_admins ?? 0;
 
-  const startRecord = total > 0 ? page * limit + 1 : 0;
-  const endRecord = Math.min((page + 1) * limit, total);
+  const dataUpdatedAt = usersUpdatedAt || overviewUpdatedAt;
+  const secondsAgo = dataUpdatedAt ? Math.max(0, Math.floor((Date.now() - dataUpdatedAt) / 1000)) : 0;
+  const updatedString = secondsAgo === 0 ? 'just now' : `${secondsAgo}s ago`;
 
   return (
-    <div className="flex flex-col gap-6 w-full pb-16">
-      {/* ── 1. Header ─────────────────────────────────────────── */}
-      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] m-0">
-            Platform Users
-          </h1>
-          <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1 m-0 leading-relaxed max-w-2xl">
-            Manage platform accounts, access status and administrative privileges.
-          </p>
-        </div>
+    <div className="flex flex-col gap-8 w-full pb-20">
+      {/* ── 1. Top Summary & Action Header ───────────────────────────────── */}
+      <UserHeader
+        globalTotalUsers={globalTotalUsers}
+        globalPlatformAdmins={globalPlatformAdmins}
+        globalSuspendedUsers={globalSuspendedUsers}
+        autoRefresh={autoRefresh}
+        onAutoRefreshToggle={setAutoRefresh}
+        onRefresh={handleRefresh}
+        isLoading={isLoading}
+        isRefetching={isRefetching}
+        updatedString={updatedString}
+      />
 
-        <button
-          type="button"
-          onClick={handleRefresh}
-          disabled={isLoading || isRefetching}
-          className="inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer self-start sm:self-auto disabled:opacity-60"
-        >
-          <RefreshCw size={13} strokeWidth={2.2} className={isLoading || isRefetching ? 'animate-spin text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'} />
-          <span>Refresh Users</span>
-        </button>
-      </div>
+      {/* ── 2. Directory Governance Notice Area ───────────────────────────── */}
+      <UserSecurityAlertBanner suspendedCount={globalSuspendedUsers} />
 
-      {/* ── 2. Summary Metrics Strip ─────────────────────────── */}
-      <section aria-label="User Summary Metrics" className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
-          {/* Total Users */}
-          <div className="p-5 sm:p-6 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/30 transition-colors">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">Total Users</span>
-              <div className="size-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 shrink-0">
-                <Users size={16} strokeWidth={2.2} />
-              </div>
-            </div>
-            <div className="mt-3 text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums font-mono">
-              <CountUp target={globalTotalUsers} />
-            </div>
-            <span className="mt-1.5 text-[11px] font-medium text-[var(--text-muted)]">Registered platform accounts</span>
-          </div>
+      {/* ── 3. Four Bold KPI Telemetry Cards ─────────────────────────────── */}
+      <UserKpiCards
+        totalUsers={globalTotalUsers}
+        activeUsers={globalActiveUsers}
+        suspendedUsers={globalSuspendedUsers}
+        platformAdmins={globalPlatformAdmins}
+      />
 
-          {/* Active Users */}
-          <div className="p-5 sm:p-6 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/30 transition-colors">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Active</span>
-              <div className="size-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/25 shrink-0">
-                <UserCheck size={16} strokeWidth={2.2} />
-              </div>
-            </div>
-            <div className="mt-3 text-3xl sm:text-[34px] font-black tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums font-mono">
-              <CountUp target={globalActiveUsers} />
-            </div>
-            <span className="mt-1.5 text-[11px] font-medium text-[var(--text-muted)]">Accounts with full access</span>
-          </div>
+      {/* ── 4. Access Level Distribution & Auth Subsystems Grid ──────────── */}
+      <UserGovernanceGrid
+        totalUsers={globalTotalUsers}
+        activeUsers={globalActiveUsers}
+        suspendedUsers={globalSuspendedUsers}
+        platformAdmins={globalPlatformAdmins}
+      />
 
-          {/* Suspended Users */}
-          <div className="p-5 sm:p-6 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/30 transition-colors">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Suspended</span>
-              <div className="size-8 rounded-xl bg-gradient-to-br from-rose-500 to-red-600 text-white flex items-center justify-center shadow-md shadow-rose-500/25 shrink-0">
-                <UserX size={16} strokeWidth={2.2} />
-              </div>
-            </div>
-            <div className="mt-3 text-3xl sm:text-[34px] font-black tracking-tight text-rose-600 dark:text-rose-400 tabular-nums font-mono">
-              <CountUp target={globalSuspendedUsers} />
-            </div>
-            <span className="mt-1.5 text-[11px] font-medium text-[var(--text-muted)]">Temporarily revoked access</span>
-          </div>
+      {/* ── 5. Search & Filters Bar ──────────────────────────────────────── */}
+      <UserFilterBar
+        search={search}
+        statusFilter={statusFilter}
+        adminOnly={adminOnly}
+        totalUsers={total}
+        onSearchChange={(val) => {
+          setSearch(val);
+          updateUrlParams(val, statusFilter, adminOnly);
+          setPage(0);
+        }}
+        onStatusFilterChange={(val) => {
+          setStatusFilter(val);
+          updateUrlParams(search, val, adminOnly);
+          setPage(0);
+        }}
+        onAdminOnlyToggle={() => {
+          const next = !adminOnly;
+          setAdminOnly(next);
+          setPage(0);
+          updateUrlParams(search, statusFilter, next);
+        }}
+        onClearFilters={handleClearFilters}
+      />
 
-          {/* Platform Admins */}
-          <div className="p-5 sm:p-6 flex flex-col justify-between hover:bg-[var(--bg-elevated)]/30 transition-colors">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">Platform Admins</span>
-              <div className="size-8 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-purple-500/25 shrink-0">
-                <Shield size={16} strokeWidth={2.2} />
-              </div>
-            </div>
-            <div className="mt-3 text-3xl sm:text-[34px] font-black tracking-tight text-purple-600 dark:text-purple-400 tabular-nums font-mono">
-              <CountUp target={globalPlatformAdmins} />
-            </div>
-            <span className="mt-1.5 text-[11px] font-medium text-[var(--text-muted)]">Users with platform-wide access</span>
-          </div>
-        </div>
-      </section>
+      {/* ── 6. Interactive Users Table ───────────────────────────────────── */}
+      <UserTable
+        users={users}
+        total={total}
+        page={page}
+        limit={limit}
+        isLoading={isLoading}
+        error={error}
+        hasActiveFilters={Boolean(search.trim() || statusFilter !== 'all' || adminOnly)}
+        onPageChange={setPage}
+        onRefetch={refetchUsers}
+        onOpenConfirm={handleOpenConfirm}
+        onClearFilters={handleClearFilters}
+      />
 
-      {/* ── 3. Filters & Search Bar ─────────────────────────── */}
-      <div className="p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col md:flex-row gap-3 items-center justify-between">
-        <div className="relative w-full md:w-88">
-          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
-            id="admin-users-search"
-            name="search"
-            type="text"
-            placeholder="Search by name or email..."
-            value={search}
-            onChange={(e) => {
-              const val = e.target.value;
-              setSearch(val);
-              updateUrlParams(val, statusFilter, adminOnly);
-              setPage(0);
-            }}
-            className="w-full pl-10 pr-4 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
-          />
-        </div>
+      {/* ── 7. Collapsible Technical Details ─────────────────────────────── */}
+      <UserTechnicalDetails />
 
-        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-          {/* Status Dropdown */}
-          <select
-            id="admin-users-status-filter"
-            name="statusFilter"
-            value={statusFilter}
-            onChange={(e) => {
-              const val = e.target.value;
-              setStatusFilter(val);
-              updateUrlParams(search, val, adminOnly);
-              setPage(0);
-            }}
-            aria-label="Filter by status"
-            className="px-3 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)] focus:outline-none focus:border-[var(--accent-primary)] transition font-medium"
-          >
-            <option value="all">All Statuses</option>
-            <option value="ACTIVE">Active Only</option>
-            <option value="SUSPENDED">Suspended Only</option>
-          </select>
-
-          {/* Admin Only Toggle */}
-          <button
-            type="button"
-            onClick={() => {
-              const next = !adminOnly;
-              setAdminOnly(next);
-              setPage(0);
-              updateUrlParams(search, statusFilter, next);
-            }}
-            className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-xl border transition-all cursor-pointer ${
-              adminOnly
-                ? 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30 shadow-2xs'
-                : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-default)] hover:bg-[var(--bg-hover)]'
-            }`}
-          >
-            <ShieldCheck size={14} className={adminOnly ? 'text-purple-600 dark:text-purple-400' : 'text-[var(--text-muted)]'} />
-            <span>Platform Admins only</span>
-          </button>
-        </div>
-      </div>
-
-      {/* ── 4. User Data Table ───────────────────────────────── */}
-      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-[var(--bg-elevated)]/60 border-b border-[var(--border-subtle)] text-[var(--text-muted)] uppercase text-[11px] tracking-wider font-semibold">
-              <tr>
-                <th className="py-3 px-4 sm:px-5">User</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Platform Role</th>
-                <th className="py-3 px-4">Organizations</th>
-                <th className="py-3 px-4">Last Login</th>
-                <th className="py-3 px-4">Joined</th>
-                <th className="py-3 px-4 sm:px-5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)]">
-              {isLoading ? (
-                // Loading Skeleton Rows
-                Array.from({ length: 5 }).map((_, idx) => (
-                  <tr key={`skeleton-${idx}`} className="animate-pulse">
-                    <td className="py-4 px-4 sm:px-5">
-                      <div className="flex items-center gap-3">
-                        <div className="size-9 rounded-full bg-[var(--bg-elevated)]" />
-                        <div className="space-y-1.5">
-                          <div className="h-3.5 w-32 rounded bg-[var(--bg-elevated)]" />
-                          <div className="h-2.5 w-44 rounded bg-[var(--bg-elevated)]" />
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-4 px-4"><div className="h-5 w-16 rounded-full bg-[var(--bg-elevated)]" /></td>
-                    <td className="py-4 px-4"><div className="h-5 w-24 rounded-full bg-[var(--bg-elevated)]" /></td>
-                    <td className="py-4 px-4"><div className="h-4 w-8 rounded bg-[var(--bg-elevated)]" /></td>
-                    <td className="py-4 px-4"><div className="h-3.5 w-20 rounded bg-[var(--bg-elevated)]" /></td>
-                    <td className="py-4 px-4"><div className="h-3.5 w-20 rounded bg-[var(--bg-elevated)]" /></td>
-                    <td className="py-4 px-4 sm:px-5 text-right"><div className="size-7 rounded bg-[var(--bg-elevated)] ml-auto" /></td>
-                  </tr>
-                ))
-              ) : error ? (
-                // API Error State
-                <tr>
-                  <td colSpan={7} className="py-12 px-6 text-center text-rose-500">
-                    <AlertTriangle size={24} className="mx-auto mb-2 text-rose-500" />
-                    <p className="font-semibold text-xs">Failed to load platform users</p>
-                    <p className="text-[11px] text-[var(--text-muted)] mt-1">{error instanceof Error ? error.message : 'Unknown network error'}</p>
-                    <button
-                      onClick={() => refetchUsers()}
-                      className="mt-3 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition"
-                    >
-                      Try Again
-                    </button>
-                  </td>
-                </tr>
-              ) : users.length === 0 ? (
-                // Empty / No Results State
-                <tr>
-                  <td colSpan={7} className="py-16 px-6 text-center text-[var(--text-muted)]">
-                    <Users size={32} className="mx-auto mb-2 text-[var(--text-muted)]/60" />
-                    <p className="font-semibold text-xs text-[var(--text-primary)]">
-                      {search || statusFilter !== 'all' || adminOnly ? 'No matching users found' : 'No users registered on the platform'}
-                    </p>
-                    <p className="text-[11px] text-[var(--text-muted)] mt-0.5 max-w-sm mx-auto">
-                      {search || statusFilter !== 'all' || adminOnly
-                        ? 'Try adjusting or clearing your search filters to find registered users.'
-                        : 'New user accounts will appear here once registered.'}
-                    </p>
-                    {(search || statusFilter !== 'all' || adminOnly) && (
-                      <button
-                        onClick={() => {
-                          setSearch('');
-                          setStatusFilter('all');
-                          setAdminOnly(false);
-                          setPage(0);
-                          updateUrlParams('', 'all', false);
-                        }}
-                        className="mt-3 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
-                      >
-                        Clear Filters
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ) : (
-                users.map((user) => {
-                  const isPlatformAdmin = user.is_platform_admin || user.platform_role === 'ADMIN' || user.role === 'ADMIN';
-                  const isSuspended = user.status === 'SUSPENDED';
-                  const displayName = user.full_name || `${user.first_name || user.firstName || ''} ${user.last_name || user.lastName || ''}`.trim() || user.email;
-                  const initial = (user.first_name?.[0] || user.firstName?.[0] || displayName[0] || 'U').toUpperCase();
-                  const isMenuOpen = activeMenuUserId === user.id;
-
-                  return (
-                    <tr
-                      key={user.id}
-                      onClick={() => router.push(`/admin/users/${user.id}`)}
-                      className="hover:bg-[var(--bg-elevated)]/40 transition-colors group cursor-pointer h-[56px]"
-                    >
-                      {/* 1. User Column */}
-                      <td className="py-3 px-4 sm:px-5">
-                        <div className="flex items-center gap-3">
-                          {/* Avatar */}
-                          <div
-                            className={`size-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border ${
-                              isPlatformAdmin
-                                ? 'bg-gradient-to-br from-purple-600 to-indigo-600 text-white border-purple-400/40 shadow-md shadow-purple-500/25 ring-2 ring-purple-500/25'
-                                : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-default)] shadow-2xs'
-                            }`}
-                          >
-                            {initial}
-                          </div>
-
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-[13px] text-[var(--text-primary)] truncate max-w-[200px] group-hover:text-[var(--accent-primary)] transition">
-                                {displayName}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1.5 mt-0.5">
-                              <span className="text-[11px] font-mono text-[var(--text-muted)] truncate max-w-[220px]">
-                                {user.email}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={(e) => handleCopyEmail(e, user.email)}
-                                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition p-0.5 rounded"
-                                title="Copy Email"
-                              >
-                                {copiedEmail === user.email ? (
-                                  <Check size={11} className="text-emerald-500" />
-                                ) : (
-                                  <Copy size={11} />
-                                )}
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* 2. Status Column */}
-                      <td className="py-3 px-4">
-                        {isSuspended ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-rose-500/40 shadow-2xs">
-                            <span className="size-1.5 rounded-full bg-rose-500 shadow-sm shadow-rose-500/50" />
-                            Suspended
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-emerald-500/40 shadow-2xs">
-                            <span className="size-1.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50 animate-pulse" />
-                            Active
-                          </span>
-                        )}
-                      </td>
-
-                      {/* 3. Platform Role Column */}
-                      <td className="py-3 px-4">
-                        {isPlatformAdmin ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-purple-500/40 shadow-2xs">
-                            <Shield size={12} className="text-purple-600 dark:text-purple-400" />
-                            Platform Admin
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)]">
-                            User
-                          </span>
-                        )}
-                      </td>
-
-                      {/* 4. Organizations Column */}
-                      <td className="py-3 px-4">
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-                          <Building2 size={12} className="text-[var(--text-muted)]" />
-                          {user.organizations_count ?? 0}
-                        </span>
-                      </td>
-
-                      {/* 5. Last Login Column */}
-                      <td className="py-3 px-4 text-xs font-mono text-[var(--text-secondary)] whitespace-nowrap">
-                        {user.last_login_at
-                          ? new Date(user.last_login_at).toLocaleDateString(undefined, {
-                              month: 'short',
-                              day: 'numeric',
-                              year: 'numeric',
-                            })
-                          : '—'}
-                      </td>
-
-                      {/* 6. Joined Date Column */}
-                      <td className="py-3 px-4 text-xs font-mono text-[var(--text-secondary)] whitespace-nowrap">
-                        {user.created_at
-                          ? new Date(user.created_at).toLocaleDateString(undefined, {
-                              month: 'short',
-                              day: 'numeric',
-                              year: 'numeric',
-                            })
-                          : '—'}
-                      </td>
-
-                      {/* 7. Actions Column (Compact Menu) */}
-                      <td className="py-3 px-4 sm:px-5 text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="relative inline-block text-left" ref={isMenuOpen ? menuRef : null}>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveMenuUserId(isMenuOpen ? null : user.id);
-                            }}
-                            className="size-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent hover:border-[var(--border-default)] transition"
-                            title="Actions"
-                          >
-                            <MoreHorizontal size={16} />
-                          </button>
-
-                          {/* Dropdown Menu */}
-                          {isMenuOpen && (
-                            <div className="absolute right-0 z-30 mt-1.5 w-48 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-lg py-1 text-left text-xs font-medium">
-                              <Link
-                                href={`/admin/users/${user.id}`}
-                                onClick={() => setActiveMenuUserId(null)}
-                                className="flex items-center gap-2 px-3 py-2 text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition"
-                              >
-                                <ExternalLink size={13} className="text-[var(--text-muted)]" />
-                                <span>View Details</span>
-                              </Link>
-
-                              <div className="my-1 border-t border-[var(--border-subtle)]" />
-
-                              {/* Suspend / Reactivate */}
-                              {isSuspended ? (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveMenuUserId(null);
-                                    setConfirmDialog({ open: true, user, action: 'activate' });
-                                  }}
-                                  className="w-full flex items-center gap-2 px-3 py-2 text-emerald-600 dark:text-emerald-400 hover:bg-[var(--bg-elevated)] transition text-left cursor-pointer"
-                                >
-                                  <UserCheck size={13} />
-                                  <span>Reactivate Account</span>
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveMenuUserId(null);
-                                    setConfirmDialog({ open: true, user, action: 'suspend' });
-                                  }}
-                                  className="w-full flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-[var(--bg-elevated)] transition text-left cursor-pointer"
-                                >
-                                  <UserX size={13} />
-                                  <span>Suspend Account</span>
-                                </button>
-                              )}
-
-                              {/* Promote / Demote Platform Admin */}
-                              {isPlatformAdmin ? (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveMenuUserId(null);
-                                    setConfirmDialog({ open: true, user, action: 'demote' });
-                                  }}
-                                  className="w-full flex items-center gap-2 px-3 py-2 text-amber-600 dark:text-amber-400 hover:bg-[var(--bg-elevated)] transition text-left cursor-pointer"
-                                >
-                                  <ShieldAlert size={13} />
-                                  <span>Revoke Admin</span>
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveMenuUserId(null);
-                                    setConfirmDialog({ open: true, user, action: 'promote' });
-                                  }}
-                                  className="w-full flex items-center gap-2 px-3 py-2 text-purple-600 dark:text-purple-400 hover:bg-[var(--bg-elevated)] transition text-left cursor-pointer"
-                                >
-                                  <ShieldCheck size={13} />
-                                  <span>Make Platform Admin</span>
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* ── 5. Pagination Bar ───────────────────────────────── */}
-        {total > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 text-xs text-[var(--text-muted)] gap-3">
-            <div>
-              Showing <span className="font-semibold text-[var(--text-primary)] font-mono">{startRecord}</span>–
-              <span className="font-semibold text-[var(--text-primary)] font-mono">{endRecord}</span> of{' '}
-              <span className="font-semibold text-[var(--text-primary)] font-mono">{total}</span> users
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                disabled={page === 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="px-2.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] disabled:opacity-40 hover:bg-[var(--bg-hover)] transition flex items-center gap-1 font-medium cursor-pointer"
-              >
-                <ChevronLeft size={14} /> Previous
-              </button>
-              <span className="text-[11px] font-mono px-2">
-                Page {page + 1} of {totalPages}
-              </span>
-              <button
-                disabled={page + 1 >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                className="px-2.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] disabled:opacity-40 hover:bg-[var(--bg-hover)] transition flex items-center gap-1 font-medium cursor-pointer"
-              >
-                Next <ChevronRight size={14} />
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ── 6. Confirmation Modal ────────────────────────────── */}
-      <ConfirmDialog
-        open={confirmDialog.open}
-        title={
-          confirmDialog.action === 'suspend'
-            ? 'Suspend User Account'
-            : confirmDialog.action === 'activate'
-            ? 'Reactivate User Account'
-            : confirmDialog.action === 'promote'
-            ? 'Grant Platform Admin Authority'
-            : 'Revoke Platform Admin Authority'
-        }
-        message={
-          confirmDialog.action === 'suspend'
-            ? `Are you sure you want to suspend "${confirmDialog.user?.email}"? All active sessions will be immediately terminated and the user will lose system access.`
-            : confirmDialog.action === 'activate'
-            ? `Reactivate account access for "${confirmDialog.user?.email}"? The user will need to log in again.`
-            : confirmDialog.action === 'promote'
-            ? `Elevate "${confirmDialog.user?.email}" to Platform Administrator? This grants platform-wide authority over all tenants, users, billing, and scanner fleets.`
-            : `Revoke Platform Admin authority from "${confirmDialog.user?.email}"? The platform protects against removing the last active administrator.`
-        }
-        confirmLabel={
-          confirmDialog.action === 'suspend'
-            ? 'Suspend User'
-            : confirmDialog.action === 'activate'
-            ? 'Reactivate User'
-            : confirmDialog.action === 'promote'
-            ? 'Grant Admin Rights'
-            : 'Revoke Admin'
-        }
-        danger={confirmDialog.action === 'suspend' || confirmDialog.action === 'demote'}
+      {/* ── 8. Confirmation Action Modal ─────────────────────────────────── */}
+      <UserActionModals
+        confirmDialog={confirmDialog}
         onConfirm={handleExecuteAction}
         onCancel={() => setConfirmDialog({ open: false })}
       />
@@ -667,7 +245,14 @@ function AdminUsersPageContent() {
 
 export default function AdminUsersPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-sm text-[var(--text-muted)]">Loading platform users…</div>}>
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-sm text-[var(--text-muted)] flex items-center justify-center gap-2">
+          <RefreshCw size={16} className="animate-spin text-indigo-500" />
+          <span>Loading platform users directory…</span>
+        </div>
+      }
+    >
       <AdminUsersPageContent />
     </Suspense>
   );
