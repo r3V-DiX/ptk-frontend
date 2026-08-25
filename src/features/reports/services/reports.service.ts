@@ -52,9 +52,11 @@ export async function generateReport(
  * Retrieve server-authoritative report lifecycle status.
  * Returns safe state (QUEUED, RUNNING, READY, FAILED, BLOCKED) and presigned URL when ready.
  */
-export async function getReportStatus(scanId: string): Promise<ReportStatusData> {
+export async function getReportStatus(scanId: string, format?: string): Promise<ReportStatusData> {
   const endpoint = API_ENDPOINTS.REPORTS_V2.STATUS(scanId);
-  const response = await ptkClient.get<ReportStatusResponse>(endpoint);
+  const response = await ptkClient.get<ReportStatusResponse>(endpoint, {
+    params: format ? { format } : undefined,
+  });
   return response.data?.data ?? (response.data as unknown as ReportStatusData);
 }
 
@@ -67,6 +69,17 @@ export async function getReportStatus(scanId: string): Promise<ReportStatusData>
 
 export { listReports, getReportsSummary } from './reports-list.service';
 
+function _urlMatchesFormat(url: string, format: string): boolean {
+  if (!url) return false;
+  try {
+    const pathname = new URL(url, 'https://dummy.local').pathname.toLowerCase();
+    return pathname.endsWith(`.${format.toLowerCase()}`);
+  } catch {
+    const clean = url.split('?')[0].toLowerCase();
+    return clean.endsWith(`.${format.toLowerCase()}`);
+  }
+}
+
 /**
  * Trigger file download for a generated report.
  * Uses the backend-provided presigned URL without silently triggering a new generation job.
@@ -78,8 +91,14 @@ export async function downloadReport(
 ): Promise<void> {
   const filename = `report_${scanId.slice(-8)}.${format}`;
 
-  // 1. If a ready presigned URL is already available
-  if (reportUrl && format !== 'csv' && format !== 'json' && (reportUrl.startsWith('http://') || reportUrl.startsWith('https://'))) {
+  // 1. If a ready presigned URL matching the exact format is already available
+  if (
+    reportUrl &&
+    format !== 'csv' &&
+    format !== 'json' &&
+    (reportUrl.startsWith('http://') || reportUrl.startsWith('https://')) &&
+    _urlMatchesFormat(reportUrl, format)
+  ) {
     _triggerDirectUrlDownload(reportUrl, filename);
     return;
   }
@@ -108,10 +127,10 @@ export async function downloadReport(
     return;
   }
 
-  // 3. For HTML / PDF / DOCX: Asynchronous generation with status polling
+  // 3. For HTML / PDF / DOCX: Check if already ready in the specific format
   try {
-    const initialStatus = await getReportStatus(scanId);
-    if (initialStatus.has_report && initialStatus.report_url) {
+    const initialStatus = await getReportStatus(scanId, format);
+    if (initialStatus.has_report && initialStatus.report_url && _urlMatchesFormat(initialStatus.report_url, format)) {
       _triggerDirectUrlDownload(initialStatus.report_url, filename);
       return;
     }
@@ -119,23 +138,23 @@ export async function downloadReport(
     // Continue to trigger generation
   }
 
-  // Trigger or reuse queue job
+  // Trigger or reuse queue job for the specified format
   const genData = await generateReport(scanId, format);
-  if (genData.report_url && genData.status === 'READY') {
+  if (genData.report_url && genData.status === 'READY' && _urlMatchesFormat(genData.report_url, format)) {
     _triggerDirectUrlDownload(genData.report_url, filename);
     return;
   }
 
   // Poll for job completion
-  const MAX_POLLS = 15;
-  const POLL_INTERVAL_MS = 1500;
+  const MAX_POLLS = 20;
+  const POLL_INTERVAL_MS = 2000;
 
   for (let i = 0; i < MAX_POLLS; i++) {
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
     try {
-      const pollStatus = await getReportStatus(scanId);
+      const pollStatus = await getReportStatus(scanId, format);
       const s = (pollStatus.status || '').toUpperCase();
-      if (s === 'READY' && pollStatus.report_url) {
+      if (s === 'READY' && pollStatus.report_url && _urlMatchesFormat(pollStatus.report_url, format)) {
         _triggerDirectUrlDownload(pollStatus.report_url, filename);
         return;
       }

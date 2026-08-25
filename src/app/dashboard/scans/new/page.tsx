@@ -5,11 +5,10 @@ export const metadata = { title: 'New Scan — Pentoolkit' };
 
 export default function NewScanPage() {
   return (
-    <div className="w-full max-w-[1280px] mx-auto py-2 sm:py-4 px-4 sm:px-6 lg:px-8">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-2">
       <Suspense fallback={null}>
         <NewScanForm />
       </Suspense>
     </div>
   );
 }
-

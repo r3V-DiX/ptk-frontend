@@ -1,23 +1,30 @@
+// Path: src/features/reports/components/GenerateReportModal.tsx
+// Authoritative Pentoolkit V2 Generate Report Modal (Matching Reference UI media_1787587862016.jpg)
+
 'use client';
 
-/**
- * src/features/reports/components/GenerateReportModal.tsx
- *
- * Modal workflow for initiating asynchronous report generation.
- * Allows user to:
- *   1. Search and select from completed scans in the workspace.
- *   2. Select desired format (HTML, PDF, DOCX, CSV, JSON) with entitlement checks.
- *   3. Triggers useGenerateReport mutation and initiates lifecycle tracking.
- */
-
-import React, { useState, useEffect } from 'react';
-import { X, Search, FileText, Check, Lock, AlertCircle, Loader2 } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  X,
+  Search,
+  Check,
+  Loader2,
+  Filter,
+  Eye,
+  FileText,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  Globe,
+} from 'lucide-react';
 import { listScans, type Scan } from '@/features/scans/services/scans.service';
 import { useGenerateReport } from '../hooks/use-generate-report';
 import { useEntitlement } from '@/features/entitlements/hooks/use-organization-policy';
 import { useToast } from '@/contexts/toast-context';
 import { relativeTime } from '@/lib/utils/time';
 import { getPresetInfo } from '@/app/dashboard/reports/shared';
+import { GenerateReportFormatCards } from './GenerateReportFormatCards';
+import { GenerateReportSummarySidebar } from './GenerateReportSummarySidebar';
 import type { ReportFormat } from '../types';
 
 export interface GenerateReportModalProps {
@@ -26,21 +33,7 @@ export interface GenerateReportModalProps {
   onSuccess: () => void;
 }
 
-interface FormatOption {
-  format: ReportFormat;
-  label: string;
-  desc: string;
-  featureKey?: string;
-  badge?: string;
-}
-
-const FORMAT_OPTIONS: FormatOption[] = [
-  { format: 'html', label: 'HTML Interactive', desc: 'Full interactive vulnerability report with insights' },
-  { format: 'pdf',  label: 'PDF Document',     desc: 'Print-ready executive summary & technical breakdown', featureKey: 'reports.export_pdf' },
-  { format: 'docx', label: 'Word (DOCX)',      desc: 'Editable document for customer deliverables' },
-  { format: 'csv',  label: 'CSV Data',          desc: 'Raw spreadsheet of all findings and metadata', featureKey: 'reports.export_csv' },
-  { format: 'json', label: 'JSON Payload',      desc: 'Machine-readable structured vulnerability export' },
-];
+const SEVERITY_OPTIONS = ['All', 'Critical', 'High', 'Medium', 'Low', 'Info'] as const;
 
 export function GenerateReportModal({ isOpen, onClose, onSuccess }: GenerateReportModalProps) {
   const { success: toastSuccess, error: toastError } = useToast();
@@ -49,6 +42,14 @@ export function GenerateReportModal({ isOpen, onClose, onSuccess }: GenerateRepo
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedScanId, setSelectedScanId] = useState<string>('');
   const [selectedFormat, setSelectedFormat] = useState<ReportFormat>('html');
+
+  // Options state
+  const [includeExecSummary, setIncludeExecSummary] = useState(true);
+  const [includeRemediation, setIncludeRemediation] = useState(true);
+  const [includeScreenshots, setIncludeScreenshots] = useState(true);
+  const [selectedSeverity, setSelectedSeverity] = useState<string>('All');
+  const [scanPage, setScanPage] = useState(1);
+  const SCANS_PER_PAGE = 5;
 
   // Entitlements
   const { isEntitled: pdfAllowed } = useEntitlement('reports.export_pdf');
@@ -63,11 +64,12 @@ export function GenerateReportModal({ isOpen, onClose, onSuccess }: GenerateRepo
     (async () => {
       setIsLoadingScans(true);
       try {
-        const res = await listScans({ limit: 50, status: 'completed' });
+        const res = await listScans({ limit: 100, status: 'completed' });
         if (mounted) {
-          setScans(res.items || []);
-          if (res.items && res.items.length > 0 && !selectedScanId) {
-            setSelectedScanId(res.items[0].id);
+          const list = res.items || [];
+          setScans(list);
+          if (list.length > 0 && !selectedScanId) {
+            setSelectedScanId(list[0].id);
           }
         }
       } catch (err) {
@@ -82,13 +84,37 @@ export function GenerateReportModal({ isOpen, onClose, onSuccess }: GenerateRepo
     };
   }, [isOpen, selectedScanId]);
 
-  if (!isOpen) return null;
-
-  const filteredScans = scans.filter((s) => {
+  const filteredScans = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    if (!q) return true;
-    return s.target.toLowerCase().includes(q) || s.id.toLowerCase().includes(q);
-  });
+    if (!q) return scans;
+    return scans.filter((s) => s.target.toLowerCase().includes(q) || s.id.toLowerCase().includes(q));
+  }, [scans, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredScans.length / SCANS_PER_PAGE));
+  const currentScans = useMemo(() => {
+    const start = (scanPage - 1) * SCANS_PER_PAGE;
+    return filteredScans.slice(start, start + SCANS_PER_PAGE);
+  }, [filteredScans, scanPage]);
+
+  const selectedScan = useMemo(() => {
+    return scans.find((s) => s.id === selectedScanId) || (scans.length > 0 ? scans[0] : null);
+  }, [scans, selectedScanId]);
+
+  // Clean, truncated pagination list
+  const paginationPages = useMemo(() => {
+    if (totalPages <= 5) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    if (scanPage <= 3) {
+      return [1, 2, 3, 4];
+    }
+    if (scanPage >= totalPages - 2) {
+      return [totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+    }
+    return [scanPage - 1, scanPage, scanPage + 1];
+  }, [totalPages, scanPage]);
+
+  if (!isOpen) return null;
 
   const handleGenerate = async () => {
     if (!selectedScanId) {
@@ -107,193 +133,369 @@ export function GenerateReportModal({ isOpen, onClose, onSuccess }: GenerateRepo
     }
   };
 
-  const isFormatLocked = (opt: FormatOption) => {
-    if (opt.format === 'pdf') return !pdfAllowed;
-    if (opt.format === 'csv') return !csvAllowed;
-    return false;
-  };
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-8 bg-black/75 backdrop-blur-md animate-fadeIn overflow-y-auto">
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Generate Report"
-        className="w-full max-w-lg rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scaleUp"
+        className="w-full max-w-5xl rounded-3xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden flex flex-col my-auto max-h-[85vh]"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-subtle)]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary)] flex items-center justify-center">
-              <FileText size={16} aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-[var(--text-primary)] m-0">Generate Report</h2>
-              <p className="text-[11px] text-[var(--text-muted)] mt-0.5 m-0">
-                Create a security assessment deliverable for a completed scan.
-              </p>
-            </div>
+        {/* ── Modal Header ── */}
+        <div className="flex items-start justify-between px-5 sm:px-6 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-card)] shrink-0">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">
+              Generate Report
+            </h2>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0">
+              Create a security assessment deliverable from a completed scan.
+            </p>
           </div>
+
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded-md transition-colors cursor-pointer"
+            className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1.5 rounded-xl hover:bg-[var(--bg-elevated)] transition cursor-pointer"
           >
-            <X size={16} />
+            <X size={18} />
           </button>
         </div>
 
-        {/* Body */}
-        <div className="p-5 space-y-4 overflow-y-auto">
-          {/* 1. Select Completed Scan */}
-          <div className="space-y-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              1. Select Completed Scan
-            </label>
+        {/* ── Step Tracker Progress Bar ── */}
+        <div className="px-5 sm:px-6 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 flex items-center gap-4 text-xs font-semibold text-[var(--text-muted)] overflow-x-auto shrink-0">
+          <div className="flex items-center gap-2 text-indigo-400 shrink-0">
+            <span className="size-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px] font-bold">
+              1
+            </span>
+            <span className="font-bold text-[var(--text-primary)]">Select Completed Scan</span>
+          </div>
 
-            <div className="relative">
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
-                <Search size={14} />
+          <div className="h-px w-8 bg-[var(--border-default)] shrink-0" />
+
+          <div className="flex items-center gap-2 text-[var(--text-secondary)] shrink-0">
+            <span className="size-5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)] flex items-center justify-center text-[10px] font-bold">
+              2
+            </span>
+            <span>Choose Deliverable Format</span>
+          </div>
+
+          <div className="h-px w-8 bg-[var(--border-default)] shrink-0" />
+
+          <div className="flex items-center gap-2 text-[var(--text-secondary)] shrink-0">
+            <span className="size-5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)] flex items-center justify-center text-[10px] font-bold">
+              3
+            </span>
+            <span>Report Options</span>
+          </div>
+        </div>
+
+        {/* ── Modal Body (2-Column Grid) ── */}
+        <div className="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* ── LEFT COLUMN (8 Cols) ── */}
+          <div className="lg:col-span-8 space-y-4">
+            {/* 1. Select Completed Scan Section */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setScanPage(1);
+                    }}
+                    placeholder="Search scans by target or ID..."
+                    className="w-full h-8 pl-8.5 pr-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-primary)] outline-none focus:border-indigo-500 transition"
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="h-8 px-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center shrink-0 cursor-pointer shadow-2xs"
+                >
+                  <Filter size={13} />
+                </button>
               </div>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search scans by target or ID..."
-                className="w-full h-8 pl-8 pr-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs text-[var(--text-primary)] outline-none"
+
+              {/* Scans Table Container */}
+              <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      <th className="py-2 px-3 w-8"></th>
+                      <th className="py-2 px-3">Scan / Target</th>
+                      <th className="py-2 px-3">Scan Type</th>
+                      <th className="py-2 px-3 text-center">Findings</th>
+                      <th className="py-2 px-3">Profile</th>
+                      <th className="py-2 px-3 text-right">Completed &darr;</th>
+                      <th className="py-2 px-3 w-8"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {isLoadingScans ? (
+                      <tr>
+                        <td colSpan={7} className="py-6 text-center text-[var(--text-muted)]">
+                          <Loader2 size={15} className="animate-spin inline mr-2" />
+                          <span>Loading scans...</span>
+                        </td>
+                      </tr>
+                    ) : currentScans.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="py-6 text-center text-[var(--text-muted)]">
+                          No completed scans found.
+                        </td>
+                      </tr>
+                    ) : (
+                      currentScans.map((s) => {
+                        const isSelected = selectedScanId === s.id;
+                        const preset = getPresetInfo(s.preset ?? undefined, s.tools || []);
+                        return (
+                          <tr
+                            key={s.id}
+                            onClick={() => setSelectedScanId(s.id)}
+                            className={`cursor-pointer transition-colors ${
+                              isSelected
+                                ? 'bg-indigo-500/[0.08] hover:bg-indigo-500/[0.12]'
+                                : 'hover:bg-[var(--bg-elevated)]'
+                            }`}
+                          >
+                            <td className="py-2 px-3 text-center">
+                              <div className={`size-3.5 rounded-full border flex items-center justify-center ${
+                                isSelected ? 'border-indigo-600 bg-indigo-600' : 'border-[var(--border-default)] bg-[var(--bg-card)]'
+                              }`}>
+                                {isSelected && <div className="size-1.5 rounded-full bg-white" />}
+                              </div>
+                            </td>
+                            <td className="py-2 px-3">
+                              <div className="flex items-center gap-2">
+                                <div className="size-6 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] flex items-center justify-center shrink-0">
+                                  <Globe size={12} strokeWidth={2} />
+                                </div>
+                                <span className="font-bold text-[var(--text-primary)] truncate max-w-[130px]">
+                                  {s.target}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="py-2 px-3 text-[var(--text-secondary)] text-[11px]">
+                              {s.schedule_id ? 'Scheduled' : 'Quick Check'}
+                            </td>
+                            <td className="py-2 px-3 font-mono font-bold text-center text-[var(--text-primary)]">
+                              {s.findings_count ?? 0}
+                            </td>
+                            <td className="py-2 px-3 text-[var(--text-muted)] truncate max-w-[90px] text-[11px]">
+                              {preset.label || 'Default Profile'}
+                            </td>
+                            <td className="py-2 px-3 text-right text-[var(--text-muted)] font-mono text-[11px]">
+                              {relativeTime(s.completed_at || s.created_at)}
+                            </td>
+                            <td className="py-2 px-3 text-center">
+                              {isSelected && (
+                                <div className="size-4 rounded-full bg-indigo-600 text-white flex items-center justify-center">
+                                  <Check size={10} strokeWidth={3} />
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Clean Pagination Bar */}
+              <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] pt-0.5">
+                <span>
+                  Showing {filteredScans.length > 0 ? (scanPage - 1) * SCANS_PER_PAGE + 1 : 0} to{' '}
+                  {Math.min(filteredScans.length, scanPage * SCANS_PER_PAGE)} of {filteredScans.length} completed scans
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={scanPage === 1}
+                    onClick={() => setScanPage((p) => Math.max(1, p - 1))}
+                    className="p-1 rounded-lg border border-[var(--border-default)] hover:bg-[var(--bg-elevated)] disabled:opacity-30 cursor-pointer"
+                  >
+                    <ChevronLeft size={12} />
+                  </button>
+                  {paginationPages.map((pageNum) => (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => setScanPage(pageNum)}
+                      className={`size-5.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                        scanPage === pageNum
+                          ? 'bg-indigo-600 text-white shadow-2xs'
+                          : 'border border-[var(--border-default)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={scanPage === totalPages}
+                    onClick={() => setScanPage((p) => Math.min(totalPages, p + 1))}
+                    className="p-1 rounded-lg border border-[var(--border-default)] hover:bg-[var(--bg-elevated)] disabled:opacity-30 cursor-pointer"
+                  >
+                    <ChevronRight size={12} />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Choose Deliverable Format Section */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-primary)]">
+                <span className="size-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px] font-bold">
+                  2
+                </span>
+                <span>Choose Deliverable Format</span>
+              </div>
+
+              <GenerateReportFormatCards
+                selectedFormat={selectedFormat}
+                onSelectFormat={setSelectedFormat}
+                pdfAllowed={pdfAllowed}
+                csvAllowed={csvAllowed}
               />
             </div>
 
-            <div className="max-h-48 overflow-y-auto rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] divide-y divide-[var(--border-subtle)]">
-              {isLoadingScans ? (
-                <div className="py-8 flex items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
-                  <Loader2 size={14} className="animate-spin" />
-                  <span>Loading completed scans...</span>
-                </div>
-              ) : filteredScans.length === 0 ? (
-                <div className="py-8 text-center text-xs text-[var(--text-muted)]">
-                  {searchQuery ? 'No completed scans match your search.' : 'No completed scans available.'}
-                </div>
-              ) : (
-                filteredScans.map((s) => {
-                  const isSelected = selectedScanId === s.id;
-                  const preset = getPresetInfo(s.preset ?? undefined, s.tools || []);
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setSelectedScanId(s.id)}
-                      className={`w-full text-left p-3 flex items-center justify-between transition-colors cursor-pointer border-none ${
-                        isSelected
-                          ? 'bg-[var(--accent-subtle)] text-[var(--text-primary)]'
-                          : 'bg-transparent hover:bg-[var(--bg-hover)] text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1 mr-2">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-xs text-[var(--text-primary)] truncate">
-                            {s.target}
-                          </span>
-                          <span
-                            className="text-[10px] font-medium px-1.5 py-0.2 rounded"
-                            style={{ color: preset.color }}
-                          >
-                            {preset.label}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-[var(--text-muted)] mt-0.5 flex items-center gap-2">
-                          <span>{s.findings_count ?? 0} findings</span>
-                          <span>·</span>
-                          <span>Completed {relativeTime(s.completed_at || s.created_at)}</span>
-                        </div>
-                      </div>
+            {/* 3. Report Options Section */}
+            <div className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
+              <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-primary)]">
+                <span className="size-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px] font-bold">
+                  3
+                </span>
+                <span>Report Options</span>
+              </div>
 
-                      <div className="shrink-0">
-                        {isSelected && (
-                          <div className="w-5 h-5 rounded-full bg-[var(--accent-primary)] text-white flex items-center justify-center">
-                            <Check size={12} />
-                          </div>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })
-              )}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                {/* Toggles Column */}
+                <div className="space-y-2">
+                  <label className="flex items-center justify-between cursor-pointer select-none">
+                    <span className="font-semibold text-[var(--text-primary)] text-xs">Include executive summary</span>
+                    <input
+                      type="checkbox"
+                      checked={includeExecSummary}
+                      onChange={(e) => setIncludeExecSummary(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-8 h-4.5 bg-[var(--border-default)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-indigo-600 relative"></div>
+                  </label>
+
+                  <label className="flex items-center justify-between cursor-pointer select-none">
+                    <span className="font-semibold text-[var(--text-primary)] text-xs">Include remediation mapping</span>
+                    <input
+                      type="checkbox"
+                      checked={includeRemediation}
+                      onChange={(e) => setIncludeRemediation(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-8 h-4.5 bg-[var(--border-default)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-indigo-600 relative"></div>
+                  </label>
+
+                  <label className="flex items-center justify-between cursor-pointer select-none">
+                    <span className="font-semibold text-[var(--text-primary)] text-xs">Include screenshots</span>
+                    <input
+                      type="checkbox"
+                      checked={includeScreenshots}
+                      onChange={(e) => setIncludeScreenshots(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-8 h-4.5 bg-[var(--border-default)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-indigo-600 relative"></div>
+                  </label>
+                </div>
+
+                {/* Severity Filter & Branding Column */}
+                <div className="space-y-2">
+                  <div className="space-y-1">
+                    <span className="font-semibold text-[var(--text-secondary)] text-[11px]">Severity filter</span>
+                    <div className="flex items-center gap-1 flex-wrap">
+                      {SEVERITY_OPTIONS.map((sev) => {
+                        const isSelected = selectedSeverity === sev;
+                        return (
+                          <button
+                            key={sev}
+                            type="button"
+                            onClick={() => setSelectedSeverity(sev)}
+                            className={`px-2 py-0.5 rounded-lg text-[10.5px] font-bold transition cursor-pointer ${
+                              isSelected
+                                ? 'bg-indigo-600 text-white shadow-2xs'
+                                : 'border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {sev}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <span className="font-semibold text-[var(--text-secondary)] text-[11px]">Branding / Theme</span>
+                    <div className="relative">
+                      <select className="w-full h-7.5 pl-2.5 pr-7 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs font-medium text-[var(--text-primary)] appearance-none cursor-pointer outline-none focus:border-indigo-500">
+                        <option value="default">Pentoolkit (Default)</option>
+                        <option value="minimal">Clean Minimalist</option>
+                        <option value="corporate">Executive Corporate</option>
+                      </select>
+                      <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* 2. Select Deliverable Format */}
-          <div className="space-y-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              2. Select Deliverable Format
-            </label>
-
-            <div className="grid grid-cols-1 gap-2">
-              {FORMAT_OPTIONS.map((opt) => {
-                const locked = isFormatLocked(opt);
-                const isSelected = selectedFormat === opt.format;
-
-                return (
-                  <button
-                    key={opt.format}
-                    type="button"
-                    disabled={locked}
-                    onClick={() => !locked && setSelectedFormat(opt.format)}
-                    className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between cursor-pointer ${
-                      locked
-                        ? 'opacity-50 cursor-not-allowed bg-[var(--bg-elevated)] border-[var(--border-subtle)]'
-                        : isSelected
-                        ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] shadow-2xs'
-                        : 'bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border-[var(--border-default)]'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-[var(--text-primary)]">{opt.label}</span>
-                        {locked && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--text-muted)] bg-[var(--bg-card)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)]">
-                            <Lock size={10} />
-                            <span>Upgrade Required</span>
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-[var(--text-muted)] mt-0.5 m-0">{opt.desc}</p>
-                    </div>
-
-                    <div className="shrink-0 ml-2">
-                      {isSelected && !locked && (
-                        <div className="w-5 h-5 rounded-full bg-[var(--accent-primary)] text-white flex items-center justify-center">
-                          <Check size={12} />
-                        </div>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+          {/* ── RIGHT COLUMN (4 Cols) ── */}
+          <div className="lg:col-span-4 sticky top-0">
+            <GenerateReportSummarySidebar
+              selectedScan={selectedScan}
+              selectedFormat={selectedFormat}
+            />
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isGenerating}
-            className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer disabled:opacity-50"
-          >
-            Cancel
-          </button>
+        {/* ── Modal Bottom Action Footer ── */}
+        <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-card)] shrink-0">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isGenerating}
+              className="px-4 py-2 rounded-xl text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (selectedScanId) {
+                  window.open(`/dashboard/scans/${selectedScanId}`, '_blank');
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
+            >
+              <Eye size={13} className="text-indigo-400" />
+              <span>Preview Sample</span>
+            </button>
+          </div>
 
           <button
             type="button"
             onClick={handleGenerate}
             disabled={!selectedScanId || isGenerating}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white transition-colors cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 px-5 sm:px-6 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 shadow-md shadow-indigo-500/25 active:scale-[0.98] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isGenerating && <Loader2 size={13} className="animate-spin" />}
-            <span>{isGenerating ? 'Starting Generation...' : 'Generate Deliverable'}</span>
+            {isGenerating ? (
+              <Loader2 size={14} className="animate-spin text-white" />
+            ) : (
+              <FileText size={14} className="text-white" />
+            )}
+            <span className="text-white font-bold">{isGenerating ? 'Generating...' : 'Generate Deliverable'}</span>
           </button>
         </div>
       </div>

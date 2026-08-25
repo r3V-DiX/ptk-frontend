@@ -543,11 +543,18 @@ export interface PlatformAuditLog {
   category: string;
   level: string;
   message: string;
-  user_id: string | null;
-  user_email: string | null;
-  org_id: string | null;
-  client_ip: string | null;
-  request_id: string | null;
+  user_id?: string | null;
+  actor_id?: string | null;
+  user_email?: string | null;
+  actor_email?: string | null;
+  org_id?: string | null;
+  organization_id?: string | null;
+  client_ip?: string | null;
+  ip_address?: string | null;
+  request_id?: string | null;
+  method?: string | null;
+  path?: string | null;
+  status_code?: number | null;
   detail: Record<string, unknown> | null;
   created_at: string;
 }

@@ -1,41 +1,137 @@
-// src/components/new-scan/components/ReviewPanel.tsx
+// Path: src/components/new-scan/components/ReviewPanel.tsx
+// Authoritative Pentoolkit V2 Compact Review & Launch Step (Single-Screen No-Scroll Design)
+
 'use client';
 
 import React from 'react';
 import type { ScanMode } from './ModeSwitcher';
 import {
   Globe,
-  ShieldWarning,
+  Shield,
+  Zap,
+  Target,
+  Package,
+  Sliders,
+  Rocket,
+  Info,
+  Pencil,
+  AlertCircle,
   Clock,
-  Stack,
-  Check,
-  PencilSimple,
-  WarningCircle,
-} from '@phosphor-icons/react';
+  Layers,
+  CheckCircle2,
+} from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { PRIMARY_PROFILES, getPreset, toolLabel, getPresetStyle } from './PresetPicker';
-import { GlowToggle } from '../shared';
 
 interface ReviewPanelProps {
-  mode:              ScanMode;
-  target:            string;
-  targetId?:         string;
-  targets:           string;
-  scanPreset:        string;
-  activeCron:        string;
-  selectedTools:     string[];
-  notifyComplete:    boolean;
+  mode: ScanMode;
+  target: string;
+  targetId?: string;
+  targets: string;
+  scanPreset: string;
+  activeCron: string;
+  selectedTools: string[];
+  notifyComplete: boolean;
   setNotifyComplete: (v: boolean) => void;
-  notifyFail:        boolean;
-  setNotifyFail:     (v: boolean) => void;
-  submitError:       string | null;
-  saveAsTargets?:    boolean;
+  notifyFail: boolean;
+  setNotifyFail: (v: boolean) => void;
+  submitError: string | null;
+  saveAsTargets?: boolean;
   setSaveAsTargets?: (v: boolean) => void;
-  targetTag?:        string;
-  setTargetTag?:     (v: string) => void;
-  onEditTarget:      () => void;
-  onEditProfile:     () => void;
+  targetTag?: string;
+  setTargetTag?: (v: string) => void;
+  onEditTarget: () => void;
+  onEditProfile: () => void;
 }
+
+const PRESET_DISPLAY_MAP: Record<string, {
+  name: string;
+  tagline: string;
+  timeEstimate: string;
+  moduleCount: string;
+  modules: string[];
+  icon: React.ElementType;
+}> = {
+  quick: {
+    name: 'Quick',
+    tagline: 'Fast surface assessment',
+    timeEstimate: '~2–5 min',
+    moduleCount: '4 modules',
+    modules: ['HTTP Probing (httpx)', 'Security Headers', 'CORS Configuration', 'DMARC / SPF / DKIM'],
+    icon: Zap,
+  },
+  vuln: {
+    name: 'Standard',
+    tagline: 'Balanced security assessment',
+    timeEstimate: '~15–25 min',
+    moduleCount: '4 modules',
+    modules: ['Nuclei Vulnerability Engine', 'Nikto Web Scanner', 'WordPress Security (WPScan)', 'WAF Detection'],
+    icon: Shield,
+  },
+  deep: {
+    name: 'Deep',
+    tagline: 'Comprehensive assessment',
+    timeEstimate: '~45–60 min',
+    moduleCount: '7 modules',
+    modules: ['Nmap Port Scanner', 'Nuclei Vulnerability Engine', 'Nikto Web Scanner', 'TLS / SSL Inspection', 'Security Headers', 'CORS Configuration', 'WAF Detection'],
+    icon: Target,
+  },
+  email: {
+    name: 'Email Security & Spoofing',
+    tagline: 'Assess DMARC, SPF, DKIM, and email spoofing exposure.',
+    timeEstimate: '~1 min',
+    moduleCount: '2 tools',
+    modules: ['DMARC / SPF / DKIM Validator', 'DNS Enumeration'],
+    icon: Globe,
+  },
+  recon: {
+    name: 'Reconnaissance',
+    tagline: 'Discover subdomains, DNS records, and attack surface.',
+    timeEstimate: '~8 min',
+    moduleCount: '5 tools',
+    modules: ['Subdomain Finder (subfinder)', 'DNS Enumeration', 'HTTP Probing (httpx)', 'Security Headers', 'Subdomain Takeover'],
+    icon: Globe,
+  },
+  network: {
+    name: 'Network & Port Recon',
+    tagline: 'Enumerate ports, services, and network exposure.',
+    timeEstimate: '~5 min',
+    moduleCount: '2 tools',
+    modules: ['Nmap Port Scanner', 'TLS / SSL Inspection'],
+    icon: Shield,
+  },
+  injection: {
+    name: 'Web Injection Suite',
+    tagline: 'Test common application injection weaknesses.',
+    timeEstimate: '~15 min',
+    moduleCount: '5 tools',
+    modules: ['Parameter Discovery (Arjun)', 'SQL Injection (SQLMap)', 'XSS Scanner (Dalfox)', 'Command Injection (Commix)', 'CORS Configuration'],
+    icon: Shield,
+  },
+  container: {
+    name: 'Container & Repo Scan',
+    tagline: 'Assess repository and dependency security issues.',
+    timeEstimate: '~3 min',
+    moduleCount: '1 tool',
+    modules: ['Container & Repo (trivy)'],
+    icon: Package,
+  },
+  adaptive: {
+    name: 'Adaptive AI Assessment',
+    tagline: 'Use AI-assisted routing to choose relevant scan paths.',
+    timeEstimate: '~25 min',
+    moduleCount: '3 phases',
+    modules: ['AI Surface Recon', 'Intelligent Flaw Routing', 'Targeted Exploitation Check'],
+    icon: Zap,
+  },
+  custom: {
+    name: 'Custom Profile',
+    tagline: 'Choose individual tools and configure execution manually.',
+    timeEstimate: 'Custom',
+    moduleCount: 'Custom',
+    modules: ['Custom Configured Tools'],
+    icon: Sliders,
+  },
+};
 
 export function ReviewPanel({
   mode,
@@ -45,359 +141,253 @@ export function ReviewPanel({
   scanPreset,
   activeCron,
   selectedTools,
-  notifyComplete,
-  setNotifyComplete,
-  notifyFail,
-  setNotifyFail,
   submitError,
-  saveAsTargets,
-  setSaveAsTargets,
-  targetTag,
-  setTargetTag,
   onEditTarget,
   onEditProfile,
 }: ReviewPanelProps) {
   const targetCount = mode === 'bulk'
-    ? targets.split('\n').filter(t => t.trim()).length
+    ? targets.split('\n').filter((t) => t.trim()).length
     : 1;
 
-  // ── Profile Resolution ──────────────────────────────────────────────────
-  const primaryProfile = PRIMARY_PROFILES.find(p => p.id === scanPreset);
-  const presetObj      = getPreset(scanPreset);
+  const profileMeta = PRESET_DISPLAY_MAP[scanPreset] || PRESET_DISPLAY_MAP.quick;
+  const isCustom = scanPreset === 'custom';
+  const resolvedModules = isCustom && selectedTools.length > 0
+    ? selectedTools.map((t) => t.toUpperCase())
+    : profileMeta.modules;
 
-  const profileTitle   = primaryProfile?.name ?? presetObj?.label ?? scanPreset;
-  const profileTagline = primaryProfile?.tagline ?? presetObj?.description ?? '';
-  const timeEstimate   = primaryProfile?.timeEstimate ?? (presetObj?.estimated_minutes ? `~${presetObj.estimated_minutes} min` : null);
-  const ProfileIcon    = primaryProfile?.icon ?? presetObj?.icon ?? ShieldWarning;
-  const profileStyle   = getPresetStyle(scanPreset);
-
-  const isCustom   = scanPreset === 'custom';
-  const isAdaptive = scanPreset === 'adaptive';
-
-  // Resolved modules
-  const rawTools = isCustom ? selectedTools : (presetObj?.tools ?? []);
-  const moduleCount = isCustom ? selectedTools.length : (primaryProfile?.moduleCount ?? rawTools.length);
-
-  // Target label
   const isIp = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/.test(target.trim());
+  const isUrl = target.startsWith('http://') || target.startsWith('https://');
   const targetTypeLabel = mode === 'bulk'
     ? `${targetCount} target${targetCount !== 1 ? 's' : ''}`
+    : isUrl
+    ? 'URL'
     : isIp
-      ? (target.includes('/') ? 'CIDR Range' : 'IP Address')
-      : 'Domain';
+    ? target.includes('/') ? 'CIDR Range' : 'IP Address'
+    : 'Domain';
 
   const targetOrigin = targetId ? 'Workspace asset' : 'Manual target';
+  const displayTarget = mode === 'bulk'
+    ? `${targetCount} targets loaded from manifest`
+    : target.trim() || 'No target provided';
+
+  const executionModeLabel = mode === 'bulk'
+    ? 'Bulk Manifest'
+    : mode === 'schedule'
+    ? 'Scheduled Recurring'
+    : 'Single Target';
+
+  const timingLabel = mode === 'schedule' && activeCron
+    ? `Cron: ${activeCron}`
+    : 'Immediate on launch';
+
+  const ProfileIconComponent = profileMeta.icon;
 
   return (
-    <div className="flex-1 flex flex-col items-center pt-5 pb-6 px-4 md:pt-6 md:pb-8 md:px-6 overflow-y-auto bg-surface-1">
-      <div className="w-full max-w-[1050px] space-y-6">
-        {/* Step Heading */}
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-text-primary tracking-tight">
-            Review & Launch
-          </h2>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            Confirm your scan configuration before starting the assessment.
-          </p>
+    <div className="w-full space-y-3">
+      {/* ── Section Header ── */}
+      <div>
+        <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">
+          Review &amp; Launch
+        </h2>
+        <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0">
+          Review your scan configuration and launch the assessment.
+        </p>
+      </div>
+
+      {submitError && (
+        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
+          <AlertCircle size={15} className="shrink-0" />
+          <span>{submitError}</span>
         </div>
+      )}
 
-        {/* 2-Column Review Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.85fr)] gap-5 sm:gap-6 items-start">
-          {/* ── Left Column: Configuration Review Card ── */}
-          <div className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-6">
-            {/* Section 1: Target */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-text-muted font-semibold">
-                  Target Scope
-                </span>
-                <button
-                  type="button"
-                  onClick={onEditTarget}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary/80 transition-colors cursor-pointer"
-                >
-                  <PencilSimple size={13} />
-                  <span>Edit</span>
-                </button>
-              </div>
-
-              <div className="flex items-start gap-3 p-3 rounded-lg border border-border/80 bg-surface-1">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-text-secondary border border-border mt-0.5">
-                  {mode === 'bulk' ? <Stack size={18} /> : <Globe size={18} />}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono font-semibold text-text-primary text-sm truncate">
-                      {mode === 'bulk' ? `${targetCount} target${targetCount !== 1 ? 's' : ''}` : target || '—'}
-                    </span>
-                    <span className="text-[11px] font-mono px-2 py-0.5 rounded border border-border bg-surface-2 text-text-secondary">
-                      {targetTypeLabel}
-                    </span>
-                  </div>
-                  <p className="text-xs text-text-muted mt-1">
-                    {mode === 'bulk' ? 'Bulk scan manifest' : targetOrigin}
+      {/* ── 2-Column Grid (Left: Breakdown, Right: Launch Summary) ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* ── LEFT COLUMN: Configuration Breakdown Cards (8 Cols) ────── */}
+        <div className="lg:col-span-8 space-y-3">
+          {/* 1. Target Scope Card */}
+          <div className="p-3.5 sm:p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-2.5 transition-all hover:border-[var(--border-strong)]">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="size-7 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-default)] flex items-center justify-center shrink-0 shadow-2xs">
+                  <Globe size={15} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
+                    Target Scope
+                  </h3>
+                  <p className="text-[10px] text-[var(--text-muted)] mt-0.2 m-0">
+                    {targetOrigin} &bull; {targetTypeLabel}
                   </p>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={onEditTarget}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[11px] font-bold text-[var(--text-secondary)] transition cursor-pointer"
+              >
+                <Pencil size={11} className="text-indigo-400" />
+                <span>Edit</span>
+              </button>
             </div>
 
-            {/* Section 2: Scan Profile */}
-            <div className="space-y-3 pt-5 border-t border-border/70">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-text-muted font-semibold">
-                  Scan Profile
+            <div className="p-2.5 sm:p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="size-2 rounded-full bg-emerald-500 shrink-0" />
+                <span className="text-xs sm:text-sm font-mono font-bold text-[var(--text-primary)] truncate">
+                  {displayTarget}
+                </span>
+              </div>
+              <span className="hidden sm:inline-flex items-center text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-muted)] shrink-0 uppercase">
+                {targetTypeLabel}
+              </span>
+            </div>
+          </div>
+
+          {/* 2. Scan Profile Card */}
+          <div className="p-3.5 sm:p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-2.5 transition-all hover:border-[var(--border-strong)]">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="size-7 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-default)] flex items-center justify-center shrink-0 shadow-2xs">
+                  <ProfileIconComponent size={15} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
+                    Scan Profile
+                  </h3>
+                  <div className="flex items-center gap-1.5 mt-0.2">
+                    <span className="text-xs font-bold text-indigo-400">{profileMeta.name}</span>
+                    <span className="text-[10px] text-[var(--text-muted)]">&bull; {profileMeta.tagline}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-mono text-[11px] font-bold text-[var(--text-secondary)]">
+                  {profileMeta.timeEstimate}
                 </span>
                 <button
                   type="button"
                   onClick={onEditProfile}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary/80 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[11px] font-bold text-[var(--text-secondary)] transition cursor-pointer"
                 >
-                  <PencilSimple size={13} />
+                  <Pencil size={11} className="text-indigo-400" />
                   <span>Edit</span>
                 </button>
               </div>
-
-              <div className="flex items-start justify-between gap-3 p-3 rounded-lg border border-border/80 bg-surface-1">
-                <div className="flex items-start gap-3 min-w-0">
-                  <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg border mt-0.5', profileStyle.iconBg, profileStyle.iconColor, profileStyle.iconBorder)}>
-                    <ProfileIcon size={18} weight={profileStyle.weight} />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-text-primary">
-                        {profileTitle}
-                      </span>
-                      {primaryProfile?.badge && (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-                          {primaryProfile.badge}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-text-muted mt-1 leading-normal">
-                      {profileTagline}
-                    </p>
-                  </div>
-                </div>
-
-                {timeEstimate && (
-                  <span className="shrink-0 font-mono text-[11px] px-2 py-0.5 rounded bg-surface-2 border border-border text-text-secondary">
-                    {timeEstimate}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Section 3: Included Modules */}
-            <div className="space-y-3 pt-5 border-t border-border/70">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-text-muted font-semibold">
-                  Included Modules ({moduleCount})
-                </span>
-                {isCustom && (
-                  <button
-                    type="button"
-                    onClick={onEditProfile}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary/80 transition-colors cursor-pointer"
-                  >
-                    <PencilSimple size={13} />
-                    <span>Customize</span>
-                  </button>
-                )}
-              </div>
-
-              {!isAdaptive && rawTools.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {rawTools.slice(0, 6).map((toolId) => (
-                    <span
-                      key={toolId}
-                      className="rounded-md border border-border bg-surface-2 px-2.5 py-1 text-xs font-mono text-text-secondary"
-                    >
-                      {toolLabel(toolId)}
-                    </span>
-                  ))}
-                  {rawTools.length > 6 && (
-                    <span className="rounded-md border border-border bg-surface-1 px-2 py-1 text-xs font-mono text-text-muted">
-                      +{rawTools.length - 6} more
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {isAdaptive && (
-                <div className="rounded-lg border border-border bg-surface-1 p-3 text-xs text-text-secondary space-y-1">
-                  <div className="font-semibold text-text-primary">Adaptive 3-Phase Execution</div>
-                  <p className="text-[11px] text-text-muted leading-relaxed">
-                    Runs reconnaissance first (Web Prober, Headers, DNS), AI evaluates technologies, then executes targeted vulnerability checks.
-                  </p>
-                </div>
-              )}
-
-              {isCustom && rawTools.length === 0 && (
-                <p className="text-xs text-amber-400">
-                  No individual tools configured yet. Click customize to select modules.
-                </p>
-              )}
-            </div>
-
-            {/* Section 4: Scan Options */}
-            <div className="space-y-3 pt-5 border-t border-border/70">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-text-muted font-semibold block">
-                Scan Options
-              </span>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="p-3 rounded-lg border border-border/80 bg-surface-1 flex items-center justify-between">
-                  <span className="text-text-muted">Execution Mode:</span>
-                  <span className="font-semibold text-text-primary capitalize">
-                    {mode === 'schedule' ? 'Scheduled trigger' : mode === 'bulk' ? 'Bulk manifest' : 'Single target'}
-                  </span>
-                </div>
-                <div className="p-3 rounded-lg border border-border/80 bg-surface-1 flex items-center justify-between">
-                  <span className="text-text-muted">Timing:</span>
-                  <span className="font-semibold text-text-primary">
-                    {mode === 'schedule' ? activeCron : 'Immediate on launch'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Schedule Mode Notifications */}
-              {mode === 'schedule' && (
-                <div className="pt-2 space-y-2">
-                  <span className="text-xs font-semibold text-text-secondary">
-                    Event Notifications
-                  </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div
-                      onClick={() => setNotifyComplete(!notifyComplete)}
-                      className={cn(
-                        'flex items-center justify-between p-3 rounded-lg border cursor-pointer transition-colors select-none',
-                        notifyComplete ? 'border-primary/40 bg-primary/5' : 'border-border bg-surface-1 hover:bg-surface-2'
-                      )}
-                    >
-                      <div>
-                        <span className="text-xs font-semibold text-text-primary block">On complete</span>
-                        <span className="text-[10px] text-text-muted">Alert on completion</span>
-                      </div>
-                      <GlowToggle value={notifyComplete} onChange={setNotifyComplete} />
-                    </div>
-
-                    <div
-                      onClick={() => setNotifyFail(!notifyFail)}
-                      className={cn(
-                        'flex items-center justify-between p-3 rounded-lg border cursor-pointer transition-colors select-none',
-                        notifyFail ? 'border-primary/40 bg-primary/5' : 'border-border bg-surface-1 hover:bg-surface-2'
-                      )}
-                    >
-                      <div>
-                        <span className="text-xs font-semibold text-text-primary block">On error</span>
-                        <span className="text-[10px] text-text-muted">Alert on scan failure</span>
-                      </div>
-                      <GlowToggle value={notifyFail} onChange={setNotifyFail} />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Bulk Mode: Save as Workspace Targets */}
-              {mode === 'bulk' && targetCount > 0 && setSaveAsTargets && (
-                <div className="pt-2 space-y-2">
-                  <div
-                    onClick={() => setSaveAsTargets?.(!saveAsTargets)}
-                    className={cn(
-                      'flex items-center gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors select-none',
-                      saveAsTargets ? 'border-primary/40 bg-primary/5' : 'border-border bg-surface-1 hover:bg-surface-2'
-                    )}
-                  >
-                    <div className={cn(
-                      'size-4 rounded shrink-0 border flex items-center justify-center transition-colors',
-                      saveAsTargets ? 'border-primary bg-primary text-text-inverse' : 'border-border-strong'
-                    )}>
-                      {saveAsTargets && <Check size={11} strokeWidth={3} className="text-white" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <span className="text-xs font-semibold text-text-primary block">
-                        Save {targetCount} host{targetCount !== 1 ? 's' : ''} to workspace registry
-                      </span>
-                      <span className="text-[11px] text-text-muted block">
-                        Track vulnerabilities and findings across scans
-                      </span>
-                    </div>
-                  </div>
-
-                  {saveAsTargets && setTargetTag && (
-                    <input
-                      type="text"
-                      value={targetTag ?? ''}
-                      onChange={e => setTargetTag(e.target.value)}
-                      placeholder="Target tag (e.g. production, web, internal)"
-                      className="w-full rounded-lg border border-border bg-surface-1 px-3 py-2 text-xs text-text-primary outline-none focus:border-primary"
-                    />
-                  )}
-                </div>
-              )}
             </div>
           </div>
 
-          {/* ── Right Column: Launch Summary Panel ── */}
-          <div className="rounded-xl border border-border bg-card p-5 shadow-xs space-y-4 lg:sticky lg:top-6">
-            <h3 className="text-sm font-bold text-text-primary tracking-tight">
-              Launch Summary
-            </h3>
+          {/* 3. Included Modules Card */}
+          <div className="p-3.5 sm:p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-2 transition-all hover:border-[var(--border-strong)]">
+            <div className="flex items-center gap-2">
+              <div className="size-7 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-default)] flex items-center justify-center shrink-0 shadow-2xs">
+                <Package size={15} strokeWidth={2.2} />
+              </div>
+              <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
+                Included Modules ({resolvedModules.length})
+              </h3>
+            </div>
 
-            <div className="space-y-3 text-xs divide-y divide-border/60">
-              <div className="flex items-center justify-between pb-2">
-                <span className="text-text-muted">Target</span>
-                <span className="font-mono font-semibold text-text-primary truncate max-w-[140px]">
-                  {mode === 'bulk' ? `${targetCount} targets` : target || '—'}
+            <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+              {resolvedModules.map((mod) => (
+                <span
+                  key={mod}
+                  className="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] text-[11px] font-bold font-mono tracking-tight"
+                >
+                  {mod}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* 4. Scan Options Card */}
+          <div className="p-3.5 sm:p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-2 transition-all hover:border-[var(--border-strong)]">
+            <div className="flex items-center gap-2">
+              <div className="size-7 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-default)] flex items-center justify-center shrink-0 shadow-2xs">
+                <Sliders size={15} strokeWidth={2.2} />
+              </div>
+              <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
+                Scan Options
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-0.5">
+              <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-between text-[11px]">
+                <span className="text-[var(--text-muted)] font-medium">Execution Mode</span>
+                <span className="font-bold text-indigo-400">{executionModeLabel}</span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-between text-[11px]">
+                <span className="text-[var(--text-muted)] font-medium">Timing</span>
+                <span className="font-bold text-[var(--text-primary)]">{timingLabel}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── RIGHT COLUMN: Launch Summary Card (4 Cols) ────────────── */}
+        <div className="lg:col-span-4 space-y-3">
+          <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-3 sticky top-2">
+            <div className="flex items-center gap-2">
+              <div className="size-7 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0 shadow-2xs">
+                <Rocket size={15} strokeWidth={2.4} />
+              </div>
+              <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
+                Launch Summary
+              </h3>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <div className="flex items-center justify-between py-1 border-b border-[var(--border-subtle)]">
+                <span className="text-[var(--text-muted)] font-medium">Target</span>
+                <span className="font-mono font-bold text-[var(--text-primary)] truncate max-w-[140px]" title={target}>
+                  {target.trim() || '—'}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between py-2">
-                <span className="text-text-muted">Profile</span>
-                <span className="font-semibold text-text-primary truncate max-w-[140px]">
-                  {profileTitle}
+              <div className="flex items-center justify-between py-1 border-b border-[var(--border-subtle)]">
+                <span className="text-[var(--text-muted)] font-medium">Profile</span>
+                <span className="font-bold text-[var(--text-primary)]">
+                  {profileMeta.name}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between py-2">
-                <span className="text-text-muted">Duration</span>
-                <span className="font-mono text-text-secondary">
-                  {timeEstimate || 'Variable'}
+              <div className="flex items-center justify-between py-1 border-b border-[var(--border-subtle)]">
+                <span className="text-[var(--text-muted)] font-medium">Est. Duration</span>
+                <span className="font-mono text-[var(--text-secondary)]">
+                  {profileMeta.timeEstimate}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between py-2">
-                <span className="text-text-muted">Modules</span>
-                <span className="font-mono text-text-secondary">
-                  {moduleCount} enabled
+              <div className="flex items-center justify-between py-1 border-b border-[var(--border-subtle)]">
+                <span className="text-[var(--text-muted)] font-medium">Modules</span>
+                <span className="font-mono text-[var(--text-secondary)]">
+                  {resolvedModules.length} modules
                 </span>
               </div>
 
-              <div className="flex items-center justify-between pt-2">
-                <span className="text-text-muted">Execution</span>
-                <span className="font-semibold text-emerald-500">
-                  {mode === 'schedule' ? 'Scheduled trigger' : 'Starts immediately'}
+              <div className="flex items-center justify-between py-1">
+                <span className="text-[var(--text-muted)] font-medium">Execution</span>
+                <span className="font-bold text-emerald-500 flex items-center gap-1 text-[11px]">
+                  <CheckCircle2 size={12} strokeWidth={2.5} />
+                  <span>Starts immediately</span>
                 </span>
               </div>
             </div>
 
-            {/* Reassurance Note */}
-            <p className="text-[11px] text-text-muted leading-normal pt-2 border-t border-border/70">
-              {mode === 'schedule'
-                ? 'The scan will run automatically according to the configured schedule.'
-                : 'The scan will start immediately after launch.'}
-            </p>
-
-            {/* Submit Error */}
-            {submitError && (
-              <div className="p-3 rounded-lg border border-red-500/30 bg-red-500/10 text-xs text-red-400 flex items-start gap-2">
-                <WarningCircle size={16} className="shrink-0 mt-0.5" />
-                <span className="leading-relaxed">{submitError}</span>
-              </div>
-            )}
+            {/* Info Alert Box */}
+            <div className="p-3 rounded-xl border border-indigo-500/20 bg-indigo-500/[0.04] flex items-start gap-2 text-xs text-[var(--text-secondary)]">
+              <Info size={14} className="text-indigo-400 shrink-0 mt-0.5" />
+              <p className="leading-relaxed m-0 text-[11px]">
+                The scan will start immediately after you click <strong>Launch Scan</strong>.
+              </p>
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
 }
+
+export default ReviewPanel;

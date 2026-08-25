@@ -1,21 +1,30 @@
-// src/components/new-scan/components/TargetStep.tsx
+// Path: src/components/new-scan/components/TargetStep.tsx
+// Authoritative Pentoolkit V2 Compact Target Scope Step with Big Input & Realtime Asset Auto-Match
+
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
-  Globe,
-  HardDrives,
-  Stack,
-  Check,
-  MagnifyingGlass,
-  WarningCircle,
+  Crosshair,
+  UploadCloud,
+  Search,
   X,
-} from '@phosphor-icons/react';
-import { ScanMode } from './ModeSwitcher';
-import BulkTargetsInput from './BulkTargetsInput';
+  Layers,
+  Globe,
+  HardDrive,
+  Check,
+  ArrowRight,
+  Sparkles,
+  Database,
+  Trash2,
+} from 'lucide-react';
+import { type ScanMode } from './ModeSwitcher';
+import { TargetSidebarCards } from './TargetSidebarCards';
 import { targetsAPI } from '@/features/targets/services/targets.service';
 import { relativeTime } from '@/lib/utils/time';
 import { cn } from '@/lib/cn';
+
+export type TargetType = 'domain' | 'ip' | 'cidr' | 'url' | 'unknown';
 
 interface SavedTarget {
   id: string;
@@ -23,8 +32,6 @@ interface SavedTarget {
   name?: string;
   is_group?: boolean;
   last_scanned_at?: string | null;
-  score?: number | null;
-  tags?: string[];
 }
 
 interface TargetStepProps {
@@ -36,36 +43,27 @@ interface TargetStepProps {
   error: string | null;
   clearError: () => void;
   onTargetSelect?: (host: string, id: string) => void;
-  targetPlaceholder?: string;
-  targetHint?: string;
-  onSubmit?: () => void;
+  onSubmit?: (overrideTarget?: string) => void;
 }
-
-export type TargetType = 'domain' | 'ip' | 'cidr' | 'ipv6' | 'unknown';
 
 export function classifyTarget(raw: string): { type: TargetType; label: string; isValid: boolean } | null {
   const v = raw.trim();
   if (!v) return null;
 
-  // IPv4 CIDR regex: e.g. 192.168.1.0/24, 10.0.0.0/8
+  if (v.startsWith('http://') || v.startsWith('https://')) {
+    return { type: 'url', label: 'URL', isValid: true };
+  }
+
   const ipv4CidrRegex = /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}\/(?:[0-9]|[1-2][0-9]|3[0-2])$/;
   if (ipv4CidrRegex.test(v)) {
     return { type: 'cidr', label: 'CIDR Range', isValid: true };
   }
 
-  // IPv4 Regex: e.g. 192.168.1.1, 10.0.0.1
   const ipv4Regex = /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
   if (ipv4Regex.test(v)) {
     return { type: 'ip', label: 'IP Address', isValid: true };
   }
 
-  // IPv6 Regex
-  const ipv6Regex = /^(([0-9a-fA-F]{1,4}:){7,7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:)|fe80:(:[0-9a-fA-F]{0,4}){0,4}%[0-9a-zA-Z]{1,}|::(ffff(:0{1,4}){0,1}:){0,1}((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])|([0-9a-fA-F]{1,4}:){1,4}:((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9]))$/;
-  if (v.includes(':') && ipv6Regex.test(v)) {
-    return { type: 'ipv6', label: 'IPv6 Address', isValid: true };
-  }
-
-  // Domain / Hostname regex
   const domainRegex = /^(localhost|(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,})$/;
   if (domainRegex.test(v)) {
     return { type: 'domain', label: 'Domain', isValid: true };
@@ -73,18 +71,6 @@ export function classifyTarget(raw: string): { type: TargetType; label: string; 
 
   return { type: 'unknown', label: 'Target', isValid: false };
 }
-
-function cleanTargetInput(raw: string): string {
-  let cleaned = raw.trim();
-  if (cleaned.startsWith('https://')) cleaned = cleaned.replace('https://', '');
-  else if (cleaned.startsWith('http://')) cleaned = cleaned.replace('http://', '');
-  if (cleaned.includes('/') && !/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(cleaned)) {
-    cleaned = cleaned.split('/')[0];
-  }
-  return cleaned;
-}
-
-type FilterTag = 'all' | 'domains' | 'ips' | 'recent' | 'unscanned';
 
 export default function TargetStep({
   mode,
@@ -95,531 +81,368 @@ export default function TargetStep({
   error,
   clearError,
   onTargetSelect,
-  targetPlaceholder,
-  targetHint,
   onSubmit,
 }: TargetStepProps) {
-  const isBulk = mode === 'bulk';
+  const [scopeMode, setScopeMode] = useState<'single' | 'multiple'>('single');
+  const [inputValue, setInputValue] = useState(target || '');
   const [savedTargets, setSavedTargets] = useState<SavedTarget[]>([]);
-  const [loadingTargets, setLoadingTargets] = useState(false);
-  const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
-  const [activeFilter, setActiveFilter] = useState<FilterTag>('all');
-  const [assetSearchQuery, setAssetSearchQuery] = useState('');
-  const [isEditing, setIsEditing] = useState<boolean>(() => !target.trim());
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Focus input automatically on page load
   useEffect(() => {
-    if (!target.trim()) {
-      setIsEditing(true);
-    }
-  }, [target]);
+    inputRef.current?.focus();
+  }, []);
 
+  // Load existing assets for instant search matching
   useEffect(() => {
-    if (isEditing) {
-      inputRef.current?.focus();
-    }
-  }, [isEditing, mode]);
-
-  useEffect(() => {
-    if (isBulk) return;
-    setLoadingTargets(true);
     targetsAPI
-      .list({ limit: 100 })
+      .list({ limit: 200 })
       .then((res) => {
-        const list = res.items as unknown as SavedTarget[];
+        const list = (res.items as unknown as SavedTarget[]) || [];
         setSavedTargets(list.filter((t) => !t.is_group));
       })
-      .catch(() => setSavedTargets([]))
-      .finally(() => setLoadingTargets(false));
-  }, [isBulk]);
+      .catch(() => setSavedTargets([]));
+  }, []);
 
-  const filteredTargets = useMemo(() => {
-    let list = savedTargets;
+  // Filter matching assets as the user types
+  const matchingAssets = useMemo(() => {
+    const q = inputValue.trim().toLowerCase();
+    if (!q || q.length < 2) return [];
+    return savedTargets
+      .filter((t) => t.host.toLowerCase().includes(q) || (t.name && t.name.toLowerCase().includes(q)))
+      .slice(0, 4);
+  }, [inputValue, savedTargets]);
 
-    // Apply tag filter
-    if (activeFilter === 'recent') {
-      list = list.filter((t) => !!t.last_scanned_at);
-    } else if (activeFilter === 'unscanned') {
-      list = list.filter((t) => !t.last_scanned_at);
-    } else if (activeFilter === 'domains') {
-      list = list.filter((t) => !/^\d{1,3}(\.\d{1,3}){3}$/.test(t.host));
-    } else if (activeFilter === 'ips') {
-      list = list.filter((t) => /^\d{1,3}(\.\d{1,3}){3}$/.test(t.host));
-    }
+  const classified = useMemo(() => classifyTarget(inputValue), [inputValue]);
 
-    // Apply asset specific search or target search if typed
-    const q = (assetSearchQuery || target).toLowerCase().trim();
-    if (q) {
-      list = list.filter(
-        (t) =>
-          t.host.toLowerCase().includes(q) ||
-          (t.name && t.name.toLowerCase().includes(q))
-      );
-    }
-
-    return list;
-  }, [savedTargets, activeFilter, assetSearchQuery, target]);
-
-  const classifiedTarget = useMemo(() => classifyTarget(target), [target]);
-
-  const selectedAsset = useMemo(() => {
-    return savedTargets.find(
-      (t) => t.id === selectedTargetId || t.host.toLowerCase() === target.trim().toLowerCase()
-    );
-  }, [savedTargets, selectedTargetId, target]);
-
-  const showSelectedCard = !isEditing && target.trim().length > 0 && classifiedTarget?.isValid;
-
-  const handleSelect = (t: SavedTarget) => {
-    setTarget(t.host);
-    setSelectedTargetId(t.id);
-    setIsEditing(false);
+  // Handle proceed on Single Target
+  const handleProceed = (overrideTarget?: string) => {
+    const val = (overrideTarget || inputValue).trim();
+    if (!val) return;
+    setInputValue(val);
+    setTarget(val);
+    setTargets(val);
     clearError();
-    if (onTargetSelect) onTargetSelect(t.host, t.id);
+    setShowSuggestions(false);
+    if (onSubmit) {
+      onSubmit(val);
+    }
   };
 
-  const handleInputChange = (val: string) => {
-    const cleaned = cleanTargetInput(val);
-    setTarget(cleaned);
-    setSelectedTargetId(null);
+  const handleSelectAsset = (asset: SavedTarget) => {
+    setInputValue(asset.host);
+    setTarget(asset.host);
+    setTargets(asset.host);
+    if (onTargetSelect) {
+      onTargetSelect(asset.host, asset.id);
+    }
     clearError();
+    setShowSuggestions(false);
+    if (onSubmit) {
+      onSubmit(asset.host);
+    }
   };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = (event.target?.result as string) || '';
+      const lines = content
+        .split(/[\r\n,]+/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      if (lines.length > 0) {
+        setScopeMode('multiple');
+        setTargets(lines.join('\n'));
+        setTarget(lines[0]);
+        clearError();
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const targetCount = scopeMode === 'multiple'
+    ? targets.split('\n').filter((t) => t.trim()).length
+    : (inputValue.trim() || target.trim() ? 1 : 0);
+
+  const isValid = targetCount > 0 && (scopeMode === 'multiple' || Boolean(classified?.isValid || target.trim()));
+
+  const assetTypeLabel = useMemo(() => {
+    if (scopeMode === 'multiple') {
+      const lines = targets.split('\n').filter((t) => t.trim());
+      if (lines.length === 0) return '—';
+      const types = new Set(lines.map((l) => classifyTarget(l)?.label || 'Target'));
+      return types.size === 1 ? Array.from(types)[0] : 'Mixed Scope';
+    }
+    return classified?.label || (target.trim() ? classifyTarget(target)?.label || 'Domain' : '—');
+  }, [scopeMode, targets, classified, target]);
+
+  const estimatedAssets = useMemo(() => {
+    if (targetCount === 0) return '—';
+    if (scopeMode === 'multiple') {
+      return `${targetCount} target${targetCount > 1 ? 's' : ''}`;
+    }
+    if (inputValue.includes('/24')) return '256 hosts (CIDR)';
+    if (inputValue.includes('/16')) return '65,536 hosts';
+    return '1 asset';
+  }, [targetCount, scopeMode, inputValue]);
 
   return (
-    <div className="flex-1 flex flex-col items-center pt-6 pb-8 px-4 sm:px-6 md:px-8 overflow-y-auto bg-surface-1">
-      <div key={mode} className="w-full max-w-[1050px] space-y-7 ptk-mode-switch">
-        {/* Section Header */}
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-text-primary tracking-tight">
-            {isBulk ? 'Target Manifest' : 'Target Scope'}
-          </h2>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            {isBulk
-              ? 'Paste hostnames or upload a manifest file (.txt, .csv) with automated deduplication.'
-              : 'Choose the target for this security assessment.'}
-          </p>
-        </div>
-
-        {/* Target Input Container */}
-        {isBulk ? (
-          <BulkTargetsInput
-            value={targets}
-            onChange={setTargets}
-            error={error}
-            onClear={clearError}
-          />
-        ) : showSelectedCard ? (
-          /* Selected Target Summary Card */
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider">
-                Target selected
-              </span>
+    <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      {/* ── LEFT COLUMN: Target Scope Card (Compact & High Impact) ──── */}
+      <div className="lg:col-span-8 p-5 sm:p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-5">
+        {/* Header & Mode Switcher Row */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="size-10 rounded-2xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 flex items-center justify-center shrink-0 shadow-2xs">
+              <Crosshair size={20} strokeWidth={2.4} />
             </div>
-
-            <div className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs transition-all">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                {/* Left: Icon + Hostname + Type & Metadata */}
-                <div className="flex items-start sm:items-center gap-3 min-w-0">
-                  <div className={cn(
-                    'size-11 rounded-xl flex items-center justify-center shrink-0 border mt-0.5 sm:mt-0',
-                    classifiedTarget?.type === 'ip' || classifiedTarget?.type === 'ipv6'
-                      ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/25'
-                      : classifiedTarget?.type === 'cidr'
-                        ? 'bg-purple-500/10 text-purple-500 border-purple-500/25'
-                        : 'bg-sky-500/10 text-sky-500 border-sky-500/25'
-                  )}>
-                    {classifiedTarget?.type === 'ip' || classifiedTarget?.type === 'ipv6' ? (
-                      <HardDrives size={22} weight="fill" />
-                    ) : classifiedTarget?.type === 'cidr' ? (
-                      <Stack size={22} weight="fill" />
-                    ) : (
-                      <Globe size={22} weight="fill" />
-                    )}
-                  </div>
-
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className="text-base sm:text-lg font-mono font-bold text-text-primary truncate">
-                        {target}
-                      </span>
-                      {selectedAsset?.name && (
-                        <span className="text-xs text-text-muted truncate">
-                          ({selectedAsset.name})
-                        </span>
-                      )}
-                      <span className={cn(
-                        'inline-flex items-center text-xs font-medium font-mono px-2.5 py-0.5 rounded-full border shrink-0',
-                        classifiedTarget?.type === 'ip' || classifiedTarget?.type === 'ipv6'
-                          ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/25'
-                          : classifiedTarget?.type === 'cidr'
-                            ? 'bg-purple-500/10 text-purple-500 border-purple-500/25'
-                            : 'bg-sky-500/10 text-sky-500 border-sky-500/25'
-                      )}>
-                        {classifiedTarget?.label ?? 'Target'}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2 text-xs text-text-muted mt-1.5 flex-wrap">
-                      <span className="inline-flex items-center gap-1 text-emerald-500 font-semibold">
-                        <Check size={14} weight="bold" />
-                        <span>Ready for scan</span>
-                      </span>
-                      <span className="text-border">·</span>
-                      <span>
-                        {selectedAsset?.last_scanned_at
-                          ? `Last scanned ${relativeTime(selectedAsset.last_scanned_at)}`
-                          : selectedAsset
-                            ? 'Never scanned'
-                            : 'Manual target'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right: Change target action */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsEditing(true);
-                    clearError();
-                  }}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-4 py-2 text-xs font-semibold text-text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-text-primary transition-colors cursor-pointer shrink-0 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-2xs"
-                >
-                  <span>Change target</span>
-                </button>
-              </div>
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">
+                Target Scope
+              </h2>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0">
+                Define the domain, IP address, URL, or CIDR range for assessment.
+              </p>
             </div>
           </div>
-        ) : (
-          <div className="space-y-6 sm:space-y-7">
-            {/* Primary Target Entry Section */}
-            <div className="space-y-2.5">
-              <label htmlFor="target-input" className="block text-xs sm:text-sm font-semibold text-text-primary">
-                What do you want to scan?
-              </label>
 
-              {/* Single Clean Input Control — neutral default, focused purple, error state */}
+          <div className="flex items-center gap-2">
+            {/* Scope Mode Pills */}
+            <div className="flex items-center gap-1 p-1 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/50">
+              <button
+                type="button"
+                onClick={() => setScopeMode('single')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  scopeMode === 'single'
+                    ? 'bg-gradient-to-r from-indigo-500/15 to-violet-500/15 text-indigo-400 border border-indigo-500/30 shadow-2xs'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <Crosshair size={13} />
+                <span>Single</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setScopeMode('multiple')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  scopeMode === 'multiple'
+                    ? 'bg-gradient-to-r from-indigo-500/15 to-violet-500/15 text-indigo-400 border border-indigo-500/30 shadow-2xs'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <Layers size={13} />
+                <span>Multiple (Bulk)</span>
+              </button>
+            </div>
+
+            {/* Import Manifest Button */}
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileUpload}
+              accept=".txt,.csv"
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition cursor-pointer shadow-2xs"
+              title="Upload text or CSV manifest"
+            >
+              <UploadCloud size={13} className="text-indigo-400" />
+              <span>Import</span>
+            </button>
+          </div>
+        </div>
+
+        {/* ── Big Input Field with Inline Continue Button ───────────── */}
+        {scopeMode === 'single' ? (
+          <div className="space-y-3 relative">
+            <div className="relative flex items-center">
               <div
                 className={cn(
-                  'flex items-center h-12 sm:h-[52px] rounded-xl border bg-card px-4 transition-all duration-150 shadow-2xs',
+                  'flex items-center w-full h-14 sm:h-16 rounded-2xl border bg-[var(--bg-elevated)] px-4 sm:px-5 transition-all shadow-xs',
                   error
-                    ? 'border-red-500/80 focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-500/20'
-                    : 'border-border hover:border-border-strong focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20'
+                    ? 'border-rose-500 ring-2 ring-rose-500/20'
+                    : 'border-[var(--border-default)] focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20'
                 )}
               >
-                <MagnifyingGlass
-                  size={19}
-                  weight="bold"
-                  className="mr-3 shrink-0 text-text-muted transition-colors"
-                />
+                <Search size={20} className="text-indigo-400 mr-3 shrink-0" strokeWidth={2.4} />
+
                 <input
-                  id="target-input"
                   ref={inputRef}
+                  autoFocus
                   type="text"
-                  value={target}
-                  onChange={(e) => handleInputChange(e.target.value)}
+                  value={inputValue}
+                  onChange={(e) => {
+                    setInputValue(e.target.value);
+                    setTarget(e.target.value);
+                    clearError();
+                    setShowSuggestions(true);
+                  }}
+                  onFocus={() => setShowSuggestions(true)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
                       e.stopPropagation();
-                      if (target.trim() && classifiedTarget?.isValid) {
-                        setIsEditing(false);
-                        clearError();
-                      } else if (target.trim()) {
-                        onSubmit?.();
-                      }
+                      handleProceed();
                     }
                   }}
-                  placeholder={targetPlaceholder ?? 'Enter a domain, IP address, or CIDR range'}
-                  aria-invalid={!!error}
-                  aria-describedby="target-examples target-feedback target-error"
-                  className="flex-1 bg-transparent border-0 outline-none shadow-none ring-0 text-[16px] sm:text-[17px] font-medium font-mono text-text-primary placeholder:text-[14px] sm:placeholder:text-[15px] placeholder:font-normal placeholder:font-sans placeholder:text-text-muted p-0 !outline-none !shadow-none !border-none min-w-0"
-                  style={{ outline: 'none', border: 'none', boxShadow: 'none' }}
+                  placeholder="Enter domain, IP address, URL, or CIDR range..."
+                  className="flex-1 bg-transparent border-0 outline-none text-base sm:text-lg font-mono font-bold text-[var(--text-primary)] placeholder:font-sans placeholder:text-xs sm:placeholder:text-sm placeholder:font-normal placeholder:text-[var(--text-muted)] min-w-0"
                 />
 
-                {/* Target Type Badge if valid */}
-                {classifiedTarget?.isValid && (
-                  <span className={cn(
-                    'hidden sm:inline-flex items-center text-xs font-semibold font-mono px-2.5 py-0.5 rounded-md border shrink-0 select-none mr-1.5',
-                    classifiedTarget.type === 'ip' || classifiedTarget.type === 'ipv6'
-                      ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/25'
-                      : classifiedTarget.type === 'cidr'
-                        ? 'bg-purple-500/10 text-purple-500 border-purple-500/25'
-                        : 'bg-sky-500/10 text-sky-500 border-sky-500/25'
-                  )}>
-                    {classifiedTarget.label}
+                {/* Target Type Badge */}
+                {classified?.isValid && (
+                  <span className="hidden sm:inline-flex items-center text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 mr-2 shrink-0">
+                    {classified.label}
                   </span>
                 )}
 
-                {target.trim() && (
+                {inputValue && (
                   <button
                     type="button"
-                    onClick={() => handleInputChange('')}
-                    className="rounded p-1 text-text-muted hover:bg-surface-2 hover:text-text-primary transition-colors ml-1 cursor-pointer"
-                    aria-label="Clear target"
+                    onClick={() => {
+                      setInputValue('');
+                      setTarget('');
+                      clearError();
+                    }}
+                    className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] transition cursor-pointer mr-2"
                   >
-                    <X size={15} />
+                    <X size={16} />
                   </button>
                 )}
+
+                {/* Next / Continue Action Button (Big & Prominent) */}
+                <button
+                  type="button"
+                  onClick={() => handleProceed()}
+                  disabled={!inputValue.trim()}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-black shadow-md shadow-indigo-500/25 transition-all cursor-pointer shrink-0"
+                >
+                  <span>Continue</span>
+                  <ArrowRight size={15} strokeWidth={2.6} />
+                </button>
               </div>
+            </div>
 
-              {/* Status / Validation Feedback */}
-              {error ? (
-                <div id="target-error" className="flex items-center gap-1.5 text-xs font-semibold text-red-500 pt-0.5" role="alert">
-                  <WarningCircle size={14} weight="fill" className="shrink-0" />
-                  <span>{error}</span>
+            {/* Instant Real-Time Asset Match Suggestions */}
+            {showSuggestions && matchingAssets.length > 0 && (
+              <div className="absolute left-0 right-0 top-full mt-1 z-30 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xl overflow-hidden divide-y divide-[var(--border-subtle)] animate-in fade-in zoom-in-95 duration-150">
+                <div className="p-2.5 bg-[var(--bg-elevated)]/50 flex items-center justify-between text-[11px] font-bold text-[var(--text-muted)]">
+                  <span className="flex items-center gap-1.5 text-indigo-400">
+                    <Sparkles size={13} />
+                    Matching Workspace Inventory Assets ({matchingAssets.length})
+                  </span>
+                  <span className="text-[10px] text-[var(--text-muted)]">Click to auto-select</span>
                 </div>
-              ) : target.trim() && classifiedTarget?.isValid ? (
-                <div id="target-feedback" className="flex items-center gap-1.5 text-xs text-text-secondary pt-0.5">
-                  <Check size={13} weight="bold" className="text-primary shrink-0" />
-                  <span>Valid {classifiedTarget.label.toLowerCase()}</span>
-                </div>
-              ) : target.trim() && !classifiedTarget?.isValid ? (
-                <div id="target-feedback" className="flex items-center gap-1.5 text-xs text-text-muted pt-0.5">
-                  <span>Enter a valid domain, IP address, or CIDR range.</span>
-                </div>
-              ) : null}
-
-              {/* Inline Examples */}
-              <div id="target-examples" className="flex flex-wrap items-center gap-2 text-xs text-text-muted pt-1">
-                <span className="text-text-muted font-medium text-xs">Examples:</span>
-                {['domain.com', '192.168.1.1', '10.0.0.0/24'].map((fmt) => (
-                  <button
-                    key={fmt}
-                    type="button"
-                    onClick={() => handleInputChange(fmt)}
-                    className="inline-flex items-center px-2.5 py-1 rounded-md font-mono text-xs font-medium text-text-secondary hover:text-text-primary bg-surface-2 hover:bg-surface-2/80 border border-border transition-colors cursor-pointer"
+                {matchingAssets.map((asset) => (
+                  <div
+                    key={asset.id}
+                    onClick={() => handleSelectAsset(asset)}
+                    className="p-3 hover:bg-[var(--bg-elevated)]/80 cursor-pointer flex items-center justify-between transition-colors"
                   >
-                    {fmt}
-                  </button>
+                    <div className="flex items-center gap-2.5">
+                      <div className="size-7 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center shrink-0">
+                        <Globe size={14} />
+                      </div>
+                      <div>
+                        <span className="font-mono text-xs font-bold text-[var(--text-primary)] block">
+                          {asset.host}
+                        </span>
+                        {asset.name && (
+                          <span className="text-[10px] text-[var(--text-muted)] block">
+                            Asset: {asset.name}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {asset.last_scanned_at && (
+                        <span className="text-[10px] font-mono text-[var(--text-muted)] hidden sm:inline">
+                          Scanned {relativeTime(asset.last_scanned_at)}
+                        </span>
+                      )}
+                      <span className="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-400 text-[11px] font-bold">
+                        Select &amp; Next
+                      </span>
+                    </div>
+                  </div>
                 ))}
               </div>
+            )}
+
+            {/* Clickable Example Chips */}
+            <div className="flex items-center gap-2 flex-wrap text-xs text-[var(--text-muted)] pt-0.5">
+              <span className="font-medium text-[11px]">Examples:</span>
+              {['example.com', '192.168.1.1', '10.0.0.0/24', 'https://app.example.com'].map((ex) => (
+                <button
+                  key={ex}
+                  type="button"
+                  onClick={() => {
+                    setInputValue(ex);
+                    setTarget(ex);
+                    clearError();
+                  }}
+                  className="px-2.5 py-0.5 rounded-lg font-mono text-[11px] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--border-subtle)] transition cursor-pointer"
+                >
+                  {ex}
+                </button>
+              ))}
             </div>
-
-            {/* Subtle Divider */}
-            <div className="relative flex items-center justify-center my-6 sm:my-7">
-              <div className="w-full border-t border-border" />
-              <span className="absolute bg-surface-1 px-3 text-xs font-medium text-text-muted">
-                or choose an existing asset
-              </span>
-            </div>
-
-            {/* Saved Workspace Assets Card (Secondary Path) */}
-            <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
-              {/* Panel Header */}
-              <div className="border-b border-border bg-card p-4 sm:p-5 space-y-3.5">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm sm:text-[15px] font-bold text-text-primary">
-                      Workspace Assets
-                    </h3>
-                    <p className="text-xs text-text-secondary mt-0.5">
-                      Choose an existing asset from your workspace.
-                    </p>
-                  </div>
-                  <span className="text-xs font-semibold text-text-muted px-2.5 py-0.5 rounded-full bg-surface-2 border border-border shrink-0">
-                    {filteredTargets.length} available
-                  </span>
-                </div>
-
-                {/* Filter Toolbar & Search */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                  {/* Category Filter Segments */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
-                    {(
-                      [
-                        { id: 'all', label: 'All' },
-                        { id: 'domains', label: 'Domains' },
-                        { id: 'ips', label: 'IPs' },
-                        { id: 'recent', label: 'Scanned' },
-                        { id: 'unscanned', label: 'Unscanned' },
-                      ] as { id: FilterTag; label: string }[]
-                    ).map((f) => {
-                      const isActive = activeFilter === f.id;
-                      return (
-                        <button
-                          key={f.id}
-                          type="button"
-                          onClick={() => setActiveFilter(f.id)}
-                          className={cn(
-                            'h-8 px-3 rounded-lg text-xs font-medium transition-all duration-150 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                            isActive
-                              ? 'bg-primary/10 text-primary font-bold border border-primary/25 shadow-2xs'
-                              : 'text-text-muted hover:text-text-primary hover:bg-surface-2'
-                          )}
-                        >
-                          {f.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Asset Search Input */}
-                  <div className="flex items-center h-8 w-full sm:w-60 rounded-lg border border-border bg-card px-2.5 text-xs text-text-primary focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
-                    <MagnifyingGlass size={14} className="mr-2 text-text-muted shrink-0" />
-                    <input
-                      type="text"
-                      value={assetSearchQuery}
-                      onChange={(e) => setAssetSearchQuery(e.target.value)}
-                      placeholder="Search assets"
-                      aria-label="Search workspace assets"
-                      className="bg-transparent border-0 outline-none shadow-none ring-0 text-xs text-text-primary placeholder:text-text-muted w-full p-0 !outline-none !shadow-none !border-none"
-                    />
-                    {assetSearchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setAssetSearchQuery('')}
-                        className="text-text-muted hover:text-text-primary ml-1 cursor-pointer"
-                        aria-label="Clear asset search"
-                      >
-                        <X size={13} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Target List */}
-              <div
-                role="radiogroup"
-                aria-label="Workspace assets"
-                className="max-h-80 overflow-y-auto divide-y divide-border"
+          </div>
+        ) : (
+          /* Multiple Targets (Bulk) Mode */
+          <div className="space-y-3">
+            <textarea
+              rows={5}
+              placeholder="Paste targets (one per line):&#10;api.example.com&#10;192.168.1.0/24&#10;https://portal.myorg.io"
+              value={targets}
+              onChange={(e) => {
+                setTargets(e.target.value);
+                const first = e.target.value.split('\n').map((l) => l.trim()).filter(Boolean)[0] || '';
+                setTarget(first);
+                clearError();
+              }}
+              className="w-full p-4 text-xs font-mono rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition shadow-2xs"
+            />
+            <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+              <span>{targets.split('\n').filter((l) => l.trim()).length} targets loaded</span>
+              <button
+                type="button"
+                onClick={() => handleProceed()}
+                disabled={!targets.trim()}
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 disabled:opacity-40 text-white font-bold transition cursor-pointer shadow-md shadow-indigo-500/25"
               >
-                {loadingTargets ? (
-                  <div className="p-4 space-y-3">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="flex items-center justify-between py-2 animate-pulse">
-                        <div className="flex items-center gap-3">
-                          <div className="size-4 rounded-full bg-surface-2" />
-                          <div className="size-8 rounded-lg bg-surface-2" />
-                          <div className="space-y-1.5">
-                            <div className="h-3.5 w-36 rounded bg-surface-2" />
-                            <div className="h-2.5 w-24 rounded bg-surface-2" />
-                          </div>
-                        </div>
-                        <div className="h-5 w-16 rounded bg-surface-2" />
-                      </div>
-                    ))}
-                  </div>
-                ) : filteredTargets.length === 0 ? (
-                  <div className="py-8 px-4 text-center space-y-1.5">
-                    <p className="text-xs sm:text-sm font-semibold text-text-primary">
-                      {assetSearchQuery || activeFilter !== 'all'
-                        ? 'No assets found'
-                        : 'No workspace assets yet'}
-                    </p>
-                    <p className="text-xs text-text-muted">
-                      {assetSearchQuery || activeFilter !== 'all'
-                        ? 'Try changing your filters or search.'
-                        : 'Add a target manually above or create an asset from Targets.'}
-                    </p>
-                  </div>
-                ) : (
-                  filteredTargets.map((t) => {
-                    const isSelected = target.trim() === t.host || selectedTargetId === t.id;
-                    const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(t.host);
-                    const isCidr = /^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(t.host);
-                    const typeStr = isCidr ? 'CIDR range' : isIp ? 'IP address' : 'Domain';
-                    const scanStr = t.last_scanned_at
-                      ? `Last scanned ${relativeTime(t.last_scanned_at)}`
-                      : 'Never scanned';
-
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={isSelected}
-                        aria-label={`${t.host}, ${typeStr}, ${scanStr}`}
-                        onClick={() => handleSelect(t)}
-                        className={cn(
-                          'group w-full flex items-center justify-between px-4 sm:px-5 py-3 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset select-none',
-                          isSelected
-                            ? 'bg-primary/[0.05] border-l-2 border-l-primary'
-                            : 'hover:bg-surface-1 border-l-2 border-l-transparent'
-                        )}
-                      >
-                        {/* Left: Radio + Colorful Icon + Host / Metadata */}
-                        <div className="flex items-center gap-3 min-w-0">
-                          {/* Radio indicator */}
-                          <span
-                            className={cn(
-                              'size-4 rounded-full flex items-center justify-center shrink-0 transition-all duration-150',
-                              isSelected
-                                ? 'border-2 border-primary bg-primary text-white'
-                                : 'border border-border bg-card group-hover:border-border-strong'
-                            )}
-                          >
-                            {isSelected && <span className="size-1.5 rounded-full bg-white" />}
-                          </span>
-
-                          {/* Asset type colorful icon badge */}
-                          <span className={cn(
-                            'flex size-8 shrink-0 items-center justify-center rounded-lg border transition-all duration-150',
-                            isSelected
-                              ? isIp
-                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
-                                : isCidr
-                                  ? 'bg-purple-600 text-white border-purple-600 shadow-2xs'
-                                  : 'bg-sky-500 text-white border-sky-500 shadow-2xs'
-                              : isIp
-                                ? 'bg-indigo-500/10 text-indigo-500 border-indigo-500/25 group-hover:scale-105'
-                                : isCidr
-                                  ? 'bg-purple-500/10 text-purple-500 border-purple-500/25 group-hover:scale-105'
-                                  : 'bg-sky-500/10 text-sky-500 border-sky-500/25 group-hover:scale-105'
-                          )}>
-                            {isIp ? (
-                              <HardDrives size={16} weight="fill" />
-                            ) : isCidr ? (
-                              <Stack size={16} weight="fill" />
-                            ) : (
-                              <Globe size={16} weight="fill" />
-                            )}
-                          </span>
-
-                          {/* Asset labels */}
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className={cn('text-xs sm:text-sm font-mono truncate', isSelected ? 'font-bold text-text-primary' : 'font-semibold text-text-primary')}>
-                                {t.host}
-                              </span>
-                              {t.name && (
-                                <span className="text-xs text-text-muted truncate">
-                                  ({t.name})
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs text-text-muted mt-0.5 m-0 leading-tight">
-                              {typeStr} · {scanStr}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Right: Status badge */}
-                        <div className="shrink-0 ml-3">
-                          {isSelected ? (
-                            <span className="inline-flex items-center text-xs font-semibold text-primary px-2.5 py-1 rounded-md bg-primary/10 border border-primary/20">
-                              Selected
-                            </span>
-                          ) : t.last_scanned_at ? (
-                            <span className="inline-flex items-center text-xs font-medium text-text-secondary px-2.5 py-0.5 rounded-md bg-surface-2 border border-border/80">
-                              Scanned
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center text-xs font-medium text-text-muted px-2.5 py-0.5 rounded-md bg-surface-2/60 border border-border/50">
-                              Unscanned
-                            </span>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
+                Continue to Scan Profile &rarr;
+              </button>
             </div>
           </div>
         )}
+
+        {/* Validation / Error Notice */}
+        {error && (
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 text-xs font-medium">
+            {error}
+          </div>
+        )}
+      </div>
+
+      {/* ── RIGHT COLUMN: Sidebar Cards (Compact) ────────────────────── */}
+      <div className="lg:col-span-4">
+        <TargetSidebarCards
+          targetCount={targetCount}
+          assetTypeLabel={assetTypeLabel}
+          estimatedAssets={estimatedAssets}
+          isValid={isValid}
+        />
       </div>
     </div>
   );

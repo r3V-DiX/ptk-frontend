@@ -12,6 +12,7 @@
  * the new backend endpoint exists to avoid (see the Chunk 2A/2B reports).
  */
 
+import { Globe } from 'lucide-react';
 import { TableRow, TableCell } from '@/components/ui/Table';
 import { relativeTime, formatDateTime } from '@/lib/utils/time';
 import { getPresetInfo } from '@/app/dashboard/reports/shared';
@@ -71,24 +72,29 @@ export function ReportsTableRow({ item, onView, onDownload, downloadingKeys }: R
       }}
       className={`transition-colors duration-150 ease-out group ${
         hasUsableArtifact
-          ? 'cursor-pointer hover:bg-[var(--accent-subtle)]/40 focus-visible:bg-[var(--accent-subtle)]/50 focus-visible:outline-none'
+          ? 'cursor-pointer hover:bg-[var(--bg-hover)]/70 focus-visible:bg-[var(--bg-hover)] focus-visible:outline-none'
           : 'hover:bg-[var(--bg-elevated)]/40'
       }`}
       onClick={() => hasUsableArtifact && onView(item.scan_id)}
     >
-      {/* Target / Assessment (Primary Identity) */}
-      <TableCell className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.target}`}>
-        <div className="font-semibold text-[13px] text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] group-focus-within:text-[var(--accent-primary)] transition-colors duration-150 ease-out truncate max-w-[320px]">
-          {item.target.display_name}
-        </div>
-        <div className="text-[11px] text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 flex-wrap">
-          <span className="font-normal text-[var(--text-secondary)]">
-            {preset.label}
-          </span>
-          <span className="text-[var(--text-faint)]">·</span>
-          <span className={item.source === 'scheduled' ? 'text-[var(--accent-primary)] font-medium' : 'text-[var(--text-muted)]'}>
-            {sourceLabel}
-          </span>
+      {/* Target / Assessment (Primary Identity with Globe Icon) */}
+      <TableCell className={`py-3 px-4 sm:px-5 ${REPORT_COLUMN_CLASSES.target}`}>
+        <div className="flex items-center gap-3">
+          <div className="size-7 sm:size-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] flex items-center justify-center shrink-0 shadow-2xs group-hover:border-indigo-500/30 group-hover:text-indigo-400 transition-colors">
+            <Globe size={14} strokeWidth={2} />
+          </div>
+          <div className="min-w-0">
+            <div className="font-bold text-xs sm:text-[13px] text-[var(--text-primary)] group-hover:text-indigo-400 transition-colors duration-150 truncate max-w-[280px]">
+              {item.target.display_name}
+            </div>
+            <div className="text-[11px] text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 truncate">
+              <span className="font-normal text-[var(--text-secondary)]">{preset.label}</span>
+              <span className="text-[var(--text-faint)]">&bull;</span>
+              <span className={item.source === 'scheduled' ? 'text-indigo-400 font-medium' : 'text-[var(--text-muted)]'}>
+                {sourceLabel}
+              </span>
+            </div>
+          </div>
         </div>
       </TableCell>
 

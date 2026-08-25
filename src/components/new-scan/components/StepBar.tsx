@@ -1,10 +1,10 @@
-'use client';
 // Path: src/components/new-scan/components/StepBar.tsx
-// Chunk 2: Modern Enterprise Workflow Stepper with connecting progress lines,
-// accessible navigation, and clear step states (current, completed, upcoming).
+// Authoritative Pentoolkit V2 Workflow Stepper with Step Subtitles (Matching Reference UI)
+
+'use client';
 
 import React from 'react';
-import { Check } from '@phosphor-icons/react';
+import { Check } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 export interface StepBarProps {
@@ -14,6 +14,15 @@ export interface StepBarProps {
   className?: string;
 }
 
+const STEP_SUBTITLES: Record<string, string> = {
+  'Target': 'Define the scope',
+  'Target Scope': 'Define the scope',
+  'Recurrence': 'Set schedule & cron',
+  'Scan Profile': 'Choose how to scan',
+  'Tool Pipeline': 'Configure tools',
+  'Review & Launch': 'Confirm and start',
+};
+
 export function StepBar({
   steps,
   current,
@@ -22,15 +31,16 @@ export function StepBar({
 }: StepBarProps) {
   return (
     <nav
-      aria-label="Scan creation progress"
+      aria-label="Scan creation workflow progress"
       className={cn('w-full select-none', className)}
     >
       <ol className="flex items-center w-full list-none p-0 m-0">
         {steps.map((label, i) => {
           const isCompleted = i < current;
-          const isCurrent   = i === current;
+          const isCurrent = i === current;
           const isClickable = isCompleted;
-          const isLast      = i === steps.length - 1;
+          const isLast = i === steps.length - 1;
+          const subtitle = STEP_SUBTITLES[label] || `Step ${i + 1}`;
 
           return (
             <li
@@ -40,65 +50,62 @@ export function StepBar({
                 isLast ? 'shrink-0' : 'flex-1 min-w-0'
               )}
             >
-              {/* ── Step Button / Node ── */}
+              {/* ── Step Node Button ──────────────────────────────────── */}
               <button
                 type="button"
                 disabled={!isClickable}
                 onClick={() => isClickable && onStepClick(i)}
                 aria-current={isCurrent ? 'step' : undefined}
-                aria-disabled={!isClickable}
-                aria-label={`Step ${i + 1}: ${label}${isCurrent ? ' (Current step)' : isCompleted ? ' (Completed, click to navigate back)' : ' (Upcoming)'}`}
                 className={cn(
-                  'group inline-flex items-center gap-2 sm:gap-2.5 rounded-lg py-1 px-1 transition-all duration-150 shrink-0 text-left',
-                  isClickable
-                    ? 'cursor-pointer hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
-                    : isCurrent
-                      ? 'cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
-                      : 'cursor-default'
+                  'group inline-flex items-center gap-3 rounded-2xl p-1.5 transition-all duration-150 shrink-0 text-left cursor-default',
+                  isClickable && 'cursor-pointer hover:bg-[var(--bg-elevated)]/60'
                 )}
               >
-                {/* Number / Check Circle (28–32px) */}
+                {/* Number Circle Badge */}
                 <span
                   className={cn(
-                    'flex size-7 sm:size-8 items-center justify-center rounded-full text-xs font-bold transition-all duration-150 shrink-0',
+                    'flex size-9 sm:size-10 items-center justify-center rounded-full text-sm font-black transition-all shrink-0',
                     isCurrent
-                      ? 'bg-primary text-white shadow-xs ring-2 ring-primary/25 ring-offset-1 ring-offset-background'
+                      ? 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/30 ring-4 ring-indigo-500/15'
                       : isCompleted
-                        ? 'bg-primary/15 text-primary border border-primary/30 group-hover:bg-primary/25 group-hover:border-primary/50'
-                        : 'bg-surface-2 text-text-muted border border-border'
+                      ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
+                      : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-default)]'
                   )}
                 >
                   {isCompleted ? (
-                    <Check size={13} weight="bold" className="text-primary" />
+                    <Check size={16} strokeWidth={3} className="text-indigo-400" />
                   ) : (
                     <span>{i + 1}</span>
                   )}
                 </span>
 
-                {/* Step Label (13–14px) */}
-                <span
-                  className={cn(
-                    'text-xs sm:text-[13px] md:text-sm transition-colors duration-150 whitespace-nowrap',
-                    isCurrent
-                      ? 'font-semibold text-text-primary'
-                      : isCompleted
-                        ? 'font-medium text-text-secondary group-hover:text-text-primary'
-                        : 'font-normal text-text-muted'
-                  )}
-                >
-                  {label}
-                </span>
+                {/* Step Title & Subtitle */}
+                <div className="flex flex-col">
+                  <span
+                    className={cn(
+                      'text-xs sm:text-sm font-bold tracking-tight transition-colors whitespace-nowrap',
+                      isCurrent
+                        ? 'text-[var(--text-primary)]'
+                        : isCompleted
+                        ? 'text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
+                        : 'text-[var(--text-muted)]'
+                    )}
+                  >
+                    {label}
+                  </span>
+                  <span className="text-[11px] text-[var(--text-muted)] hidden sm:block whitespace-nowrap">
+                    {subtitle}
+                  </span>
+                </div>
               </button>
 
-              {/* ── Connecting Progress Line (between step nodes) ── */}
+              {/* ── Connecting Line ──────────────────────────────────── */}
               {!isLast && (
                 <div
                   aria-hidden="true"
                   className={cn(
-                    'flex-1 h-[2px] mx-2 sm:mx-3 md:mx-4 transition-colors duration-200 rounded-full',
-                    i < current
-                      ? 'bg-primary'
-                      : 'bg-border'
+                    'flex-1 h-[2px] mx-3 sm:mx-6 md:mx-8 transition-colors duration-200 rounded-full',
+                    i < current ? 'bg-indigo-500' : 'bg-[var(--border-subtle)]'
                   )}
                 />
               )}
