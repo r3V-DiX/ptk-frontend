@@ -41,7 +41,7 @@ export default function NotFound() {
     { label: 'Target Inventory', href: '/dashboard/targets', icon: Crosshair },
     { label: 'Vulnerability Findings', href: '/dashboard/findings', icon: Bug },
     { label: 'Executive Reports', href: '/dashboard/reports', icon: FileText },
-    { label: 'Plans & Billing', href: '/dashboard/org-settings?tab=billing', icon: CreditCard },
+    { label: 'Plans & Billing', href: '/dashboard/billing', icon: CreditCard },
     { label: 'Organization Settings', href: '/dashboard/org-settings', icon: Settings },
   ];
 

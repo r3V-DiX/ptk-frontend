@@ -54,7 +54,7 @@ function BulkScansLockedPreview() {
 
           <div className="flex items-center gap-2.5 flex-wrap">
             <Link
-              href="/dashboard/org-settings?tab=billing"
+              href="/dashboard/billing"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all cursor-pointer shadow-xs no-underline"
             >
               <Zap size={13} className="fill-current" />
@@ -107,7 +107,7 @@ function BulkScansLockedPreview() {
           Scale Vulnerability Audits Across Your Entire Perimeter
         </h2>
         <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-2 max-w-xl mx-auto leading-relaxed">
-          Upgrade your organization subscription to launch distributed perimeter sweeps, scan hundreds of IP addresses and web applications simultaneously, and generate aggregated compliance reports.
+          Upgrade your subscription to launch distributed perimeter sweeps, scan hundreds of IP addresses and web applications simultaneously, and generate aggregated compliance reports.
         </p>
 
         {/* Feature Cards Grid */}
@@ -152,17 +152,17 @@ function BulkScansLockedPreview() {
         {/* CTA Buttons */}
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
           <Link
-            href="/dashboard/org-settings?tab=billing"
+            href="/dashboard/billing"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] text-xs font-bold transition-all shadow-xs no-underline"
           >
             <span>Upgrade to Pro Plan</span>
             <ArrowRight size={14} />
           </Link>
           <Link
-            href="/dashboard/org-settings?tab=billing"
+            href="/dashboard/billing"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-6 py-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] text-xs font-bold transition-all no-underline shadow-2xs"
           >
-            <span>Compare Organization Tiers</span>
+            <span>View Plan Details</span>
           </Link>
         </div>
       </div>

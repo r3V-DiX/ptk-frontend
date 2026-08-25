@@ -142,7 +142,7 @@ export function UpgradePrompt({
           </p>
         </div>
         <Link
-          href="/dashboard/org-settings?tab=billing"
+          href="/dashboard/billing"
           className="px-5 py-2 rounded-xl text-xs font-bold bg-[var(--sev-critical-text)] text-white hover:opacity-90 transition-opacity no-underline shadow-xs"
         >
           Review Account Status
@@ -166,7 +166,7 @@ export function UpgradePrompt({
           </div>
         </div>
         <Link
-          href="/dashboard/org-settings?tab=billing"
+          href="/dashboard/billing"
           className="text-xs font-bold text-[var(--accent-primary-text)] hover:underline flex items-center gap-1 flex-shrink-0"
         >
           <span>Unlock</span> <ArrowRight size={13} />
@@ -180,7 +180,7 @@ export function UpgradePrompt({
   const meta = FEATURE_CONFIG[normalizedKey] ?? {
     icon: Lock,
     badge: `${requiredTier.toUpperCase()} TIER CAPABILITY`,
-    headerSub: description ?? `Access enterprise-grade ${featureName} capabilities by upgrading your organization subscription.`,
+    headerSub: description ?? `Access enterprise-grade ${featureName} capabilities by upgrading your subscription.`,
     metrics: [
       { label: 'Security Level', value: 'Enterprise', sub: 'Dedicated audit engine', icon: ShieldCheck },
       { label: 'Access Tier', value: requiredTier.toUpperCase(), sub: 'Organization-wide entitlement', icon: Zap },
@@ -222,7 +222,7 @@ export function UpgradePrompt({
 
           <div className="flex items-center gap-2.5 flex-wrap">
             <Link
-              href="/dashboard/org-settings?tab=billing"
+              href="/dashboard/billing"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all cursor-pointer shadow-xs no-underline"
             >
               <Zap size={13} className="fill-current" />
@@ -270,7 +270,7 @@ export function UpgradePrompt({
           Unlock Full {featureName} Capabilities
         </h2>
         <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-2 max-w-xl mx-auto leading-relaxed">
-          {description ?? `Upgrade your organization subscription to activate ${featureName} and streamline your security operations.`}
+          {description ?? `Upgrade your subscription to activate ${featureName} and streamline your security operations.`}
         </p>
 
         {/* Feature Cards Grid */}
@@ -293,17 +293,17 @@ export function UpgradePrompt({
         {/* CTA Buttons */}
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
           <Link
-            href="/dashboard/org-settings?tab=billing"
+            href="/dashboard/billing"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] text-xs font-bold transition-all shadow-xs no-underline"
           >
             <span>Upgrade to {requiredTier.toUpperCase()}</span>
             <ArrowRight size={14} />
           </Link>
           <Link
-            href="/dashboard/org-settings?tab=billing"
+            href="/dashboard/billing"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-6 py-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] text-xs font-bold transition-all no-underline shadow-2xs"
           >
-            <span>Compare Organization Tiers</span>
+            <span>Compare All Tiers</span>
           </Link>
         </div>
       </div>
