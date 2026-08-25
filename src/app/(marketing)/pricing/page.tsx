@@ -254,6 +254,9 @@ export default function PricingPage() {
         toastSuccess(`Plan successfully upgraded to ${plan.name}! Your workspace quotas and features are now active.`);
         await refetchPolicy();
         setUpgradingId(null);
+        setTimeout(() => {
+          router.push('/dashboard');
+        }, 1200);
       },
       onError: (errorMsg) => {
         toastError(errorMsg);
@@ -263,6 +266,7 @@ export default function PricingPage() {
         setUpgradingId(null);
       },
     });
+
   };
 
 

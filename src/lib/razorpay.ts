@@ -146,16 +146,24 @@ export async function initiateRazorpayCheckout({
           const verifyData = vBody?.data ?? vBody;
           if (typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('ptk:quota-updated', { detail: verifyData }));
+            window.dispatchEvent(new CustomEvent('ptk:quota_updated', { detail: verifyData }));
           }
-          onSuccess(verifyData);
+          if (onSuccess) {
+            await onSuccess(verifyData);
+          }
         } catch (err: any) {
           console.error('[Razorpay Verify Error]:', err);
           const msg =
             err?.response?.data?.detail ||
+            err?.response?.data?.message ||
             err?.response?.data?.error?.message ||
+            err?.response?.data?.error?.detail ||
+            err?.error?.detail ||
             err?.message ||
             'Payment verification failed. Please contact support.';
-          onError(msg);
+          if (onError) {
+            onError(msg);
+          }
         }
       },
       modal: {
@@ -163,6 +171,7 @@ export async function initiateRazorpayCheckout({
           if (onDismiss) onDismiss();
         },
       },
+
     };
 
 
