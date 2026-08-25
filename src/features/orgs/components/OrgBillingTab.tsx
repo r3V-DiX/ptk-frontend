@@ -26,6 +26,8 @@ import { Spinner } from '@/components/ui/design-system';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { QuotaProgressBar } from '@/features/entitlements/components/QuotaProgressBar';
 import { FeatureStatus } from '@/features/entitlements/components/FeatureStatus';
+import { useOnboardingPlans } from '@/features/onboarding/plans';
+import { initiateRazorpayCheckout } from '@/lib/razorpay';
 import type { Org } from '../services/org.service';
 import type { PlanTier } from '@/types/entitlements.types';
 
@@ -43,67 +45,35 @@ const TIER_COLORS: Record<string, string> = {
   enterprise: 'var(--status-warning)',
 };
 
-const PLAN_COMPARISON = [
-  {
-    tier: 'free' as PlanTier,
-    label: 'Community Free',
-    price: '$0',
-    priceNote: 'forever',
-    color: 'var(--text-muted)',
-    badge: 'Included',
-    planId: 'plan_business_starter',
-    features: [
-      'Core vulnerability scanner engines',
-      'Basic scan reporting & issue export',
-      'Single active target scope',
-      'Community documentation & updates',
-    ],
-  },
-  {
-    tier: 'pro' as PlanTier,
-    label: 'Security Pro',
-    price: '$99',
-    priceNote: '/month',
-    color: 'var(--accent-primary)',
-    badge: 'Most Popular',
-    planId: 'plan_business_pro',
-    features: [
-      '50 scans/day & 1,000 scans/month',
-      'Up to 10 collaborative team seats',
-      'Advanced scanners (Nuclei, ZAP, SQLMap, SSLyze)',
-      'Automated scheduled & multi-target bulk scans',
-      'AI findings remediation playbooks',
-      'Executive PDF, DOCX & CSV report exports',
-    ],
-  },
-  {
-    tier: 'enterprise' as PlanTier,
-    label: 'Enterprise Shield',
-    price: 'Custom',
-    priceNote: 'tailored SLA',
-    color: 'var(--status-warning)',
-    badge: 'Dedicated Control',
-    planId: 'plan_enterprise',
-    features: [
-      'Unlimited monthly scans & custom targets',
-      'Adaptive reconnaissance engine',
-      'Interactive threat graph & cross-scan correlation',
-      'Client asset groups & engagement workspaces',
-      'On-premise execution nodes & SSO / SAML 2.0',
-      'Dedicated compliance SLA & 24/7 priority support',
-    ],
-  },
-];
-
 export function OrgBillingTab({ org, myRole }: Props) {
   const { data: policy, isLoading, isError, error, refetch } = useOrganizationPolicy(org.id);
+  const { plans: businessPlans, loading: plansLoading } = useOnboardingPlans('business');
   const [updatingPlan, setUpdatingPlan] = React.useState<string | null>(null);
   const isOwner = myRole === 'owner' || myRole === 'admin';
   const { success: showSuccess, error: showError } = useToast();
 
-  const handlePlanChange = async (targetPlanId: string, planName: string) => {
+  const handlePlanChange = async (targetPlanId: string, planName: string, priceMonthly: number = 0) => {
     try {
       setUpdatingPlan(targetPlanId);
+      if (priceMonthly > 0) {
+        await initiateRazorpayCheckout({
+          planId: targetPlanId,
+          planName: planName,
+          organizationId: org.id,
+          onSuccess: async () => {
+            showSuccess(`Plan upgraded to ${planName} successfully!`);
+            await refetch();
+          },
+          onError: (errMsg) => {
+            showError('Payment Failed', errMsg);
+          },
+          onDismiss: () => {
+            setUpdatingPlan(null);
+          },
+        });
+        return;
+      }
+
       await ptkClient.post(`/api/v2/organizations/${org.id}/plan`, { plan_id: targetPlanId });
       showSuccess(`Plan updated to ${planName} successfully!`);
       await refetch();
@@ -114,6 +84,7 @@ export function OrgBillingTab({ org, myRole }: Props) {
       setUpdatingPlan(null);
     }
   };
+
 
   if (isLoading) {
     return (
@@ -149,18 +120,18 @@ export function OrgBillingTab({ org, myRole }: Props) {
   const quotas = policy.quotas || {};
   const entitlements = policy.entitlements || {};
 
-  const ENTITLEMENT_DISPLAY_LIST: { key: string; label: string; requiredTier?: string }[] = [
+  const ENTITLEMENT_DISPLAY_LIST: { key: string; label: string; requiredTier?: string; fallbackKeys?: string[] }[] = [
     { key: 'scans', label: 'Automated Security Scans' },
     { key: 'bulk_scans', label: 'Multi-Target Bulk Scanning', requiredTier: 'pro' },
     { key: 'scheduled_scans', label: 'Continuous Scheduled Scans', requiredTier: 'pro' },
-    { key: 'ai_insights', label: 'AI Security Posture Insights', requiredTier: 'pro' },
-    { key: 'ai_remediation', label: 'AI Remediation Playbooks', requiredTier: 'pro' },
+    { key: 'ai_features', label: 'AI Security & Remediation Engine', requiredTier: 'pro', fallbackKeys: ['ai_insights', 'ai_remediation'] },
     { key: 'threat_graph', label: 'Interactive Threat Graph', requiredTier: 'enterprise' },
     { key: 'clients', label: 'Client Asset Grouping', requiredTier: 'enterprise' },
     { key: 'engagements', label: 'Penetration Testing Engagements', requiredTier: 'enterprise' },
-    { key: 'pdf_reports', label: 'Executive PDF & DOCX Reports', requiredTier: 'pro' },
-    { key: 'csv_export', label: 'Raw Findings CSV Export', requiredTier: 'pro' },
+    { key: 'reports.export_pdf', label: 'Executive PDF Reports', requiredTier: 'pro', fallbackKeys: ['pdf_reports', 'findings.export_pdf'] },
+    { key: 'reports.export_csv', label: 'Raw Findings CSV Export', fallbackKeys: ['csv_export', 'findings.export_csv'] },
   ];
+
 
   return (
     <div className="space-y-6">
@@ -270,15 +241,22 @@ export function OrgBillingTab({ org, myRole }: Props) {
             </div>
 
             <div className="divide-y divide-[var(--border-subtle)] pt-1">
-              {ENTITLEMENT_DISPLAY_LIST.map((item) => (
-                <FeatureStatus
-                  key={item.key}
-                  name={item.label}
-                  enabled={Boolean(entitlements[item.key])}
-                  requiredTier={item.requiredTier}
-                />
-              ))}
+              {ENTITLEMENT_DISPLAY_LIST.map((item) => {
+                const isEnabled = Boolean(
+                  entitlements[item.key] ||
+                  (item.fallbackKeys && item.fallbackKeys.some((k) => entitlements[k]))
+                );
+                return (
+                  <FeatureStatus
+                    key={item.key}
+                    name={item.label}
+                    enabled={isEnabled}
+                    requiredTier={item.requiredTier}
+                  />
+                );
+              })}
             </div>
+
           </div>
 
           <div className="pt-3 mt-3 text-[11px] text-[var(--text-muted)] border-t border-[var(--border-subtle)]">
@@ -308,11 +286,13 @@ export function OrgBillingTab({ org, myRole }: Props) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
-          {PLAN_COMPARISON.map((planDef) => {
-            const isCurrent = planDef.tier === currentTier;
+          {businessPlans.map((planDef) => {
+            const planTierLower = (planDef.tier || 'free').toLowerCase() as PlanTier;
+            const isCurrent = (policy.plan?.id === planDef.id) || (currentTier === planTierLower && !policy.plan?.id);
+            const planColor = TIER_COLORS[planTierLower] || 'var(--accent-primary)';
             return (
               <div
-                key={planDef.tier}
+                key={planDef.id || planDef.tier}
                 className={`p-6 rounded-xl border flex flex-col justify-between relative transition-all shadow-xs ${
                   isCurrent
                     ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]'
@@ -330,16 +310,18 @@ export function OrgBillingTab({ org, myRole }: Props) {
                   <div>
                     <span
                       className="text-[10px] font-bold uppercase tracking-widest block"
-                      style={{ color: planDef.color }}
+                      style={{ color: planColor }}
                     >
-                      {planDef.label}
+                      {planDef.name}
                     </span>
                     <div className="text-2xl font-black text-[var(--text-primary)] font-mono tracking-tight mt-1">
-                      {planDef.price}
-                      <span className="text-xs font-normal text-[var(--text-muted)] ml-1.5 font-sans">
-                        {planDef.priceNote}
-                      </span>
+                      {planDef.priceLabel}
                     </div>
+                    {planDef.tagline && (
+                      <p className="text-xs text-[var(--text-muted)] mt-1 line-clamp-2">
+                        {planDef.tagline}
+                      </p>
+                    )}
                   </div>
 
                   <ul className="space-y-2.5 text-xs text-[var(--text-secondary)] pt-2 border-t border-[var(--border-subtle)]">
@@ -360,18 +342,18 @@ export function OrgBillingTab({ org, myRole }: Props) {
                     <div className="w-full py-2 text-center text-xs font-semibold text-[var(--accent-primary-text)] bg-[var(--bg-card)] border border-[var(--accent-border)] rounded-lg">
                       Active Workspace Tier
                     </div>
-                  ) : planDef.tier === 'enterprise' ? (
+                  ) : planTierLower === 'enterprise' ? (
                     <div className="flex flex-col gap-2">
                       <button
                         type="button"
                         disabled={!isOwner || updatingPlan !== null}
-                        onClick={() => handlePlanChange(planDef.planId, planDef.label)}
+                        onClick={() => handlePlanChange(planDef.id, planDef.name, planDef.priceMonthly)}
                         className="w-full py-2 flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--status-warning)] bg-[var(--warning-dim)] hover:bg-[var(--warning-border)] border border-[var(--warning-border)] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
                       >
-                        {updatingPlan === planDef.planId ? 'Switching...' : 'Switch to Enterprise'} <Sparkles size={13} />
+                        {updatingPlan === planDef.id ? 'Switching...' : `Upgrade to ${planDef.name}`} <Sparkles size={13} />
                       </button>
                       <a
-                        href="mailto:sales@rkavach.com?subject=Pentoolkit%20Enterprise%20Plan"
+                        href="mailto:sales@pentoolkit.com?subject=Pentoolkit%20Enterprise%20Plan"
                         className="w-full py-1 text-center text-[10px] text-[var(--text-muted)] hover:underline flex items-center justify-center gap-1"
                       >
                         Custom Enterprise SLA <ArrowUpRight size={11} />
@@ -381,23 +363,25 @@ export function OrgBillingTab({ org, myRole }: Props) {
                     <button
                       type="button"
                       disabled={!isOwner || updatingPlan !== null}
-                      onClick={() => handlePlanChange(planDef.planId, planDef.label)}
+                      onClick={() => handlePlanChange(planDef.id, planDef.name, planDef.priceMonthly)}
                       className="w-full py-2 flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--text-inverse)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] rounded-lg transition-colors shadow-xs cursor-pointer disabled:opacity-50"
                     >
-                      {updatingPlan === planDef.planId ? (
+                      {updatingPlan === planDef.id ? (
                         'Updating Plan...'
                       ) : (
                         <>
-                          {planDef.tier === 'pro' ? 'Switch to Pro ($99/mo)' : 'Switch to Free'} <Zap size={13} />
+                          {(planDef.priceMonthly ?? 0) > 0 ? `Upgrade to ${planDef.name} (${planDef.priceLabel})` : `Switch to ${planDef.name}`} <Zap size={13} />
                         </>
                       )}
                     </button>
                   )}
+
                 </div>
               </div>
             );
           })}
         </div>
+
       </div>
 
       {/* ── Enterprise Custom SLA Banner ── */}
