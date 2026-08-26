@@ -4,6 +4,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Clock,
   Pencil,
@@ -12,20 +13,22 @@ import {
   Bell,
   BellOff,
   Globe,
+  Layers,
+  ArrowRight,
 } from 'lucide-react';
 import { describeLocal } from './CronPreview';
 import { timeAgo } from '@/lib/utils/time';
 import type { ScheduledScan } from './types';
 import { getToolDisplayName } from '@/lib/config/tools';
 
-export function formatNextRun(iso: string | null): { label: string; urgent: boolean } {
-  if (!iso) return { label: '—', urgent: false };
+export function formatNextRun(iso: string | null): { label: string; urgent: boolean; isOverdue: boolean; isSoon: boolean } {
+  if (!iso) return { label: '—', urgent: false, isOverdue: false, isSoon: false };
   const diff = new Date(iso).getTime() - Date.now();
   const mins = Math.round(diff / 60_000);
-  if (diff < 0) return { label: 'Overdue', urgent: true };
-  if (mins < 60) return { label: `in ${mins}m`, urgent: mins < 5 };
-  if (mins < 1440) return { label: `in ${Math.round(mins / 60)}h`, urgent: false };
-  return { label: `in ${Math.round(mins / 1440)}d`, urgent: false };
+  if (diff < 0) return { label: 'Overdue', urgent: true, isOverdue: true, isSoon: false };
+  if (mins < 60) return { label: mins <= 0 ? 'in <1m' : `in ${mins}m`, urgent: mins <= 5, isOverdue: false, isSoon: mins <= 5 };
+  if (mins < 1440) return { label: `in ${Math.round(mins / 60)}h`, urgent: false, isOverdue: false, isSoon: false };
+  return { label: `in ${Math.round(mins / 1440)}d`, urgent: false, isOverdue: false, isSoon: false };
 }
 
 export function isDueToday(iso: string | null): boolean {
@@ -40,37 +43,42 @@ export function isDueToday(iso: string | null): boolean {
 }
 
 export function statusInfo(scan: ScheduledScan) {
-  const { label: nextLabel, urgent } = formatNextRun(scan.next_run_at);
+  const { label: nextLabel, isOverdue, isSoon } = formatNextRun(scan.next_run_at);
   const today = isDueToday(scan.next_run_at);
-  const color = !scan.is_active
-    ? 'var(--text-muted)'
-    : urgent
-    ? 'var(--danger)'
-    : today
-    ? 'var(--status-warning)'
-    : 'var(--status-success)';
 
   if (!scan.is_active) {
     return {
       nextLabel,
       urgent: false,
       today: false,
-      color,
+      color: 'var(--text-muted)',
       label: 'Paused',
       badgeClass: 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)]',
       dotClass: 'bg-[var(--text-muted)]',
     };
   }
 
-  if (urgent) {
+  if (isOverdue) {
     return {
       nextLabel,
       urgent: true,
       today,
-      color,
+      color: 'var(--danger)',
       label: 'Overdue',
       badgeClass: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
       dotClass: 'bg-rose-400 shadow-sm shadow-rose-400/50 animate-pulse',
+    };
+  }
+
+  if (isSoon) {
+    return {
+      nextLabel,
+      urgent: true,
+      today: true,
+      color: 'var(--status-warning)',
+      label: 'Due Soon',
+      badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+      dotClass: 'bg-amber-400 shadow-sm shadow-amber-400/50 animate-pulse',
     };
   }
 
@@ -79,10 +87,10 @@ export function statusInfo(scan: ScheduledScan) {
       nextLabel,
       urgent: false,
       today: true,
-      color,
+      color: 'var(--status-success)',
       label: 'Due Today',
-      badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
-      dotClass: 'bg-amber-400 shadow-sm shadow-amber-400/50 animate-pulse',
+      badgeClass: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+      dotClass: 'bg-emerald-400 shadow-sm shadow-emerald-400/50',
     };
   }
 
@@ -90,7 +98,7 @@ export function statusInfo(scan: ScheduledScan) {
     nextLabel,
     urgent: false,
     today: false,
-    color,
+    color: 'var(--status-success)',
     label: 'Active',
     badgeClass: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
     dotClass: 'bg-emerald-400 shadow-sm shadow-emerald-400/50',
@@ -99,11 +107,11 @@ export function statusInfo(scan: ScheduledScan) {
 
 export interface ScheduledScanRowProps {
   scan: ScheduledScan;
-  selected: boolean;
+  selected?: boolean;
   toggling: boolean;
   deleting: boolean;
   triggering: boolean;
-  onSelect: () => void;
+  onSelect?: () => void;
   onToggle: () => void;
   onDelete: () => void;
   onTrigger: () => void;
@@ -120,12 +128,17 @@ export function ScheduledScanRow({
   onDelete,
   onTrigger,
 }: ScheduledScanRowProps) {
+  const router = useRouter();
   const { nextLabel, urgent, today, label, badgeClass, dotClass } = statusInfo(scan);
   const schedule = scan.cron_description || describeLocal(scan.cron_expression);
 
+  const handleRowClick = () => {
+    router.push(`/dashboard/scheduled-scans/${scan.id}`);
+  };
+
   return (
     <tr
-      onClick={onSelect}
+      onClick={handleRowClick}
       className={`group cursor-pointer border-b border-[var(--border-subtle)] transition-colors ${
         selected ? 'bg-indigo-500/10' : 'hover:bg-[var(--bg-elevated)] bg-transparent'
       }`}
@@ -142,12 +155,18 @@ export function ScheduledScanRow({
       <td className="px-6 py-4.5 max-w-[260px]">
         <div className="flex items-center gap-2.5">
           <div className="size-7 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center shrink-0">
-            <Globe size={14} />
+            {scan.targets && scan.targets.length > 0 ? <Layers size={14} /> : <Globe size={14} />}
           </div>
           <div>
-            <div className="font-mono text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate group-hover:text-indigo-400 transition-colors">
-              {scan.target ?? 'Group Scan'}
-            </div>
+            <Link
+              href={`/dashboard/scheduled-scans/${scan.id}`}
+              onClick={(e) => e.stopPropagation()}
+              className="font-mono text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate hover:text-indigo-400 group-hover:text-indigo-400 transition-colors block no-underline"
+            >
+              {scan.targets && scan.targets.length > 0
+                ? `${scan.targets.length} Targets (Bulk)`
+                : (scan.target ?? (scan.target_group_id ? 'Group Scan' : '—'))}
+            </Link>
             {scan.label && (
               <div className="text-xs text-[var(--text-muted)] truncate mt-0.5 font-sans">
                 {scan.label}

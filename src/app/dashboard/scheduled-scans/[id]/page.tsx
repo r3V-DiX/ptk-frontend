@@ -4,7 +4,28 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Play, Pencil, Clock, Target, Wrench, CalendarClock, Loader2, ArrowLeft,
+  Play,
+  Pencil,
+  Clock,
+  Target,
+  Wrench,
+  CalendarClock,
+  Loader2,
+  ArrowLeft,
+  Pause,
+  Trash2,
+  Layers,
+  Mail,
+  CheckCircle2,
+  XCircle,
+  Copy,
+  Check,
+  Globe,
+  Shield,
+  AlertTriangle,
+  Sliders,
+  Calendar,
+  Sparkles,
 } from 'lucide-react';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
@@ -12,53 +33,7 @@ import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scan
 import ScheduledScanHistory from '@/components/scheduled-scans/ScheduledScanHistory';
 import { describeLocal } from '@/components/scheduled-scans/CronPreview';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
-
-const LABEL_STYLE: React.CSSProperties = {
-  display: 'flex', alignItems: 'center', gap: 6, fontSize: 11,
-  fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.06em',
-  color: 'var(--text-secondary)', marginBottom: 6, fontFamily: 'var(--font-sans)',
-};
-const VAL_STYLE: React.CSSProperties = {
-  fontSize: 13, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-sans)',
-};
-
-function InfoCard({ scan, cronLabel }: { scan: ScheduledScan; cronLabel: string }) {
-  return (
-    <div style={{
-      backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)',
-      borderRadius: 'var(--radius-md)', padding: '20px', marginBottom: 'var(--space-lg)',
-      display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 20,
-    }}>
-      <div>
-        <div style={LABEL_STYLE}><CalendarClock size={12} />Schedule</div>
-        <p style={VAL_STYLE}>{cronLabel}</p>
-      </div>
-      <div>
-        <div style={LABEL_STYLE}><Target size={12} />Target</div>
-        <p style={{ ...VAL_STYLE, fontFamily: 'var(--font-mono)' }}>{scan.target ?? 'Target Group'}</p>
-      </div>
-      <div>
-        <div style={LABEL_STYLE}><Wrench size={12} />Tools</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-          {scan.tools.map((t) => (
-            <span key={t} style={{
-              padding: '3px 8px', borderRadius: 'var(--radius-sm)', fontSize: 11,
-              backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
-              color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)',
-            }}>{t}</span>
-          ))}
-        </div>
-      </div>
-      <div>
-        <div style={LABEL_STYLE}><Clock size={12} />Stats</div>
-        <p style={VAL_STYLE}>{scan.run_count} runs</p>
-        <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '2px 0 0', fontFamily: 'var(--font-sans)' }}>
-          {scan.is_active ? 'Active' : 'Paused'}
-        </p>
-      </div>
-    </div>
-  );
-}
+import { cn } from '@/lib/cn';
 
 export default function ScheduledScanDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -82,6 +57,11 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [triggering, setTriggering] = useState(false);
+  const [togglingState, setTogglingState] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [copiedTarget, setCopiedTarget] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   useSetBreadcrumb(id, (scan?.label ?? scan?.target) || undefined);
@@ -104,197 +84,605 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => {
-      setToast(null);
-    }, 3000);
+    const timer = setTimeout(() => setToast(null), 3500);
     return () => clearTimeout(timer);
   }, [toast]);
 
-  async function handleRunNow() {
-    if (!id) return;
+  const handleRunNow = async () => {
+    if (!id || triggering) return;
     setTriggering(true);
     setToast(null);
     try {
       const res = await scheduledScansAPI.runNow(id);
       const scanId = res.scan_id;
-      setToast({ type: 'success', message: 'Scan started' });
-      setTimeout(() => {
-        router.push(`/dashboard/scans/${scanId}`);
-      }, 1500);
-    } catch {
-      setToast({ type: 'error', message: 'Failed to trigger scan' });
+      setToast({ type: 'success', message: 'Scan successfully triggered!' });
+      if (scanId) {
+        setTimeout(() => {
+          if (scanId.startsWith('bulk_')) {
+            router.push(`/dashboard/scans/bulk/${scanId}`);
+          } else {
+            router.push(`/dashboard/scans/${scanId}`);
+          }
+        }, 1200);
+      }
+    } catch (err: any) {
+      setToast({
+        type: 'error',
+        message: err?.response?.data?.message || err?.message || 'Failed to trigger scan.',
+      });
     } finally {
       setTriggering(false);
     }
-  }
+  };
+
+  const handleToggleState = async () => {
+    if (!scan || togglingState) return;
+    setTogglingState(true);
+    try {
+      if (scan.is_active) {
+        const updated = await scheduledScansAPI.pause(id);
+        setScan(updated);
+        setToast({ type: 'success', message: 'Scheduled scan paused.' });
+      } else {
+        const updated = await scheduledScansAPI.resume(id);
+        setScan(updated);
+        setToast({ type: 'success', message: 'Scheduled scan resumed.' });
+      }
+    } catch (err: any) {
+      setToast({
+        type: 'error',
+        message: err?.response?.data?.message || 'Failed to toggle schedule state.',
+      });
+    } finally {
+      setTogglingState(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      await scheduledScansAPI.delete(id);
+      router.push('/dashboard/scheduled-scans');
+    } catch (err: any) {
+      setToast({
+        type: 'error',
+        message: err?.response?.data?.message || 'Failed to delete scheduled scan.',
+      });
+      setDeleting(false);
+      setShowDeleteConfirm(false);
+    }
+  };
+
+  const handleCopyTarget = (text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedTarget(true);
+    setTimeout(() => setCopiedTarget(false), 2000);
+  };
+
+  const handleCopyId = () => {
+    navigator.clipboard.writeText(id);
+    setCopiedId(true);
+    setTimeout(() => setCopiedId(false), 2000);
+  };
 
   if (loading) {
     return (
-      <div
-        className="flex items-center justify-center h-full gap-2"
-        style={{ color: 'var(--text-muted)' }}
-      >
-        <Loader2 size={16} style={{ animation: 'spin 0.7s linear infinite' }} />
-        <span style={{ fontSize: 13, fontFamily: 'var(--font-sans)' }}>Loading...</span>
+      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
+        <Loader2 size={24} className="animate-spin text-indigo-400" />
+        <span className="text-xs font-semibold text-[var(--text-muted)]">
+          Loading schedule details...
+        </span>
       </div>
     );
   }
 
   if (error || !scan) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <p style={{ fontSize: 13, color: 'var(--danger)', fontFamily: 'var(--font-sans)' }}>
-          {error ?? 'Scan not found'}
+      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3 text-center px-4">
+        <div className="size-12 rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center shadow-2xs">
+          <AlertTriangle size={24} />
+        </div>
+        <p className="text-sm font-bold text-rose-400 m-0">
+          {error ?? 'Scheduled scan not found'}
         </p>
+        <Link
+          href="/dashboard/scheduled-scans"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-secondary)] transition cursor-pointer"
+        >
+          <ArrowLeft size={13} />
+          <span>Back to Scheduled Scans</span>
+        </Link>
       </div>
     );
   }
 
-  const cronLabel = scan.cron_description || describeLocal(scan.cron_expression);
+  const rawTargets = (scan as any).targets as string[] | undefined;
+  const isBulk = Boolean((rawTargets && rawTargets.length > 0) || (scan as any).is_bulk);
+  const targetsList: string[] = isBulk && rawTargets && rawTargets.length > 0
+    ? rawTargets
+    : scan.target
+    ? [scan.target]
+    : [];
+  const targetCount = targetsList.length;
+
+  const cronDescription = scan.cron_description || describeLocal(scan.cron_expression);
+
+  const recipientEmails: string[] = (scan as any).recipient_emails ||
+    (scan.options && Array.isArray((scan.options as any).recipient_emails) ? (scan.options as any).recipient_emails : []);
+
+  const displayTitle = scan.label || (isBulk ? `Fleet Scan (${targetCount} Targets)` : scan.target);
 
   return (
-    <div style={{ padding: 'var(--space-lg)', maxWidth: 900, margin: '0 auto' }}>
-      {/* Toast */}
+    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      {/* Toast Notification */}
       {toast && (
         <div
-          style={{
-            position: 'fixed',
-            top: 16,
-            right: 16,
-            zIndex: 'var(--z-toast)' as unknown as number,
-            padding: '10px 16px',
-            borderRadius: 'var(--radius-md)',
-            fontSize: 13,
-            fontWeight: 500,
-            fontFamily: 'var(--font-sans)',
-            backgroundColor:
-              toast.type === 'success' ? 'var(--status-success-bg)' : 'var(--status-error-bg)',
-            color:
-              toast.type === 'success' ? 'var(--status-success)' : 'var(--status-error)',
-            border: `1px solid ${
-              toast.type === 'success' ? 'var(--success-border)' : 'var(--danger-border)'
-            }`,
-          }}
+          className={cn(
+            'fixed top-6 right-6 z-50 px-4 py-3 rounded-2xl border shadow-xl flex items-center gap-2.5 text-xs font-semibold backdrop-blur-md transition-all animate-in fade-in slide-in-from-top-2 duration-200',
+            toast.type === 'success'
+              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+              : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+          )}
         >
-          {toast.message}
+          {toast.type === 'success' ? (
+            <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
+          ) : (
+            <XCircle size={16} className="text-rose-400 shrink-0" />
+          )}
+          <span>{toast.message}</span>
         </div>
       )}
 
-      {/* Header */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 'var(--space-lg)',
-          flexWrap: 'wrap',
-          gap: 12,
-        }}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <Link
-            href="/dashboard/scheduled-scans"
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 5,
-              fontSize: 12, color: 'var(--text-muted)', textDecoration: 'none',
-              fontFamily: 'var(--font-sans)',
-            }}
-          >
-            <ArrowLeft size={13} /> Scheduled Scans
-          </Link>
-          <h1
-            style={{
-              fontSize: 20,
-              fontWeight: 600,
-              color: 'var(--text-primary)',
-              margin: 0,
-              fontFamily: 'var(--font-sans)',
-            }}
-          >
-            {scan.label || scan.target}
-          </h1>
-          {scan.label && (
-            <p
-              style={{
-                fontSize: 13,
-                color: 'var(--text-muted)',
-                margin: '4px 0 0',
-                fontFamily: 'var(--font-mono)',
-              }}
-            >
-              {scan.target}
-            </p>
-          )}
-        </div>
+      {/* ── Top Navigation & Back Link ── */}
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href="/dashboard/scheduled-scans"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] transition cursor-pointer shadow-2xs"
+        >
+          <ArrowLeft size={13} />
+          <span>Scheduled Scans</span>
+        </Link>
 
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          {scan.is_active && (
-            <button
-              onClick={handleRunNow}
-              disabled={triggering}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '8px 14px',
-                borderRadius: 'var(--radius-md)',
-                fontSize: 13,
-                fontWeight: 500,
-                fontFamily: 'var(--font-sans)',
-                cursor: triggering ? 'not-allowed' : 'pointer',
-                border: '1px solid var(--border-default)',
-                backgroundColor: 'var(--bg-card)',
-                color: 'var(--text-primary)',
-                opacity: triggering ? 0.6 : 1,
-                transition: 'all 0.15s',
-              }}
-            >
-              {triggering ? (
-                <>
-                  <Loader2 size={14} style={{ animation: 'spin 0.7s linear infinite' }} />
-                  Running...
-                </>
-              ) : (
-                <>
-                  <Play size={14} />
-                  Run Now
-                </>
-              )}
-            </button>
-          )}
-          <Link
-            href={`/dashboard/scheduled-scans/${id}/edit`}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '8px 14px',
-              borderRadius: 'var(--radius-md)',
-              fontSize: 13,
-              fontWeight: 500,
-              fontFamily: 'var(--font-sans)',
-              border: '1px solid var(--border-default)',
-              backgroundColor: 'var(--bg-card)',
-              color: 'var(--text-primary)',
-              textDecoration: 'none',
-              transition: 'all 0.15s',
-            }}
+        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+          <span className="font-mono text-[11px]">ID: {id}</span>
+          <button
+            type="button"
+            onClick={handleCopyId}
+            className="p-1 rounded-md hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition"
+            title="Copy Schedule ID"
           >
-            <Pencil size={14} />
-            Edit
-          </Link>
+            {copiedId ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+          </button>
         </div>
       </div>
 
-      {/* Info card */}
-      <InfoCard scan={scan} cronLabel={cronLabel} />
+      {/* ── Hero Header Card ── */}
+      <div className="p-5 sm:p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span
+              className={cn(
+                'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border',
+                scan.is_active
+                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                  : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+              )}
+            >
+              <span
+                className={cn(
+                  'size-1.5 rounded-full',
+                  scan.is_active ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                )}
+              />
+              {scan.is_active ? 'Active Cadence' : 'Schedule Paused'}
+            </span>
 
-      {/* History */}
-      <ScheduledScanHistory scheduledScanId={id} />
+            {isBulk ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                <Layers size={11} />
+                Bulk Fleet ({targetCount} targets)
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                <Globe size={11} />
+                Single Target
+              </span>
+            )}
+          </div>
 
-      <style>{`
-        @keyframes spin { to { transform: rotate(360deg); } }
-      `}</style>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] m-0 tracking-tight">
+            {displayTitle}
+          </h1>
+
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] flex items-center gap-2 m-0">
+            <CalendarClock size={15} className="text-indigo-400 shrink-0" />
+            <span>
+              {cronDescription} <span className="font-mono text-[var(--text-secondary)] font-bold">({scan.cron_expression})</span>
+            </span>
+          </p>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          <button
+            type="button"
+            onClick={handleRunNow}
+            disabled={triggering}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-50"
+          >
+            {triggering ? (
+              <>
+                <Loader2 size={14} className="animate-spin" />
+                <span>Triggering...</span>
+              </>
+            ) : (
+              <>
+                <Play size={14} />
+                <span>Run Now</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleState}
+            disabled={togglingState}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-secondary)] transition cursor-pointer disabled:opacity-50"
+          >
+            {togglingState ? (
+              <Loader2 size={13} className="animate-spin text-indigo-400" />
+            ) : scan.is_active ? (
+              <>
+                <Pause size={13} />
+                <span>Pause</span>
+              </>
+            ) : (
+              <>
+                <Play size={13} />
+                <span>Resume</span>
+              </>
+            )}
+          </button>
+
+          <Link
+            href={`/dashboard/scheduled-scans/${id}/edit`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-secondary)] transition cursor-pointer"
+          >
+            <Pencil size={13} />
+            <span>Edit</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setShowDeleteConfirm(true)}
+            className="inline-flex items-center justify-center size-9 rounded-xl border border-rose-500/20 bg-rose-500/5 hover:bg-rose-500/10 text-rose-400 transition cursor-pointer"
+            title="Delete schedule"
+          >
+            <Trash2 size={14} />
+          </button>
+        </div>
+      </div>
+
+      {/* ── 4 Key Metric / Status Cards ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Card 1: Cadence */}
+        <div className="p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-1.5">
+          <div className="flex items-center justify-between text-[var(--text-muted)] text-[11px] font-bold uppercase tracking-wider">
+            <span>Recurrence Cadence</span>
+            <CalendarClock size={15} className="text-indigo-400" />
+          </div>
+          <p className="text-sm font-bold text-[var(--text-primary)] m-0 truncate">
+            {cronDescription}
+          </p>
+          <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] font-mono">
+            <span className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+              {scan.cron_expression}
+            </span>
+            <span>{scan.timezone || 'UTC'}</span>
+          </div>
+        </div>
+
+        {/* Card 2: Target Fleet */}
+        <div className="p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-1.5">
+          <div className="flex items-center justify-between text-[var(--text-muted)] text-[11px] font-bold uppercase tracking-wider">
+            <span>Target Scope</span>
+            <Target size={15} className="text-emerald-400" />
+          </div>
+          <p className="text-sm font-bold text-[var(--text-primary)] m-0 truncate font-mono">
+            {isBulk ? `${targetCount} Target Domains` : scan.target}
+          </p>
+          <p className="text-[11px] text-[var(--text-muted)] m-0">
+            {isBulk ? 'Multi-host automated fleet' : 'Dedicated single target'}
+          </p>
+        </div>
+
+        {/* Card 3: Security Tools */}
+        <div className="p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-1.5">
+          <div className="flex items-center justify-between text-[var(--text-muted)] text-[11px] font-bold uppercase tracking-wider">
+            <span>Configured Tools</span>
+            <Wrench size={15} className="text-purple-400" />
+          </div>
+          <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+            {scan.tools.slice(0, 3).map((t) => (
+              <span
+                key={t}
+                className="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] uppercase"
+              >
+                {t}
+              </span>
+            ))}
+            {scan.tools.length > 3 && (
+              <span className="text-[10px] font-bold text-[var(--text-muted)]">
+                +{scan.tools.length - 3} more
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] text-[var(--text-muted)] m-0">
+            {scan.tools.length} active engine modules
+          </p>
+        </div>
+
+        {/* Card 4: Historical Runs */}
+        <div className="p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-1.5">
+          <div className="flex items-center justify-between text-[var(--text-muted)] text-[11px] font-bold uppercase tracking-wider">
+            <span>Execution Stats</span>
+            <Clock size={15} className="text-amber-400" />
+          </div>
+          <p className="text-sm font-bold text-[var(--text-primary)] m-0">
+            {scan.run_count} {scan.run_count === 1 ? 'Total Run' : 'Total Runs'}
+          </p>
+          <p className="text-[11px] text-[var(--text-muted)] m-0">
+            {scan.last_run_at ? `Last run ${new Date(scan.last_run_at).toLocaleDateString()}` : 'Never executed yet'}
+          </p>
+        </div>
+      </div>
+
+      {/* ── 2-Column Configuration Breakdown ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Scope & Tools (7 cols) */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Target Scope Fleet Card */}
+          <div className="p-5 sm:p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-4">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="size-8 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0 shadow-2xs">
+                  <Target size={16} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
+                    Target Scope ({targetsList.length})
+                  </h3>
+                  <p className="text-[11px] text-[var(--text-muted)] m-0">
+                    Hostnames and domains scheduled for automated assessment
+                  </p>
+                </div>
+              </div>
+
+              {targetsList.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => handleCopyTarget(targetsList.join('\n'))}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[11px] font-bold text-[var(--text-secondary)] transition cursor-pointer"
+                >
+                  {copiedTarget ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
+                  <span>Copy List</span>
+                </button>
+              )}
+            </div>
+
+            <div className="max-h-[260px] overflow-y-auto space-y-2 pr-1">
+              {targetsList.map((t, idx) => (
+                <div
+                  key={`${t}-${idx}`}
+                  className="p-2.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] flex items-center justify-between gap-2 text-xs font-mono group hover:border-[var(--border-default)] transition"
+                >
+                  <div className="flex items-center gap-2 truncate">
+                    <span className="text-[10px] text-[var(--text-muted)] size-5 rounded-md bg-[var(--bg-card)] flex items-center justify-center shrink-0">
+                      {idx + 1}
+                    </span>
+                    <span className="text-[var(--text-primary)] font-medium truncate">
+                      {t}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyTarget(t)}
+                    className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition"
+                    title="Copy hostname"
+                  >
+                    <Copy size={11} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Active Security Engines Card */}
+          <div className="p-5 sm:p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-4">
+            <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] pb-3">
+              <div className="size-8 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center shrink-0 shadow-2xs">
+                <Wrench size={16} strokeWidth={2.2} />
+              </div>
+              <div>
+                <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
+                  Configured Security Tools ({scan.tools.length})
+                </h3>
+                <p className="text-[11px] text-[var(--text-muted)] m-0">
+                  Automated security scanners and recon tools invoked per cycle
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              {scan.tools.map((tool) => (
+                <div
+                  key={tool}
+                  className="p-3 rounded-2xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] flex items-center gap-2.5"
+                >
+                  <div className="size-6 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
+                    <Shield size={12} />
+                  </div>
+                  <span className="font-mono text-xs font-bold uppercase text-[var(--text-primary)] truncate">
+                    {tool}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Notifications & Metadata (5 cols) */}
+        <div className="lg:col-span-5 space-y-6">
+          {/* Notifications & Report Delivery Card */}
+          <div className="p-5 sm:p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-4">
+            <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] pb-3">
+              <div className="size-8 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center shrink-0 shadow-2xs">
+                <Mail size={16} />
+              </div>
+              <div>
+                <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
+                  Report Delivery &amp; Alerts
+                </h3>
+                <p className="text-[11px] text-[var(--text-muted)] m-0">
+                  Email notifications dispatched upon execution
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="p-3 rounded-2xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] flex items-center justify-between text-xs">
+                <span className="text-[var(--text-secondary)] font-medium">Completion Reports</span>
+                <span
+                  className={cn(
+                    'px-2 py-0.5 rounded-full font-bold text-[10px]',
+                    scan.notify_on_complete
+                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                      : 'bg-slate-500/10 text-slate-400 border border-slate-500/20'
+                  )}
+                >
+                  {scan.notify_on_complete ? 'Enabled' : 'Disabled'}
+                </span>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] flex items-center justify-between text-xs">
+                <span className="text-[var(--text-secondary)] font-medium">Failure &amp; Error Alerts</span>
+                <span
+                  className={cn(
+                    'px-2 py-0.5 rounded-full font-bold text-[10px]',
+                    scan.notify_on_failure
+                      ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                      : 'bg-slate-500/10 text-slate-400 border border-slate-500/20'
+                  )}
+                >
+                  {scan.notify_on_failure ? 'Enabled' : 'Disabled'}
+                </span>
+              </div>
+
+              {/* Recipient Emails */}
+              <div className="p-3.5 rounded-2xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                  Report Recipients (Direct &amp; CC)
+                </span>
+                {recipientEmails.length > 0 ? (
+                  <div className="space-y-1.5">
+                    {recipientEmails.map((email) => (
+                      <div
+                        key={email}
+                        className="px-2.5 py-1.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs font-mono text-[var(--text-primary)] flex items-center gap-2 truncate"
+                      >
+                        <Mail size={12} className="text-indigo-400 shrink-0" />
+                        <span className="truncate">{email}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--text-muted)] font-mono m-0">
+                    Account Owner Email (Default)
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Schedule Metadata Card */}
+          <div className="p-5 sm:p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0">
+              Schedule Metadata
+            </h3>
+            <div className="space-y-2 text-xs">
+              <div className="flex items-center justify-between py-1 border-b border-[var(--border-subtle)]">
+                <span className="text-[var(--text-muted)]">Timezone</span>
+                <span className="font-bold text-[var(--text-primary)] font-mono">{scan.timezone || 'UTC'}</span>
+              </div>
+              <div className="flex items-center justify-between py-1 border-b border-[var(--border-subtle)]">
+                <span className="text-[var(--text-muted)]">Created</span>
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {scan.created_at
+                    ? new Date(scan.created_at).toLocaleDateString(undefined, {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })
+                    : '—'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-1">
+                <span className="text-[var(--text-muted)]">Total Runs Recorded</span>
+                <span className="font-bold text-indigo-400 font-mono">{scan.run_count}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Execution History Section ── */}
+      <div className="pt-2">
+        <ScheduledScanHistory
+          scheduledScanId={id}
+          onRunNow={handleRunNow}
+          isTriggering={triggering}
+        />
+      </div>
+
+      {/* ── Delete Confirmation Modal ── */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="w-full max-w-md p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xl space-y-4">
+            <div className="size-12 rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center">
+              <Trash2 size={24} />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-[var(--text-primary)] m-0">
+                Delete Scheduled Scan?
+              </h3>
+              <p className="text-xs text-[var(--text-muted)] mt-1.5 leading-relaxed m-0">
+                Are you sure you want to permanently delete this recurring scan schedule? Existing completed scan reports and findings will remain preserved in your history.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={deleting}
+                className="px-4 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-secondary)] transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={deleting}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-50"
+              >
+                {deleting && <Loader2 size={13} className="animate-spin" />}
+                <span>{deleting ? 'Deleting...' : 'Delete Schedule'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+

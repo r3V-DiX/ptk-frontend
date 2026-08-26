@@ -83,7 +83,8 @@ export default function TargetStep({
   onTargetSelect,
   onSubmit,
 }: TargetStepProps) {
-  const [scopeMode, setScopeMode] = useState<'single' | 'multiple'>('single');
+  const isMultiInitial = mode === 'bulk' || (targets.includes('\n') && targets.split('\n').filter(Boolean).length > 1);
+  const [scopeMode, setScopeMode] = useState<'single' | 'multiple'>(isMultiInitial ? 'multiple' : 'single');
   const [inputValue, setInputValue] = useState(target || '');
   const [savedTargets, setSavedTargets] = useState<SavedTarget[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -94,6 +95,13 @@ export default function TargetStep({
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
+
+  // Sync scopeMode when mode changes
+  useEffect(() => {
+    if (mode === 'bulk') {
+      setScopeMode('multiple');
+    }
+  }, [mode]);
 
   // Load existing assets for instant search matching
   useEffect(() => {
@@ -117,8 +125,20 @@ export default function TargetStep({
 
   const classified = useMemo(() => classifyTarget(inputValue), [inputValue]);
 
-  // Handle proceed on Single Target
+  // Handle proceed on Single / Multiple Target
   const handleProceed = (overrideTarget?: string) => {
+    if (scopeMode === 'multiple') {
+      const list = targets.split('\n').map((l) => l.trim()).filter(Boolean);
+      if (list.length === 0) return;
+      setTarget(list[0]);
+      setTargets(list.join('\n'));
+      clearError();
+      setShowSuggestions(false);
+      if (onSubmit) {
+        onSubmit();
+      }
+      return;
+    }
     const val = (overrideTarget || inputValue).trim();
     if (!val) return;
     setInputValue(val);
@@ -421,7 +441,7 @@ export default function TargetStep({
                 disabled={!targets.trim()}
                 className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 disabled:opacity-40 text-white font-bold transition cursor-pointer shadow-md shadow-indigo-500/25"
               >
-                Continue to Scan Profile &rarr;
+                {mode === 'schedule' ? 'Continue to Recurrence \u2192' : 'Continue to Scan Profile \u2192'}
               </button>
             </div>
           </div>

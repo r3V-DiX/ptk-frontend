@@ -247,6 +247,8 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         startedAt={bulk.started_at}
         completedAt={bulk.completed_at}
         isFetching={findLoading}
+        scheduleId={bulk.schedule_id}
+        scheduleLabel={bulk.schedule_label}
         onRefresh={() => {
           fetchBulk();
           fetchFindings();

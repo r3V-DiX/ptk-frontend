@@ -26,6 +26,9 @@ export interface BulkScanItem {
     started_at?: string | null;
     completed_at?: string | null;
     task_id?: string | null;
+    schedule_id?: string | null;
+    schedule_label?: string | null;
+    schedule_target?: string | null;
 }
 
 export interface ChildScanSummary {

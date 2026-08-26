@@ -30,6 +30,9 @@ interface ReviewPanelProps {
   scanPreset: string;
   activeCron: string;
   selectedTools: string[];
+  scheduleLabel?: string;
+  recipientEmails?: string;
+  setRecipientEmails?: (v: string) => void;
   notifyComplete: boolean;
   setNotifyComplete: (v: boolean) => void;
   notifyFail: boolean;
@@ -41,6 +44,7 @@ interface ReviewPanelProps {
   setTargetTag?: (v: string) => void;
   onEditTarget: () => void;
   onEditProfile: () => void;
+  onEditSchedule?: () => void;
 }
 
 const PRESET_DISPLAY_MAP: Record<string, {
@@ -141,13 +145,21 @@ export function ReviewPanel({
   scanPreset,
   activeCron,
   selectedTools,
+  scheduleLabel,
+  recipientEmails,
+  setRecipientEmails,
+  notifyComplete,
+  setNotifyComplete,
+  notifyFail,
+  setNotifyFail,
   submitError,
   onEditTarget,
   onEditProfile,
+  onEditSchedule,
 }: ReviewPanelProps) {
-  const targetCount = mode === 'bulk'
-    ? targets.split('\n').filter((t) => t.trim()).length
-    : 1;
+  const targetList = targets.split('\n').map((t) => t.trim()).filter(Boolean);
+  const isMulti = mode === 'bulk' || targetList.length > 1;
+  const targetCount = isMulti ? targetList.length : 1;
 
   const profileMeta = PRESET_DISPLAY_MAP[scanPreset] || PRESET_DISPLAY_MAP.quick;
   const isCustom = scanPreset === 'custom';
@@ -157,7 +169,7 @@ export function ReviewPanel({
 
   const isIp = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/.test(target.trim());
   const isUrl = target.startsWith('http://') || target.startsWith('https://');
-  const targetTypeLabel = mode === 'bulk'
+  const targetTypeLabel = isMulti
     ? `${targetCount} target${targetCount !== 1 ? 's' : ''}`
     : isUrl
     ? 'URL'
@@ -165,20 +177,27 @@ export function ReviewPanel({
     ? target.includes('/') ? 'CIDR Range' : 'IP Address'
     : 'Domain';
 
-  const targetOrigin = targetId ? 'Workspace asset' : 'Manual target';
-  const displayTarget = mode === 'bulk'
-    ? `${targetCount} targets loaded from manifest`
+  const targetOrigin = targetId ? 'Workspace asset' : isMulti ? 'Multi-target scope' : 'Manual target';
+  const displayTarget = isMulti
+    ? `${targetCount} targets (${targetList.slice(0, 3).join(', ')}${targetList.length > 3 ? ` +${targetList.length - 3} more` : ''})`
     : target.trim() || 'No target provided';
 
   const executionModeLabel = mode === 'bulk'
     ? 'Bulk Manifest'
     : mode === 'schedule'
-    ? 'Scheduled Recurring'
+    ? (isMulti ? 'Scheduled Bulk Scan' : 'Scheduled Recurring')
     : 'Single Target';
 
   const timingLabel = mode === 'schedule' && activeCron
     ? `Cron: ${activeCron}`
     : 'Immediate on launch';
+
+  const resolvedScheduleName = scheduleLabel?.trim() || `${profileMeta.name} Scan - ${isMulti ? `${targetCount} Targets` : target.trim() || 'Scope'}`;
+
+  const parsedRecipients = (recipientEmails || '')
+    .split(/[\n,;]+/)
+    .map((e: string) => e.trim())
+    .filter((e: string) => e.includes('@') && e.includes('.'));
 
   const ProfileIconComponent = profileMeta.icon;
 
@@ -235,7 +254,7 @@ export function ReviewPanel({
             <div className="p-2.5 sm:p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs flex items-center justify-between gap-2.5">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="size-2 rounded-full bg-emerald-500 shrink-0" />
-                <span className="text-xs sm:text-sm font-mono font-bold text-[var(--text-primary)] truncate">
+                <span className="text-xs sm:text-sm font-mono font-bold text-[var(--text-primary)] truncate" title={isMulti ? targetList.join('\n') : target}>
                   {displayTarget}
                 </span>
               </div>
@@ -302,15 +321,27 @@ export function ReviewPanel({
             </div>
           </div>
 
-          {/* 4. Scan Options Card */}
+          {/* 4. Scan Options / Schedule Card */}
           <div className="p-3.5 sm:p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-2 transition-all hover:border-[var(--border-strong)]">
-            <div className="flex items-center gap-2">
-              <div className="size-7 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-default)] flex items-center justify-center shrink-0 shadow-2xs">
-                <Sliders size={15} strokeWidth={2.2} />
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="size-7 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-default)] flex items-center justify-center shrink-0 shadow-2xs">
+                  <Sliders size={15} strokeWidth={2.2} />
+                </div>
+                <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
+                  {mode === 'schedule' ? 'Schedule & Recurrence Options' : 'Scan Options'}
+                </h3>
               </div>
-              <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
-                Scan Options
-              </h3>
+              {mode === 'schedule' && onEditSchedule && (
+                <button
+                  type="button"
+                  onClick={onEditSchedule}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[11px] font-bold text-[var(--text-secondary)] transition cursor-pointer"
+                >
+                  <Pencil size={11} className="text-indigo-400" />
+                  <span>Edit Schedule</span>
+                </button>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-0.5">
@@ -319,9 +350,27 @@ export function ReviewPanel({
                 <span className="font-bold text-indigo-400">{executionModeLabel}</span>
               </div>
               <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-between text-[11px]">
-                <span className="text-[var(--text-muted)] font-medium">Timing</span>
-                <span className="font-bold text-[var(--text-primary)]">{timingLabel}</span>
+                <span className="text-[var(--text-muted)] font-medium">Timing / Cron</span>
+                <span className="font-bold text-[var(--text-primary)] font-mono">{timingLabel}</span>
               </div>
+              {mode === 'schedule' && (
+                <>
+                  <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-between text-[11px] sm:col-span-2">
+                    <span className="text-[var(--text-muted)] font-medium">Schedule Name</span>
+                    <span className="font-bold text-[var(--text-primary)] truncate max-w-[280px]">
+                      {resolvedScheduleName}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-between text-[11px] sm:col-span-2">
+                    <span className="text-[var(--text-muted)] font-medium">Report Delivery</span>
+                    <span className="font-bold text-[var(--text-primary)] truncate max-w-[280px] font-mono">
+                      {parsedRecipients.length > 0
+                        ? `${parsedRecipients.length} Recipient${parsedRecipients.length !== 1 ? 's' : ''} (${parsedRecipients.join(', ')})`
+                        : 'Owner email (default)'}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -334,15 +383,24 @@ export function ReviewPanel({
                 <Rocket size={15} strokeWidth={2.4} />
               </div>
               <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
-                Launch Summary
+                {mode === 'schedule' ? 'Schedule Summary' : 'Launch Summary'}
               </h3>
             </div>
 
             <div className="space-y-2 text-xs">
+              {mode === 'schedule' && (
+                <div className="flex items-center justify-between py-1 border-b border-[var(--border-subtle)]">
+                  <span className="text-[var(--text-muted)] font-medium">Schedule Title</span>
+                  <span className="font-bold text-[var(--text-primary)] truncate max-w-[140px]" title={resolvedScheduleName}>
+                    {resolvedScheduleName}
+                  </span>
+                </div>
+              )}
+
               <div className="flex items-center justify-between py-1 border-b border-[var(--border-subtle)]">
-                <span className="text-[var(--text-muted)] font-medium">Target</span>
-                <span className="font-mono font-bold text-[var(--text-primary)] truncate max-w-[140px]" title={target}>
-                  {target.trim() || '—'}
+                <span className="text-[var(--text-muted)] font-medium">Target Scope</span>
+                <span className="font-mono font-bold text-[var(--text-primary)] truncate max-w-[140px]" title={isMulti ? targetList.join(', ') : target}>
+                  {isMulti ? `${targetCount} Targets` : target.trim() || '—'}
                 </span>
               </div>
 
@@ -371,7 +429,7 @@ export function ReviewPanel({
                 <span className="text-[var(--text-muted)] font-medium">Execution</span>
                 <span className="font-bold text-emerald-500 flex items-center gap-1 text-[11px]">
                   <CheckCircle2 size={12} strokeWidth={2.5} />
-                  <span>Starts immediately</span>
+                  <span>{mode === 'schedule' ? 'Recurring automation' : 'Starts immediately'}</span>
                 </span>
               </div>
             </div>
@@ -380,7 +438,15 @@ export function ReviewPanel({
             <div className="p-3 rounded-xl border border-indigo-500/20 bg-indigo-500/[0.04] flex items-start gap-2 text-xs text-[var(--text-secondary)]">
               <Info size={14} className="text-indigo-400 shrink-0 mt-0.5" />
               <p className="leading-relaxed m-0 text-[11px]">
-                The scan will start immediately after you click <strong>Launch Scan</strong>.
+                {mode === 'schedule' ? (
+                  <>
+                    The scheduler will automatically trigger recurring security assessments across {isMulti ? `${targetCount} targets` : 'this target'} matching <strong>{activeCron || 'your cron schedule'}</strong>.
+                  </>
+                ) : (
+                  <>
+                    The scan will start immediately after you click <strong>Launch Scan</strong>.
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -391,3 +457,4 @@ export function ReviewPanel({
 }
 
 export default ReviewPanel;
+

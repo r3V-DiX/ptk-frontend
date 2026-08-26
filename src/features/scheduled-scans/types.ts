@@ -22,6 +22,8 @@ export interface ScheduledScanV2 {
   user_id: string;
   label: string | null;
   target: string | null;
+  targets?: string[] | null;
+  target_count?: number | null;
   target_group_id: string | null;
   tools: string[];
   options: Record<string, unknown> | null;
@@ -32,6 +34,7 @@ export interface ScheduledScanV2 {
   is_active: boolean;
   notify_on_complete: boolean;
   notify_on_failure: boolean;
+  recipient_emails?: string[] | null;
   next_run_at: string | null;
   last_run_at: string | null;
   last_scan_id: string | null;
@@ -45,14 +48,20 @@ export type ScheduledScan = ScheduledScanV2;
 
 export interface ScheduledScanHistoryItemV2 {
   scan_id: string;
-  schedule_id: string;
+  schedule_id?: string;
   status: ScheduledScanExecutionStatus;
   target: string;
+  is_bulk?: boolean;
+  total_targets?: number;
+  completed_targets?: number;
+  failed_targets?: number;
   started_at: string | null;
   completed_at: string | null;
   duration_seconds: number | null;
   findings_count: number;
   severity_summary: SeveritySummary;
+  tool_statuses?: Record<string, string> | null;
+  created_at?: string | null;
 }
 
 export type HistoryItem = ScheduledScanHistoryItemV2;
@@ -67,6 +76,7 @@ export interface ScheduledScanPresetV2 {
 export interface CreateScheduledScanPayload {
   label?: string | null;
   target?: string | null;
+  targets?: string[] | null;
   target_group_id?: string | null;
   tools: string[];
   options?: Record<string, unknown> | null;
@@ -75,11 +85,13 @@ export interface CreateScheduledScanPayload {
   timezone?: string;
   notify_on_complete?: boolean;
   notify_on_failure?: boolean;
+  recipient_emails?: string[] | null;
 }
 
 export interface UpdateScheduledScanPayload {
   label?: string | null;
   target?: string | null;
+  targets?: string[] | null;
   target_group_id?: string | null;
   tools?: string[];
   options?: Record<string, unknown> | null;
@@ -88,6 +100,7 @@ export interface UpdateScheduledScanPayload {
   timezone?: string;
   notify_on_complete?: boolean;
   notify_on_failure?: boolean;
+  recipient_emails?: string[] | null;
 }
 
 export interface ScheduledScanListParams {

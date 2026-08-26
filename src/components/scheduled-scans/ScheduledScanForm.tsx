@@ -70,8 +70,14 @@ function ScheduledScanFormContent({ existing }: Props) {
 
   const [step, setStep] = useState<StepId>(initStep);
   const [visitedMax, setVisitedMax] = useState<StepId>(isEdit ? 3 : initStep);
+  const [targetMode, setTargetMode] = useState<'single' | 'bulk'>(
+    (existing as any)?.targets && (existing as any).targets.length > 0 ? 'bulk' : 'single'
+  );
   const [label, setLabel] = useState(existing?.label ?? '');
   const [target, setTarget] = useState(existing?.target ?? paramTarget);
+  const [bulkTargets, setBulkTargets] = useState(
+    (existing as any)?.targets ? (existing as any).targets.join('\n') : ''
+  );
   const [targetError, setTargetError] = useState<string | null>(null);
   const [selectedPreset, setPreset] = useState(initPreset);
   const [customCron, setCustomCron] = useState(initPreset === 'custom' ? (existing?.cron_expression ?? '') : '');
@@ -79,10 +85,31 @@ function ScheduledScanFormContent({ existing }: Props) {
     existing?.tools ?? (paramTools.length > 0 ? paramTools : ['nmap'])
   );
   const [options, setOptions] = useState<Record<string, any>>((existing?.options as Record<string, any>) ?? {});
+  const [recipientEmails, setRecipientEmails] = useState(
+    Array.isArray((existing as any)?.recipient_emails)
+      ? (existing as any).recipient_emails.join(', ')
+      : Array.isArray((existing?.options as any)?.recipient_emails)
+      ? (existing!.options as any).recipient_emails.join(', ')
+      : ''
+  );
   const [notifyComplete, setNotifyComplete] = useState(existing?.notify_on_complete ?? true);
   const [notifyFail, setNotifyFail] = useState(existing?.notify_on_failure ?? true);
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const parsedBulkList: string[] = React.useMemo(() => {
+    if (!bulkTargets.trim()) return [];
+    const raw: string[] = bulkTargets
+      .split(/[\n,]+/)
+      .map((s: string) => s.trim())
+      .filter(Boolean);
+    const cleaned: string[] = raw.map((item: string) => {
+      let t = item;
+      if (t.includes('://')) t = t.split('://')[1];
+      return t.split('/')[0].trim();
+    }).filter(Boolean);
+    return Array.from(new Set(cleaned));
+  }, [bulkTargets]);
 
   const activeCron = selectedPreset === 'custom'
     ? customCron
@@ -95,7 +122,18 @@ function ScheduledScanFormContent({ existing }: Props) {
 
   const handleNext = () => {
     if (step === 0) {
-      if (!target.trim()) { setTargetError('Target is required'); return; }
+      if (targetMode === 'single') {
+        if (!target.trim()) { setTargetError('Target is required'); return; }
+      } else {
+        if (parsedBulkList.length === 0) {
+          setTargetError('At least one valid target is required');
+          return;
+        }
+        if (parsedBulkList.length > 500) {
+          setTargetError('Maximum 500 targets allowed per schedule');
+          return;
+        }
+      }
       advance(1);
     } else if (step === 1) {
       advance(2);
@@ -149,12 +187,20 @@ function ScheduledScanFormContent({ existing }: Props) {
         ? (PRESETS.find(p => p.key === selectedPreset)?.cron ?? '0 9 * * *')
         : customCron.trim();
 
+      const parsedRecipients = recipientEmails
+        .split(/[\n,;]+/)
+        .map((e: string) => e.trim().toLowerCase())
+        .filter((e: string) => e.includes('@') && e.includes('.'));
+
+      const isBulk = targetMode === 'bulk';
       const payload: CreateScheduledScanPayload = {
         label: label.trim() || null,
-        target: target.trim(),
+        target: isBulk ? null : target.trim(),
+        targets: isBulk ? parsedBulkList : null,
         tools: selectedTools,
         notify_on_complete: notifyComplete,
         notify_on_failure: notifyFail,
+        recipient_emails: parsedRecipients.length > 0 ? parsedRecipients : null,
         timezone: existing?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
         cron_expression: cronExpr,
         preset_key: selectedPreset !== 'custom' ? selectedPreset : null,
@@ -175,7 +221,7 @@ function ScheduledScanFormContent({ existing }: Props) {
   };
 
   const nextDisabled =
-    (step === 0 && !target.trim()) ||
+    (step === 0 && (targetMode === 'single' ? !target.trim() : parsedBulkList.length === 0)) ||
     (step === 1 && !activeCron.trim()) ||
     (step === 2 && selectedTools.length === 0) ||
     (step === 3 && loading);
@@ -239,8 +285,10 @@ function ScheduledScanFormContent({ existing }: Props) {
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           {step === 0 && (
             <ScheduleTargetStep
+              targetMode={targetMode} setTargetMode={setTargetMode}
               label={label} setLabel={setLabel}
               target={target} setTarget={setTarget}
+              bulkTargets={bulkTargets} setBulkTargets={setBulkTargets}
               error={targetError} setError={setTargetError}
             />
           )}
@@ -262,8 +310,10 @@ function ScheduledScanFormContent({ existing }: Props) {
           )}
           {step === 3 && (
             <ScheduleReviewStep
-              target={target} label={label} activeCron={activeCron}
+              target={target} targetMode={targetMode} targetCount={parsedBulkList.length}
+              label={label} activeCron={activeCron}
               selectedTools={selectedTools}
+              recipientEmails={recipientEmails} setRecipientEmails={setRecipientEmails}
               notifyComplete={notifyComplete} setNotifyComplete={setNotifyComplete}
               notifyFail={notifyFail} setNotifyFail={setNotifyFail}
               submitError={submitError} isEdit={isEdit}

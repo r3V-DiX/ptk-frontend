@@ -236,7 +236,7 @@ export function useScansData() {
       if (isActiveStatus(b.status)) continue;
       list.push({
         key: b.id,
-        category: 'bulk',
+        category: (b.schedule_id || (b as any).target_source === 'schedule_bulk') ? 'scheduled' : 'bulk',
         sortDate: b.completed_at ?? b.started_at ?? b.created_at,
         bulk: b,
       });

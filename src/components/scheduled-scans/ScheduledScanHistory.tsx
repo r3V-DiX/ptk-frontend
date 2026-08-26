@@ -2,233 +2,288 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import {
+  Clock,
+  ArrowRight,
+  RefreshCw,
+  Target,
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  ExternalLink,
+  Layers,
+  Zap,
+} from 'lucide-react';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import type { ScheduledScanHistoryItemV2 as HistoryItem } from '@/features/scheduled-scans/types';
 import { ScanStatusBadge } from '@/components/scans/ScanStatusBadge';
+import { cn } from '@/lib/cn';
 
 interface Props {
   scheduledScanId: string;
+  onRunNow?: () => void;
+  isTriggering?: boolean;
 }
 
 function formatDuration(seconds: number | null): string {
-  if (seconds === null) return '—';
+  if (seconds === null || seconds === undefined) return '—';
   const m = Math.floor(seconds / 60);
   const s = Math.round(seconds % 60);
   return m > 0 ? `${m}m ${s}s` : `${s}s`;
 }
 
-function formatStarted(iso: string | null): string {
+function formatTimestamp(iso: string | null): string {
   if (!iso) return '—';
   const d = new Date(iso);
   const now = new Date();
   const diff = now.getTime() - d.getTime();
   const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return 'just now';
+  if (mins < 1) return 'Just now';
   if (mins < 60) return `${mins}m ago`;
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
-  if (hrs < 48) return 'yesterday';
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  if (hrs < 48) return 'Yesterday';
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-const SEV_COLORS: Record<string, string> = {
-  critical: 'var(--sev-critical)',
-  high: 'var(--sev-high)',
-  medium: 'var(--sev-medium)',
-  low: 'var(--sev-low)',
-};
-
-export default function ScheduledScanHistory({ scheduledScanId }: Props) {
+export default function ScheduledScanHistory({ scheduledScanId, onRunNow, isTriggering }: Props) {
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    scheduledScansAPI
-      .getHistory(scheduledScanId, { limit: 20, offset: 0 })
-      .then((res) => setItems(res.items))
-      .catch(() => setError('Failed to load run history'))
-      .finally(() => setLoading(false));
+  const fetchHistory = React.useCallback(async (isManual = false) => {
+    if (isManual) setRefreshing(true);
+    try {
+      const res = await scheduledScansAPI.getHistory(scheduledScanId, { limit: 25, offset: 0 });
+      setItems(res.items);
+      setError(null);
+    } catch {
+      setError('Failed to load execution history.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   }, [scheduledScanId]);
 
+  useEffect(() => {
+    fetchHistory();
+  }, [fetchHistory]);
+
   return (
-    <div
-      style={{
-        backgroundColor: 'var(--bg-card)',
-        border: '1px solid var(--border-default)',
-        borderRadius: 'var(--radius-md)',
-        overflow: 'hidden',
-      }}
-    >
-      <div
-        style={{
-          padding: '14px 20px',
-          borderBottom: '1px solid var(--border-default)',
-        }}
-      >
-        <span
-          style={{
-            fontSize: 14,
-            fontWeight: 600,
-            color: 'var(--text-primary)',
-            fontFamily: 'var(--font-sans)',
-          }}
+    <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
+      {/* Header */}
+      <div className="p-4 sm:p-5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/40 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="size-8 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0 shadow-2xs">
+            <Clock size={16} strokeWidth={2.2} />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
+                Execution History
+              </h3>
+              {!loading && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+                  {items.length} {items.length === 1 ? 'run' : 'runs'}
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-[var(--text-muted)] m-0 mt-0.5">
+              Historical automated and on-demand executions for this schedule
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => fetchHistory(true)}
+          disabled={loading || refreshing}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] transition cursor-pointer disabled:opacity-50"
+          title="Refresh run history"
         >
-          Run History
-        </span>
+          <RefreshCw size={13} className={cn(refreshing && 'animate-spin text-indigo-400')} />
+          <span className="hidden sm:inline">Refresh</span>
+        </button>
       </div>
 
+      {/* Loading State */}
       {loading && (
-        <div style={{ padding: '20px' }}>
-          {[...Array(5)].map((_, i) => (
+        <div className="p-5 space-y-3">
+          {[...Array(4)].map((_, i) => (
             <div
               key={i}
-              className="skeleton"
-              style={{ height: 36, marginBottom: 8, borderRadius: 'var(--radius-sm)' }}
+              className="h-12 w-full rounded-xl bg-[var(--bg-elevated)] animate-pulse border border-[var(--border-subtle)]"
             />
           ))}
         </div>
       )}
 
-      {error && (
-        <div
-          style={{
-            padding: '32px 20px',
-            textAlign: 'center',
-            color: 'var(--status-error)',
-            fontSize: 13,
-            fontFamily: 'var(--font-sans)',
-          }}
-        >
-          {error}
+      {/* Error State */}
+      {error && !loading && (
+        <div className="p-8 text-center space-y-2">
+          <AlertTriangle size={24} className="text-rose-400 mx-auto" />
+          <p className="text-xs text-rose-400 font-medium m-0">{error}</p>
+          <button
+            type="button"
+            onClick={() => fetchHistory(true)}
+            className="text-xs text-indigo-400 hover:underline font-bold"
+          >
+            Try reloading history
+          </button>
         </div>
       )}
 
+      {/* Empty State */}
       {!loading && !error && items.length === 0 && (
-        <div
-          style={{
-            padding: '48px 20px',
-            textAlign: 'center',
-            color: 'var(--text-muted)',
-            fontSize: 13,
-            fontFamily: 'var(--font-sans)',
-          }}
-        >
-          No runs yet
+        <div className="p-10 sm:p-12 text-center flex flex-col items-center justify-center space-y-3">
+          <div className="size-12 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shadow-2xs">
+            <Zap size={22} strokeWidth={2} />
+          </div>
+          <div className="max-w-xs space-y-1">
+            <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">
+              No executions yet
+            </h4>
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed m-0">
+              This scheduled scan has not fired yet. It will run automatically at the next scheduled time, or you can trigger it now.
+            </p>
+          </div>
+          {onRunNow && (
+            <button
+              type="button"
+              onClick={onRunNow}
+              disabled={isTriggering}
+              className="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-md cursor-pointer disabled:opacity-50"
+            >
+              <Zap size={14} />
+              <span>Trigger Scan Now</span>
+            </button>
+          )}
         </div>
       )}
 
+      {/* Table of Executions */}
       {!loading && !error && items.length > 0 && (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border-default)' }}>
-                {['Started', 'Status', 'Duration', 'Findings', 'Severity'].map((h) => (
-                  <th
-                    key={h}
-                    style={{
-                      padding: '10px 16px',
-                      textAlign: 'left',
-                      fontSize: 11,
-                      fontWeight: 500,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.06em',
-                      color: 'var(--text-secondary)',
-                      backgroundColor: 'var(--bg-elevated)',
-                      whiteSpace: 'nowrap',
-                      fontFamily: 'var(--font-sans)',
-                    }}
-                  >
-                    {h}
-                  </th>
-                ))}
+              <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/30 text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                <th className="py-3 px-4 sm:px-5">Started</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Scope &amp; Target</th>
+                <th className="py-3 px-4">Duration</th>
+                <th className="py-3 px-4">Findings Breakdown</th>
+                <th className="py-3 px-4 sm:px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody>
-              {items.map((item, idx) => (
-                <tr
-                  key={item.scan_id}
-                  style={{
-                    borderBottom:
-                      idx < items.length - 1 ? '1px solid var(--border-subtle)' : 'none',
-                    cursor: 'pointer',
-                    transition: 'background 0.1s',
-                  }}
-                  onMouseEnter={(e) =>
-                    (e.currentTarget.style.backgroundColor = 'var(--bg-elevated)')
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.backgroundColor = 'transparent')
-                  }
-                >
-                  <td style={{ padding: '10px 16px', fontFamily: 'var(--font-sans)' }}>
-                    <Link
-                      href={`/dashboard/scans/${item.scan_id}`}
-                      style={{ color: 'var(--text-primary)', textDecoration: 'none' }}
-                    >
-                      {formatStarted(item.started_at)}
-                    </Link>
-                  </td>
-                  <td style={{ padding: '10px 16px' }}>
-                    <ScanStatusBadge status={item.status} size="sm" />
-                  </td>
-                  <td
-                    style={{
-                      padding: '10px 16px',
-                      color: 'var(--text-secondary)',
-                      fontFamily: 'var(--font-sans)',
-                    }}
+            <tbody className="divide-y divide-[var(--border-subtle)]">
+              {items.map((item) => {
+                const isBulk = Boolean(item.is_bulk || item.scan_id?.startsWith('bulk_'));
+                const scanUrl = isBulk
+                  ? `/dashboard/scans/bulk/${item.scan_id}`
+                  : `/dashboard/scans/${item.scan_id}`;
+                const sev = item.severity_summary || { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+                const totalFindings = item.findings_count || 0;
+
+                return (
+                  <tr
+                    key={item.scan_id}
+                    className="group hover:bg-[var(--bg-hover)]/60 transition-colors"
                   >
-                    {formatDuration(item.duration_seconds)}
-                  </td>
-                  <td
-                    style={{
-                      padding: '10px 16px',
-                      color: item.findings_count > 0
-                        ? 'var(--text-primary)'
-                        : 'var(--text-muted)',
-                      fontWeight: item.findings_count > 0 ? 600 : 400,
-                      fontFamily: 'var(--font-sans)',
-                    }}
-                  >
-                    {item.findings_count > 0 ? item.findings_count : '—'}
-                  </td>
-                  <td style={{ padding: '10px 16px' }}>
-                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                      {Object.entries(item.severity_summary)
-                        .filter(
-                          ([key, val]) => val > 0 && key in SEV_COLORS
-                        )
-                        .map(([key, val]) => (
-                          <span
-                            key={key}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 3,
-                              padding: '2px 6px',
-                              borderRadius: 'var(--radius-pill)',
-                              fontSize: 10,
-                              fontWeight: 600,
-                              color: SEV_COLORS[key],
-                              backgroundColor: `var(--sev-${key}-bg)`,
-                              fontFamily: 'var(--font-sans)',
-                            }}
-                          >
-                            {val}
+                    {/* 1. Started */}
+                    <td className="py-3.5 px-4 sm:px-5 whitespace-nowrap">
+                      <Link
+                        href={scanUrl}
+                        className="font-semibold text-[var(--text-primary)] hover:text-indigo-400 transition-colors block"
+                      >
+                        {formatTimestamp(item.started_at || item.created_at || null)}
+                      </Link>
+                      <span className="font-mono text-[10px] text-[var(--text-muted)] truncate block max-w-[120px]">
+                        {item.scan_id}
+                      </span>
+                    </td>
+
+                    {/* 2. Status Badge */}
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <ScanStatusBadge status={item.status} size="sm" />
+                    </td>
+
+                    {/* 3. Target Scope */}
+                    <td className="py-3.5 px-4">
+                      <div className="flex items-center gap-1.5">
+                        {isBulk ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-purple-500/10 text-purple-400 border border-purple-500/20 shrink-0">
+                            <Layers size={10} />
+                            {item.total_targets ? `${item.total_targets} Targets` : 'Bulk Fleet'}
                           </span>
-                        ))}
-                      {Object.entries(item.severity_summary).every(
-                        ([key, val]) => !(key in SEV_COLORS) || val === 0
-                      ) && (
-                        <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>
-                          {'—'}
+                        ) : (
+                          <span className="font-mono text-xs text-[var(--text-primary)] font-medium truncate max-w-[180px]" title={item.target}>
+                            {item.target}
+                          </span>
+                        )}
+                      </div>
+                      {isBulk && item.completed_targets !== undefined && (
+                        <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">
+                          {item.completed_targets} passed{item.failed_targets ? `, ${item.failed_targets} failed` : ''}
                         </span>
                       )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+
+                    {/* 4. Duration */}
+                    <td className="py-3.5 px-4 whitespace-nowrap font-mono text-xs text-[var(--text-secondary)]">
+                      {formatDuration(item.duration_seconds)}
+                    </td>
+
+                    {/* 5. Findings Breakdown */}
+                    <td className="py-3.5 px-4">
+                      {totalFindings > 0 ? (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {sev.critical > 0 && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20 font-mono">
+                              {sev.critical} crit
+                            </span>
+                          )}
+                          {sev.high > 0 && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 font-mono">
+                              {sev.high} high
+                            </span>
+                          )}
+                          {sev.medium > 0 && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 font-mono">
+                              {sev.medium} med
+                            </span>
+                          )}
+                          {sev.low > 0 && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 font-mono">
+                              {sev.low} low
+                            </span>
+                          )}
+                          {totalFindings > 0 && (sev.critical === 0 && sev.high === 0 && sev.medium === 0 && sev.low === 0) && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-500/10 text-slate-400 border border-slate-500/20 font-mono">
+                              {totalFindings} info
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-[var(--text-muted)] font-mono">
+                          0 findings
+                        </span>
+                      )}
+                    </td>
+
+                    {/* 6. Action Button */}
+                    <td className="py-3.5 px-4 sm:px-5 text-right whitespace-nowrap">
+                      <Link
+                        href={scanUrl}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[11px] font-bold text-indigo-400 transition-colors shadow-2xs group-hover:border-indigo-500/30"
+                      >
+                        <span>View Results</span>
+                        <ArrowRight size={12} />
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

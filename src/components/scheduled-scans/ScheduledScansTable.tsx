@@ -15,11 +15,11 @@ export { isDueToday, formatNextRun, statusInfo, ScheduledScanRow };
 
 interface TableProps {
   scans: ScheduledScan[];
-  selectedId: string | null;
+  selectedId?: string | null;
   toggling: string | null;
   deleting: string | null;
   triggering: string | null;
-  onSelect: (id: string) => void;
+  onSelect?: (id: string) => void;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   onTrigger: (id: string, target: string) => void;
@@ -77,7 +77,7 @@ export function ScheduledScansTable({
                 toggling={toggling === scan.id}
                 deleting={deleting === scan.id}
                 triggering={triggering === scan.id}
-                onSelect={() => onSelect(scan.id)}
+                onSelect={onSelect ? () => onSelect(scan.id) : undefined}
                 onToggle={() => onToggle(scan.id)}
                 onDelete={() => onDelete(scan.id)}
                 onTrigger={() => onTrigger(scan.id, scan.target ?? scan.label ?? 'Target')}

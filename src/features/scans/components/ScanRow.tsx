@@ -36,13 +36,14 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
         return () => window.removeEventListener('resize', check);
     }, []);
 
-    const href = item.category === 'bulk' && item.bulk
-        ? `/dashboard/scans/bulk/${item.bulk.id}`
+    const isBulk = Boolean(item.bulk);
+    const isScheduledBulk = isBulk && Boolean(item.bulk?.schedule_id || item.bulk?.schedule_label || item.bulk?.target_source === 'schedule_bulk');
+    const href = isBulk
+        ? `/dashboard/scans/bulk/${item.bulk!.id}`
         : `/dashboard/scans/${item.single?.id}`;
 
-    const isBulk = item.category === 'bulk';
     const target = isBulk
-        ? (item.bulk?.parent_target ?? `${item.bulk?.total_targets} targets`)
+        ? (item.bulk?.schedule_label ?? item.bulk?.parent_target ?? `${item.bulk?.total_targets} targets`)
         : item.single?.target ?? '—';
 
     const handleDeleteConfirmed = async () => {
@@ -100,8 +101,8 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
         </button>
     );
 
-    // ── BULK row ──────────────────────────────────────────────────────────────
-    if (item.category === 'bulk' && item.bulk) {
+    // ── BULK SCAN row ─────────────────────────────────────────────────────────
+    if (isBulk && item.bulk) {
         const b        = item.bulk;
         const tools    = b.tools ?? [];
         const findings = b.total_findings ?? 0;
@@ -116,21 +117,19 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                         <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0, ...mono }}>
                             {target}
                         </span>
-                        <CategoryBadge category="bulk" />
+                        <CategoryBadge category={item.category} />
                         <StatusPill status={b.status} />
-                        <button onClick={e => { e.stopPropagation(); setShowConfirm(true); }} disabled={deleting}
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4, display: 'flex' }}>
-                            <Trash2 size={13} />
-                        </button>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                            {tools.slice(0, 2).map(t => <ToolPill key={t} name={t} />)}
+                            {tools.length > 2 && <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>+{tools.length - 2}</span>}
+                        </div>
                         <FindingsPills count={findings} />
-                        <span style={{ color: 'var(--border-strong)', fontSize: 10 }}>·</span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>{b.completed_targets}/{b.total_targets} targets</span>
-                        <span style={{ color: 'var(--border-strong)', fontSize: 10 }}>·</span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>{relativeTime(b.completed_at ?? b.created_at)}</span>
-                        {tools.slice(0, 2).map(t => <ToolPill key={t} name={t} />)}
-                        {tools.length > 2 && <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>+{tools.length - 2}</span>}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-muted)' }}>
+                        <span>{relativeTime(b.started_at ?? b.created_at)}</span>
+                        <span>{b.completed_targets}/{b.total_targets} targets</span>
                     </div>
                 </div>
 
@@ -145,8 +144,13 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                             </span>
                             <PresetBadge preset={b.preset} tools={tools} />
                         </div>
+                        {isScheduledBulk && b.schedule_label && (
+                            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                                {b.total_targets} Targets · Scheduled
+                            </div>
+                        )}
                     </div>
-                    <div><CategoryBadge category="bulk" /></div>
+                    <div><CategoryBadge category={item.category} /></div>
                     <div><StatusPill status={b.status} /></div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                         {tools.slice(0, 3).map(t => <ToolPill key={t} name={t} />)}

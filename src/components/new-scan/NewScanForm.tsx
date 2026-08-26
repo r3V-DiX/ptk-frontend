@@ -119,6 +119,8 @@ export default function NewScanForm() {
   // Schedule state
   const [selectedSchedulePreset, setSchedulePreset] = useState('daily_9am');
   const [customCron, setCustomCron] = useState('');
+  const [scheduleLabel, setScheduleLabel] = useState('');
+  const [recipientEmails, setRecipientEmails] = useState('');
   const activeCron = getActiveCron(selectedSchedulePreset, customCron);
 
   // Notifications
@@ -244,18 +246,32 @@ export default function NewScanForm() {
 
       if (mode === 'schedule') {
         const targetList = targets.split('\n').map((t) => t.trim()).filter(Boolean);
+        const isMulti = targetList.length > 1;
         const toolsToUse = isCustomPreset
           ? toolsState.selectedTools
           : resolvePresetTools(currentPreset);
+        const primaryTarget = target.trim() || (targetList.length > 0 ? targetList[0] : '');
+        const autoName = `${currentPreset.toUpperCase()} Scan - ${isMulti ? `${targetList.length} Targets` : primaryTarget}`;
+
+        const parsedRecipients = recipientEmails
+          .split(/[\n,;]+/)
+          .map((e: string) => e.trim().toLowerCase())
+          .filter((e: string) => e.includes('@') && e.includes('.'));
+
         const schedPayload: any = {
-          name: `${currentPreset.toUpperCase()} Scan - ${target.trim() || targetList[0]}`,
-          target: target.trim() || targetList[0],
+          label: scheduleLabel.trim() || autoName,
+          target: isMulti ? targetList[0] : primaryTarget,
+          targets: isMulti ? targetList : undefined,
           cron_expression: activeCron,
-          preset: currentPreset,
+          preset_key: selectedSchedulePreset !== 'custom' ? selectedSchedulePreset : undefined,
           tools: toolsToUse,
-          options: filteredOptions || {},
+          options: {
+            ...(filteredOptions || {}),
+            scan_preset: currentPreset,
+          },
           notify_on_complete: notifyComplete,
           notify_on_failure: notifyFail,
+          recipient_emails: parsedRecipients.length > 0 ? parsedRecipients : undefined,
         };
         const res = await scheduledScansAPI.create(schedPayload);
         router.push(res?.id ? `/dashboard/scheduled-scans/${res.id}` : '/dashboard/scheduled-scans');
@@ -269,17 +285,18 @@ export default function NewScanForm() {
   };
 
   const handleNext = async (explicitTarget?: string) => {
-    const currentTarget = (explicitTarget || target).trim();
-    const currentTargets = (explicitTarget || targets).trim();
-
     if (step === 0) {
-      if (!currentTarget && !currentTargets) {
-        setTargetError('Please provide at least one target to continue.');
-        return;
-      }
       if (explicitTarget) {
         setTarget(explicitTarget);
         setTargets(explicitTarget);
+      }
+      const currentTarget = (explicitTarget || target).trim();
+      const currentTargets = (explicitTarget || targets).trim();
+      const currentTargetList = currentTargets.split('\n').map((t) => t.trim()).filter(Boolean);
+
+      if (!currentTarget && currentTargetList.length === 0) {
+        setTargetError('Please provide at least one target to continue.');
+        return;
       }
       setTargetError(null);
       setStep(mode === 'schedule' ? 1 : presetStepIdx);
@@ -331,7 +348,9 @@ export default function NewScanForm() {
       ? 'Deploy Schedule'
       : 'Launch Scan'
     : step === 0
-    ? 'Continue to Scan Profile'
+    ? mode === 'schedule'
+      ? 'Continue to Recurrence'
+      : 'Continue to Scan Profile'
     : isPresetStep && !isCustomPreset
     ? 'Continue to Review & Launch'
     : isToolsStep
@@ -419,6 +438,14 @@ export default function NewScanForm() {
             setPreset={setSchedulePreset}
             customCron={customCron}
             setCustomCron={setCustomCron}
+            scheduleLabel={scheduleLabel}
+            setScheduleLabel={setScheduleLabel}
+            recipientEmails={recipientEmails}
+            setRecipientEmails={setRecipientEmails}
+            notifyOnComplete={notifyComplete}
+            setNotifyOnComplete={setNotifyComplete}
+            notifyOnFailure={notifyFail}
+            setNotifyOnFailure={setNotifyFail}
           />
         )}
 
@@ -464,6 +491,9 @@ export default function NewScanForm() {
             scanPreset={scanPreset}
             activeCron={activeCron}
             selectedTools={toolsState.selectedTools}
+            scheduleLabel={scheduleLabel}
+            recipientEmails={recipientEmails}
+            setRecipientEmails={setRecipientEmails}
             notifyComplete={notifyComplete}
             setNotifyComplete={setNotifyComplete}
             notifyFail={notifyFail}
@@ -475,6 +505,7 @@ export default function NewScanForm() {
             setTargetTag={setTargetTag}
             onEditTarget={() => setStep(0)}
             onEditProfile={() => setStep(presetStepIdx)}
+            onEditSchedule={() => setStep(1)}
           />
         )}
 

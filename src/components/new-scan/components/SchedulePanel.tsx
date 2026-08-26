@@ -3,7 +3,7 @@
 
 import React from 'react';
 import CronPreview from '@/components/scheduled-scans/CronPreview';
-import { Clock, Calendar, Sparkle } from '@phosphor-icons/react';
+import { Clock, Calendar, Sparkle, Tag, EnvelopeSimple, Bell } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
 
 // ─── Presets ──────────────────────────────────────────────────────────────────
@@ -55,7 +55,7 @@ function PresetCard({
       type="button"
       onClick={onSelect}
       className={cn(
-        'group flex flex-col justify-between rounded-xl border p-3 text-left transition-all duration-150 relative overflow-hidden',
+        'group flex flex-col justify-between rounded-xl border p-3 text-left transition-all duration-150 relative overflow-hidden cursor-pointer',
         selected
           ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary/20'
           : 'border-border bg-card hover:border-border-strong hover:bg-surface-2'
@@ -100,19 +100,111 @@ function PresetCard({
 
 // ─── SchedulePanel ────────────────────────────────────────────────────────────
 export function SchedulePanel({
-  selectedPreset, setPreset, customCron, setCustomCron,
+  selectedPreset,
+  setPreset,
+  customCron,
+  setCustomCron,
+  scheduleLabel,
+  setScheduleLabel,
+  recipientEmails,
+  setRecipientEmails,
+  notifyOnComplete = true,
+  setNotifyOnComplete,
+  notifyOnFailure = true,
+  setNotifyOnFailure,
 }: {
   selectedPreset: string;
   setPreset: (v: string) => void;
   customCron: string;
   setCustomCron: (v: string) => void;
+  scheduleLabel?: string;
+  setScheduleLabel?: (v: string) => void;
+  recipientEmails?: string;
+  setRecipientEmails?: (v: string) => void;
+  notifyOnComplete?: boolean;
+  setNotifyOnComplete?: (v: boolean) => void;
+  notifyOnFailure?: boolean;
+  setNotifyOnFailure?: (v: boolean) => void;
 }) {
   const activeCron = getActiveCron(selectedPreset, customCron);
 
   return (
-    <div className="flex-1 flex overflow-hidden bg-surface-1">
-      {/* ── Left — presets ── */}
+    <div className="flex-1 flex flex-col md:flex-row overflow-hidden bg-surface-1 rounded-2xl border border-border">
+      {/* ── Left — presets & configuration ── */}
       <div className="flex-1 p-6 md:p-8 overflow-y-auto border-r border-border space-y-6">
+        {/* Schedule Name / Label (Title) */}
+        {setScheduleLabel && (
+          <div className="rounded-2xl border border-border bg-card p-4 space-y-2 shadow-2xs">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-text-primary flex items-center gap-1.5">
+                <Tag size={14} className="text-primary" weight="bold" />
+                <span>Schedule Name / Title</span>
+              </label>
+              <span className="text-[11px] text-text-muted">Identifier for this recurring scan</span>
+            </div>
+            <input
+              type="text"
+              value={scheduleLabel || ''}
+              onChange={(e) => setScheduleLabel(e.target.value)}
+              placeholder="e.g. Weekly Production Audit, Perimeter Scan..."
+              className="w-full rounded-xl border border-border bg-surface-1 px-3.5 py-2.5 text-xs sm:text-sm font-medium text-text-primary placeholder:text-text-muted outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-2xs"
+            />
+          </div>
+        )}
+
+        {/* Notifications & Report Delivery (Recipients & CC) */}
+        {setRecipientEmails && (
+          <div className="rounded-2xl border border-border bg-card p-4 space-y-3.5 shadow-2xs">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-text-primary flex items-center gap-1.5">
+                <EnvelopeSimple size={14} className="text-primary" weight="bold" />
+                <span>Report Delivery & Email Recipients</span>
+              </label>
+              <span className="text-[11px] text-text-muted">Delivered upon scan completion</span>
+            </div>
+
+            <div className="space-y-1.5">
+              <input
+                type="text"
+                value={recipientEmails || ''}
+                onChange={(e) => setRecipientEmails(e.target.value)}
+                placeholder="e.g. security-team@company.com, ciso@company.com"
+                className="w-full rounded-xl border border-border bg-surface-1 px-3.5 py-2.5 text-xs sm:text-sm font-medium text-text-primary placeholder:text-text-muted outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-2xs font-mono"
+              />
+              <p className="text-[11px] text-text-muted">
+                Add additional recipient or CC email addresses (comma or space separated) to receive the completed scan report.
+              </p>
+            </div>
+
+            {(setNotifyOnComplete || setNotifyOnFailure) && (
+              <div className="pt-2 border-t border-border flex items-center gap-6">
+                {setNotifyOnComplete && (
+                  <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-text-secondary hover:text-text-primary transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={notifyOnComplete}
+                      onChange={(e) => setNotifyOnComplete(e.target.checked)}
+                      className="size-3.5 rounded border-border text-primary focus:ring-primary"
+                    />
+                    <span>Email on completion</span>
+                  </label>
+                )}
+                {setNotifyOnFailure && (
+                  <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-text-secondary hover:text-text-primary transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={notifyOnFailure}
+                      onChange={(e) => setNotifyOnFailure(e.target.checked)}
+                      className="size-3.5 rounded border-border text-primary focus:ring-primary"
+                    />
+                    <span>Email on failure</span>
+                  </label>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Header */}
         <div>
           <div className="flex items-center gap-2 mb-1.5">
@@ -120,11 +212,11 @@ export function SchedulePanel({
               <Calendar size={12} weight="bold" />
               Step 2 · Recurrence
             </span>
-            <h2 className="text-lg font-bold text-text-primary tracking-tight">
+            <h2 className="text-lg font-bold text-text-primary tracking-tight m-0">
               When should this scan run?
             </h2>
           </div>
-          <p className="text-xs text-text-muted leading-relaxed">
+          <p className="text-xs text-text-muted leading-relaxed m-0">
             Choose an automated schedule frequency or enter a custom cron expression for precision timing.
           </p>
         </div>

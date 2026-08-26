@@ -10,9 +10,13 @@ import { describeLocal } from '../CronPreview';
 
 interface Props {
   target: string;
+  targetMode?: 'single' | 'bulk';
+  targetCount?: number;
   label: string;
   activeCron: string;
   selectedTools: string[];
+  recipientEmails?: string;
+  setRecipientEmails?: (v: string) => void;
   notifyComplete: boolean;
   setNotifyComplete: (v: boolean) => void;
   notifyFail: boolean;
@@ -45,7 +49,8 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
 }
 
 export default function ScheduleReviewStep({
-  target, label, activeCron, selectedTools,
+  target, targetMode, targetCount, label, activeCron, selectedTools,
+  recipientEmails, setRecipientEmails,
   notifyComplete, setNotifyComplete, notifyFail, setNotifyFail,
   submitError, isEdit,
 }: Props) {
@@ -112,6 +117,33 @@ export default function ScheduleReviewStep({
           ))}
         </div>
 
+        {setRecipientEmails && (
+          <div style={{ marginTop: 20, maxWidth: 440 }}>
+            <p style={{
+              fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 600,
+              textTransform: 'uppercase', letterSpacing: '0.06em',
+              color: 'var(--text-muted)', marginBottom: 8,
+            }}>
+              Additional Report Recipients (Email / CC)
+            </p>
+            <input
+              type="text"
+              value={recipientEmails || ''}
+              onChange={(e) => setRecipientEmails(e.target.value)}
+              placeholder="e.g. security-team@company.com, ciso@company.com"
+              style={{
+                width: '100%', boxSizing: 'border-box', padding: '10px 14px',
+                borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)',
+                backgroundColor: 'var(--bg-card)', color: 'var(--text-primary)',
+                fontFamily: 'var(--font-mono)', fontSize: 12, outline: 'none',
+              }}
+            />
+            <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', marginTop: 5, lineHeight: 1.4 }}>
+              Enter email addresses separated by commas. Each will receive the automated scan completion report.
+            </p>
+          </div>
+        )}
+
         {submitError && (
           <div style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
@@ -164,7 +196,12 @@ export default function ScheduleReviewStep({
 
         <div style={{ flex: 1, padding: '8px 0' }}>
           {[
-            { icon: Target, label: 'Target', val: target || '—', mono: true },
+            {
+              icon: Target,
+              label: targetMode === 'bulk' ? 'Targets (Bulk)' : 'Target',
+              val: targetMode === 'bulk' ? `${targetCount || 0} targets` : (target || '—'),
+              mono: targetMode !== 'bulk',
+            },
             { icon: Clock, label: 'Schedule', val: cronDescription, mono: false },
             { icon: Wrench, label: 'Tools', val: selectedTools.length > 0 ? `${selectedTools.length} selected` : '—', mono: false },
             { icon: Bell, label: 'Notify', val: [notifyComplete && 'Complete', notifyFail && 'Failure'].filter(Boolean).join(', ') || 'Off', mono: false },

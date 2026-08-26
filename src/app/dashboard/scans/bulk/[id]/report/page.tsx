@@ -1,9 +1,11 @@
 'use client';
 // src/app/dashboard/scans/bulk/[id]/report/page.tsx
+// Authoritative Pentoolkit V2 Bulk Scan Executive Report Page (System Health Style)
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { Layers3, AlertTriangle, ArrowLeft, RefreshCw, FileText } from 'lucide-react';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { Finding, findingsAPI } from '@/features/findings/services/findings.service';
@@ -12,21 +14,19 @@ import { BulkReportHeader, BulkReport } from './bulk-report-header';
 import { BulkReportFindings, TargetSummary } from './bulk-report-findings';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 
-const sans: React.CSSProperties = { fontFamily: 'var(--font-sans)' };
-
 const SEVERITY_WEIGHT: Record<string, number> = { critical: 5, high: 4, medium: 3, low: 2, info: 1 };
 
 export default function BulkScanReportPage() {
   const params = useParams();
   const bulkId = params.id as string;
 
-  useSetBreadcrumb(bulkId, 'Bulk Scan');
+  useSetBreadcrumb(bulkId, 'Bulk Scan Report');
 
   return (
     <FeatureGate
       feature="bulk_scans"
       featureName="Bulk Scan Report"
-      description="View executive vulnerability report and aggregated findings across targets."
+      description="View executive vulnerability report and aggregated telemetry across targets."
       requiredTier="pro"
     >
       <BulkScanReportContent bulkId={bulkId} />
@@ -35,15 +35,15 @@ export default function BulkScanReportPage() {
 }
 
 function BulkScanReportContent({ bulkId }: { bulkId: string }) {
-  const [report, setReport]     = useState<BulkReport | null>(null);
+  const [report, setReport] = useState<BulkReport | null>(null);
   const [findings, setFindings] = useState<Finding[]>([]);
-  const [loading, setLoading]   = useState(true);
+  const [loading, setLoading] = useState(true);
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
 
   const [severityFilter, setSeverityFilter] = useState('all');
-  const [targetFilter, setTargetFilter]     = useState('all');
-  const [toolFilter, setToolFilter]         = useState('all');
-  const [sortBy, setSortBy]                 = useState<'severity' | 'target' | 'tool'>('severity');
+  const [targetFilter, setTargetFilter] = useState('all');
+  const [toolFilter, setToolFilter] = useState('all');
+  const [sortBy, setSortBy] = useState<'severity' | 'target' | 'tool'>('severity');
 
   const fetchReport = useCallback(async () => {
     try {
@@ -52,57 +52,85 @@ function BulkScanReportContent({ bulkId }: { bulkId: string }) {
         bulkScansAPI.getFindings(bulkId, { limit: 500 }),
       ]);
       setReport(rRes as unknown as BulkReport);
-      setFindings(fRes.items);
-    } catch { /* silently handle */ }
-    finally { setLoading(false); }
+      setFindings(fRes.items || []);
+    } catch {
+      // silently handle
+    } finally {
+      setLoading(false);
+    }
   }, [bulkId]);
 
-  useEffect(() => { fetchReport(); }, [fetchReport]);
+  useEffect(() => {
+    fetchReport();
+  }, [fetchReport]);
 
-  const targetSummaries = React.useMemo((): TargetSummary[] => {
+  const targetSummaries = useMemo((): TargetSummary[] => {
     if (!report) return [];
     const byTarget: Record<string, TargetSummary> = {};
     for (const scan of report.child_scans ?? []) {
       const sid = scan.scan_id ?? scan.id ?? '';
-      byTarget[scan.target] = { target: scan.target, scanId: sid, status: scan.status, findingsCount: 0, bySeverity: {}, duration: scan.duration_seconds };
+      byTarget[scan.target] = {
+        target: scan.target,
+        scanId: sid,
+        status: scan.status,
+        findingsCount: 0,
+        bySeverity: {},
+        duration: scan.duration_seconds,
+      };
     }
     for (const f of findings) {
       const t = (f as any).target ?? '';
       if (!t) continue;
-      if (!byTarget[t]) byTarget[t] = { target: t, scanId: '', status: 'unknown', findingsCount: 0, bySeverity: {} };
+      if (!byTarget[t]) {
+        byTarget[t] = { target: t, scanId: '', status: 'unknown', findingsCount: 0, bySeverity: {} };
+      }
       byTarget[t].findingsCount++;
-      byTarget[t].bySeverity[f.severity] = (byTarget[t].bySeverity[f.severity] ?? 0) + 1;
+      const s = (f.severity || 'info').toLowerCase();
+      byTarget[t].bySeverity[s] = (byTarget[t].bySeverity[s] ?? 0) + 1;
     }
     return Object.values(byTarget).sort((a, b) => b.findingsCount - a.findingsCount);
   }, [report, findings]);
 
-  const globalSeverityCounts = findings.reduce((acc, f) => {
-    acc[f.severity] = (acc[f.severity] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
+  const globalSeverityCounts = useMemo(() => {
+    return findings.reduce((acc, f) => {
+      const s = (f.severity || 'info').toLowerCase();
+      acc[s] = (acc[s] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+  }, [findings]);
 
-  const filteredFindings = findings
-    .filter(f => {
-      if (severityFilter !== 'all' && f.severity !== severityFilter) return false;
-      if (targetFilter !== 'all' && (f as any).target !== targetFilter) return false;
-      if (toolFilter !== 'all' && f.tool !== toolFilter) return false;
-      return true;
-    })
-    .sort((a, b) => {
-      if (sortBy === 'severity') return (SEVERITY_WEIGHT[b.severity] ?? 0) - (SEVERITY_WEIGHT[a.severity] ?? 0);
-      if (sortBy === 'target') return ((a as any).target ?? '').localeCompare((b as any).target ?? '');
-      if (sortBy === 'tool') return a.tool.localeCompare(b.tool);
-      return 0;
-    });
+  const filteredFindings = useMemo(() => {
+    return findings
+      .filter((f) => {
+        if (severityFilter !== 'all' && (f.severity || '').toLowerCase() !== severityFilter.toLowerCase())
+          return false;
+        if (targetFilter !== 'all' && (f as any).target !== targetFilter) return false;
+        if (toolFilter !== 'all' && f.tool !== toolFilter) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const sA = (a.severity || 'info').toLowerCase();
+        const sB = (b.severity || 'info').toLowerCase();
+        if (sortBy === 'severity') return (SEVERITY_WEIGHT[sB] ?? 0) - (SEVERITY_WEIGHT[sA] ?? 0);
+        if (sortBy === 'target') return ((a as any).target ?? '').localeCompare((b as any).target ?? '');
+        if (sortBy === 'tool') return (a.tool || '').localeCompare(b.tool || '');
+        return 0;
+      });
+  }, [findings, severityFilter, targetFilter, toolFilter, sortBy]);
 
-  const allTargets = [...new Set(findings.map(f => (f as any).target ?? '').filter(Boolean))];
-  const allTools   = [...new Set(findings.map(f => f.tool))];
+  const allTargets = useMemo(
+    () => [...new Set(findings.map((f) => (f as any).target ?? '').filter(Boolean))],
+    [findings]
+  );
+  const allTools = useMemo(() => [...new Set(findings.map((f) => f.tool))], [findings]);
 
   const handleStatusChange = async (id: string, status: Finding['status']) => {
     try {
       const updated = await findingsAPI.update(id, { status });
-      setFindings(prev => prev.map(f => f.id === updated.id ? updated : f));
-      if (selectedFinding?.id === id) setSelectedFinding(prev => prev ? { ...prev, status } : null);
+      setFindings((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
+      if (selectedFinding?.id === id) {
+        setSelectedFinding((prev) => (prev ? { ...prev, status } : null));
+      }
       return { success: true };
     } catch (err) {
       return { success: false, error: err instanceof Error ? err.message : 'Failed' };
@@ -111,26 +139,41 @@ function BulkScanReportContent({ bulkId }: { bulkId: string }) {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 gap-3" style={sans}>
-        <div className="w-6 h-6 rounded-full animate-spin" style={{ borderWidth: '1px', borderStyle: 'solid', borderTopColor: 'transparent', borderRightColor:'var(--accent-primary)', borderBottomColor:'var(--accent-primary)', borderLeftColor:'var(--accent-primary)' }} />
-        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Loading report...</span>
+      <div className="flex flex-col items-center justify-center py-32 gap-3">
+        <div className="size-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
+        <span className="text-xs font-mono text-[var(--text-muted)]">
+          Generating executive bulk report...
+        </span>
       </div>
     );
   }
 
   if (!report) {
     return (
-      <div className="flex flex-col items-center justify-center py-32" style={sans}>
-        <p className="mb-2 font-bold" style={{ color: 'var(--text-secondary)' }}>Report not found</p>
-        <Link href="/dashboard/scans" className="text-xs" style={{ color:'var(--accent-primary)' }}>← Back to scans</Link>
+      <div className="p-8 sm:p-12 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-col items-center justify-center text-center max-w-md mx-auto my-12">
+        <div className="size-12 rounded-2xl bg-rose-500/10 text-rose-400 flex items-center justify-center mb-4">
+          <AlertTriangle size={24} />
+        </div>
+        <h2 className="text-lg font-bold text-[var(--text-primary)] m-0">Report Not Found</h2>
+        <p className="text-xs text-[var(--text-muted)] mt-1 mb-5">
+          The requested bulk scan report could not be located.
+        </p>
+        <Link
+          href="/dashboard/scans"
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl text-white bg-indigo-600 hover:bg-indigo-500 transition-all shadow-2xs no-underline"
+        >
+          <ArrowLeft size={13} />
+          <span>Back to Scans</span>
+        </Link>
       </div>
     );
   }
 
   return (
-    <div className="p-6 space-y-5" style={sans}>
+    <div className="flex flex-col gap-8 w-full pb-24">
       <BulkReportHeader
-        bulkId={bulkId} report={report}
+        bulkId={bulkId}
+        report={report}
         totalFindings={findings.length}
         globalSeverityCounts={globalSeverityCounts}
         severityFilter={severityFilter}
@@ -143,16 +186,28 @@ function BulkScanReportContent({ bulkId }: { bulkId: string }) {
         targetSummaries={targetSummaries}
         filteredFindings={filteredFindings}
         allFindings={findings}
-        targetFilter={targetFilter} toolFilter={toolFilter} sortBy={sortBy}
-        allTargets={allTargets} allTools={allTools}
-        onTargetFilter={setTargetFilter} onToolFilter={setToolFilter}
+        targetFilter={targetFilter}
+        toolFilter={toolFilter}
+        sortBy={sortBy}
+        allTargets={allTargets}
+        allTools={allTools}
+        onTargetFilter={setTargetFilter}
+        onToolFilter={setToolFilter}
         onSortBy={setSortBy}
-        onClearFilters={() => { setSeverityFilter('all'); setTargetFilter('all'); setToolFilter('all'); }}
+        onClearFilters={() => {
+          setSeverityFilter('all');
+          setTargetFilter('all');
+          setToolFilter('all');
+        }}
         onSelectFinding={setSelectedFinding}
       />
 
       {selectedFinding && (
-        <FindingDetailModal finding={selectedFinding} onClose={() => setSelectedFinding(null)} onStatusChange={handleStatusChange} />
+        <FindingDetailModal
+          finding={selectedFinding}
+          onClose={() => setSelectedFinding(null)}
+          onStatusChange={handleStatusChange}
+        />
       )}
     </div>
   );

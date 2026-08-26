@@ -9,7 +9,6 @@ import { useToast } from '@/contexts/toast-context';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 
 import { isDueToday, ScheduledScansTable } from './ScheduledScansTable';
-import { ScheduledScanDrawer } from './ScheduledScanDrawer';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import { ScheduledScansHeader } from './scheduled-scans-header';
 import { ScheduledScansMetrics } from './scheduled-scans-metrics';
@@ -64,7 +63,6 @@ function ScheduledScansListContent() {
   const [freqFilter, setFreqFilter] = useState<FreqFilter>('all');
   const [toolFilter, setToolFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const { success: toastSuccess, error: toastError } = useToast();
 
@@ -132,7 +130,6 @@ function ScheduledScansListContent() {
     try {
       await scheduledScansAPI.delete(id);
       setScans((prev) => prev.filter((s) => s.id !== id));
-      if (selectedId === id) setSelectedId(null);
     } catch (e: unknown) {
       const msg =
         (e as any)?.response?.data?.error?.detail ??
@@ -183,7 +180,6 @@ function ScheduledScansListContent() {
     return true;
   });
 
-  const selectedScan = scans.find((s) => s.id === selectedId) ?? null;
   const hasActiveFilters =
     statusFilter !== 'all' || freqFilter !== 'all' || toolFilter !== 'all' || search.trim() !== '';
 
@@ -275,19 +271,14 @@ function ScheduledScansListContent() {
       {!loading && filtered.length > 0 && (
         <ScheduledScansTable
           scans={filtered}
-          selectedId={selectedId}
           toggling={toggling}
           deleting={deleting}
           triggering={triggering}
-          onSelect={(id) => setSelectedId((prev) => (prev === id ? null : id))}
           onToggle={handleToggle}
           onDelete={(id) => setDeleteId(id)}
           onTrigger={handleTrigger}
         />
       )}
-
-      {/* Detail Drawer */}
-      <ScheduledScanDrawer scan={selectedScan} onClose={() => setSelectedId(null)} />
 
       {/* Delete Confirmation */}
       <ConfirmDialog

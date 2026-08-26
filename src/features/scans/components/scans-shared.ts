@@ -45,6 +45,10 @@ export interface BulkScan {
     created_at:        string;
     started_at?:       string;
     completed_at?:     string;
+    schedule_id?:      string | null;
+    schedule_label?:   string | null;
+    schedule_target?:  string | null;
+    target_source?:    string;
 }
 
 export interface UnifiedScan {
