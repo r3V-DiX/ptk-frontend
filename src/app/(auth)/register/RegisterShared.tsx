@@ -1,9 +1,6 @@
 'use client';
-// src/app/(auth)/register/RegisterShared.tsx
-// FI-A3.2 Task 3 — small shared bits for the Create Account screen: the email
-// validator, the "or continue with" divider, the auth-page spinner, and the
-// terms footer strip. Kept apart from the content component so each file stays
-// under the 350-line limit.
+
+import React from 'react';
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -34,30 +31,30 @@ export function validateBusinessEmail(value: string): string | null {
 
 export function OrDivider({ label = 'or continue with' }: { label?: string }) {
   return (
-    <div className="flex items-center gap-3" aria-hidden="true">
-      <div className="h-px flex-1 bg-[var(--border-default)]" />
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <div className="h-px flex-1 bg-[var(--border-default)]" />
+    <div className="flex items-center gap-3 my-2" aria-hidden="true">
+      <div className="h-px flex-1 bg-slate-200" />
+      <span className="text-xs text-slate-400 font-normal select-none">{label}</span>
+      <div className="h-px flex-1 bg-slate-200" />
     </div>
   );
 }
 
 export function CenteredSpinner() {
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-[var(--bg-primary)]">
-      <div className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--border-strong)] border-t-[var(--accent-primary)]" />
+    <div className="flex min-h-screen w-full items-center justify-center bg-slate-50">
+      <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-600" />
     </div>
   );
 }
 
 export const TERMS_FOOTER = (
-  <span className="flex flex-wrap items-center justify-center gap-1">
+  <p className="text-center text-xs text-slate-500 py-3">
     By creating an account you agree to our{' '}
     <a
       href="https://www.rivedix.com/privacy-policy"
       target="_blank"
       rel="noopener noreferrer"
-      className="text-secondary-foreground underline"
+      className="text-slate-700 hover:text-slate-900 underline font-medium transition-colors"
     >
       Terms of Service
     </a>{' '}
@@ -66,9 +63,10 @@ export const TERMS_FOOTER = (
       href="https://www.rivedix.com/terms-and-conditions"
       target="_blank"
       rel="noopener noreferrer"
-      className="text-secondary-foreground underline"
+      className="text-slate-700 hover:text-slate-900 underline font-medium transition-colors"
     >
       Privacy Policy
     </a>
-  </span>
+    .
+  </p>
 );

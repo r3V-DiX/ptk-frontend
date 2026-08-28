@@ -1,10 +1,6 @@
 'use client';
-// src/app/(auth)/register/AccountTypeSelector.tsx
-// FE-ONB-V2-5 — Individual vs Business/Team selector.
-// Revision: added a per-option icon so the two cards are distinguishable
-// at a glance, not just by text weight; selected state gets a stronger
-// border + a small check mark instead of relying on background tint alone.
 
+import React from 'react';
 import { Building2, Check, User } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import type { AccountType } from '@/features/auth/types/v2';
@@ -22,7 +18,7 @@ const OPTIONS: ReadonlyArray<{ value: AccountType; label: string; description: s
 
 export function AccountTypeSelector({ value, onSelect, disabled }: AccountTypeSelectorProps) {
   return (
-    <div role="group" aria-label="Account type" className="grid grid-cols-2 gap-3">
+    <div role="group" aria-label="Account type" className="grid grid-cols-2 gap-3 mb-1">
       {OPTIONS.map((opt) => {
         const selected = opt.value === value;
         const Icon = opt.icon;
@@ -36,31 +32,26 @@ export function AccountTypeSelector({ value, onSelect, disabled }: AccountTypeSe
               if (!selected) onSelect(opt.value);
             }}
             className={cn(
-              'relative flex flex-col items-start gap-1.5 rounded-lg border-2 px-3 py-3 text-left',
-              'transition-colors duration-150 ease-out',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-base)]',
+              'relative flex flex-col items-start gap-1 rounded-xl p-3.5 text-left cursor-pointer transition-all',
               'disabled:cursor-not-allowed disabled:opacity-50',
               selected
-                ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)]'
-                : 'border-[var(--border-strong)] bg-transparent hover:bg-muted',
+                ? 'border-2 border-indigo-600 bg-indigo-50/25 ring-1 ring-indigo-600/20 shadow-xs'
+                : 'border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60',
             )}
           >
-            {selected ? (
-              <span
-                className="absolute right-2.5 top-2.5 flex h-4 w-4 items-center justify-center rounded-full"
-                style={{ background: 'var(--accent-primary)' }}
-              >
-                <Check size={10} strokeWidth={3} className="text-primary-foreground" />
+            {selected && (
+              <span className="absolute right-2.5 top-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#4F46E5] text-white">
+                <Check size={10} strokeWidth={3} />
               </span>
-            ) : null}
+            )}
             <Icon
               size={18}
-              className={selected ? 'text-[var(--accent-primary-text)]' : 'text-muted-foreground'}
+              className={selected ? 'text-indigo-600' : 'text-slate-400'}
             />
-            <span className={cn('text-sm font-semibold', selected ? 'text-foreground' : 'text-secondary-foreground')}>
+            <span className={cn('text-sm font-semibold mt-1', selected ? 'text-slate-900' : 'text-slate-700')}>
               {opt.label}
             </span>
-            <span className="text-xs text-muted-foreground">{opt.description}</span>
+            <span className="text-[11px] leading-tight text-slate-500">{opt.description}</span>
           </button>
         );
       })}
