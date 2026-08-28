@@ -1,26 +1,21 @@
 'use client';
-// src/features/auth/layouts/AuthPanel.tsx
-// The elevated task surface in centered mode (AU-4 §4.5). Composes the
-// existing AppPanel (elevated variant) — card chrome (bg/border/radius/
-// shadow) stays owned by AppPanel, this only tunes padding.
-//
-// Revision: p-6 (24px) read cramped against a text-2xl headline once the
-// left brand panel got more visual weight — bumped to a responsive scale
-// so the card breathes on desktop without wasting space on mobile.
 
 import React from 'react';
 import { cn } from '@/lib/cn';
-import { AppPanel } from '@/components/ui/ptk';
 import type { AuthLayoutSurfaceProps } from '../types';
+import '../styles/auth-layout.css';
 
 export function AuthPanel({ className, children }: AuthLayoutSurfaceProps) {
   return (
-    <AppPanel
-      variant="elevated"
-      className={cn('p-5 sm:p-6 lg:p-7', className)}
-      style={{ boxShadow: 'var(--shadow-xl)' }}
+    <div
+      className={cn(
+        'w-full max-w-[450px] mx-auto bg-white rounded-2xl border border-slate-100 p-7 sm:p-9 auth-form-card transition-all',
+        className,
+      )}
     >
       {children}
-    </AppPanel>
+    </div>
   );
 }
+
+export default AuthPanel;

@@ -1,50 +1,167 @@
 /* ============================================================
-   AUTH BRAND PANEL — always-dark, fixed local tokens
-   (Sprint FI-A6 — brand panel is no longer theme-swapped; it
-   stays deep navy in both light and dark app themes for a
-   consistent, high-contrast first impression. Scoped to
-   .auth-brand-panel so nothing else on the page is affected.)
+   AUTH BRAND PANEL & LOGIN PAGE ENHANCED STYLES & ANIMATIONS
+   Scoped to auth layout components
    ============================================================ */
+
 .auth-brand-panel {
-  --brand-bg:             #0F172A;
-  --brand-surface:        #1E293B;
-  --brand-elevated:       #273548;
-  --brand-border:         rgba(148, 163, 184, 0.12);
-  --brand-text:           #F1F5F9;
+  --brand-bg:             #0B0F19;
+  --brand-surface:        rgba(15, 23, 42, 0.75);
+  --brand-card:           rgba(11, 16, 27, 0.85);
+  --brand-elevated:       #1E293B;
+  --brand-border:         rgba(255, 255, 255, 0.08);
+  --brand-border-glow:    rgba(99, 102, 241, 0.3);
+  --brand-text:           #F8FAFC;
   --brand-text-secondary: #CBD5E1;
   --brand-text-muted:     #94A3B8;
   --brand-accent:         #6366F1;
-  --brand-accent-subtle:  rgba(99, 102, 241, 0.12);
-  --brand-accent-border:  rgba(99, 102, 241, 0.25);
-  --brand-success:        #22C55E;
+  --brand-accent-glow:    #818CF8;
+  --brand-accent-subtle:  rgba(99, 102, 241, 0.15);
+  --brand-accent-border:  rgba(99, 102, 241, 0.35);
+  --brand-success:        #10B981;
   --brand-warning:        #F59E0B;
-  --brand-critical:       #DC2626;
+  --brand-critical:       #EF4444;
 
-  background: var(--brand-bg);
+  background-color: var(--brand-bg);
   color: var(--brand-text);
-}
-
-/* Scan preview card — token-driven, reuses ptk-fade-in/ptk-slide-up
-   from animations.css. No new keyframes. */
-.auth-scan-card {
-  background: var(--brand-surface);
-  border: 1px solid var(--brand-border);
-  border-radius: var(--radius-lg);
+  position: relative;
   overflow: hidden;
 }
-.auth-scan-titlebar {
-  height: 32px;
-  background: var(--brand-elevated);
-  border-bottom: 1px solid var(--brand-border);
+
+/* Right-side dot matrix canvas */
+.auth-dot-matrix {
+  background-color: #F8FAFC;
+  background-image: radial-gradient(#CBD5E1 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
 }
-.auth-scan-row {
-  transition: opacity var(--duration-300, 300ms) var(--ease-out, ease),
-              transform var(--duration-300, 300ms) var(--ease-out, ease);
+
+/* Aurora Glow Ambient Effects */
+.auth-brand-glow-top {
+  position: absolute;
+  top: -120px;
+  right: -80px;
+  width: 480px;
+  height: 480px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.22) 0%, rgba(139, 92, 246, 0.12) 45%, transparent 70%);
+  filter: blur(50px);
+  pointer-events: none;
+  animation: ptk-aurora-breathe 8s ease-in-out infinite alternate;
 }
-.auth-scan-row--hidden {
-  opacity: 0;
-  transform: translateY(4px);
+
+.auth-brand-glow-bottom {
+  position: absolute;
+  bottom: -150px;
+  left: -100px;
+  width: 440px;
+  height: 440px;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.18) 0%, rgba(99, 102, 241, 0.08) 50%, transparent 70%);
+  filter: blur(60px);
+  pointer-events: none;
+  animation: ptk-aurora-breathe 10s ease-in-out infinite alternate-reverse;
 }
-.auth-scan-badge {
-  transition: opacity var(--duration-300, 300ms) var(--ease-out, ease);
+
+.auth-brand-mesh-grid {
+  position: absolute;
+  inset: 0;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse at center, black 40%, transparent 80%);
+  pointer-events: none;
+}
+
+/* Glassmorphism Security Overview Card */
+.auth-overview-card {
+  background: var(--brand-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--brand-border);
+  box-shadow: 
+    0 20px 40px -15px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Radar Scan Sweep Line */
+.auth-radar-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(99, 102, 241, 0.8) 50%, transparent 100%);
+  box-shadow: 0 0 12px 2px rgba(99, 102, 241, 0.6);
+  pointer-events: none;
+  z-index: 10;
+  animation: ptk-radar-sweep 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* AI Insight Box with Shimmer */
+.auth-ai-insight-box {
+  background: linear-gradient(135deg, rgba(30, 27, 75, 0.6) 0%, rgba(49, 46, 129, 0.4) 100%);
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1), 0 4px 20px rgba(79, 70, 229, 0.15);
+  position: relative;
+  overflow: hidden;
+}
+
+.auth-ai-insight-box::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -150%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+  transform: skewX(-20deg);
+  animation: ptk-ai-shimmer 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Animation Keyframes */
+@keyframes ptk-aurora-breathe {
+  0% {
+    transform: scale(0.95) translate(0, 0);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.1) translate(15px, -15px);
+    opacity: 1;
+  }
+}
+
+@keyframes ptk-radar-sweep {
+  0% {
+    top: 0%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes ptk-ai-shimmer {
+  0% {
+    left: -150%;
+  }
+  40%, 100% {
+    left: 150%;
+  }
+}
+
+/* Auth Card Elevated Drop Shadow */
+.auth-form-card {
+  box-shadow: 
+    0 10px 25px -5px rgba(0, 0, 0, 0.05),
+    0 20px 48px -10px rgba(0, 0, 0, 0.08),
+    0 0 0 1px rgba(226, 232, 240, 0.8);
 }

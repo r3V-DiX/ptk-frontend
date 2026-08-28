@@ -1,21 +1,9 @@
 'use client';
-// src/app/(auth)/login/SignInContent.tsx
-// FI-A3.2 Task 2 + FI-A4 Part1 — the Sign In flow (Auth V2, real API).
-//
-// Flow: email → POST /auth/login/begin (email-only) → decision (otp / oauth /
-// sso / register). On OTP the screen transitions to the verification step
-// (SignInVerification → reusable OtpVerification), which completes the sign-in:
-// login/complete → access_token → applySession → refreshUser. The
-// already-authenticated bounce below then redirects via redirectWithPolicyCheck,
-// preserving the ?redirect= deep link + the role-based default.
-//
-// Passwordless (FI-A5.2C-P2): the V2 login/begin contract has NO password field,
-// so the form collects email only and sends it to login/begin. The remember-me
-// preference is captured here and threaded into applySession at completion time.
 
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { Mail, Building2 } from 'lucide-react';
 
 import { useAuth } from '@/contexts/auth-context';
 import { authService } from '@/features/auth/services/auth.service';
@@ -28,18 +16,13 @@ import {
   AuthenticationShell,
   AuthContent,
   AuthPanel,
-  AuthSection,
-  AuthActions,
 } from '@/features/auth/layouts';
-import { BusinessEmailField, RememberMeField } from '@/features/auth/components/forms';
-import { LoadingButton } from '@/features/auth/components/buttons';
 import { GoogleButton, MicrosoftButton, GitHubButton } from '@/features/auth/components/providers';
 import { FormAlert } from '@/features/auth/components/feedback';
+import { ButtonSpinner } from '@/features/auth/components/loading';
 
 import { CenteredSpinner, OrDivider, TERMS_FOOTER, validateEmail } from './SignInShared';
 import { SignInVerification } from './SignInVerification';
-
-// ── Sign In content ───────────────────────────────────────────────────────────
 
 export function SignInContent() {
   const router = useRouter();
@@ -48,7 +31,6 @@ export function SignInContent() {
 
   // Credentials form
   const [email, setEmail] = useState('');
-  const [rememberMe, setRememberMe] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string }>({});
 
   // Flow state
@@ -61,21 +43,18 @@ export function SignInContent() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
 
-  // Providers
+  // Providers loading state
   const [googleLoading, setGoogleLoading] = useState(false);
   const [microsoftLoading, setMicrosoftLoading] = useState(false);
 
-  // ── Query-param surface (expired / registered / oauth error) ────────────────
-
+  // ── Query-param surface ────────────────
   useEffect(() => {
     if (searchParams.get('expired') === 'true') setSessionExpired(true);
     if (searchParams.get('registered') === 'true') setSuccessMsg('Account created. Sign in to continue.');
     if (searchParams.get('error')) setSubmitError('Sign-in failed. Please try again.');
   }, [searchParams]);
 
-  // ── Already authenticated → bounce via the centralized AU-2 resolver.
-  //    Never when expired=true (stale in-memory user caused this load via a
-  //    middleware soft-nav; redirecting would loop).
+  // ── Already authenticated bounce ───────
   useEffect(() => {
     if (!isLoading && isAuthenticated && user && searchParams.get('expired') !== 'true') {
       const dest = resolvePostAuthDestination(user, searchParams.get('redirect'));
@@ -94,7 +73,6 @@ export function SignInContent() {
   };
 
   // ── Submit — real Auth V2 login/begin (email only; passwordless) ────────────
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const emailErr = validateEmail(email);
@@ -135,22 +113,19 @@ export function SignInContent() {
       if (res.decision === 'sso') {
         setNotice({
           title: 'Single sign-on required',
-          message: 'This email uses SSO. Contact your administrator to sign in.',
+          message: 'This email is configured for SSO. Contact your administrator.',
         });
         return;
       }
       setSubmitError(res.message ?? 'Unable to sign in with this email.');
     } catch (err) {
-      // Friendly message; machine-readable code preserved via getErrorMessage
-      // (reads the V2 { code, detail } envelope without exposing stack traces).
       setSubmitError(getErrorMessage(err, 'Unable to sign in. Please try again.'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // ── Providers — reuse the existing V1 OAuth URL flows (Safe per FI-A3.0) ────
-
+  // ── Providers OAuth ───────────────────
   const handleProviderOAuth = async (
     provider: 'google' | 'microsoft',
     getUrl: () => Promise<{ url: string }>,
@@ -167,109 +142,129 @@ export function SignInContent() {
         window.location.href = res.url;
       } else {
         setLoading(false);
-        console.error('[auth] OAuth start failed: no URL returned', {
-          provider,
-          stage: 'oauth_start',
-          error_code: 'OAUTH_URL_MISSING',
-        });
         setSubmitError(`Unable to start ${provider === 'google' ? 'Google' : 'Microsoft'} sign-in.`);
       }
-    } catch (err: unknown) {
+    } catch {
       setLoading(false);
-      const e = err as { response?: { status?: number; data?: { error?: { code?: string } } }; error?: { code?: string; status_code?: number }; meta?: { request_id?: string } };
-      console.error('[auth] OAuth start failed', {
-        provider,
-        stage: 'oauth_start',
-        error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'OAUTH_START_FAILED',
-        http_status: e?.response?.status ?? e?.error?.status_code ?? null,
-        request_id: e?.meta?.request_id ?? null,
-      });
       setSubmitError(`Unable to start ${provider === 'google' ? 'Google' : 'Microsoft'} sign-in. Please try again.`);
     }
   };
 
-  // ── Verification step — OTP entry + login/complete (SignInVerification owns it) ──
-
+  // ── Verification step ─────────────────
   if (phase === 'verification' && maskedEmail) {
     return (
       <SignInVerification
         email={email.trim()}
         maskedEmail={maskedEmail}
         expiresIn={expiresIn}
-        rememberMe={rememberMe}
+        rememberMe={false}
         onBack={goBackToCredentials}
       />
     );
   }
 
-  // ── Credentials phase ───────────────────────────────────────────────────────
-
+  // ── Credentials phase ─────────────────
   return (
     <AuthenticationShell mode="split" footer={TERMS_FOOTER}>
       <AuthContent>
         <AuthPanel className="w-full">
-          <AuthSection>
-            {/* Headline */}
-            <div className="flex flex-col gap-2">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">Sign in</h1>
-              <p className="text-sm text-muted-foreground">Enter your details to access your workspace.</p>
+          <div className="flex flex-col">
+            {/* Header */}
+            <div className="text-center mb-6">
+              <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900">
+                Welcome back
+              </h1>
+              <p className="text-sm text-slate-500 mt-1.5">
+                Sign in to your Pentoolkit workspace.
+              </p>
             </div>
 
-            {/* Global messages */}
-            {sessionExpired ? (
-              <FormAlert variant="warning" title="Session expired">
-                Your session ended. Please sign in again.
-              </FormAlert>
-            ) : null}
-            {successMsg ? <FormAlert variant="success">{successMsg}</FormAlert> : null}
-            {notice ? (
-              <FormAlert variant="info" title={notice.title}>
-                {notice.message}
-              </FormAlert>
-            ) : null}
-            {submitError ? (
-              <FormAlert variant="error" title="Unable to sign in">
-                {submitError}
-              </FormAlert>
-            ) : null}
+            {/* Global notification messages */}
+            {sessionExpired && (
+              <div className="mb-4">
+                <FormAlert variant="warning" title="Session expired">
+                  Your session ended. Please sign in again.
+                </FormAlert>
+              </div>
+            )}
+            {successMsg && (
+              <div className="mb-4">
+                <FormAlert variant="success">{successMsg}</FormAlert>
+              </div>
+            )}
+            {notice && (
+              <div className="mb-4">
+                <FormAlert variant="info" title={notice.title}>
+                  {notice.message}
+                </FormAlert>
+              </div>
+            )}
+            {submitError && (
+              <div className="mb-4">
+                <FormAlert variant="error" title="Unable to sign in">
+                  {submitError}
+                </FormAlert>
+              </div>
+            )}
 
-            {/* Credentials form — email only (passwordless) */}
-            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
-              <BusinessEmailField
-                id="signin-email"
-                hint="Use the email tied to your workspace."
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (fieldErrors.email) setFieldErrors((f) => ({ ...f, email: undefined }));
-                }}
-                error={fieldErrors.email}
-                required
-                autoComplete="email"
+            {/* Credentials form — Email only (passwordless) */}
+            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="signin-email"
+                  className="text-xs font-semibold uppercase tracking-wider text-slate-700"
+                >
+                  Business email
+                </label>
+                <input
+                  id="signin-email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  spellCheck={false}
+                  placeholder="name@company.com"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (fieldErrors.email) setFieldErrors((f) => ({ ...f, email: undefined }));
+                  }}
+                  disabled={isSubmitting}
+                  className={`h-11 w-full rounded-lg border bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-all focus:outline-none focus:ring-4 focus:ring-indigo-500/10 ${
+                    fieldErrors.email
+                      ? 'border-red-500 focus:border-red-500'
+                      : 'border-slate-200 focus:border-indigo-600'
+                  }`}
+                />
+                {fieldErrors.email ? (
+                  <p className="text-xs text-red-500 mt-0.5">{fieldErrors.email}</p>
+                ) : (
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Use your work email to access your workspace.
+                  </p>
+                )}
+              </div>
+
+              {/* Continue with email CTA */}
+              <button
+                id="signin-submit-btn"
+                type="submit"
                 disabled={isSubmitting}
-              />
-
-              {/* Remember me — threaded into applySession at completion */}
-              <RememberMeField
-                id="signin-remember"
-                label="Remember me"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                disabled={isSubmitting}
-              />
-
-              <AuthActions
-                primary={
-                  <LoadingButton type="submit" size="lg" fullWidth loading={isSubmitting} loadingLabel="Sending…">
-                    Send verification code
-                  </LoadingButton>
-                }
-              />
+                className="w-full h-11 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] active:bg-[#3730A3] text-white font-medium text-sm flex items-center justify-center gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 active:scale-[0.99] mt-1"
+              >
+                {isSubmitting ? (
+                  <ButtonSpinner size={16} />
+                ) : (
+                  <Mail size={16} className="text-white/90" />
+                )}
+                <span>Continue with email</span>
+              </button>
             </form>
 
+            {/* Divider */}
             <OrDivider />
 
-            <div className="flex flex-col gap-3">
+            {/* Social / OAuth Providers */}
+            <div className="flex flex-col gap-2.5">
               <GoogleButton
                 onClick={() => handleProviderOAuth('google', () => authService.getGoogleAuthUrl(), setGoogleLoading)}
                 disabled={googleLoading || isSubmitting}
@@ -280,19 +275,36 @@ export function SignInContent() {
                 disabled={microsoftLoading || isSubmitting}
                 loading={microsoftLoading}
               />
-              <GitHubButton disabled title="GitHub sign-in is not available yet." />
+              <GitHubButton 
+                disabled
+                title="GitHub sign-in is disabled."
+              />
             </div>
 
-            <p className="text-center text-sm text-muted-foreground">
-              Don&apos;t have an account?{' '}
+            {/* Enterprise SSO Link (Disabled) */}
+            <div className="pt-4 pb-2 text-center">
+              <button
+                type="button"
+                disabled
+                title="Enterprise SSO is currently disabled."
+                className="inline-flex items-center gap-2 text-sm font-medium text-slate-400 cursor-not-allowed opacity-60 transition-colors select-none"
+              >
+                <Building2 size={15} />
+                <span>Use enterprise SSO</span>
+              </button>
+            </div>
+
+            {/* Sign Up Link */}
+            <p className="text-center text-sm text-slate-600 mt-2">
+              New to Pentoolkit?{' '}
               <Link
                 href="/register"
-                className="font-medium text-[var(--accent-primary-text)] transition-colors hover:underline"
+                className="font-semibold text-indigo-600 hover:text-indigo-700 transition-colors hover:underline"
               >
-                Create one
+                Create an account
               </Link>
             </p>
-          </AuthSection>
+          </div>
         </AuthPanel>
       </AuthContent>
     </AuthenticationShell>

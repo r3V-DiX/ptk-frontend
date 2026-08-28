@@ -1,16 +1,9 @@
 'use client';
-// src/features/auth/components/buttons/ProviderButton.tsx
-// The shared OAuth button base (Task 5/6): one consistent visual
-// language for every provider — secondary elevated style, 44px height
-// (matches the input system), full-width by default, and a leading
-// provider mark. NO provider branding colors — each provider stays in
-// the neutral token language; only the mark and the label differ.
-// The mark must be a lucide icon (repo rule) — see providers/ for the
-// Google / Microsoft / GitHub mappings.
 
 import React from 'react';
 import { cn } from '@/lib/cn';
-import { Button, type ButtonProps } from './Button';
+import { ButtonSpinner } from '../loading';
+import type { ButtonProps } from './Button';
 
 export interface ProviderButtonProps extends Omit<ButtonProps, 'variant' | 'icon' | 'children'> {
   /** The provider mark. */
@@ -19,11 +12,30 @@ export interface ProviderButtonProps extends Omit<ButtonProps, 'variant' | 'icon
   label: string;
 }
 
-export function ProviderButton({ icon, label, className, ...rest }: ProviderButtonProps) {
+export function ProviderButton({ icon, label, loading, disabled, className, ...rest }: ProviderButtonProps) {
+  const isDisabled = disabled || loading;
+
   return (
-    <Button variant="secondary" size="lg" icon={icon} fullWidth className={cn('gap-2.5', className)} {...rest}>
-      {label}
-    </Button>
+    <button
+      type="button"
+      disabled={isDisabled}
+      aria-busy={loading || undefined}
+      className={cn(
+        'w-full h-11 px-4 rounded-lg border transition-all flex items-center justify-center gap-2.5 font-medium text-sm',
+        isDisabled
+          ? 'bg-slate-50/60 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
+          : 'bg-white hover:bg-slate-50 border-slate-200 hover:border-slate-300 text-slate-700 shadow-sm hover:shadow cursor-pointer active:scale-[0.99]',
+        className,
+      )}
+      {...rest}
+    >
+      {loading ? (
+        <ButtonSpinner size={16} />
+      ) : (
+        React.isValidElement(icon) ? icon : null
+      )}
+      <span>{label}</span>
+    </button>
   );
 }
 
