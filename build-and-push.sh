@@ -12,7 +12,7 @@ set -euo pipefail
 
 ECR_REGISTRY="443370715886.dkr.ecr.ap-south-1.amazonaws.com"
 AWS_REGION="ap-south-1"
-STAGING_URL="https://staging.pentoolkit.com"
+APP_URL="https://pentoolkit.com"
 
 SERVICE="${1:-}"
 
@@ -38,8 +38,8 @@ build_and_push_frontend() {
   local img="${ECR_REGISTRY}/pentoolkit-frontend:staging"
   echo "[2/3] Building frontend image: ${img}..."
   docker build \
-    --build-arg NEXT_PUBLIC_PTK_URL="${STAGING_URL}" \
-    --build-arg NEXT_PUBLIC_API_URL="${STAGING_URL}" \
+    --build-arg NEXT_PUBLIC_PTK_URL="${APP_URL}" \
+    --build-arg NEXT_PUBLIC_API_URL="${APP_URL}" \
     --build-arg NODE_ENV=production \
     -t "${img}" \
     .
