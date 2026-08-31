@@ -56,7 +56,9 @@ interface PlanItem {
 export default function PricingPage() {
   const router = useRouter();
   const { user, isAuthenticated } = useAuth();
-  const { data: policy, refetch: refetchPolicy } = useOrganizationPolicy();
+  const { data: policy, refetch: refetchPolicy } = useOrganizationPolicy(undefined, {
+    enabled: Boolean(isAuthenticated),
+  });
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [audience, setAudience] = useState<'individual' | 'business'>('individual');

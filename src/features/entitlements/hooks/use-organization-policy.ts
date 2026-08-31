@@ -38,19 +38,23 @@ export function invalidateOrganizationPolicy(queryClient: ReturnType<typeof useQ
 /**
  * Hook to retrieve the authoritative effective organization policy.
  * Fail-closed: returns undefined policy and isError=true if fetch fails.
+ * When unauthenticated (no bearer token), the query is disabled to avoid 401s.
  */
-export function useOrganizationPolicy(orgId?: string | null) {
+export function useOrganizationPolicy(orgId?: string | null, options?: { enabled?: boolean }) {
   const queryClient = useQueryClient();
   // If orgId is not provided, fallback to activeOrgId from sessionStore or 'personal'
   const rawOrgId = orgId ?? sessionStore.getActiveOrgId();
   const effectiveOrgId = (rawOrgId && rawOrgId.trim()) ? rawOrgId : 'personal';
+
+  const hasAuthToken = Boolean(sessionStore.getBearerToken());
+  const isExplicitlyEnabled = options?.enabled !== undefined ? options.enabled : true;
 
   const query = useQuery<EffectiveOrganizationPolicy, Error>({
     queryKey: ENTITLEMENTS_QUERY_KEYS.policy(effectiveOrgId),
     queryFn: async () => {
       return entitlementsService.getEffectivePolicy(effectiveOrgId);
     },
-    enabled: Boolean(effectiveOrgId && effectiveOrgId.trim()),
+    enabled: Boolean(hasAuthToken && effectiveOrgId && effectiveOrgId.trim() && isExplicitlyEnabled),
     staleTime: 15 * 1000,          // 15 seconds for snappy updates
     refetchOnWindowFocus: true,    // Re-verify upon window focus
     retry: 1,
