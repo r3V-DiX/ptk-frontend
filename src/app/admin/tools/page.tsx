@@ -26,6 +26,7 @@ export default function AdminToolsPage() {
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive' | 'maintenance'>('all');
 
   const { data: tools, isLoading, error, refetch, isFetching, dataUpdatedAt } = usePlatformTools();
   const updateToolMutation = useUpdatePlatformTool();
@@ -97,24 +98,60 @@ export default function AdminToolsPage() {
   };
 
   const toolList = Array.isArray(tools) ? tools : [];
-  const categories = Array.from(new Set(toolList.map((t) => t.category).filter(Boolean)));
 
-  const filteredTools = toolList.filter((t) => {
-    const toolId = t.tool_id || (t as any).name || '';
-    const matchesSearch =
-      !search ||
-      toolId.toLowerCase().includes(search.toLowerCase()) ||
-      (t.display_name && t.display_name.toLowerCase().includes(search.toLowerCase())) ||
-      (t.category && t.category.toLowerCase().includes(search.toLowerCase()));
+  // Dynamic unique categories extracted from live tool list
+  const categories = Array.from(new Set(toolList.map((t) => t.category).filter(Boolean))).sort();
 
-    const matchesCat = categoryFilter === 'all' || t.category === categoryFilter;
-    return matchesSearch && matchesCat;
-  });
+  // Category counts
+  const categoryCounts = toolList.reduce<Record<string, number>>((acc, t) => {
+    const cat = t.category || 'General';
+    acc[cat] = (acc[cat] || 0) + 1;
+    return acc;
+  }, {});
 
   const totalCount = toolList.length;
   const enabledCount = toolList.filter((t) => t.is_enabled && !t.is_maintenance).length;
   const maintenanceCount = toolList.filter((t) => t.is_maintenance).length;
   const disabledCount = toolList.filter((t) => !t.is_enabled).length;
+
+  const filteredTools = toolList.filter((t) => {
+    const toolId = t.tool_id || (t as any).name || '';
+    const displayName = t.display_name || '';
+    const category = t.category || '';
+    const desc = t.description || '';
+
+    // Search filter
+    const matchesSearch =
+      !search ||
+      toolId.toLowerCase().includes(search.toLowerCase()) ||
+      displayName.toLowerCase().includes(search.toLowerCase()) ||
+      category.toLowerCase().includes(search.toLowerCase()) ||
+      desc.toLowerCase().includes(search.toLowerCase());
+
+    // Status filter
+    let matchesStatus = true;
+    if (statusFilter === 'active') {
+      matchesStatus = Boolean(t.is_enabled && !t.is_maintenance);
+    } else if (statusFilter === 'inactive') {
+      matchesStatus = !t.is_enabled;
+    } else if (statusFilter === 'maintenance') {
+      matchesStatus = Boolean(t.is_maintenance);
+    }
+
+    // Category filter
+    const matchesCat =
+      categoryFilter === 'all' ||
+      category.toLowerCase() === categoryFilter.toLowerCase();
+
+    return matchesSearch && matchesStatus && matchesCat;
+  });
+
+  const hasActiveFilters = search.trim() !== '' || statusFilter !== 'all' || categoryFilter !== 'all';
+  const resetFilters = () => {
+    setSearch('');
+    setStatusFilter('all');
+    setCategoryFilter('all');
+  };
 
   const secondsAgo = dataUpdatedAt ? Math.max(0, Math.floor((Date.now() - dataUpdatedAt) / 1000)) : 0;
   const updatedString = secondsAgo === 0 ? 'just now' : `${secondsAgo}s ago`;
@@ -179,55 +216,183 @@ export default function AdminToolsPage() {
         </div>
       </div>
 
-      {/* ── 2. Telemetry KPI Cards ──────────────────────────────────────── */}
+      {/* ── 2. Telemetry KPI Cards (Click to filter) ─────────────────────── */}
       <ToolKpiCards
         totalCount={totalCount}
         enabledCount={enabledCount}
         maintenanceCount={maintenanceCount}
         disabledCount={disabledCount}
+        statusFilter={statusFilter}
+        onSelectStatusFilter={setStatusFilter}
       />
 
       {/* ── 3. Filters & Search Section ─────────────────────────────────── */}
       <section aria-labelledby="fleet-table-title" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-0.5">
-          <h2 id="fleet-table-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2">
-            <span className="size-2 rounded-full bg-blue-500" />
-            Scanner Engine Fleet &amp; Runtime Configurations
-          </h2>
-          <span className="text-[11px] font-mono text-[var(--text-muted)]">
-            Showing <strong className="text-[var(--text-primary)]">{filteredTools.length}</strong> of{' '}
-            <strong className="text-[var(--text-primary)]">{totalCount}</strong> engines
-          </span>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h2 id="fleet-table-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2">
+              <span className="size-2 rounded-full bg-blue-500" />
+              Scanner Engine Fleet &amp; Runtime Configurations
+            </h2>
+            {hasActiveFilters && (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                Filtered: {statusFilter !== 'all' ? statusFilter.toUpperCase() : ''}{' '}
+                {categoryFilter !== 'all' ? `· ${categoryFilter}` : ''}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] font-mono text-[var(--text-muted)]">
+              Showing <strong className="text-[var(--text-primary)]">{filteredTools.length}</strong> of{' '}
+              <strong className="text-[var(--text-primary)]">{totalCount}</strong> engines
+            </span>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold underline underline-offset-2 cursor-pointer transition-colors"
+              >
+                Reset filters
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Search & Category Filter Bar */}
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
-            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search scanners by name, category, or engine ID..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3.5 py-2.5 text-xs rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors shadow-2xs"
-            />
-          </div>
+        {/* Filter Controls Stack */}
+        <div className="flex flex-col gap-3">
+          {/* Top Row: Search + Status Segmented Controls */}
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+            {/* Search Box */}
+            <div className="relative flex-1 max-w-lg">
+              <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search scanners by name, category, or engine ID..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-9 pr-3.5 py-2.5 text-xs rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors shadow-2xs"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] text-xs cursor-pointer"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 bg-[var(--bg-card)] border border-[var(--border-default)] p-1 rounded-xl shadow-2xs">
-            {['all', 'dast', 'sast', 'network', 'cloud', 'recon', 'infra'].map((cat) => (
+            {/* Status Filter Segmented Controls (Active / Inactive / Maintenance / All) */}
+            <div className="flex items-center gap-1 bg-[var(--bg-card)] border border-[var(--border-default)] p-1 rounded-xl shadow-2xs shrink-0 overflow-x-auto">
               <button
-                key={cat}
                 type="button"
-                onClick={() => setCategoryFilter(cat)}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
-                  categoryFilter === cat
+                onClick={() => setStatusFilter('all')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                  statusFilter === 'all'
                     ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-xs'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
                 }`}
               >
-                {cat.toUpperCase()}
+                <span>All Status</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${statusFilter === 'all' ? 'bg-white/20 text-white' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'}`}>
+                  {totalCount}
+                </span>
               </button>
-            ))}
+
+              <button
+                type="button"
+                onClick={() => setStatusFilter('active')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                  statusFilter === 'active'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-[var(--text-muted)] hover:text-emerald-400 hover:bg-[var(--bg-elevated)]'
+                }`}
+              >
+                <span className="size-1.5 rounded-full bg-emerald-400" />
+                <span>Active Tools</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${statusFilter === 'active' ? 'bg-white/20 text-white' : 'bg-[var(--bg-elevated)] text-emerald-400'}`}>
+                  {enabledCount}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStatusFilter('inactive')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                  statusFilter === 'inactive'
+                    ? 'bg-rose-600 text-white shadow-xs'
+                    : 'text-[var(--text-muted)] hover:text-rose-400 hover:bg-[var(--bg-elevated)]'
+                }`}
+              >
+                <span className="size-1.5 rounded-full bg-rose-400" />
+                <span>Inactive Tools</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${statusFilter === 'inactive' ? 'bg-white/20 text-white' : 'bg-[var(--bg-elevated)] text-rose-400'}`}>
+                  {disabledCount}
+                </span>
+              </button>
+
+              {maintenanceCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('maintenance')}
+                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                    statusFilter === 'maintenance'
+                      ? 'bg-amber-600 text-white shadow-xs'
+                      : 'text-[var(--text-muted)] hover:text-amber-400 hover:bg-[var(--bg-elevated)]'
+                  }`}
+                >
+                  <span className="size-1.5 rounded-full bg-amber-400" />
+                  <span>Maintenance</span>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${statusFilter === 'maintenance' ? 'bg-white/20 text-white' : 'bg-[var(--bg-elevated)] text-amber-400'}`}>
+                    {maintenanceCount}
+                  </span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Bottom Row: Dynamic Category Pills */}
+          <div className="flex items-center gap-1.5 bg-[var(--bg-card)] border border-[var(--border-default)] p-1.5 rounded-xl shadow-2xs overflow-x-auto">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] px-2 shrink-0 font-mono">
+              Category:
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setCategoryFilter('all')}
+              className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                categoryFilter === 'all'
+                  ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-xs'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+              }`}
+            >
+              <span>ALL</span>
+              <span className="text-[10px] opacity-75 font-mono">({totalCount})</span>
+            </button>
+
+            {categories.map((cat) => {
+              const count = categoryCounts[cat] || 0;
+              const isSelected = categoryFilter.toLowerCase() === cat.toLowerCase();
+
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat)}
+                  className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                    isSelected
+                      ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-xs'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                  }`}
+                >
+                  <span>{cat.toUpperCase()}</span>
+                  <span className={`text-[10px] font-mono px-1 rounded-sm ${isSelected ? 'bg-white/20 text-white' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'}`}>
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 

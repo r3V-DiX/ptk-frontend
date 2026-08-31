@@ -99,9 +99,33 @@ export function ToolFleetTable({
 
                     {/* Category */}
                     <td className="py-3.5 px-4">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] shadow-2xs">
-                        {tool.category || 'General'}
-                      </span>
+                      {(() => {
+                        const cat = (tool.category || 'General').toLowerCase();
+                        let badgeColor = 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20';
+                        if (cat.includes('web') || cat.includes('dast')) {
+                          badgeColor = 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20';
+                        } else if (cat.includes('network')) {
+                          badgeColor = 'bg-purple-500/10 text-purple-400 border-purple-500/20';
+                        } else if (cat.includes('recon')) {
+                          badgeColor = 'bg-blue-500/10 text-blue-400 border-blue-500/20';
+                        } else if (cat.includes('cms')) {
+                          badgeColor = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+                        } else if (cat.includes('email')) {
+                          badgeColor = 'bg-sky-500/10 text-sky-400 border-sky-500/20';
+                        } else if (cat.includes('injection') || cat.includes('fuzz')) {
+                          badgeColor = 'bg-rose-500/10 text-rose-400 border-rose-500/20';
+                        } else if (cat.includes('cloud') || cat.includes('devsecops')) {
+                          badgeColor = 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+                        } else if (cat.includes('intel')) {
+                          badgeColor = 'bg-violet-500/10 text-violet-400 border-violet-500/20';
+                        }
+
+                        return (
+                          <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider border shadow-2xs ${badgeColor}`}>
+                            {tool.category || 'General'}
+                          </span>
+                        );
+                      })()}
                     </td>
 
                     {/* Operational Status */}

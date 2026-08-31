@@ -362,71 +362,138 @@ export function SecurityOverviewCard() {
         </button>
       </div>
 
-      {/* Interactive Insights Modal Preview */}
+      {/* Interactive Insights Modal Preview (High Fidelity) */}
       {showInsightsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
+        <div 
+          role="presentation"
+          onClick={() => setShowInsightsModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
+        >
           <div 
-            className="w-full max-w-lg rounded-2xl bg-slate-900 border border-indigo-500/30 p-5 shadow-2xl animate-in zoom-in-95 duration-150"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="insights-modal-title"
+            className="w-full max-w-2xl rounded-3xl bg-[#0b0f19] border border-indigo-500/30 p-6 sm:p-7 shadow-[0_0_50px_rgba(99,102,241,0.15)] animate-in zoom-in-95 duration-150 space-y-5 flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <div className="h-7 w-7 rounded-lg bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300">
-                  <Sparkles size={15} />
+            {/* Header */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3.5">
+                <div className="size-11 sm:size-12 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shadow-md shadow-indigo-500/10 shrink-0">
+                  <Sparkles size={22} className="text-indigo-400" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-white">AI Exploit Correlation</h4>
-                  <p className="text-[11px] text-slate-400">Target: api.example.com • 3 High-Risk Findings</p>
+                  <h3 id="insights-modal-title" className="text-base sm:text-lg font-bold text-white tracking-tight m-0">
+                    AI Exploit Correlation
+                  </h3>
+                  <p className="text-xs text-slate-400 m-0 mt-0.5 font-medium">
+                    Target: <span className="font-mono text-slate-300">api.example.com</span> &bull; 3 High-Risk Findings
+                  </p>
                 </div>
               </div>
+
               <button
                 type="button"
                 onClick={() => setShowInsightsModal(false)}
-                className="h-7 w-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs transition-colors cursor-pointer"
+                className="size-8 sm:size-9 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="Close modal"
               >
-                ✕
+                <span className="text-sm font-semibold">&times;</span>
               </button>
             </div>
 
-            <div className="space-y-2.5 mb-4">
-              <div className="p-3 rounded-lg bg-red-950/30 border border-red-500/30">
-                <div className="flex items-center justify-between text-xs font-semibold text-red-400 mb-1">
-                  <span>1. Broken Object Level Authorization (BOLA)</span>
-                  <span className="text-[10px] bg-red-500/20 px-1.5 py-0.5 rounded">Critical</span>
+            {/* Finding Cards List */}
+            <div className="space-y-3">
+              {/* Card 1: Critical BOLA */}
+              <div className="rounded-2xl border border-red-500/30 bg-red-950/20 p-4 sm:p-4.5 flex items-center justify-between gap-4 transition-all hover:border-red-500/40">
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <div className="size-10 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <ShieldAlert size={20} strokeWidth={2} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <div className="w-1 h-3.5 rounded-full bg-red-500 shrink-0" />
+                      <h4 className="text-xs sm:text-sm font-bold text-white tracking-tight m-0 truncate">
+                        Broken Object Level Authorization (BOLA)
+                      </h4>
+                    </div>
+                    <p className="text-xs text-slate-300 font-normal m-0 mt-1 leading-relaxed">
+                      Endpoint <code className="font-mono text-red-300 bg-red-950/60 px-1 py-0.5 rounded text-[11px]">/api/v2/workspaces/{'{id}'}</code> allows arbitrary ID enumeration without tenant authorization check.
+                    </p>
+                  </div>
                 </div>
-                <p className="text-[11px] text-slate-300 leading-relaxed">
-                  Endpoint <code className="font-mono text-red-300 bg-red-950/60 px-1 py-0.5 rounded">/api/v2/workspaces/{`{id}`}</code> allows arbitrary ID enumeration without tenant authorization check.
-                </p>
+
+                <span className="shrink-0 px-3.5 py-1 rounded-full bg-[#801b2a] text-red-100 border border-red-500/40 text-[11px] font-bold shadow-xs">
+                  Critical
+                </span>
               </div>
 
-              <div className="p-3 rounded-lg bg-orange-950/30 border border-orange-500/30">
-                <div className="flex items-center justify-between text-xs font-semibold text-orange-400 mb-1">
-                  <span>2. Exposed PostgreSQL Connection String</span>
-                  <span className="text-[10px] bg-orange-500/20 px-1.5 py-0.5 rounded">High</span>
+              {/* Card 2: High Exposed Database */}
+              <div className="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-4 sm:p-4.5 flex items-center justify-between gap-4 transition-all hover:border-amber-500/40">
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <div className="size-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <Server size={20} strokeWidth={2} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <div className="w-1 h-3.5 rounded-full bg-amber-500 shrink-0" />
+                      <h4 className="text-xs sm:text-sm font-bold text-white tracking-tight m-0 truncate">
+                        Exposed PostgreSQL Connection String
+                      </h4>
+                    </div>
+                    <p className="text-xs text-slate-300 font-normal m-0 mt-1 leading-relaxed">
+                      Debug environment logs revealed database credentials in HTTP response headers.
+                    </p>
+                  </div>
                 </div>
-                <p className="text-[11px] text-slate-300 leading-relaxed">
-                  Debug environment logs revealed database credentials in HTTP response headers.
-                </p>
+
+                <span className="shrink-0 px-3.5 py-1 rounded-full bg-[#7c3a1d] text-amber-100 border border-amber-500/40 text-[11px] font-bold shadow-xs">
+                  High
+                </span>
               </div>
 
-              <div className="p-3 rounded-lg bg-indigo-950/30 border border-indigo-500/30">
-                <div className="flex items-center justify-between text-xs font-semibold text-indigo-300 mb-1">
-                  <span>3. AI Remediation Guidance</span>
-                  <span className="text-[10px] bg-indigo-500/20 px-1.5 py-0.5 rounded">Automated Fix</span>
+              {/* Card 3: AI Remediation Guidance */}
+              <div className="rounded-2xl border border-indigo-500/30 bg-indigo-950/20 p-4 sm:p-4.5 flex items-center justify-between gap-4 transition-all hover:border-indigo-500/40">
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <div className="size-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <Sparkles size={20} strokeWidth={2} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <div className="w-1 h-3.5 rounded-full bg-indigo-500 shrink-0" />
+                      <h4 className="text-xs sm:text-sm font-bold text-white tracking-tight m-0 truncate">
+                        AI Remediation Guidance
+                      </h4>
+                    </div>
+                    <p className="text-xs text-slate-300 font-normal m-0 mt-1 leading-relaxed">
+                      Apply tenant-scoped validation middleware in routing layer. Generated patch ready for review.
+                    </p>
+                  </div>
                 </div>
-                <p className="text-[11px] text-slate-300 leading-relaxed">
-                  Apply tenant scoped validation middleware in routing layer. Generated patch ready for review.
-                </p>
+
+                <span className="shrink-0 px-3.5 py-1 rounded-full bg-[#2d3774] text-indigo-100 border border-indigo-500/40 text-[11px] font-bold shadow-xs">
+                  Automated Fix
+                </span>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowInsightsModal(false)}
-              className="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition-colors"
-            >
-              Close Preview
-            </button>
+            {/* Action CTA */}
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => setShowInsightsModal(false)}
+                className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white font-bold text-sm shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer hover:shadow-indigo-600/50 active:scale-[0.99]"
+              >
+                <span>Review Correlation</span>
+                <ChevronRight size={16} strokeWidth={2.4} />
+              </button>
+            </div>
+
+            {/* Footer subtext */}
+            <div className="flex items-center justify-center gap-1.5 text-xs text-slate-400 font-medium text-center">
+              <Shield size={13} className="text-indigo-400" />
+              <span>Correlation powered by Pentoolkit AI</span>
+            </div>
           </div>
         </div>
       )}

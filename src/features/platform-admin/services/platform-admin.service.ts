@@ -607,6 +607,72 @@ export const platformAdminAPI = {
       return normalizePaginated<import('../types').PlatformBillingLog>(res.data, params?.limit ?? 50, params?.offset ?? 0);
     },
   },
+
+  /**
+   * Platform Announcements & Broadcast governance.
+   */
+  announcements: {
+    /**
+     * List all platform announcements with pagination and status filters.
+     * GET /api/v2/admin/announcements
+     */
+    async list(params?: import('../types').PlatformAnnouncementListParams): Promise<PaginatedResult<import('../types').PlatformAnnouncement>> {
+      const res = await ptkClient.get(API.ADMIN_V2.ANNOUNCEMENTS.LIST, { params });
+      return normalizePaginated<import('../types').PlatformAnnouncement>(res.data, params?.limit ?? 20, params?.offset ?? 0);
+    },
+
+    /**
+     * Get single announcement detail and telemetry.
+     * GET /api/v2/admin/announcements/{id}
+     */
+    async getById(id: string): Promise<import('../types').PlatformAnnouncement> {
+      const res = await ptkClient.get(API.ADMIN_V2.ANNOUNCEMENTS.GET(id));
+      return normalizeSingle<import('../types').PlatformAnnouncement>(res.data);
+    },
+
+    /**
+     * Create and queue a new broadcast announcement.
+     * POST /api/v2/admin/announcements
+     */
+    async create(payload: import('../types').CreateAnnouncementPayload): Promise<import('../types').PlatformAnnouncement> {
+      const res = await ptkClient.post(API.ADMIN_V2.ANNOUNCEMENTS.CREATE, payload);
+      return normalizeSingle<import('../types').PlatformAnnouncement>(res.data);
+    },
+
+    /**
+     * Generate real-time live HTML email & in-app preview without sending.
+     * POST /api/v2/admin/announcements/preview
+     */
+    async preview(payload: import('../types').AnnouncementPreviewPayload): Promise<import('../types').AnnouncementPreviewResult> {
+      const res = await ptkClient.post(API.ADMIN_V2.ANNOUNCEMENTS.PREVIEW, payload);
+      return normalizeSingle<import('../types').AnnouncementPreviewResult>(res.data);
+    },
+
+    /**
+     * Calculate target recipient count for confirmation modal.
+     * GET /api/v2/admin/announcements/recipients-summary
+     */
+    async getRecipientsSummary(
+      targetType: string,
+      userIds?: string[],
+    ): Promise<import('../types').RecipientsSummaryResult> {
+      const params: Record<string, string> = { target_type: targetType };
+      if (userIds && userIds.length > 0) {
+        params.target_user_ids = userIds.join(',');
+      }
+      const res = await ptkClient.get(API.ADMIN_V2.ANNOUNCEMENTS.RECIPIENTS_SUMMARY, { params });
+      return normalizeSingle<import('../types').RecipientsSummaryResult>(res.data);
+    },
+
+    /**
+     * Delete an announcement record from broadcast history.
+     * DELETE /api/v2/admin/announcements/{id}
+     */
+    async delete(id: string): Promise<{ announcement_id: string; deleted: boolean }> {
+      const res = await ptkClient.delete(API.ADMIN_V2.ANNOUNCEMENTS.DELETE(id));
+      return normalizeSingle<{ announcement_id: string; deleted: boolean }>(res.data);
+    },
+  },
 };
 
 

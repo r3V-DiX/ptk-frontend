@@ -428,8 +428,10 @@ export interface UpdateOrganizationMemberRolePayload {
 
 export interface PlatformToolConfig {
   tool_id: string;
+  name?: string;
   display_name: string;
   category: string;
+  description?: string | null;
   is_enabled: boolean;
   is_maintenance: boolean;
   custom_config: {
@@ -779,6 +781,85 @@ export interface PlatformBillingLog {
   ip_address?: string;
   detail?: Record<string, unknown>;
   created_at: string;
+}
+
+// ─── Platform Announcements & Broadcasts ──────────────────────────────────────
+
+export type AnnouncementSeverity = 'info' | 'maintenance' | 'security' | 'update';
+export type AnnouncementTargetType = 'ALL_USERS' | 'SPECIFIC_USERS' | 'ROLE_ADMINS' | 'ROLE_USERS';
+export type AnnouncementStatus = 'DRAFT' | 'QUEUED' | 'SENDING' | 'SENT' | 'FAILED' | 'PARTIALLY_SENT';
+
+export interface PlatformAnnouncement {
+  id: string;
+  title: string;
+  subject?: string;
+  body: string;
+  severity: AnnouncementSeverity;
+  target_type: AnnouncementTargetType | string;
+  target_user_ids: string[];
+  send_email: boolean;
+  send_in_app: boolean;
+  cta_label?: string | null;
+  cta_url?: string | null;
+  status: AnnouncementStatus | string;
+  recipients_count: number;
+  emails_sent_count: number;
+  emails_failed_count: number;
+  inapp_sent_count: number;
+  error_message?: string | null;
+  created_by_user_id: string;
+  created_by_email?: string | null;
+  meta?: Record<string, unknown>;
+  created_at: string;
+  sent_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface PlatformAnnouncementListParams {
+  limit?: number;
+  offset?: number;
+  search?: string;
+  status?: string;
+}
+
+export interface CreateAnnouncementPayload {
+  title: string;
+  body: string;
+  severity?: AnnouncementSeverity;
+  target_type?: AnnouncementTargetType | string;
+  target_user_ids?: string[];
+  send_email?: boolean;
+  send_in_app?: boolean;
+  cta_label?: string;
+  cta_url?: string;
+}
+
+export interface AnnouncementPreviewPayload {
+  title: string;
+  body: string;
+  severity?: AnnouncementSeverity;
+  cta_label?: string;
+  cta_url?: string;
+}
+
+export interface AnnouncementPreviewResult {
+  subject: string;
+  html: string;
+  in_app: {
+    type: string;
+    title: string;
+    body: string;
+    severity: string;
+    cta_label?: string;
+    cta_url?: string;
+  };
+}
+
+export interface RecipientsSummaryResult {
+  target_type: string;
+  matched_recipients_count: number;
+  total_active_users: number;
+  total_platform_users: number;
 }
 
 

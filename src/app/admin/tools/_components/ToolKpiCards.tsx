@@ -7,11 +7,15 @@ import React from 'react';
 import { Wrench, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 import CountUp from '@/components/ui/CountUp';
 
+export type ToolStatusFilter = 'all' | 'active' | 'maintenance' | 'inactive';
+
 interface ToolKpiCardsProps {
   totalCount: number;
   enabledCount: number;
   maintenanceCount: number;
   disabledCount: number;
+  statusFilter?: ToolStatusFilter;
+  onSelectStatusFilter?: (status: ToolStatusFilter) => void;
 }
 
 export function ToolKpiCards({
@@ -19,6 +23,8 @@ export function ToolKpiCards({
   enabledCount,
   maintenanceCount,
   disabledCount,
+  statusFilter = 'all',
+  onSelectStatusFilter,
 }: ToolKpiCardsProps) {
   const enabledPct = totalCount > 0 ? Math.round((enabledCount / totalCount) * 100) : 100;
   const maintenancePct = totalCount > 0 ? Math.round((maintenanceCount / totalCount) * 100) : 0;
@@ -31,12 +37,22 @@ export function ToolKpiCards({
           <span className="size-2 rounded-full bg-indigo-500" />
           Scanner Fleet Engines &amp; Capacity Telemetry
         </h2>
-        <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">Execution Engine Governance</span>
+        <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">Execution Engine Governance · Click to filter</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
         {/* Total Scanner Engines */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => onSelectStatusFilter?.('all')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onSelectStatusFilter?.('all'); }}
+          className={`p-5 sm:p-6 rounded-2xl border bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 cursor-pointer transition-all duration-200 ${
+            statusFilter === 'all'
+              ? 'border-indigo-500 ring-2 ring-indigo-500/20 shadow-md shadow-indigo-500/10'
+              : 'border-[var(--border-default)] hover:border-indigo-500/50 hover:bg-[var(--bg-elevated)]/30'
+          }`}
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
@@ -68,7 +84,17 @@ export function ToolKpiCards({
         </div>
 
         {/* Online & Enabled */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition-all">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => onSelectStatusFilter?.('active')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onSelectStatusFilter?.('active'); }}
+          className={`p-5 sm:p-6 rounded-2xl border bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 cursor-pointer transition-all duration-200 ${
+            statusFilter === 'active'
+              ? 'border-emerald-500 ring-2 ring-emerald-500/20 shadow-md shadow-emerald-500/10'
+              : 'border-[var(--border-default)] hover:border-emerald-500/50 hover:bg-[var(--bg-elevated)]/30'
+          }`}
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="size-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center">
@@ -104,7 +130,17 @@ export function ToolKpiCards({
         </div>
 
         {/* Maintenance */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-amber-500/40 transition-all">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => onSelectStatusFilter?.('maintenance')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onSelectStatusFilter?.('maintenance'); }}
+          className={`p-5 sm:p-6 rounded-2xl border bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 cursor-pointer transition-all duration-200 ${
+            statusFilter === 'maintenance'
+              ? 'border-amber-500 ring-2 ring-amber-500/20 shadow-md shadow-amber-500/10'
+              : 'border-[var(--border-default)] hover:border-amber-500/50 hover:bg-[var(--bg-elevated)]/30'
+          }`}
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="size-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/25 flex items-center justify-center">
@@ -141,7 +177,17 @@ export function ToolKpiCards({
         </div>
 
         {/* Disabled / Offline */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-rose-500/40 transition-all">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => onSelectStatusFilter?.('inactive')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onSelectStatusFilter?.('inactive'); }}
+          className={`p-5 sm:p-6 rounded-2xl border bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 cursor-pointer transition-all duration-200 ${
+            statusFilter === 'inactive'
+              ? 'border-rose-500 ring-2 ring-rose-500/20 shadow-md shadow-rose-500/10'
+              : 'border-[var(--border-default)] hover:border-rose-500/50 hover:bg-[var(--bg-elevated)]/30'
+          }`}
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="size-9 rounded-xl bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-md shadow-rose-500/25 flex items-center justify-center">
@@ -180,3 +226,4 @@ export function ToolKpiCards({
     </section>
   );
 }
+

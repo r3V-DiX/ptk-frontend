@@ -51,6 +51,8 @@ export const platformAdminKeys = {
   billingMetrics: () => [...platformAdminKeys.all, 'billing', 'metrics'] as const,
   billingTransactions: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'billing', 'transactions', params] as const,
   billingLogs: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'billing', 'logs', params] as const,
+  announcements: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'announcements', params] as const,
+  announcement: (id: string) => [...platformAdminKeys.all, 'announcement', id] as const,
 };
 
 // ─── Query Hooks ──────────────────────────────────────────────────────────────
@@ -785,6 +787,78 @@ export function usePlatformBillingLogs(params?: { limit?: number; offset?: numbe
     queryKey: platformAdminKeys.billingLogs((params as Record<string, unknown>) ?? {}),
     queryFn: () => platformAdminAPI.billing.listLogs(params),
     staleTime: 10_000,
+  });
+}
+
+// ─── Platform Announcements Hooks ─────────────────────────────────────────────
+
+/**
+ * Fetch paginated list of platform announcements.
+ */
+export function usePlatformAnnouncements(params?: import('../types').PlatformAnnouncementListParams) {
+  return useQuery({
+    queryKey: platformAdminKeys.announcements((params as Record<string, unknown>) ?? {}),
+    queryFn: () => platformAdminAPI.announcements.list(params),
+    staleTime: 10_000,
+  });
+}
+
+/**
+ * Fetch single platform announcement detail.
+ */
+export function usePlatformAnnouncement(id: string) {
+  return useQuery({
+    queryKey: platformAdminKeys.announcement(id),
+    queryFn: () => platformAdminAPI.announcements.getById(id),
+    enabled: Boolean(id),
+  });
+}
+
+/**
+ * Mutation hook to create and broadcast a new announcement.
+ */
+export function useCreatePlatformAnnouncement() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: import('../types').CreateAnnouncementPayload) =>
+      platformAdminAPI.announcements.create(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.all });
+    },
+  });
+}
+
+/**
+ * Mutation hook to render real-time live preview of an announcement.
+ */
+export function useAnnouncementPreview() {
+  return useMutation({
+    mutationFn: (payload: import('../types').AnnouncementPreviewPayload) =>
+      platformAdminAPI.announcements.preview(payload),
+  });
+}
+
+/**
+ * Query hook to get estimated recipient counts for an announcement.
+ */
+export function useAnnouncementRecipientsSummary(targetType: string, userIds?: string[]) {
+  return useQuery({
+    queryKey: [...platformAdminKeys.all, 'announcements', 'summary', targetType, userIds?.join(',') || ''],
+    queryFn: () => platformAdminAPI.announcements.getRecipientsSummary(targetType, userIds),
+    staleTime: 15_000,
+  });
+}
+
+/**
+ * Mutation hook to delete an announcement from broadcast history.
+ */
+export function useDeletePlatformAnnouncement() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => platformAdminAPI.announcements.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.all });
+    },
   });
 }
 

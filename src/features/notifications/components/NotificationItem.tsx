@@ -8,7 +8,7 @@
 
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
@@ -23,9 +23,11 @@ import {
   Users,
   UserX,
   XCircle,
+  Megaphone,
 } from 'lucide-react';
 import { timeAgo } from '@/lib/utils/time';
 import type { Notification } from '../types';
+import { AnnouncementReadModal } from './AnnouncementReadModal';
 
 interface NotificationItemProps {
   notification: Notification;
@@ -39,6 +41,12 @@ function getNotificationVisuals(notification: Notification) {
   const sev = String(notification.severity || '').toLowerCase();
 
   switch (type) {
+    case 'system_announcement':
+      return {
+        icon: Megaphone,
+        color: sev === 'security' ? '#ef4444' : sev === 'maintenance' ? '#f59e0b' : '#a855f7',
+        bg: sev === 'security' ? 'rgba(239, 68, 68, 0.14)' : sev === 'maintenance' ? 'rgba(245, 158, 11, 0.14)' : 'rgba(168, 85, 247, 0.14)',
+      };
     case 'report_ready':
       return {
         icon: FileCheck,
@@ -124,12 +132,20 @@ export function NotificationItem({
   onCloseDropdown,
 }: NotificationItemProps) {
   const router = useRouter();
+  const [showAnnouncementModal, setShowAnnouncementModal] = useState(false);
   const { icon: Icon, color, bg } = getNotificationVisuals(notification);
 
+  const isAnnouncement =
+    notification.type === 'system_announcement' ||
+    notification.resource_type === 'announcement' ||
+    !!notification.meta?.announcement_id;
+
   const scanId =
-    notification.scan_id ||
-    (notification.meta?.scan_id as string | undefined) ||
-    (notification.resource_type === 'scan' ? notification.resource_id : null);
+    !isAnnouncement
+      ? notification.scan_id ||
+        (notification.meta?.scan_id as string | undefined) ||
+        (notification.resource_type === 'scan' ? notification.resource_id : null)
+      : null;
 
   const inviteUrl =
     (notification.meta?.invite_url as string | undefined) ||
@@ -152,6 +168,12 @@ export function NotificationItem({
     if (!notification.read) {
       onMarkRead(notification.id);
     }
+
+    if (isAnnouncement) {
+      setShowAnnouncementModal(true);
+      return;
+    }
+
     if (onCloseDropdown) {
       onCloseDropdown();
     }
@@ -361,8 +383,29 @@ export function NotificationItem({
               View reports →
             </span>
           )}
+          {isAnnouncement && (
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 600,
+                color: 'var(--accent-primary, #a855f7)',
+                textDecoration: 'none',
+              }}
+            >
+              Read announcement →
+            </span>
+          )}
         </div>
       </div>
+
+      {/* In-App Announcement Reader Modal */}
+      {isAnnouncement && (
+        <AnnouncementReadModal
+          notification={notification}
+          open={showAnnouncementModal}
+          onClose={() => setShowAnnouncementModal(false)}
+        />
+      )}
     </div>
   );
 }

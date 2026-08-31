@@ -21,6 +21,9 @@ export enum NotificationType {
   ORG_INVITE_ACCEPTED = 'org_invite_accepted',
   ORG_MEMBER_JOINED = 'org_member_joined',
   ORG_MEMBER_REMOVED = 'org_member_removed',
+
+  // Administrative Announcements
+  SYSTEM_ANNOUNCEMENT = 'system_announcement',
 }
 
 export type NotificationSeverity = 'info' | 'warning' | 'error' | 'critical';

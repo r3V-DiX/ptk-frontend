@@ -80,25 +80,31 @@ export function useScanDetail(scanId: string) {
         if (!scanId || scanId === 'undefined') {
             setScanFetchError('not_found');
             setScanLoading(false);
-            return;
+            return null;
         }
         setScanFetchError('');
         try {
             const res = await ptkClient.get(`/api/v2/scans/${scanId}`);
             const raw = res.data?.data ?? res.data;
-            setScan({ ...raw, id: raw.id ?? raw.scan_id ?? scanId, status: (raw.status as string)?.toLowerCase() ?? raw.status });
+            const normalized = { ...raw, id: raw.id ?? raw.scan_id ?? scanId, status: (raw.status as string)?.toLowerCase() ?? raw.status };
+            setScan(normalized);
+            return normalized;
         } catch (err: any) {
             const status = err?.response?.status ?? 0;
             if (status === 404) {
                 setScanFetchError('not_found');
+                return null;
             } else {
                 try {
                     const res = await ptkClient.get(`/api/v2/scans/${scanId}/status`);
                     const raw = res.data?.data ?? res.data;
-                    setScan({ ...raw, id: raw.id ?? raw.scan_id ?? scanId, status: (raw.status as string)?.toLowerCase() ?? raw.status });
+                    const normalized = { ...raw, id: raw.id ?? raw.scan_id ?? scanId, status: (raw.status as string)?.toLowerCase() ?? raw.status };
+                    setScan(normalized);
+                    return normalized;
                 } catch (err2: any) {
                     const s2 = err2?.response?.status ?? 0;
                     setScanFetchError(s2 === 404 ? 'not_found' : 'load_error');
+                    return null;
                 }
             }
         } finally { setScanLoading(false); }
@@ -124,7 +130,15 @@ export function useScanDetail(scanId: string) {
         finally { setFindingsLoading(false); }
     }, [scanId]);
 
-    useEffect(() => { fetchScan(); fetchFindings(); }, [fetchScan, fetchFindings]);
+    useEffect(() => {
+        let isMounted = true;
+        fetchScan().then((fetched) => {
+            if (isMounted && fetched) {
+                fetchFindings();
+            }
+        });
+        return () => { isMounted = false; };
+    }, [fetchScan, fetchFindings]);
 
     const isActive = scan?.status === 'running' || scan?.status === 'queued' ||
                      scan?.status === 'initializing' || scan?.status === 'cancelling';

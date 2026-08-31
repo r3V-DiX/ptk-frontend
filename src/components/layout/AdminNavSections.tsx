@@ -15,6 +15,7 @@ import {
   SlidersHorizontal,
   ShieldAlert,
   Box,
+  Megaphone,
 } from 'lucide-react';
 import type { NavWorkspace } from './Sidebar-nav';
 
@@ -23,6 +24,7 @@ export const ADMIN_NAV_WORKSPACES: NavWorkspace[] = [
     label: 'Platform Governance',
     items: [
       { href: '/admin/dashboard',     label: 'Overview',             exact: true, icon: <LayoutGrid    size={17} strokeWidth={2.2} /> },
+      { href: '/admin/announcements', label: 'Announcements',        icon: <Megaphone     size={17} strokeWidth={2.2} /> },
       { href: '/admin/users',         label: 'Users',                icon: <Users         size={17} strokeWidth={2.2} /> },
       { href: '/admin/organizations', label: 'Organizations',        icon: <Building2     size={17} strokeWidth={2.2} /> },
       { href: '/admin/plans',         label: 'Plans & Entitlements', icon: <CreditCard    size={17} strokeWidth={2.2} /> },

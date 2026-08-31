@@ -37,7 +37,9 @@
   width:           var(--sidebar-width);
   min-width:       var(--sidebar-width);
   border-right:    1px solid var(--border-default);
-  background:      var(--bg-secondary);
+  background:      color-mix(in srgb, var(--bg-secondary) 88%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   overflow:        hidden;
   height:          100vh;
   height:          100dvh;
@@ -678,7 +680,9 @@
   z-index:         var(--z-drawer);
   width:           var(--sidebar-width-mobile);
   max-width:       85vw;
-  background:      var(--bg-secondary);
+  background:      color-mix(in srgb, var(--bg-secondary) 90%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-right:    1px solid var(--border-default);
   box-shadow:      var(--shadow-md);
   display:         flex;

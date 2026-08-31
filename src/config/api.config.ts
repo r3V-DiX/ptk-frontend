@@ -124,6 +124,14 @@ export const API_ENDPOINTS = {
             LIST: '/api/v2/admin/audit-logs',
         },
         HEALTH: '/api/v2/admin/health',
+        ANNOUNCEMENTS: {
+            LIST: '/api/v2/admin/announcements',
+            CREATE: '/api/v2/admin/announcements',
+            PREVIEW: '/api/v2/admin/announcements/preview',
+            RECIPIENTS_SUMMARY: '/api/v2/admin/announcements/recipients-summary',
+            GET: (id: string) => `/api/v2/admin/announcements/${encodeURIComponent(id)}`,
+            DELETE: (id: string) => `/api/v2/admin/announcements/${encodeURIComponent(id)}`,
+        },
     },
 
     // ── Entitlements & Policy V2 (FE-V2-ENTITLEMENTS-2) ─────────────────────
