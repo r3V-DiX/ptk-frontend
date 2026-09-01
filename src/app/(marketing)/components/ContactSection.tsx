@@ -55,11 +55,31 @@ export default function ContactSection() {
     setErrorMessage('');
 
     try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
+      const backendUrl = process.env.NEXT_PUBLIC_PTK_URL || 'http://localhost:8000';
+      let res: Response | null = null;
+
+      // 1. Attempt direct backend V2 endpoint first (same origin/port as client API calls)
+      try {
+        const directRes = await fetch(`${backendUrl}/api/v2/contact/inquiry`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        });
+        if (directRes.ok) {
+          res = directRes;
+        }
+      } catch {
+        // Fall back to Next.js server proxy route
+      }
+
+      // 2. Fallback to Next.js API proxy route
+      if (!res) {
+        res = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        });
+      }
 
       const data = await res.json();
       if (!res.ok) {

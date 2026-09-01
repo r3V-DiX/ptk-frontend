@@ -46,11 +46,17 @@ export async function POST(req: Request) {
       receivedAt: new Date().toISOString(),
     });
 
-    // 5. Forward to FastAPI backend (trying configured URL, then IPv4 127.0.0.1, then localhost)
-    const configuredUrl = process.env.NEXT_PUBLIC_PTK_URL || process.env.PTK_API_URL;
-    const candidateUrls = configuredUrl
-      ? [configuredUrl, 'http://127.0.0.1:8000', 'http://localhost:8000']
-      : ['http://127.0.0.1:8000', 'http://localhost:8000'];
+    // 5. Forward to FastAPI backend (trying all standard internal/external endpoints)
+    const candidateUrls = [
+      process.env.INTERNAL_BACKEND_URL,
+      process.env.BACKEND_URL,
+      process.env.NEXT_PUBLIC_PTK_URL,
+      process.env.PTK_API_URL,
+      'http://127.0.0.1:8000',
+      'http://localhost:8000',
+      'http://backend:8000',
+      'http://host.docker.internal:8000',
+    ].filter(Boolean) as string[];
 
     // Deduplicate candidate URLs
     const targetUrls = Array.from(new Set(candidateUrls));
