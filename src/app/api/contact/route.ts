@@ -65,8 +65,6 @@ export async function POST(req: Request) {
       `http://localhost:${customPort}`,
       'http://127.0.0.1:8000',
       'http://localhost:8000',
-      'http://127.0.0.1:8002',
-      'http://localhost:8002',
       'http://backend:8000',
       'http://host.docker.internal:8000',
     ].filter(Boolean) as string[];
