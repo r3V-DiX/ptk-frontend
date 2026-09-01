@@ -81,29 +81,31 @@ export default function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-foreground flex flex-col selection:bg-[var(--accent-primary)] selection:text-white">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-50 border-b border-[var(--border-default)] bg-[var(--bg-card)]/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0b101b]/95 backdrop-blur-xl shadow-xs">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center text-foreground no-underline">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/logo.svg"
-                alt="Pentoolkit"
-                width={140}
-                height={40}
-                className="h-8 sm:h-9 w-auto object-contain dark:hidden"
-              />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/logo-white.svg"
-                alt="Pentoolkit"
-                width={140}
-                height={40}
-                className="h-8 sm:h-9 w-auto object-contain hidden dark:block"
-              />
+            <Link href="/" className="flex items-center text-foreground no-underline hover:opacity-95 transition-opacity">
+              <div className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex items-center justify-center shadow-2xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/logo.svg"
+                  alt="Pentoolkit"
+                  width={140}
+                  height={38}
+                  className="h-8 w-auto object-contain dark:hidden"
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/logo-white.svg"
+                  alt="Pentoolkit"
+                  width={140}
+                  height={38}
+                  className="h-8 w-auto object-contain hidden dark:block"
+                />
+              </div>
             </Link>
-            <span className="hidden sm:inline-block text-xs font-medium text-muted-foreground border-l border-[var(--border-default)] pl-3">
-              Legal & Data Governance
+            <span className="hidden sm:inline-block text-xs font-medium text-muted-foreground border-l border-slate-200 dark:border-slate-800 pl-3">
+              Legal &amp; Data Governance
             </span>
           </div>
 

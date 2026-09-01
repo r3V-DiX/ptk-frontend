@@ -78,14 +78,28 @@ export default function TermsAndConditionsPage() {
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans antialiased selection:bg-indigo-600 selection:text-white">
       {/* Top Banner / Navbar */}
-      <header className="sticky top-0 z-40 w-full border-b border-[var(--border-default)] bg-[var(--bg-card)]/85 backdrop-blur-md transition-all">
+      <header className="sticky top-0 z-40 w-full border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0b101b]/95 backdrop-blur-md transition-all shadow-xs">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2 text-foreground font-bold tracking-tight text-lg hover:opacity-90 transition-opacity">
-              <div className="w-8 h-8 rounded-lg bg-[var(--accent-primary)] flex items-center justify-center text-white shadow-sm">
-                <Shield size={18} weight="bold" />
+            <Link href="/" className="flex items-center text-foreground no-underline hover:opacity-95 transition-opacity">
+              <div className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex items-center justify-center shadow-2xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/logo.svg"
+                  alt="Pentoolkit"
+                  width={140}
+                  height={38}
+                  className="h-8 w-auto object-contain dark:hidden"
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/logo-white.svg"
+                  alt="Pentoolkit"
+                  width={140}
+                  height={38}
+                  className="h-8 w-auto object-contain hidden dark:block"
+                />
               </div>
-              <span>{PLATFORM_NAME}</span>
             </Link>
             <span className="text-muted-foreground/40">/</span>
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
