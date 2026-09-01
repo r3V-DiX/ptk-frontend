@@ -75,7 +75,7 @@ export async function POST(req: Request) {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 4000);
 
-        const backendRes = await fetch(`${url}/api/v1/contact/inquiry`, {
+        const backendRes = await fetch(`${url}/api/v2/contact/inquiry`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

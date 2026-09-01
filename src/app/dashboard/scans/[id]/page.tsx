@@ -3,7 +3,7 @@
 // Scan Workspace — Sprint 5.2 information architecture.
 // Layout: Header → Executive Summary → Main Workspace (70/30) → Footer
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import Link from 'next/link';
@@ -39,6 +39,7 @@ export default function ScanDetailPage() {
 
     const detail  = useScanDetail(scanId);
     const actions = useScanActions(scanId, detail.scan, detail.setFindings, detail.fetchScan);
+    const [isFullWidth, setIsFullWidth] = useState(false);
 
     const {
         scan, scanLoading, scanFetchError, findings, findingsLoading, findingsError, currentStatus,
@@ -186,12 +187,12 @@ export default function ScanDetailPage() {
                 </div>
             )}
 
-            {/* ══ MAIN WORKSPACE — 70/30 split ═════════════════════════ */}
+            {/* ══ MAIN WORKSPACE ══════════════════════════════════════ */}
             <div
-                className="scan-workspace-grid grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start"
+                className={`scan-workspace-grid grid ${isFullWidth ? 'is-full-width grid-cols-1' : 'grid-cols-1 lg:grid-cols-[1fr_340px]'} gap-4 items-start`}
                 style={enterIn('slide-up', 300, 100)}
             >
-                {/* ── LEFT 70%: Findings workspace ─────────────────── */}
+                {/* ── Findings workspace ────────────────────────────── */}
                 <div className="flex flex-col gap-4 min-w-0">
 
                     {/* Live findings (running scan only) */}
@@ -220,6 +221,8 @@ export default function ScanDetailPage() {
                             onRefresh={detail.fetchFindings}
                             onSelectFinding={setSelectedFinding}
                             onExclusionChange={handleToggleExclusion}
+                            isFullWidth={isFullWidth}
+                            onToggleFullWidth={() => setIsFullWidth(prev => !prev)}
                         />
                     )}
 
@@ -227,8 +230,8 @@ export default function ScanDetailPage() {
                     {isCompleted && <ScanDelta scanId={scanId} />}
                 </div>
 
-                {/* ── RIGHT 30%: Execution + Intelligence ──────────── */}
-                <div className="flex flex-col gap-4">
+                {/* ── Execution + Intelligence ──────────────────────── */}
+                <div className={`flex flex-col gap-4 ${isFullWidth ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : ''}`}>
 
                     {/* Execution Timeline (Pipeline + Activity + Logs) */}
                     <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
@@ -308,8 +311,9 @@ export default function ScanDetailPage() {
 
             <style>{`
                 @keyframes sd-spin { to { transform: rotate(360deg); } }
-                @media (max-width: 1280px) { .scan-workspace-grid { grid-template-columns: 1fr 280px !important; } }
-                @media (max-width: 1023px) { .scan-workspace-grid { grid-template-columns: 1fr !important; } }
+                @media (max-width: 1280px) { .scan-workspace-grid:not(.is-full-width) { grid-template-columns: 1fr 280px !important; } }
+                @media (max-width: 1023px) { .scan-workspace-grid:not(.is-full-width) { grid-template-columns: 1fr !important; } }
+                .scan-workspace-grid.is-full-width { grid-template-columns: 1fr !important; }
                 @media (max-width: 639px)  { .sev-chips-grid { grid-template-columns: repeat(5, minmax(52px, 1fr)) !important; overflow-x: auto; gap: 4px !important; } }
                 @media (max-width: 479px)  { .scan-header-actions { flex-direction: column !important; align-items: stretch !important; } .scan-header-actions button, .scan-header-actions a { width: 100% !important; justify-content: center !important; } }
             `}</style>

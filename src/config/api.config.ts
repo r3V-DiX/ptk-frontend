@@ -55,6 +55,11 @@ export const API_ENDPOINTS = {
         },
     },
 
+    // ── Public Contact V2 ───────────────────────────────────────────────────
+    CONTACT_V2: {
+        INQUIRY: '/api/v2/contact/inquiry',
+    },
+
     // ── Platform Admin V2 (FE-V2-PLATFORM-ADMIN-2 & FE-V2-ADMIN-PARITY-1) ──
     ADMIN_V2: {
         OVERVIEW: '/api/v2/admin/overview',
