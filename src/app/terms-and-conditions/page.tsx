@@ -79,10 +79,10 @@ export default function TermsAndConditionsPage() {
     <div className="min-h-screen flex flex-col bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans antialiased selection:bg-indigo-600 selection:text-white">
       {/* Floating Pill Navbar (Matching Landing Page Floating Style) */}
       <nav
-        className="fixed top-3 left-1/2 -translate-x-1/2 z-50 flex items-center justify-between px-4 sm:px-6 h-16 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl shadow-lg shadow-slate-900/5 transition-all"
+        className="fixed top-3 left-1/2 -translate-x-1/2 z-50 flex items-center justify-between px-5 sm:px-6 h-16 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-[#0c1322]/95 backdrop-blur-xl shadow-lg shadow-slate-950/5 transition-all"
         style={{
           width: 'calc(100% - 32px)',
-          maxWidth: 1100,
+          maxWidth: 1140,
         }}
       >
         {/* Logo & Category */}
@@ -105,7 +105,7 @@ export default function TermsAndConditionsPage() {
               className="h-8 sm:h-9 w-auto object-contain hidden dark:block"
             />
           </Link>
-          <span className="hidden sm:inline-block text-xs font-semibold text-muted-foreground/70 border-l border-slate-200 dark:border-slate-700 pl-3 font-mono">
+          <span className="hidden sm:inline-block text-xs font-semibold text-slate-500 dark:text-slate-400 border-l border-slate-200 dark:border-slate-700 pl-3 font-mono">
             Terms of Service
           </span>
         </div>
@@ -114,21 +114,21 @@ export default function TermsAndConditionsPage() {
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
             href="/privacy-policy"
-            className="hidden md:inline-flex items-center text-xs font-semibold text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-lg transition-colors"
+            className="hidden md:inline-flex items-center text-xs font-semibold text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white px-3 py-1.5 rounded-lg transition-colors"
           >
             Privacy Policy
           </Link>
 
           <Link
             href="/privacy-center"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/20 bg-indigo-500/10 px-3.5 py-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/15 transition shadow-2xs"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 transition shadow-2xs"
           >
             <span>Privacy Center</span>
           </Link>
 
           <Link
             href="/dashboard"
-            className="hidden sm:inline-flex items-center text-xs font-semibold text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
+            className="hidden sm:inline-flex items-center text-xs font-semibold text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
           >
             Dashboard
           </Link>
@@ -145,7 +145,7 @@ export default function TermsAndConditionsPage() {
       {/* Hero Header */}
       <section className="relative border-b border-[var(--border-default)] bg-gradient-to-b from-[var(--bg-card)] via-[var(--bg-card)]/70 to-transparent pt-24 sm:pt-28 pb-14 overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(99,102,241,0.12),rgba(255,255,255,0))] pointer-events-none" />
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="mx-auto max-w-[1140px] px-4 sm:px-6 relative z-10">
           <div className="max-w-3xl space-y-4">
             <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border border-[var(--accent-primary)]/20">
               <Scales size={14} weight="bold" />
@@ -172,7 +172,7 @@ export default function TermsAndConditionsPage() {
       </section>
 
       {/* Main Content Area: 2-Column Grid */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8 py-10">
+      <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 sm:px-6 py-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Sticky Sidebar: TOC */}
           <aside className="hidden lg:block lg:col-span-4 sticky top-24 space-y-5">
@@ -403,7 +403,7 @@ export default function TermsAndConditionsPage() {
 
       {/* Simple Footer */}
       <footer className="border-t border-[var(--border-default)] bg-[var(--bg-card)] py-6 text-center text-xs text-muted-foreground">
-        <div className="mx-auto max-w-7xl px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="mx-auto max-w-[1140px] px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <span>&copy; 2026 {COMPANY_NAME} · All rights reserved.</span>
           <div className="flex items-center gap-4">
             <Link href="/privacy-policy" className="hover:text-foreground transition-colors">Privacy Policy</Link>

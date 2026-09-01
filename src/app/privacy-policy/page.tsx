@@ -82,10 +82,10 @@ export default function PrivacyPolicyPage() {
     <div className="min-h-screen bg-[var(--bg-primary)] text-foreground flex flex-col selection:bg-[var(--accent-primary)] selection:text-white">
       {/* Floating Pill Navbar (Matching Landing Page Floating Style) */}
       <nav
-        className="fixed top-3 left-1/2 -translate-x-1/2 z-50 flex items-center justify-between px-4 sm:px-6 h-16 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl shadow-lg shadow-slate-900/5 transition-all"
+        className="fixed top-3 left-1/2 -translate-x-1/2 z-50 flex items-center justify-between px-5 sm:px-6 h-16 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-[#0c1322]/95 backdrop-blur-xl shadow-lg shadow-slate-950/5 transition-all"
         style={{
           width: 'calc(100% - 32px)',
-          maxWidth: 1100,
+          maxWidth: 1140,
         }}
       >
         {/* Logo & Category */}
@@ -108,7 +108,7 @@ export default function PrivacyPolicyPage() {
               className="h-8 sm:h-9 w-auto object-contain hidden dark:block"
             />
           </Link>
-          <span className="hidden sm:inline-block text-xs font-semibold text-muted-foreground/70 border-l border-slate-200 dark:border-slate-700 pl-3 font-mono">
+          <span className="hidden sm:inline-block text-xs font-semibold text-slate-500 dark:text-slate-400 border-l border-slate-200 dark:border-slate-700 pl-3 font-mono">
             Privacy &amp; DPDP 2023
           </span>
         </div>
@@ -117,14 +117,14 @@ export default function PrivacyPolicyPage() {
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
             href="/terms-and-conditions"
-            className="hidden md:inline-flex items-center text-xs font-semibold text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-lg transition-colors"
+            className="hidden md:inline-flex items-center text-xs font-semibold text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white px-3 py-1.5 rounded-lg transition-colors"
           >
             Terms
           </Link>
 
           <Link
             href="/privacy-center"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/20 bg-indigo-500/10 px-3.5 py-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/15 transition shadow-2xs"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 transition-all shadow-2xs"
           >
             <span>Privacy Center</span>
             <ArrowRight size={13} weight="bold" />
@@ -132,7 +132,7 @@ export default function PrivacyPolicyPage() {
 
           <Link
             href="/dashboard"
-            className="hidden sm:inline-flex items-center text-xs font-semibold text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
+            className="hidden sm:inline-flex items-center text-xs font-semibold text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
           >
             Dashboard
           </Link>
@@ -148,7 +148,7 @@ export default function PrivacyPolicyPage() {
 
       {/* Hero Banner */}
       <section className="relative border-b border-[var(--border-default)] bg-gradient-to-b from-[var(--bg-card)] via-[var(--bg-card)]/60 to-[var(--bg-primary)] pt-24 sm:pt-28 pb-12 sm:pb-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[1140px] px-4 sm:px-6">
           <div className="max-w-3xl space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-400 font-mono">
@@ -164,7 +164,7 @@ export default function PrivacyPolicyPage() {
             </div>
 
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-              Privacy Policy & Data Protection
+              Privacy Policy &amp; Data Protection
             </h1>
 
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
@@ -183,7 +183,7 @@ export default function PrivacyPolicyPage() {
       </section>
 
       {/* Main Content Area: 2-Column Grid */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8 py-10">
+      <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 sm:px-6 py-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Sticky Sidebar: TOC & Action Card */}
           <aside className="hidden lg:block lg:col-span-4 sticky top-24 space-y-5">
@@ -515,11 +515,11 @@ export default function PrivacyPolicyPage() {
 
       {/* Footer */}
       <footer className="border-t border-[var(--border-default)] bg-[var(--bg-card)] py-8 mt-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
+        <div className="mx-auto max-w-[1140px] px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
           <p>© 2026 {COMPANY_NAME}. All rights reserved.</p>
           <div className="flex items-center gap-4">
             <Link href="/privacy-center" className="hover:text-foreground hover:underline">Privacy Center</Link>
-            <a href="https://www.rivedix.com/terms-and-conditions" target="_blank" rel="noopener noreferrer" className="hover:text-foreground hover:underline">Terms & Conditions</a>
+            <a href="https://www.rivedix.com/terms-and-conditions" target="_blank" rel="noopener noreferrer" className="hover:text-foreground hover:underline">Terms &amp; Conditions</a>
             <Link href="/dashboard" className="hover:text-foreground hover:underline">Dashboard</Link>
           </div>
         </div>
