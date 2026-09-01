@@ -17,9 +17,17 @@ export default function OnboardingPlansPage() {
   const router = useRouter();
   const { error: toastError } = useToast();
   const { accountType, selectPlan, completeOnboarding } = useOnboardingStore();
-  const isBusiness = accountType === 'business';
-  const effectiveAudience: 'individual' | 'business' = isBusiness ? 'business' : 'individual';
-  const { plans, loading: plansLoading } = useOnboardingPlans(effectiveAudience);
+  const [audience, setAudience] = React.useState<'individual' | 'business'>(
+    accountType === 'business' ? 'business' : 'individual'
+  );
+
+  React.useEffect(() => {
+    if (accountType) {
+      setAudience(accountType === 'business' ? 'business' : 'individual');
+    }
+  }, [accountType]);
+
+  const { plans, loading: plansLoading } = useOnboardingPlans(audience);
 
   const currentIdentityId = sessionStore.getIdentityId();
   const backHref = accountType === 'business' ? '/onboarding/setup' : '/onboarding/consent';
@@ -49,7 +57,7 @@ export default function OnboardingPlansPage() {
     };
   }, [completeOnboarding, currentIdentityId, router]);
 
-  const handlePlanSelect = async (plan: OnboardingPlan) => {
+  const handlePlanSelect = async (plan: OnboardingPlan, options?: { annual?: boolean }) => {
     setIsSubmitting(true);
     setErrorMsg(null);
     selectPlan(plan, currentIdentityId);
@@ -96,7 +104,7 @@ export default function OnboardingPlansPage() {
       if (isPaid) {
         await initiateRazorpayCheckout({
           planId: plan.id,
-          planName: plan.name,
+          planName: `${plan.name}${options?.annual ? ' (Annual)' : ''}`,
           organizationId: targetOrgId !== 'personal' ? targetOrgId : undefined,
           onSuccess: async () => {
             if (targetOrgId !== 'personal') {
@@ -155,7 +163,8 @@ export default function OnboardingPlansPage() {
           loading={plansLoading}
           submitting={isSubmitting}
           error={errorMsg}
-          audience={effectiveAudience}
+          audience={audience}
+          onAudienceChange={setAudience}
           onSelect={handlePlanSelect}
           onBack={handleBack}
         />

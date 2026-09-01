@@ -1,5 +1,5 @@
 // Path: src/app/admin/inquiries/page.tsx
-// Authoritative Pentoolkit V2 Contact Inquiries & Enterprise Leads Management (FE-V2-PLATFORM-ADMIN-INQUIRIES)
+// Authoritative Pentoolkit V2 Platform Contact Inquiries & Enterprise Lead Management (FE-V2-PLATFORM-ADMIN-INQUIRIES)
 
 'use client';
 
@@ -11,25 +11,16 @@ import {
   Building,
   Phone,
   Calendar,
-  ExternalLink,
-  ShieldCheck,
-  CheckCircle2,
-  Clock,
-  Inbox,
-  Send,
-  Trash2,
-  X,
-  MessageSquare,
   Globe,
-  Tag,
-  AlertCircle,
-  Save,
-  Check,
   Radio,
   Sparkles,
-  ChevronRight,
+  Clock,
+  CheckCircle2,
+  Check,
+  Inbox,
+  Trash2,
   User,
-  ArrowUpRight,
+  ArrowRight,
 } from 'lucide-react';
 import {
   usePlatformInquiries,
@@ -38,17 +29,14 @@ import {
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { PlatformContactInquiry, InquiryStatus } from '@/features/platform-admin/types';
 import { useToast } from '@/contexts/toast-context';
+import { InquiryDetailDrawer } from './_components/InquiryDetailDrawer';
 
-function StatusIndicator({
-  status,
-}: {
-  status: InquiryStatus | string;
-}) {
+function InquiryStatusBadge({ status }: { status: InquiryStatus | string }) {
   const s = (status || 'NEW').toUpperCase();
 
   if (s === 'NEW') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-2xs">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/25 shadow-2xs">
         <span className="size-2 rounded-full bg-indigo-500 shadow-sm shadow-indigo-500/50 animate-pulse" />
         New Lead
       </span>
@@ -66,7 +54,7 @@ function StatusIndicator({
 
   if (s === 'CONTACTED') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-2xs">
         <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
         Contacted
       </span>
@@ -100,13 +88,11 @@ function AdminInquiriesContent() {
   const limit = 20;
 
   const [selectedInquiry, setSelectedInquiry] = useState<PlatformContactInquiry | null>(null);
-  const [adminNotes, setAdminNotes] = useState('');
-  const [isSavingNotes, setIsSavingNotes] = useState(false);
 
   const {
     data: inquiriesData,
     isLoading,
-    isRefetching,
+    isFetching,
     refetch,
     dataUpdatedAt,
   } = usePlatformInquiries({
@@ -128,13 +114,6 @@ function AdminInquiriesContent() {
     return () => clearInterval(interval);
   }, [autoRefresh, refetch]);
 
-  // Sync selected inquiry notes when drawer opens
-  useEffect(() => {
-    if (selectedInquiry) {
-      setAdminNotes(selectedInquiry.admin_notes || '');
-    }
-  }, [selectedInquiry]);
-
   const handleStatusChange = async (inquiryId: string, newStatus: InquiryStatus) => {
     try {
       await updateMutation.mutateAsync({
@@ -150,20 +129,19 @@ function AdminInquiriesContent() {
     }
   };
 
-  const handleSaveNotes = async () => {
-    if (!selectedInquiry) return;
-    setIsSavingNotes(true);
+  const handleSaveNotes = async (inquiryId: string, notes: string) => {
     try {
       await updateMutation.mutateAsync({
-        id: selectedInquiry.id,
-        payload: { admin_notes: adminNotes },
+        id: inquiryId,
+        payload: { admin_notes: notes },
       });
-      toast.success('Admin notes saved');
-      setSelectedInquiry({ ...selectedInquiry, admin_notes: adminNotes });
+      toast.success('Admin security notes saved');
+      if (selectedInquiry && selectedInquiry.id === inquiryId) {
+        setSelectedInquiry({ ...selectedInquiry, admin_notes: notes });
+      }
     } catch {
       toast.error('Failed to save notes');
-    } finally {
-      setIsSavingNotes(false);
+      throw new Error('Save failed');
     }
   };
 
@@ -171,7 +149,7 @@ function AdminInquiriesContent() {
     if (!confirm('Are you sure you want to delete this inquiry record?')) return;
     try {
       await deleteMutation.mutateAsync(inquiryId);
-      toast.success('Inquiry deleted');
+      toast.success('Inquiry record deleted');
       if (selectedInquiry?.id === inquiryId) {
         setSelectedInquiry(null);
       }
@@ -190,7 +168,7 @@ function AdminInquiriesContent() {
 
   return (
     <div className="flex flex-col gap-8 w-full pb-20">
-      {/* ── 1. Top Summary & Action Header (Identical to System Health) ── */}
+      {/* ── 1. Top Health & Telemetry Header Card (Aligned with System Health) ── */}
       <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
@@ -203,22 +181,25 @@ function AdminInquiriesContent() {
 
             {/* Standardized header status badge */}
             <div className="flex items-center pl-1">
-              <StatusIndicator status={kpis.new > 0 ? 'NEW' : 'CLOSED'} />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-2xs">
+                <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
+                Live Inquiries Feed
+              </span>
             </div>
           </div>
 
           <p className="text-xs sm:text-[13px] text-[var(--text-muted)] font-mono m-0 flex flex-wrap items-center gap-x-2.5 pt-0.5">
-            <span>Inbound Pipeline</span>
+            <span>Primary: <strong className="text-[var(--text-primary)] font-semibold">info@rivedix.com</strong></span>
             <span>·</span>
-            <span>Routing: <strong>info@rivedix.com</strong></span>
+            <span>CC: <strong className="text-[var(--text-primary)] font-semibold">support@pentoolkit.com</strong></span>
             <span>·</span>
-            <span>Total Leads: <strong className="text-[var(--text-primary)] font-semibold">{kpis.total}</strong></span>
+            <span>SLA: <strong className="text-emerald-400 font-semibold">&le; 4 Business Hrs</strong></span>
             <span>·</span>
             <span>Updated {updatedString}</span>
           </p>
         </div>
 
-        {/* Polling Controls */}
+        {/* Polling & Action Controls */}
         <div className="flex items-center gap-3 self-start lg:self-auto shrink-0 pt-1 lg:pt-0">
           <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer bg-[var(--bg-elevated)] px-3 py-2.5 border border-[var(--border-default)] rounded-xl shadow-2xs hover:bg-[var(--bg-hover)] transition-colors">
             <input
@@ -238,234 +219,159 @@ function AdminInquiriesContent() {
           <button
             type="button"
             onClick={() => refetch()}
-            disabled={isRefetching}
+            disabled={isFetching}
             className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer disabled:opacity-50"
           >
             <RefreshCw
               size={14}
               strokeWidth={2.4}
-              className={isRefetching || isLoading ? 'animate-spin text-indigo-500' : 'text-[var(--text-muted)]'}
+              className={isFetching || isLoading ? 'animate-spin text-indigo-500' : 'text-[var(--text-muted)]'}
             />
             <span>Poll Now</span>
           </button>
         </div>
       </div>
 
-      {/* ── 2. KPI Telemetry Row (System Health Bold Style) ── */}
-      <section aria-labelledby="kpi-resources-title" className="space-y-4">
-        <div className="flex items-center justify-between px-0.5">
-          <h2 id="kpi-resources-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2">
-            <span className="size-2 rounded-full bg-indigo-500" />
-            Lead Lifecycle Telemetry &amp; Inbound Pipeline
-          </h2>
-          <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">Enterprise Funnel</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {/* Total Inquiries */}
-          <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
-                  <Inbox size={18} strokeWidth={2.2} />
-                </div>
-                <div>
-                  <span className="text-sm font-bold text-[var(--text-primary)] block">Total Leads</span>
-                  <span className="text-[11px] text-[var(--text-muted)]">All submissions</span>
-                </div>
-              </div>
-            </div>
-            <div>
-              <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-                {kpis.total}
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)] mt-2">
-                <div className="h-full bg-gradient-to-r from-indigo-500 to-violet-500 w-full" />
-              </div>
-            </div>
+      {/* ── 2. KPI Summary Grid ────────────────────────────────────────── */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        {/* Total Inquiries */}
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] uppercase tracking-wider">
+            <span>Total Inquiries</span>
+            <Inbox size={16} className="text-slate-400" />
           </div>
-
-          {/* New Leads */}
-          <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
-                  <Sparkles size={18} strokeWidth={2.2} />
-                </div>
-                <div>
-                  <span className="text-sm font-bold text-[var(--text-primary)] block">New Leads</span>
-                  <span className="text-[11px] text-[var(--text-muted)]">Awaiting action</span>
-                </div>
-              </div>
-              <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                ACTIVE
-              </span>
-            </div>
-            <div>
-              <div className="text-3xl sm:text-[34px] font-black tracking-tight text-indigo-400 tabular-nums">
-                {kpis.new}
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)] mt-2">
-                <div
-                  className="h-full bg-gradient-to-r from-indigo-500 to-cyan-400"
-                  style={{ width: `${kpis.total ? Math.min(100, Math.max(5, (kpis.new / kpis.total) * 100)) : 0}%` }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* In Review */}
-          <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-amber-500/40 transition-all">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="size-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/25 flex items-center justify-center">
-                  <Clock size={18} strokeWidth={2.2} />
-                </div>
-                <div>
-                  <span className="text-sm font-bold text-[var(--text-primary)] block">In Review</span>
-                  <span className="text-[11px] text-[var(--text-muted)]">Engineering scope</span>
-                </div>
-              </div>
-            </div>
-            <div>
-              <div className="text-3xl sm:text-[34px] font-black tracking-tight text-amber-400 tabular-nums">
-                {kpis.in_review}
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)] mt-2">
-                <div
-                  className="h-full bg-gradient-to-r from-amber-500 to-orange-400"
-                  style={{ width: `${kpis.total ? Math.min(100, Math.max(5, (kpis.in_review / kpis.total) * 100)) : 0}%` }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Contacted */}
-          <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition-all">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="size-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center">
-                  <CheckCircle2 size={18} strokeWidth={2.2} />
-                </div>
-                <div>
-                  <span className="text-sm font-bold text-[var(--text-primary)] block">Contacted</span>
-                  <span className="text-[11px] text-[var(--text-muted)]">Proposal sent</span>
-                </div>
-              </div>
-            </div>
-            <div>
-              <div className="text-3xl sm:text-[34px] font-black tracking-tight text-emerald-400 tabular-nums">
-                {kpis.contacted}
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)] mt-2">
-                <div
-                  className="h-full bg-gradient-to-r from-emerald-500 to-teal-400"
-                  style={{ width: `${kpis.total ? Math.min(100, Math.max(5, (kpis.contacted / kpis.total) * 100)) : 0}%` }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Closed */}
-          <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-slate-500/40 transition-all">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="size-9 rounded-xl bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] flex items-center justify-center">
-                  <Check size={18} strokeWidth={2.2} />
-                </div>
-                <div>
-                  <span className="text-sm font-bold text-[var(--text-primary)] block">Closed</span>
-                  <span className="text-[11px] text-[var(--text-muted)]">Resolved/Converted</span>
-                </div>
-              </div>
-            </div>
-            <div>
-              <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-secondary)] tabular-nums">
-                {kpis.closed}
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)] mt-2">
-                <div
-                  className="h-full bg-slate-500"
-                  style={{ width: `${kpis.total ? Math.min(100, Math.max(5, (kpis.closed / kpis.total) * 100)) : 0}%` }}
-                />
-              </div>
-            </div>
+          <div className="mt-3">
+            <div className="text-3xl font-black tracking-tight text-[var(--text-primary)]">{kpis.total}</div>
+            <div className="text-[11px] text-[var(--text-muted)] mt-1 font-mono">Logged submissions</div>
           </div>
         </div>
-      </section>
 
-      {/* ── 3. Filters & Search Section ── */}
-      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* New Leads */}
+        <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/5 p-5 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-xs font-mono text-indigo-400 uppercase tracking-wider font-bold">
+            <span>New Leads</span>
+            <Sparkles size={16} className="text-indigo-400 animate-pulse" />
+          </div>
+          <div className="mt-3">
+            <div className="text-3xl font-black tracking-tight text-indigo-400">{kpis.new}</div>
+            <div className="text-[11px] text-[var(--text-muted)] mt-1 font-mono">Awaiting initial review</div>
+          </div>
+        </div>
+
+        {/* In Review */}
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-xs font-mono text-amber-400 uppercase tracking-wider font-bold">
+            <span>In Review</span>
+            <Clock size={16} className="text-amber-400" />
+          </div>
+          <div className="mt-3">
+            <div className="text-3xl font-black tracking-tight text-amber-400">{kpis.in_review}</div>
+            <div className="text-[11px] text-[var(--text-muted)] mt-1 font-mono">Assigned to engineer</div>
+          </div>
+        </div>
+
+        {/* Contacted */}
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-xs font-mono text-emerald-400 uppercase tracking-wider font-bold">
+            <span>Contacted</span>
+            <CheckCircle2 size={16} className="text-emerald-400" />
+          </div>
+          <div className="mt-3">
+            <div className="text-3xl font-black tracking-tight text-emerald-400">{kpis.contacted}</div>
+            <div className="text-[11px] text-[var(--text-muted)] mt-1 font-mono">Proposal / Meeting scheduled</div>
+          </div>
+        </div>
+
+        {/* Closed */}
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 shadow-xs flex flex-col justify-between col-span-2 sm:col-span-1">
+          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] uppercase tracking-wider">
+            <span>Closed</span>
+            <Check size={16} className="text-slate-400" />
+          </div>
+          <div className="mt-3">
+            <div className="text-3xl font-black tracking-tight text-[var(--text-primary)]">{kpis.closed}</div>
+            <div className="text-[11px] text-[var(--text-muted)] mt-1 font-mono">Converted or resolved</div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── 3. Filters & Search Bar Card ───────────────────────────────── */}
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={15} />
           <input
             type="text"
-            placeholder="Search by prospect name, email, company, service..."
+            placeholder="Search name, company, email, service..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               setPage(0);
             }}
-            className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors"
+            className="w-full pl-10 pr-4 py-2.5 text-xs font-mono rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors"
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-          {(['ALL', 'NEW', 'IN_REVIEW', 'CONTACTED', 'CLOSED'] as const).map((status) => {
-            const active = statusFilter === status;
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+          {(['ALL', 'NEW', 'IN_REVIEW', 'CONTACTED', 'CLOSED'] as const).map((st) => {
+            const active = statusFilter === st;
             return (
               <button
-                key={status}
+                key={st}
+                type="button"
                 onClick={() => {
-                  setStatusFilter(status);
+                  setStatusFilter(st);
                   setPage(0);
                 }}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-xs'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                    ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-500/25'
+                    : 'border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
                 }`}
               >
-                {status === 'ALL' ? 'All Leads' : status.replace('_', ' ')}
+                {st === 'ALL' && 'All Inquiries'}
+                {st === 'NEW' && 'New Leads'}
+                {st === 'IN_REVIEW' && 'In Review'}
+                {st === 'CONTACTED' && 'Contacted'}
+                {st === 'CLOSED' && 'Closed'}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* ── 4. Inquiries Data Table ── */}
+      {/* ── 4. Inquiries Data Table Card ───────────────────────────────── */}
       <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[var(--bg-elevated)]/60 border-b border-[var(--border-subtle)] text-[var(--text-muted)] font-mono text-[11px] uppercase tracking-wider">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-default)] text-[var(--text-muted)] font-mono uppercase text-[11px] font-bold">
               <tr>
-                <th className="px-5 py-3.5">Prospect &amp; Company</th>
-                <th className="px-5 py-3.5">Direct Contact</th>
-                <th className="px-5 py-3.5">Interest Area &amp; Scope</th>
-                <th className="px-5 py-3.5">Status</th>
+                <th className="px-5 py-3.5">Prospect &amp; Organization</th>
+                <th className="px-5 py-3.5">Contact Telemetry</th>
+                <th className="px-5 py-3.5">Requested Service &amp; Scope</th>
+                <th className="px-5 py-3.5">Lifecycle Status</th>
                 <th className="px-5 py-3.5">Submitted</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+                <th className="px-5 py-3.5 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-14 text-center text-[var(--text-muted)]">
-                    <div className="flex flex-col items-center justify-center gap-2.5">
-                      <RefreshCw className="w-5 h-5 animate-spin text-indigo-500" />
-                      <span className="font-mono text-xs">Loading contact inquiries...</span>
+                  <td colSpan={6} className="px-6 py-16 text-center text-[var(--text-muted)]">
+                    <div className="flex flex-col items-center justify-center gap-3">
+                      <RefreshCw className="size-6 animate-spin text-indigo-500" />
+                      <span className="font-mono text-xs">Loading contact inquiries telemetry...</span>
                     </div>
                   </td>
                 </tr>
               ) : inquiries.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-14 text-center text-[var(--text-muted)]">
+                  <td colSpan={6} className="px-6 py-16 text-center text-[var(--text-muted)]">
                     <div className="flex flex-col items-center justify-center gap-2">
-                      <div className="size-10 rounded-xl bg-[var(--bg-elevated)] flex items-center justify-center text-[var(--text-muted)]">
-                        <Inbox size={20} />
-                      </div>
-                      <span className="font-bold text-[var(--text-primary)] text-sm">No inquiries found</span>
-                      <span className="text-xs">Incoming contact submissions will stream here live.</span>
+                      <Inbox size={32} className="text-[var(--text-muted)] opacity-40" />
+                      <span className="font-bold text-[var(--text-primary)] text-sm">No Inquiries Found</span>
+                      <span className="text-xs text-[var(--text-muted)] font-mono max-w-sm">
+                        Incoming contact form submissions from pentoolkit.com and Rivedix landing pages will appear here.
+                      </span>
                     </div>
                   </td>
                 </tr>
@@ -475,30 +381,34 @@ function AdminInquiriesContent() {
                     <tr
                       key={inq.id}
                       onClick={() => setSelectedInquiry(inq)}
-                      className="hover:bg-[var(--bg-elevated)]/50 cursor-pointer transition-colors"
+                      className="hover:bg-[var(--bg-hover)] cursor-pointer transition-colors group"
                     >
+                      {/* Prospect & Company */}
                       <td className="px-5 py-4">
-                        <div className="font-bold text-[var(--text-primary)]">{inq.name}</div>
-                        <div className="text-[var(--text-muted)] text-[11px] flex items-center gap-1.5 mt-0.5">
-                          <Building className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                          <span>{inq.company || 'Individual / Practitioner'}</span>
+                        <div className="font-bold text-[var(--text-primary)] text-sm group-hover:text-indigo-400 transition-colors">
+                          {inq.name}
+                        </div>
+                        <div className="text-[var(--text-muted)] text-xs flex items-center gap-1.5 mt-0.5">
+                          <Building size={12} className="text-slate-400" />
+                          <span>{inq.company || 'Individual Practitioner'}</span>
                         </div>
                       </td>
 
-                      <td className="px-5 py-4 font-mono">
-                        <div className="flex items-center gap-1.5 text-indigo-400">
-                          <Mail className="w-3.5 h-3.5" />
+                      {/* Contact Info */}
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-1.5 font-mono text-xs text-indigo-400">
+                          <Mail size={12} />
                           <a
                             href={`mailto:${inq.email}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="hover:underline"
+                            className="hover:underline font-semibold"
                           >
                             {inq.email}
                           </a>
                         </div>
                         {inq.phone && (
-                          <div className="text-[var(--text-muted)] text-[11px] flex items-center gap-1.5 mt-0.5">
-                            <Phone className="w-3.5 h-3.5" />
+                          <div className="text-[var(--text-muted)] text-[11px] font-mono flex items-center gap-1.5 mt-1">
+                            <Phone size={12} className="text-slate-400" />
                             <a
                               href={`tel:${inq.phone}`}
                               onClick={(e) => e.stopPropagation()}
@@ -510,23 +420,28 @@ function AdminInquiriesContent() {
                         )}
                       </td>
 
+                      {/* Service & Scope */}
                       <td className="px-5 py-4 max-w-xs">
-                        <div className="font-semibold text-[var(--text-primary)] truncate">{inq.service || 'General Inquiry'}</div>
+                        <div className="font-semibold text-[var(--text-primary)] truncate text-xs">
+                          {inq.service || 'General Inquiry'}
+                        </div>
                         {inq.target && (
-                          <div className="text-[var(--text-muted)] text-[11px] font-mono truncate mt-0.5 flex items-center gap-1">
-                            <Globe className="w-3 h-3 text-emerald-400" />
-                            <span>{inq.target}</span>
+                          <div className="text-[var(--text-muted)] text-[11px] font-mono truncate mt-0.5 flex items-center gap-1.5">
+                            <Globe size={11} className="text-emerald-400" />
+                            <span className="text-emerald-400">{inq.target}</span>
                           </div>
                         )}
                       </td>
 
+                      {/* Status */}
                       <td className="px-5 py-4">
-                        <StatusIndicator status={inq.status} />
+                        <InquiryStatusBadge status={inq.status} />
                       </td>
 
-                      <td className="px-5 py-4 text-[var(--text-muted)] whitespace-nowrap font-mono text-[11px]">
+                      {/* Submitted */}
+                      <td className="px-5 py-4 text-[var(--text-muted)] whitespace-nowrap font-mono text-xs">
                         <div className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5" />
+                          <Calendar size={12} />
                           <span>
                             {inq.created_at
                               ? new Date(inq.created_at).toLocaleDateString(undefined, {
@@ -540,21 +455,24 @@ function AdminInquiriesContent() {
                         </div>
                       </td>
 
-                      <td className="px-5 py-4 text-right" onClick={(e) => e.stopPropagation()}>
+                      {/* Action */}
+                      <td className="px-5 py-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-2">
                           <button
+                            type="button"
                             onClick={() => setSelectedInquiry(inq)}
-                            className="px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-primary)] transition-all flex items-center gap-1"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
                           >
                             <span>Inspect</span>
-                            <ChevronRight size={13} />
+                            <ArrowRight size={12} />
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleDelete(inq.id)}
-                            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-                            title="Delete Inquiry"
+                            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                            title="Delete Record"
                           >
-                            <Trash2 size={15} />
+                            <Trash2 size={14} />
                           </button>
                         </div>
                       </td>
@@ -566,27 +484,30 @@ function AdminInquiriesContent() {
           </table>
         </div>
 
-        {/* Pagination Footer */}
+        {/* ── Table Pagination Footer ─────────────────────────────────── */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between px-5 py-4 border-t border-[var(--border-subtle)] text-xs font-mono text-[var(--text-muted)]">
+          <div className="flex items-center justify-between px-5 py-4 border-t border-[var(--border-default)] bg-[var(--bg-elevated)] text-xs font-mono text-[var(--text-muted)]">
             <div>
-              Showing {inquiries.length} of {total} inquiries
+              Showing <span className="text-[var(--text-primary)] font-bold">{inquiries.length}</span> of{' '}
+              <span className="text-[var(--text-primary)] font-bold">{total}</span> inquiries
             </div>
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 disabled={page === 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] disabled:opacity-40 hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] disabled:opacity-40 hover:bg-[var(--bg-hover)] text-[var(--text-primary)] font-bold transition-colors cursor-pointer"
               >
                 Previous
               </button>
-              <span className="px-2">
-                Page {page + 1} of {totalPages}
+              <span className="px-2 font-bold text-[var(--text-primary)]">
+                Page {page + 1} / {totalPages}
               </span>
               <button
+                type="button"
                 disabled={page + 1 >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] disabled:opacity-40 hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] disabled:opacity-40 hover:bg-[var(--bg-hover)] text-[var(--text-primary)] font-bold transition-colors cursor-pointer"
               >
                 Next
               </button>
@@ -595,208 +516,29 @@ function AdminInquiriesContent() {
         )}
       </div>
 
-      {/* ── 5. System Health Aligned Detail Drawer ── */}
-      {selectedInquiry && (
-        <div
-          className="fixed inset-0 z-[100] overflow-hidden bg-black/60 backdrop-blur-xs flex justify-end animate-fadeIn"
-          onClick={() => setSelectedInquiry(null)}
-        >
-          <div
-            className="w-full max-w-xl bg-[var(--bg-card)] border-l border-[var(--border-strong,#334155)] h-full shadow-2xl p-6 sm:p-7 flex flex-col space-y-6 overflow-y-auto z-[101]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Drawer Header (Matches System Health) */}
-            <div className="flex items-center justify-between border-b border-[var(--border-default)] pb-4">
-              <div className="flex items-center gap-3">
-                <div className="size-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
-                  <Mail size={20} strokeWidth={2.4} />
-                </div>
-                <div>
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-400">
-                    Lead Telemetry
-                  </span>
-                  <h2 className="text-base font-bold text-[var(--text-primary)] m-0 truncate max-w-sm">
-                    {selectedInquiry.name}
-                  </h2>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedInquiry(null)}
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1.5 rounded-lg hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Prospect Identity Card */}
-            <div className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] space-y-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="text-base font-bold text-[var(--text-primary)]">{selectedInquiry.name}</div>
-                  <div className="text-xs text-[var(--text-muted)] flex items-center gap-1.5 mt-0.5">
-                    <Building className="w-3.5 h-3.5" />
-                    <span>{selectedInquiry.company || 'Individual / Practitioner'}</span>
-                  </div>
-                </div>
-                <StatusIndicator status={selectedInquiry.status} />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 pt-3 border-t border-[var(--border-subtle)] text-xs font-mono">
-                <div>
-                  <span className="text-[10px] uppercase text-[var(--text-muted)] block font-bold">Email Address</span>
-                  <a
-                    href={`mailto:${selectedInquiry.email}`}
-                    className="text-indigo-400 hover:underline font-semibold mt-0.5 block truncate"
-                  >
-                    {selectedInquiry.email}
-                  </a>
-                </div>
-                <div>
-                  <span className="text-[10px] uppercase text-[var(--text-muted)] block font-bold">Phone Number</span>
-                  <span className="text-[var(--text-primary)] font-semibold mt-0.5 block">
-                    {selectedInquiry.phone || 'Not provided'}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[10px] uppercase text-[var(--text-muted)] block font-bold">Requested Service</span>
-                  <span className="text-emerald-400 font-semibold mt-0.5 block truncate">
-                    {selectedInquiry.service || 'General'}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[10px] uppercase text-[var(--text-muted)] block font-bold">Target Scope</span>
-                  <span className="text-[var(--text-primary)] font-semibold mt-0.5 block truncate">
-                    {selectedInquiry.target || 'Not specified'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Inquiry Message Box */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                <MessageSquare size={14} className="text-indigo-400" />
-                <span>Inquiry Content</span>
-              </div>
-              <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap font-sans">
-                {selectedInquiry.message || '<No message content>'}
-              </div>
-            </div>
-
-            {/* Lifecycle Status Switcher */}
-            <div className="space-y-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-                Update Lead Status
-              </span>
-              <div className="grid grid-cols-4 gap-2">
-                {(['NEW', 'IN_REVIEW', 'CONTACTED', 'CLOSED'] as const).map((st) => {
-                  const active = selectedInquiry.status === st;
-                  return (
-                    <button
-                      key={st}
-                      onClick={() => handleStatusChange(selectedInquiry.id, st)}
-                      className={`py-2 px-2 rounded-xl border text-xs font-bold text-center transition-all cursor-pointer ${
-                        active
-                          ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white border-transparent shadow-xs'
-                          : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
-                      }`}
-                    >
-                      {st.replace('_', ' ')}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Internal Notes Section */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Internal Security Notes
-                </span>
-                <span className="text-[10px] text-[var(--text-muted)] font-mono">Platform Admin Eyes Only</span>
-              </div>
-              <textarea
-                rows={3}
-                value={adminNotes}
-                onChange={(e) => setAdminNotes(e.target.value)}
-                placeholder="Add scoping notes, discovery meeting takeaways, or assigned engineer..."
-                className="w-full p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors"
-              />
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={handleSaveNotes}
-                  disabled={isSavingNotes}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white hover:opacity-90 transition-all cursor-pointer shadow-xs disabled:opacity-50"
-                >
-                  <Save size={13} />
-                  <span>{isSavingNotes ? 'Saving...' : 'Save Notes'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Delivery & Telemetry Box */}
-            <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] space-y-2.5 text-xs font-mono">
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 text-[10px] uppercase tracking-wider text-[var(--text-muted)] font-bold">
-                <span>Dispatch &amp; Audit Telemetry</span>
-                <span className="text-emerald-400 flex items-center gap-1">
-                  <ShieldCheck size={12} /> DPDP Verified
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--text-muted)]">Origin IP</span>
-                <span className="text-[var(--text-primary)]">{selectedInquiry.ip_address || '127.0.0.1'}</span>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--text-muted)]">Resend Email</span>
-                <span className={selectedInquiry.email_sent ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
-                  {selectedInquiry.email_sent ? 'Delivered (info@rivedix.com)' : 'Standby'}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--text-muted)]">Submitted Timestamp</span>
-                <span className="text-[var(--text-primary)]">
-                  {selectedInquiry.created_at ? new Date(selectedInquiry.created_at).toLocaleString() : 'N/A'}
-                </span>
-              </div>
-            </div>
-
-            {/* Drawer Footer Actions */}
-            <div className="pt-4 border-t border-[var(--border-default)] flex items-center justify-between gap-3 mt-auto">
-              <button
-                type="button"
-                onClick={() => handleDelete(selectedInquiry.id)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors cursor-pointer"
-              >
-                <Trash2 size={14} />
-                <span>Delete</span>
-              </button>
-
-              <a
-                href={`mailto:${selectedInquiry.email}?subject=Re:%20Pentoolkit%20Inquiry%20-%20Rivedix%20Security&body=Hi%20${encodeURIComponent(selectedInquiry.name)},%0D%0A%0D%0AThank%20you%20for%20reaching%20out%20to%20Pentoolkit.%0D%0A`}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white hover:opacity-90 transition-all cursor-pointer shadow-md"
-              >
-                <Send size={13} />
-                <span>Reply via Email</span>
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* ── 5. Slide-Out Detail Drawer (High Contrast & Z-Index) ───────── */}
+      <InquiryDetailDrawer
+        inquiry={selectedInquiry}
+        onClose={() => setSelectedInquiry(null)}
+        onStatusChange={handleStatusChange}
+        onSaveNotes={handleSaveNotes}
+        onDelete={handleDelete}
+      />
     </div>
   );
 }
 
 export default function AdminInquiriesPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-muted-foreground font-mono">Loading inquiries telemetry...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-8 text-xs font-mono text-[var(--text-muted)] flex items-center gap-2">
+          <RefreshCw className="size-4 animate-spin text-indigo-500" />
+          <span>Loading Contact Inquiries Console...</span>
+        </div>
+      }
+    >
       <AdminInquiriesContent />
     </Suspense>
   );
 }
-

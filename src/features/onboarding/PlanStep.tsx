@@ -4,11 +4,14 @@
  * src/features/onboarding/PlanStep.tsx
  *
  * "Choose your plan" onboarding step.
- * Premium responsive SaaS pricing tier selector with crystal-clear quotas,
- * accessible keyboard navigation, and dark/light design system alignment.
+ * Premium responsive SaaS pricing tier selector with interactive filters:
+ * - Track/Audience filter (Individual vs Business)
+ * - Billing cycle toggle (Monthly vs Annual with 20% savings)
+ * - Tier category filter (All, Free, Pro, Enterprise)
+ * - Crystal-clear quotas, accessible keyboard navigation, and dark/light token system.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   ArrowRight,
   Check,
@@ -24,6 +27,10 @@ import {
   ChartLineUp,
   Info,
   LockKey,
+  User,
+  Buildings as Building2,
+  SlidersHorizontal,
+  XCircle,
 } from '@phosphor-icons/react';
 import { Button } from '@/features/auth/components/buttons';
 import { FormAlert } from '@/features/auth/components/feedback';
@@ -44,14 +51,16 @@ export interface PlanStepProps {
   /** Audience change callback. */
   onAudienceChange?: (audience: 'individual' | 'business') => void;
   /** Called with the chosen plan. */
-  onSelect: (plan: OnboardingPlan) => void;
+  onSelect: (plan: OnboardingPlan, options?: { annual?: boolean }) => void;
   /** Optional back action. */
   onBack?: () => void;
 }
 
+type TierFilterKey = 'all' | 'free' | 'pro' | 'enterprise';
+
 function getPlanTierIcon(planId: string) {
   const id = planId.toLowerCase();
-  if (id.includes('enterprise') || id.includes('vip')) return Crown;
+  if (id.includes('enterprise') || id.includes('vip') || id.includes('dedicated')) return Crown;
   if (id.includes('pro') || id.includes('professional') || id.includes('researcher')) return ShieldCheck;
   return Zap;
 }
@@ -66,14 +75,40 @@ export function PlanStep({
   onSelect,
 }: PlanStepProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [annualBilling, setAnnualBilling] = useState<boolean>(false);
+  const [tierFilter, setTierFilter] = useState<TierFilterKey>('all');
 
-  // Default selection to highlighted or first plan when plans load or change
+  // Filter plans based on the selected tier category
+  const filteredPlans = useMemo(() => {
+    return plans.filter((plan) => {
+      if (tierFilter === 'all') return true;
+      const tier = (plan.tier || '').toUpperCase();
+      const id = plan.id.toLowerCase();
+      if (tierFilter === 'free') {
+        return tier === 'FREE' || id.includes('free') || id.includes('starter') || plan.priceMonthly === 0;
+      }
+      if (tierFilter === 'pro') {
+        return tier === 'PRO' || id.includes('pro') || id.includes('researcher');
+      }
+      if (tierFilter === 'enterprise') {
+        return tier === 'ENTERPRISE' || id.includes('enterprise') || id.includes('vip') || id.includes('dedicated');
+      }
+      return true;
+    });
+  }, [plans, tierFilter]);
+
+  // Keep selection valid when plans or filter changes
   useEffect(() => {
-    if (plans.length > 0) {
-      const preferred = plans.find((p) => p.highlighted) || plans[0];
-      setSelectedId(preferred.id);
+    if (filteredPlans.length > 0) {
+      const stillSelected = filteredPlans.some((p) => p.id === selectedId);
+      if (!stillSelected) {
+        const preferred = filteredPlans.find((p) => p.highlighted) || filteredPlans[0];
+        setSelectedId(preferred.id);
+      }
+    } else {
+      setSelectedId(null);
     }
-  }, [plans]);
+  }, [filteredPlans, selectedId]);
 
   const selected = plans.find((p) => p.id === selectedId) ?? null;
 
@@ -97,40 +132,147 @@ export function PlanStep({
             </p>
           </div>
 
-          {/* Segmented audience switcher (only rendered when explicit change callback provided) */}
+          {/* Segmented audience switcher (Track filter) */}
           {onAudienceChange && (
-            <div className="inline-flex self-center sm:self-auto rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface-2)] p-1 shrink-0">
+            <div className="inline-flex self-center sm:self-auto rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface-2)] p-1 shrink-0 shadow-xs">
               <button
                 type="button"
                 onClick={() => onAudienceChange('individual')}
                 className={cn(
-                  'rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+                  'flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer',
                   audience === 'individual'
                     ? 'bg-[var(--accent-primary)] text-white shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                Individual
+                <User size={14} weight="bold" />
+                <span>Individual</span>
               </button>
               <button
                 type="button"
                 onClick={() => onAudienceChange('business')}
                 className={cn(
-                  'rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+                  'flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer',
                   audience === 'business'
                     ? 'bg-[var(--accent-primary)] text-white shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                Teams & Business
+                <Building2 size={14} weight="bold" />
+                <span>Teams & Business</span>
               </button>
             </div>
           )}
         </div>
 
+        {/* ── Interactive Filters Strip (Tier Category + Billing Interval) ── */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3.5 rounded-xl border border-[var(--border-default)]/80 bg-[var(--bg-surface-2)]/60 dark:bg-slate-900/40 p-2.5 sm:p-3">
+          {/* Tier quick filter tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+            <span className="hidden md:flex items-center gap-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider pl-1 pr-2">
+              <SlidersHorizontal size={13} />
+              Filter:
+            </span>
+            <button
+              type="button"
+              onClick={() => setTierFilter('all')}
+              className={cn(
+                'rounded-lg px-2.5 py-1 text-xs font-medium transition-all whitespace-nowrap cursor-pointer',
+                tierFilter === 'all'
+                  ? 'bg-[var(--accent-primary)] text-white font-semibold shadow-xs'
+                  : 'bg-[var(--bg-card)] border border-[var(--border-default)] text-muted-foreground hover:text-foreground hover:border-[var(--border-strong)]'
+              )}
+            >
+              All Tiers ({plans.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTierFilter('free')}
+              className={cn(
+                'rounded-lg px-2.5 py-1 text-xs font-medium transition-all whitespace-nowrap cursor-pointer',
+                tierFilter === 'free'
+                  ? 'bg-[var(--accent-primary)] text-white font-semibold shadow-xs'
+                  : 'bg-[var(--bg-card)] border border-[var(--border-default)] text-muted-foreground hover:text-foreground hover:border-[var(--border-strong)]'
+              )}
+            >
+              Free
+            </button>
+            <button
+              type="button"
+              onClick={() => setTierFilter('pro')}
+              className={cn(
+                'rounded-lg px-2.5 py-1 text-xs font-medium transition-all whitespace-nowrap cursor-pointer',
+                tierFilter === 'pro'
+                  ? 'bg-[var(--accent-primary)] text-white font-semibold shadow-xs'
+                  : 'bg-[var(--bg-card)] border border-[var(--border-default)] text-muted-foreground hover:text-foreground hover:border-[var(--border-strong)]'
+              )}
+            >
+              Pro (Popular)
+            </button>
+            <button
+              type="button"
+              onClick={() => setTierFilter('enterprise')}
+              className={cn(
+                'rounded-lg px-2.5 py-1 text-xs font-medium transition-all whitespace-nowrap cursor-pointer',
+                tierFilter === 'enterprise'
+                  ? 'bg-[var(--accent-primary)] text-white font-semibold shadow-xs'
+                  : 'bg-[var(--bg-card)] border border-[var(--border-default)] text-muted-foreground hover:text-foreground hover:border-[var(--border-strong)]'
+              )}
+            >
+              Enterprise / VIP
+            </button>
+          </div>
+
+          {/* Billing Cycle Toggle (Monthly vs Annual - Save 20%) */}
+          <div className="flex items-center justify-end gap-2.5 shrink-0 pl-1">
+            <span
+              onClick={() => setAnnualBilling(false)}
+              className={cn(
+                'text-xs font-medium cursor-pointer transition-colors',
+                !annualBilling ? 'text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              Monthly
+            </span>
+
+            {/* Toggle Switch */}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={annualBilling}
+              aria-label="Toggle annual billing for 20% discount"
+              onClick={() => setAnnualBilling((v) => !v)}
+              className={cn(
+                'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]',
+                annualBilling ? 'bg-[var(--accent-primary)]' : 'bg-[var(--border-strong)]'
+              )}
+            >
+              <span
+                className={cn(
+                  'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out',
+                  annualBilling ? 'translate-x-5' : 'translate-x-0'
+                )}
+              />
+            </button>
+
+            <span
+              onClick={() => setAnnualBilling(true)}
+              className={cn(
+                'flex items-center gap-1.5 text-xs font-medium cursor-pointer transition-colors',
+                annualBilling ? 'text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <span>Annual</span>
+              <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">
+                Save 20%
+              </span>
+            </span>
+          </div>
+        </div>
+
         {/* Informative helper banner */}
-        <div className="flex items-start sm:items-center gap-3 rounded-xl border border-blue-500/20 bg-blue-500/5 px-4 py-3 text-xs text-muted-foreground">
-          <Info size={18} className="mt-0.5 sm:mt-0 shrink-0 text-blue-500" />
+        <div className="flex items-start sm:items-center gap-3 rounded-xl border border-blue-500/20 bg-blue-500/5 px-4 py-2.5 text-xs text-muted-foreground">
+          <Info size={17} className="mt-0.5 sm:mt-0 shrink-0 text-blue-500" />
           <span>
             <strong className="font-semibold text-foreground">Workspace Subscription:</strong> Your tier sets initial quotas and scan concurrency. You can upgrade, switch, or adjust your plan at any time from Organization Settings.
           </span>
@@ -148,16 +290,37 @@ export function PlanStep({
             <Loader2 size={28} className="animate-spin text-[var(--accent-primary)]" aria-hidden="true" />
             <p className="text-sm text-muted-foreground">Loading available plans…</p>
           </div>
+        ) : filteredPlans.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-12 rounded-2xl border border-dashed border-[var(--border-default)] p-8 text-center">
+            <XCircle size={32} className="text-muted-foreground" />
+            <p className="text-sm font-semibold text-foreground">No plans match the active filter</p>
+            <p className="text-xs text-muted-foreground">Try resetting your filter to view all available tiers.</p>
+            <button
+              type="button"
+              onClick={() => setTierFilter('all')}
+              className="mt-2 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white shadow-xs"
+            >
+              Reset Filters
+            </button>
+          </div>
         ) : (
           <div
             role="radiogroup"
             aria-label="Choose a plan"
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6 items-stretch"
+            className={cn(
+              'grid gap-5 lg:gap-6 items-stretch',
+              filteredPlans.length === 1
+                ? 'grid-cols-1 max-w-md mx-auto w-full'
+                : filteredPlans.length === 2
+                ? 'grid-cols-1 md:grid-cols-2 max-w-4xl mx-auto w-full'
+                : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+            )}
           >
-            {plans.map((plan) => (
+            {filteredPlans.map((plan) => (
               <PlanCard
                 key={plan.id}
                 plan={plan}
+                annualBilling={annualBilling}
                 selected={plan.id === selectedId}
                 onSelect={() => setSelectedId(plan.id)}
               />
@@ -173,7 +336,7 @@ export function PlanStep({
             fullWidth
             icon={submitting ? undefined : ArrowRight}
             disabled={!selected || submitting}
-            onClick={() => selected && onSelect(selected)}
+            onClick={() => selected && onSelect(selected, { annual: annualBilling })}
             className="py-3.5 text-sm font-semibold shadow-lg shadow-[var(--accent-primary)]/20"
           >
             {submitting ? (
@@ -184,6 +347,8 @@ export function PlanStep({
             ) : selected ? (
               selected.priceMonthly === 0
                 ? `Continue with ${selected.name}`
+                : annualBilling
+                ? `Upgrade to ${selected.name} (₹${Math.round((selected.priceMonthly || 0) * 0.8).toLocaleString('en-IN')} / mo · Billed Annually)`
                 : `Upgrade to ${selected.name} (${selected.priceLabel})`
             ) : (
               'Select a plan to continue'
@@ -210,20 +375,30 @@ export function PlanStep({
 
 interface PlanCardProps {
   plan: OnboardingPlan;
+  annualBilling: boolean;
   selected: boolean;
   onSelect: () => void;
 }
 
-function PlanCard({ plan, selected, onSelect }: PlanCardProps) {
+function PlanCard({ plan, annualBilling, selected, onSelect }: PlanCardProps) {
   const Icon = getPlanTierIcon(plan.id);
-  const isEnterprise = plan.id.toLowerCase().includes('enterprise') || plan.id.toLowerCase().includes('vip');
+  const isEnterprise = plan.id.toLowerCase().includes('enterprise') || plan.id.toLowerCase().includes('vip') || plan.id.toLowerCase().includes('dedicated');
   const isPro = !isEnterprise && (plan.highlighted || plan.tier === 'PRO' || plan.id.toLowerCase().includes('pro'));
 
-  const priceParts = plan.priceLabel.includes('/')
-    ? plan.priceLabel.split('/')
-    : [plan.priceLabel, ''];
-  const priceNumber = priceParts[0]?.trim() || plan.priceLabel;
-  const pricePeriod = priceParts[1] ? `/${priceParts[1].trim()}` : (plan.priceMonthly === 0 ? '/ forever' : '/ mo');
+  const basePrice = plan.priceMonthly ?? 0;
+  const isPaid = basePrice > 0 || (plan.tier && plan.tier !== 'FREE');
+  const finalPriceMonthly = annualBilling && isPaid ? Math.round(basePrice * 0.8) : basePrice;
+
+  let displayPriceStr = '';
+  let displayPeriodStr = '/ mo';
+
+  if (!isPaid || basePrice === 0) {
+    displayPriceStr = '₹0';
+    displayPeriodStr = '/ forever';
+  } else {
+    displayPriceStr = `₹${finalPriceMonthly.toLocaleString('en-IN')}`;
+    displayPeriodStr = '/ month';
+  }
 
   return (
     <button
@@ -281,14 +456,24 @@ function PlanCard({ plan, selected, onSelect }: PlanCardProps) {
 
         {/* Pricing Block */}
         <div className="pt-1">
-          <div className="flex items-baseline gap-1.5">
+          <div className="flex items-baseline gap-1.5 flex-wrap">
             <span className="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">
-              {priceNumber}
+              {displayPriceStr}
             </span>
             <span className="text-xs font-semibold text-muted-foreground">
-              {pricePeriod}
+              {displayPeriodStr}
             </span>
+            {annualBilling && isPaid && basePrice > 0 && (
+              <span className="text-xs text-muted-foreground line-through ml-1 font-mono">
+                ₹{basePrice.toLocaleString('en-IN')}
+              </span>
+            )}
           </div>
+          {annualBilling && isPaid && basePrice > 0 ? (
+            <p className="text-[11px] font-medium text-emerald-400 mt-1">
+              Billed annually (₹{(finalPriceMonthly * 12).toLocaleString('en-IN')}/yr) · Save 20%
+            </p>
+          ) : null}
           <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed line-clamp-2">
             {plan.description}
           </p>
