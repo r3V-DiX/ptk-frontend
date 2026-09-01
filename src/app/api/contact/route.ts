@@ -5,13 +5,7 @@
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { name, email, company, phone, service, target, message, consent, honeypot } = body;
-
-    // 1. Bot check
-    if (honeypot && String(honeypot).trim().length > 0) {
-      return Response.json({ success: true, message: 'Message received.' });
-    }
+    const { name, email, company, phone, service, target, message, consent } = body;
 
     // 2. Input validation
     if (!name || typeof name !== 'string' || !name.trim()) {
@@ -84,7 +78,7 @@ export async function POST(req: Request) {
       target: target ? String(target).trim() : null,
       message: message.trim(),
       consent: Boolean(consent),
-      honeypot: honeypot || null,
+      honeypot: null,
     });
 
     for (const url of targetUrls) {

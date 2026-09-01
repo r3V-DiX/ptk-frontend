@@ -38,7 +38,6 @@ export default function ContactSection() {
     target: '',
     message: '',
     consent: false,
-    honeypot: '',
   });
 
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -95,7 +94,6 @@ export default function ContactSection() {
         target: '',
         message: '',
         consent: false,
-        honeypot: '',
       });
     } catch (err: unknown) {
       setStatus('error');
@@ -253,16 +251,6 @@ export default function ContactSection() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                {/* Honeypot for spam bots */}
-                <div style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, overflow: 'hidden' }} aria-hidden="true">
-                  <input
-                    tabIndex={-1}
-                    autoComplete="off"
-                    value={formData.honeypot}
-                    onChange={(e) => setFormData({ ...formData, honeypot: e.target.value })}
-                  />
-                </div>
-
                 {/* Error Banner */}
                 {status === 'error' && (
                   <div
