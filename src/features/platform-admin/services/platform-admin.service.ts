@@ -684,14 +684,19 @@ export const platformAdminAPI = {
       kpis: import('../types').PlatformInquiryKPIs;
     }> {
       const res = await ptkClient.get(API.ADMIN_V2.INQUIRIES.LIST, { params });
-      const envelope = res.data;
+      const raw = res.data;
+      const pag = normalizePaginated<import('../types').PlatformContactInquiry>(raw, params?.limit ?? 25, params?.offset ?? 0);
+      const kpis = raw?.meta?.kpis ?? raw?.kpis ?? {
+        total: pag.total,
+        new: pag.items.filter((i) => i.status === 'NEW').length,
+        in_review: pag.items.filter((i) => i.status === 'IN_REVIEW').length,
+        contacted: pag.items.filter((i) => i.status === 'CONTACTED').length,
+        closed: pag.items.filter((i) => i.status === 'CLOSED').length,
+      };
+
       return {
-        items: Array.isArray(envelope?.data) ? envelope.data : [],
-        total: envelope?.meta?.pagination?.total ?? 0,
-        limit: envelope?.meta?.pagination?.limit ?? 25,
-        offset: envelope?.meta?.pagination?.offset ?? 0,
-        has_more: Boolean(envelope?.meta?.pagination?.has_more),
-        kpis: envelope?.meta?.kpis ?? { total: 0, new: 0, in_review: 0, contacted: 0, closed: 0 },
+        ...pag,
+        kpis,
       };
     },
 

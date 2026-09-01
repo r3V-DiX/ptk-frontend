@@ -329,7 +329,15 @@ ptkClient.interceptors.response.use(
     if (body && typeof body === "object" && "success" in body && body.success === true) {
       const reqId = body.meta?.request_id ?? null;
       if (body.meta?.pagination) {
-        response.data = { items: body.data, total: body.meta.pagination.total, limit: body.meta.pagination.limit, offset: body.meta.pagination.offset, has_more: body.meta.pagination.has_more, _requestId: reqId };
+        response.data = {
+          items: body.data,
+          total: body.meta.pagination.total,
+          limit: body.meta.pagination.limit,
+          offset: body.meta.pagination.offset,
+          has_more: body.meta.pagination.has_more,
+          meta: body.meta,
+          _requestId: reqId,
+        };
       } else if (Array.isArray(body.data)) {
         response.data = body.data;
       } else if (body.data && typeof body.data === "object") {
