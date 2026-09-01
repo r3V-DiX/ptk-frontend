@@ -3,8 +3,9 @@
 /**
  * src/features/onboarding/PlanStep.tsx
  *
- * FE-ONB-V2-1 (Part 2) — "Choose your plan" step.
- * Hallmark-grade viewport-fitted design with refined Lucide iconography.
+ * "Choose your plan" onboarding step.
+ * Premium responsive SaaS pricing tier selector with crystal-clear quotas,
+ * accessible keyboard navigation, and dark/light design system alignment.
  */
 
 import React, { useState, useEffect } from 'react';
@@ -21,10 +22,11 @@ import {
   Target,
   Clock,
   ChartLineUp,
+  Info,
+  LockKey,
 } from '@phosphor-icons/react';
 import { Button } from '@/features/auth/components/buttons';
 import { FormAlert } from '@/features/auth/components/feedback';
-import { AuthActions, AuthPanel, AuthSection } from '@/features/auth/layouts';
 import { cn } from '@/lib/cn';
 import type { OnboardingPlan } from './onboardingTypes';
 
@@ -49,7 +51,7 @@ export interface PlanStepProps {
 
 function getPlanTierIcon(planId: string) {
   const id = planId.toLowerCase();
-  if (id.includes('enterprise')) return Crown;
+  if (id.includes('enterprise') || id.includes('vip')) return Crown;
   if (id.includes('pro') || id.includes('professional') || id.includes('researcher')) return ShieldCheck;
   return Zap;
 }
@@ -76,115 +78,129 @@ export function PlanStep({
   const selected = plans.find((p) => p.id === selectedId) ?? null;
 
   return (
-    <div className="flex w-full flex-col items-center justify-center py-2 sm:py-4">
-      <div className="mx-auto w-full max-w-5xl">
-        <AuthPanel className="p-4 sm:p-6 shadow-xl border-[var(--border-default)]">
-          <AuthSection className="gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-center sm:text-left">
-              <div>
-                <div className="flex items-center gap-1.5 justify-center sm:justify-start text-[var(--accent-primary)]">
-                  <Sparkles size={16} />
-                  <span className="text-[10px] font-bold uppercase tracking-wider">
-                    Plan & Capacity
-                  </span>
-                </div>
-                <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl mt-0.5">
-                  Choose your plan
-                </h1>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Select your workspace tier matching your team&apos;s security and scanning capacity.
-                </p>
-              </div>
-
-              {/* Segmented audience switcher (only rendered when explicit change callback provided) */}
-              {onAudienceChange && (
-                <div className="inline-flex self-center sm:self-auto rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)] p-1">
-                  <button
-                    type="button"
-                    onClick={() => onAudienceChange('individual')}
-                    className={cn(
-                      'rounded-md px-3 py-1.5 text-xs font-semibold transition-all',
-                      audience === 'individual'
-                        ? 'bg-[var(--accent-primary)] text-white shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    Individual
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onAudienceChange('business')}
-                    className={cn(
-                      'rounded-md px-3 py-1.5 text-xs font-semibold transition-all',
-                      audience === 'business'
-                        ? 'bg-[var(--accent-primary)] text-white shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    Teams & Business
-                  </button>
-                </div>
-              )}
+    <div className="w-full max-w-6xl mx-auto py-2 sm:py-4 flex flex-col gap-6">
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)]/95 backdrop-blur-xl p-5 sm:p-8 lg:p-10 shadow-2xl transition-all flex flex-col gap-6">
+        {/* Header section */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex flex-col gap-1 text-center sm:text-left">
+            <div className="flex items-center gap-1.5 justify-center sm:justify-start text-[var(--accent-primary)]">
+              <Sparkles size={16} weight="bold" />
+              <span className="text-[10px] font-bold uppercase tracking-wider">
+                Plan & Capacity
+              </span>
             </div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              Choose your plan
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
+              Select your workspace tier matching your team&apos;s security assessment and scanning capacity.
+            </p>
+          </div>
 
-            {error && (
-              <FormAlert variant="error" title="Error" className="py-2 text-xs">
-                {error}
-              </FormAlert>
-            )}
-
-            <FormAlert variant="info" title="Workspace Subscription" className="py-2 text-xs">
-              Your tier sets initial quotas and scan concurrency. You can adjust your plan at any time from Organization Settings.
-            </FormAlert>
-
-            {loading ? (
-              <div className="flex items-center justify-center gap-3 py-8">
-                <Loader2 size={20} className="animate-spin text-muted-foreground" aria-hidden="true" />
-                <p className="text-sm text-muted-foreground">Loading plans…</p>
-              </div>
-            ) : (
-              <div
-                role="radiogroup"
-                aria-label="Choose a plan"
-                className="grid grid-cols-1 gap-3 md:grid-cols-3 md:items-stretch"
+          {/* Segmented audience switcher (only rendered when explicit change callback provided) */}
+          {onAudienceChange && (
+            <div className="inline-flex self-center sm:self-auto rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface-2)] p-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => onAudienceChange('individual')}
+                className={cn(
+                  'rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+                  audience === 'individual'
+                    ? 'bg-[var(--accent-primary)] text-white shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
               >
-                {plans.map((plan) => (
-                  <PlanCard
-                    key={plan.id}
-                    plan={plan}
-                    selected={plan.id === selectedId}
-                    onSelect={() => setSelectedId(plan.id)}
-                  />
-                ))}
-              </div>
-            )}
+                Individual
+              </button>
+              <button
+                type="button"
+                onClick={() => onAudienceChange('business')}
+                className={cn(
+                  'rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+                  audience === 'business'
+                    ? 'bg-[var(--accent-primary)] text-white shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                Teams & Business
+              </button>
+            </div>
+          )}
+        </div>
 
-            <AuthActions
-              className="mt-1"
-              primary={
-                <Button
-                  variant="primary"
-                  size="md"
-                  fullWidth
-                  icon={submitting ? undefined : ArrowRight}
-                  disabled={!selected || submitting}
-                  onClick={() => selected && onSelect(selected)}
-                >
-                  {submitting ? (
-                    <span className="flex items-center gap-2">
-                      <Loader2 size={16} className="animate-spin" />
-                      <span>Setting up plan…</span>
-                    </span>
-                  ) : selected ? (
-                    `Continue with ${selected.name}`
-                  ) : (
-                    'Select a plan to continue'
-                  )}
-                </Button>
-              }
-            />
-          </AuthSection>
-        </AuthPanel>
+        {/* Informative helper banner */}
+        <div className="flex items-start sm:items-center gap-3 rounded-xl border border-blue-500/20 bg-blue-500/5 px-4 py-3 text-xs text-muted-foreground">
+          <Info size={18} className="mt-0.5 sm:mt-0 shrink-0 text-blue-500" />
+          <span>
+            <strong className="font-semibold text-foreground">Workspace Subscription:</strong> Your tier sets initial quotas and scan concurrency. You can upgrade, switch, or adjust your plan at any time from Organization Settings.
+          </span>
+        </div>
+
+        {error && (
+          <FormAlert variant="error" title="Error" className="py-2 text-xs">
+            {error}
+          </FormAlert>
+        )}
+
+        {/* Plan Cards Grid */}
+        {loading ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-16">
+            <Loader2 size={28} className="animate-spin text-[var(--accent-primary)]" aria-hidden="true" />
+            <p className="text-sm text-muted-foreground">Loading available plans…</p>
+          </div>
+        ) : (
+          <div
+            role="radiogroup"
+            aria-label="Choose a plan"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6 items-stretch"
+          >
+            {plans.map((plan) => (
+              <PlanCard
+                key={plan.id}
+                plan={plan}
+                selected={plan.id === selectedId}
+                onSelect={() => setSelectedId(plan.id)}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Bottom CTA & Trust assurance */}
+        <div className="flex flex-col gap-3 pt-2">
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            icon={submitting ? undefined : ArrowRight}
+            disabled={!selected || submitting}
+            onClick={() => selected && onSelect(selected)}
+            className="py-3.5 text-sm font-semibold shadow-lg shadow-[var(--accent-primary)]/20"
+          >
+            {submitting ? (
+              <span className="flex items-center gap-2">
+                <Loader2 size={18} className="animate-spin" />
+                <span>Setting up {selected?.name || 'plan'}…</span>
+              </span>
+            ) : selected ? (
+              selected.priceMonthly === 0
+                ? `Continue with ${selected.name}`
+                : `Upgrade to ${selected.name} (${selected.priceLabel})`
+            ) : (
+              'Select a plan to continue'
+            )}
+          </Button>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-[11px] text-muted-foreground pt-1">
+            <span className="flex items-center gap-1.5">
+              <LockKey size={14} className="text-emerald-500 shrink-0" />
+              <span>Secure checkout & instant provisioning</span>
+            </span>
+            <span className="hidden sm:inline text-[var(--border-strong)]">•</span>
+            <span>Switch or cancel anytime</span>
+            <span className="hidden sm:inline text-[var(--border-strong)]">•</span>
+            <span>24/7 scanner infrastructure</span>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -200,6 +216,14 @@ interface PlanCardProps {
 
 function PlanCard({ plan, selected, onSelect }: PlanCardProps) {
   const Icon = getPlanTierIcon(plan.id);
+  const isEnterprise = plan.id.toLowerCase().includes('enterprise') || plan.id.toLowerCase().includes('vip');
+  const isPro = !isEnterprise && (plan.highlighted || plan.tier === 'PRO' || plan.id.toLowerCase().includes('pro'));
+
+  const priceParts = plan.priceLabel.includes('/')
+    ? plan.priceLabel.split('/')
+    : [plan.priceLabel, ''];
+  const priceNumber = priceParts[0]?.trim() || plan.priceLabel;
+  const pricePeriod = priceParts[1] ? `/${priceParts[1].trim()}` : (plan.priceMonthly === 0 ? '/ forever' : '/ mo');
 
   return (
     <button
@@ -208,87 +232,131 @@ function PlanCard({ plan, selected, onSelect }: PlanCardProps) {
       aria-checked={selected}
       onClick={onSelect}
       className={cn(
-        'relative flex h-full flex-col justify-between gap-3 rounded-xl border p-4 text-left transition-all duration-150',
+        'group relative flex h-full flex-col justify-between rounded-2xl border p-5 sm:p-6 text-left transition-all duration-200 cursor-pointer',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]',
         selected
-          ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] ring-1 ring-[var(--accent-primary)] shadow-sm'
+          ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)]/40 ring-2 ring-[var(--accent-primary)]/40 shadow-xl shadow-[var(--accent-primary)]/5'
           : plan.highlighted
-            ? 'border-[var(--accent-border)] bg-[var(--bg-card)] hover:border-[var(--accent-primary)] hover:bg-[var(--bg-hover)]'
-            : 'border-[var(--border-default)] bg-[var(--bg-card)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]',
+            ? 'border-indigo-500/50 bg-[var(--bg-card)] hover:border-indigo-500 hover:shadow-lg shadow-md shadow-indigo-500/5 hover:-translate-y-1'
+            : 'border-[var(--border-default)] bg-[var(--bg-card)] hover:border-[var(--border-strong)] hover:shadow-md hover:bg-[var(--bg-hover)]/40 hover:-translate-y-1',
       )}
     >
       {plan.highlighted ? (
-        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-[var(--accent-primary)] px-2.5 py-0.5 text-[9px] font-bold text-white shadow-sm uppercase tracking-wide">
+        <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-3.5 py-0.5 text-[10px] font-bold text-white shadow-md uppercase tracking-wider">
           Recommended
         </span>
       ) : null}
 
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex flex-col gap-4">
+        {/* Top Header: Icon, Name, Radio */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <span
               className={cn(
-                'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border',
-                selected || plan.highlighted
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
-                  : 'bg-[var(--bg-hover)] text-muted-foreground border-[var(--border-default)]'
+                'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors',
+                isEnterprise
+                  ? 'bg-purple-500/10 text-purple-500 dark:text-purple-400 border-purple-500/30'
+                  : isPro
+                    ? 'bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 border-indigo-500/30'
+                    : 'bg-blue-500/10 text-blue-500 dark:text-blue-400 border-blue-500/20'
               )}
             >
-              <Icon size={16} strokeWidth={2} />
+              <Icon size={20} weight="bold" />
             </span>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <p className="text-sm font-semibold text-foreground">{plan.name}</p>
-              <p className="text-[11px] text-muted-foreground line-clamp-1">{plan.tagline}</p>
+            <div className="flex min-w-0 flex-col">
+              <p className="text-base font-bold text-foreground leading-tight">{plan.name}</p>
+              <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">{plan.tagline}</p>
             </div>
           </div>
+
+          {/* Radio Indicator */}
           {selected ? (
-            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-white mt-1">
-              <Check size={10} strokeWidth={3} aria-hidden="true" />
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-white shadow-xs mt-0.5">
+              <Check size={12} weight="bold" aria-hidden="true" />
             </span>
           ) : (
-            <span className="h-4 w-4 shrink-0 rounded-full border border-[var(--border-strong)] mt-1" />
+            <span className="h-5 w-5 shrink-0 rounded-full border-2 border-[var(--border-strong)] bg-[var(--bg-app)]/50 group-hover:border-[var(--border-focus)] mt-0.5" />
           )}
         </div>
 
-        <div className="pt-0.5">
-          <p className="text-xl font-bold tracking-tight text-foreground">{plan.priceLabel}</p>
-          <p className="text-[11px] leading-snug text-muted-foreground mt-0.5 line-clamp-2">{plan.description}</p>
+        {/* Pricing Block */}
+        <div className="pt-1">
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">
+              {priceNumber}
+            </span>
+            <span className="text-xs font-semibold text-muted-foreground">
+              {pricePeriod}
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed line-clamp-2">
+            {plan.description}
+          </p>
         </div>
 
-        {/* Quotas matrix matching admin control plane template */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)]/70 p-2 text-[11px]">
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <Users size={13} className="shrink-0 text-[var(--accent-primary)]" />
-            <span>Seats: <strong className="text-foreground font-semibold">{plan.seatLimit ?? 'Unlimited'}</strong></span>
+        {/* Quotas matrix with clear labels & icons */}
+        <div className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--border-default)]/80 bg-[var(--bg-surface-2)]/60 dark:bg-slate-900/40 p-3 text-xs">
+          <div className="flex flex-col">
+            <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <Users size={13} className="shrink-0 text-indigo-400" />
+              Seats
+            </span>
+            <strong className="text-xs font-semibold text-foreground mt-0.5">
+              {plan.seatLimit ?? 'Unlimited'}
+            </strong>
           </div>
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <Target size={13} className="shrink-0 text-[var(--accent-primary)]" />
-            <span>Targets: <strong className="text-foreground font-semibold">{plan.maxTargets ?? 'Unlimited'}</strong></span>
+
+          <div className="flex flex-col">
+            <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <Target size={13} className="shrink-0 text-blue-400" />
+              Targets
+            </span>
+            <strong className="text-xs font-semibold text-foreground mt-0.5">
+              {plan.maxTargets ? `${plan.maxTargets} active` : 'Unlimited'}
+            </strong>
           </div>
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <Clock size={13} className="shrink-0 text-amber-500" />
-            <span>Daily: <strong className="text-foreground font-semibold">{plan.maxScansPerDay ?? 'Unlimited'}</strong></span>
+
+          <div className="flex flex-col">
+            <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <Clock size={13} className="shrink-0 text-amber-500" />
+              Daily Limit
+            </span>
+            <strong className="text-xs font-semibold text-foreground mt-0.5">
+              {plan.maxScansPerDay ? `${plan.maxScansPerDay} / day` : 'Unlimited'}
+            </strong>
           </div>
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <ChartLineUp size={13} className="shrink-0 text-emerald-500" />
-            <span>Monthly: <strong className="text-foreground font-semibold">{plan.maxScansPerMonth ? plan.maxScansPerMonth.toLocaleString() : 'Unlimited'}</strong></span>
+
+          <div className="flex flex-col">
+            <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <ChartLineUp size={13} className="shrink-0 text-emerald-500" />
+              Monthly
+            </span>
+            <strong className="text-xs font-semibold text-foreground mt-0.5">
+              {plan.maxScansPerMonth ? `${plan.maxScansPerMonth.toLocaleString()} / mo` : 'Unlimited'}
+            </strong>
           </div>
         </div>
       </div>
 
-      <ul className="flex flex-col gap-1.5 border-t border-[var(--border-default)] pt-2.5">
-        {plan.features.map((feature) => (
-          <li key={feature} className="flex items-start gap-1.5 text-[11px] leading-tight text-muted-foreground">
-            <CheckCircle2
-              size={12}
-              strokeWidth={2.25}
-              className="mt-0.5 shrink-0 text-[var(--accent-primary)]"
-              aria-hidden="true"
-            />
-            <span>{feature}</span>
-          </li>
-        ))}
-      </ul>
+      {/* Feature checklist */}
+      <div className="mt-4 border-t border-[var(--border-default)] pt-3.5">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2.5">
+          Included Features
+        </p>
+        <ul className="flex flex-col gap-2">
+          {plan.features.map((feature) => (
+            <li key={feature} className="flex items-start gap-2 text-xs text-foreground/90 leading-snug">
+              <CheckCircle2
+                size={15}
+                weight="bold"
+                className="mt-0.5 shrink-0 text-emerald-500"
+                aria-hidden="true"
+              />
+              <span>{feature}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </button>
   );
 }

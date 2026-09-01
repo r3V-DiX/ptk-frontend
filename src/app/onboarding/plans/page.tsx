@@ -142,14 +142,14 @@ export default function OnboardingPlansPage() {
   };
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-[var(--bg-app)]">
+    <div className="h-full w-full flex flex-col overflow-hidden bg-[var(--bg-app)]">
       <OnboardingHeader
         currentStep="plans"
         backHref={backHref}
         onBack={handleBack}
       />
 
-      <main className="flex-1 flex items-center justify-center px-4 overflow-y-auto sm:overflow-hidden">
+      <main className="flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:py-6 flex flex-col items-center justify-start lg:justify-center">
         <PlanStep
           plans={plans}
           loading={plansLoading}

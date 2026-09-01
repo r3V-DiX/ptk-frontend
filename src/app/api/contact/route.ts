@@ -98,6 +98,16 @@ export async function POST(req: Request) {
           backendData = await backendRes.json();
           reachedBackend = true;
           break;
+        } else if (backendRes.status >= 400 && backendRes.status < 500) {
+          const errText = await backendRes.text();
+          let errDetail = 'Invalid request parameters.';
+          try {
+            const errObj = JSON.parse(errText);
+            errDetail = errObj.error?.detail || errObj.message || errObj.detail || errDetail;
+          } catch {
+            errDetail = errText || errDetail;
+          }
+          return Response.json({ error: errDetail }, { status: backendRes.status });
         } else {
           const errText = await backendRes.text();
           console.warn(`[Contact Route] Backend at ${url} responded with HTTP ${backendRes.status}:`, errText);

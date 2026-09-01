@@ -65,9 +65,7 @@ export default function ContactSection() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(formData),
         });
-        if (directRes.ok) {
-          res = directRes;
-        }
+        res = directRes;
       } catch {
         // Fall back to Next.js server proxy route
       }
@@ -83,7 +81,7 @@ export default function ContactSection() {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to submit inquiry.');
+        throw new Error(data.error?.detail || data.error || data.message || data.detail || 'Failed to submit inquiry.');
       }
 
       setStatus('success');
