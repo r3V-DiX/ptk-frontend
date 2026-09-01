@@ -9,7 +9,7 @@ const NAV_LINKS = [
   { label: 'AI', hash: 'ai' },
   { label: 'Tools', hash: 'tools' },
   { label: 'Platform', hash: 'features' },
-  { label: 'Team', hash: 'team' },
+  { label: 'About Us', hash: 'about' },
   { label: 'Compare', hash: 'comparison' },
   { label: 'Pricing', href: '/pricing' },
   { label: 'Contact', hash: 'contact' },

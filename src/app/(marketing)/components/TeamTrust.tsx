@@ -121,23 +121,25 @@ const ENGINEERS: Engineer[] = [
 
 export function TeamTrust() {
   return (
-    <section id="team" className="mk-section" style={{
+    <section id="about" className="mk-section" style={{
       background: 'var(--mk-bg)',
       borderTop: '1px solid var(--mk-border)',
       borderBottom: '1px solid var(--mk-border)',
       position: 'relative',
     }}>
+      {/* Anchor for backward compatibility with #team */}
+      <div id="team" style={{ position: 'absolute', top: -80, left: 0, pointerEvents: 'none' }} />
       <div className="mk-container">
 
         {/* Section Header */}
         <FadeUp style={{ maxWidth: 900, marginBottom: 28 }}>
-          <div className="mk-label">Enterprise Pedigree & Leadership</div>
+          <div className="mk-label">About Us &amp; Leadership</div>
           <h2 style={{
             fontFamily: 'var(--mk-font-sans)', fontWeight: 800,
             fontSize: 'clamp(22px, 2.7vw, 34px)', color: 'var(--mk-text)',
             marginBottom: 10, letterSpacing: '-0.025em', lineHeight: 1.2,
           }}>
-            Backed by practitioners who&apos;ve lived in the trenches.
+            About Us — Backed by practitioners who&apos;ve lived in the trenches.
           </h2>
           <p style={{
             fontFamily: 'var(--mk-font-sans)', fontSize: 15,

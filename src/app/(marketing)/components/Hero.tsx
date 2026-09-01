@@ -216,8 +216,8 @@ export default function Hero() {
               <span>
                 Backed by <strong>Rivedix</strong> · Protecting 50+ enterprises · DPDP & ISO 27001 ready
               </span>
-              <a href="#team" style={{ color: 'var(--mk-accent)', textDecoration: 'none', fontWeight: 600, marginLeft: 2 }}>
-                Meet the team →
+              <a href="#about" style={{ color: 'var(--mk-accent)', textDecoration: 'none', fontWeight: 600, marginLeft: 2 }}>
+                About us →
               </a>
             </div>
           </div>
