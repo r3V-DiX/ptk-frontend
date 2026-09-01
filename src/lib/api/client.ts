@@ -11,6 +11,23 @@ import { sessionStore } from "@/lib/store/sessionStore";
 // BASE URLS
 // ============================================
 
+export function getApiBaseUrl(): string {
+  const envUrl = process.env.NEXT_PUBLIC_PTK_URL;
+  if (typeof window !== "undefined") {
+    const currentHost = window.location.hostname;
+    if (
+      (!envUrl || envUrl.includes("localhost") || envUrl.includes("127.0.0.1")) &&
+      currentHost &&
+      currentHost !== "localhost" &&
+      currentHost !== "127.0.0.1"
+    ) {
+      const protocol = window.location.protocol;
+      return `${protocol}//${currentHost}:8000`;
+    }
+  }
+  return envUrl || "http://localhost:8000";
+}
+
 const PTK_BASE_URL  = process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
 const AUTH_BASE_URL = PTK_BASE_URL;
 
@@ -251,6 +268,9 @@ const V1_CONSENT_PATHS = [
 
 // Inject bearer token into authClient when present
 authClient.interceptors.request.use((config) => {
+  if (typeof window !== 'undefined') {
+    config.baseURL = getApiBaseUrl();
+  }
   const token = sessionStore.getBearerToken();
   if (token) {
     config.headers = config.headers ?? {};
@@ -260,6 +280,9 @@ authClient.interceptors.request.use((config) => {
 });
 
 ptkClient.interceptors.request.use((config) => {
+  if (typeof window !== 'undefined') {
+    config.baseURL = getApiBaseUrl();
+  }
   const url = config.url || '';
 
   // Extend timeout for slow AI calls

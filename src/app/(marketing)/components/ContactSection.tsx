@@ -17,6 +17,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { FadeUp } from './motion';
+import { getApiBaseUrl } from '@/lib/api/client';
 
 const SERVICE_OPTIONS = [
   'Enterprise Attack Surface Monitoring',
@@ -55,7 +56,7 @@ export default function ContactSection() {
     setErrorMessage('');
 
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_PTK_URL || 'http://localhost:8000';
+      const backendUrl = getApiBaseUrl();
       let res: Response | null = null;
 
       // 1. Attempt direct backend V2 endpoint first (same origin/port as client API calls)

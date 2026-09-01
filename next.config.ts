@@ -8,7 +8,7 @@ const cspHeader = `
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   font-src 'self' https://fonts.gstatic.com data:;
   img-src 'self' data: blob: https:;
-  connect-src 'self' http://localhost:* http://127.0.0.1:* ws: wss: ${process.env.NEXT_PUBLIC_PTK_URL || ''} https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com https:;
+  connect-src 'self' http://localhost:* http://127.0.0.1:* http://192.168.*:* http://10.*:* http://172.*:* ws: wss: ${process.env.NEXT_PUBLIC_PTK_URL || ''} https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com https:;
   frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com https:;
   child-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com https:;
   frame-ancestors 'none';
