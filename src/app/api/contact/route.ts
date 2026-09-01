@@ -46,39 +46,92 @@ export async function POST(req: Request) {
       receivedAt: new Date().toISOString(),
     });
 
-    // 5. Forward to FastAPI backend
-    const backendUrl = process.env.NEXT_PUBLIC_PTK_URL || 'http://localhost:8000';
+    // 5. Forward to FastAPI backend (trying configured URL, then IPv4 127.0.0.1, then localhost)
+    const configuredUrl = process.env.NEXT_PUBLIC_PTK_URL || process.env.PTK_API_URL;
+    const candidateUrls = configuredUrl
+      ? [configuredUrl, 'http://127.0.0.1:8000', 'http://localhost:8000']
+      : ['http://127.0.0.1:8000', 'http://localhost:8000'];
+
+    // Deduplicate candidate URLs
+    const targetUrls = Array.from(new Set(candidateUrls));
+
     let backendData: { message?: string; inquiry_id?: string } | null = null;
+    let reachedBackend = false;
 
-    try {
-      const backendRes = await fetch(`${backendUrl}/api/v1/contact/inquiry`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Forwarded-For': clientIp,
-          'User-Agent': req.headers.get('user-agent') || 'NextJS-Frontend',
-        },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim().toLowerCase(),
-          company: company ? String(company).trim() : null,
-          phone: phone ? String(phone).trim() : null,
-          service: service || 'General',
-          target: target ? String(target).trim() : null,
-          message: message.trim(),
-          consent: Boolean(consent),
-          honeypot: honeypot || null,
-        }),
-      });
+    const payload = JSON.stringify({
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      company: company ? String(company).trim() : null,
+      phone: phone ? String(phone).trim() : null,
+      service: service || 'General',
+      target: target ? String(target).trim() : null,
+      message: message.trim(),
+      consent: Boolean(consent),
+      honeypot: honeypot || null,
+    });
 
-      if (backendRes.ok) {
-        backendData = await backendRes.json();
-      } else {
-        const errText = await backendRes.text();
-        console.warn('[Contact Route] Backend responded with non-200:', backendRes.status, errText);
+    for (const url of targetUrls) {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 4000);
+
+        const backendRes = await fetch(`${url}/api/v1/contact/inquiry`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Forwarded-For': clientIp,
+            'User-Agent': req.headers.get('user-agent') || 'NextJS-Frontend',
+          },
+          body: payload,
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeoutId);
+
+        if (backendRes.ok) {
+          backendData = await backendRes.json();
+          reachedBackend = true;
+          break;
+        } else {
+          const errText = await backendRes.text();
+          console.warn(`[Contact Route] Backend at ${url} responded with HTTP ${backendRes.status}:`, errText);
+        }
+      } catch {
+        // Continue to next candidate URL (e.g. 127.0.0.1 if localhost failed)
       }
-    } catch (fetchErr) {
-      console.warn('[Contact Route] Could not reach backend API at', backendUrl, fetchErr);
+    }
+
+    if (!reachedBackend) {
+      console.warn(
+        `[Contact Route] Backend API is currently offline on port 8000. Inquiry logged in Next.js frontend console.`
+      );
+
+      // Direct Resend API fallback from Next.js if RESEND_API_KEY is available in frontend env
+      const resendApiKey = process.env.RESEND_API_KEY;
+      if (resendApiKey) {
+        try {
+          const resendRes = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${resendApiKey}`,
+            },
+            body: JSON.stringify({
+              from: 'Pentoolkit Inquiries <noreply@pentoolkit.com>',
+              to: ['info@rivedix.com'],
+              cc: ['support@pentoolkit.com'],
+              reply_to: email.trim().toLowerCase(),
+              subject: `[Pentoolkit Inquiry] New inquiry from ${name.trim()} (${company ? String(company).trim() : 'Individual'})`,
+              html: `<p><strong>Name:</strong> ${name}</p><p><strong>Email:</strong> ${email}</p><p><strong>Company:</strong> ${company || 'N/A'}</p><p><strong>Phone:</strong> ${phone || 'N/A'}</p><p><strong>Service:</strong> ${service || 'General'}</p><p><strong>Target:</strong> ${target || 'N/A'}</p><p><strong>Message:</strong><br/>${message.replace(/\n/g, '<br/>')}</p>`,
+            }),
+          });
+          if (resendRes.ok) {
+            console.log('[Contact Route] Direct email fallback dispatched successfully via Resend.');
+          }
+        } catch (resendErr) {
+          console.warn('[Contact Route] Direct Resend fallback error:', resendErr);
+        }
+      }
     }
 
     return Response.json({
