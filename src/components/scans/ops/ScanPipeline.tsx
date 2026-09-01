@@ -6,6 +6,7 @@
 import React from 'react';
 import { CheckCircle2, XCircle, Clock, Loader, TimerOff } from 'lucide-react';
 import type { ToolStatus } from '@/features/scans/hooks/use-scan-polling';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 interface Stage {
     tool:   string;
@@ -126,7 +127,7 @@ export function ScanPipeline({ tools, toolStatuses, currentTool, scanStatus, com
             {runningStage && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', marginBottom: 10, borderRadius: 'var(--radius-sm)', background: 'var(--bg-card)', borderTop: '1px solid var(--border-subtle)', borderRight: '1px solid var(--border-subtle)', borderBottom: '1px solid var(--border-subtle)', borderLeft: '2px solid var(--accent-primary)' }}>
                     <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent-primary)', display: 'inline-block', animation: 'ops-ping 1.2s ease-out infinite', flexShrink: 0 }} />
-                    <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-primary)', fontFamily: 'var(--font-mono)' }}>{runningStage.tool}</span>
+                    <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-primary)', fontFamily: 'var(--font-mono)' }}>{getToolDisplayName(runningStage.tool)}</span>
                     <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>is scanning…</span>
                     <span style={{ width: 10, height: 10, borderRadius: '50%', border: '1.5px solid var(--border-subtle)', borderTopColor: 'var(--accent-primary)', animation: 'ops-spin 0.75s linear infinite', display: 'inline-block', marginLeft: 'auto', flexShrink: 0 }} />
                 </div>
@@ -169,7 +170,7 @@ export function ScanPipeline({ tools, toolStatuses, currentTool, scanStatus, com
                                         color: stage.status === 'pending' ? 'var(--text-muted)' : 'var(--text-primary)',
                                         fontFamily: 'var(--font-mono)',
                                     }}>
-                                        {stage.tool}
+                                        {getToolDisplayName(stage.tool)}
                                     </span>
                                     <span style={{
                                         display: 'inline-flex', alignItems: 'center', gap: 4,

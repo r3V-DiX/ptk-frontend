@@ -124,11 +124,11 @@ export const NAV_ITEMS: PaletteItem[] = [
   {
     id: 'nav-tools',
     label: 'Tools Arsenal',
-    sublabel: 'Security scanner modules (Nmap, Nuclei, HTTPX)',
+    sublabel: 'Security scanner modules (Port Scanner, Vuln Scanner, Web Scanner)',
     category: 'navigation',
     href: '/dashboard/tools',
     icon: <Wrench size={15} />,
-    keywords: ['tools', 'nmap', 'nuclei', 'scanner', 'modules', 'arsenal', '/'],
+    keywords: ['tools', 'port scanner', 'vuln scanner', 'scanner', 'modules', 'arsenal', '/'],
   },
   {
     id: 'nav-findings',

@@ -10,6 +10,7 @@ export { ScanComplianceCard } from './ScanComplianceCard';
 // ── ScanErrorBanners ──────────────────────────────────────────────────────────
 
 import React from 'react';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 interface ErrorBannersProps {
     currentStatus: string;
@@ -41,7 +42,7 @@ export function ScanErrorBanners({ currentStatus, scanError, toolErrors, actionE
                     <p style={{ fontWeight: 700, marginBottom: 6 }}>Some tools had errors</p>
                     <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
                         {Object.entries(toolErrors).map(([tool, err]) => (
-                            <li key={tool} style={{ color: 'var(--text-secondary)', marginBottom: 2, fontSize: 12, fontFamily: 'var(--font-sans)' }}>• {tool}: {err}</li>
+                            <li key={tool} style={{ color: 'var(--text-secondary)', marginBottom: 2, fontSize: 12, fontFamily: 'var(--font-sans)' }}>• {getToolDisplayName(tool)}: {err}</li>
                         ))}
                     </ul>
                 </div>
@@ -62,7 +63,6 @@ function formatDuration(seconds: number): string {
 
 import type { ToolStatus } from '@/features/scans/hooks/use-scan-polling';
 import { deriveExecutionSummary } from '@/lib/utils/execution-coverage';
-import { getToolDisplayName } from '@/lib/config/tools';
 
 const TOOL_META_STYLES: Partial<Record<ToolStatus, { bg: string; color: string; border: string; label?: string }>> = {
     failed:    { bg: 'var(--sev-critical-bg)', color: 'var(--sev-critical-text)', border: 'var(--sev-critical-border)', label: 'failed' },

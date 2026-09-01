@@ -9,35 +9,35 @@ import { FadeUp, StaggerChildren, useTilt } from './motion';
 const PERSONAS: { Icon: LucideIcon; title: string; body: string; features: string[] }[] = [
   {
     Icon: Keyboard,
-    title: 'The solo pentester',
-    body: 'You run port scanners, vulnerability scanners, and subdomain mappers separately and lose track of findings. PTK gives you one place for everything — plus AI that writes the briefing so you don\'t have to.',
+    title: 'Penetration Testers',
+    body: 'Accelerate from initial reconnaissance to client reporting. Eliminate manual CLI chaining, retain full raw XML/JSON output, and auto-generate executive deliverable summaries in seconds.',
     features: [
-      '20+ tools, zero config overhead',
-      'AI briefing after every scan',
-      'Raw XML/JSON always accessible',
-      'No credits, no per-scan limits',
+      '20+ tools, zero configuration overhead',
+      'Instant AI root-cause & blast radius correlation',
+      'Raw tool terminal output always accessible',
+      'White-label PDF & CSV client exports',
     ],
   },
   {
     Icon: Users,
-    title: 'The security team',
-    body: 'Your company has 50 domains and needs continuous monitoring. PTK runs scheduled scans, AI explains what changed each week, and your score trend proves security is improving over time.',
+    title: 'Security Teams & SecOps',
+    body: 'Continuously monitor external digital perimeters. Map newly registered subdomains automatically, track 30-day posture trends, and receive instant alerts when new critical exposures emerge.',
     features: [
-      'Scheduled scanning with email alerts',
-      'AI daily briefing explains score changes',
-      'Finding status tracking (open/fixed/accepted)',
-      '30-day security score trend',
+      'Automated cron scanning with email alert webhooks',
+      'Threat Exposure Topology Graph integration',
+      'Finding lifecycle tracking (Open · Fixed · Accepted)',
+      'Indian DPDP Act 2023 & ISO 27001 readiness',
     ],
   },
   {
     Icon: ClipboardList,
-    title: 'The consultant',
-    body: 'You scan client assets and need professional deliverables. PTK organizes targets by client, AI writes the finding explanations, and PDF reports include remediation steps clients can follow.',
+    title: 'Security Researchers & Hunters',
+    body: 'Investigate large scopes and validate CVE exploitability rapidly. Fan out across 500 targets in parallel Celery queues without getting IP-banned by WAF monitors.',
     features: [
-      'Target groups per client',
-      'AI remediation in exported reports',
-      'Bulk scan up to 500 targets',
-      'PDF, CSV, JSON export in one click',
+      'Bulk 500-target parallel batching',
+      'Passive threat intelligence & OSINT data feeds',
+      '7,000+ updated CVE vulnerability templates',
+      'Free community tier with zero card required',
     ],
   },
 ];
@@ -126,12 +126,12 @@ export function SelfHosted() {
     }} className="mk-section">
       <div className="mk-container">
         <FadeUp>
-          <div className="mk-label">Get started</div>
+          <div className="mk-label">Get started in minutes</div>
           <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 700, fontSize: 'clamp(24px, 3vw, 34px)', color: 'var(--mk-text)', marginBottom: 12 }}>
             Up and scanning<br />in minutes.
           </h2>
           <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', marginBottom: 52 }}>
-            No installation. No configuration. Open your browser, start scanning, get AI insights.
+            Cloud-managed platform with distributed runners. No installation or complex setup required. Open your browser, launch your first scan, and get actionable AI briefings.
           </p>
         </FadeUp>
 
@@ -211,32 +211,16 @@ export function FinalCTA() {
     <section className="mk-section" style={{ background: 'var(--mk-bg-card)', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
       <div className="mk-container" style={{ position: 'relative', zIndex: 1 }}>
         <FadeUp>
-        <div style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', color: 'var(--mk-accent-text)', textTransform: 'uppercase', marginBottom: 20 }}>
-          Get started today
+        <div style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', color: 'var(--mk-accent-text)', textTransform: 'uppercase', marginBottom: 16 }}>
+          Ready to scan
         </div>
-        <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 700, fontSize: 'clamp(24px, 4vw, 44px)', color: 'var(--mk-text)', marginBottom: 16, lineHeight: 1.15 }}>
-          Security scanning that<br />
-          <span style={{ color: 'var(--mk-accent-text)' }}>actually explains itself.</span>
+        <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 800, fontSize: 'clamp(28px, 4vw, 44px)', color: 'var(--mk-text)', marginBottom: 16, lineHeight: 1.15, letterSpacing: '-0.025em' }}>
+          Ready to see what your<br />
+          <span className="mk-shimmer-text">attack surface reveals?</span>
         </h2>
-        <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 16, color: 'var(--mk-text-muted)', marginBottom: 16, maxWidth: 480, marginLeft: 'auto', marginRight: 'auto' }}>
-          20+ tools. AI insights on every finding.<br />
-          Professional reports. Free to start.
+        <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 16, color: 'var(--mk-text-muted)', marginBottom: 28, maxWidth: 520, marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.65 }}>
+          Launch 20+ automated security engines, uncover hidden subdomains, and receive plain-language AI briefings in under 60 seconds. Free to start.
         </p>
-
-        <div style={{
-          display: 'inline-block',
-          fontFamily: 'var(--mk-font-sans)', fontSize: 13,
-          color: 'var(--mk-text-muted)',
-          background: 'var(--mk-accent-dim)',
-          border: '1px solid var(--mk-accent-border)',
-          borderRadius: 'var(--mk-radius-sm)', padding: '10px 18px',
-          marginBottom: 36,
-          lineHeight: 1.6,
-        }}>
-          Every scan automatically tells you <strong style={{ color: 'var(--mk-text)' }}>what was found</strong>,{' '}
-          <strong style={{ color: 'var(--mk-text)' }}>why it&apos;s dangerous</strong>,{' '}
-          and <strong style={{ color: 'var(--mk-text)' }}>exactly how to fix it.</strong>
-        </div>
 
         <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 28 }}>
           <Link href="/register" style={{
@@ -272,104 +256,17 @@ export function FinalCTA() {
             </span>
           ))}
         </div>
+
+        <div style={{
+          marginTop: 18,
+          fontFamily: 'var(--mk-font-sans)', fontSize: 11, color: 'var(--mk-text-sub)',
+        }}>
+          Engineered by <a href="https://rivedix.com" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mk-accent)', textDecoration: 'none', fontWeight: 600 }}>Rivedix Technology Solutions</a> · Protecting 50+ organizations across India, USA, Europe & UAE
+        </div>
         </FadeUp>
       </div>
     </section>
   );
 }
 
-export function Footer() {
-  const cols = [
-    {
-      title: 'Product',
-      links: [
-        { label: 'Features', href: '#features' },
-        { label: 'Tool library', href: '#tools' },
-        { label: 'AI Insights', href: '#ai' },
-        { label: 'Changelog', href: '#' },
-      ],
-    },
-    {
-      title: 'Resources',
-      links: [
-        { label: 'Documentation', href: '#' },
-        { label: 'API reference', href: '#' },
-        { label: 'Support', href: '#' },
-      ],
-    },
-    {
-      title: 'Legal',
-      links: [
-        { label: 'Privacy Policy', href: 'https://www.rivedix.com/privacy-policy' },
-        { label: 'Terms of Use', href: 'https://www.rivedix.com/terms-and-conditions' },
-      ],
-    },
-  ];
-
-  return (
-    <footer style={{ background: '#0F172A', padding: '56px 0 28px' }}>
-      <div className="mk-container">
-        <FadeUp>
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 48, marginBottom: 44 }} className="mk-footer-grid">
-          <div>
-            {/* Logo */}
-            <div style={{ marginBottom: 16 }}>
-              <Image
-                src="/logo-white.svg"
-                alt="Pentoolkit"
-                width={160}
-                height={48}
-                style={{ objectFit: 'contain', objectPosition: 'left center' }}
-              />
-            </div>
-            <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 13, color: '#94A3B8', lineHeight: 1.75, marginBottom: 12 }}>
-              Professional security scanning platform.
-            </p>
-            <div style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 11, color: '#64748B', marginBottom: 6 }}>
-              AI-Powered Security Platform
-            </div>
-            <div style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 11, color: '#64748B' }}>
-              A product by{' '}
-              <a href="https://rivedix.com" target="_blank" rel="noopener noreferrer" style={{ color: '#A5B4FC', textDecoration: 'none', fontWeight: 600 }}>
-                Rivedix Technology Solutions
-              </a>
-            </div>
-          </div>
-
-          {cols.map(col => (
-            <div key={col.title}>
-              <div style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 11, fontWeight: 600, color: '#94A3B8', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 14 }}>
-                {col.title}
-              </div>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                {col.links.map(l => (
-                  <li key={l.label} style={{ marginBottom: 9 }}>
-                    <a href={l.href} style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 13, color: '#64748B', textDecoration: 'none', transition: 'color 0.15s' }}
-                      onMouseEnter={e => (e.currentTarget.style.color = '#E2E8F0')}
-                      onMouseLeave={e => (e.currentTarget.style.color = '#64748B')}
-                    >
-                      {l.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-
-        <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 22, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontFamily: 'var(--mk-font-sans)', fontSize: 11, color: '#475569' }}>
-          <span>© 2026 Pentoolkit · by Rivedix</span>
-          <span>
-            <a href="https://rivedix.com" target="_blank" rel="noopener noreferrer" style={{ color: '#475569', textDecoration: 'none' }}>rivedix.com</a>
-          </span>
-        </div>
-        </FadeUp>
-      </div>
-
-      <style>{`
-        @media (max-width: 768px) { .mk-footer-grid { grid-template-columns: 1fr 1fr !important; } }
-        @media (max-width: 480px) { .mk-footer-grid { grid-template-columns: 1fr !important; } }
-      `}</style>
-    </footer>
-  );
-}
+export { default as Footer } from './Footer';

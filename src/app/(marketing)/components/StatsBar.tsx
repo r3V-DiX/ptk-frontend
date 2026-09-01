@@ -3,10 +3,10 @@
 import { useInView, useCounter } from './motion';
 
 const STATS = [
-  { number: '20+', target: 20,   suffix: '+', label: 'Security tools',     sub: 'Professional tools, zero config'    },
-  { number: '4',   target: 4,    suffix: '',  label: 'AI layers built-in',  sub: 'Insights · Fix · Suggest · Briefing' },
-  { number: null,  target: null, suffix: '',  label: 'Scan explained',      sub: 'Plain-language AI analysis',  display: 'Every' },
-  { number: null,  target: null, suffix: '',  label: 'To get started',      sub: 'No subscription, no per-scan limits', display: 'Free' },
+  { number: '20+', target: 20,   suffix: '+', label: 'Integrated Tools',    sub: 'Network, Web, Recon & OSINT' },
+  { number: null,  target: null, suffix: '',  label: 'AI Finding Analysis', sub: 'Root-cause & blast radius', display: 'Smart' },
+  { number: null,  target: null, suffix: '',  label: 'Report Studio',       sub: 'White-label PDF & CSV deliverables', display: 'Instant' },
+  { number: null,  target: null, suffix: '',  label: 'Free to Start',       sub: 'Zero setup, cloud-managed', display: 'Free' },
 ];
 
 function StatCell({ stat, index, inView }: { stat: typeof STATS[number]; index: number; inView: boolean }) {

@@ -20,7 +20,7 @@ export const INDIVIDUAL_PLANS: PlanItem[] = [
       '4 daily scans (resets at 00:00 UTC)',
       '20 monthly scans capacity',
       '2 active target inventory slots',
-      'Core tools (Nmap, Nuclei, SSLScan, Nikto, Trivy)',
+      'Core tools (Port Scanner, Vulnerability Scanner, SSL/TLS, Web Scanner)',
       'Interactive HTML reports & downloads',
       'Community knowledgebase support',
     ],
@@ -41,7 +41,7 @@ export const INDIVIDUAL_PLANS: PlanItem[] = [
     features: [
       '20 daily scans & 500 monthly scans',
       '25 active target inventory slots',
-      'Full scanner toolsuite (WPScan, Amass, Arjun, Katana, etc.)',
+      'All 20+ scanner engines (Port, Vuln, Subdomain, Web, Tech, OSINT)',
       'AI findings remediation & automated risk summaries',
       'Automated recurring scan schedules (Cron)',
       'Executive PDF & CSV compliance exports',

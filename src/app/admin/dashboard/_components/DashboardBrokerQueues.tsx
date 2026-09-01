@@ -41,14 +41,14 @@ export function DashboardBrokerQueues({ health }: DashboardBrokerQueuesProps) {
       id: 'scans.fast',
       name: 'scans.fast',
       title: 'Fast port & header scans',
-      desc: 'Nmap, SSLScan, Nikto execution',
+      desc: 'Port Scanner, SSL/TLS, Web Scanner execution',
       depth: scansFast,
     },
     {
       id: 'scans.slow',
       name: 'scans.slow',
       title: 'Deep vulnerability scans',
-      desc: 'Nuclei comprehensive security runs',
+      desc: 'Vulnerability Scanner comprehensive security runs',
       depth: scansSlow,
     },
     {

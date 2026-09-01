@@ -204,6 +204,22 @@ export default function Hero() {
                 </span>
               ))}
             </div>
+
+            <div style={{
+              display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
+              marginTop: 18, padding: '6px 12px', borderRadius: 6,
+              background: 'var(--mk-bg-card)', border: '1px solid var(--mk-border)',
+              fontSize: 11, color: 'var(--mk-text-muted)',
+              fontFamily: 'var(--mk-font-sans)',
+            }}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--mk-success)', flexShrink: 0 }} />
+              <span>
+                Backed by <strong>Rivedix</strong> · Protecting 50+ enterprises · DPDP & ISO 27001 ready
+              </span>
+              <a href="#team" style={{ color: 'var(--mk-accent)', textDecoration: 'none', fontWeight: 600, marginLeft: 2 }}>
+                Meet the team →
+              </a>
+            </div>
           </div>
 
           {/* ── Right: Animated product card ── */}

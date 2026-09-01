@@ -8,6 +8,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { AlertTriangle, ChevronRight } from 'lucide-react';
 import type { Finding } from '@/features/findings/services/findings.service';
 import FindingInvestigation from '@/components/findings/FindingInvestigation';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 // ── Severity config ───────────────────────────────────────────────────────────
 
@@ -56,7 +57,7 @@ function FindingRow({ finding, isNew, onClick }: { finding: Finding; isNew: bool
             {/* Tool */}
             {finding.tool && (
                 <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', flexShrink: 0, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', padding: '1px 5px', background: 'var(--bg-elevated)' }}>
-                    {finding.tool}
+                    {getToolDisplayName(finding.tool)}
                 </span>
             )}
 

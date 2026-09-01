@@ -375,8 +375,12 @@
 }
 
 ::selection {
-  background: var(--accent-subtle);
-  color:      var(--text-primary);
+  background: #6366F1;
+  color:      #FFFFFF;
+}
+::-moz-selection {
+  background: #6366F1;
+  color:      #FFFFFF;
 }
 
 /* Touch targets — interactive elements respect a minimum hit area

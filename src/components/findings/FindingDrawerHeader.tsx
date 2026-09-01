@@ -19,6 +19,7 @@ import { sevCfg, STATUS_CFG } from './findings-shared';
 import type { StatusKey } from './findings-shared';
 import { ageLabelVerbose } from '@/lib/utils/time';
 import FindingAssigneeControl from './FindingAssigneeControl';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 export type InvestigationTab = 'ai' | 'intel' | 'evidence' | 'comments';
 
@@ -186,7 +187,7 @@ export default function FindingDrawerHeader({
               }}
             >
               {target}
-              {finding.tool ? ` · ${finding.tool}` : ''}
+              {finding.tool ? ` · ${getToolDisplayName(finding.tool)}` : ''}
               {finding.occurrence_count > 1 && (
                 <span
                   style={{

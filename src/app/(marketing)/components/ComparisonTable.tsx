@@ -3,23 +3,17 @@
 import { FadeUp } from './motion';
 
 const ROWS = [
-  { feature: 'Free to start',         ptk: { text: '✓ Yes',          type: 'check'   }, intruder: { text: '✗ Paid only',   type: 'cross'   }, pentest: { text: 'Trial only',    type: 'partial' }, astra: { text: '✗ Paid only',   type: 'cross'   } },
-  { feature: 'Cost',                  ptk: { text: 'Free plan',      type: 'check'   }, intruder: { text: '$260–2,880/yr', type: 'cross'   }, pentest: { text: 'Credit-based',  type: 'partial' }, astra: { text: '$1,999+/yr',    type: 'cross'   } },
-  { feature: 'AI scan insights',      ptk: { text: '✓ Built-in',     type: 'check'   }, intruder: { text: 'Partial',       type: 'partial' }, pentest: { text: '✗',            type: 'cross'   }, astra: { text: '✗',            type: 'cross'   } },
-  { feature: 'AI remediation',        ptk: { text: '✓ Per-finding',  type: 'check'   }, intruder: { text: '✗',            type: 'cross'   }, pentest: { text: '✗',            type: 'cross'   }, astra: { text: '✗',            type: 'cross'   } },
-  { feature: 'AI daily briefing',     ptk: { text: '✓ Yes',          type: 'check'   }, intruder: { text: '✗',            type: 'cross'   }, pentest: { text: '✗',            type: 'cross'   }, astra: { text: '✗',            type: 'cross'   } },
-  { feature: 'AI in reports',         ptk: { text: '✓ Yes',          type: 'check'   }, intruder: { text: '✗',            type: 'cross'   }, pentest: { text: '✗',            type: 'cross'   }, astra: { text: '✗',            type: 'cross'   } },
-  { feature: 'Raw tool output',       ptk: { text: '✓ Full access',  type: 'check'   }, intruder: { text: '✗ Hidden',     type: 'cross'   }, pentest: { text: 'Partial',       type: 'partial' }, astra: { text: '✗ Hidden',      type: 'cross'   } },
-  { feature: 'Full tool config',      ptk: { text: '✓ Full',         type: 'check'   }, intruder: { text: 'Limited',      type: 'partial' }, pentest: { text: 'Limited',       type: 'partial' }, astra: { text: 'Limited',       type: 'partial' } },
-  { feature: 'Bulk 500 targets',      ptk: { text: '✓ Yes',          type: 'check'   }, intruder: { text: 'Limited',      type: 'partial' }, pentest: { text: 'Limited',       type: 'partial' }, astra: { text: 'Limited',       type: 'partial' } },
-  { feature: 'Subdomain discovery',   ptk: { text: '✓ Built-in',     type: 'check'   }, intruder: { text: '✗',            type: 'cross'   }, pentest: { text: '✗',            type: 'cross'   }, astra: { text: '✗',            type: 'cross'   } },
-  { feature: 'Scheduled scans',       ptk: { text: '✓ Yes',          type: 'check'   }, intruder: { text: '✓ Yes',         type: 'check'   }, pentest: { text: '✓ Yes',         type: 'check'   }, astra: { text: '✓ Yes',         type: 'check'   } },
-  { feature: 'PDF reports',           ptk: { text: '✓ Yes',          type: 'check'   }, intruder: { text: '✓ Yes',         type: 'check'   }, pentest: { text: '✓ Yes',         type: 'check'   }, astra: { text: '✓ Yes',         type: 'check'   } },
-  { feature: 'Team collaboration',    ptk: { text: 'Roadmap',        type: 'roadmap' }, intruder: { text: '✓ Yes',         type: 'check'   }, pentest: { text: '✓ Yes',         type: 'check'   }, astra: { text: '✓ Yes',         type: 'check'   } },
-  { feature: 'Compliance reports',    ptk: { text: 'Roadmap',        type: 'roadmap' }, intruder: { text: '✓ Yes',         type: 'check'   }, pentest: { text: 'Partial',       type: 'partial' }, astra: { text: '✓ Yes',         type: 'check'   } },
+  { feature: 'Unified multi-tool pipeline',   ptk: { text: '✓ 20+ Engines',        type: 'check'   }, intruder: { text: '✗ Limited',     type: 'cross'   }, pentest: { text: 'Partial',         type: 'partial' }, astra: { text: 'Partial',         type: 'partial' } },
+  { feature: 'AI root cause & blast radius',  ptk: { text: '✓ Per-finding',        type: 'check'   }, intruder: { text: '✗ None',        type: 'cross'   }, pentest: { text: '✗ None',          type: 'cross'   }, astra: { text: '✗ None',          type: 'cross'   } },
+  { feature: 'Threat Exposure Graph',         ptk: { text: '✓ Live Topology',      type: 'check'   }, intruder: { text: '✗ None',        type: 'cross'   }, pentest: { text: '✗ None',          type: 'cross'   }, astra: { text: '✗ None',          type: 'cross'   } },
+  { feature: 'White-label Report Studio',     ptk: { text: '✓ Drag-and-Drop',      type: 'check'   }, intruder: { text: 'Limited',       type: 'partial' }, pentest: { text: 'Partial',         type: 'partial' }, astra: { text: 'Limited',         type: 'partial' } },
+  { feature: 'Passive OSINT (Shodan/Censys)', ptk: { text: '✓ Built-in',           type: 'check'   }, intruder: { text: '✗ None',        type: 'cross'   }, pentest: { text: '✗ None',          type: 'cross'   }, astra: { text: '✗ None',          type: 'cross'   } },
+  { feature: 'Bulk 500-target concurrency',   ptk: { text: '✓ Celery Distributed', type: 'check'   }, intruder: { text: '✗ Limited',     type: 'cross'   }, pentest: { text: 'Credit-metered',  type: 'partial' }, astra: { text: '✗ Limited',       type: 'cross'   } },
+  { feature: 'Multi-client RoE scoping',      ptk: { text: '✓ Built-in (RBAC)',    type: 'check'   }, intruder: { text: 'Partial',       type: 'partial' }, pentest: { text: '✓ Yes',           type: 'check'   }, astra: { text: 'Partial',         type: 'partial' } },
+  { feature: 'Free community tier',           ptk: { text: '✓ Free to start',      type: 'check'   }, intruder: { text: '✗ $260+/mo',    type: 'cross'   }, pentest: { text: 'Trial only',      type: 'partial' }, astra: { text: '✗ $1,999/yr',     type: 'cross'   } },
 ];
 
-const AI_ROWS = new Set(['AI scan insights', 'AI remediation', 'AI daily briefing', 'AI in reports']);
+const AI_ROWS = new Set(['AI root cause & blast radius', 'Threat Exposure Graph', 'White-label Report Studio']);
 type CellType = 'check' | 'cross' | 'partial' | 'roadmap';
 
 const CELL_COLOR: Record<CellType, string> = {
@@ -109,7 +103,7 @@ export default function ComparisonTable() {
         </FadeUp>
 
         <FadeUp delay={150} style={{ marginTop: 14, fontFamily: 'var(--mk-font-sans)', fontSize: 11, color: 'var(--mk-text-sub)' }}>
-          ● AI rows = Pentoolkit differentiators · Roadmap = planned, not yet shipped · We don&apos;t claim what we haven&apos;t built.
+          ● AI rows = Pentoolkit differentiators · Production-ready capabilities active across all cloud workspaces.
         </FadeUp>
       </div>
     </section>

@@ -16,6 +16,7 @@ import {
 import { PresetSummaryCard } from './PresetSummaryCard';
 import { SpecializedPresetGrid } from './SpecializedPresetGrid';
 import { cn } from '@/lib/cn';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 export function AIPresetSuggestion({
   targetId,
@@ -143,27 +144,7 @@ export const PRESETS: Preset[] = [
 ];
 
 export function toolLabel(toolId: string): string {
-  const map: Record<string, string> = {
-    httpx: 'HTTP Probing (httpx)',
-    headers: 'Security Headers',
-    cors: 'CORS Configuration',
-    dmarc: 'DMARC / SPF / DKIM',
-    dns: 'DNS Enumeration',
-    subfinder: 'Subdomain Finder',
-    takeover: 'Subdomain Takeover',
-    nmap: 'Nmap Port Scanner',
-    tlsinfo: 'TLS / SSL Inspection',
-    nuclei: 'Nuclei Vulnerability Engine',
-    nikto: 'Nikto Web Scanner',
-    wpscan: 'WordPress Security (WPScan)',
-    waf: 'WAF Detection',
-    arjun: 'Parameter Discovery',
-    sqlmap: 'SQL Injection (sqlmap)',
-    dalfox: 'XSS Scanner (dalfox)',
-    commix: 'Command Injection (commix)',
-    trivy: 'Container & Repo (trivy)',
-  };
-  return map[toolId] || toolId.toUpperCase();
+  return getToolDisplayName(toolId);
 }
 
 export function getPresetStyle(id: string) {

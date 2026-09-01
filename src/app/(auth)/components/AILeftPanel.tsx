@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react';
 import { Shield, CheckCircle, Globe, Zap, Search, Network, Sparkles } from 'lucide-react';
 
 const TOOLS = [
-  { icon: Zap, name: 'Nuclei', result: '12 findings', color: 'var(--sev-critical)' },
-  { icon: Network, name: 'Nmap', result: '3 open ports', color: 'var(--status-warning, #F59E0B)' },
-  { icon: Search, name: 'Headers', result: '2 issues', color: 'var(--status-warning, #F59E0B)' },
-  { icon: Shield, name: 'SSL Scan', result: 'Secure', color: 'var(--status-success, #10B981)' },
+  { icon: Zap, name: 'Vulnerability Scanner', result: '12 findings', color: 'var(--sev-critical)' },
+  { icon: Network, name: 'Port Scanner', result: '3 open ports', color: 'var(--status-warning, #F59E0B)' },
+  { icon: Search, name: 'Security Headers', result: '2 issues', color: 'var(--status-warning, #F59E0B)' },
+  { icon: Shield, name: 'SSL/TLS Scanner', result: 'Secure', color: 'var(--status-success, #10B981)' },
 ];
 
 function ScanDemo({ compact = false }: { compact?: boolean }) {

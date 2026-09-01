@@ -20,6 +20,7 @@ import { STATUS_CFG, cvssColor, cvssLabel } from '@/components/findings/findings
 import { ageLabelVerbose } from '@/lib/utils/time';
 import { MetadataRow } from '@/components/investigation/primitives';
 import FindingAssigneeControl from '@/components/findings/FindingAssigneeControl';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 interface Props {
   finding: Finding;
@@ -403,12 +404,12 @@ export default function FindingDetailRight({ finding, status, onFindingUpdate }:
                         border: '1px solid var(--border-default)',
                       }}
                     >
-                      {t}
+                      {getToolDisplayName(t)}
                     </span>
                   ))
                 ) : (
                   <span style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, fontFamily: 'var(--font-mono)' }}>
-                    {finding.tool}
+                    {getToolDisplayName(finding.tool)}
                   </span>
                 )}
               </div>

@@ -8,6 +8,7 @@ import { ptkClient } from '@/lib/api/client';
 import { API } from '@/config/api.config';
 import { platformAdminAPI } from '@/features/platform-admin/services/platform-admin.service';
 import type { ToolEntry } from './tools-components';
+import { getToolDisplayName } from '@/lib/config/tools';
 import { useToast } from '@/contexts/toast-context';
 import { ToolsQuickRunModal } from '@/components/tools/ToolsQuickRunModal';
 
@@ -56,7 +57,19 @@ export default function ToolsPage() {
 
       try {
         const grouped = await ptkClient.get<GroupedToolsData>(API.TOOLS.GROUPED);
-        setData(grouped.data);
+        const transformedData: GroupedToolsData = {
+          ...grouped.data,
+          categories: Object.fromEntries(
+            Object.entries(grouped.data.categories || {}).map(([cat, tools]) => [
+              cat,
+              tools.map((t) => ({
+                ...t,
+                label: getToolDisplayName(t.id) || t.label,
+              })),
+            ])
+          ),
+        };
+        setData(transformedData);
       } catch {
         setError('Failed to load tool catalog from backend registry');
         if (isRefresh) setRefreshing(false);

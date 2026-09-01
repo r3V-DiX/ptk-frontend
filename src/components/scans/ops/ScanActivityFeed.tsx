@@ -10,6 +10,7 @@ import type { Finding } from '@/features/findings/services/findings.service';
 import type { ScanDetail } from '@/features/scans/hooks/use-scan-detail';
 import type { ToolStatus } from '@/features/scans/hooks/use-scan-polling';
 import { deriveExecutionSummary } from '@/lib/utils/execution-coverage';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 interface Props {
     scan:         ScanDetail;
@@ -60,7 +61,7 @@ function buildScanTimeline(
                 events.push({
                     id:        `tool-done-${tool}`,
                     type:      'tool_completed',
-                    label:     `${tool} completed${count > 0 ? ` — ${count} finding${count !== 1 ? 's' : ''}` : ''}`,
+                    label:     `${getToolDisplayName(tool)} completed${count > 0 ? ` — ${count} finding${count !== 1 ? 's' : ''}` : ''}`,
                     timestamp: scan.started_at,
                     color:     count > 0 ? 'var(--sev-medium-text)' : 'var(--status-success)',
                     meta:      { tool, findings: String(count) },
@@ -69,7 +70,7 @@ function buildScanTimeline(
                 events.push({
                     id:        `tool-failed-${tool}`,
                     type:      'tool_failed',
-                    label:     `${tool} failed`,
+                    label:     `${getToolDisplayName(tool)} failed`,
                     timestamp: scan.started_at,
                     color:     'var(--sev-critical-text)',
                     meta:      { tool },
@@ -78,7 +79,7 @@ function buildScanTimeline(
                 events.push({
                     id:        `tool-timeout-${tool}`,
                     type:      'tool_timeout',
-                    label:     `${tool} timed out`,
+                    label:     `${getToolDisplayName(tool)} timed out`,
                     timestamp: scan.started_at,
                     color:     'var(--sev-medium-text)',
                     meta:      { tool },

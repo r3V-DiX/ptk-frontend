@@ -519,14 +519,14 @@ export default function AdminScansPage() {
                     id: 'scans.fast',
                     name: 'scans.fast',
                     title: 'Fast port & header scans',
-                    desc: 'Nmap, SSLScan, Nikto',
+                    desc: 'Port Scanner, SSL/TLS, Web Scanner',
                     depth: scansFast,
                   },
                   {
                     id: 'scans.slow',
                     name: 'scans.slow',
                     title: 'Deep vulnerability scans',
-                    desc: 'Nuclei comprehensive scans',
+                    desc: 'Vulnerability Scanner comprehensive scans',
                     depth: scansSlow,
                   },
                   {

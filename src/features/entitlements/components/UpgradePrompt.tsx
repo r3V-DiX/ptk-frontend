@@ -46,7 +46,7 @@ const FEATURE_CONFIG: Record<string, FeatureMeta> = {
       { label: 'Parallel Nodes', value: 'Up to 50x', sub: 'Concurrent scanning worker threads', icon: Zap },
       { label: 'Target Scope', value: 'CIDR /24', sub: 'Subnets, host batches & text lists', icon: Database },
       { label: 'Export Engine', value: 'PDF & CSV', sub: 'Executive aggregated audit reports', icon: FileSpreadsheet },
-      { label: 'Detection Modules', value: 'Multi-Tool', sub: 'Nuclei, Nmap, SSL, Subfinder', icon: ShieldCheck },
+      { label: 'Detection Modules', value: 'Multi-Tool', sub: 'Vuln, Port, SSL, Subdomain', icon: ShieldCheck },
     ],
     highlights: [
       { title: 'Batch Target Processing', desc: 'Paste raw lists of up to 500 domains or upload discovery CSV/TXT files to launch unified scans.' },

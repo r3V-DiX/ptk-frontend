@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Copy, Check } from 'lucide-react';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 export const card: React.CSSProperties = {
     backgroundColor: 'var(--bg-card)',
@@ -81,7 +82,7 @@ export function RawOutputViewer({ toolRawOutputs }: { toolRawOutputs: Record<str
                                 border: `1px solid ${isActive ? accent : 'var(--border-default)'}`,
                                 cursor: 'pointer', transition: 'all 0.12s',
                             }}>
-                            {tool}
+                            {getToolDisplayName(tool)}
                             <span style={{ marginLeft: 6, opacity: 0.6, fontSize: 10 }}>{(raw.length / 1024).toFixed(1)}kb</span>
                         </button>
                     );

@@ -427,7 +427,7 @@ export function OverviewTab({ target, scans, onScanLaunched, onViewAllScans, onV
                                         <span className="text-[10px] font-mono text-[var(--text-muted)]">~5 min</span>
                                     </div>
                                     <p className="text-xs text-[var(--text-muted)] m-0 leading-relaxed">
-                                        Nuclei CVE templates, SSL/TLS audit, DNS hygiene, and security headers.
+                                        Vulnerability Scanner templates, SSL/TLS audit, DNS hygiene, and security headers.
                                     </p>
                                 </div>
                                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-primary-text)] mt-4">

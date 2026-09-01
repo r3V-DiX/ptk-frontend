@@ -60,7 +60,7 @@ const PRESET_DISPLAY_MAP: Record<string, {
     tagline: 'Fast surface assessment',
     timeEstimate: '~2–5 min',
     moduleCount: '4 modules',
-    modules: ['HTTP Probing (httpx)', 'Security Headers', 'CORS Configuration', 'DMARC / SPF / DKIM'],
+    modules: ['HTTP Prober', 'Security Headers', 'CORS Scanner', 'Email Security'],
     icon: Zap,
   },
   vuln: {
@@ -68,7 +68,7 @@ const PRESET_DISPLAY_MAP: Record<string, {
     tagline: 'Balanced security assessment',
     timeEstimate: '~15–25 min',
     moduleCount: '4 modules',
-    modules: ['Nuclei Vulnerability Engine', 'Nikto Web Scanner', 'WordPress Security (WPScan)', 'WAF Detection'],
+    modules: ['Vulnerability Scanner', 'Web Scanner', 'WordPress Scanner', 'WAF Detector'],
     icon: Shield,
   },
   deep: {
@@ -76,7 +76,7 @@ const PRESET_DISPLAY_MAP: Record<string, {
     tagline: 'Comprehensive assessment',
     timeEstimate: '~45–60 min',
     moduleCount: '7 modules',
-    modules: ['Nmap Port Scanner', 'Nuclei Vulnerability Engine', 'Nikto Web Scanner', 'TLS / SSL Inspection', 'Security Headers', 'CORS Configuration', 'WAF Detection'],
+    modules: ['Port Scanner', 'Vulnerability Scanner', 'Web Scanner', 'SSL/TLS Scanner', 'Security Headers', 'CORS Scanner', 'WAF Detector'],
     icon: Target,
   },
   email: {
@@ -84,7 +84,7 @@ const PRESET_DISPLAY_MAP: Record<string, {
     tagline: 'Assess DMARC, SPF, DKIM, and email spoofing exposure.',
     timeEstimate: '~1 min',
     moduleCount: '2 tools',
-    modules: ['DMARC / SPF / DKIM Validator', 'DNS Enumeration'],
+    modules: ['Email Security', 'DNS Scanner'],
     icon: Globe,
   },
   recon: {
@@ -92,7 +92,7 @@ const PRESET_DISPLAY_MAP: Record<string, {
     tagline: 'Discover subdomains, DNS records, and attack surface.',
     timeEstimate: '~8 min',
     moduleCount: '5 tools',
-    modules: ['Subdomain Finder (subfinder)', 'DNS Enumeration', 'HTTP Probing (httpx)', 'Security Headers', 'Subdomain Takeover'],
+    modules: ['Subdomain Scanner', 'DNS Scanner', 'HTTP Prober', 'Security Headers', 'Subdomain Takeover'],
     icon: Globe,
   },
   network: {
@@ -100,7 +100,7 @@ const PRESET_DISPLAY_MAP: Record<string, {
     tagline: 'Enumerate ports, services, and network exposure.',
     timeEstimate: '~5 min',
     moduleCount: '2 tools',
-    modules: ['Nmap Port Scanner', 'TLS / SSL Inspection'],
+    modules: ['Port Scanner', 'SSL/TLS Scanner'],
     icon: Shield,
   },
   injection: {
@@ -108,7 +108,7 @@ const PRESET_DISPLAY_MAP: Record<string, {
     tagline: 'Test common application injection weaknesses.',
     timeEstimate: '~15 min',
     moduleCount: '5 tools',
-    modules: ['Parameter Discovery (Arjun)', 'SQL Injection (SQLMap)', 'XSS Scanner (Dalfox)', 'Command Injection (Commix)', 'CORS Configuration'],
+    modules: ['Parameter Discovery', 'SQL Injection Scanner', 'XSS Scanner', 'Command Injection Scanner', 'CORS Scanner'],
     icon: Shield,
   },
   container: {
@@ -116,7 +116,7 @@ const PRESET_DISPLAY_MAP: Record<string, {
     tagline: 'Assess repository and dependency security issues.',
     timeEstimate: '~3 min',
     moduleCount: '1 tool',
-    modules: ['Container & Repo (trivy)'],
+    modules: ['Container & Repo Scanner'],
     icon: Package,
   },
   adaptive: {

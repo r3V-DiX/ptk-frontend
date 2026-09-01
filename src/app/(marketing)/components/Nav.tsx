@@ -5,11 +5,14 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 
 const NAV_LINKS = [
-  { label: 'Features', hash: 'features' },
-  { label: 'Tools', hash: 'tools' },
+  { label: 'Workflow', hash: 'workflow' },
   { label: 'AI', hash: 'ai' },
+  { label: 'Tools', hash: 'tools' },
+  { label: 'Platform', hash: 'features' },
+  { label: 'Team', hash: 'team' },
   { label: 'Compare', hash: 'comparison' },
   { label: 'Pricing', href: '/pricing' },
+  { label: 'Contact', hash: 'contact' },
 ];
 
 export default function Nav() {

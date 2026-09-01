@@ -23,6 +23,7 @@ import {
 import {
   getTool,
   getToolDefaults,
+  getToolDisplayName,
   type ToolDefinition,
   type SelectField,
   type ToggleField,
@@ -41,12 +42,12 @@ interface ToolGuideInfo {
 
 const TOOL_GUIDES: Record<string, ToolGuideInfo> = {
   waf: {
-    targetTypes: ['Domain', 'URL', 'Hostname'],
-    placeholder: 'e.g. example.com or https://api.target.com',
+    targetTypes: ['Domain', 'URL'],
+    placeholder: 'e.g. example.com or https://example.com',
     defaultTarget: 'example.com',
-    speed: '~10–25s',
+    speed: '~5–20s',
     checks: [
-      'Cloudflare, AWS WAF, Akamai, Imperva, ModSecurity & F5 detection',
+      'WAF detection across 180+ vendors (Cloudflare, AWS WAF, Akamai, Imperva)',
       'Active web firewall rule filtering and response anomaly testing',
       'Reverse proxy and load balancer fingerprinting',
     ],
@@ -54,8 +55,8 @@ const TOOL_GUIDES: Record<string, ToolGuideInfo> = {
   },
   nmap: {
     targetTypes: ['Domain', 'Hostname', 'IPv4', 'IPv6'],
-    placeholder: 'e.g. scanme.nmap.org or 192.168.1.1',
-    defaultTarget: 'scanme.nmap.org',
+    placeholder: 'e.g. example.com or 192.168.1.1',
+    defaultTarget: 'example.com',
     speed: '~15s–3m',
     checks: [
       'Top 100 or full 65,535 TCP/UDP port reconnaissance',
@@ -385,12 +386,11 @@ export function ToolsQuickRunModal({
                     letterSpacing: '-0.01em',
                   }}
                 >
-                  {tool.label}
+                  {getToolDisplayName(tool.id) || tool.label}
                 </h2>
                 <span
                   style={{
                     fontSize: 11,
-                    fontFamily: 'var(--font-mono)',
                     color: 'var(--text-muted)',
                     backgroundColor: 'var(--bg-card)',
                     border: '1px solid var(--border-subtle)',
@@ -398,7 +398,7 @@ export function ToolsQuickRunModal({
                     padding: '1px 6px',
                   }}
                 >
-                  {tool.id}
+                  {tool.category || 'Security Engine'}
                 </span>
                 <span
                   style={{

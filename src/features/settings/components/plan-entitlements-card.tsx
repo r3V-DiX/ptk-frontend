@@ -18,7 +18,7 @@ export function PlanEntitlementsCard({
   planTier,
 }: PlanEntitlementsCardProps) {
   const features = [
-    { name: 'Core Scanning Tools (Nmap, Nuclei, SSLScan, Nikto, Trivy)', enabled: true },
+    { name: 'Core Scanning Tools (Port Scanner, Vulnerability Scanner, SSL/TLS, Web Scanner)', enabled: true },
     { name: 'Live HTML Reports', enabled: true },
     {
       name: 'PDF Report Export',

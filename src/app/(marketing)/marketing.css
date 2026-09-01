@@ -66,6 +66,10 @@
   /* Typography */
   --mk-font-sans:      'Inter', -apple-system, sans-serif;
   --mk-font-mono:      'JetBrains Mono', monospace;
+  --mk-mono:           var(--mk-font-mono);
+
+  /* Legacy & tool view text aliases */
+  --mk-text-dim:       #94A3B8;
 
   /* Radius */
   --mk-radius:         8px;
@@ -75,6 +79,15 @@
 }
 
 /* ── Base ───────────────────────────────────────────────────────────────── */
+::selection {
+  background: #6366F1;
+  color: #FFFFFF;
+}
+::-moz-selection {
+  background: #6366F1;
+  color: #FFFFFF;
+}
+
 .mk-root {
   background: var(--mk-bg);
   color: var(--mk-text);

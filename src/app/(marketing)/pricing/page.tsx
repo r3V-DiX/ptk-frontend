@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Nav from '../components/Nav';
+import Footer from '../components/Footer';
 import {
   Check,
   X,
@@ -96,7 +97,7 @@ export default function PricingPage() {
               '20 scans per month',
               '2 active targets',
               '1 individual seat',
-              'Core scanner tools (Nmap, Nuclei, SSLScan, Nikto, Trivy)',
+              'Core scanner tools (Port Scanner, Vulnerability Scanner, SSL/TLS, Web Scanner)',
               'Live HTML report viewer & download',
               'Community forum support',
             ],
@@ -120,7 +121,7 @@ export default function PricingPage() {
               '20 scans per day',
               '500 scans per month',
               '25 active targets',
-              'All scanner tools (Nmap, Nuclei, WPScan, Nikto, etc.)',
+              'All 20+ scanner engines (Port, Vuln, Subdomain, Web, Tech, OSINT)',
               'AI vulnerability analysis & remediation insights',
               'Automated recurring scan schedules',
               'Executive PDF & CSV report exports',
@@ -1022,12 +1023,22 @@ export default function PricingPage() {
                 fontSize: 15,
                 color: 'rgba(255, 255, 255, 0.85)',
                 maxWidth: 540,
-                margin: '0 auto 28px',
+                margin: '0 auto 20px',
                 lineHeight: 1.6,
               }}
             >
               Start scanning in less than 60 seconds with our Community Free tier. No credit card required.
             </p>
+
+            <div style={{
+              display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap',
+              marginBottom: 28, fontSize: 12, color: 'rgba(255, 255, 255, 0.9)',
+              fontFamily: 'var(--mk-font-sans)', fontWeight: 500,
+            }}>
+              <span>✓ Backed by Rivedix Technology Solutions</span>
+              <span>✓ DPDP Act 2023 &amp; ISO 27001 Aligned</span>
+              <span>✓ 50+ Enterprises Protected Globally</span>
+            </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
               <Link
                 href="/register"
@@ -1070,6 +1081,9 @@ export default function PricingPage() {
           </FadeUp>
         </div>
       </section>
+
+      {/* ── Footer matching rivedix.com structure ── */}
+      <Footer />
     </div>
   );
 }

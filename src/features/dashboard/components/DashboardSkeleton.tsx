@@ -347,7 +347,7 @@ export function DashboardEmpty({ fullName }: { fullName: string }) {
                 Scanner Engines
               </h3>
               <p className="text-xs text-[var(--text-muted)] mt-2 leading-relaxed m-0">
-                Inspect supported scanning engines (Nuclei, Nmap, ZAP, SQLMap, SSLyze) and plugin configurations.
+                Inspect supported scanning engines (Port Scanner, Vuln Scanner, Web Scanner, SSL/TLS) and plugin configurations.
               </p>
             </div>
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-primary-text)] mt-5 group-hover:text-[var(--accent-primary)]">

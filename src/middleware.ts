@@ -21,6 +21,8 @@ const PUBLIC_ROUTES = [
   '/policy',
   '/privacy-policy',
   '/privacy-center',
+  '/terms-and-conditions',
+  '/contact',
   '/join',
 ];
 

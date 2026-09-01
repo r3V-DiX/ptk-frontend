@@ -5,6 +5,7 @@ import React from 'react';
 import { CaretDown as ChevronDown } from '@phosphor-icons/react';
 import { SEV_ORDER, SEV_CFG } from './findings-shared';
 import type { SevKey } from './findings-shared';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 export type StatusTab      = 'all' | 'open' | 'fixed' | 'accepted_risk' | 'false_positive';
 export type SeverityFilter = 'all' | SevKey;
@@ -80,7 +81,7 @@ export default function FindingsFiltersBar({
                         <div style={{ position: 'relative', flexShrink: 0 }}>
                             <select value={toolFilter} onChange={e => onToolChange(e.target.value)} style={sel(!!toolFilter)}>
                                 <option value="">All tools</option>
-                                {allTools.map(t => <option key={t} value={t}>{t}</option>)}
+                                {allTools.map(t => <option key={t} value={t}>{getToolDisplayName(t)}</option>)}
                             </select>
                             <ChevronDown size={11} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--text-muted)' }} />
                         </div>

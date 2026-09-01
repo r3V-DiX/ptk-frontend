@@ -25,6 +25,7 @@ import { cvssToSeverity } from '@/lib/utils/severity';
 import FindingDetailLeft from './FindingDetailLeft';
 import FindingDetailRight from './FindingDetailRight';
 import { useToast } from '@/contexts/toast-context';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 function SkeletonBlock({ h, w }: { h: number; w: string }) {
   return (
@@ -475,7 +476,7 @@ export default function FindingDetailPage() {
                       }}
                     >
                       <Wrench size={14} color="var(--text-muted)" />
-                      {finding.tool}
+                      {getToolDisplayName(finding.tool)}
                     </span>
                   )}
                   {finding.scan_info?.scan_date && (

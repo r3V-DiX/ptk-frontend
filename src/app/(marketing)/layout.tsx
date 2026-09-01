@@ -8,9 +8,9 @@ import ScrollToTop from './components/ScrollToTop';
 import { CursorSpotlight } from './components/motion';
 
 export const metadata: Metadata = {
-  title: 'Pentoolkit — Professional Security Scanning',
+  title: 'Pentoolkit — Professional Security Scanning & Attack Surface Management',
   description:
-    '13 tools. One platform. Your servers. Scan, analyze, report, and monitor your attack surface — self-hosted, open source, free.',
+    '20+ integrated security tools. One platform. Scan, analyze, report, and monitor your entire attack surface with AI-powered vulnerability remediation. Start free.',
 };
 
 export default function MarketingLayout({

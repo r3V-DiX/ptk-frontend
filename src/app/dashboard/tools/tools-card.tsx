@@ -16,6 +16,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import type { ToolEntry } from './tools-components';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   'Web Scanner': <Globe size={16} className="text-indigo-400" />,
@@ -75,10 +76,10 @@ export function ToolCard({
             </div>
             <div>
               <h3 className="text-base font-bold text-[var(--text-primary)] m-0 leading-tight">
-                {tool.label}
+                {getToolDisplayName(tool.id) || tool.label}
               </h3>
-              <span className="text-xs font-mono text-[var(--text-muted)]">
-                {tool.id}
+              <span className="text-xs text-[var(--text-muted)]">
+                {tool.category || 'Security Engine'}
               </span>
             </div>
           </div>

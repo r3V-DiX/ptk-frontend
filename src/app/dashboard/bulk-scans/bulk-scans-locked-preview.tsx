@@ -58,7 +58,7 @@ export function BulkScansLockedPreview() {
             { label: 'Parallel Nodes', value: 'Up to 50x', sub: 'Concurrent scanning worker threads', icon: Zap },
             { label: 'Target Scope', value: 'CIDR /24', sub: 'Subnets, host batches & text lists', icon: Database },
             { label: 'Export Engine', value: 'PDF & CSV', sub: 'Executive aggregated audit reports', icon: FileSpreadsheet },
-            { label: 'Vulnerability Detection', value: 'Multi-Tool', sub: 'Nuclei, Nmap, SSL, Subfinder', icon: ShieldCheck },
+            { label: 'Vulnerability Detection', value: 'Multi-Tool', sub: 'Vuln, Port, SSL, Subdomain', icon: ShieldCheck },
           ].map((m, i) => {
             const Icon = m.icon;
             return (

@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Target, Clock, Wrench, Bell, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
-import { getTool } from '@/lib/config/tools';
+import { getTool, getToolDisplayName } from '@/lib/config/tools';
 import { describeLocal } from '../CronPreview';
 
 
@@ -246,20 +246,17 @@ export default function ScheduleReviewStep({
               Tools
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-              {selectedTools.map(id => {
-                const t = getTool(id);
-                return t ? (
-                  <span key={id} style={{
-                    fontFamily: 'var(--font-mono)', fontSize: 11, padding: '3px 8px',
-                    borderRadius: 'var(--radius-xs)',
-                    border: '1px solid var(--border-default)',
-                    backgroundColor: 'var(--bg-elevated)',
-                    color: 'var(--text-secondary)',
-                  }}>
-                    {t.label}
-                  </span>
-                ) : null;
-              })}
+              {selectedTools.map(id => (
+                <span key={id} style={{
+                  fontFamily: 'var(--font-sans)', fontSize: 11, padding: '3px 8px',
+                  borderRadius: 'var(--radius-xs)',
+                  border: '1px solid var(--border-default)',
+                  backgroundColor: 'var(--bg-elevated)',
+                  color: 'var(--text-secondary)',
+                }}>
+                  {getToolDisplayName(id)}
+                </span>
+              ))}
             </div>
           </div>
         )}

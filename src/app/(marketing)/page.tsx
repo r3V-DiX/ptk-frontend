@@ -1,5 +1,5 @@
 // src/app/(marketing)/page.tsx
-// Landing page — AI-updated
+// Streamlined Marketing Landing Page — Clean Product Narrative
 
 import Nav             from './components/Nav';
 import Hero            from './components/Hero';
@@ -8,53 +8,53 @@ import HowItWorks      from './components/HowItWorks';
 import AIShowcase      from './components/AIShowcase';
 import ToolShowcase    from './components/ToolShowcase';
 import Features        from './components/Features';
-import { SubfinderFlow } from './components/SubfinderFlow';
+import { TeamTrust }     from './components/TeamTrust';
 import ComparisonTable from './components/ComparisonTable';
 import {
   Personas,
-  SelfHosted,
   FinalCTA,
   Footer,
 } from './components/Sections';
+import ContactSection from './components/ContactSection';
 
 export default function LandingPage() {
   return (
     <>
-      {/* 1 — Sticky nav */}
+      {/* 1 — Sticky Navigation */}
       <Nav />
 
-      {/* 2 — Hero: AI dual-panel terminal */}
+      {/* 2 — Hero: Interactive Dual-Panel Terminal & Clear Value Proposition */}
       <Hero />
 
-      {/* 3 — Stats: 20+ tools, 4 AI layers, every scan, free */}
+      {/* 3 — Single Unified Proof Strip (No Repeated Numbers) */}
       <StatsBar />
 
-      {/* 4 — How it works: 4 steps including AI step */}
+      {/* 4 — The Core Workflow: Target to Actionable Report in 4 Steps */}
       <HowItWorks />
 
-      {/* 5 — AI Showcase: 4 AI layer cards — main differentiator */}
+      {/* 5 — AI Engine: 3 Focused Capabilities (Understand, Prioritize, Remediate) */}
       <AIShowcase />
 
-      {/* 6 — Tool showcase: 20+ tools, 7 categories */}
+      {/* 6 — Tool Ecosystem: 20+ Engines in 4 Security Disciplines */}
       <ToolShowcase />
 
-      {/* 7 — Feature deep dives: AI in reports first */}
+      {/* 7 — Platform Superpowers: Threat Graph, Report Studio & Celery Engine */}
       <Features />
 
-      {/* 8 — Subfinder flow diagram */}
-      <SubfinderFlow />
+      {/* 8 — Enterprise Pedigree & Social Proof: Rivedix Leadership & Credentials */}
+      <TeamTrust />
 
-      {/* 9 — Comparison table: with AI rows */}
+      {/* 9 — Workflow Differentiation Table */}
       <ComparisonTable />
 
-      {/* 10 — Who it's for: AI angle per persona */}
+      {/* 10 — Who It's For: 3 Clear Practitioner Personas */}
       <Personas />
 
-      {/* 11 — Get started steps */}
-      <SelfHosted />
-
-      {/* 12 — Final CTA */}
+      {/* 11 — Forward-Looking Action CTA */}
       <FinalCTA />
+
+      {/* 12 — Contact Form & Pune Office Headquarters Map */}
+      <ContactSection />
 
       {/* 13 — Footer */}
       <Footer />

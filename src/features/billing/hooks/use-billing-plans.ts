@@ -68,7 +68,7 @@ function mapBackendPlanToPlanItem(p: BackendPlanItem): PlanItem {
       scansMonthly === 'Unlimited' ? 'Unlimited monthly scan capacity' : `${scansMonthly} capacity`,
       targets === 'Unlimited' ? 'Unlimited active target slots' : `${targets} capacity`,
       seats,
-      'Core scanner fleet (Nmap, Nuclei, Nikto, SSLScan, Trivy)',
+      'Core scanner fleet (Port Scanner, Vulnerability Scanner, Web Scanner, SSL/TLS)',
       'Live HTML reports & telemetry downloads',
     ];
   }
