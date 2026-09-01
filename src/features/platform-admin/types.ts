@@ -862,4 +862,48 @@ export interface RecipientsSummaryResult {
   total_platform_users: number;
 }
 
+// ─── Platform Contact Inquiries ──────────────────────────────────────────
+
+export type InquiryStatus = 'NEW' | 'IN_REVIEW' | 'CONTACTED' | 'CLOSED';
+
+export interface PlatformContactInquiry {
+  id: string;
+  name: string;
+  email: string;
+  company?: string | null;
+  phone?: string | null;
+  service?: string | null;
+  target?: string | null;
+  message: string;
+  consent: boolean;
+  status: InquiryStatus;
+  ip_address?: string | null;
+  user_agent?: string | null;
+  email_sent: boolean;
+  email_error?: string | null;
+  admin_notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlatformInquiryKPIs {
+  total: number;
+  new: number;
+  in_review: number;
+  contacted: number;
+  closed: number;
+}
+
+export interface PlatformInquiryListParams {
+  status?: string;
+  search?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface UpdatePlatformInquiryPayload {
+  status?: InquiryStatus;
+  admin_notes?: string;
+}
+
 

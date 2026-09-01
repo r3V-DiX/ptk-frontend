@@ -53,6 +53,8 @@ export const platformAdminKeys = {
   billingLogs: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'billing', 'logs', params] as const,
   announcements: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'announcements', params] as const,
   announcement: (id: string) => [...platformAdminKeys.all, 'announcement', id] as const,
+  inquiries: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'inquiries', params] as const,
+  inquiry: (id: string) => [...platformAdminKeys.all, 'inquiry', id] as const,
 };
 
 // ─── Query Hooks ──────────────────────────────────────────────────────────────
@@ -856,6 +858,55 @@ export function useDeletePlatformAnnouncement() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => platformAdminAPI.announcements.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.all });
+    },
+  });
+}
+
+/**
+ * Query hook to list platform contact inquiries with filters and KPIs.
+ */
+export function usePlatformInquiries(params?: import('../types').PlatformInquiryListParams) {
+  return useQuery({
+    queryKey: platformAdminKeys.inquiries((params as Record<string, unknown>) ?? {}),
+    queryFn: () => platformAdminAPI.inquiries.list(params),
+    staleTime: 10_000,
+  });
+}
+
+/**
+ * Fetch single platform contact inquiry detail.
+ */
+export function usePlatformInquiry(id: string) {
+  return useQuery({
+    queryKey: platformAdminKeys.inquiry(id),
+    queryFn: () => platformAdminAPI.inquiries.get(id),
+    enabled: Boolean(id),
+  });
+}
+
+/**
+ * Mutation hook to update contact inquiry status or admin notes.
+ */
+export function useUpdatePlatformInquiry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: import('../types').UpdatePlatformInquiryPayload }) =>
+      platformAdminAPI.inquiries.update(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.all });
+    },
+  });
+}
+
+/**
+ * Mutation hook to delete a contact inquiry.
+ */
+export function useDeletePlatformInquiry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => platformAdminAPI.inquiries.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.all });
     },

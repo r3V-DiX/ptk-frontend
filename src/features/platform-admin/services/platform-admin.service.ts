@@ -673,6 +673,44 @@ export const platformAdminAPI = {
       return normalizeSingle<{ announcement_id: string; deleted: boolean }>(res.data);
     },
   },
+
+  inquiries: {
+    async list(params?: import('../types').PlatformInquiryListParams): Promise<{
+      items: import('../types').PlatformContactInquiry[];
+      total: number;
+      limit: number;
+      offset: number;
+      has_more: boolean;
+      kpis: import('../types').PlatformInquiryKPIs;
+    }> {
+      const res = await ptkClient.get(API.ADMIN_V2.INQUIRIES.LIST, { params });
+      const envelope = res.data;
+      return {
+        items: Array.isArray(envelope?.data) ? envelope.data : [],
+        total: envelope?.meta?.pagination?.total ?? 0,
+        limit: envelope?.meta?.pagination?.limit ?? 25,
+        offset: envelope?.meta?.pagination?.offset ?? 0,
+        has_more: Boolean(envelope?.meta?.pagination?.has_more),
+        kpis: envelope?.meta?.kpis ?? { total: 0, new: 0, in_review: 0, contacted: 0, closed: 0 },
+      };
+    },
+
+    async get(id: string): Promise<import('../types').PlatformContactInquiry> {
+      const res = await ptkClient.get(API.ADMIN_V2.INQUIRIES.GET(id));
+      return normalizeSingle<import('../types').PlatformContactInquiry>(res.data);
+    },
+
+    async update(
+      id: string,
+      payload: import('../types').UpdatePlatformInquiryPayload
+    ): Promise<import('../types').PlatformContactInquiry> {
+      const res = await ptkClient.patch(API.ADMIN_V2.INQUIRIES.UPDATE(id), payload);
+      return normalizeSingle<import('../types').PlatformContactInquiry>(res.data);
+    },
+
+    async delete(id: string): Promise<{ id: string }> {
+      const res = await ptkClient.delete(API.ADMIN_V2.INQUIRIES.DELETE(id));
+      return normalizeSingle<{ id: string }>(res.data);
+    },
+  },
 };
-
-

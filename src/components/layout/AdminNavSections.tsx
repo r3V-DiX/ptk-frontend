@@ -16,6 +16,7 @@ import {
   ShieldAlert,
   Box,
   Megaphone,
+  Mail,
 } from 'lucide-react';
 import type { NavWorkspace } from './Sidebar-nav';
 
@@ -29,6 +30,7 @@ export const ADMIN_NAV_WORKSPACES: NavWorkspace[] = [
       { href: '/admin/organizations', label: 'Organizations',        icon: <Building2     size={17} strokeWidth={2.2} /> },
       { href: '/admin/plans',         label: 'Plans & Entitlements', icon: <CreditCard    size={17} strokeWidth={2.2} /> },
       { href: '/admin/billing',       label: 'Billing & Revenue',    icon: <Receipt       size={17} strokeWidth={2.2} /> },
+      { href: '/admin/inquiries',     label: 'Contact Inquiries',    icon: <Mail          size={17} strokeWidth={2.2} /> },
     ],
   },
   {
