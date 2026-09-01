@@ -23,7 +23,7 @@ import { CopilotInput } from './CopilotInput';
 import type { BriefingData, Message, SuggestedAction, CopilotAction } from './copilot-types';
 import { getPagePrompts } from './copilot-types';
 
-const PTK_BASE_URL = process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
+import { getApiBaseUrl } from '@/lib/api/client';
 
 // ─── Backend response types ───────────────────────────────────────────────────
 
@@ -214,7 +214,7 @@ export function CopilotDrawer() {
       if (orgId && orgId !== 'personal') headers['X-Org-ID'] = orgId;
       else headers['X-Org-ID'] = 'personal';
 
-      const response = await fetch(`${PTK_BASE_URL}/api/v2/copilot/chat`, {
+      const response = await fetch(`${getApiBaseUrl()}/api/v2/copilot/chat`, {
         method: 'POST',
         headers,
         credentials: 'include',
