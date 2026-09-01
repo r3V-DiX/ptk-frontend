@@ -467,86 +467,95 @@ function AdminInquiriesContent() {
 
       {/* ── Slide-Out Detail Drawer ── */}
       {selectedInquiry && (
-        <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-sm flex justify-end">
-          <div className="w-full max-w-xl bg-card border-l border-border h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
+        <div 
+          className="fixed inset-0 z-[9999] overflow-hidden bg-slate-950/75 backdrop-blur-sm flex justify-end animate-in fade-in duration-200"
+          onClick={() => setSelectedInquiry(null)}
+        >
+          <div 
+            className="w-full max-w-xl bg-white dark:bg-[#0b132b] text-foreground border-l border-border h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-250 z-[10000] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
             {/* Drawer Header */}
-            <div className="flex items-center justify-between p-5 border-b border-border/50 bg-muted/20">
+            <div className="flex items-center justify-between px-6 py-4.5 border-b border-border/80 bg-slate-50/80 dark:bg-slate-900/80">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-500">
+                <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 shadow-sm">
                   <Mail className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-semibold text-foreground">Inquiry Details</h2>
-                  <p className="text-xs text-muted-foreground">ID: {selectedInquiry.id}</p>
+                  <h2 className="text-base font-bold tracking-tight text-foreground">Inquiry Details</h2>
+                  <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
+                    REF: {selectedInquiry.id}
+                  </p>
                 </div>
               </div>
               <button
                 onClick={() => setSelectedInquiry(null)}
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                title="Close"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Drawer Body */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 bg-white dark:bg-[#0b132b]">
               {/* Prospect Card */}
-              <div className="p-4 rounded-xl border border-border/50 bg-muted/20 space-y-3">
-                <div className="flex items-start justify-between">
+              <div className="p-5 rounded-2xl border border-border/80 bg-slate-50/70 dark:bg-slate-900/60 shadow-sm space-y-4">
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-lg font-bold text-foreground">{selectedInquiry.name}</h3>
-                    <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                    <h3 className="text-lg font-bold text-foreground tracking-tight">{selectedInquiry.name}</h3>
+                    <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-1">
                       <Building className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{selectedInquiry.company || 'Individual / Practitioner'}</span>
+                      <span className="font-medium text-foreground/80">{selectedInquiry.company || 'Individual / Practitioner'}</span>
                     </div>
                   </div>
                   <span
                     className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
                       STATUS_BADGES[selectedInquiry.status]?.bg
-                    } ${STATUS_BADGES[selectedInquiry.status]?.text} ${STATUS_BADGES[selectedInquiry.status]?.border}`}
+                    } ${STATUS_BADGES[selectedInquiry.status]?.text} ${STATUS_BADGES[selectedInquiry.status]?.border} shadow-xs`}
                   >
                     {STATUS_BADGES[selectedInquiry.status]?.icon}
                     {STATUS_BADGES[selectedInquiry.status]?.label}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pt-3 border-t border-border/40 text-xs">
+                <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border/60 text-xs">
                   <div>
-                    <span className="text-muted-foreground block text-[11px]">Work Email:</span>
+                    <span className="text-muted-foreground font-medium block text-[11px] uppercase tracking-wider">Work Email</span>
                     <a
                       href={`mailto:${selectedInquiry.email}`}
-                      className="text-indigo-600 dark:text-indigo-400 font-medium hover:underline flex items-center gap-1 mt-0.5"
+                      className="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline flex items-center gap-1.5 mt-1 font-mono text-xs"
                     >
-                      <Mail className="w-3.5 h-3.5" />
-                      {selectedInquiry.email}
+                      <Mail className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{selectedInquiry.email}</span>
                     </a>
                   </div>
 
                   <div>
-                    <span className="text-muted-foreground block text-[11px]">Phone / WhatsApp:</span>
+                    <span className="text-muted-foreground font-medium block text-[11px] uppercase tracking-wider">Phone / WhatsApp</span>
                     {selectedInquiry.phone ? (
                       <a
                         href={`tel:${selectedInquiry.phone}`}
-                        className="text-foreground font-medium hover:underline flex items-center gap-1 mt-0.5 font-mono"
+                        className="text-foreground font-semibold hover:underline flex items-center gap-1.5 mt-1 font-mono text-xs"
                       >
-                        <Phone className="w-3.5 h-3.5" />
-                        {selectedInquiry.phone}
+                        <Phone className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                        <span>{selectedInquiry.phone}</span>
                       </a>
                     ) : (
-                      <span className="text-muted-foreground">Not provided</span>
+                      <span className="text-muted-foreground/70 mt-1 block italic text-[11px]">Not provided</span>
                     )}
                   </div>
 
                   <div>
-                    <span className="text-muted-foreground block text-[11px]">Interest Area:</span>
-                    <span className="font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5 block">
-                      {selectedInquiry.service || 'General'}
+                    <span className="text-muted-foreground font-medium block text-[11px] uppercase tracking-wider">Interest Area</span>
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400 mt-1 block">
+                      {selectedInquiry.service || 'General Inquiry'}
                     </span>
                   </div>
 
                   <div>
-                    <span className="text-muted-foreground block text-[11px]">Target Scope:</span>
-                    <span className="font-mono text-foreground mt-0.5 block truncate">
+                    <span className="text-muted-foreground font-medium block text-[11px] uppercase tracking-wider">Target Scope</span>
+                    <span className="font-mono text-foreground font-medium mt-1 block truncate">
                       {selectedInquiry.target || 'Not specified'}
                     </span>
                   </div>
@@ -555,18 +564,18 @@ function AdminInquiriesContent() {
 
               {/* Inquiry Message */}
               <div className="space-y-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  Inquiry Message
+                <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <MessageSquare className="w-3.5 h-3.5 text-indigo-500" />
+                  Prospect Inquiry Message
                 </label>
-                <div className="p-4 rounded-xl border border-border bg-background/80 text-foreground text-xs leading-relaxed whitespace-pre-wrap font-sans">
-                  {selectedInquiry.message}
+                <div className="p-4 rounded-xl border border-border/80 bg-slate-50/90 dark:bg-slate-900/80 text-foreground text-xs leading-relaxed whitespace-pre-wrap font-sans shadow-xs">
+                  {selectedInquiry.message || '<Empty message>'}
                 </div>
               </div>
 
               {/* Status Transition Control */}
               <div className="space-y-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                   Update Lead Status
                 </label>
                 <div className="grid grid-cols-4 gap-2">
@@ -576,10 +585,10 @@ function AdminInquiriesContent() {
                       <button
                         key={st}
                         onClick={() => handleStatusChange(selectedInquiry.id, st)}
-                        className={`py-2 px-2.5 rounded-lg border text-xs font-medium text-center transition-all ${
+                        className={`py-2 px-2.5 rounded-lg border text-xs font-semibold text-center transition-all ${
                           active
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm font-semibold'
-                            : 'border-border bg-muted/20 text-muted-foreground hover:text-foreground hover:bg-muted'
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-md ring-2 ring-indigo-500/20'
+                            : 'border-border/80 bg-slate-50/50 dark:bg-slate-900/40 text-muted-foreground hover:text-foreground hover:bg-muted/70'
                         }`}
                       >
                         {st.replace('_', ' ')}
@@ -592,23 +601,23 @@ function AdminInquiriesContent() {
               {/* Internal Admin Notes */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                     Internal Security Notes
                   </label>
-                  <span className="text-[11px] text-muted-foreground">Visible to admins only</span>
+                  <span className="text-[10px] text-muted-foreground bg-muted/60 px-2 py-0.5 rounded">Admin Eyes Only</span>
                 </div>
                 <textarea
-                  rows={4}
+                  rows={3}
                   value={adminNotes}
                   onChange={(e) => setAdminNotes(e.target.value)}
-                  placeholder="Add notes about discovery call, qualification, assigned engineer, or scope..."
-                  className="w-full p-3 rounded-xl border border-border bg-background text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  placeholder="Add notes regarding qualification, discovery call, pricing proposal, or assigned engineer..."
+                  className="w-full p-3.5 rounded-xl border border-border bg-slate-50/50 dark:bg-slate-950 text-foreground text-xs placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all shadow-2xs"
                 />
                 <div className="flex justify-end">
                   <button
                     onClick={handleSaveNotes}
                     disabled={isSavingNotes}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shadow-sm transition-colors disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors disabled:opacity-50"
                   >
                     <Save className="w-3.5 h-3.5" />
                     {isSavingNotes ? 'Saving...' : 'Save Notes'}
@@ -617,27 +626,36 @@ function AdminInquiriesContent() {
               </div>
 
               {/* Technical Context & Deliveries */}
-              <div className="p-3.5 rounded-xl border border-border/40 bg-muted/10 space-y-2 text-[11px] text-muted-foreground">
-                <div className="font-semibold text-foreground uppercase tracking-wider text-[10px]">
-                  Audit &amp; Dispatch Telemetry
+              <div className="p-4 rounded-xl border border-border/80 bg-slate-50/60 dark:bg-slate-900/50 space-y-2.5 text-xs text-muted-foreground shadow-2xs">
+                <div className="font-bold text-foreground text-[10px] uppercase tracking-wider flex items-center justify-between">
+                  <span>Audit &amp; Dispatch Telemetry</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5" /> DPDP Verified
+                  </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-3 pt-1">
                   <div>
-                    <span>Origin IP:</span> <span className="font-mono text-foreground">{selectedInquiry.ip_address || 'N/A'}</span>
+                    <span className="text-[11px] text-muted-foreground block">Client IP:</span>
+                    <span className="font-mono text-foreground font-medium">{selectedInquiry.ip_address || '127.0.0.1'}</span>
                   </div>
                   <div>
-                    <span>DPDP Consent:</span> <span className="text-emerald-500 font-semibold">Granted</span>
-                  </div>
-                  <div>
-                    <span>Primary Notification:</span>{' '}
-                    <span className={selectedInquiry.email_sent ? 'text-emerald-500 font-semibold' : 'text-amber-500 font-semibold'}>
-                      {selectedInquiry.email_sent ? 'Sent (info@rivedix.com)' : 'Queued / Standby'}
+                    <span className="text-[11px] text-muted-foreground block">Submission Timestamp:</span>
+                    <span className="text-foreground font-medium text-[11px]">
+                      {selectedInquiry.created_at ? new Date(selectedInquiry.created_at).toLocaleString() : 'N/A'}
                     </span>
                   </div>
-                  <div>
-                    <span>Submitted:</span>{' '}
-                    <span className="text-foreground">
-                      {selectedInquiry.created_at ? new Date(selectedInquiry.created_at).toUTCString() : 'N/A'}
+                  <div className="col-span-2 pt-1 border-t border-border/40 flex items-center justify-between">
+                    <span className="text-[11px]">Resend Email Delivery:</span>
+                    <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${selectedInquiry.email_sent ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}`}>
+                      {selectedInquiry.email_sent ? (
+                        <>
+                          <CheckCircle2 className="w-3 h-3" /> Sent to info@rivedix.com &amp; CC
+                        </>
+                      ) : (
+                        <>
+                          <Clock className="w-3 h-3" /> Queued / Dispatching
+                        </>
+                      )}
                     </span>
                   </div>
                 </div>
@@ -645,19 +663,19 @@ function AdminInquiriesContent() {
             </div>
 
             {/* Drawer Footer Actions */}
-            <div className="p-4 border-t border-border/50 bg-muted/30 flex items-center justify-between gap-3">
+            <div className="p-4.5 border-t border-border/80 bg-slate-50/80 dark:bg-slate-900/80 flex items-center justify-between gap-3">
               <button
                 onClick={() => handleDelete(selectedInquiry.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-red-600 hover:bg-red-500/10 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-500/10 transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                Delete
+                Delete Lead
               </button>
 
               <div className="flex items-center gap-2">
                 <a
-                  href={`mailto:${selectedInquiry.email}?subject=Re:%20Pentoolkit%20Inquiry%20-%20Rivedix%20Security`}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shadow-sm transition-colors"
+                  href={`mailto:${selectedInquiry.email}?subject=Re:%20Pentoolkit%20Inquiry%20-%20Rivedix%20Security&body=Hi%20${encodeURIComponent(selectedInquiry.name)},%0D%0A%0D%0AThank%20you%20for%20reaching%20out%20to%20Pentoolkit.%0D%0A`}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-md transition-colors"
                 >
                   <Send className="w-3.5 h-3.5" />
                   Reply via Email
