@@ -4,6 +4,8 @@
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Mail,
   RefreshCw,
@@ -19,17 +21,14 @@ import {
   Check,
   Inbox,
   Trash2,
-  User,
   ArrowRight,
 } from 'lucide-react';
 import {
   usePlatformInquiries,
-  useUpdatePlatformInquiry,
   useDeletePlatformInquiry,
 } from '@/features/platform-admin/hooks/use-platform-admin';
-import type { PlatformContactInquiry, InquiryStatus } from '@/features/platform-admin/types';
+import type { InquiryStatus } from '@/features/platform-admin/types';
 import { useToast } from '@/contexts/toast-context';
-import { InquiryDetailDrawer } from './_components/InquiryDetailDrawer';
 
 function InquiryStatusBadge({ status }: { status: InquiryStatus | string }) {
   const s = (status || 'NEW').toUpperCase();
@@ -79,6 +78,7 @@ function InquiryStatusBadge({ status }: { status: InquiryStatus | string }) {
 }
 
 function AdminInquiriesContent() {
+  const router = useRouter();
   const toast = useToast();
 
   const [search, setSearch] = useState('');
@@ -86,8 +86,6 @@ function AdminInquiriesContent() {
   const [page, setPage] = useState(0);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const limit = 20;
-
-  const [selectedInquiry, setSelectedInquiry] = useState<PlatformContactInquiry | null>(null);
 
   const {
     data: inquiriesData,
@@ -102,7 +100,6 @@ function AdminInquiriesContent() {
     offset: page * limit,
   });
 
-  const updateMutation = useUpdatePlatformInquiry();
   const deleteMutation = useDeletePlatformInquiry();
 
   // Auto-refresh interval (15s)
@@ -114,45 +111,12 @@ function AdminInquiriesContent() {
     return () => clearInterval(interval);
   }, [autoRefresh, refetch]);
 
-  const handleStatusChange = async (inquiryId: string, newStatus: InquiryStatus) => {
-    try {
-      await updateMutation.mutateAsync({
-        id: inquiryId,
-        payload: { status: newStatus },
-      });
-      toast.success(`Status updated to ${newStatus}`);
-      if (selectedInquiry && selectedInquiry.id === inquiryId) {
-        setSelectedInquiry({ ...selectedInquiry, status: newStatus });
-      }
-    } catch {
-      toast.error('Failed to update status');
-    }
-  };
-
-  const handleSaveNotes = async (inquiryId: string, notes: string) => {
-    try {
-      await updateMutation.mutateAsync({
-        id: inquiryId,
-        payload: { admin_notes: notes },
-      });
-      toast.success('Admin security notes saved');
-      if (selectedInquiry && selectedInquiry.id === inquiryId) {
-        setSelectedInquiry({ ...selectedInquiry, admin_notes: notes });
-      }
-    } catch {
-      toast.error('Failed to save notes');
-      throw new Error('Save failed');
-    }
-  };
-
   const handleDelete = async (inquiryId: string) => {
     if (!confirm('Are you sure you want to delete this inquiry record?')) return;
     try {
       await deleteMutation.mutateAsync(inquiryId);
       toast.success('Inquiry record deleted');
-      if (selectedInquiry?.id === inquiryId) {
-        setSelectedInquiry(null);
-      }
+      refetch();
     } catch {
       toast.error('Failed to delete inquiry');
     }
@@ -167,7 +131,7 @@ function AdminInquiriesContent() {
   const updatedString = secondsAgo === 0 ? 'just now' : `${secondsAgo}s ago`;
 
   return (
-    <div className="flex flex-col gap-8 w-full pb-20">
+    <div className="flex flex-col gap-8 w-full pb-20 animate-fadeIn">
       {/* ── 1. Top Health & Telemetry Header Card (Aligned with System Health) ── */}
       <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
         <div className="space-y-2">
@@ -380,7 +344,7 @@ function AdminInquiriesContent() {
                   return (
                     <tr
                       key={inq.id}
-                      onClick={() => setSelectedInquiry(inq)}
+                      onClick={() => router.push(`/admin/inquiries/${inq.id}`)}
                       className="hover:bg-[var(--bg-hover)] cursor-pointer transition-colors group"
                     >
                       {/* Prospect & Company */}
@@ -458,14 +422,13 @@ function AdminInquiriesContent() {
                       {/* Action */}
                       <td className="px-5 py-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedInquiry(inq)}
+                          <Link
+                            href={`/admin/inquiries/${inq.id}`}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
                           >
                             <span>Inspect</span>
                             <ArrowRight size={12} />
-                          </button>
+                          </Link>
                           <button
                             type="button"
                             onClick={() => handleDelete(inq.id)}
@@ -515,15 +478,6 @@ function AdminInquiriesContent() {
           </div>
         )}
       </div>
-
-      {/* ── 5. Slide-Out Detail Drawer (High Contrast & Z-Index) ───────── */}
-      <InquiryDetailDrawer
-        inquiry={selectedInquiry}
-        onClose={() => setSelectedInquiry(null)}
-        onStatusChange={handleStatusChange}
-        onSaveNotes={handleSaveNotes}
-        onDelete={handleDelete}
-      />
     </div>
   );
 }
