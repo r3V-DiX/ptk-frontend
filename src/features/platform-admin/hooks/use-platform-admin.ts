@@ -871,7 +871,8 @@ export function usePlatformInquiries(params?: import('../types').PlatformInquiry
   return useQuery({
     queryKey: platformAdminKeys.inquiries((params as Record<string, unknown>) ?? {}),
     queryFn: () => platformAdminAPI.inquiries.list(params),
-    staleTime: 10_000,
+    staleTime: 5_000,
+    refetchOnWindowFocus: true,
   });
 }
 
