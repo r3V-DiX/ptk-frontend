@@ -5,6 +5,7 @@
 
 export async function POST(req: Request) {
   try {
+    const body = await req.json();
     const { name, email, company, phone, service, target, message, consent } = body;
 
     // 2. Input validation
