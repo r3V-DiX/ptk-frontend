@@ -9,7 +9,7 @@ const STEPS = [
     num: '01',
     icon: Target,
     title: 'Scope & Map Perimeter',
-    body: 'Add apex domains, single IPs, or CIDRs. SubMapper passively uncovers subdomains, shadow IT, and cloud assets across 40+ sources without alerting target firewalls.',
+    body: 'Add apex domains, single IPs, or CIDRs. Subdomain Scanner passively uncovers subdomains, shadow IT, and cloud assets across 40+ sources without alerting target firewalls.',
     preview: {
       tag: 'Passive Recon',
       label: 'example.com',
@@ -194,16 +194,16 @@ export default function HowItWorks() {
       }}
     >
       <div className="mk-container" style={{ position: 'relative', zIndex: 1 }}>
-        <FadeUp style={{ maxWidth: 640, marginBottom: 48 }}>
+        <FadeUp style={{ maxWidth: 880, marginBottom: 28 }}>
           <div className="mk-label">The Core Workflow</div>
           <h2 style={{
             fontFamily: 'var(--mk-font-sans)', fontWeight: 800,
-            fontSize: 'clamp(26px, 3.2vw, 38px)', color: 'var(--mk-text)',
-            marginBottom: 12, letterSpacing: '-0.025em', lineHeight: 1.15,
+            fontSize: 'clamp(22px, 2.7vw, 34px)', color: 'var(--mk-text)',
+            marginBottom: 10, letterSpacing: '-0.025em', lineHeight: 1.2,
           }}>
             From target to actionable report in four steps.
           </h2>
-          <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', lineHeight: 1.7, margin: 0 }}>
+          <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', lineHeight: 1.7, margin: 0, maxWidth: 680 }}>
             One unified pipeline that replaces manual terminal chains, scattered notes, and hours spent formatting assessment reports.
           </p>
         </FadeUp>

@@ -88,10 +88,10 @@ export function Personas() {
       <div className="mk-container">
         <FadeUp>
           <div className="mk-label">Who it&apos;s for</div>
-          <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 700, fontSize: 'clamp(24px, 3vw, 34px)', color: 'var(--mk-text)', marginBottom: 12 }}>
-            Built for people who<br />actually run scans.
+          <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 700, fontSize: 'clamp(22px, 2.7vw, 34px)', color: 'var(--mk-text)', marginBottom: 10, lineHeight: 1.2 }}>
+            Built for people who actually run scans.
           </h2>
-          <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', marginBottom: 48 }}>
+          <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', marginBottom: 28 }}>
             Not a compliance checkbox. A working tool for working security professionals.
           </p>
         </FadeUp>
@@ -214,9 +214,8 @@ export function FinalCTA() {
         <div style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', color: 'var(--mk-accent-text)', textTransform: 'uppercase', marginBottom: 16 }}>
           Ready to scan
         </div>
-        <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 800, fontSize: 'clamp(28px, 4vw, 44px)', color: 'var(--mk-text)', marginBottom: 16, lineHeight: 1.15, letterSpacing: '-0.025em' }}>
-          Ready to see what your<br />
-          <span className="mk-shimmer-text">attack surface reveals?</span>
+        <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 800, fontSize: 'clamp(24px, 3.2vw, 38px)', color: 'var(--mk-text)', marginBottom: 12, lineHeight: 1.2, letterSpacing: '-0.025em' }}>
+          Ready to see what your <span className="mk-shimmer-text">attack surface reveals?</span>
         </h2>
         <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 16, color: 'var(--mk-text-muted)', marginBottom: 28, maxWidth: 520, marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.65 }}>
           Launch 20+ automated security engines, uncover hidden subdomains, and receive plain-language AI briefings in under 60 seconds. Free to start.

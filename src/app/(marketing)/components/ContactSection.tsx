@@ -93,7 +93,7 @@ export default function ContactSection() {
       <div className="mk-container">
         {/* Section Header */}
         <FadeUp>
-          <div style={{ textAlign: 'center', marginBottom: 48 }}>
+          <div style={{ textAlign: 'center', marginBottom: 28 }}>
             <div
               style={{
                 fontFamily: 'var(--mk-font-sans)',
@@ -102,7 +102,7 @@ export default function ContactSection() {
                 letterSpacing: '0.12em',
                 color: 'var(--mk-accent)',
                 textTransform: 'uppercase',
-                marginBottom: 12,
+                marginBottom: 10,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
@@ -119,11 +119,11 @@ export default function ContactSection() {
               style={{
                 fontFamily: 'var(--mk-font-sans)',
                 fontWeight: 800,
-                fontSize: 'clamp(28px, 4vw, 42px)',
+                fontSize: 'clamp(24px, 3.2vw, 36px)',
                 color: 'var(--mk-text)',
-                letterSpacing: '-0.03em',
-                marginBottom: 14,
-                lineHeight: 1.15,
+                letterSpacing: '-0.025em',
+                marginBottom: 10,
+                lineHeight: 1.2,
               }}
             >
               Connect with our security team.

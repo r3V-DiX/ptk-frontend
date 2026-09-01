@@ -30,12 +30,12 @@ export default function ComparisonTable() {
       borderBottom: '1px solid var(--mk-border)',
     }}>
       <div className="mk-container">
-        <FadeUp style={{ maxWidth: 560, marginBottom: 48 }}>
+        <FadeUp style={{ maxWidth: 880, marginBottom: 28 }}>
           <div className="mk-label">Compare</div>
-          <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 700, fontSize: 'clamp(24px, 3vw, 34px)', color: 'var(--mk-text)', marginBottom: 12 }}>
+          <h2 style={{ fontFamily: 'var(--mk-font-sans)', fontWeight: 700, fontSize: 'clamp(22px, 2.7vw, 34px)', color: 'var(--mk-text)', marginBottom: 10, lineHeight: 1.2 }}>
             Why Pentoolkit?
           </h2>
-          <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', lineHeight: 1.7, margin: 0 }}>
+          <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', lineHeight: 1.7, margin: 0, maxWidth: 680 }}>
             We&apos;re honest about the tradeoffs. The AI layer and price point are where PTK is genuinely different.
           </p>
         </FadeUp>

@@ -48,8 +48,8 @@ export default function Hero() {
 
   return (
     <section style={{
-      paddingTop: 100,
-      paddingBottom: 80,
+      paddingTop: 80,
+      paddingBottom: 40,
       position: 'relative', overflow: 'hidden',
       background: 'linear-gradient(160deg, #EEF2FF 0%, #F8FAFF 35%, #F5F3FF 65%, #EFF6FF 100%)',
     }}>
@@ -116,7 +116,7 @@ export default function Hero() {
           gridTemplateColumns: '1fr 1fr',
           gap: 72,
           alignItems: 'center',
-          padding: '48px 0',
+          padding: '24px 0',
         }} className="mk-hero-grid">
 
           {/* ── Left: Copy ── */}

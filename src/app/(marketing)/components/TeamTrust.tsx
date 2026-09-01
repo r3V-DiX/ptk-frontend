@@ -130,18 +130,18 @@ export function TeamTrust() {
       <div className="mk-container">
 
         {/* Section Header */}
-        <FadeUp style={{ maxWidth: 680, marginBottom: 48 }}>
+        <FadeUp style={{ maxWidth: 900, marginBottom: 28 }}>
           <div className="mk-label">Enterprise Pedigree & Leadership</div>
           <h2 style={{
             fontFamily: 'var(--mk-font-sans)', fontWeight: 800,
-            fontSize: 'clamp(28px, 3.6vw, 40px)', color: 'var(--mk-text)',
-            marginBottom: 14, letterSpacing: '-0.025em', lineHeight: 1.15,
+            fontSize: 'clamp(22px, 2.7vw, 34px)', color: 'var(--mk-text)',
+            marginBottom: 10, letterSpacing: '-0.025em', lineHeight: 1.2,
           }}>
             Backed by practitioners who&apos;ve lived in the trenches.
           </h2>
           <p style={{
-            fontFamily: 'var(--mk-font-sans)', fontSize: 16,
-            color: 'var(--mk-text-muted)', lineHeight: 1.7, margin: 0,
+            fontFamily: 'var(--mk-font-sans)', fontSize: 15,
+            color: 'var(--mk-text-muted)', lineHeight: 1.7, margin: 0, maxWidth: 720,
           }}>
             Pentoolkit is engineered by <strong>Rivedix Technology Solutions</strong> — a specialist cybersecurity, data privacy, and offensive security firm protecting organizations across India, USA, Europe, and the UAE.
           </p>

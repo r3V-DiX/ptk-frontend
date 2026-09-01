@@ -15,7 +15,7 @@ function StatCell({ stat, index, inView }: { stat: typeof STATS[number]; index: 
 
   return (
     <div style={{
-      padding: '40px 32px',
+      padding: '24px 28px',
       borderRight: index < STATS.length - 1 ? '1px solid var(--mk-border)' : 'none',
       opacity: inView ? 1 : 0,
       transform: inView ? 'translateY(0)' : 'translateY(12px)',

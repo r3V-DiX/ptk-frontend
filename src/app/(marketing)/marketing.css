@@ -103,7 +103,7 @@
 }
 
 .mk-section {
-  padding: 100px 0;
+  padding: 56px 0;
 }
 
 /* ── Section label ──────────────────────────────────────────────────────── */
@@ -141,9 +141,9 @@
 /* ── Responsive ─────────────────────────────────────────────────────────── */
 @media (max-width: 1024px) {
   .mk-container { padding: 0 24px; }
-  .mk-section   { padding: 72px 0; }
+  .mk-section   { padding: 44px 0; }
 }
 @media (max-width: 640px) {
   .mk-container { padding: 0 18px; }
-  .mk-section   { padding: 56px 0; }
+  .mk-section   { padding: 36px 0; }
 }

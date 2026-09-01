@@ -28,19 +28,18 @@ export default function Features() {
     <section id="features" className="mk-section" style={{ background: 'var(--mk-bg-card)', position: 'relative' }}>
       <div className="mk-container">
         {/* Section Header */}
-        <FadeUp style={{ maxWidth: 680, marginBottom: 52 }}>
+        <FadeUp style={{ maxWidth: 880, marginBottom: 28 }}>
           <div className="mk-label">Platform Capabilities</div>
           <h2 style={{
             fontFamily: 'var(--mk-font-sans)', fontWeight: 800,
-            fontSize: 'clamp(28px, 3.6vw, 42px)', color: 'var(--mk-text)',
-            marginBottom: 14, letterSpacing: '-0.025em', lineHeight: 1.15,
+            fontSize: 'clamp(22px, 2.7vw, 34px)', color: 'var(--mk-text)',
+            marginBottom: 10, letterSpacing: '-0.025em', lineHeight: 1.2,
           }}>
-            Engineered for offensive security.<br />
-            <span className="mk-shimmer-text">Built for enterprise clarity.</span>
+            Engineered for offensive security, <span className="mk-shimmer-text">built for enterprise clarity.</span>
           </h2>
           <p style={{
-            fontFamily: 'var(--mk-font-sans)', fontSize: 16,
-            color: 'var(--mk-text-muted)', lineHeight: 1.7, margin: 0,
+            fontFamily: 'var(--mk-font-sans)', fontSize: 15,
+            color: 'var(--mk-text-muted)', lineHeight: 1.7, margin: 0, maxWidth: 680,
           }}>
             Everything from multidimensional attack surface graphs and white-label report builders to multi-client scoping and hybrid human-in-the-loop findings.
           </p>
@@ -302,7 +301,7 @@ export default function Features() {
                       </span>
                     </div>
                     <div style={{ fontSize: 10, color: '#94A3B8', fontFamily: 'var(--mk-font-mono)', lineHeight: 1.6 }}>
-                      <div>[VulnScanner] 7,218 templates loaded · Rate: 150 req/s</div>
+                      <div>[Vulnerability Scanner] 7,218 templates loaded · Rate: 150 req/s</div>
                       <div>[status] 12/12 targets dispatched · 0 timeouts</div>
                     </div>
                   </div>

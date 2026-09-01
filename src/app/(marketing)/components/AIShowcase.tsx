@@ -199,16 +199,16 @@ export default function AIShowcase() {
       style={{ background: 'var(--mk-bg-card)', position: 'relative', overflow: 'hidden' }}
     >
       <div className="mk-container" style={{ position: 'relative', zIndex: 1 }}>
-        <FadeUp style={{ maxWidth: 640, marginBottom: 48 }}>
+        <FadeUp style={{ maxWidth: 880, marginBottom: 28 }}>
           <div className="mk-label">The AI Advantage</div>
           <h2 style={{
             fontFamily: 'var(--mk-font-sans)', fontWeight: 800,
-            fontSize: 'clamp(26px, 3.2vw, 38px)', color: 'var(--mk-text)',
-            marginBottom: 12, letterSpacing: '-0.025em', lineHeight: 1.15,
+            fontSize: 'clamp(22px, 2.7vw, 34px)', color: 'var(--mk-text)',
+            marginBottom: 10, letterSpacing: '-0.025em', lineHeight: 1.2,
           }}>
             AI that removes the tedious parts of security.
           </h2>
-          <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', lineHeight: 1.7, margin: 0 }}>
+          <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', lineHeight: 1.7, margin: 0, maxWidth: 680 }}>
             Instead of dumping raw terminal logs on you, Pentoolkit&apos;s AI performs the three jobs every security engineer needs:
             it translates findings, prioritizes true exploit paths, and writes exact remediation patches.
           </p>

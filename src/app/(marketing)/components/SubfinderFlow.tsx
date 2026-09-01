@@ -16,7 +16,7 @@ const STEPS: {
     ],
   },
   {
-    num: '02', Icon: Search, title: 'Run SubMapper',
+    num: '02', Icon: Search, title: 'Subdomain Scanner',
     lines: [
       { color: 'var(--mk-accent-text)', text: 'Passive discovery' },
       { color: 'var(--mk-text-sub)',     text: '40+ sources' },
@@ -34,7 +34,7 @@ const STEPS: {
   {
     num: '04', Icon: Play, title: 'Bulk scan all',
     lines: [
-      { color: 'var(--mk-text-muted)',  text: 'PortMapper · 12 targets' },
+      { color: 'var(--mk-text-muted)',  text: 'Port Scanner · 12 targets' },
       { color: 'var(--mk-accent-text)', text: 'Per-target progress' },
       { color: 'var(--mk-text-sub)',    text: 'Smart batching' },
     ],
@@ -61,7 +61,7 @@ export function SubfinderFlow() {
             From domain to attack surface<br />in two clicks.
           </h2>
           <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', lineHeight: 1.7, margin: 0 }}>
-            SubMapper discovers, organizes, and bulk-scans your entire subdomain landscape automatically — passively, with no traffic sent to your target.
+            Subdomain Scanner discovers, organizes, and bulk-scans your entire subdomain landscape automatically — passively, with no traffic sent to your target.
           </p>
         </FadeUp>
 

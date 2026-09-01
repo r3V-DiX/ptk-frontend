@@ -145,16 +145,16 @@ export default function ToolShowcase() {
     }}>
       <div className="mk-container">
 
-        <FadeUp style={{ maxWidth: 640, marginBottom: 40 }}>
+        <FadeUp style={{ maxWidth: 880, marginBottom: 28 }}>
           <div className="mk-label">Tool Ecosystem</div>
           <h2 style={{
             fontFamily: 'var(--mk-font-sans)', fontWeight: 800,
-            fontSize: 'clamp(26px, 3.2vw, 38px)', color: 'var(--mk-text)',
-            marginBottom: 12, letterSpacing: '-0.025em', lineHeight: 1.15,
+            fontSize: 'clamp(22px, 2.7vw, 34px)', color: 'var(--mk-text)',
+            marginBottom: 10, letterSpacing: '-0.025em', lineHeight: 1.2,
           }}>
-            20+ professional tools.<br />One unified workflow.
+            20+ professional security engines in one unified workflow.
           </h2>
-          <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', lineHeight: 1.7, margin: 0 }}>
+          <p style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 15, color: 'var(--mk-text-muted)', lineHeight: 1.7, margin: 0, maxWidth: 680 }}>
             Every tool pre-integrated into an automated Celery pipeline. Select any security discipline below to inspect scanner capabilities and finding signatures.
           </p>
         </FadeUp>
