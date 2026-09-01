@@ -77,61 +77,73 @@ export default function TermsAndConditionsPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans antialiased selection:bg-indigo-600 selection:text-white">
-      {/* Top Banner / Navbar */}
-      <header className="sticky top-0 z-40 w-full border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0b101b]/95 backdrop-blur-md transition-all shadow-xs">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center text-foreground no-underline hover:opacity-95 transition-opacity">
-              <div className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex items-center justify-center shadow-2xs">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/logo.svg"
-                  alt="Pentoolkit"
-                  width={140}
-                  height={38}
-                  className="h-8 w-auto object-contain dark:hidden"
-                />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/logo-white.svg"
-                  alt="Pentoolkit"
-                  width={140}
-                  height={38}
-                  className="h-8 w-auto object-contain hidden dark:block"
-                />
-              </div>
-            </Link>
-            <span className="text-muted-foreground/40">/</span>
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Terms of Service
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/privacy-policy"
-              className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Privacy Policy
-            </Link>
-            <Link
-              href="/privacy-center"
-              className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors hidden sm:inline-block"
-            >
-              Privacy Center
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-primary)]/90 transition-all shadow-sm"
-            >
-              Dashboard <ArrowRight size={13} />
-            </Link>
-          </div>
+      {/* Floating Pill Navbar (Matching Landing Page Floating Style) */}
+      <nav
+        className="fixed top-3 left-1/2 -translate-x-1/2 z-50 flex items-center justify-between px-4 sm:px-6 h-16 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl shadow-lg shadow-slate-900/5 transition-all"
+        style={{
+          width: 'calc(100% - 32px)',
+          maxWidth: 1100,
+        }}
+      >
+        {/* Logo & Category */}
+        <div className="flex items-center gap-3">
+          <Link href="/" className="flex items-center no-underline hover:opacity-90 transition-opacity">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.svg"
+              alt="Pentoolkit"
+              width={140}
+              height={40}
+              className="h-8 sm:h-9 w-auto object-contain dark:hidden"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo-white.svg"
+              alt="Pentoolkit"
+              width={140}
+              height={40}
+              className="h-8 sm:h-9 w-auto object-contain hidden dark:block"
+            />
+          </Link>
+          <span className="hidden sm:inline-block text-xs font-semibold text-muted-foreground/70 border-l border-slate-200 dark:border-slate-700 pl-3 font-mono">
+            Terms of Service
+          </span>
         </div>
-      </header>
+
+        {/* Essential Actions */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Link
+            href="/privacy-policy"
+            className="hidden md:inline-flex items-center text-xs font-semibold text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-lg transition-colors"
+          >
+            Privacy Policy
+          </Link>
+
+          <Link
+            href="/privacy-center"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/20 bg-indigo-500/10 px-3.5 py-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/15 transition shadow-2xs"
+          >
+            <span>Privacy Center</span>
+          </Link>
+
+          <Link
+            href="/dashboard"
+            className="hidden sm:inline-flex items-center text-xs font-semibold text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
+          >
+            Dashboard
+          </Link>
+
+          <Link
+            href="/login"
+            className="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition-all hover:-translate-y-0.5"
+          >
+            Sign In
+          </Link>
+        </div>
+      </nav>
 
       {/* Hero Header */}
-      <section className="relative border-b border-[var(--border-default)] bg-gradient-to-b from-[var(--bg-card)] via-[var(--bg-card)]/70 to-transparent py-14 overflow-hidden">
+      <section className="relative border-b border-[var(--border-default)] bg-gradient-to-b from-[var(--bg-card)] via-[var(--bg-card)]/70 to-transparent pt-24 sm:pt-28 pb-14 overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(99,102,241,0.12),rgba(255,255,255,0))] pointer-events-none" />
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="max-w-3xl space-y-4">
