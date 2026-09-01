@@ -181,6 +181,7 @@ export interface V2Organization {
   is_active: boolean;
   is_archived: boolean;
   plan_id?: string | null;
+  plan?: string | null;
   version: number;
 }
 

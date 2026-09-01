@@ -269,10 +269,8 @@ ptkClient.interceptors.request.use((config) => {
 
   // Inject active org header so backend resolves the correct tenant/context.
   const isAuthLoginPath =
-    url.startsWith('/api/v1/auth/login') ||
-    url.startsWith('/api/v1/auth/register') ||
-    url.startsWith('/api/v1/auth/session/upgrade') ||
-    url.startsWith('/api/v2/sessions');
+    AUTH_PATH_PREFIXES.some((prefix) => url.startsWith(prefix)) ||
+    url.startsWith('/api/v1/auth/session/upgrade');
 
   if (!isAuthLoginPath) {
     const orgId = sessionStore.getActiveOrgId() || orgStore.getOrgId();

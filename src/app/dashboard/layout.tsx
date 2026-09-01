@@ -52,6 +52,7 @@ export default function DashboardLayout({
     <ProtectedRoute>
       <ToastProvider>
       <ConsentProvider>
+      <ConsentWall />
       <OnboardingGate>
       <NotificationProvider>
       <BreadcrumbProvider>

@@ -54,6 +54,11 @@ export default function OnboardingRootPage() {
       if (accountType !== 'individual') {
         setAccountType('individual');
       }
+    } else if (identityAcctType === 'business') {
+      effectiveAccountType = 'business';
+      if (accountType !== 'business') {
+        setAccountType('business');
+      }
     }
 
     if (!effectiveAccountType) {
@@ -75,7 +80,7 @@ export default function OnboardingRootPage() {
         return;
       }
       // If the user already has an active workspace and an assigned plan, onboarding is finished
-      if (currentOrg?.plan_id) {
+      if (currentOrg?.plan_id || currentOrg?.plan) {
         completeOnboarding(currentIdentityId);
         router.replace('/dashboard');
         return;

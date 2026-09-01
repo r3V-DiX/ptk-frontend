@@ -34,8 +34,8 @@ export default function OnboardingPlansPage() {
     async function checkExistingPlan() {
       try {
         const sessionRes = await ptkClient.get('/api/v2/auth/session');
-        const sessData = sessionRes.data as { organization?: { plan_id?: string | null } };
-        if (sessData?.organization?.plan_id && isMounted) {
+        const sessData = sessionRes.data as { organization?: { plan_id?: string | null; plan?: string | null } };
+        if ((sessData?.organization?.plan_id || sessData?.organization?.plan) && isMounted) {
           completeOnboarding(currentIdentityId);
           router.replace('/dashboard');
         }
