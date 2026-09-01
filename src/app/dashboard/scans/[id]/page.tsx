@@ -218,6 +218,7 @@ export default function ScanDetailPage() {
                             toolStatuses={toolStatuses as Record<string, string> | undefined}
                             tools={tools}
                             onClearFilter={() => setSeverityFilter('all')}
+                            onSeverityFilter={setSeverityFilter}
                             onRefresh={detail.fetchFindings}
                             onSelectFinding={setSelectedFinding}
                             onExclusionChange={handleToggleExclusion}

@@ -28,7 +28,7 @@ import { cn } from '@/lib/cn';
 const LAST_UPDATED = '2 June 2026';
 const POLICY_VERSION = '1.0';
 const GRIEVANCE_NAME = 'Santosh Kamane';
-const GRIEVANCE_EMAIL = 'privacy@pentoolkit.com';
+const GRIEVANCE_EMAIL = 'info@rivedix.com';
 const COMPANY_NAME = 'Pentoolkit | Rivedix Technology Solutions';
 const PLATFORM_NAME = 'Pentoolkit';
 const PLATFORM_URL = 'https://pentoolkit.com';
@@ -84,11 +84,23 @@ export default function PrivacyPolicyPage() {
       <header className="sticky top-0 z-50 border-b border-[var(--border-default)] bg-[var(--bg-card)]/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2 text-foreground font-bold tracking-tight text-lg">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-primary)] text-white shadow-md">
-                <Shield size={18} weight="bold" />
-              </div>
-              <span>{PLATFORM_NAME}</span>
+            <Link href="/" className="flex items-center text-foreground no-underline">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo.svg"
+                alt="Pentoolkit"
+                width={140}
+                height={40}
+                className="h-8 sm:h-9 w-auto object-contain dark:hidden"
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo-white.svg"
+                alt="Pentoolkit"
+                width={140}
+                height={40}
+                className="h-8 sm:h-9 w-auto object-contain hidden dark:block"
+              />
             </Link>
             <span className="hidden sm:inline-block text-xs font-medium text-muted-foreground border-l border-[var(--border-default)] pl-3">
               Legal & Data Governance
@@ -473,7 +485,7 @@ export default function PrivacyPolicyPage() {
                 <p>For general inquiries or privacy policy clarification, contact us at:</p>
                 <p className="font-mono text-foreground font-semibold">
                   Rivedix Technology Solutions Private Limited<br />
-                  Email: <a href="mailto:support@pentoolkit.com" className="text-[var(--accent-primary)] hover:underline">support@pentoolkit.com</a>
+                  Email: <a href="mailto:info@rivedix.com" className="text-[var(--accent-primary)] hover:underline">info@rivedix.com</a>
                 </p>
               </div>
             </article>

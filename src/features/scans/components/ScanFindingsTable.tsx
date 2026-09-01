@@ -12,6 +12,9 @@ import {
     ChevronRight,
     X,
     Check,
+    Filter,
+    FilterX,
+    ChevronDown,
 } from 'lucide-react';
 import FindingSeverityBadge from '@/components/findings/FindingSeverityBadge';
 import FindingStatusBadge   from '@/components/findings/FindingStatusBadge';
@@ -19,6 +22,7 @@ import { type Finding } from '@/features/findings/services/findings.service';
 import { toggleFindingExclusion } from '@/features/scans/services/scans.service';
 import { deriveExecutionSummary, coverageZeroFindingsText } from '@/lib/utils/execution-coverage';
 import { getToolDisplayName } from '@/lib/config/tools';
+import { SEV_ORDER, SEVERITY_CONFIG, type SevKey } from '@/lib/utils/severity';
 
 function hasAIRemediation(f: Finding): boolean {
     const raw = f.ai_remediation as Record<string, unknown> | null;
@@ -51,6 +55,7 @@ interface Props {
     toolStatuses?:     Record<string, string> | null;
     tools?:            string[];
     onClearFilter:     () => void;
+    onSeverityFilter?: (sev: string) => void;
     onRefresh:         () => void;
     onSelectFinding:   (f: Finding) => void;
     onExclusionChange: (findingId: string, excluded: boolean) => void;
@@ -130,7 +135,7 @@ function ExclusionToggle({ finding, onExclusionChange }: {
 
 export function ScanFindingsTable({
     findings,
-    filteredFindings,
+    filteredFindings: _initialFilteredFindings,
     findingsLoading,
     findingsError,
     severityFilter,
@@ -138,13 +143,24 @@ export function ScanFindingsTable({
     toolStatuses,
     tools,
     onClearFilter,
+    onSeverityFilter,
     onRefresh,
     onSelectFinding,
     onExclusionChange,
     isFullWidth = false,
     onToggleFullWidth,
 }: Props) {
+    // Search and filters state
     const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'fixed' | 'accepted_risk' | 'false_positive'>('all');
+    const [toolFilter, setToolFilter] = useState<string>('all');
+    const [reportFilter, setReportFilter] = useState<'all' | 'included' | 'excluded'>('all');
+    const [aiFixOnly, setAiFixOnly] = useState(false);
+    const [hasCveOnly, setHasCveOnly] = useState(false);
+    const [cvssMinFilter, setCvssMinFilter] = useState<'all' | '9.0' | '7.0' | '4.0'>('all');
+    const [showFilters, setShowFilters] = useState(true);
+
+    // Columns state
     const [showColMenu, setShowColMenu] = useState(false);
     const colMenuRef = useRef<HTMLDivElement>(null);
 
@@ -193,27 +209,138 @@ export function ScanFindingsTable({
         return () => document.removeEventListener('mousedown', handler);
     }, [showColMenu]);
 
-    // Live search filter
-    const displayFindings = useMemo(() => {
-        if (!searchQuery.trim()) return filteredFindings;
-        const q = searchQuery.toLowerCase().trim();
-        return filteredFindings.filter((f) => {
-            const titleMatch = f.title?.toLowerCase().includes(q);
-            const toolMatch = f.tool?.toLowerCase().includes(q) || getToolDisplayName(f.tool).toLowerCase().includes(q);
-            const cveMatch = Array.isArray(f.cve_ids) && f.cve_ids.some((c) => c.toLowerCase().includes(q));
-            const statusMatch = f.status?.toLowerCase().includes(q);
-            const sevMatch = f.severity?.toLowerCase().includes(q);
-            const descMatch = f.description?.toLowerCase().includes(q);
-            const cvssMatch = f.cvss_score != null && f.cvss_score.toString().includes(q);
-            return titleMatch || toolMatch || cveMatch || statusMatch || sevMatch || descMatch || cvssMatch;
+    // Available tools derived from findings + tools prop
+    const availableTools = useMemo(() => {
+        const counts: Record<string, number> = {};
+        findings.forEach(f => {
+            if (f.tool) {
+                counts[f.tool] = (counts[f.tool] || 0) + 1;
+            }
         });
-    }, [filteredFindings, searchQuery]);
+        if (tools) {
+            tools.forEach(t => {
+                if (!(t in counts)) counts[t] = 0;
+            });
+        }
+        return Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    }, [findings, tools]);
+
+    // Severity counts
+    const severityCounts = useMemo(() => {
+        const c: Record<string, number> = { all: findings.length, critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+        findings.forEach(f => {
+            const sev = (f.effective_severity || f.severity)?.toLowerCase();
+            if (sev && sev in c) {
+                c[sev] = (c[sev] || 0) + 1;
+            }
+        });
+        return c;
+    }, [findings]);
+
+    // AI Fix and CVE counts
+    const aiFixCount = useMemo(() => findings.filter(hasAIRemediation).length, [findings]);
+    const cveCount = useMemo(() => findings.filter(f => Array.isArray(f.cve_ids) && f.cve_ids.length > 0).length, [findings]);
+
+    // Multi-dimensional filtering logic
+    const displayFindings = useMemo(() => {
+        let list = findings;
+
+        // 1. Severity filter
+        if (severityFilter && severityFilter !== 'all') {
+            list = list.filter(f => (f.effective_severity || f.severity)?.toLowerCase() === severityFilter.toLowerCase());
+        }
+
+        // 2. Status filter
+        if (statusFilter !== 'all') {
+            list = list.filter(f => (f.status || 'open').toLowerCase() === statusFilter.toLowerCase());
+        }
+
+        // 3. Module / Tool filter
+        if (toolFilter !== 'all') {
+            list = list.filter(f => f.tool === toolFilter);
+        }
+
+        // 4. Report Inclusion filter
+        if (reportFilter !== 'all') {
+            if (reportFilter === 'included') {
+                list = list.filter(f => !(f.excluded_from_report ?? f.excluded ?? false));
+            } else if (reportFilter === 'excluded') {
+                list = list.filter(f => !!(f.excluded_from_report ?? f.excluded ?? false));
+            }
+        }
+
+        // 5. AI Fix filter
+        if (aiFixOnly) {
+            list = list.filter(f => hasAIRemediation(f));
+        }
+
+        // 6. Has CVE filter
+        if (hasCveOnly) {
+            list = list.filter(f => Array.isArray(f.cve_ids) && f.cve_ids.length > 0);
+        }
+
+        // 7. CVSS Score Threshold
+        if (cvssMinFilter !== 'all') {
+            const min = parseFloat(cvssMinFilter);
+            list = list.filter(f => f.cvss_score != null && f.cvss_score >= min);
+        }
+
+        // 8. Search query
+        if (searchQuery.trim()) {
+            const q = searchQuery.toLowerCase().trim();
+            list = list.filter((f) => {
+                const titleMatch = f.title?.toLowerCase().includes(q);
+                const toolMatch = f.tool?.toLowerCase().includes(q) || getToolDisplayName(f.tool).toLowerCase().includes(q);
+                const cveMatch = Array.isArray(f.cve_ids) && f.cve_ids.some((c) => c.toLowerCase().includes(q));
+                const statusMatch = f.status?.toLowerCase().includes(q);
+                const sevMatch = (f.effective_severity || f.severity)?.toLowerCase().includes(q);
+                const descMatch = f.description?.toLowerCase().includes(q);
+                const cvssMatch = f.cvss_score != null && f.cvss_score.toString().includes(q);
+                return titleMatch || toolMatch || cveMatch || statusMatch || sevMatch || descMatch || cvssMatch;
+            });
+        }
+
+        return list;
+    }, [findings, severityFilter, statusFilter, toolFilter, reportFilter, aiFixOnly, hasCveOnly, cvssMinFilter, searchQuery]);
+
+    // Active filters count
+    const activeFilterCount = useMemo(() => {
+        let count = 0;
+        if (severityFilter && severityFilter !== 'all') count++;
+        if (statusFilter !== 'all') count++;
+        if (toolFilter !== 'all') count++;
+        if (reportFilter !== 'all') count++;
+        if (aiFixOnly) count++;
+        if (hasCveOnly) count++;
+        if (cvssMinFilter !== 'all') count++;
+        if (searchQuery.trim()) count++;
+        return count;
+    }, [severityFilter, statusFilter, toolFilter, reportFilter, aiFixOnly, hasCveOnly, cvssMinFilter, searchQuery]);
+
+    const handleClearAllFilters = () => {
+        setSearchQuery('');
+        setStatusFilter('all');
+        setToolFilter('all');
+        setReportFilter('all');
+        setAiFixOnly(false);
+        setHasCveOnly(false);
+        setCvssMinFilter('all');
+        onClearFilter();
+    };
+
+    const handleSeveritySelect = (sev: string) => {
+        if (onSeverityFilter) {
+            onSeverityFilter(sev);
+        } else if (sev === 'all') {
+            onClearFilter();
+        }
+    };
 
     const excludedCount = findings.filter(f => f.excluded).length;
 
     return (
         <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
-            {/* Header bar */}
+            {/* ── Top Header Toolbar ─────────────────────────────────── */}
             <div className="p-3.5 sm:p-4 border-b border-[var(--border-default)] bg-[var(--bg-card)] flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 flex-wrap">
                     <span className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
@@ -221,18 +348,19 @@ export function ScanFindingsTable({
                     </span>
                     <span className="px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-xs font-bold text-[var(--text-secondary)]">
                         {!findingsLoading && (
-                            searchQuery
-                                ? `${displayFindings.length}/${filteredFindings.length}`
-                                : `${filteredFindings.length}${severityFilter !== 'all' ? ` ${severityFilter}` : ''}`
+                            activeFilterCount > 0
+                                ? `${displayFindings.length}/${findings.length}`
+                                : `${findings.length}`
                         )}
                     </span>
-                    {severityFilter !== 'all' && (
+                    {activeFilterCount > 0 && (
                         <button
                             type="button"
-                            onClick={onClearFilter}
-                            className="text-xs font-bold text-[var(--sev-high-text)] hover:underline cursor-pointer bg-transparent border-none ml-1"
+                            onClick={handleClearAllFilters}
+                            className="inline-flex items-center gap-1 text-xs font-bold text-[var(--sev-high-text)] hover:underline cursor-pointer bg-transparent border-none ml-1"
                         >
-                            ✕ Clear filter
+                            <FilterX size={12} />
+                            <span>Reset filters</span>
                         </button>
                     )}
                 </div>
@@ -259,6 +387,26 @@ export function ScanFindingsTable({
                             </button>
                         )}
                     </div>
+
+                    {/* Filter Toggle Button */}
+                    <button
+                        type="button"
+                        onClick={() => setShowFilters(prev => !prev)}
+                        className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer shadow-2xs ${
+                            showFilters || activeFilterCount > 0
+                                ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary-text)]'
+                                : 'bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                        title="Toggle filters panel"
+                    >
+                        <Filter size={13} />
+                        <span className="hidden sm:inline">Filters</span>
+                        {activeFilterCount > 0 && (
+                            <span className="size-4 rounded-full bg-[var(--accent-primary)] text-white font-mono text-[9px] font-bold flex items-center justify-center">
+                                {activeFilterCount}
+                            </span>
+                        )}
+                    </button>
 
                     {/* Column visibility dropdown */}
                     <div className="relative" ref={colMenuRef}>
@@ -346,6 +494,270 @@ export function ScanFindingsTable({
                 </div>
             </div>
 
+            {/* ── Interactive Filter Panel ───────────────────────────── */}
+            {showFilters && (
+                <div className="p-3 sm:p-3.5 bg-[var(--bg-elevated)] border-b border-[var(--border-default)] flex flex-col gap-2.5">
+                    {/* Severity Pills Row */}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mr-1 hidden sm:inline">
+                            Severity:
+                        </span>
+                        {(['all', ...SEV_ORDER] as const).map((sev) => {
+                            const isAll = sev === 'all';
+                            const isActive = (severityFilter || 'all') === sev;
+                            const count = severityCounts[sev] ?? 0;
+                            const cfg = !isAll ? SEVERITY_CONFIG[sev as SevKey] : null;
+
+                            return (
+                                <button
+                                    key={sev}
+                                    type="button"
+                                    onClick={() => handleSeveritySelect(sev)}
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
+                                        isActive
+                                            ? isAll
+                                                ? 'bg-[var(--bg-card)] text-[var(--accent-primary-text)] border-[var(--accent-border)] shadow-2xs'
+                                                : 'shadow-2xs font-bold'
+                                            : 'bg-[var(--bg-card)]/50 hover:bg-[var(--bg-card)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                                    }`}
+                                    style={
+                                        isActive && cfg
+                                            ? {
+                                                color: cfg.color,
+                                                backgroundColor: cfg.bg,
+                                                borderColor: cfg.border,
+                                            }
+                                            : undefined
+                                    }
+                                >
+                                    {cfg && (
+                                        <span
+                                            className="size-1.5 rounded-full shrink-0"
+                                            style={{ backgroundColor: cfg.color }}
+                                        />
+                                    )}
+                                    <span className="capitalize">{isAll ? 'All' : cfg?.label}</span>
+                                    <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
+                                        isActive ? 'bg-black/10 dark:bg-white/10' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+                                    }`}>
+                                        {count}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {/* Secondary Filters Bar (Status, Module, Report, Quick toggles) */}
+                    <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-[var(--border-subtle)]">
+                        {/* Status Filter */}
+                        <div className="relative">
+                            <select
+                                value={statusFilter}
+                                onChange={e => setStatusFilter(e.target.value as any)}
+                                className={`h-7.5 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer border appearance-none outline-none transition-colors ${
+                                    statusFilter !== 'all'
+                                        ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary-text)]'
+                                        : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)]'
+                                }`}
+                            >
+                                <option value="all">Status: All</option>
+                                <option value="open">Status: Open</option>
+                                <option value="fixed">Status: Fixed</option>
+                                <option value="accepted_risk">Status: Accepted Risk</option>
+                                <option value="false_positive">Status: False Positive</option>
+                            </select>
+                            <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                        </div>
+
+                        {/* Module / Tool Filter */}
+                        {availableTools.length > 0 && (
+                            <div className="relative">
+                                <select
+                                    value={toolFilter}
+                                    onChange={e => setToolFilter(e.target.value)}
+                                    className={`h-7.5 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer border appearance-none outline-none transition-colors ${
+                                        toolFilter !== 'all'
+                                            ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary-text)]'
+                                            : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)]'
+                                    }`}
+                                >
+                                    <option value="all">Module: All ({findings.length})</option>
+                                    {availableTools.map(([t, cnt]) => (
+                                        <option key={t} value={t}>
+                                            {getToolDisplayName(t)} ({cnt})
+                                        </option>
+                                    ))}
+                                </select>
+                                <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                            </div>
+                        )}
+
+                        {/* Report Filter */}
+                        <div className="relative">
+                            <select
+                                value={reportFilter}
+                                onChange={e => setReportFilter(e.target.value as any)}
+                                className={`h-7.5 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer border appearance-none outline-none transition-colors ${
+                                    reportFilter !== 'all'
+                                        ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary-text)]'
+                                        : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)]'
+                                }`}
+                            >
+                                <option value="all">Report: All</option>
+                                <option value="included">In Report ({findings.length - excludedCount})</option>
+                                <option value="excluded">Excluded ({excludedCount})</option>
+                            </select>
+                            <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                        </div>
+
+                        {/* CVSS Minimum Filter */}
+                        <div className="relative">
+                            <select
+                                value={cvssMinFilter}
+                                onChange={e => setCvssMinFilter(e.target.value as any)}
+                                className={`h-7.5 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer border appearance-none outline-none transition-colors ${
+                                    cvssMinFilter !== 'all'
+                                        ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary-text)]'
+                                        : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)]'
+                                }`}
+                            >
+                                <option value="all">CVSS: Any</option>
+                                <option value="9.0">CVSS ≥ 9.0 (Critical)</option>
+                                <option value="7.0">CVSS ≥ 7.0 (High+)</option>
+                                <option value="4.0">CVSS ≥ 4.0 (Medium+)</option>
+                            </select>
+                            <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                        </div>
+
+                        {/* AI Fix Quick Toggle */}
+                        {aiFixCount > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setAiFixOnly(prev => !prev)}
+                                className={`inline-flex items-center gap-1 h-7.5 px-2.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer shadow-2xs ${
+                                    aiFixOnly
+                                        ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
+                                        : 'bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border-[var(--border-default)] text-[var(--text-secondary)]'
+                                }`}
+                            >
+                                <Sparkles size={11} />
+                                <span>AI Fix</span>
+                                <span className={`text-[10px] font-mono px-1 rounded ${aiFixOnly ? 'bg-white/20 text-white' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'}`}>
+                                    {aiFixCount}
+                                </span>
+                            </button>
+                        )}
+
+                        {/* CVE Quick Toggle */}
+                        {cveCount > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setHasCveOnly(prev => !prev)}
+                                className={`inline-flex items-center gap-1 h-7.5 px-2.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer shadow-2xs ${
+                                    hasCveOnly
+                                        ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
+                                        : 'bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border-[var(--border-default)] text-[var(--text-secondary)]'
+                                }`}
+                            >
+                                <span>Has CVE</span>
+                                <span className={`text-[10px] font-mono px-1 rounded ${hasCveOnly ? 'bg-white/20 text-white' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'}`}>
+                                    {cveCount}
+                                </span>
+                            </button>
+                        )}
+                    </div>
+
+                    {/* Active Filter Chips Bar */}
+                    {activeFilterCount > 0 && (
+                        <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-[var(--border-subtle)] text-xs">
+                            <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                                Active:
+                            </span>
+
+                            {searchQuery && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
+                                    Search: &quot;{searchQuery}&quot;
+                                    <button type="button" onClick={() => setSearchQuery('')} className="hover:opacity-75 cursor-pointer bg-transparent border-none p-0">
+                                        <X size={10} />
+                                    </button>
+                                </span>
+                            )}
+
+                            {severityFilter && severityFilter !== 'all' && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] capitalize">
+                                    Sev: {severityFilter}
+                                    <button type="button" onClick={() => handleSeveritySelect('all')} className="hover:opacity-75 cursor-pointer bg-transparent border-none p-0">
+                                        <X size={10} />
+                                    </button>
+                                </span>
+                            )}
+
+                            {statusFilter !== 'all' && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] capitalize">
+                                    Status: {statusFilter.replace('_', ' ')}
+                                    <button type="button" onClick={() => setStatusFilter('all')} className="hover:opacity-75 cursor-pointer bg-transparent border-none p-0">
+                                        <X size={10} />
+                                    </button>
+                                </span>
+                            )}
+
+                            {toolFilter !== 'all' && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
+                                    Module: {getToolDisplayName(toolFilter)}
+                                    <button type="button" onClick={() => setToolFilter('all')} className="hover:opacity-75 cursor-pointer bg-transparent border-none p-0">
+                                        <X size={10} />
+                                    </button>
+                                </span>
+                            )}
+
+                            {reportFilter !== 'all' && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] capitalize">
+                                    Report: {reportFilter}
+                                    <button type="button" onClick={() => setReportFilter('all')} className="hover:opacity-75 cursor-pointer bg-transparent border-none p-0">
+                                        <X size={10} />
+                                    </button>
+                                </span>
+                            )}
+
+                            {cvssMinFilter !== 'all' && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
+                                    CVSS ≥ {cvssMinFilter}
+                                    <button type="button" onClick={() => setCvssMinFilter('all')} className="hover:opacity-75 cursor-pointer bg-transparent border-none p-0">
+                                        <X size={10} />
+                                    </button>
+                                </span>
+                            )}
+
+                            {aiFixOnly && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
+                                    AI Fix
+                                    <button type="button" onClick={() => setAiFixOnly(false)} className="hover:opacity-75 cursor-pointer bg-transparent border-none p-0">
+                                        <X size={10} />
+                                    </button>
+                                </span>
+                            )}
+
+                            {hasCveOnly && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
+                                    Has CVE
+                                    <button type="button" onClick={() => setHasCveOnly(false)} className="hover:opacity-75 cursor-pointer bg-transparent border-none p-0">
+                                        <X size={10} />
+                                    </button>
+                                </span>
+                            )}
+
+                            <button
+                                type="button"
+                                onClick={handleClearAllFilters}
+                                className="text-[11px] font-bold text-[var(--accent-primary-text)] hover:underline cursor-pointer bg-transparent border-none ml-auto p-0"
+                            >
+                                Clear all
+                            </button>
+                        </div>
+                    )}
+                </div>
+            )}
+
             {/* Exclusion notice */}
             {excludedCount > 0 && (
                 <div className="px-4 py-2 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-xs text-[var(--text-muted)] font-medium">
@@ -365,27 +777,20 @@ export function ScanFindingsTable({
                 </div>
             ) : displayFindings.length === 0 ? (
                 <div className="p-10 text-center">
-                    {searchQuery ? (
+                    {activeFilterCount > 0 ? (
                         <div>
                             <p className="text-sm font-semibold text-[var(--text-muted)] m-0">
-                                No findings matching &quot;{searchQuery}&quot;
+                                No findings match the active filters
                             </p>
                             <button
                                 type="button"
-                                onClick={() => setSearchQuery('')}
+                                onClick={handleClearAllFilters}
                                 className="mt-2 text-xs font-bold text-[var(--accent-primary-text)] hover:underline cursor-pointer bg-transparent border-none"
                             >
-                                Clear search
+                                Reset all filters
                             </button>
                         </div>
                     ) : currentStatus === 'completed' ? (() => {
-                        if (severityFilter !== 'all') {
-                            return (
-                                <p className="text-sm font-semibold text-[var(--text-muted)] m-0">
-                                    No {severityFilter} findings identified
-                                </p>
-                            );
-                        }
                         const summary = deriveExecutionSummary(currentStatus, toolStatuses, tools ?? []);
                         const txt = coverageZeroFindingsText(summary);
                         return (

@@ -683,11 +683,11 @@ function PrivacyCenterContent() {
           </div>
 
           <a
-            href="mailto:privacy@pentoolkit.com"
+            href="mailto:info@rivedix.com"
             className="inline-flex items-center gap-1.5 py-2 px-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-xs font-semibold text-foreground hover:bg-[var(--bg-hover)] transition shrink-0"
           >
             <EnvelopeSimple size={15} />
-            <span>privacy@pentoolkit.com</span>
+            <span>info@rivedix.com</span>
           </a>
         </div>
       </main>
