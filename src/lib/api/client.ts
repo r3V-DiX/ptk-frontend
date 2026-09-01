@@ -12,20 +12,28 @@ import { sessionStore } from "@/lib/store/sessionStore";
 // ============================================
 
 export function getApiBaseUrl(): string {
-  const envUrl = process.env.NEXT_PUBLIC_PTK_URL;
+  const envUrl = process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
+  let port = "8000";
+  try {
+    const parsed = new URL(envUrl);
+    port = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
+  } catch {
+    // fallback to 8000
+  }
+
   if (typeof window !== "undefined") {
     const currentHost = window.location.hostname;
     if (
-      (!envUrl || envUrl.includes("localhost") || envUrl.includes("127.0.0.1")) &&
+      (envUrl.includes("localhost") || envUrl.includes("127.0.0.1")) &&
       currentHost &&
       currentHost !== "localhost" &&
       currentHost !== "127.0.0.1"
     ) {
       const protocol = window.location.protocol;
-      return `${protocol}//${currentHost}:8000`;
+      return `${protocol}//${currentHost}:${port}`;
     }
   }
-  return envUrl || "http://localhost:8000";
+  return envUrl;
 }
 
 const PTK_BASE_URL  = process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";

@@ -47,13 +47,26 @@ export async function POST(req: Request) {
     });
 
     // 5. Forward to FastAPI backend (trying all standard internal/external endpoints)
+    const envUrl = process.env.NEXT_PUBLIC_PTK_URL;
+    let customPort = '8000';
+    try {
+      if (envUrl) {
+        const parsed = new URL(envUrl);
+        if (parsed.port) customPort = parsed.port;
+      }
+    } catch {}
+
     const candidateUrls = [
       process.env.INTERNAL_BACKEND_URL,
       process.env.BACKEND_URL,
       process.env.NEXT_PUBLIC_PTK_URL,
       process.env.PTK_API_URL,
+      `http://127.0.0.1:${customPort}`,
+      `http://localhost:${customPort}`,
       'http://127.0.0.1:8000',
       'http://localhost:8000',
+      'http://127.0.0.1:8002',
+      'http://localhost:8002',
       'http://backend:8000',
       'http://host.docker.internal:8000',
     ].filter(Boolean) as string[];
