@@ -69,7 +69,8 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            NEXT_PUBLIC_PTK_URL=${{ secrets.PROD_NEXT_PUBLIC_PTK_URL }}
+            NEXT_PUBLIC_PTK_URL=https://pentoolkit.com
+            NEXT_PUBLIC_API_URL=https://pentoolkit.com
             NODE_ENV=production
           cache-from: type=gha
           cache-to: type=gha,mode=max
