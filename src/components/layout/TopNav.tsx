@@ -101,7 +101,7 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
             const isId   = isIdSegment(seg);
 
             return (
-              <span key={`${seg}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexShrink: isLast ? 1 : 0, minWidth: 0 }}>
+              <span key={`${seg}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexShrink: 0, minWidth: 'max-content' }}>
                 {i > 0 && <span aria-hidden="true" className="sh-breadcrumb__sep">·</span>}
                 {isLast ? (
                   <span

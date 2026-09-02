@@ -44,8 +44,8 @@
   display:     flex;
   align-items: center;
   gap:         var(--space-sm);
-  min-width:   0;
-  flex:        1;
+  min-width:   max-content;
+  flex-shrink: 0;
 }
 
 .sh-icon-btn {
@@ -283,8 +283,8 @@
   display:     flex;
   align-items: center;
   gap:         var(--space-xs);
-  min-width:   0;
-  overflow:    hidden;
+  min-width:   max-content;
+  flex-shrink: 0;
 }
 
 .sh-breadcrumb__sep {
@@ -324,12 +324,8 @@
   font-family:    var(--font-sans);
   color:          var(--text-primary);
   letter-spacing: -0.015em;
-  overflow:       hidden;
-  text-overflow:  ellipsis;
   white-space:    nowrap;
-  max-width:      40vw;
-  flex-shrink:    1;
-  min-width:      0;
+  flex-shrink:    0;
 }
 
 .sh-breadcrumb__current--mono {
