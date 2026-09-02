@@ -227,12 +227,15 @@ export default function AdminBillingPage() {
                 </div>
               </div>
               <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                INR
+                INR / USD
               </span>
             </div>
             <div>
               <div className="text-3xl sm:text-4xl font-black tracking-tight text-emerald-400 tabular-nums font-mono mb-1">
                 ₹{(metrics?.total_volume_inr ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              </div>
+              <div className="text-xs font-mono font-semibold text-emerald-400/80 mb-1">
+                ≈ ${(metrics?.total_volume_usd ?? ((metrics?.total_volume_inr ?? 0) / 95)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
               </div>
               <span className="text-sm text-[var(--text-muted)] block">Captured payment receipts</span>
             </div>
@@ -261,6 +264,9 @@ export default function AdminBillingPage() {
             <div>
               <div className="text-3xl sm:text-4xl font-black tracking-tight text-indigo-400 tabular-nums font-mono mb-1">
                 ₹{(metrics?.estimated_mrr_inr ?? 0).toLocaleString('en-IN')}
+              </div>
+              <div className="text-xs font-mono font-semibold text-indigo-400/80 mb-1">
+                ≈ ${(metrics?.estimated_mrr_usd ?? ((metrics?.estimated_mrr_inr ?? 0) / 95)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD/mo
               </div>
               <span className="text-sm text-[var(--text-muted)] block">Recurring active subscriptions</span>
             </div>
@@ -294,7 +300,7 @@ export default function AdminBillingPage() {
             </div>
             <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
               <span>Integration</span>
-              <span className="text-cyan-400 font-bold text-xs">Razorpay Gateway</span>
+              <span className="text-cyan-400 font-bold text-xs">Razorpay Multi-Currency</span>
             </div>
           </div>
 
@@ -328,6 +334,42 @@ export default function AdminBillingPage() {
             </div>
           </div>
         </div>
+
+        {/* Currency Breakdown Bar */}
+        {metrics?.currency_breakdown && Object.keys(metrics.currency_breakdown).length > 0 && (
+          <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xs flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">Multi-Currency Inflow:</span>
+              <div className="flex flex-wrap items-center gap-2">
+                {Object.entries(metrics.currency_breakdown).map(([cKey, cData]) => {
+                  const symbol =
+                    cKey === 'USD' ? '$' :
+                    cKey === 'EUR' ? '€' :
+                    cKey === 'GBP' ? '£' :
+                    cKey === 'AED' ? 'AED ' :
+                    cKey === 'CAD' ? 'C$' :
+                    cKey === 'AUD' ? 'A$' :
+                    cKey === 'SGD' ? 'S$' : '₹';
+                  return (
+                    <span
+                      key={cKey}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
+                    >
+                      <span className="text-[var(--text-muted)]">{cKey}:</span>
+                      <span className="text-emerald-400">
+                        {symbol}{cData.volume.toLocaleString(cKey === 'INR' ? 'en-IN' : 'en-US', { minimumFractionDigits: cKey === 'INR' ? 0 : 2 })}
+                      </span>
+                      <span className="text-[10px] text-[var(--text-muted)] font-normal">({cData.count} tx)</span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+            <span className="text-[11px] font-mono text-[var(--text-muted)]">
+              Auto-normalized to INR base
+            </span>
+          </div>
+        )}
       </section>
 
       {/* ── 3. Tabs & Filter Controls ───────────────────────────────────────────── */}
@@ -550,7 +592,29 @@ export default function AdminBillingPage() {
 
 
                         <td className="px-6 py-4.5 font-mono font-black text-sm text-[var(--text-primary)] whitespace-nowrap">
-                          ₹{tx.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          <div className="flex items-center gap-1.5">
+                            <span>
+                              {(() => {
+                                const code = (tx.currency || 'INR').toUpperCase();
+                                const symbol =
+                                  code === 'USD' ? '$' :
+                                  code === 'EUR' ? '€' :
+                                  code === 'GBP' ? '£' :
+                                  code === 'AED' ? 'AED ' :
+                                  code === 'CAD' ? 'C$' :
+                                  code === 'AUD' ? 'A$' :
+                                  code === 'SGD' ? 'S$' : '₹';
+                                const num = Number(tx.amount || 0);
+                                const formattedNum = code === 'INR'
+                                  ? num.toLocaleString('en-IN', { maximumFractionDigits: 0 })
+                                  : num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                return `${symbol}${formattedNum}`;
+                              })()}
+                            </span>
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+                              {(tx.currency || 'INR').toUpperCase()}
+                            </span>
+                          </div>
                         </td>
 
                         <td className="px-6 py-4.5 font-mono text-xs text-[var(--text-muted)] whitespace-nowrap">
@@ -814,9 +878,24 @@ export default function AdminBillingPage() {
                   <strong className="text-indigo-400 text-sm font-mono block mt-0.5">{selectedTransaction.plan_id}</strong>
                 </div>
                 <div>
-                  <span className="text-xs uppercase font-bold text-[var(--text-muted)] block">Amount (INR)</span>
+                  <span className="text-xs uppercase font-bold text-[var(--text-muted)] block">Amount (Paid)</span>
                   <strong className="text-emerald-400 text-sm font-mono font-black block mt-0.5">
-                    ₹{selectedTransaction.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    {(() => {
+                      const code = (selectedTransaction.currency || 'INR').toUpperCase();
+                      const symbol =
+                        code === 'USD' ? '$' :
+                        code === 'EUR' ? '€' :
+                        code === 'GBP' ? '£' :
+                        code === 'AED' ? 'AED ' :
+                        code === 'CAD' ? 'C$' :
+                        code === 'AUD' ? 'A$' :
+                        code === 'SGD' ? 'S$' : '₹';
+                      const num = Number(selectedTransaction.amount || 0);
+                      const formattedNum = code === 'INR'
+                        ? num.toLocaleString('en-IN', { maximumFractionDigits: 0 })
+                        : num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                      return `${symbol}${formattedNum} ${code}`;
+                    })()}
                   </strong>
                 </div>
               </div>

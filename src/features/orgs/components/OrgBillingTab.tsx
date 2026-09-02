@@ -33,6 +33,8 @@ import type { PlanTier } from '@/types/entitlements.types';
 
 import { ptkClient } from '@/lib/api/client';
 import { useToast } from '@/contexts/toast-context';
+import { useCurrency } from '@/contexts/currency-context';
+import { CurrencySelector } from '@/components/ui/CurrencySelector';
 
 interface Props {
   org: Org;
@@ -48,6 +50,7 @@ const TIER_COLORS: Record<string, string> = {
 export function OrgBillingTab({ org, myRole }: Props) {
   const { data: policy, isLoading, isError, error, refetch } = useOrganizationPolicy(org.id);
   const { plans: businessPlans, loading: plansLoading } = useOnboardingPlans('business');
+  const { currency, formatAmount } = useCurrency();
   const [updatingPlan, setUpdatingPlan] = React.useState<string | null>(null);
   const isOwner = myRole === 'owner' || myRole === 'admin';
   const { success: showSuccess, error: showError } = useToast();
@@ -60,12 +63,13 @@ export function OrgBillingTab({ org, myRole }: Props) {
           planId: targetPlanId,
           planName: planName,
           organizationId: org.id,
+          currency: currency,
           onSuccess: async () => {
             showSuccess(`Plan upgraded to ${planName} successfully!`);
             await refetch();
           },
           onError: (errMsg) => {
-            showError('Payment Failed', errMsg);
+            showError(errMsg);
           },
           onDismiss: () => {
             setUpdatingPlan(null);
@@ -79,7 +83,7 @@ export function OrgBillingTab({ org, myRole }: Props) {
       await refetch();
     } catch (err: any) {
       const msg = err?.response?.data?.error?.message || err?.message || 'Failed to update plan';
-      showError('Plan Update Failed', msg);
+      showError(msg);
     } finally {
       setUpdatingPlan(null);
     }
@@ -271,7 +275,7 @@ export function OrgBillingTab({ org, myRole }: Props) {
 
       {/* ── Plan Comparison Grid ── */}
       <div className="space-y-4 pt-2">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-[var(--border-subtle)]">
           <div>
             <h3 className="text-sm font-bold text-[var(--text-primary)] tracking-tight m-0">
               Subscription Tiers &amp; Capabilities
@@ -280,108 +284,123 @@ export function OrgBillingTab({ org, myRole }: Props) {
               Select a tier that matches your security testing workload and compliance requirements.
             </p>
           </div>
-          <span className="text-[11px] font-mono text-[var(--text-muted)]">
-            V2 Entitlements Architecture
-          </span>
+          <div className="flex items-center gap-3">
+            <CurrencySelector variant="dropdown" />
+            <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">
+              V2 Entitlements Architecture
+            </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
-          {businessPlans.map((planDef) => {
-            const planTierLower = (planDef.tier || 'free').toLowerCase() as PlanTier;
-            const isCurrent = (policy.plan?.id === planDef.id) || (currentTier === planTierLower && !policy.plan?.id);
-            const planColor = TIER_COLORS[planTierLower] || 'var(--accent-primary)';
-            return (
-              <div
-                key={planDef.id || planDef.tier}
-                className={`p-6 rounded-xl border flex flex-col justify-between relative transition-all shadow-xs ${
-                  isCurrent
-                    ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]'
-                    : 'bg-[var(--bg-card)] border-[var(--border-default)] hover:border-[var(--border-strong)]'
-                }`}
-              >
-                {/* Active Plan Pill */}
-                {isCurrent && (
-                  <span className="absolute top-4 right-4 text-[9px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-xs">
-                    Current Plan
-                  </span>
-                )}
+          {(() => {
+            const tierWeight: Record<string, number> = { free: 0, pro: 1, enterprise: 2 };
+            const sortedPlans = [...businessPlans].sort(
+              (a, b) =>
+                (tierWeight[a.tier?.toLowerCase() || ''] ?? 99) -
+                (tierWeight[b.tier?.toLowerCase() || ''] ?? 99)
+            );
 
-                <div className="space-y-4">
-                  <div>
-                    <span
-                      className="text-[10px] font-bold uppercase tracking-widest block"
-                      style={{ color: planColor }}
-                    >
-                      {planDef.name}
+            return sortedPlans.map((planDef) => {
+              const planTierLower = (planDef.tier || 'free').toLowerCase() as PlanTier;
+              const isCurrent =
+                policy.plan?.id === planDef.id || (currentTier === planTierLower && !policy.plan?.id);
+              const planColor = TIER_COLORS[planTierLower] || 'var(--accent-primary)';
+              const isEnterprise = planTierLower === 'enterprise';
+              const isFree = planTierLower === 'free';
+              const displayPrice =
+                isEnterprise && (!planDef.priceMonthly || planDef.priceMonthly === 0)
+                  ? 'Custom Enterprise'
+                  : isFree
+                  ? `${formatAmount(0)} / mo`
+                  : `${formatAmount(planDef.priceMonthly || 0)} / mo`;
+
+              return (
+                <div
+                  key={planDef.id || planDef.tier}
+                  className={`p-6 rounded-xl border flex flex-col justify-between relative transition-all shadow-xs ${
+                    isCurrent
+                      ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]'
+                      : 'bg-[var(--bg-card)] border-[var(--border-default)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
+                  {/* Active Plan Pill */}
+                  {isCurrent && (
+                    <span className="absolute top-4 right-4 text-[9px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-xs">
+                      Current Plan
                     </span>
-                    <div className="text-2xl font-black text-[var(--text-primary)] font-mono tracking-tight mt-1">
-                      {planDef.priceLabel}
+                  )}
+
+                  <div className="space-y-4">
+                    <div>
+                      <span
+                        className="text-[10px] font-bold uppercase tracking-widest block"
+                        style={{ color: planColor }}
+                      >
+                        {planDef.name}
+                      </span>
+                      <div className="text-2xl font-black text-[var(--text-primary)] font-mono tracking-tight mt-1">
+                        {displayPrice}
+                      </div>
+                      {planDef.tagline && (
+                        <p className="text-xs text-[var(--text-muted)] mt-1 line-clamp-2">
+                          {planDef.tagline}
+                        </p>
+                      )}
                     </div>
-                    {planDef.tagline && (
-                      <p className="text-xs text-[var(--text-muted)] mt-1 line-clamp-2">
-                        {planDef.tagline}
-                      </p>
-                    )}
+
+                    <ul className="space-y-2.5 text-xs text-[var(--text-secondary)] pt-2 border-t border-[var(--border-subtle)]">
+                      {planDef.features.map((feat) => (
+                        <li key={feat} className="flex items-start gap-2 leading-snug">
+                          <CheckCircle2
+                            size={14}
+                            className="mt-0.5 flex-shrink-0 text-[var(--status-success)]"
+                          />
+                          <span className="text-[11px] text-[var(--text-secondary)]">{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
 
-                  <ul className="space-y-2.5 text-xs text-[var(--text-secondary)] pt-2 border-t border-[var(--border-subtle)]">
-                    {planDef.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2 leading-snug">
-                        <CheckCircle2
-                          size={14}
-                          className="mt-0.5 flex-shrink-0 text-[var(--status-success)]"
-                        />
-                        <span className="text-[11px] text-[var(--text-secondary)]">{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="pt-5 mt-5 border-t border-[var(--border-subtle)]">
-                  {isCurrent ? (
-                    <div className="w-full py-2 text-center text-xs font-semibold text-[var(--accent-primary-text)] bg-[var(--bg-card)] border border-[var(--accent-border)] rounded-lg">
-                      Active Workspace Tier
-                    </div>
-                  ) : planTierLower === 'enterprise' ? (
-                    <div className="flex flex-col gap-2">
+                  <div className="pt-5 mt-5 border-t border-[var(--border-subtle)]">
+                    {isCurrent ? (
+                      <div className="w-full py-2.5 text-center text-xs font-semibold text-[var(--accent-primary-text)] bg-[var(--bg-card)] border border-[var(--accent-border)] rounded-lg">
+                        Active Workspace Tier
+                      </div>
+                    ) : isEnterprise ? (
+                      <div className="flex flex-col gap-2">
+                        <a
+                          href="mailto:sales@pentoolkit.com?subject=Pentoolkit%20Enterprise%20Plan%20Inquiry"
+                          className="w-full py-2.5 flex items-center justify-center gap-1.5 text-xs font-bold text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded-lg transition-colors shadow-xs"
+                        >
+                          Contact Enterprise Sales <ArrowUpRight size={13} />
+                        </a>
+                      </div>
+                    ) : (
                       <button
                         type="button"
                         disabled={!isOwner || updatingPlan !== null}
                         onClick={() => handlePlanChange(planDef.id, planDef.name, planDef.priceMonthly)}
-                        className="w-full py-2 flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--status-warning)] bg-[var(--warning-dim)] hover:bg-[var(--warning-border)] border border-[var(--warning-border)] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                        className="w-full py-2.5 flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] rounded-lg transition-colors shadow-xs cursor-pointer disabled:opacity-50"
                       >
-                        {updatingPlan === planDef.id ? 'Switching...' : `Upgrade to ${planDef.name}`} <Sparkles size={13} />
+                        {updatingPlan === planDef.id ? (
+                          'Updating Plan...'
+                        ) : (
+                          <>
+                            {(planDef.priceMonthly ?? 0) > 0
+                              ? `Upgrade to ${planDef.name} (${formatAmount(planDef.priceMonthly || 0)} / mo)`
+                              : `Switch to ${planDef.name}`}{' '}
+                            <Zap size={13} />
+                          </>
+                        )}
                       </button>
-                      <a
-                        href="mailto:sales@pentoolkit.com?subject=Pentoolkit%20Enterprise%20Plan"
-                        className="w-full py-1 text-center text-[10px] text-[var(--text-muted)] hover:underline flex items-center justify-center gap-1"
-                      >
-                        Custom Enterprise SLA <ArrowUpRight size={11} />
-                      </a>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={!isOwner || updatingPlan !== null}
-                      onClick={() => handlePlanChange(planDef.id, planDef.name, planDef.priceMonthly)}
-                      className="w-full py-2 flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--text-inverse)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] rounded-lg transition-colors shadow-xs cursor-pointer disabled:opacity-50"
-                    >
-                      {updatingPlan === planDef.id ? (
-                        'Updating Plan...'
-                      ) : (
-                        <>
-                          {(planDef.priceMonthly ?? 0) > 0 ? `Upgrade to ${planDef.name} (${planDef.priceLabel})` : `Switch to ${planDef.name}`} <Zap size={13} />
-                        </>
-                      )}
-                    </button>
-                  )}
-
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            });
+          })()}
         </div>
-
       </div>
 
       {/* ── Enterprise Custom SLA Banner ── */}
@@ -395,7 +414,7 @@ export function OrgBillingTab({ org, myRole }: Props) {
           </p>
         </div>
         <a
-          href="mailto:sales@rkavach.com?subject=Pentoolkit%20Enterprise%20Inquiry"
+          href="mailto:sales@pentoolkit.com?subject=Pentoolkit%20Enterprise%20Inquiry"
           className="px-4 py-2.5 bg-[var(--status-warning)] hover:opacity-90 text-[var(--bg-primary)] text-xs font-bold rounded-lg transition-all flex-shrink-0 flex items-center gap-1.5 shadow-sm"
         >
           Contact Enterprise Sales <ArrowUpRight size={13} />

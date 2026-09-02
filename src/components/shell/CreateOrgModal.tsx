@@ -1,18 +1,17 @@
 'use client';
 
 import { useState, useRef, useCallback } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, UploadCloud, X, Image as ImageIcon } from 'lucide-react';
 import { orgService } from '@/features/orgs/services/org.service';
-
+import { OrgAvatar } from '@/components/ui/ptk/OrgAvatar';
 import { useAuth } from '@/contexts/auth-context';
 import { isPublicEmailDomain } from '@/lib/auth/emailDomain';
 
+import { processLogoImageFile } from '@/lib/utils/image';
+
 // ─── CreateOrgModal ──────────────────────────────────────────────────────────
-// Presentational modal that creates a V2 organization. Shared by OrgSwitcher
-// (member switching to a brand-new org) and the personal empty state (a user
-// with zero memberships creating their first org). All org-creation logic that
-// is NOT org-specific — the form + the createV2Org call — lives here; the
-// parent supplies the post-create behavior via `onCreated(orgId)`.
+// Modal that creates a V2 organization with optional branding logo upload.
+// Shared by OrgSwitcher and onboarding triggers.
 
 interface CreateOrgModalProps {
   onClose:   () => void;
@@ -21,12 +20,32 @@ interface CreateOrgModalProps {
 
 export function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
   const { user } = useAuth();
-  const [name,    setName]    = useState('');
-  const [saving,  setSaving]  = useState(false);
-  const [err,     setErr]     = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isPublicEmail = isPublicEmailDomain(user?.email);
+
+  const handleLogoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setErr(null);
+      const dataUri = await processLogoImageFile(file);
+      setLogoUrl(dataUri);
+    } catch (err: unknown) {
+      setErr(err instanceof Error ? err.message : 'Failed to process logo image.');
+    }
+  };
+
+  const removeLogo = () => {
+    setLogoUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
 
   const submit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,6 +60,7 @@ export function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
       const result = await orgService.createV2Org({
         name: name.trim(),
         description: null,
+        logo_url: logoUrl,
         plan: null,
         data_residency: null,
       });
@@ -53,83 +73,118 @@ export function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
     } finally {
       setSaving(false);
     }
-  }, [name, onCreated, isPublicEmail]);
+  }, [name, logoUrl, onCreated, isPublicEmail]);
 
   return (
     <div
-      style={{
-        position: 'fixed', inset: 0, zIndex: 'var(--z-dialog)',
-        background: 'var(--bg-overlay)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}
+      className="fixed inset-0 z-[var(--z-dialog)] bg-[var(--bg-overlay)] backdrop-blur-xs flex items-center justify-center p-4 animate-fadeUp"
       onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div style={{
-        background: 'var(--bg-card)', borderRadius: 'var(--radius-xl)',
-        border: '1px solid var(--border-default)', boxShadow: 'var(--shadow-xl)',
-        padding: 28, width: 400, maxWidth: '90vw',
-      }}>
-        <h2 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>
-          Create organization
-        </h2>
-        <p style={{ margin: '0 0 20px', fontSize: 12, color: 'var(--text-muted)' }}>
-          Teams in an org share scans, findings, and targets.
-        </p>
-
-        <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-default)] shadow-xl p-6 w-full max-w-md space-y-5">
+        <div className="flex items-start justify-between pb-3 border-b border-[var(--border-subtle)]">
           <div>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Name
+            <h2 className="text-base font-bold text-[var(--text-primary)] m-0">
+              Create Organization
+            </h2>
+            <p className="text-xs text-[var(--text-muted)] mt-1">
+              Teams in an organization share scans, targets, reports, and AI insights.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded-lg hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <form onSubmit={submit} className="space-y-4">
+          {/* Logo Branding Section */}
+          <div>
+            <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-2 uppercase tracking-wider">
+              Company Logo (Optional)
+            </label>
+            <div className="flex items-center gap-4 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+              <OrgAvatar name={name || 'Org'} logoUrl={logoUrl} size={50} showDot={false} />
+              
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] text-xs font-semibold text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
+                  >
+                    <UploadCloud size={13} className="text-[var(--accent-primary-text)]" />
+                    {logoUrl ? 'Change Logo' : 'Upload Logo'}
+                  </button>
+                  {logoUrl && (
+                    <button
+                      type="button"
+                      onClick={removeLogo}
+                      className="px-2 py-1.5 rounded-lg text-xs font-medium text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical-bg)] transition-colors cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <p className="text-[10px] text-[var(--text-muted)] leading-tight m-0">
+                  Square PNG, JPG, SVG or WebP up to 2MB.
+                </p>
+              </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                onChange={handleLogoFile}
+                className="hidden"
+              />
+            </div>
+          </div>
+
+          {/* Organization Name Field */}
+          <div>
+            <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1.5 uppercase tracking-wider">
+              Organization Name <span className="text-[var(--status-error)]">*</span>
             </label>
             <input
               ref={nameRef}
               value={name}
               onChange={e => setName(e.target.value)}
-              placeholder="Acme Security"
+              placeholder="e.g., Acme Security Corp"
               maxLength={80}
               required
               autoFocus
-              style={{
-                width: '100%', boxSizing: 'border-box',
-                padding: '8px 12px', fontSize: 13, borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--border-default)', background: 'var(--bg-input)',
-                color: 'var(--text-primary)', outline: 'none',
-              }}
+              className="w-full px-3.5 py-2 text-xs font-medium rounded-xl border border-[var(--border-default)] focus:border-[var(--accent-primary)] bg-[var(--bg-input)] text-[var(--text-primary)] outline-none transition-all"
             />
-            <p style={{ margin: '4px 0 0', fontSize: 10, color: 'var(--text-muted)' }}>
-              Slug will be auto-generated from the name (e.g., pentoolkit.rkavach.com/acme-security)
+            <p className="text-[10px] text-[var(--text-muted)] mt-1.5">
+              URL slug will be auto-generated from the name.
             </p>
           </div>
 
           {err && (
-            <p style={{ margin: 0, fontSize: 12, color: 'var(--status-error)' }}>{err}</p>
+            <div className="p-3 rounded-xl bg-[var(--sev-high-bg)] border border-[var(--sev-high-border)] text-xs text-[var(--sev-high-text)] leading-relaxed">
+              {err}
+            </div>
           )}
 
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
             <button
               type="button"
               onClick={onClose}
-              style={{
-                padding: '7px 16px', fontSize: 13, borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--border-default)', background: 'none',
-                color: 'var(--text-secondary)', cursor: 'pointer',
-              }}
+              className="px-4 py-2 text-xs font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition-all cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving || !name.trim()}
-              style={{
-                padding: '7px 16px', fontSize: 13, borderRadius: 'var(--radius-md)',
-                border: 'none', background: 'var(--accent-primary)',
-                color: 'var(--text-inverse)', cursor: saving ? 'wait' : 'pointer',
-                display: 'flex', alignItems: 'center', gap: 6,
-                opacity: !name.trim() ? 0.5 : 1,
-              }}
+              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-bold rounded-xl bg-[var(--accent-primary)] hover:opacity-90 text-[var(--text-inverse)] shadow-sm disabled:opacity-50 transition-all cursor-pointer"
             >
-              {saving && <Loader2 size={12} strokeWidth={2} style={{ animation: 'sh-spin 0.8s linear infinite' }} />}
-              Create
+              {saving && <Loader2 size={13} className="animate-spin" />}
+              Create Workspace
             </button>
           </div>
         </form>

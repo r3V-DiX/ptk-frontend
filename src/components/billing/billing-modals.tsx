@@ -4,11 +4,12 @@
 
 import React from 'react';
 import { CheckCircle, X, WarningCircle, ArrowRight, SpinnerGap } from '@phosphor-icons/react';
+import { useCurrency, type CurrencyCode } from '@/contexts/currency-context';
 import type { PlanItem } from './billing-pricing-cards';
 
 interface OrderReviewModalProps {
   plan: PlanItem | null;
-  currency: 'USD' | 'INR';
+  currency?: CurrencyCode;
   annualBilling: boolean;
   loading: boolean;
   onConfirm: () => Promise<void>;
@@ -17,17 +18,16 @@ interface OrderReviewModalProps {
 
 export function OrderReviewModal({
   plan,
-  currency,
   annualBilling,
   loading,
   onConfirm,
   onCancel,
 }: OrderReviewModalProps) {
+  const { formatAmount } = useCurrency();
   if (!plan) return null;
 
-  const baseMonthly = currency === 'USD' ? plan.monthlyPriceUsd : plan.monthlyPriceInr;
+  const baseMonthly = plan.monthlyPriceInr;
   const effectivePrice = annualBilling ? Math.round(baseMonthly * 0.8) : baseMonthly;
-  const currencySymbol = currency === 'USD' ? '$' : '₹';
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
@@ -60,7 +60,7 @@ export function OrderReviewModal({
           <div className="flex justify-between items-center pt-2 border-t border-[var(--border-subtle)]">
             <span className="text-sm font-bold text-[var(--text-primary)]">Total Due</span>
             <strong className="text-lg font-black font-mono text-indigo-400">
-              {currencySymbol}{effectivePrice} {currency} / mo
+              {formatAmount(effectivePrice)} / mo
             </strong>
           </div>
         </div>

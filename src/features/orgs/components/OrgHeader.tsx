@@ -49,7 +49,7 @@ export function OrgHeader({
         {/* Left Side: Org Brand & Identity Details */}
         <div className="flex items-center gap-4 min-w-0">
           <div className="relative flex-shrink-0">
-            <OrgAvatar name={org.name} size={52} />
+            <OrgAvatar name={org.name} logoUrl={org.logo_url} size={52} />
             <span
               className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-[var(--status-success)] border-2 border-[var(--bg-card)] shadow-xs"
               title="Active Organization Workspace"

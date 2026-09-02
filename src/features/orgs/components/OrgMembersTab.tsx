@@ -220,6 +220,7 @@ function MemberRow({
   updatingId,
   onRoleChange,
   onRemove,
+  currentUser,
 }: {
   member: OrgMember;
   isMe: boolean;
@@ -227,21 +228,39 @@ function MemberRow({
   updatingId: string | null;
   onRoleChange: (membershipId: string, role: string) => void;
   onRemove: (m: OrgMember) => void;
+  currentUser?: any;
 }) {
   const isOwner = member.role === 'owner';
   const canEdit = canManage && !isOwner && !isMe;
   const membershipKey = member.membership_id || member.user_id;
   const updating = updatingId === membershipKey;
 
+  // Derive professional display name and email
+  const isMeFullName = isMe
+    ? (currentUser?.name || currentUser?.full_name || (currentUser?.firstName ? `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() : null))
+    : null;
+  const isMeEmail = isMe ? (currentUser?.email || currentUser?.primary_email) : null;
+
+  const rawName = (member.user_name && !member.user_name.includes('-') && member.user_name.length < 50)
+    ? member.user_name
+    : isMeFullName;
+
+  const rawEmail = (member.user_email && !member.user_email.endsWith('@member') && member.user_email.includes('@'))
+    ? member.user_email
+    : isMeEmail;
+
+  const displayName = rawName || (rawEmail ? rawEmail.split('@')[0] : (isMe ? 'You' : 'Workspace Member'));
+  const displayEmail = rawEmail;
+
   return (
     <div className="px-5 py-4 flex items-center justify-between gap-4 hover:bg-[var(--bg-elevated)] transition-colors">
       {/* Identity */}
       <div className="flex items-center gap-3 min-w-0">
-        <OrgAvatar name={member.user_name || member.user_email} size={36} />
+        <OrgAvatar name={displayName} size={36} />
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-bold text-[var(--text-primary)] truncate">
-              {member.user_name || member.user_email.split('@')[0]}
+              {displayName}
             </span>
             {isMe && (
               <span className="text-[10px] font-semibold px-2 py-0.2 rounded-full bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
@@ -249,9 +268,11 @@ function MemberRow({
               </span>
             )}
           </div>
-          <span className="text-xs text-[var(--text-muted)] truncate block font-mono">
-            {member.user_email}
-          </span>
+          {displayEmail && (
+            <span className="text-xs text-[var(--text-muted)] truncate block font-mono">
+              {displayEmail}
+            </span>
+          )}
         </div>
       </div>
 
@@ -260,7 +281,7 @@ function MemberRow({
         {canEdit ? (
           <div className="flex items-center gap-2">
             <select
-              aria-label={`Change role for ${member.user_email}`}
+              aria-label={`Change role for ${displayName}`}
               value={member.role}
               disabled={updating}
               onChange={(e) => onRoleChange(membershipKey, e.target.value)}
@@ -593,6 +614,7 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
                 updatingId={updatingId}
                 onRoleChange={changeRole}
                 onRemove={setRemoveTarget}
+                currentUser={user}
               />
             ))
           )}

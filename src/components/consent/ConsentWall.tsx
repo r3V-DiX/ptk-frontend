@@ -342,7 +342,7 @@ export function ConsentWall() {
           <p className="text-[10px] text-center text-muted-foreground leading-relaxed">
             By accepting, you agree to our{' '}
             <a
-              href="https://www.rivedix.com/privacy-policy"
+              href="/privacy-policy"
               target="_blank"
               rel="noopener noreferrer"
               className="text-[var(--accent-primary)] hover:underline font-medium"
@@ -351,7 +351,7 @@ export function ConsentWall() {
             </a>{' '}
             and{' '}
             <a
-              href="https://www.rivedix.com/terms-and-conditions"
+              href="/terms-and-conditions"
               target="_blank"
               rel="noopener noreferrer"
               className="text-[var(--accent-primary)] hover:underline font-medium"

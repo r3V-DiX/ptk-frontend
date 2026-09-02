@@ -4,14 +4,13 @@
 
 import React from 'react';
 import { CreditCard, Sparkle, Tag } from '@phosphor-icons/react';
+import { CurrencySelector } from '@/components/ui/CurrencySelector';
 
 interface BillingHeaderProps {
   isOrgWorkspace: boolean;
   planName: string;
   planTier: string;
   isPlatformAdmin: boolean;
-  currency: 'USD' | 'INR';
-  onCurrencyChange: (c: 'USD' | 'INR') => void;
   annualBilling: boolean;
   onAnnualBillingChange: (a: boolean) => void;
 }
@@ -21,8 +20,6 @@ export function BillingHeader({
   planName,
   planTier,
   isPlatformAdmin,
-  currency,
-  onCurrencyChange,
   annualBilling,
   onAnnualBillingChange,
 }: BillingHeaderProps) {
@@ -50,34 +47,11 @@ export function BillingHeader({
 
         {/* Currency & Annual Toggle Controls */}
         <div className="flex items-center gap-3 flex-wrap self-start lg:self-auto">
-          {/* Currency Toggle */}
-          <div className="inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
-            <button
-              type="button"
-              onClick={() => onCurrencyChange('USD')}
-              className={`px-3 py-1 text-xs font-bold font-mono rounded-lg transition-all cursor-pointer border-none ${
-                currency === 'USD'
-                  ? 'bg-[var(--bg-card)] text-indigo-400 shadow-2xs'
-                  : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              $ USD
-            </button>
-            <button
-              type="button"
-              onClick={() => onCurrencyChange('INR')}
-              className={`px-3 py-1 text-xs font-bold font-mono rounded-lg transition-all cursor-pointer border-none ${
-                currency === 'INR'
-                  ? 'bg-[var(--bg-card)] text-indigo-400 shadow-2xs'
-                  : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              ₹ INR
-            </button>
-          </div>
+          {/* Multi-Currency Dropdown Selector */}
+          <CurrencySelector variant="dropdown" align="right" />
 
           {/* Annual Billing Toggle */}
-          <div className="inline-flex items-center gap-2 p-1 pl-3 pr-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs">
+          <div className="inline-flex items-center gap-2 p-1 pl-3 pr-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs shadow-2xs">
             <span className="font-semibold text-[var(--text-secondary)]">Annual</span>
             <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
               Save 20%

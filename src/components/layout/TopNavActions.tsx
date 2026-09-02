@@ -97,11 +97,16 @@ function QuickActions() {
   );
 }
 
+import { useOrgs } from '@/features/orgs/hooks/useOrgs';
+import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
+
 // ─── TopNavActions ────────────────────────────────────────────────────────────
 
 export function TopNavActions() {
   const router = useRouter();
   const { user, isPlatformAdmin, orgRole, logout } = useAuth();
+  const { activeOrg } = useOrgs();
+  const { isPersonalContext } = usePersonalContext();
   const { openCommandPalette } = useShellStore();
 
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -111,11 +116,21 @@ export function TopNavActions() {
   const fullName = getFullName(user);
   const initials = fullName.trim().split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() || 'U';
   const email = user?.email ?? '';
+
+  const rawRole = activeOrg?.my_role || orgRole || '';
+  const cleanOrgRole = rawRole.toLowerCase().replace(/^role_/, '').trim();
+  const formattedOrgRole =
+    cleanOrgRole === 'owner' ? 'Owner'
+    : cleanOrgRole === 'admin' ? 'Admin'
+    : cleanOrgRole === 'analyst' || cleanOrgRole === 'member' ? 'Analyst'
+    : cleanOrgRole === 'viewer' ? 'Viewer'
+    : 'Member';
+
   const role = isPlatformAdmin
     ? 'Platform Admin'
-    : orgRole
-    ? `Org ${orgRole.charAt(0).toUpperCase() + orgRole.slice(1)}`
-    : 'User';
+    : isPersonalContext
+    ? 'Personal Account'
+    : formattedOrgRole;
 
   useEffect(() => {
     const onMouse = (e: MouseEvent) => {
@@ -217,8 +232,8 @@ export function TopNavActions() {
               aria-label="User menu"
             >
               {/* User Identity Header */}
-              <div className="p-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] rounded-xl flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[var(--accent-primary)] text-[var(--text-inverse)] flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-2xs">
+              <div className="p-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] rounded-xl flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[var(--accent-primary)] text-[var(--text-inverse)] flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-2xs mt-0.5">
                   {initials}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -228,6 +243,19 @@ export function TopNavActions() {
                   <p className="text-[11px] text-[var(--text-muted)] m-0 truncate font-mono">
                     {email}
                   </p>
+                  <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                    {!isPersonalContext && activeOrg ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[10px] font-bold text-[var(--accent-primary-text)] truncate max-w-[170px]">
+                        <span>{formattedOrgRole}</span>
+                        <span className="text-[var(--text-muted)]">•</span>
+                        <span className="truncate text-[var(--text-secondary)]">{activeOrg.name}</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg-card)] border border-[var(--border-default)] text-[10px] font-medium text-[var(--text-muted)]">
+                        <span>Personal Workspace</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 

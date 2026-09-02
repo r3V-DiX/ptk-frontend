@@ -85,9 +85,9 @@ export function PlanUsageModal({ open, onClose, policy, triggerRef }: PlanUsageM
 
   if (!open) return null;
 
-  const planTier = (policy?.plan?.tier ?? 'FREE').toUpperCase();
-  const planName = policy?.plan?.name ?? (planTier === 'FREE' ? 'Community Free' : `${planTier} Plan`);
   const isOrgWorkspace = policy?.scope === 'organization' || (!policy?.scope && Boolean(policy?.organization_id && !policy?.organization_id.startsWith('personal')));
+  const planTier = (policy?.plan?.tier ?? 'FREE').toUpperCase();
+  const planName = policy?.plan?.name ?? (planTier === 'FREE' ? (isOrgWorkspace ? 'Free Basic Plan' : 'Free Plan') : `${planTier} Plan`);
   const scopeLabel = isOrgWorkspace ? (policy?.organization_name || 'Organization Workspace') : 'Personal Workspace';
 
   // Quotas

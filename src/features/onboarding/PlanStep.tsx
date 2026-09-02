@@ -34,6 +34,8 @@ import {
 } from '@phosphor-icons/react';
 import { Button } from '@/features/auth/components/buttons';
 import { FormAlert } from '@/features/auth/components/feedback';
+import { useCurrency } from '@/contexts/currency-context';
+import { CurrencySelector } from '@/components/ui/CurrencySelector';
 import { cn } from '@/lib/cn';
 import type { OnboardingPlan } from './onboardingTypes';
 
@@ -74,6 +76,7 @@ export function PlanStep({
   onAudienceChange,
   onSelect,
 }: PlanStepProps) {
+  const { formatAmount } = useCurrency();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [annualBilling, setAnnualBilling] = useState<boolean>(false);
   const [tierFilter, setTierFilter] = useState<TierFilterKey>('all');
@@ -223,50 +226,56 @@ export function PlanStep({
             </button>
           </div>
 
-          {/* Billing Cycle Toggle (Monthly vs Annual - Save 20%) */}
-          <div className="flex items-center justify-end gap-2.5 shrink-0 pl-1">
-            <span
-              onClick={() => setAnnualBilling(false)}
-              className={cn(
-                'text-xs font-medium cursor-pointer transition-colors',
-                !annualBilling ? 'text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              Monthly
-            </span>
-
-            {/* Toggle Switch */}
-            <button
-              type="button"
-              role="switch"
-              aria-checked={annualBilling}
-              aria-label="Toggle annual billing for 20% discount"
-              onClick={() => setAnnualBilling((v) => !v)}
-              className={cn(
-                'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]',
-                annualBilling ? 'bg-[var(--accent-primary)]' : 'bg-[var(--border-strong)]'
-              )}
-            >
+          {/* Billing Cycle Toggle (Monthly vs Annual - Save 20%) & Currency Selector */}
+          <div className="flex items-center justify-end flex-wrap gap-3 shrink-0 pl-1">
+            <div className="flex items-center gap-2">
               <span
+                onClick={() => setAnnualBilling(false)}
                 className={cn(
-                  'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out',
-                  annualBilling ? 'translate-x-5' : 'translate-x-0'
+                  'text-xs font-medium cursor-pointer transition-colors',
+                  !annualBilling ? 'text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'
                 )}
-              />
-            </button>
-
-            <span
-              onClick={() => setAnnualBilling(true)}
-              className={cn(
-                'flex items-center gap-1.5 text-xs font-medium cursor-pointer transition-colors',
-                annualBilling ? 'text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              <span>Annual</span>
-              <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">
-                Save 20%
+              >
+                Monthly
               </span>
-            </span>
+
+              {/* Toggle Switch */}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={annualBilling}
+                aria-label="Toggle annual billing for 20% discount"
+                onClick={() => setAnnualBilling((v) => !v)}
+                className={cn(
+                  'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]',
+                  annualBilling ? 'bg-[var(--accent-primary)]' : 'bg-[var(--border-strong)]'
+                )}
+              >
+                <span
+                  className={cn(
+                    'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out',
+                    annualBilling ? 'translate-x-5' : 'translate-x-0'
+                  )}
+                />
+              </button>
+
+              <span
+                onClick={() => setAnnualBilling(true)}
+                className={cn(
+                  'flex items-center gap-1.5 text-xs font-medium cursor-pointer transition-colors',
+                  annualBilling ? 'text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <span>Annual</span>
+                <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">
+                  Save 20%
+                </span>
+              </span>
+            </div>
+
+            <div className="hidden sm:block w-px h-5 bg-[var(--border-default)]" />
+
+            <CurrencySelector variant="dropdown" align="right" />
           </div>
         </div>
 
@@ -348,8 +357,8 @@ export function PlanStep({
               selected.priceMonthly === 0
                 ? `Continue with ${selected.name}`
                 : annualBilling
-                ? `Upgrade to ${selected.name} (₹${Math.round((selected.priceMonthly || 0) * 0.8).toLocaleString('en-IN')} / mo · Billed Annually)`
-                : `Upgrade to ${selected.name} (${selected.priceLabel})`
+                ? `Upgrade to ${selected.name} (${formatAmount(Math.round((selected.priceMonthly || 0) * 0.8))} / mo · Billed Annually)`
+                : `Upgrade to ${selected.name} (${formatAmount(selected.priceMonthly || 0)} / mo)`
             ) : (
               'Select a plan to continue'
             )}
@@ -381,6 +390,7 @@ interface PlanCardProps {
 }
 
 function PlanCard({ plan, annualBilling, selected, onSelect }: PlanCardProps) {
+  const { formatAmount } = useCurrency();
   const Icon = getPlanTierIcon(plan.id);
   const isEnterprise = plan.id.toLowerCase().includes('enterprise') || plan.id.toLowerCase().includes('vip') || plan.id.toLowerCase().includes('dedicated');
   const isPro = !isEnterprise && (plan.highlighted || plan.tier === 'PRO' || plan.id.toLowerCase().includes('pro'));
@@ -393,10 +403,10 @@ function PlanCard({ plan, annualBilling, selected, onSelect }: PlanCardProps) {
   let displayPeriodStr = '/ mo';
 
   if (!isPaid || basePrice === 0) {
-    displayPriceStr = '₹0';
+    displayPriceStr = formatAmount(0);
     displayPeriodStr = '/ forever';
   } else {
-    displayPriceStr = `₹${finalPriceMonthly.toLocaleString('en-IN')}`;
+    displayPriceStr = formatAmount(finalPriceMonthly);
     displayPeriodStr = '/ month';
   }
 
@@ -465,13 +475,13 @@ function PlanCard({ plan, annualBilling, selected, onSelect }: PlanCardProps) {
             </span>
             {annualBilling && isPaid && basePrice > 0 && (
               <span className="text-xs text-muted-foreground line-through ml-1 font-mono">
-                ₹{basePrice.toLocaleString('en-IN')}
+                {formatAmount(basePrice)}
               </span>
             )}
           </div>
           {annualBilling && isPaid && basePrice > 0 ? (
             <p className="text-[11px] font-medium text-emerald-400 mt-1">
-              Billed annually (₹{(finalPriceMonthly * 12).toLocaleString('en-IN')}/yr) · Save 20%
+              Billed annually ({formatAmount(finalPriceMonthly * 12)}/yr) · Save 20%
             </p>
           ) : null}
           <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed line-clamp-2">

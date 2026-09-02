@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Plus, CaretLeft, CaretRight, X, SignOut as LogOut, SidebarSimple, SquaresFour } from '@phosphor-icons/react';
+import { Plus, CaretLeft, CaretRight, X, SignOut as LogOut, SidebarSimple, SquaresFour, Buildings } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
 import { useSidebarStore } from '@/lib/store/sideBarStore';
@@ -16,6 +16,7 @@ import {
   NavLink, SectionLabel, findNavItem, type NavItem, type NavWorkspace,
 } from './Sidebar-nav';
 import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
+import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -55,7 +56,8 @@ export function SidebarInner({
 }: SidebarInnerProps) {
   const { user, isPlatformAdmin, logout } = useAuth();
   const isAdmin = isPlatformAdmin;
-  const { isOrgMember } = usePersonalContext();
+  const { isOrgMember, isPersonalContext } = usePersonalContext();
+  const { activeOrg } = useOrgs();
   const { data: policy } = useOrganizationPolicy();
   const entitlements = policy?.entitlements;
   const isSuspended = policy?.is_suspended ?? false;
@@ -67,6 +69,15 @@ export function SidebarInner({
   const fullName  = getFullName(user);
   const initials  = fullName.trim().split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '??';
   const email     = user?.email ?? '';
+
+  const rawRole = activeOrg?.my_role || (user as any)?.orgRole || '';
+  const cleanRole = rawRole.toLowerCase().replace(/^role_/, '').trim();
+  const displayRole =
+    cleanRole === 'owner' ? 'Owner'
+    : cleanRole === 'admin' ? 'Admin'
+    : cleanRole === 'analyst' || cleanRole === 'member' ? 'Analyst'
+    : cleanRole === 'viewer' ? 'Viewer'
+    : '';
 
   const toggle       = useSidebarStore(s => s.toggle);
   const setCollapsed = useSidebarStore(s => s.setCollapsed);
@@ -208,6 +219,14 @@ export function SidebarInner({
             {NAV_MAIN.map(item => (
               <NavLink key={item.href} item={item} active={isActive(item.href, item.exact)} onNavigate={onNavigate} allowPinning={allowPinning} />
             ))}
+            {isOrgMember && (
+              <NavLink
+                item={{ href: '/dashboard/org-settings', label: 'Organization', icon: <Buildings size={18} weight="regular" /> }}
+                active={isActive('/dashboard/org-settings')}
+                onNavigate={onNavigate}
+                allowPinning={allowPinning}
+              />
+            )}
 
             {/* Assets & Operations — Targets + Scans + Bulk + Scheduled + Tools */}
             <SectionLabel label="Assets & Operations" current={groupIsCurrent('Assets & Operations')} />
@@ -302,8 +321,17 @@ export function SidebarInner({
           >
             <div className="sh-sidebar__avatar">{initials}</div>
             <div className="sh-sidebar__user-meta">
-              <p className="sh-sidebar__user-name">{fullName || 'User'}</p>
-              <p className="sh-sidebar__user-email">{email}</p>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <p className="sh-sidebar__user-name truncate">{fullName || 'User'}</p>
+                {displayRole && !isPersonalContext && (
+                  <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] flex-shrink-0 uppercase">
+                    {displayRole}
+                  </span>
+                )}
+              </div>
+              <p className="sh-sidebar__user-email truncate">
+                {!isPersonalContext && activeOrg ? activeOrg.name : email}
+              </p>
             </div>
           </Link>
         )}

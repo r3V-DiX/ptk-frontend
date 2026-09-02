@@ -177,6 +177,10 @@ export interface V2Organization {
   name: string;
   slug: string;
   description?: string | null;
+  logo_url?: string | null;
+  website?: string | null;
+  industry?: string | null;
+  my_role?: string | null;
   owner_id: string;
   is_active: boolean;
   is_archived: boolean;
@@ -298,6 +302,9 @@ export interface V2OrganizationCreateRequest {
   /** Organization name; the backend derives the default org-owned workspace name. */
   name: string;
   description?: string | null;
+  logo_url?: string | null;
+  website?: string | null;
+  industry?: string | null;
   plan?: string | null;
   data_residency?: string | null;
 }

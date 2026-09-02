@@ -13,10 +13,12 @@ import { PlanPricingTiers, type PlanTierItem } from './plan-pricing-tiers';
 import { PlanEntitlementsCard } from './plan-entitlements-card';
 import { PlanInvoicesTable } from './plan-invoices-table';
 import { useBillingPlans } from '@/features/billing/hooks/use-billing-plans';
+import { useCurrency } from '@/contexts/currency-context';
 
 export function PlanAndQuotasTab() {
   const { data: policy, refetch } = useOrganizationPolicy();
   const { isPlatformAdmin } = useAuth();
+  const { currency } = useCurrency();
   const { success: toastSuccess, error: toastError } = useToast();
   const { individualPlans, businessPlans, refetch: refetchPlans } = useBillingPlans();
   const [upgradingId, setUpgradingId] = useState<string | null>(null);
@@ -27,7 +29,7 @@ export function PlanAndQuotasTab() {
   const planTier = (policy?.plan?.tier ?? 'FREE').toUpperCase();
   const planName = isPlatformAdmin
     ? 'Platform Admin (Universal)'
-    : policy?.plan?.name ?? (planTier === 'FREE' ? (isOrgWorkspace ? 'Team Starter' : 'Community Free') : `${planTier} Plan`);
+    : policy?.plan?.name ?? (planTier === 'FREE' ? (isOrgWorkspace ? 'Free Basic Plan' : 'Free Plan') : `${planTier} Plan`);
 
   const dailyQuota = policy?.quotas?.scans_per_day;
   const monthlyQuota = policy?.quotas?.scans_per_month;
@@ -36,7 +38,7 @@ export function PlanAndQuotasTab() {
   const dailyUsed = dailyQuota?.used ?? 0;
   const dailyLimit = isPlatformAdmin
     ? null
-    : dailyQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 20 : 4) : planTier === 'PRO' ? (isOrgWorkspace ? 50 : 20) : null);
+    : dailyQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 5 : 3) : planTier === 'PRO' ? (isOrgWorkspace ? 50 : 20) : null);
   const dailyPct = dailyLimit ? Math.min(100, Math.round((dailyUsed / dailyLimit) * 100)) : 0;
 
   const monthlyUsed = monthlyQuota?.used ?? 0;
@@ -59,7 +61,7 @@ export function PlanAndQuotasTab() {
     id: p.id,
     name: p.name,
     tier: p.tier,
-    price: p.monthlyPriceInr === 0 ? '₹0 / mo' : `₹${p.monthlyPriceInr.toLocaleString()} / mo`,
+    monthlyPriceInr: p.monthlyPriceInr,
     tagline: p.tagline,
     scansDaily: p.scansDaily,
     scansMonthly: p.scansMonthly,
@@ -97,6 +99,7 @@ export function PlanAndQuotasTab() {
       planId,
       planName: planDisplayName,
       organizationId: isOrgWorkspace ? policy?.organization_id : undefined,
+      currency: currency,
       onSuccess: async () => {
         toastSuccess(`Plan successfully upgraded to ${planDisplayName}! Your updated quotas are now active.`);
         await refetch();

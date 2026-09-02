@@ -67,12 +67,14 @@ export function loadRazorpayScript(): Promise<boolean> {
 }
 
 /**
- * Initiates Razorpay Checkout flow for a given plan and optional organization ID.
+ * Initiates Razorpay Checkout flow for a given plan, selected currency, and optional organization ID.
  */
 export async function initiateRazorpayCheckout({
   planId,
   planName,
   organizationId,
+  currency = 'INR',
+  annualBilling = false,
   onSuccess,
   onError,
   onDismiss,
@@ -80,6 +82,8 @@ export async function initiateRazorpayCheckout({
   planId: string;
   planName: string;
   organizationId?: string;
+  currency?: string;
+  annualBilling?: boolean;
   onSuccess: (result: any) => void;
   onError: (errorMsg: string) => void;
   onDismiss?: () => void;
@@ -91,10 +95,12 @@ export async function initiateRazorpayCheckout({
       return;
     }
 
-    // 1. Create Checkout Order
+    // 1. Create Checkout Order in target currency
     const rawRes = await ptkClient.post('/api/v2/billing/create-checkout', {
       plan_id: planId,
       organization_id: organizationId,
+      currency: currency || 'INR',
+      annual_billing: Boolean(annualBilling),
     });
 
     const body = rawRes?.data ?? rawRes;
@@ -118,11 +124,13 @@ export async function initiateRazorpayCheckout({
       process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
       'rzp_test_TBfjU4zf9zMIpF';
 
+    const orderCurrency = checkoutData.currency || currency || 'INR';
+
     const options: RazorpayOptions = {
       key: keyId,
       order_id: checkoutData.order_id,
       amount: checkoutData.amount,
-      currency: checkoutData.currency || 'INR',
+      currency: orderCurrency,
       name: 'PenToolkit Security Platform',
       description: `${planName} · Enterprise Activation`,
       image: typeof window !== 'undefined' ? `${window.location.origin}/icon.svg` : '/icon.svg',
@@ -133,13 +141,15 @@ export async function initiateRazorpayCheckout({
       },
       handler: async (response) => {
         try {
-          // 2. Verify Payment on Backend
+          // 2. Verify Payment on Backend with currency metadata
           const verifyResp = await ptkClient.post('/api/v2/billing/verify-payment', {
             razorpay_order_id: response.razorpay_order_id,
             razorpay_payment_id: response.razorpay_payment_id,
             razorpay_signature: response.razorpay_signature,
             plan_id: planId,
             organization_id: organizationId,
+            currency: orderCurrency,
+            amount: checkoutData.amount,
           });
 
           const vBody = verifyResp?.data ?? verifyResp;

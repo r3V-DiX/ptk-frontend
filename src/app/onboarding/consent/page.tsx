@@ -155,16 +155,16 @@ export default function ConsentPage() {
                 <div className="text-[11px] text-muted-foreground text-center sm:text-left leading-relaxed">
                   By clicking accept, you acknowledge our{' '}
                   <a
-                    href="https://www.rivedix.com/terms-and-conditions"
+                    href="/terms-and-conditions"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="font-medium text-[var(--accent-primary)] hover:underline"
                   >
-                    Terms & Conditions
+                    Terms &amp; Conditions
                   </a>{' '}
                   and{' '}
                   <a
-                    href="https://www.rivedix.com/privacy-policy"
+                    href="/privacy-policy"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="font-medium text-[var(--accent-primary)] hover:underline"

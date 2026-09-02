@@ -79,7 +79,22 @@ export function BillingInvoicesTable({
                     {inv.plan_id || 'Subscription'}
                   </td>
                   <td className="px-4 py-3 font-mono font-bold text-[var(--text-primary)]">
-                    ₹{inv.amount} {inv.currency}
+                    {(() => {
+                      const code = (inv.currency || 'INR').toUpperCase();
+                      const symbol =
+                        code === 'USD' ? '$' :
+                        code === 'EUR' ? '€' :
+                        code === 'GBP' ? '£' :
+                        code === 'AED' ? 'AED ' :
+                        code === 'CAD' ? 'C$' :
+                        code === 'AUD' ? 'A$' :
+                        code === 'SGD' ? 'S$' : '₹';
+                      const num = Number(inv.amount || 0);
+                      const formattedNum = code === 'INR'
+                        ? num.toLocaleString('en-IN', { maximumFractionDigits: 0 })
+                        : num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                      return `${symbol}${formattedNum} ${code}`;
+                    })()}
                   </td>
                   <td className="px-4 py-3 uppercase text-[11px] font-mono text-[var(--text-muted)]">
                     {inv.method || 'Card/UPI'}

@@ -98,6 +98,7 @@ export const API_ENDPOINTS = {
             UPDATE: (planId: string) => `/api/v2/admin/plans/${planId}`,
             UPDATE_STATUS: (planId: string) => `/api/v2/admin/plans/${planId}/status`,
             UPDATE_ENTITLEMENTS: (planId: string) => `/api/v2/admin/plans/${planId}/entitlements`,
+            DELETE: (planId: string) => `/api/v2/admin/plans/${planId}`,
         },
         BILLING: {
             METRICS: '/api/v2/admin/billing/metrics',
@@ -283,15 +284,11 @@ export const API_ENDPOINTS = {
         GET:               (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}`,
         UPDATE:            (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}`,
         DELETE:            (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}`,
-        BY_SLUG:           (slug: string) => `/api/v1/organizations/by-slug/${slug}`,
         TRANSFER:          (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}/transfer-ownership`,
         ARCHIVE:           (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}/archive`,
         SUSPEND:           (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}/suspend`,
         REACTIVATE:        (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}/reactivate`,
         RESTORE:           (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}/reactivate`,
-        MEMBERS:           (id: string) => `/api/v1/organizations/${id}/members`,
-        MEMBER_ROLE:       (id: string, userId: string) => `/api/v1/organizations/${id}/members/${userId}/role`,
-        REMOVE_MEMBER:     (id: string, userId: string) => `/api/v1/organizations/${id}/members/${userId}`,
         LEAVE:             (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}/leave`,
         STATS:              (id: string) => `/api/v2/organizations/${encodeURIComponent(id)}/stats`,
         ACTIVITY:           (id: string, limit = 25, offset = 0, category?: string) =>

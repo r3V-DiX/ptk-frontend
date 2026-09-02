@@ -4,6 +4,7 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { dispatchQuotaUpdated } from '@/lib/api/client';
 import { platformAdminAPI } from '../services/platform-admin.service';
 import type {
   PlatformUserListParams,
@@ -334,6 +335,9 @@ export function useUpdateOrganizationPlan() {
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.organization(orgId) });
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+      queryClient.invalidateQueries({ queryKey: ['organization-policy'] });
+      queryClient.invalidateQueries({ queryKey: ['organization-entitlements'] });
+      dispatchQuotaUpdated();
     },
   });
 }
@@ -352,6 +356,9 @@ export function useUpdateOrganizationQuotas() {
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.organizations() });
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+      queryClient.invalidateQueries({ queryKey: ['organization-policy'] });
+      queryClient.invalidateQueries({ queryKey: ['organization-entitlements'] });
+      dispatchQuotaUpdated();
     },
   });
 }
@@ -490,6 +497,19 @@ export function useUpdatePlatformTool() {
   });
 }
 
+function invalidateAllPlanCaches(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: platformAdminKeys.plans() });
+  queryClient.invalidateQueries({ queryKey: platformAdminKeys.organizations() });
+  queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+  queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+  queryClient.invalidateQueries({ queryKey: ['billing', 'plans'] });
+  queryClient.invalidateQueries({ queryKey: ['onboarding', 'plans'] });
+  queryClient.invalidateQueries({ queryKey: ['organization-policy'] });
+  queryClient.invalidateQueries({ queryKey: ['organization-entitlements'] });
+  queryClient.invalidateQueries({ queryKey: ['organization-entitlements-map'] });
+  dispatchQuotaUpdated();
+}
+
 /**
  * Create new subscription plan tier.
  */
@@ -499,9 +519,7 @@ export function useCreatePlatformPlan() {
   return useMutation({
     mutationFn: (payload: CreatePlanPayload) => platformAdminAPI.plans.create(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: platformAdminKeys.plans() });
-      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
-      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+      invalidateAllPlanCaches(queryClient);
     },
   });
 }
@@ -516,10 +534,7 @@ export function useUpdatePlatformPlan() {
     mutationFn: ({ planId, payload }: { planId: string; payload: UpdatePlanPayload }) =>
       platformAdminAPI.plans.update(planId, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: platformAdminKeys.plans() });
-      queryClient.invalidateQueries({ queryKey: platformAdminKeys.organizations() });
-      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
-      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+      invalidateAllPlanCaches(queryClient);
     },
   });
 }
@@ -534,10 +549,7 @@ export function useUpdatePlanEntitlements() {
     mutationFn: ({ planId, payload }: { planId: string; payload: UpdatePlanEntitlementsPayload }) =>
       platformAdminAPI.plans.updateEntitlements(planId, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: platformAdminKeys.plans() });
-      queryClient.invalidateQueries({ queryKey: platformAdminKeys.organizations() });
-      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
-      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+      invalidateAllPlanCaches(queryClient);
     },
   });
 }
@@ -552,10 +564,21 @@ export function useUpdatePlatformPlanStatus() {
     mutationFn: ({ planId, payload }: { planId: string; payload: import('../types').UpdatePlanStatusPayload }) =>
       platformAdminAPI.plans.updateStatus(planId, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: platformAdminKeys.plans() });
-      queryClient.invalidateQueries({ queryKey: platformAdminKeys.organizations() });
-      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
-      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+      invalidateAllPlanCaches(queryClient);
+    },
+  });
+}
+
+/**
+ * Delete a subscription plan tier.
+ */
+export function useDeletePlatformPlan() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (planId: string) => platformAdminAPI.plans.delete(planId),
+    onSuccess: () => {
+      invalidateAllPlanCaches(queryClient);
     },
   });
 }

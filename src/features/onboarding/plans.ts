@@ -16,19 +16,19 @@ export const ONBOARDING_PLANS_QUERY_KEY = ['onboarding', 'plans'] as const;
 export const INDIVIDUAL_DUMMY_PLANS: OnboardingPlan[] = [
   {
     id: 'plan_individual_free',
-    name: 'Community Free',
+    name: 'Free Plan',
     tagline: 'Ideal for solo security researchers, bug bounty beginners, and student auditors',
     priceLabel: '₹0 / mo',
     priceMonthly: 0,
     audience: 'individual',
     tier: 'FREE',
-    maxScansPerDay: 4,
+    maxScansPerDay: 3,
     maxScansPerMonth: 20,
     maxTargets: 2,
     seatLimit: 1,
-    description: 'Essential on-demand scanning with standard daily reset quotas and HTML reports.',
+    description: 'Essential on-demand scanning with 3 daily scans and HTML reports.',
     features: [
-      '4 scans per day',
+      '3 scans per day',
       '20 scans per month',
       '2 active targets',
       '1 workspace member',
@@ -37,10 +37,10 @@ export const INDIVIDUAL_DUMMY_PLANS: OnboardingPlan[] = [
   },
   {
     id: 'plan_pro_researcher',
-    name: 'Pro Researcher',
+    name: 'Pentoolkit Pro',
     tagline: 'Built for active bug bounty hunters, independent pentesters, and AppSec engineers',
-    priceLabel: '₹2,499 / mo',
-    priceMonthly: 2499,
+    priceLabel: '₹4,999 / mo',
+    priceMonthly: 4999,
     audience: 'individual',
     tier: 'PRO',
     maxScansPerDay: 20,
@@ -60,37 +60,14 @@ export const INDIVIDUAL_DUMMY_PLANS: OnboardingPlan[] = [
     ],
     highlighted: true,
   },
-  {
-    id: 'plan_individual_enterprise',
-    name: 'Researcher VIP',
-    tagline: 'For elite researchers, independent consultants, and continuous assessment operations',
-    priceLabel: '₹9,999 / mo',
-    priceMonthly: 9999,
-    audience: 'individual',
-    tier: 'ENTERPRISE',
-    maxScansPerDay: null,
-    maxScansPerMonth: null,
-    maxTargets: null,
-    seatLimit: 1,
-    description: 'High-priority execution, unlimited targets and scans, custom tool flags, AI analysis, and executive deliverables.',
-    features: [
-      'Unlimited scans per day & month',
-      'Unlimited active targets',
-      '1 workspace member',
-      'Priority execution worker queue',
-      'Automated recurring scan schedules',
-      'Executive PDF & CSV report exports',
-      'REST API & Integration Access',
-    ],
-  },
 ];
 
 
 export const BUSINESS_DUMMY_PLANS: OnboardingPlan[] = [
   {
     id: 'plan_business_starter',
-    name: 'Team Starter',
-    tagline: 'For startups and small engineering teams getting started with continuous perimeter security',
+    name: 'Free Basic Plan',
+    tagline: 'Free basic plan for organizations with verified business email',
     priceLabel: '₹0 / mo',
     priceMonthly: 0,
     audience: 'business',
@@ -101,6 +78,7 @@ export const BUSINESS_DUMMY_PLANS: OnboardingPlan[] = [
     seatLimit: 3,
     description: 'Multi-seat collaborative workspace, shared target assets, and core vulnerability scanning.',
     features: [
+      'Free basic plan with business email',
       '5 scans per day',
       '50 scans per month',
       '5 active targets',
@@ -109,23 +87,23 @@ export const BUSINESS_DUMMY_PLANS: OnboardingPlan[] = [
     ],
   },
   {
-    id: 'plan_business_pro',
-    name: 'Business Pro',
-    tagline: 'For fast-moving security teams requiring automated compliance, bulk discovery & scheduling',
-    priceLabel: '₹7,999 / mo',
-    priceMonthly: 7999,
+    id: 'plan_business_smb',
+    name: 'Pentoolkit SMB',
+    tagline: 'Built for MSMEs and growing security teams (5 team seats)',
+    priceLabel: '₹9,999 / mo',
+    priceMonthly: 9999,
     audience: 'business',
     tier: 'PRO',
     maxScansPerDay: 50,
     maxScansPerMonth: 1000,
     maxTargets: 50,
-    seatLimit: 10,
-    description: 'High-capacity multi-host scanning, recurring scheduled scan fleets, AI remediation, and executive PDF deliverables.',
+    seatLimit: 5,
+    description: 'High-capacity multi-host scanning, 5 team members, recurring scheduled scan fleets, AI remediation, and executive PDF deliverables.',
     features: [
+      '5 team members included',
       '50 scans per day',
       '1,000 scans per month',
       '50 active targets',
-      'Up to 10 team members',
       'Multi-target bulk scanning',
       'Automated recurring scan schedules',
       'AI findings analysis & remediation',
@@ -135,7 +113,7 @@ export const BUSINESS_DUMMY_PLANS: OnboardingPlan[] = [
   },
   {
     id: 'plan_enterprise',
-    name: 'Enterprise Dedicated',
+    name: 'Pentoolkit Enterprise',
     tagline: 'For enterprises demanding dedicated scanner fleets, custom runner integrations & high-volume quotas',
     priceLabel: '₹24,999 / mo',
     priceMonthly: 24999,
@@ -145,11 +123,12 @@ export const BUSINESS_DUMMY_PLANS: OnboardingPlan[] = [
     maxScansPerMonth: null,
     maxTargets: null,
     seatLimit: null,
-    description: 'Dedicated execution nodes, unlimited seats, custom API integrations, white-label reporting, and SLA.',
+    description: 'Dedicated execution nodes, unlimited seats, all security features enabled, custom API integrations, and SLA.',
     features: [
       'Unlimited scans per day & month',
       'Unlimited active targets',
       'Unlimited team members',
+      'All security features & API access',
       'Multi-target bulk scanning',
       'Automated recurring scan schedules',
       'AI findings analysis & remediation',
@@ -223,7 +202,9 @@ export function useOnboardingPlans(audience: 'individual' | 'business' = 'busine
     id: p.id,
     name: p.name,
     tagline: p.tagline || (p.tier === 'PRO' ? (audience === 'individual' ? 'Built for bug bounty hunters & researchers' : 'For growing security teams') : (audience === 'individual' ? 'For solo developers getting started' : 'For teams getting started')),
-    priceLabel: p.price_label || (p.price_monthly ? `$${p.price_monthly} / month` : (p.tier === 'ENTERPRISE' ? 'Custom' : '$0 / month')),
+    priceLabel: (p.tier === 'ENTERPRISE' && (!p.price_monthly || p.price_monthly === 0))
+      ? 'Custom'
+      : (p.price_label || (p.price_monthly ? `₹${p.price_monthly.toLocaleString('en-IN')} / mo` : '₹0 / mo')),
     priceMonthly: p.price_monthly ?? 0,
     audience: (p.audience === 'individual' || p.audience === 'business') ? p.audience : audience,
     tier: p.tier,
@@ -240,6 +221,14 @@ export function useOnboardingPlans(audience: 'individual' | 'business' = 'busine
     ],
     highlighted: p.highlighted ?? (p.tier === 'PRO'),
   }));
+
+  const tierWeight: Record<string, number> = { FREE: 0, PRO: 1, ENTERPRISE: 2 };
+  plans.sort((a, b) => {
+    const wA = tierWeight[(a.tier || '').toUpperCase()] ?? 99;
+    const wB = tierWeight[(b.tier || '').toUpperCase()] ?? 99;
+    if (wA !== wB) return wA - wB;
+    return (a.priceMonthly || 0) - (b.priceMonthly || 0);
+  });
 
   return { plans, loading: isLoading };
 }

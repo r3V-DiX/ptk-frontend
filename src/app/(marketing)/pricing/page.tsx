@@ -23,6 +23,8 @@ import {
 import { useAuth } from '@/contexts/auth-context';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { useToast } from '@/contexts/toast-context';
+import { useCurrency } from '@/contexts/currency-context';
+import { CurrencySelector } from '@/components/ui/CurrencySelector';
 import { initiateRazorpayCheckout } from '@/lib/razorpay';
 import { FadeUp } from '../components/motion';
 import { ptkClient } from '@/lib/api/client';
@@ -61,6 +63,7 @@ export default function PricingPage() {
     enabled: Boolean(isAuthenticated),
   });
   const { success: toastSuccess, error: toastError } = useToast();
+  const { currency, formatAmount } = useCurrency();
 
   const [audience, setAudience] = useState<'individual' | 'business'>('individual');
   const [annualBilling, setAnnualBilling] = useState(false);
@@ -80,38 +83,37 @@ export default function PricingPage() {
         setPlans([
           {
             id: 'plan_individual_free',
-            name: 'Community Free',
+            name: 'Free Plan',
             tier: 'FREE',
             audience: 'individual',
-            tagline: 'Ideal for solo developers, students, and essential security auditing',
-            description: 'Core security scanning with fair daily reset quotas',
-            price_label: '₹0 / month',
+            tagline: 'Essential security auditing for individual researchers and engineers',
+            description: 'Core security scanning with 3 daily scans and HTML reports',
+            price_label: '₹0 / mo',
             price_monthly: 0,
             is_default: true,
             seat_limit: 1,
             max_targets: 2,
             max_scans_per_month: 20,
-            max_scans_per_day: 4,
+            max_scans_per_day: 3,
             features: [
-              '4 scans per day (resets daily at 00:00 UTC)',
+              '3 scans per day (resets daily at 00:00 UTC)',
               '20 scans per month',
               '2 active targets',
               '1 individual seat',
               'Core scanner tools (Port Scanner, Vulnerability Scanner, SSL/TLS, Web Scanner)',
-              'Live HTML report viewer & download',
+              'Live HTML report viewer & CSV exports',
               'Community forum support',
             ],
             entitlements: [],
           },
           {
             id: 'plan_pro_researcher',
-            name: 'Pro Researcher',
+            name: 'Pentoolkit Pro',
             tier: 'PRO',
             audience: 'individual',
             tagline: 'Built for bug bounty hunters, pentesters, and active security engineers',
-            description: 'Full scanner toolsuite with AI remediation & export formats',
-            price_label: '₹2,499 / month',
-            price_monthly: 2499,
+            price_label: '₹4,999 / mo',
+            price_monthly: 4999,
             is_default: false,
             seat_limit: 1,
             max_targets: 25,
@@ -131,91 +133,66 @@ export default function PricingPage() {
             highlighted: true,
           },
           {
-            id: 'plan_individual_enterprise',
-            name: 'Researcher VIP',
-            tier: 'ENTERPRISE',
-            audience: 'individual',
-            tagline: 'For elite researchers, consultants, and continuous assessment operations',
-            description: 'Unlimited capacity, priority runner queue & dedicated API access',
-            price_label: '₹9,999 / month',
-            price_monthly: 9999,
-            is_default: false,
-            seat_limit: 1,
-            max_targets: null,
-            max_scans_per_month: null,
-            max_scans_per_day: null,
-            features: [
-              'Unlimited daily & monthly scans',
-              'Unlimited active target scopes',
-              'All scanner tools with custom runtime flags',
-              'High-priority execution worker queue',
-              'Dedicated API keys & automated CLI integration',
-              'Executive PDF & white-label report exports',
-              'Direct researcher engineer support',
-            ],
-            entitlements: [],
-          },
-          {
             id: 'plan_business_starter',
-            name: 'Team Starter',
-
+            name: 'Free Basic Plan',
             tier: 'FREE',
             audience: 'business',
-            tagline: 'For engineering teams getting started with continuous perimeter security',
+            tagline: 'Free basic plan for organizations with verified business email',
             description: 'Multi-seat team workspace with essential scanning capabilities',
-            price_label: '₹0 / month',
+            price_label: '₹0 / mo',
             price_monthly: 0,
-            is_default: false,
+            is_default: true,
             seat_limit: 3,
             max_targets: 5,
             max_scans_per_month: 50,
             max_scans_per_day: 5,
             features: [
+              'Free basic plan with business email',
               '5 scans per day (resets at 00:00 UTC)',
               '50 scans per month',
               '5 active targets',
               'Up to 3 team members',
               'Shared organization workspace',
-              'Core scanner tools & HTML reports',
+              'Core scanner tools & CSV exports',
               'Standard email support',
             ],
             entitlements: [],
           },
           {
-            id: 'plan_business_pro',
-            name: 'Business Pro',
+            id: 'plan_business_smb',
+            name: 'Pentoolkit SMB',
             tier: 'PRO',
             audience: 'business',
-            tagline: 'For fast-moving security teams requiring automated compliance & bulk scanning',
+            tagline: 'Built for MSMEs and growing security teams (5 team seats)',
             description: 'High-capacity scanning, bulk discovery & scheduling',
-            price_label: '₹7,999 / month',
-            price_monthly: 7999,
+            price_label: '₹9,999 / mo',
+            price_monthly: 9999,
             is_default: false,
-            seat_limit: 10,
+            seat_limit: 5,
             max_targets: 50,
             max_scans_per_month: 1000,
             max_scans_per_day: 50,
             features: [
+              '5 team seats included',
               '50 scans per day',
               '1,000 scans per month',
               '50 active targets',
-              'Up to 10 team seats',
               'Bulk multi-target asset discovery',
               'Automated recurring schedule pipelines',
               'Executive PDF & CSV compliance reports',
-              'Role-based access control (RBAC)',
+              'AI remediation & threat mitigation',
             ],
             entitlements: [],
             highlighted: true,
           },
           {
             id: 'plan_enterprise',
-            name: 'Enterprise Dedicated',
+            name: 'Pentoolkit Enterprise',
             tier: 'ENTERPRISE',
             audience: 'business',
-            tagline: 'For enterprises demanding custom runners, compliance, and dedicated support',
-            description: 'Dedicated infrastructure with tailored SLAs and integrations',
-            price_label: '₹24,999 / month',
+            tagline: 'For enterprises demanding dedicated scanner fleets, custom runner integrations, and full feature access',
+            description: 'Dedicated infrastructure with tailored SLAs and all platform capabilities',
+            price_label: '₹24,999 / mo',
             price_monthly: 24999,
             is_default: false,
             seat_limit: null,
@@ -225,6 +202,7 @@ export default function PricingPage() {
             features: [
               'Unlimited daily & monthly scans',
               'Unlimited targets & team members',
+              'All security features & API access enabled',
               'Dedicated private scanner runner instances',
               'White-label PDF executive reports',
               'SAML 2.0 / Okta SSO & SCIM directory sync',
@@ -243,8 +221,24 @@ export default function PricingPage() {
       router.push(plan.price_monthly === 0 ? '/register' : `/register?plan=${plan.id}`);
       return;
     }
-    if (plan.tier === 'ENTERPRISE') {
-      window.location.href = 'mailto:sales@pentoolkit.com?subject=Enterprise%20Plan%20Inquiry';
+
+    if (plan.price_monthly === 0) {
+      setUpgradingId(plan.id);
+      try {
+        await ptkClient.post('/api/v2/plans/select', {
+          plan_id: plan.id,
+          organization_id: policy?.scope === 'organization' ? policy?.organization_id : undefined,
+        });
+        toastSuccess(`Plan successfully switched to ${plan.name}!`);
+        await refetchPolicy();
+        setTimeout(() => {
+          router.push('/dashboard');
+        }, 800);
+      } catch (err: any) {
+        toastError(err?.response?.data?.message || err?.message || 'Plan switch failed');
+      } finally {
+        setUpgradingId(null);
+      }
       return;
     }
 
@@ -253,6 +247,8 @@ export default function PricingPage() {
       planId: plan.id,
       planName: plan.name,
       organizationId: policy?.scope === 'organization' ? policy?.organization_id : undefined,
+      currency: currency,
+      annualBilling: annualBilling,
       onSuccess: async () => {
         toastSuccess(`Plan successfully upgraded to ${plan.name}! Your workspace quotas and features are now active.`);
         await refetchPolicy();
@@ -269,9 +265,7 @@ export default function PricingPage() {
         setUpgradingId(null);
       },
     });
-
   };
-
 
   const toggleFaq = (idx: number) => {
     setFaqOpen((prev) => ({ ...prev, [idx]: !prev[idx] }));
@@ -281,10 +275,7 @@ export default function PricingPage() {
     if (audience === 'individual') {
       return (
         p.audience === 'individual' ||
-        (p.seat_limit === 1 && p.tier !== 'ENTERPRISE') ||
-        p.id.includes('personal') ||
-        p.id.includes('free') ||
-        p.id.includes('pro')
+        (p.seat_limit === 1 && !p.id.includes('business') && !p.id.includes('starter') && !p.id.includes('smb') && !p.id.includes('enterprise'))
       );
     } else {
       return (
@@ -293,7 +284,9 @@ export default function PricingPage() {
         (p.seat_limit && p.seat_limit > 1) ||
         p.tier === 'ENTERPRISE' ||
         p.id.includes('business') ||
-        p.id.includes('team')
+        p.id.includes('starter') ||
+        p.id.includes('smb') ||
+        p.id.includes('enterprise')
       );
     }
   });
@@ -301,15 +294,19 @@ export default function PricingPage() {
   const faqs = [
     {
       q: 'How do daily scan quotas work?',
-      a: 'Daily scan limits (such as 4 scans/day on the Free tiers or 20 scans/day on Pro) reset automatically every 24 hours at 00:00 UTC. This ensures equitable distribution of scanner worker capacity. Unused daily scans do not roll over.',
+      a: 'Daily scan limits (3 scans/day on Free Plan or 20 scans/day on Pentoolkit Pro) reset automatically every 24 hours at 00:00 UTC. This ensures fair access to cloud scanner resources.',
     },
     {
       q: 'What is the difference between Individual and Business plans?',
-      a: 'Individual plans are tailored for solo security researchers, bug hunters, and developers with 1 seat. Business plans include multi-seat collaboration, organization workspaces, role-based access control, bulk multi-target scanning, and team audit logging.',
+      a: 'Individual plans (Free Plan & Pentoolkit Pro) are tailored for solo security researchers, bug hunters, and pentesters with 1 seat. Business plans (Free Basic, Pentoolkit SMB, Enterprise) provide team collaboration, 5+ seats, and multi-target workflows.',
     },
     {
-      q: 'Is there a free tier for teams and businesses?',
-      a: 'Yes! We provide a Team Starter (Free) plan that allows up to 3 team members to collaborate in a shared organization workspace with 4 daily scans and core scanning tools at zero cost.',
+      q: 'Is there a free basic tier for teams and businesses?',
+      a: 'Yes! Free Basic Plan allows organizations with a verified business email to collaborate in a shared workspace with core scanning tools and 5 daily scans at zero cost.',
+    },
+    {
+      q: 'What does the Pentoolkit SMB plan include?',
+      a: 'Pentoolkit SMB is designed for MSME organizations at ₹9,999 / year, including 5 team member seats, 50 daily scans, 1,000 monthly scans, 50 active targets, AI remediation, and executive PDF compliance exports.',
     },
     {
       q: 'Can I upgrade, downgrade, or cancel at any time?',
@@ -331,38 +328,41 @@ export default function PricingPage() {
           paddingTop: 140,
           paddingBottom: 70,
           position: 'relative',
-          overflow: 'hidden',
+          zIndex: 20,
+          overflow: 'visible',
           background: 'linear-gradient(160deg, #EEF2FF 0%, #F8FAFF 35%, #F5F3FF 65%, #EFF6FF 100%)',
           borderBottom: '1px solid var(--mk-border)',
         }}
       >
-        {/* Glow ambient background elements */}
-        <div
-          style={{
-            position: 'absolute',
-            top: '-20%',
-            right: '-10%',
-            width: 700,
-            height: 700,
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(99,102,241,0.12) 0%, rgba(99,102,241,0) 70%)',
-            pointerEvents: 'none',
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            bottom: '-10%',
-            left: '-10%',
-            width: 600,
-            height: 600,
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(16,185,129,0.08) 0%, rgba(16,185,129,0) 70%)',
-            pointerEvents: 'none',
-          }}
-        />
+        {/* Glow ambient background elements (contained in overflow-hidden layer) */}
+        <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 0 }}>
+          <div
+            style={{
+              position: 'absolute',
+              top: '-20%',
+              right: '-10%',
+              width: 700,
+              height: 700,
+              borderRadius: '50%',
+              background: 'radial-gradient(circle, rgba(99,102,241,0.12) 0%, rgba(99,102,241,0) 70%)',
+              pointerEvents: 'none',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '-10%',
+              left: '-10%',
+              width: 600,
+              height: 600,
+              borderRadius: '50%',
+              background: 'radial-gradient(circle, rgba(16,185,129,0.08) 0%, rgba(16,185,129,0) 70%)',
+              pointerEvents: 'none',
+            }}
+          />
+        </div>
 
-        <div className="mk-container" style={{ position: 'relative', textAlign: 'center' }}>
+        <div className="mk-container" style={{ position: 'relative', zIndex: 10, textAlign: 'center' }}>
           <FadeUp>
             <div className="mk-label" style={{ marginBottom: 16 }}>
               <Sparkles size={13} style={{ color: 'var(--mk-accent)' }} />
@@ -453,62 +453,73 @@ export default function PricingPage() {
               </button>
             </div>
 
-            {/* Billing Interval Toggle */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, fontSize: 13, fontFamily: 'var(--mk-font-sans)' }}>
-              <span style={{ color: !annualBilling ? 'var(--mk-text)' : 'var(--mk-text-muted)', fontWeight: !annualBilling ? 600 : 400 }}>
-                Monthly billing
-              </span>
-              <button
-                type="button"
-                onClick={() => setAnnualBilling((v) => !v)}
-                style={{
-                  width: 44,
-                  height: 24,
-                  borderRadius: 12,
-                  background: annualBilling ? 'var(--mk-accent)' : 'var(--mk-border-strong)',
-                  border: 'none',
-                  cursor: 'pointer',
-                  position: 'relative',
-                  transition: 'background 0.2s',
-                }}
-              >
-                <span
+            {/* Billing Interval & Currency Controls Group */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 16, fontSize: 13, fontFamily: 'var(--mk-font-sans)' }}>
+              {/* Billing Interval Toggle */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ color: !annualBilling ? 'var(--mk-text)' : 'var(--mk-text-muted)', fontWeight: !annualBilling ? 600 : 400 }}>
+                  Monthly
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAnnualBilling((v) => !v)}
                   style={{
-                    position: 'absolute',
-                    top: 2,
-                    left: annualBilling ? 22 : 2,
-                    width: 20,
-                    height: 20,
-                    borderRadius: 10,
-                    background: '#fff',
-                    transition: 'left 0.2s',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
-                  }}
-                />
-              </button>
-              <span style={{ color: annualBilling ? 'var(--mk-text)' : 'var(--mk-text-muted)', fontWeight: annualBilling ? 600 : 400, display: 'flex', alignItems: 'center', gap: 6 }}>
-                Annual billing{' '}
-                <span
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    color: 'var(--mk-success)',
-                    background: 'var(--mk-success-dim)',
-                    padding: '2px 8px',
-                    borderRadius: 10,
-                    border: '1px solid rgba(16, 185, 129, 0.2)',
+                    width: 44,
+                    height: 24,
+                    borderRadius: 12,
+                    background: annualBilling ? 'var(--mk-accent)' : 'var(--mk-border-strong)',
+                    border: 'none',
+                    cursor: 'pointer',
+                    position: 'relative',
+                    transition: 'background 0.2s',
                   }}
                 >
-                  Save 20%
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: 2,
+                      left: annualBilling ? 22 : 2,
+                      width: 20,
+                      height: 20,
+                      borderRadius: 10,
+                      background: '#fff',
+                      transition: 'left 0.2s',
+                      boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
+                    }}
+                  />
+                </button>
+                <span style={{ color: annualBilling ? 'var(--mk-text)' : 'var(--mk-text-muted)', fontWeight: annualBilling ? 600 : 400, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  Annual{' '}
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: 'var(--mk-success)',
+                      background: 'var(--mk-success-dim)',
+                      padding: '2px 8px',
+                      borderRadius: 10,
+                      border: '1px solid rgba(16, 185, 129, 0.2)',
+                    }}
+                  >
+                    Save 20%
+                  </span>
                 </span>
-              </span>
+              </div>
+
+              {/* Divider */}
+              <div style={{ width: 1, height: 20, background: 'var(--mk-border-dim)' }} />
+
+              {/* Currency Selector */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <CurrencySelector variant="dropdown" align="right" />
+              </div>
             </div>
           </FadeUp>
         </div>
       </section>
 
       {/* ── Pricing Cards Grid ── */}
-      <section className="mk-section" style={{ paddingTop: 60, paddingBottom: 80 }}>
+      <section className="mk-section" style={{ paddingTop: 60, paddingBottom: 80, position: 'relative', zIndex: 10 }}>
         <div className="mk-container">
           {/* Authenticated user active plan summary banner */}
           {isAuthenticated && (
@@ -682,7 +693,7 @@ export default function PricingPage() {
                         {price > 0 ? (
                           <>
                             <span style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 38, fontWeight: 800, color: 'var(--mk-text)' }}>
-                              ₹{finalPrice.toLocaleString('en-IN')}
+                              {formatAmount(finalPrice)}
                             </span>
                             <span style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 13, color: 'var(--mk-text-muted)' }}>
                               / month
@@ -695,7 +706,7 @@ export default function PricingPage() {
                         ) : (
                           <>
                             <span style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 38, fontWeight: 800, color: 'var(--mk-text)' }}>
-                              ₹0
+                              {formatAmount(0)}
                             </span>
                             <span style={{ fontFamily: 'var(--mk-font-sans)', fontSize: 13, color: 'var(--mk-text-muted)' }}>
                               / forever free
@@ -705,7 +716,7 @@ export default function PricingPage() {
                       </div>
                       {annualBilling && price > 0 && (
                         <div style={{ fontSize: 11, color: 'var(--mk-accent-text)', marginTop: 4, fontWeight: 600 }}>
-                          Billed annually (₹{(finalPrice * 12).toLocaleString('en-IN')}/yr) · Save 20%
+                          Billed annually ({formatAmount(finalPrice * 12)}/yr) · Save 20%
                         </div>
                       )}
                     </div>
@@ -717,8 +728,6 @@ export default function PricingPage() {
                         <span>
                           {plan.max_scans_per_day !== null && plan.max_scans_per_day !== undefined
                             ? `${plan.max_scans_per_day} scans / day`
-                            : plan.tier === 'FREE'
-                            ? '4 scans / day'
                             : 'Unlimited daily scans'}
                         </span>
                       </div>
@@ -848,36 +857,44 @@ export default function PricingPage() {
                     Capability / Limit
                   </th>
                   <th style={{ padding: '14px 16px', textAlign: 'center', color: 'var(--mk-text-muted)', fontSize: 12, fontWeight: 600, background: 'var(--mk-bg-elevated)' }}>
-                    Community Free
+                    Free Plan
                   </th>
                   <th style={{ padding: '14px 16px', textAlign: 'center', color: 'var(--mk-accent-text)', fontSize: 12, fontWeight: 700, background: 'var(--mk-accent-dim)' }}>
-                    Pro Researcher
+                    Pentoolkit Pro
                   </th>
                   <th style={{ padding: '14px 16px', textAlign: 'center', color: 'var(--mk-text-muted)', fontSize: 12, fontWeight: 600, background: 'var(--mk-bg-elevated)' }}>
-                    Team Starter
+                    Free Basic Plan
                   </th>
                   <th style={{ padding: '14px 16px', textAlign: 'center', color: 'var(--mk-accent-text)', fontSize: 12, fontWeight: 700, background: 'var(--mk-accent-dim)' }}>
-                    Business Pro
+                    Pentoolkit SMB
                   </th>
                   <th style={{ padding: '14px 16px', textAlign: 'center', color: 'var(--mk-text-muted)', fontSize: 12, fontWeight: 600, background: 'var(--mk-bg-elevated)' }}>
-                    Enterprise
+                    Pentoolkit Enterprise
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {[
-                  { name: 'Daily Scan Limit', free: '4 / day', pro: '20 / day', team: '4 / day', bpro: '50 / day', ent: 'Unlimited' },
+                  {
+                    name: 'Pricing',
+                    free: formatAmount(0),
+                    pro: `${formatAmount(4999)} / mo`,
+                    team: formatAmount(0),
+                    bpro: `${formatAmount(9999)} / mo`,
+                    ent: `${formatAmount(24999)} / mo`,
+                  },
+                  { name: 'Daily Scan Limit', free: '3 / day', pro: '20 / day', team: '5 / day', bpro: '50 / day', ent: 'Unlimited' },
                   { name: 'Monthly Scan Limit', free: '20 / mo', pro: '500 / mo', team: '50 / mo', bpro: '1,000 / mo', ent: 'Unlimited' },
-                  { name: 'Active Target Assets', free: '2', pro: '25', team: '5', bpro: '50', ent: 'Custom' },
-                  { name: 'Team Member Seats', free: '1', pro: '1', team: '3', bpro: '10', ent: 'Unlimited' },
-                  { name: 'Core 6 Scanner Tools', free: '✓ Yes', pro: '✓ Yes', team: '✓ Yes', bpro: '✓ Yes', ent: '✓ Yes' },
-                  { name: 'All 12+ Advanced Scanners', free: '✗', pro: '✓ Full', team: '✗', bpro: '✓ Full', ent: '✓ Full' },
-                  { name: 'Live HTML Report Viewer', free: '✓ Yes', pro: '✓ Yes', team: '✓ Yes', bpro: '✓ Yes', ent: '✓ Yes' },
-                  { name: 'Executive PDF & CSV Export', free: '✗', pro: '✓ Included', team: '✗', bpro: '✓ Included', ent: '✓ White-label' },
+                  { name: 'Active Target Assets', free: '2', pro: '25', team: '5', bpro: '50', ent: 'Unlimited' },
+                  { name: 'Team Member Seats', free: '1', pro: '1', team: '3', bpro: '5 seats', ent: 'Unlimited' },
+                  { name: 'Core Scanner Tools', free: '✓ Yes', pro: '✓ Yes', team: '✓ Yes', bpro: '✓ Yes', ent: '✓ Yes' },
+                  { name: 'All 20+ Advanced Scanners', free: '✗', pro: '✓ Full', team: '✗', bpro: '✓ Full', ent: '✓ Full' },
+                  { name: 'Live HTML & CSV Reports', free: '✓ Yes', pro: '✓ Yes', team: '✓ Yes', bpro: '✓ Yes', ent: '✓ Yes' },
+                  { name: 'Executive PDF Reports', free: '✗', pro: '✓ Included', team: '✗', bpro: '✓ Included', ent: '✓ White-label' },
                   { name: 'AI Findings Remediation', free: '✗', pro: '✓ Included', team: '✗', bpro: '✓ Included', ent: '✓ Custom' },
                   { name: 'Automated Scan Scheduling', free: '✗', pro: '✓ Included', team: '✗', bpro: '✓ Included', ent: '✓ Dedicated' },
-                  { name: 'Bulk Multi-Target Discovery', free: '✗', pro: '✗', team: '✗', bpro: '✓ Included', ent: '✓ Custom' },
-                  { name: 'Dedicated Private Runners', free: '✗', pro: '✗', team: '✗', bpro: '✗', ent: '✓ Dedicated' },
+                  { name: 'Bulk Multi-Target Discovery', free: '✗', pro: '✓ Included', team: '✗', bpro: '✓ Included', ent: '✓ Custom' },
+                  { name: 'REST API & Scoped Access', free: '✗', pro: '✗', team: '✗', bpro: '✗', ent: '✓ Full Access' },
                 ].map((row, rIdx) => (
                   <tr
                     key={row.name}
@@ -1027,7 +1044,7 @@ export default function PricingPage() {
                 lineHeight: 1.6,
               }}
             >
-              Start scanning in less than 60 seconds with our Community Free tier. No credit card required.
+              Start scanning in less than 60 seconds with our Free Plan. No credit card required.
             </p>
 
             <div style={{

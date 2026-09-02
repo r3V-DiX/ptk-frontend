@@ -16,6 +16,7 @@ import {
 import { initiateRazorpayCheckout } from '@/lib/razorpay';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { useToast } from '@/contexts/toast-context';
+import { useCurrency } from '@/contexts/currency-context';
 
 export interface QuotaExhaustedModalProps {
   isOpen: boolean;
@@ -34,14 +35,15 @@ export function QuotaExhaustedModal({
 }: QuotaExhaustedModalProps) {
   const { data: policy, refetch: refetchPolicy } = useOrganizationPolicy();
   const { success: toastSuccess, error: toastError } = useToast();
+  const { currency, formatAmount } = useCurrency();
   const [upgrading, setUpgrading] = useState(false);
 
   if (!isOpen) return null;
 
   const isOrg = policy?.scope === 'organization';
-  const targetPlanId = isOrg ? 'plan_business_pro' : 'plan_pro_researcher';
-  const targetPlanName = isOrg ? 'Business Pro' : 'Pro Researcher';
-  const targetPrice = isOrg ? '₹7,999' : '₹2,499';
+  const targetPlanId = isOrg ? 'plan_business_smb' : 'plan_pro_researcher';
+  const targetPlanName = isOrg ? 'Pentoolkit SMB' : 'Pentoolkit Pro';
+  const targetPrice = isOrg ? `${formatAmount(9999)} / mo` : `${formatAmount(4999)} / mo`;
 
   const getTitle = () => {
     switch (quotaType) {
@@ -79,6 +81,7 @@ export function QuotaExhaustedModal({
       planId: targetPlanId,
       planName: targetPlanName,
       organizationId: isOrg ? policy?.organization_id : undefined,
+      currency: currency,
       onSuccess: async () => {
         toastSuccess(`Plan successfully upgraded to ${targetPlanName}! Your updated capacity is now active.`);
         await refetchPolicy();

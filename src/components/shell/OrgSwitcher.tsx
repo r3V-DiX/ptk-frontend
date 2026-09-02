@@ -9,6 +9,7 @@ import { sessionStore } from '@/lib/store/sessionStore';
 import { CreateOrgModal } from '@/components/shell/CreateOrgModal';
 import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
 import { useV2Capabilities, V2_PERMISSIONS } from '@/features/auth/hooks/useV2Permissions';
+import { OrgAvatar } from '@/components/ui/ptk/OrgAvatar';
 
 import { useAuth } from '@/contexts/auth-context';
 import { isPublicEmailDomain } from '@/lib/auth/emailDomain';
@@ -77,7 +78,6 @@ export function OrgSwitcher() {
 
   const isPersonalActive = isPersonalContext;
   const displayName = isPersonalActive ? 'Personal Workspace' : (activeOrg?.name ?? 'My Organization');
-  const ActiveIcon = isPersonalActive ? Home : Building2;
 
   // Can the user create organizations? (requires work email and org.manage permission or personal user with orgs)
   const canCreateOrg = !isPublicEmail && (can(V2_PERMISSIONS.ORG_MANAGE) || isPersonalIdentity);
@@ -93,10 +93,13 @@ export function OrgSwitcher() {
           title="Organization"
           className={`sh-org-trigger${open ? ' sh-org-trigger--open' : ''}`}
         >
-          {loading
-            ? <Loader2    size={13} strokeWidth={1.5} style={{ flexShrink: 0, animation: 'sh-spin 0.8s linear infinite' }} />
-            : <ActiveIcon size={13} strokeWidth={1.5} style={{ flexShrink: 0 }} />
-          }
+          {loading ? (
+            <Loader2 size={13} strokeWidth={1.5} style={{ flexShrink: 0, animation: 'sh-spin 0.8s linear infinite' }} />
+          ) : isPersonalActive ? (
+            <Home size={13} strokeWidth={1.5} style={{ flexShrink: 0 }} />
+          ) : (
+            <OrgAvatar name={activeOrg?.name || 'Org'} logoUrl={activeOrg?.logo_url} size={18} showDot={false} />
+          )}
           <span
             className="org-name-label"
             style={{ fontSize: 13, fontWeight: 500, fontFamily: 'var(--font-sans)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, textAlign: 'left', letterSpacing: '-0.01em' }}
@@ -176,13 +179,7 @@ export function OrgSwitcher() {
                     onClick={() => { if (!isActive) { switchOrg(org.id); setOpen(false); } }}
                     className={`sh-org-item${isActive ? ' sh-org-item--active' : ''}`}
                   >
-                    <div style={{
-                      width: 30, height: 30, borderRadius: 'var(--radius-md)',
-                      backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-                    }}>
-                      <Building2 size={14} color={isActive ? 'var(--accent-primary)' : 'var(--text-muted)'} strokeWidth={1.5} />
-                    </div>
+                    <OrgAvatar name={org.name} logoUrl={org.logo_url} size={28} showDot={false} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ margin: 0, fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {org.name}

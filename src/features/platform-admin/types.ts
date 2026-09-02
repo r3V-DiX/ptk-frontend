@@ -736,7 +736,10 @@ export interface PlatformPrivacyStats {
 export interface PlatformBillingMetrics {
   total_transactions: number;
   total_volume_inr: number;
+  total_volume_usd?: number;
   estimated_mrr_inr: number;
+  estimated_mrr_usd?: number;
+  currency_breakdown?: Record<string, { count: number; volume: number; currency: string }>;
   active_paying_organizations: number;
   pro_tier_subscribers: number;
   enterprise_tier_subscribers: number;

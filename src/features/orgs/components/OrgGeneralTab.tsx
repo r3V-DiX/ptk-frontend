@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import {
   FloppyDisk,
   Buildings,
@@ -9,17 +9,24 @@ import {
   Fingerprint,
   Check,
   Copy,
+  UploadSimple,
+  Trash,
 } from '@phosphor-icons/react';
 import { orgService, type Org } from '../services/org.service';
+import { OrgAvatar } from '@/components/ui/ptk/OrgAvatar';
 import { useToast } from '@/contexts/toast-context';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
+import { processLogoImageFile } from '@/lib/utils/image';
 
 // ─── Edit form ────────────────────────────────────────────────────────────────
 
 function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void }) {
   const toast = useToast();
   const { data: policy } = useOrganizationPolicy(org.id);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [name, setName] = useState(org.name);
+  const [logoUrl, setLogoUrl] = useState(org.logo_url ?? '');
   const [description, setDescription] = useState(org.description ?? '');
   const [website, setWebsite] = useState(org.website ?? '');
   const [industry, setIndustry] = useState(org.industry ?? '');
@@ -29,17 +36,38 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
 
   const dirty =
     name !== org.name ||
+    logoUrl !== (org.logo_url ?? '') ||
     description !== (org.description ?? '') ||
     website !== (org.website ?? '') ||
     industry !== (org.industry ?? '');
 
   const discard = () => {
     setName(org.name);
+    setLogoUrl(org.logo_url ?? '');
     setDescription(org.description ?? '');
     setWebsite(org.website ?? '');
     setIndustry(org.industry ?? '');
     setErr(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
     toast.info('Changes discarded');
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const dataUri = await processLogoImageFile(file);
+      setLogoUrl(dataUri);
+      toast.success('Logo loaded (click Save to apply)');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to process logo image.');
+    }
+  };
+
+  const removeLogo = () => {
+    setLogoUrl('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const copyWorkspaceId = () => {
@@ -56,19 +84,20 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
     try {
       const updated = await orgService.updateOrg(org.id, {
         name: name.trim(),
+        logo_url: logoUrl.trim() || undefined,
         description,
         website,
         industry,
       });
       onUpdated(updated);
-      toast.success('Organization profile updated successfully');
+      toast.success('Organization profile & branding updated successfully');
     } catch (e: unknown) {
       const ee = e as { error?: { detail?: string }; message?: string };
       setErr(ee?.error?.detail ?? ee?.message ?? 'Failed to update organization');
     } finally {
       setSaving(false);
     }
-  }, [org.id, name, description, website, industry, onUpdated, toast]);
+  }, [org.id, name, logoUrl, description, website, industry, onUpdated, toast]);
 
   // Keyboard shortcut: Cmd+S or Ctrl+S to save
   useEffect(() => {
@@ -92,12 +121,63 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
         </div>
       )}
 
-      {/* ── Section 1: Security Workspace Identity ── */}
+      {/* ── Section 1: Brand & Logo Identity ── */}
       <div className="p-6 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-5">
-        <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
+        <div className="pb-3 border-b border-[var(--border-subtle)]">
+          <h3 className="text-sm font-bold text-[var(--text-primary)] m-0 flex items-center gap-2">
+            <Buildings size={16} className="text-[var(--accent-primary-text)]" /> Company Logo &amp; Visual Identity
+          </h3>
+          <p className="text-xs text-[var(--text-muted)] mt-1">
+            Displayed on executive dashboards, top navigation, and generated penetration testing reports.
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+          <OrgAvatar name={name || org.name} logoUrl={logoUrl} size={70} showDot={false} />
+
+          <div className="space-y-2 flex-1 min-w-0">
+            <div className="flex items-center flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={saving}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-all cursor-pointer shadow-2xs"
+              >
+                <UploadSimple size={14} weight="bold" className="text-[var(--accent-primary-text)]" />
+                {logoUrl ? 'Change Company Logo' : 'Upload Company Logo'}
+              </button>
+              {logoUrl && (
+                <button
+                  type="button"
+                  onClick={removeLogo}
+                  disabled={saving}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical-bg)] transition-colors cursor-pointer"
+                >
+                  <Trash size={14} /> Remove Logo
+                </button>
+              )}
+            </div>
+            <p className="text-[11px] text-[var(--text-muted)] m-0 leading-relaxed">
+              Recommended 256×256px square image. Supported formats: PNG, JPG, SVG, WebP (max 2MB).
+            </p>
+          </div>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/svg+xml"
+            onChange={handleLogoUpload}
+            className="hidden"
+          />
+        </div>
+      </div>
+
+      {/* ── Section 2: Organization Profile Attributes ── */}
+      <div className="p-6 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-5">
+        <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
           <div>
             <h3 className="text-sm font-bold text-[var(--text-primary)] m-0 flex items-center gap-2">
-              <Buildings size={16} className="text-[var(--accent-primary-text)]" /> Organization Profile &amp; Branding
+              <Buildings size={16} className="text-[var(--accent-primary-text)]" /> Organization Profile Details
             </h3>
             <p className="text-xs text-[var(--text-muted)] mt-1">
               Public branding, sector classification, and scope referenced across penetration testing reports.
@@ -187,7 +267,7 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
         </div>
       </div>
 
-      {/* ── Section 2: Platform Identifiers & Telemetry Metadata ── */}
+      {/* ── Section 3: Platform Identifiers & Telemetry Metadata ── */}
       <div className="p-6 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
           <div>
@@ -252,7 +332,7 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
         </div>
       </div>
 
-      {/* Floating Unsaved Changes Pill (Positioned bottom-center to avoid floating copilot) */}
+      {/* Floating Unsaved Changes Pill */}
       {dirty && (
         <div
           className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[350] bg-[var(--bg-elevated)] border border-[var(--border-strong)] rounded-full px-5 py-2.5 shadow-2xl flex items-center gap-4 animate-fadeUp backdrop-blur-md"
@@ -296,17 +376,19 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
 // ─── Read-only view (for Viewers) ─────────────────────────────────────────────
 
 function ReadView({ org }: { org: Org }) {
-
   return (
     <div className="space-y-6">
       <div className="p-6 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-4">
-        <div className="pb-3 border-b border-[var(--border-subtle)]">
-          <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">
-            Organization Profile
-          </h3>
-          <p className="text-xs text-[var(--text-muted)] mt-1">
-            View-only access — administrator privileges required to edit organization attributes.
-          </p>
+        <div className="flex items-center gap-4 pb-3 border-b border-[var(--border-subtle)]">
+          <OrgAvatar name={org.name} logoUrl={org.logo_url} size={48} showDot={false} />
+          <div>
+            <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">
+              Organization Profile
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] mt-1">
+              View-only access — administrator privileges required to edit organization attributes.
+            </p>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">

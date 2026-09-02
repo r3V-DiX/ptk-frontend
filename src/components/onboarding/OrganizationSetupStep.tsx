@@ -22,10 +22,11 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, UploadCloud, X } from 'lucide-react';
 
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 import { sessionStore } from '@/lib/store/sessionStore';
+import { OrgAvatar } from '@/components/ui/ptk/OrgAvatar';
 
 import { Button, LoadingButton } from '@/features/auth/components/buttons';
 import { AuthInput } from '@/features/auth/components/forms';
@@ -35,6 +36,8 @@ import { ConfirmationStep } from './ConfirmationStep';
 import { contextErrorText } from './setupShared';
 
 import type { V2OrganizationCreateResponse, V2SessionResponse } from '@/features/auth/types/v2';
+
+import { processLogoImageFile } from '@/lib/utils/image';
 
 // Mirrors the backend contract exactly (organization_service.py `_validate_name`
 // / workspace_service_v2.py): required, 200 characters or fewer. Do not invent
@@ -56,10 +59,12 @@ type StepPhase = 'form' | 'confirm';
 export function OrganizationSetupStep({ onComplete, onBack }: OrganizationSetupStepProps) {
   const [phase, setPhase] = useState<StepPhase>('form');
   const [orgName, setOrgName] = useState('');
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [description, setDescription] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ orgName?: string; description?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // The just-created org/workspace — verified against GET /auth/session below,
   // never assumed correct from the create response alone.
@@ -70,6 +75,24 @@ export function OrganizationSetupStep({ onComplete, onBack }: OrganizationSetupS
 
   const clearFieldError = (key: 'orgName' | 'description') => {
     setFieldErrors((f) => ({ ...f, [key]: undefined }));
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setSubmitError(null);
+      const dataUri = await processLogoImageFile(file);
+      setLogoUrl(dataUri);
+    } catch (err: unknown) {
+      setSubmitError(err instanceof Error ? err.message : 'Failed to process logo image.');
+    }
+  };
+
+  const removeLogo = () => {
+    setLogoUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const validateOrgName = (value: string): string | null => {
@@ -106,6 +129,7 @@ export function OrganizationSetupStep({ onComplete, onBack }: OrganizationSetupS
       const result = await authServiceV2.createV2Organization({
         name: orgName.trim(),
         description: description.trim() || null,
+        logo_url: logoUrl,
         plan: null,
         data_residency: null,
       });
@@ -206,6 +230,44 @@ export function OrganizationSetupStep({ onComplete, onBack }: OrganizationSetupS
             )}
 
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+              {/* Logo Branding Dropzone */}
+              <div className="flex items-center gap-4 p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+                <OrgAvatar name={orgName || 'Org'} logoUrl={logoUrl} size={50} showDot={false} />
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isSubmitting}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-all cursor-pointer shadow-2xs"
+                    >
+                      <UploadCloud size={13} className="text-[var(--accent-primary-text)]" />
+                      {logoUrl ? 'Change Logo' : 'Upload Company Logo'}
+                    </button>
+                    {logoUrl && (
+                      <button
+                        type="button"
+                        onClick={removeLogo}
+                        disabled={isSubmitting}
+                        className="px-2 py-1.5 rounded-lg text-xs font-medium text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical-bg)] transition-colors cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground m-0">
+                    Optional square image up to 2MB (PNG, JPG, SVG, WebP).
+                  </p>
+                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  onChange={handleLogoUpload}
+                  className="hidden"
+                />
+              </div>
+
               <AuthInput
                 id="org-name"
                 label="Organization name"

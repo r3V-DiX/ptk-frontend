@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -32,23 +33,21 @@ export function CenteredSpinner() {
 export const TERMS_FOOTER = (
   <p className="text-center text-xs text-slate-500 py-3">
     By signing in, you agree to our{' '}
-    <a
-      href="https://www.rivedix.com/privacy-policy"
+    <Link
+      href="/terms-and-conditions"
       target="_blank"
-      rel="noopener noreferrer"
-      className="text-slate-700 hover:text-slate-900 underline font-medium transition-colors"
+      className="text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white underline font-medium transition-colors"
     >
       Terms of Service
-    </a>{' '}
+    </Link>{' '}
     and{' '}
-    <a
-      href="https://www.rivedix.com/terms-and-conditions"
+    <Link
+      href="/privacy-policy"
       target="_blank"
-      rel="noopener noreferrer"
-      className="text-slate-700 hover:text-slate-900 underline font-medium transition-colors"
+      className="text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white underline font-medium transition-colors"
     >
       Privacy Policy
-    </a>
+    </Link>
     .
   </p>
 );

@@ -39,7 +39,7 @@ export function BillingFeatureMatrix({ isOrgWorkspace }: BillingFeatureMatrixPro
       key: 'capacity',
       title: 'Scan Quotas & Asset Capacity',
       rows: [
-        { name: 'Daily Scan Executions', free: '4 / day', pro: '20 / day', biz: '50 / day', ent: 'Unlimited' },
+        { name: 'Daily Scan Executions', free: '3 / day', pro: '20 / day', biz: '50 / day', ent: 'Unlimited' },
         { name: 'Monthly Scan Pool', free: '20 / mo', pro: '500 / mo', biz: '1,000 / mo', ent: 'Unlimited' },
         { name: 'Target Inventory Slots', free: '2 targets', pro: '25 targets', biz: '50 targets', ent: 'Unlimited' },
         { name: 'Concurrent Scan Executions', free: '1 scan', pro: '3 scans', biz: '10 scans', ent: 'Unlimited' },
@@ -61,7 +61,7 @@ export function BillingFeatureMatrix({ isOrgWorkspace }: BillingFeatureMatrixPro
       key: 'security',
       title: 'Team Collaboration & Governance',
       rows: [
-        { name: 'Workspace Member Seats', free: '1 seat', pro: '1 seat', biz: 'Up to 10', ent: 'Unlimited' },
+        { name: 'Workspace Member Seats', free: '1 seat', pro: '1 seat', biz: '5 seats', ent: 'Unlimited' },
         { name: 'Role-Based Access Control (RBAC)', free: false, pro: false, biz: true, ent: true },
         { name: 'DPDP Act 2023 Compliance Center', free: true, pro: true, biz: true, ent: true },
         { name: 'SAML 2.0 / Okta SSO & SCIM Sync', free: false, pro: false, biz: false, ent: true },
@@ -109,10 +109,10 @@ export function BillingFeatureMatrix({ isOrgWorkspace }: BillingFeatureMatrixPro
                   <thead>
                     <tr className="border-b border-[var(--border-subtle)] text-[11px] font-bold text-[var(--text-muted)]">
                       <th className="p-3.5 pl-4 w-1/3">Feature</th>
-                      <th className="p-3.5 text-center">Community Free</th>
-                      <th className="p-3.5 text-center">Pro Researcher</th>
-                      <th className="p-3.5 text-center">Business Pro</th>
-                      <th className="p-3.5 text-center pr-4">Enterprise</th>
+                      <th className="p-3.5 text-center">Free Plan</th>
+                      <th className="p-3.5 text-center">Pentoolkit Pro</th>
+                      <th className="p-3.5 text-center">Pentoolkit SMB</th>
+                      <th className="p-3.5 text-center pr-4">Pentoolkit Enterprise</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">

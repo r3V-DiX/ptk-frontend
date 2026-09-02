@@ -4,9 +4,7 @@ import { ptkClient } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/config/api.config';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 import type {
-  V2OrganizationListResponse,
   V2OrganizationListItem,
-  V2OrganizationCreateResponse,
   V2OrganizationCreateRequest,
 } from '@/features/auth/types/v2';
 
@@ -82,7 +80,7 @@ export interface Org {
 
 export interface CreateOrgPayload {
   name:        string;
-  slug:        string;
+  slug?:       string;
   description?: string;
   plan?:       string;
   logo_url?:   string;
@@ -130,7 +128,6 @@ export interface V2InvitationDeclineResult {
 }
 
 export interface OrgStats {
-  // core counts
   targets:         number;
   scans:           number;
   findings:        number;
@@ -139,7 +136,6 @@ export interface OrgStats {
   clients:         number;
   members:         number;
   pending_invites: number;
-  // context fields
   findings_by_severity: Record<string, number>;
   last_scan_at:         string | null;
   last_scan_tool:       string | null;
@@ -158,7 +154,7 @@ export interface OrgActivityEvent {
   created_at:  string;
 }
 
-// ─── V2 → Org adapter (maps V2 org list shape to legacy Org for UI compat) ─────
+// ─── V2 → Org adapter (maps V2 org list shape to Org for UI compat) ───────────
 
 function mapV2OrgItemToOrg(item: V2OrganizationListItem): Org {
   const org = item.organization;
@@ -167,7 +163,7 @@ function mapV2OrgItemToOrg(item: V2OrganizationListItem): Org {
     id: org.id,
     name: org.name,
     slug: org.slug,
-    plan: org.plan_id ?? 'free',  // V2 has plan_id, fallback to 'free'
+    plan: org.plan_id ?? 'free',
     is_active: org.is_active,
     is_archived: (org as any).is_archived ?? false,
     archived_at: (org as any).archived_at ?? null,
@@ -184,10 +180,15 @@ function mapV2OrgItemToOrg(item: V2OrganizationListItem): Org {
 // ─── Service ─────────────────────────────────────────────────────────────────
 
 export const orgService = {
-  // V1 methods (kept for legacy onboarding page — will be removed later)
+  // ── Organization Listing & Creation (V2) ───────────────────────────────────
+
   async listMyOrgs(): Promise<Org[]> {
-    const res = await ptkClient.get<Org[]>(API_ENDPOINTS.ORGS.LIST);
-    return res.data;
+    return this.listV2Orgs();
+  },
+
+  async listV2Orgs(): Promise<Org[]> {
+    const res = await authServiceV2.listV2Organizations();
+    return res.items.map(mapV2OrgItemToOrg);
   },
 
   async getOrg(id: string): Promise<Org> {
@@ -217,20 +218,32 @@ export const orgService = {
   },
 
   async createOrg(payload: CreateOrgPayload): Promise<Org> {
-    const res = await ptkClient.post<Org>(API_ENDPOINTS.ORGS.CREATE, payload);
-    return res.data;
+    const res = await this.createV2Org({
+      name: payload.name,
+      description: payload.description ?? null,
+      logo_url: payload.logo_url ?? null,
+      website: payload.website ?? null,
+      industry: payload.industry ?? null,
+      plan: payload.plan ?? null,
+    });
+    return res.org;
   },
 
-  // V2 methods (used by OrgSwitcher)
-  async listV2Orgs(): Promise<Org[]> {
-    const res = await authServiceV2.listV2Organizations();
-    return res.items.map(mapV2OrgItemToOrg);
-  },
-
-  async createV2Org(payload: { name: string; description?: string | null; plan?: string | null; data_residency?: string | null }): Promise<{ org: Org; orgId: string; workspaceId: string }> {
+  async createV2Org(payload: {
+    name: string;
+    description?: string | null;
+    logo_url?: string | null;
+    website?: string | null;
+    industry?: string | null;
+    plan?: string | null;
+    data_residency?: string | null;
+  }): Promise<{ org: Org; orgId: string; workspaceId: string }> {
     const v2Payload: V2OrganizationCreateRequest = {
       name: payload.name,
       description: payload.description ?? null,
+      logo_url: payload.logo_url ?? null,
+      website: payload.website ?? null,
+      industry: payload.industry ?? null,
       plan: payload.plan ?? null,
       data_residency: payload.data_residency ?? null,
     };
@@ -251,73 +264,51 @@ export const orgService = {
     return res.data;
   },
 
+  // ── Membership Management (V2 Exclusively) ─────────────────────────────────
+
   async listMembers(id: string): Promise<OrgMember[]> {
-    try {
-      const res = await ptkClient.get<any>(API_ENDPOINTS.MEMBERSHIPS_V2.LIST(id));
-      const payload = res.data?.data || res.data;
-      const items: any[] = Array.isArray(payload) ? payload : (payload?.items ?? []);
-      return items.map((m: any) => {
-        const role = mapV2RoleIdToRole(m.role_id || m.role);
-        const joinedAt = m.joined_at || m.created_at || new Date().toISOString();
-        const isActive = typeof m.is_active === 'boolean'
-          ? m.is_active
-          : (m.status ? m.status.toLowerCase() === 'active' : true);
-        const identityId = m.identity_id || m.user_id || m.id;
-        const email = m.user_email || (identityId.includes('@') ? identityId : `${identityId}@member`);
-        const name = m.user_name || (identityId.includes('@')
-          ? identityId.split('@')[0]
-          : (identityId.startsWith('usr_') || identityId.startsWith('ident_') || identityId.startsWith('mem_')
-              ? `Member (${identityId.slice(-6)})`
-              : identityId));
-        return {
-          membership_id: m.id,
-          membershipId:  m.id,
-          user_id:        identityId,
-          user_email:     email,
-          user_name:      name,
-          role,
-          role_id:        m.role_id || (m.role ? mapRoleToV2RoleId(m.role) : 'role_member'),
-          is_active:      isActive,
-          joined_at:      joinedAt,
-        };
-      });
-    } catch {
-      const res = await ptkClient.get<any>(API_ENDPOINTS.ORGS.MEMBERS(id));
-      const items = Array.isArray(res.data) ? res.data : (res.data?.items ?? []);
-      return items.map((m: any) => ({
-        ...m,
-        membership_id: m.membership_id || m.id || m.user_id,
-        membershipId:  m.membership_id || m.id || m.user_id,
-      }));
-    }
+    const res = await ptkClient.get<any>(API_ENDPOINTS.MEMBERSHIPS_V2.LIST(id));
+    const payload = res.data?.data || res.data;
+    const items: any[] = Array.isArray(payload) ? payload : (payload?.items ?? []);
+    return items.map((m: any) => {
+      const role = mapV2RoleIdToRole(m.role_id || m.role);
+      const joinedAt = m.joined_at || m.created_at || new Date().toISOString();
+      const isActive = typeof m.is_active === 'boolean'
+        ? m.is_active
+        : (m.status ? m.status.toLowerCase() === 'active' : true);
+      const identityId = m.identity_id || m.user_id || m.id;
+      const rawEmail = m.user_email || m.email || m.primary_email;
+      const email = rawEmail && !rawEmail.endsWith('@member')
+        ? rawEmail
+        : (identityId.includes('@') ? identityId : '');
+      const rawName = m.user_name || m.name || m.display_name;
+      const name = (rawName && !rawName.includes('-') && rawName.length < 50)
+        ? rawName
+        : (email && email.includes('@') ? email.split('@')[0] : 'Team Member');
+      return {
+        membership_id: m.id,
+        membershipId:  m.id,
+        user_id:        identityId,
+        user_email:     email || (identityId.includes('@') ? identityId : 'member@workspace.local'),
+        user_name:      name,
+        role,
+        role_id:        m.role_id || (m.role ? mapRoleToV2RoleId(m.role) : 'role_member'),
+        is_active:      isActive,
+        joined_at:      joinedAt,
+      };
+    });
   },
 
   async removeMember(orgIdOrMembershipId: string, maybeMembershipId?: string): Promise<void> {
     const membershipId = maybeMembershipId ?? orgIdOrMembershipId;
-    try {
-      await ptkClient.delete(API_ENDPOINTS.MEMBERSHIPS_V2.DELETE(membershipId));
-    } catch {
-      if (maybeMembershipId !== undefined) {
-        await ptkClient.delete(API_ENDPOINTS.ORGS.REMOVE_MEMBER(orgIdOrMembershipId, maybeMembershipId));
-      } else {
-        throw new Error('Failed to remove membership');
-      }
-    }
+    await ptkClient.delete(API_ENDPOINTS.MEMBERSHIPS_V2.DELETE(membershipId));
   },
 
   async updateMemberRole(membershipIdOrOrgId: string, roleOrMembershipId: string, maybeRole?: string): Promise<void> {
     const membershipId = maybeRole !== undefined ? roleOrMembershipId : membershipIdOrOrgId;
     const role = maybeRole !== undefined ? maybeRole : roleOrMembershipId;
     const v2RoleId = mapRoleToV2RoleId(role);
-    try {
-      await ptkClient.patch(API_ENDPOINTS.MEMBERSHIPS_V2.UPDATE_ROLE(membershipId), { role_id: v2RoleId });
-    } catch {
-      if (maybeRole !== undefined) {
-        await ptkClient.put(API_ENDPOINTS.ORGS.MEMBER_ROLE(membershipIdOrOrgId, roleOrMembershipId), { role });
-      } else {
-        throw new Error('Failed to update membership role');
-      }
-    }
+    await ptkClient.patch(API_ENDPOINTS.MEMBERSHIPS_V2.UPDATE_ROLE(membershipId), { role_id: v2RoleId });
   },
 
   async createMembership(orgId: string, identityId: string, roleId?: string, workspaceId?: string): Promise<any> {
@@ -328,6 +319,8 @@ export const orgService = {
     });
     return res.data;
   },
+
+  // ── Invitations (V2 Exclusively) ───────────────────────────────────────────
 
   async inviteMember(orgId: string, payload: InvitePayload): Promise<unknown> {
     const roleId = mapRoleToV2RoleId(payload.role);
@@ -383,6 +376,8 @@ export const orgService = {
     const payload = (res.data as any)?.data || res.data;
     return payload as V2InvitationDeclineResult;
   },
+
+  // ── Organization Lifecycle (V2 Exclusively) ────────────────────────────────
 
   async deleteOrg(id: string, expectedVersion?: number): Promise<void> {
     const config = typeof expectedVersion === 'number'

@@ -5,6 +5,8 @@
 import React from 'react';
 import { Sparkle, Check, ArrowRight, SpinnerGap } from '@phosphor-icons/react';
 
+import { useCurrency, type CurrencyCode } from '@/contexts/currency-context';
+
 export interface PlanItem {
   id: string;
   name: string;
@@ -24,7 +26,7 @@ export interface PlanItem {
 interface BillingPricingCardsProps {
   plans: PlanItem[];
   currentTier: string | undefined;
-  currency: 'USD' | 'INR';
+  currency?: CurrencyCode;
   annualBilling: boolean;
   upgradingId: string | null;
   onSelectPlan: (plan: PlanItem) => void;
@@ -33,27 +35,24 @@ interface BillingPricingCardsProps {
 export function BillingPricingCards({
   plans,
   currentTier,
-  currency,
   annualBilling,
   upgradingId,
   onSelectPlan,
 }: BillingPricingCardsProps) {
+  const { formatAmount } = useCurrency();
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
       {plans.map((p) => {
         const isCurrent = currentTier && currentTier.toUpperCase() === p.tier.toUpperCase();
 
-        const baseMonthly = currency === 'INR' ? p.monthlyPriceInr : p.monthlyPriceUsd;
+        const baseMonthly = p.monthlyPriceInr;
         const discountedMonthly = annualBilling ? Math.round(baseMonthly * 0.8) : baseMonthly;
 
         const displayPrice =
           baseMonthly === 0
-            ? currency === 'INR'
-              ? '₹0'
-              : '$0'
-            : currency === 'INR'
-            ? `₹${discountedMonthly.toLocaleString('en-IN')}`
-            : `$${discountedMonthly.toLocaleString('en-US')}`;
+            ? formatAmount(0)
+            : formatAmount(discountedMonthly);
 
         return (
           <div

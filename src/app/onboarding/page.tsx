@@ -79,8 +79,8 @@ export default function OnboardingRootPage() {
         router.replace('/onboarding/setup');
         return;
       }
-      // If the user already has an active workspace and an assigned plan, onboarding is finished
-      if (currentOrg?.plan_id || currentOrg?.plan) {
+      // If the user already has an active workspace and an assigned plan_id, onboarding is finished
+      if (currentOrg?.plan_id) {
         completeOnboarding(currentIdentityId);
         router.replace('/dashboard');
         return;

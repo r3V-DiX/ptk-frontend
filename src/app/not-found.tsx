@@ -233,6 +233,9 @@ export default function NotFound() {
           <Link href="/dashboard/org-settings" className="text-inherit hover:text-[var(--text-primary)] no-underline">
             Support
           </Link>
+          <Link href="/terms-and-conditions" className="text-inherit hover:text-[var(--text-primary)] no-underline">
+            Terms
+          </Link>
           <Link href="/privacy-policy" className="text-inherit hover:text-[var(--text-primary)] no-underline">
             Privacy
           </Link>

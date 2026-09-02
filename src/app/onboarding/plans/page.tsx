@@ -11,11 +11,13 @@ import { sessionStore } from '@/lib/store/sessionStore';
 import { orgStore } from '@/lib/store/orgStore';
 import { initiateRazorpayCheckout } from '@/lib/razorpay';
 import { useToast } from '@/contexts/toast-context';
+import { useCurrency } from '@/contexts/currency-context';
 import type { OnboardingPlan } from '@/features/onboarding/onboardingTypes';
 
 export default function OnboardingPlansPage() {
   const router = useRouter();
   const { error: toastError } = useToast();
+  const { currency } = useCurrency();
   const { accountType, selectPlan, completeOnboarding } = useOnboardingStore();
   const [audience, setAudience] = React.useState<'individual' | 'business'>(
     accountType === 'business' ? 'business' : 'individual'
@@ -34,28 +36,6 @@ export default function OnboardingPlansPage() {
 
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
-
-  // If user lands directly on /onboarding/plans but their active organization already has a plan,
-  // automatically complete onboarding and redirect to dashboard.
-  React.useEffect(() => {
-    let isMounted = true;
-    async function checkExistingPlan() {
-      try {
-        const sessionRes = await ptkClient.get('/api/v2/auth/session');
-        const sessData = sessionRes.data as { organization?: { plan_id?: string | null; plan?: string | null } };
-        if ((sessData?.organization?.plan_id || sessData?.organization?.plan) && isMounted) {
-          completeOnboarding(currentIdentityId);
-          router.replace('/dashboard');
-        }
-      } catch (err) {
-        console.warn('[OnboardingPlansPage] Session check error:', err);
-      }
-    }
-    void checkExistingPlan();
-    return () => {
-      isMounted = false;
-    };
-  }, [completeOnboarding, currentIdentityId, router]);
 
   const handlePlanSelect = async (plan: OnboardingPlan, options?: { annual?: boolean }) => {
     setIsSubmitting(true);
@@ -106,6 +86,8 @@ export default function OnboardingPlansPage() {
           planId: plan.id,
           planName: `${plan.name}${options?.annual ? ' (Annual)' : ''}`,
           organizationId: targetOrgId !== 'personal' ? targetOrgId : undefined,
+          currency: currency,
+          annualBilling: Boolean(options?.annual),
           onSuccess: async () => {
             if (targetOrgId !== 'personal') {
               sessionStore.applyContext({ active_org_id: targetOrgId });

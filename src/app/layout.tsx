@@ -7,6 +7,7 @@ import { QueryProvider } from '@/lib/query/QueryProvider';
 import { KeyboardProvider } from '@/lib/keyboard/KeyboardProvider';
 import { DialogProvider } from '@/lib/dialog/DialogProvider';
 import { ToastProvider } from '@/contexts/toast-context';
+import { CurrencyProvider } from '@/contexts/currency-context';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 // globals.css already @imports themes.css — don't import themes.css here too
 import './globals.css';
@@ -39,16 +40,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <QueryProvider>
           <ThemeProvider>
-            <KeyboardProvider>
-              <AuthProvider>
-                <DialogProvider>
-                  <ToastProvider>
-                    {children}
-                    <OfflineBanner />
-                  </ToastProvider>
-                </DialogProvider>
-              </AuthProvider>
-            </KeyboardProvider>
+            <CurrencyProvider>
+              <KeyboardProvider>
+                <AuthProvider>
+                  <DialogProvider>
+                    <ToastProvider>
+                      {children}
+                      <OfflineBanner />
+                    </ToastProvider>
+                  </DialogProvider>
+                </AuthProvider>
+              </KeyboardProvider>
+            </CurrencyProvider>
           </ThemeProvider>
         </QueryProvider>
       </body>

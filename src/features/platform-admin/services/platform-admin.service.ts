@@ -404,6 +404,15 @@ export const platformAdminAPI = {
       const res = await ptkClient.put(API.ADMIN_V2.PLANS.UPDATE_ENTITLEMENTS(planId), payload);
       return normalizeSingle<PlatformPlan>(res.data);
     },
+
+    /**
+     * Delete a subscription plan tier.
+     * DELETE /api/v2/admin/plans/{id}
+     */
+    async delete(planId: string): Promise<{ deleted_plan_id: string; migrated_to_plan_id: string; organizations_migrated: number }> {
+      const res = await ptkClient.delete(API.ADMIN_V2.PLANS.DELETE(planId));
+      return normalizeSingle(res.data);
+    },
   },
 
   /**

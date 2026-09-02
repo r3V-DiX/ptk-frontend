@@ -17,9 +17,11 @@ import { BillingFaq } from '@/components/billing/billing-faq';
 import { OrderReviewModal, SuccessModal } from '@/components/billing/billing-modals';
 import { BILLING_FAQS } from '@/components/billing/billing-data';
 import { useBillingPlans } from '@/features/billing/hooks/use-billing-plans';
+import { useCurrency } from '@/contexts/currency-context';
 
 export default function PlansAndBillingPage() {
   const { isPlatformAdmin } = useAuth();
+  const { currency } = useCurrency();
   const { data: policy, refetch: refetchPolicy } = useOrganizationPolicy();
   const { success: toastSuccess, error: toastError } = useToast();
   const { individualPlans, businessPlans, refetch: refetchPlans } = useBillingPlans();
@@ -28,7 +30,6 @@ export default function PlansAndBillingPage() {
     policy?.scope === 'organization' ||
     (!policy?.scope && Boolean(policy?.organization_id && !policy?.organization_id.startsWith('personal')));
 
-  const [currency, setCurrency] = useState<'USD' | 'INR'>('INR');
   const [annualBilling, setAnnualBilling] = useState(false);
   const [upgradingId, setUpgradingId] = useState<string | null>(null);
   const [reviewOrderPlan, setReviewOrderPlan] = useState<PlanItem | null>(null);
@@ -46,7 +47,7 @@ export default function PlansAndBillingPage() {
   const planTier = (policy?.plan?.tier ?? 'FREE').toUpperCase();
   const planName = isPlatformAdmin
     ? 'Platform Admin'
-    : policy?.plan?.name ?? (planTier === 'FREE' ? (isOrgWorkspace ? 'Team Starter' : 'Community Free') : `${planTier} Plan`);
+    : policy?.plan?.name ?? (planTier === 'FREE' ? (isOrgWorkspace ? 'Free Basic Plan' : 'Free Plan') : `${planTier} Plan`);
 
   const dailyQuota = policy?.quotas?.scans_per_day;
   const monthlyQuota = policy?.quotas?.scans_per_month;
@@ -55,7 +56,7 @@ export default function PlansAndBillingPage() {
   const dailyUsed = dailyQuota?.used ?? 0;
   const dailyLimit = isPlatformAdmin
     ? null
-    : dailyQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 20 : 4) : planTier === 'PRO' ? (isOrgWorkspace ? 50 : 20) : null);
+    : dailyQuota?.limit ?? (planTier === 'FREE' ? (isOrgWorkspace ? 5 : 3) : planTier === 'PRO' ? (isOrgWorkspace ? 50 : 20) : null);
   const dailyPct = dailyLimit ? Math.min(100, Math.round((dailyUsed / dailyLimit) * 100)) : 0;
 
   const monthlyUsed = monthlyQuota?.used ?? 0;
@@ -102,6 +103,8 @@ export default function PlansAndBillingPage() {
       planId: plan.id,
       planName: plan.name,
       organizationId: isOrgWorkspace ? policy?.organization_id : undefined,
+      currency: currency,
+      annualBilling: annualBilling,
       onSuccess: async () => {
         toastSuccess(`Successfully upgraded to ${plan.name}!`);
         await refetchPolicy();
@@ -153,8 +156,6 @@ export default function PlansAndBillingPage() {
         planName={planName}
         planTier={planTier}
         isPlatformAdmin={Boolean(isPlatformAdmin)}
-        currency={currency}
-        onCurrencyChange={setCurrency}
         annualBilling={annualBilling}
         onAnnualBillingChange={setAnnualBilling}
       />
@@ -180,7 +181,6 @@ export default function PlansAndBillingPage() {
         <BillingPricingCards
           plans={availablePlans}
           currentTier={policy?.plan?.tier}
-          currency={currency}
           annualBilling={annualBilling}
           upgradingId={upgradingId}
           onSelectPlan={setReviewOrderPlan}
@@ -205,7 +205,6 @@ export default function PlansAndBillingPage() {
       {/* Modals */}
       <OrderReviewModal
         plan={reviewOrderPlan}
-        currency={currency}
         annualBilling={annualBilling}
         loading={Boolean(upgradingId)}
         onConfirm={handleExecuteCheckout}

@@ -5,12 +5,15 @@
 import React from 'react';
 import { Sparkle, Check, ArrowRight, SpinnerGap } from '@phosphor-icons/react';
 import { Card } from './SettingsUiPrimitives';
+import { useCurrency } from '@/contexts/currency-context';
+import { CurrencySelector } from '@/components/ui/CurrencySelector';
 
 export interface PlanTierItem {
   id: string;
   name: string;
   tier: string;
-  price: string;
+  price?: string;
+  monthlyPriceInr: number;
   tagline: string;
   scansDaily: string;
   scansMonthly: string;
@@ -35,15 +38,19 @@ export function PlanPricingTiers({
   isOrgWorkspace,
   onSwitchPlan,
 }: PlanPricingTiersProps) {
+  const { formatAmount } = useCurrency();
+
   return (
     <Card
       icon={<Sparkle size={16} />}
-      title="Subscription Plans &amp; Tier Upgrade"
+      title="Subscription Plans & Tier Upgrade"
       subtitle={`Select a plan for your ${isOrgWorkspace ? 'organization' : 'personal account'} to immediately activate higher limits and advanced scanner tools`}
+      action={<CurrencySelector variant="dropdown" align="right" />}
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {availablePlans.map((p) => {
           const isCurrent = currentTier && currentTier.toUpperCase() === p.tier.toUpperCase();
+          const displayPrice = p.monthlyPriceInr === 0 ? formatAmount(0) + ' / mo' : `${formatAmount(p.monthlyPriceInr)} / mo`;
 
           return (
             <div
@@ -71,7 +78,7 @@ export function PlanPricingTiers({
                 </div>
 
                 <p className="text-xs text-[var(--text-muted)] m-0 mb-3">{p.tagline}</p>
-                <div className="text-xl font-black text-[var(--text-primary)] mb-3">{p.price}</div>
+                <div className="text-xl font-black text-[var(--text-primary)] mb-3">{displayPrice}</div>
 
                 {/* Quota Highlights */}
                 <div className="grid grid-cols-2 gap-2 mb-4 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs">

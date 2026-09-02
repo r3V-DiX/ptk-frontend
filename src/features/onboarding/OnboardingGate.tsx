@@ -179,7 +179,7 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
 
     // Check if the current organization already has an assigned plan from backend
     const currentOrg = sessionQuery.data?.organization;
-    const hasPlan = Boolean(currentOrg?.plan_id || currentOrg?.plan);
+    const hasPlan = Boolean(currentOrg?.plan_id);
 
     const resolved = resolveOnboardingStage({
       hasOrgs,
