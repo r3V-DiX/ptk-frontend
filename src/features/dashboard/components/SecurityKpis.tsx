@@ -99,34 +99,34 @@ export function SecurityKpis({
   return (
     <section aria-labelledby="kpis-title" className={`w-full ${className ?? ''}`}>
       <h2 id="kpis-title" className="sr-only">Key Security Metrics</h2>
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3 sm:gap-4">
         {kpis.map(({ label, meaning, value, icon: IconComponent, sub, activeColor, iconBg, urgent }) => {
           const isColored = value > 0 && !!activeColor;
           return (
             <div
               key={label}
               className={cn(
-                'rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-5 flex flex-col justify-between shadow-xs transition-all hover:border-[var(--border-strong)] hover:shadow-sm',
+                'rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3.5 sm:p-4.5 flex flex-col justify-between shadow-xs transition-all hover:border-[var(--border-strong)] hover:shadow-sm min-w-0',
                 urgent && 'border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)]/10'
               )}
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-1.5 min-w-0">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
                   {label}
                 </span>
                 <div
-                  className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] shadow-2xs transition-colors"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] shadow-2xs transition-colors"
                   style={{
                     backgroundColor: iconBg ?? 'var(--bg-elevated)',
                     color: isColored ? activeColor : 'var(--text-muted)',
                     borderColor: isColored ? `color-mix(in srgb, ${activeColor} 30%, transparent)` : 'var(--border-subtle)',
                   }}
                 >
-                  <IconComponent size={18} strokeWidth={2.2} />
+                  <IconComponent size={16} strokeWidth={2.2} />
                 </div>
               </div>
 
-              <div className="mt-3">
+              <div className="mt-2.5">
                 <div
                   className="font-mono text-2xl sm:text-3xl font-black tracking-tight leading-none"
                   style={{ color: isColored ? activeColor : 'var(--text-primary)' }}
@@ -134,11 +134,11 @@ export function SecurityKpis({
                   <CountUp target={value} />
                 </div>
 
-                <div className="mt-2.5 flex items-center justify-between gap-1 text-[11px]">
-                  <span className="truncate text-[var(--text-muted)] font-medium">{meaning}</span>
+                <div className="mt-2 flex items-center justify-between gap-1 text-[11px] min-w-0">
+                  <span className="truncate text-[var(--text-muted)] font-medium text-[10px] sm:text-[11px]">{meaning}</span>
                   {sub && (
                     <span
-                      className="font-mono font-bold shrink-0 truncate text-[10px]"
+                      className="font-mono font-bold shrink-0 truncate text-[9.5px] sm:text-[10px]"
                       style={{ color: isColored ? activeColor : 'var(--text-secondary)' }}
                     >
                       {sub}

@@ -145,7 +145,13 @@ function Coverage({ scanned, total }: { scanned: number; total: number }) {
 
 // ─── Executive Welcome & Organization Strip ──────────────────────────────────
 
-function OrgStrip({ lastScanAt }: { lastScanAt: string | null }) {
+function OrgStrip({
+  lastScanAt,
+  actionLink,
+}: {
+  lastScanAt: string | null;
+  actionLink?: React.ReactNode;
+}) {
   const { user } = useAuth();
   const { activeOrg, switchOrg } = useOrgs();
   const { isPersonalContext } = usePersonalContext();
@@ -163,73 +169,75 @@ function OrgStrip({ lastScanAt }: { lastScanAt: string | null }) {
 
   return (
     <>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
-        {/* Brand Identity & Welcome Greeting */}
-        <div className="flex items-center gap-3.5 min-w-0">
-          {isPersonalContext ? (
-            <div className="w-10 h-10 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center flex-shrink-0 text-[var(--accent-primary)] shadow-2xs">
-              <Home size={18} strokeWidth={2} />
-            </div>
-          ) : (
-            <OrgAvatar
-              name={activeOrg?.name || 'Organization'}
-              logoUrl={activeOrg?.logo_url}
-              size={42}
-              showDot={false}
-              className="rounded-xl shadow-2xs"
-            />
-          )}
+      <div className="flex flex-col gap-2.5 w-full">
+        {/* Row 1: Workspace/Org Identity on left + Action Link on right */}
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {isPersonalContext ? (
+              <div className="w-8 h-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center flex-shrink-0 text-[var(--accent-primary)] shadow-2xs">
+                <Home size={16} strokeWidth={2} />
+              </div>
+            ) : (
+              <OrgAvatar
+                name={activeOrg?.name || 'Organization'}
+                logoUrl={activeOrg?.logo_url}
+                size={34}
+                showDot={false}
+                className="rounded-xl shadow-2xs"
+              />
+            )}
 
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex items-center flex-wrap gap-2">
+            <div className="flex items-center gap-2 min-w-0 truncate">
               <h1 className="text-sm sm:text-base font-black text-[var(--text-primary)] tracking-tight m-0 truncate">
                 {isPersonalContext ? 'Personal Workspace' : (activeOrg?.name || 'Security Organization')}
               </h1>
-              {!isPersonalContext && (
-                <RoleBadge role={role} />
-              )}
+              {!isPersonalContext && <RoleBadge role={role} />}
               {!isPersonalContext && wsLabel && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                  <Building2 size={11} strokeWidth={2} /> {wsLabel}
+                <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
+                  <Building2 size={10} strokeWidth={2} /> {wsLabel}
                 </span>
               )}
             </div>
-
-            <p className="text-xs text-[var(--text-secondary)] m-0 flex items-center flex-wrap gap-1.5 font-medium">
-              <span>Welcome back, <strong className="text-[var(--text-primary)] font-semibold">{displayName}</strong></span>
-              <span className="text-[var(--text-muted)]">•</span>
-              <span className="text-[var(--text-muted)]">{isPersonalContext ? 'Individual Security Scope' : 'Executive Posture Overview'}</span>
-            </p>
           </div>
+
+          {actionLink && <div className="flex-shrink-0">{actionLink}</div>}
         </div>
 
-        {/* Status & Sync Timestamp & Action */}
-        <div className="flex items-center flex-wrap gap-2.5 self-start sm:self-auto flex-shrink-0 text-xs">
-          {isPersonalContext && (
-            <button
-              type="button"
-              onClick={() => setShowCreateOrg(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] font-bold text-xs shadow-xs cursor-pointer transition-all"
-            >
-              <Plus size={12} strokeWidth={2.5} />
-              <span>Create Organization</span>
-            </button>
-          )}
+        {/* Row 2: Welcome greeting on left + Actions & Status badges on right */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <p className="text-xs text-[var(--text-secondary)] m-0 flex items-center flex-wrap gap-1 font-medium">
+            <span>Welcome back, <strong className="text-[var(--text-primary)] font-semibold">{displayName}</strong></span>
+            <span className="text-[var(--text-muted)]">•</span>
+            <span className="text-[var(--text-muted)]">{isPersonalContext ? 'Individual Scope' : 'Posture Overview'}</span>
+          </p>
 
-          {!isPersonalContext && plan && (
-            <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] shadow-2xs">
-              <Globe size={11} strokeWidth={2} /> Plan: {plan}
+          <div className="flex items-center flex-wrap gap-2 flex-shrink-0">
+            {isPersonalContext && (
+              <button
+                type="button"
+                onClick={() => setShowCreateOrg(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] font-bold text-[11px] shadow-xs cursor-pointer transition-all"
+              >
+                <Plus size={11} strokeWidth={2.5} />
+                <span>Create Organization</span>
+              </button>
+            )}
+
+            {!isPersonalContext && plan && (
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] shadow-2xs">
+                <Globe size={10} strokeWidth={2} /> {plan}
+              </span>
+            )}
+
+            <span className="inline-flex items-center gap-1 rounded-lg bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] px-2 py-0.5 text-[10px] font-bold text-[var(--status-success)] shadow-2xs">
+              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)]" />
+              Operational
             </span>
-          )}
 
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] px-2.5 py-1 text-[11px] font-bold text-[var(--status-success)] shadow-2xs">
-            <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)]" />
-            Operational
-          </span>
-
-          <span className="text-[11px] text-[var(--text-muted)] font-medium pl-0.5">
-            {lastScanAt ? `Synced ${timeAgo(lastScanAt)}` : 'No scans yet'}
-          </span>
+            <span className="text-[10px] text-[var(--text-muted)] font-medium">
+              {lastScanAt ? `Synced ${timeAgo(lastScanAt)}` : 'No scans yet'}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -271,30 +279,31 @@ export function DashboardHero({
     : totalV > 0 ? `${totalV} open findings — no critical flaws`
     :              'No open vulnerabilities detected';
 
+  const actionLink = critical > 0 ? (
+    <Link
+      href="/dashboard/findings?severity=critical"
+      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sev-critical-text)] hover:underline no-underline"
+    >
+      <span>Critical triage</span>
+      <ChevronRight size={13} strokeWidth={2.2} />
+    </Link>
+  ) : (
+    <Link
+      href="/dashboard/findings"
+      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-primary)] hover:underline no-underline"
+    >
+      <span>All findings</span>
+      <ChevronRight size={13} strokeWidth={2.2} />
+    </Link>
+  );
+
   return (
     <section className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 shadow-xs transition-all hover:border-[var(--border-strong)] motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] ${className ?? ''}`}>
       <h2 className="sr-only">Security Posture</h2>
 
       {/* Header — Org Identity & Quick View */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
-        <OrgStrip lastScanAt={lastScanAt} />
-        {critical > 0 ? (
-          <Link
-            href="/dashboard/findings?severity=critical"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sev-critical-text)] hover:underline no-underline"
-          >
-            <span>Critical triage</span>
-            <ChevronRight size={13} strokeWidth={2.2} />
-          </Link>
-        ) : (
-          <Link
-            href="/dashboard/findings"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-primary)] hover:underline no-underline"
-          >
-            <span>All findings</span>
-            <ChevronRight size={13} strokeWidth={2.2} />
-          </Link>
-        )}
+      <div className="border-b border-[var(--border-subtle)] pb-3">
+        <OrgStrip lastScanAt={lastScanAt} actionLink={actionLink} />
       </div>
 
       {/* Body — Score Arc + Posture Summary */}

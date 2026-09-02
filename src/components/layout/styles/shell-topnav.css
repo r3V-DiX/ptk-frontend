@@ -723,7 +723,7 @@
   color:           var(--text-secondary);
   cursor:          pointer;
   flex-shrink:     0;
-  max-width:       160px;
+  max-width:       min(240px, 30vw);
   overflow:        hidden;
   transition:      background var(--duration-150) var(--ease-standard),
                    color var(--duration-150) var(--ease-standard),
