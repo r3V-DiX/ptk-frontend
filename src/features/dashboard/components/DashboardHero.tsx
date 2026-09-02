@@ -8,10 +8,11 @@
 // no duplicate requests (the briefing itself is fetched once by AiSummary).
 // Typography follows the token-driven .dash-* scale; icons are lucide-only.
 
+import { useState } from 'react';
 import Link from 'next/link';
 import {
   TrendingUp, TrendingDown, Minus, ShieldCheck, Play, ScanSearch,
-  Sparkles, ArrowUpRight, ArrowDownRight, Building2, Globe, ChevronRight, Home,
+  Sparkles, ArrowUpRight, ArrowDownRight, Building2, Globe, ChevronRight, Home, Plus,
 } from 'lucide-react';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
@@ -22,6 +23,7 @@ import { useWorkspaceStore } from '@/lib/store/workspaceStore';
 import { getWorkspaceMeta } from '@/lib/shell/workspaces';
 import { OrgAvatar } from '@/components/ui/ptk/OrgAvatar';
 import { RoleBadge } from '@/components/ui/ptk/badges/OrgBadges';
+import { CreateOrgModal } from '@/components/shell/CreateOrgModal';
 import ScoreArc from '@/components/ui/ScoreArc';
 import { timeAgo } from '@/lib/utils/time';
 import {
@@ -145,8 +147,9 @@ function Coverage({ scanned, total }: { scanned: number; total: number }) {
 
 function OrgStrip({ lastScanAt }: { lastScanAt: string | null }) {
   const { user } = useAuth();
-  const { activeOrg } = useOrgs();
+  const { activeOrg, switchOrg } = useOrgs();
   const { isPersonalContext } = usePersonalContext();
+  const [showCreateOrg, setShowCreateOrg] = useState(false);
   const ws = useWorkspaceStore((s) => s.active);
   const wsLabel = getWorkspaceMeta(ws)?.label;
   const fullName = getFullName(user);
@@ -159,64 +162,87 @@ function OrgStrip({ lastScanAt }: { lastScanAt: string | null }) {
     : null;
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
-      {/* Brand Identity & Welcome Greeting */}
-      <div className="flex items-center gap-3.5 min-w-0">
-        {isPersonalContext ? (
-          <div className="w-10 h-10 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center flex-shrink-0 text-[var(--accent-primary)] shadow-2xs">
-            <Home size={18} strokeWidth={2} />
-          </div>
-        ) : (
-          <OrgAvatar
-            name={activeOrg?.name || 'Organization'}
-            logoUrl={activeOrg?.logo_url}
-            size={42}
-            showDot={false}
-            className="rounded-xl shadow-2xs"
-          />
-        )}
+    <>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
+        {/* Brand Identity & Welcome Greeting */}
+        <div className="flex items-center gap-3.5 min-w-0">
+          {isPersonalContext ? (
+            <div className="w-10 h-10 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center flex-shrink-0 text-[var(--accent-primary)] shadow-2xs">
+              <Home size={18} strokeWidth={2} />
+            </div>
+          ) : (
+            <OrgAvatar
+              name={activeOrg?.name || 'Organization'}
+              logoUrl={activeOrg?.logo_url}
+              size={42}
+              showDot={false}
+              className="rounded-xl shadow-2xs"
+            />
+          )}
 
-        <div className="min-w-0 space-y-0.5">
-          <div className="flex items-center flex-wrap gap-2">
-            <h1 className="text-sm sm:text-base font-black text-[var(--text-primary)] tracking-tight m-0 truncate">
-              {isPersonalContext ? 'Personal Workspace' : (activeOrg?.name || 'Security Organization')}
-            </h1>
-            {!isPersonalContext && (
-              <RoleBadge role={role} />
-            )}
-            {!isPersonalContext && wsLabel && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                <Building2 size={11} strokeWidth={2} /> {wsLabel}
-              </span>
-            )}
-          </div>
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex items-center flex-wrap gap-2">
+              <h1 className="text-sm sm:text-base font-black text-[var(--text-primary)] tracking-tight m-0 truncate">
+                {isPersonalContext ? 'Personal Workspace' : (activeOrg?.name || 'Security Organization')}
+              </h1>
+              {!isPersonalContext && (
+                <RoleBadge role={role} />
+              )}
+              {!isPersonalContext && wsLabel && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                  <Building2 size={11} strokeWidth={2} /> {wsLabel}
+                </span>
+              )}
+            </div>
 
-          <p className="text-xs text-[var(--text-secondary)] m-0 flex items-center flex-wrap gap-1.5 font-medium">
-            <span>Welcome back, <strong className="text-[var(--text-primary)] font-semibold">{displayName}</strong></span>
-            <span className="text-[var(--text-muted)]">•</span>
-            <span className="text-[var(--text-muted)]">{isPersonalContext ? 'Individual Security Scope' : 'Executive Posture Overview'}</span>
-          </p>
+            <p className="text-xs text-[var(--text-secondary)] m-0 flex items-center flex-wrap gap-1.5 font-medium">
+              <span>Welcome back, <strong className="text-[var(--text-primary)] font-semibold">{displayName}</strong></span>
+              <span className="text-[var(--text-muted)]">•</span>
+              <span className="text-[var(--text-muted)]">{isPersonalContext ? 'Individual Security Scope' : 'Executive Posture Overview'}</span>
+            </p>
+          </div>
+        </div>
+
+        {/* Status & Sync Timestamp & Action */}
+        <div className="flex items-center flex-wrap gap-2.5 self-start sm:self-auto flex-shrink-0 text-xs">
+          {isPersonalContext && (
+            <button
+              type="button"
+              onClick={() => setShowCreateOrg(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] font-bold text-xs shadow-xs cursor-pointer transition-all"
+            >
+              <Plus size={12} strokeWidth={2.5} />
+              <span>Create Organization</span>
+            </button>
+          )}
+
+          {!isPersonalContext && plan && (
+            <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] shadow-2xs">
+              <Globe size={11} strokeWidth={2} /> Plan: {plan}
+            </span>
+          )}
+
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] px-2.5 py-1 text-[11px] font-bold text-[var(--status-success)] shadow-2xs">
+            <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)]" />
+            Operational
+          </span>
+
+          <span className="text-[11px] text-[var(--text-muted)] font-medium pl-0.5">
+            {lastScanAt ? `Synced ${timeAgo(lastScanAt)}` : 'No scans yet'}
+          </span>
         </div>
       </div>
 
-      {/* Status & Sync Timestamp */}
-      <div className="flex items-center flex-wrap gap-2.5 self-start sm:self-auto flex-shrink-0 text-xs">
-        {!isPersonalContext && plan && (
-          <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] shadow-2xs">
-            <Globe size={11} strokeWidth={2} /> Plan: {plan}
-          </span>
-        )}
-
-        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] px-2.5 py-1 text-[11px] font-bold text-[var(--status-success)] shadow-2xs">
-          <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)]" />
-          Operational
-        </span>
-
-        <span className="text-[11px] text-[var(--text-muted)] font-medium pl-0.5">
-          {lastScanAt ? `Synced ${timeAgo(lastScanAt)}` : 'No scans yet'}
-        </span>
-      </div>
-    </div>
+      {showCreateOrg && (
+        <CreateOrgModal
+          onClose={() => setShowCreateOrg(false)}
+          onCreated={async (newOrgId) => {
+            setShowCreateOrg(false);
+            await switchOrg(newOrgId);
+          }}
+        />
+      )}
+    </>
   );
 }
 

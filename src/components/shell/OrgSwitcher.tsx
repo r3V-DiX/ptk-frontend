@@ -68,19 +68,11 @@ export function OrgSwitcher() {
     await switchOrg(orgId);
   }, [switchOrg]);
 
-  // If user has 0 organizations or no active memberships, hide switcher completely
-  if (!loading && (orgs.length === 0 || !shouldShowOrgSwitcher)) {
-    return null;
-  }
-  if (loading && orgs.length === 0 && !hasOrgMemberships) {
-    return null;
-  }
-
-  const isPersonalActive = isPersonalContext;
+  const isPersonalActive = isPersonalContext || !activeOrg;
   const displayName = isPersonalActive ? 'Personal Workspace' : (activeOrg?.name ?? 'My Organization');
 
-  // Can the user create organizations? (requires work email and org.manage permission or personal user with orgs)
-  const canCreateOrg = !isPublicEmail && (can(V2_PERMISSIONS.ORG_MANAGE) || isPersonalIdentity);
+  // Any authenticated user can create an organization
+  const canCreateOrg = true;
 
   return (
     <>

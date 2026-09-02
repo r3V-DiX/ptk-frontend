@@ -75,7 +75,6 @@ export const NAV_WORKSPACES: NavWorkspace[] = [
     label: 'Configuration',
     items: [
       { href: '/dashboard/billing',      label: 'Plans & Billing', icon: <CreditCard  size={18} weight="regular" /> },
-      { href: '/dashboard/org-settings', label: 'Organization',    icon: <Buildings   size={18} weight="regular" /> },
       { href: '/dashboard/profile',      label: 'Profile',         icon: <User        size={18} weight="regular" /> },
       { href: '/dashboard/settings',     label: 'Settings',        icon: <Gear        size={18} weight="regular" /> },
     ],

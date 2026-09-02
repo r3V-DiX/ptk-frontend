@@ -49,10 +49,6 @@ export function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
 
   const submit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isPublicEmail) {
-      setErr('Creating a Business Organization requires a corporate work email (e.g. @yourcompany.com). Public email providers (@gmail.com, @yahoo.com, etc.) are restricted to Individual accounts.');
-      return;
-    }
     if (!name.trim()) return;
     setSaving(true);
     setErr(null);

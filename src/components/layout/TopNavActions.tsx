@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search, ChevronDown, User, Settings, LogOut, Plus, CreditCard } from 'lucide-react';
+import { Search, ChevronDown, User, Settings, LogOut, Plus, CreditCard, Building2 } from 'lucide-react';
 
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
@@ -15,6 +15,7 @@ import NotificationBell from '@/components/ui/NotificationBell';
 import { LogoutConfirmModal } from '@/components/ui/GlobalModals';
 import { OrgSwitcher } from '@/components/shell/OrgSwitcher';
 import WorkspaceSwitcher from '@/components/shell/WorkspaceSwitcher';
+import { CreateOrgModal } from '@/components/shell/CreateOrgModal';
 
 // ─── SessionStatus ─────────────────────────────────────────────────────────────
 // Feeds off the shared notification SSE connection (single instance) — the
@@ -105,11 +106,12 @@ import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
 export function TopNavActions() {
   const router = useRouter();
   const { user, isPlatformAdmin, orgRole, logout } = useAuth();
-  const { activeOrg } = useOrgs();
+  const { activeOrg, switchOrg } = useOrgs();
   const { isPersonalContext } = usePersonalContext();
   const { openCommandPalette } = useShellStore();
 
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [createOrgOpen, setCreateOrgOpen] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
@@ -291,6 +293,18 @@ export function TopNavActions() {
                   <span>Platform Preferences</span>
                 </Link>
 
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[var(--accent-primary-text)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer text-left"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    setCreateOrgOpen(true);
+                  }}
+                >
+                  <Building2 size={14} className="text-[var(--accent-primary-text)]" />
+                  <span>Create Organization</span>
+                </button>
 
                 <div className="my-1 border-t border-[var(--border-subtle)]" />
 
@@ -311,6 +325,16 @@ export function TopNavActions() {
           )}
         </div>
       </div>
+
+      {createOrgOpen && (
+        <CreateOrgModal
+          onClose={() => setCreateOrgOpen(false)}
+          onCreated={async (newOrgId) => {
+            setCreateOrgOpen(false);
+            await switchOrg(newOrgId);
+          }}
+        />
+      )}
 
       <LogoutConfirmModal
         open={logoutModalOpen}

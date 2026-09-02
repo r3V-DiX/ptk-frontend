@@ -11,6 +11,7 @@ import { useSidebarStore } from '@/lib/store/sideBarStore';
 import { useWorkspaceStore } from '@/lib/store/workspaceStore';
 import { getWorkspaceMeta } from '@/lib/shell/workspaces';
 import { LogoutConfirmModal } from '@/components/ui/GlobalModals';
+import { CreateOrgModal } from '@/components/shell/CreateOrgModal';
 import {
   NAV_MAIN, NAV_ASSETS, NAV_VULNS, NAV_REPORTING, NAV_REPORTS, NAV_CONFIG, NAV_ADMIN,
   NavLink, SectionLabel, findNavItem, type NavItem, type NavWorkspace,
@@ -57,7 +58,7 @@ export function SidebarInner({
   const { user, isPlatformAdmin, logout } = useAuth();
   const isAdmin = isPlatformAdmin;
   const { isOrgMember, isPersonalContext } = usePersonalContext();
-  const { activeOrg } = useOrgs();
+  const { activeOrg, switchOrg } = useOrgs();
   const { data: policy } = useOrganizationPolicy();
   const entitlements = policy?.entitlements;
   const isSuspended = policy?.is_suspended ?? false;
@@ -85,6 +86,7 @@ export function SidebarInner({
   const activeWs     = useWorkspaceStore(s => s.active);
 
   const [showLogout, setShowLogout] = useState(false);
+  const [showCreateOrg, setShowCreateOrg] = useState(false);
 
   // Escape closes the mobile drawer.
   useEffect(() => {
@@ -279,15 +281,22 @@ export function SidebarInner({
               />
             ))}
 
-            {/* Configuration — Org (org members only) + Settings */}
+            {/* Configuration — Plans, Profile, Settings, Org */}
             <SectionLabel label="Configuration" current={groupIsCurrent('Configuration')} />
-            {NAV_CONFIG.filter(item => {
-              // Hide Organization settings for personal users (no org membership)
-              if (item.href.includes('org-settings')) return isOrgMember;
-              return true;
-            }).map(item => (
+            {NAV_CONFIG.map(item => (
               <NavLink key={item.href} item={item} active={isActive(item.href)} onNavigate={onNavigate} allowPinning={allowPinning} />
             ))}
+            {!isOrgMember && (
+              <button
+                type="button"
+                onClick={() => setShowCreateOrg(true)}
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[var(--accent-primary-text)] hover:bg-[var(--accent-subtle)] transition-colors w-full text-left cursor-pointer border-0 bg-transparent"
+                title="Create an organization"
+              >
+                <Buildings size={18} weight="regular" />
+                <span className="truncate">Create Organization</span>
+              </button>
+            )}
             {isAdmin && (
               <NavLink item={NAV_ADMIN} active={isActive('/admin')} onNavigate={onNavigate} allowPinning={allowPinning} />
             )}
@@ -324,7 +333,15 @@ export function SidebarInner({
               <div className="flex items-center gap-1.5 min-w-0">
                 <p className="sh-sidebar__user-name truncate">{fullName || 'User'}</p>
                 {displayRole && !isPersonalContext && (
-                  <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] flex-shrink-0 uppercase">
+                  <span
+                    className={`text-[9px] font-bold px-1.5 py-0.2 rounded border flex-shrink-0 uppercase ${
+                      cleanRole === 'owner'
+                        ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                        : cleanRole === 'admin'
+                        ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30'
+                        : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                    }`}
+                  >
                     {displayRole}
                   </span>
                 )}
@@ -358,6 +375,16 @@ export function SidebarInner({
           <span className="sh-sidebar__label">Sign out</span>
         </button>
       </div>
+
+      {showCreateOrg && (
+        <CreateOrgModal
+          onClose={() => setShowCreateOrg(false)}
+          onCreated={async (newOrgId) => {
+            setShowCreateOrg(false);
+            await switchOrg(newOrgId);
+          }}
+        />
+      )}
 
       {/* Reused GlobalModals confirmation — no duplicate modal code here */}
       <LogoutConfirmModal

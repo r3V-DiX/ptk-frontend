@@ -161,7 +161,15 @@ export function DashboardShell() {
   const score     = Math.round(insights?.security_score ?? 0);
 
   if ((scans?.total_scans ?? 0) === 0 && targets.length === 0) {
-    return <DashboardEmpty fullName={fullName} />;
+    return (
+      <DashboardEmpty
+        fullName={fullName}
+        totalTargets={targets.length}
+        totalScans={scans?.total_scans ?? 0}
+        criticalFindings={critical}
+        securityScore={score}
+      />
+    );
   }
 
   const recentScans = (data?.recent_scans ?? []) as RecentScanItem[];
