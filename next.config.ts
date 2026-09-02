@@ -51,6 +51,31 @@ const nextConfig: NextConfig = {
       fullUrl: false,
     },
   },
+  // Aggressively dispose inactive compiled pages in dev memory
+  onDemandEntries: {
+    maxInactiveAge: 25 * 1000,
+    pagesBufferLength: 2,
+  },
+  // Restrict in-memory fetch/data cache
+  cacheMaxMemorySize: 50 * 1024 * 1024,
+  experimental: {
+    // Transform barrel file imports into direct file imports to avoid loading thousands of icon/module ASTs into RAM
+    optimizePackageImports: [
+      'lucide-react',
+      '@heroicons/react',
+      '@phosphor-icons/react',
+      '@tanstack/react-query',
+      'axios',
+      'geist',
+      'zustand',
+      'react-markdown',
+      'remark-gfm',
+    ],
+    // Limit Turbopack memory consumption
+    turbopackMemoryLimit: 2048 * 1024 * 1024,
+    // Reduce Webpack heap footprint when using Webpack
+    webpackMemoryOptimizations: true,
+  },
   async headers() {
     return [
       {

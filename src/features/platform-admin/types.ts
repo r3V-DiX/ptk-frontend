@@ -360,6 +360,8 @@ export interface PlatformOrganization {
   archived_at?: string | null;
   status?: 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED' | string;
   plan: 'FREE' | 'PRO' | 'TEAM' | 'ENTERPRISE' | string;
+  plan_id?: string;
+  plan_name?: string;
   created_at: string;
   updated_at?: string;
   members_count: number;
@@ -386,7 +388,8 @@ export interface UpdateOrganizationStatusPayload {
 }
 
 export interface UpdateOrganizationPlanPayload {
-  plan: 'FREE' | 'PRO' | 'TEAM' | 'ENTERPRISE' | string;
+  plan?: 'FREE' | 'PRO' | 'TEAM' | 'ENTERPRISE' | string;
+  plan_id?: string;
   reason?: string;
 }
 

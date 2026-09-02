@@ -3,11 +3,12 @@
 
 'use client';
 
-import React, { use, useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import {
   ArrowLeft,
-  Building,
+  Building2,
   Calendar,
   CreditCard,
   UserPlus,
@@ -15,7 +16,6 @@ import {
   Shield,
   RefreshCw,
   Sliders,
-  Gauge,
   Activity,
   Crosshair,
   Zap,
@@ -39,15 +39,78 @@ import {
   useRemoveOrganizationMember,
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { PlatformOrganizationMember, QuotaLimitItem } from '@/features/platform-admin/types';
+import { useOnboardingPlans } from '@/features/onboarding/plans';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
 
-export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const resolvedParams = use(params);
-  const orgId = resolvedParams.id;
-  const { success, error: showError, info: showInfo } = useToast();
+function StatusIndicator({
+  status,
+}: {
+  status: 'healthy' | 'warning' | 'critical' | 'offline' | 'unknown' | string;
+}) {
+  const s = status.toLowerCase();
 
-  const { data: org, isLoading, error, refetch } = usePlatformOrganization(orgId);
+  if (s === 'healthy' || s === 'active') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
+        <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
+        Active
+      </span>
+    );
+  }
+
+  if (s === 'warning' || s === 'degraded' || s === 'suspended') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs">
+        <span className="size-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50" />
+        Suspended
+      </span>
+    );
+  }
+
+  if (s === 'critical' || s === 'failed') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs animate-pulse">
+        <span className="size-2 rounded-full bg-rose-400 shadow-sm shadow-rose-400/50" />
+        Critical
+      </span>
+    );
+  }
+
+  if (s === 'offline' || s === 'unavailable' || s === 'archived') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] shadow-2xs">
+        <span className="size-2 rounded-full bg-[var(--text-muted)]" />
+        Archived
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
+      <span className="size-2 rounded-full bg-[var(--text-muted)]" />
+      Unknown
+    </span>
+  );
+}
+
+function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }> | { id: string } }) {
+  const routeParams = useParams<{ id?: string }>();
+  const orgId = (routeParams?.id as string) || (params && 'id' in params ? (params as { id: string }).id : '') || '';
+  const { success, error: showError } = useToast();
+
+  const {
+    data: org,
+    isLoading,
+    isPending,
+    isFetching,
+    error,
+    refetch,
+  } = usePlatformOrganization(orgId);
+
+  const isPersonal = Boolean(org?.is_personal || org?.workspace_type === 'PERSONAL' || org?.slug?.startsWith('personal_'));
+  const { plans: catalogPlans } = useOnboardingPlans(isPersonal ? 'individual' : 'business');
 
   const updateStatusMutation = useUpdateOrganizationStatus();
   const updatePlanMutation = useUpdateOrganizationPlan();
@@ -59,26 +122,16 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
   const updateMemberRoleMutation = useUpdateOrganizationMemberRole();
   const removeMemberMutation = useRemoveOrganizationMember();
 
-  // Add member modal state
   const [showAddMember, setShowAddMember] = useState(false);
   const [newMemberEmail, setNewMemberEmail] = useState('');
   const [newMemberRole, setNewMemberRole] = useState<'admin' | 'analyst' | 'member' | 'viewer'>('member');
 
-  // Change Plan modal state
   const [showChangePlan, setShowChangePlan] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState('PRO');
+  const [selectedPlanId, setSelectedPlanId] = useState('');
+  const [selectedPlanTier, setSelectedPlanTier] = useState('PRO');
 
-  // Edit Quotas modal state
   const [showEditQuotas, setShowEditQuotas] = useState(false);
-  const [quotaForm, setQuotaForm] = useState<{
-    maxMembers: string;
-    clearMembers: boolean;
-    maxTargets: string;
-    clearTargets: boolean;
-    maxScansPerMonth: string;
-    clearScansPerMonth: boolean;
-    reason: string;
-  }>({
+  const [quotaForm, setQuotaForm] = useState({
     maxMembers: '',
     clearMembers: false,
     maxTargets: '',
@@ -88,12 +141,10 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
     reason: '',
   });
 
-  // Transfer Ownership modal state
   const [showTransferOwnership, setShowTransferOwnership] = useState(false);
   const [transferTargetUserId, setTransferTargetUserId] = useState('');
   const [transferReason, setTransferReason] = useState('');
 
-  // Lifecycle modals state
   const [showArchiveModal, setShowArchiveModal] = useState(false);
   const [archiveReason, setArchiveReason] = useState('');
 
@@ -103,7 +154,6 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [statusReason, setStatusReason] = useState('');
 
-  // Member removal / role confirmation dialog
   const [confirmDialog, setConfirmDialog] = useState<{
     open: boolean;
     member?: PlatformOrganizationMember;
@@ -137,49 +187,33 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
         max_scans_per_month?: number | null;
         clear_max_scans_per_month?: boolean;
         reason?: string;
-      } = {
-        reason: quotaForm.reason.trim() || undefined,
-      };
+      } = { reason: quotaForm.reason.trim() || undefined };
 
       if (quotaForm.clearMembers) {
         payload.clear_max_members = true;
       } else if (quotaForm.maxMembers.trim()) {
-        const num = parseInt(quotaForm.maxMembers.trim(), 10);
-        if (isNaN(num) || num < 1) {
-          showError('Invalid seat limit override. Must be integer >= 1.');
-          return;
-        }
-        payload.max_members = num;
+        const val = parseInt(quotaForm.maxMembers.trim(), 10);
+        if (!isNaN(val) && val >= 1) payload.max_members = val;
       }
 
       if (quotaForm.clearTargets) {
         payload.clear_max_targets = true;
       } else if (quotaForm.maxTargets.trim()) {
-        const num = parseInt(quotaForm.maxTargets.trim(), 10);
-        if (isNaN(num) || num < 1) {
-          showError('Invalid target limit override. Must be integer >= 1.');
-          return;
-        }
-        payload.max_targets = num;
+        const val = parseInt(quotaForm.maxTargets.trim(), 10);
+        if (!isNaN(val) && val >= 1) payload.max_targets = val;
       }
 
       if (quotaForm.clearScansPerMonth) {
         payload.clear_max_scans_per_month = true;
       } else if (quotaForm.maxScansPerMonth.trim()) {
-        const num = parseInt(quotaForm.maxScansPerMonth.trim(), 10);
-        if (isNaN(num) || num < 1) {
-          showError('Invalid monthly scans override. Must be integer >= 1.');
-          return;
-        }
-        payload.max_scans_per_month = num;
+        const val = parseInt(quotaForm.maxScansPerMonth.trim(), 10);
+        if (!isNaN(val) && val >= 1) payload.max_scans_per_month = val;
       }
 
-      await updateQuotasMutation.mutateAsync({
-        orgId,
-        payload,
-      });
-      success(`Quota overrides updated for organization "${org?.name}"`);
+      await updateQuotasMutation.mutateAsync({ orgId, payload });
+      success('Resource quota overrides updated successfully');
       setShowEditQuotas(false);
+      refetch();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } }; message?: string };
       showError('Failed to update quotas', e?.response?.data?.message || e?.message || 'Update failed');
@@ -189,11 +223,7 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
   const handleTransferOwnership = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!transferTargetUserId) {
-      showError('Please select an active member to receive ownership.');
-      return;
-    }
-    if (!transferReason.trim()) {
-      showError('Administrative reason is required for ownership transfer.');
+      showError('Please select a member to transfer ownership to.');
       return;
     }
 
@@ -202,13 +232,14 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
         orgId,
         payload: {
           new_owner_id: transferTargetUserId,
-          reason: transferReason.trim(),
+          reason: transferReason.trim() || undefined,
         },
       });
-      success(`Ownership of organization "${org?.name}" successfully transferred.`);
+      success(`Ownership of "${org?.name}" successfully transferred.`);
       setShowTransferOwnership(false);
       setTransferTargetUserId('');
       setTransferReason('');
+      refetch();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } }; message?: string };
       showError('Ownership transfer failed', e?.response?.data?.message || e?.message || 'Transfer failed');
@@ -217,21 +248,15 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
 
   const handleArchiveOrg = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!archiveReason.trim()) {
-      showError('Administrative reason is required to archive an organization.');
-      return;
-    }
-
     try {
       await archiveOrgMutation.mutateAsync({
         orgId,
-        payload: {
-          reason: archiveReason.trim(),
-        },
+        payload: { reason: archiveReason.trim() || undefined },
       });
       success(`Organization "${org?.name}" has been archived and decommissioned.`);
       setShowArchiveModal(false);
       setArchiveReason('');
+      refetch();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } }; message?: string };
       showError('Archive failed', e?.response?.data?.message || e?.message || 'Archive failed');
@@ -243,13 +268,12 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
     try {
       await restoreOrgMutation.mutateAsync({
         orgId,
-        payload: {
-          reason: restoreReason.trim() || undefined,
-        },
+        payload: { reason: restoreReason.trim() || undefined },
       });
       success(`Organization "${org?.name}" has been restored to active status.`);
       setShowRestoreModal(false);
       setRestoreReason('');
+      refetch();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } }; message?: string };
       showError('Restore failed', e?.response?.data?.message || e?.message || 'Restore failed');
@@ -259,19 +283,18 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
   const handleUpdateStatus = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!org) return;
-    const targetIsActive = !org.is_active;
-
     try {
       await updateStatusMutation.mutateAsync({
         orgId,
         payload: {
-          is_active: targetIsActive,
+          is_active: !org.is_active,
           reason: statusReason.trim() || undefined,
         },
       });
-      success(`Organization "${org.name}" status updated to ${targetIsActive ? 'Active' : 'Suspended'}.`);
+      success(`Organization "${org.name}" status updated successfully.`);
       setShowStatusModal(false);
       setStatusReason('');
+      refetch();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } }; message?: string };
       showError('Status update failed', e?.response?.data?.message || e?.message || 'Update failed');
@@ -280,33 +303,44 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
 
   const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMemberEmail.trim()) return;
-
     try {
       await addMemberMutation.mutateAsync({
         orgId,
-        payload: {
-          email: newMemberEmail.trim().toLowerCase(),
-          role: newMemberRole,
-        },
+        payload: { email: newMemberEmail.trim().toLowerCase(), role: newMemberRole },
       });
       success(`Added ${newMemberEmail} to organization as ${newMemberRole.toUpperCase()}`);
       setNewMemberEmail('');
       setShowAddMember(false);
+      refetch();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } }; message?: string };
       showError('Failed to add member', e?.response?.data?.message || e?.message || 'Addition failed');
     }
   };
 
+  const handleOpenChangePlan = () => {
+    if (!org) return;
+    const currentId = org.plan_id || catalogPlans.find((p) => (p.tier || '').toLowerCase() === (org.plan || '').toLowerCase())?.id || catalogPlans[0]?.id || '';
+    const currentTier = org.plan || catalogPlans.find((p) => p.id === currentId)?.tier || 'FREE';
+    setSelectedPlanId(currentId);
+    setSelectedPlanTier(currentTier);
+    setShowChangePlan(true);
+  };
+
   const handleChangePlan = async () => {
     try {
+      const selectedPlanObj = catalogPlans.find((p) => p.id === selectedPlanId);
       await updatePlanMutation.mutateAsync({
         orgId,
-        payload: { plan: selectedPlan },
+        payload: {
+          plan_id: selectedPlanId,
+          plan: selectedPlanObj?.tier || selectedPlanTier,
+          reason: 'Plan updated via Platform Admin Console',
+        },
       });
-      success(`Subscription plan updated to ${selectedPlan}`);
+      success(`Subscription plan updated to ${selectedPlanObj?.name || selectedPlanTier}`);
       setShowChangePlan(false);
+      refetch();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } }; message?: string };
       showError('Failed to update plan', e?.response?.data?.message || e?.message || 'Update failed');
@@ -316,7 +350,6 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
   const handleExecuteMemberAction = async () => {
     if (!confirmDialog.member || !confirmDialog.action) return;
     const member = confirmDialog.member;
-
     try {
       if (confirmDialog.action === 'remove') {
         await removeMemberMutation.mutateAsync({ orgId, userId: member.user_id });
@@ -329,11 +362,11 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
         });
         success(`Updated role for ${member.name || member.email} to ${confirmDialog.newRole.toUpperCase()}`);
       }
+      setConfirmDialog({ open: false });
+      refetch();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Action failed', e?.response?.data?.message || e?.message || 'Operation failed');
-    } finally {
-      setConfirmDialog({ open: false });
+      showError('Action failed', e?.response?.data?.message || e?.message || 'Action failed');
     }
   };
 
@@ -342,9 +375,9 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
       return {
         percent: 0,
         label: `${used} / Unlimited`,
-        color: 'text-purple-500',
-        badgeBg: 'bg-purple-600 text-white shadow-2xs',
-        barColor: 'bg-purple-600',
+        color: 'text-purple-400',
+        badgeBg: 'bg-purple-500/10 text-purple-400 border border-purple-500/20 shadow-2xs',
+        barColor: 'bg-purple-500',
         isOver: false,
         isAt: false,
       };
@@ -354,9 +387,9 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
       return {
         percent: 100,
         label: `${used} / 0`,
-        color: 'text-rose-500',
-        badgeBg: 'bg-rose-600 text-white shadow-2xs',
-        barColor: 'bg-rose-600',
+        color: 'text-rose-400',
+        badgeBg: 'bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs',
+        barColor: 'bg-rose-500',
         isOver: used > 0,
         isAt: used === 0,
       };
@@ -366,9 +399,9 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
       return {
         percent: 100,
         label: `${used} / ${effective} — Over limit`,
-        color: 'text-rose-500',
-        badgeBg: 'bg-rose-600 text-white shadow-2xs',
-        barColor: 'bg-rose-600',
+        color: 'text-rose-400',
+        badgeBg: 'bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs',
+        barColor: 'bg-rose-500',
         isOver: true,
         isAt: false,
       };
@@ -377,9 +410,9 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
       return {
         percent: 100,
         label: `${used} / ${effective} — At capacity`,
-        color: 'text-rose-500',
-        badgeBg: 'bg-rose-600 text-white shadow-2xs',
-        barColor: 'bg-rose-600',
+        color: 'text-rose-400',
+        badgeBg: 'bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs',
+        barColor: 'bg-rose-500',
         isOver: false,
         isAt: true,
       };
@@ -388,8 +421,8 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
       return {
         percent,
         label: `${used} / ${effective}`,
-        color: 'text-amber-500',
-        badgeBg: 'bg-amber-500 text-slate-950 shadow-2xs',
+        color: 'text-amber-400',
+        badgeBg: 'bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs',
         barColor: 'bg-amber-500',
         isOver: false,
         isAt: false,
@@ -399,17 +432,18 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
       percent,
       label: `${used} / ${effective}`,
       color: 'text-[var(--text-primary)]',
-      badgeBg: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700',
-      barColor: 'bg-indigo-600',
+      badgeBg: 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] shadow-2xs',
+      barColor: 'bg-indigo-500',
       isOver: false,
       isAt: false,
     };
   };
 
-  if (isLoading) {
+  if (!orgId || isPending || isLoading) {
     return (
-      <div className="p-8 w-full flex items-center justify-center min-h-[50vh]">
+      <div className="p-16 w-full flex flex-col items-center justify-center min-h-[50vh] gap-3">
         <RefreshCw size={28} className="animate-spin text-indigo-500" />
+        <span className="text-xs font-mono text-[var(--text-muted)]">Loading organization details…</span>
       </div>
     );
   }
@@ -417,11 +451,20 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
   if (error || !org) {
     return (
       <div className="p-8 w-full space-y-4">
-        <Link href="/admin/organizations" className="inline-flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-bold">
+        <Link
+          href="/admin/organizations"
+          className="inline-flex items-center gap-2 text-xs sm:text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-bold transition"
+        >
           <ArrowLeft size={16} /> Back to Organizations Directory
         </Link>
-        <div className="p-6 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-sm font-bold">
-          Failed to load organization details: {(error as Error)?.message || 'Organization not found'}
+        <div className="p-6 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm font-bold flex items-start gap-3 shadow-xs">
+          <AlertTriangle size={20} className="shrink-0 mt-0.5 text-rose-400" />
+          <div>
+            <div className="text-sm font-bold">Failed to load organization details</div>
+            <p className="text-xs text-[var(--text-muted)] mt-1 font-mono m-0">
+              {(error as Error)?.message || `Organization '${orgId}' was not found or could not be loaded.`}
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -450,15 +493,13 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
   const activeMembersForTransfer = (org.members || []).filter(
     (m) => m.status === 'ACTIVE' && m.user_id !== currentOwnerId
   );
-  const isPersonal = org.is_personal || org.workspace_type === 'PERSONAL' || org.slug?.startsWith('personal_');
 
   return (
-    <div className="flex flex-col gap-6 w-full pb-16">
-      {/* Back link & Refresh */}
+    <div className="flex flex-col gap-8 w-full pb-20">
       <div className="flex items-center justify-between">
         <Link
           href="/admin/organizations"
-          className="inline-flex items-center gap-2 text-sm text-slate-700 hover:text-slate-900 transition font-bold"
+          className="inline-flex items-center gap-2 text-xs sm:text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-bold transition"
         >
           <ArrowLeft size={16} /> Back to Organizations Directory
         </Link>
@@ -466,555 +507,625 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
         <button
           type="button"
           onClick={() => refetch()}
-          className="admin-btn-secondary"
+          disabled={isFetching}
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer disabled:opacity-50"
         >
-          <RefreshCw size={13} className={isLoading ? 'animate-spin text-[#4F46E5]' : ''} />
+          <RefreshCw size={13} className={isFetching ? 'animate-spin text-indigo-500' : 'text-[var(--text-muted)]'} />
           <span>Refresh Details</span>
         </button>
       </div>
 
-      {/* ── 1. Organization Header Card ──────────────────────── */}
-      <div className="admin-card p-6 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 border-b border-slate-200 pb-6">
-          <div className="flex items-center gap-4">
+      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs flex flex-col gap-6">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 border-b border-[var(--border-subtle)] pb-6">
+          <div className="flex items-start sm:items-center gap-4">
             <div
-              className={`size-16 rounded-2xl flex items-center justify-center font-black text-2xl text-white shadow-sm shrink-0 ${
+              className={`size-14 sm:size-16 rounded-2xl flex items-center justify-center font-black text-2xl text-white shadow-md shrink-0 ${
                 isPersonal
-                  ? 'bg-gradient-to-br from-sky-600 to-blue-700'
-                  : 'bg-gradient-to-br from-indigo-600 to-purple-700'
+                  ? 'bg-gradient-to-br from-blue-500 to-cyan-600 shadow-blue-500/25'
+                  : 'bg-gradient-to-br from-indigo-500 to-violet-600 shadow-indigo-500/25'
               }`}
             >
-              {org.name[0]?.toUpperCase() || 'O'}
+              {(org.name?.[0] || 'O').toUpperCase()}
             </div>
-            <div>
+            <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 m-0">{org.name}</h1>
-                
-                {/* Workspace Type Badge */}
+                <h1 className="text-2xl sm:text-[28px] font-black tracking-tight text-[var(--text-primary)] m-0">
+                  {org.name}
+                </h1>
                 {isPersonal ? (
-                  <span className="admin-badge-personal">
-                    <span className="size-1.5 rounded-full bg-[#0284C7]" />
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 shadow-2xs">
+                    <User size={13} className="text-blue-400 shrink-0" />
                     Personal Workspace
                   </span>
                 ) : (
-                  <span className="admin-badge-org">
-                    <span className="size-1.5 rounded-full bg-[#4F46E5]" />
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-2xs">
+                    <Building2 size={13} className="text-indigo-400 shrink-0" />
                     Organization
                   </span>
                 )}
-
-                {org.is_archived || org.status === 'ARCHIVED' ? (
-                  <span className="admin-badge-archived">
-                    <Archive size={12} className="text-white" />
-                    Archived (Decommissioned)
-                  </span>
-                ) : org.is_active ? (
-                  <span className="admin-badge-active">
-                    <span className="size-2 rounded-full bg-white animate-pulse" />
-                    Active
-                  </span>
-                ) : (
-                  <span className="admin-badge-suspended">
-                    <span className="size-2 rounded-full bg-white" />
-                    Suspended
-                  </span>
-                )}
-
+                <StatusIndicator status={org.is_archived || org.status === 'ARCHIVED' ? 'archived' : org.is_active ? 'healthy' : 'warning'} />
                 {hasAnyCustomOverride && (
-                  <span className="admin-badge-custom">
-                    <Sliders size={11} className="text-[#D97706]" />
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 shadow-2xs">
+                    <Sliders size={11} className="text-amber-400" />
                     Custom Limits Active
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-600 mt-1.5 font-mono font-semibold">
-                {org.slug} · ID: {org.id}
-                {org.archived_at && ` · Archived: ${new Date(org.archived_at).toLocaleDateString()}`}
+
+              <p className="text-xs sm:text-[13px] text-[var(--text-muted)] font-mono m-0 flex flex-wrap items-center gap-x-2.5 pt-0.5">
+                <span>Slug: <strong className="text-[var(--text-primary)] font-semibold">{org.slug}</strong></span>
+                <span>·</span>
+                <span>ID: <strong className="text-[var(--text-primary)] font-semibold">{org.id}</strong></span>
+                {org.archived_at && (
+                  <>
+                    <span>·</span>
+                    <span className="text-rose-400 font-bold">Archived: {new Date(org.archived_at).toLocaleDateString()}</span>
+                  </>
+                )}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto shrink-0">
             <button
+              type="button"
               onClick={handleOpenEditQuotas}
-              className="admin-btn-primary"
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-xs hover:from-indigo-600 hover:to-violet-700 transition cursor-pointer"
             >
-              <Sliders size={14} strokeWidth={2.2} /> Manage Limits
+              <Sliders size={14} strokeWidth={2.2} />
+              <span>Manage Limits</span>
             </button>
-
             <button
-              onClick={() => {
-                setSelectedPlan(org.plan || 'PRO');
-                setShowChangePlan(true);
-              }}
-              className="admin-btn-secondary"
+              type="button"
+              onClick={handleOpenChangePlan}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition shadow-2xs cursor-pointer"
             >
-              <CreditCard size={14} /> Change Plan ({org.plan})
+              <CreditCard size={14} />
+              <span>Change Plan ({org.plan_name || org.plan})</span>
             </button>
           </div>
         </div>
 
-        {/* Informative banner for personal workspaces */}
         {isPersonal && (
-          <div className="p-4 rounded-xl bg-[#EFF6FF] border border-[#BAE6FD] text-[#0284C7] text-xs flex items-start sm:items-center gap-3 font-medium">
-            <div className="size-8 rounded-lg bg-[#DBEAFE] text-[#0284C7] flex items-center justify-center shrink-0">
+          <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs flex items-start sm:items-center gap-3">
+            <div className="size-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
               <User size={16} />
             </div>
             <div>
-              <div className="font-bold text-sm text-slate-900">Personal Workspace Context</div>
-              <p className="mt-0.5 text-xs text-slate-700 m-0 font-medium">
+              <div className="font-bold text-sm text-[var(--text-primary)]">Personal Workspace Context</div>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)] m-0 leading-relaxed">
                 This is an individual account&apos;s personal default workspace. Single-user tenancy is default for personal accounts. Multi-user teams create dedicated Team/Company Organizations.
               </p>
             </div>
           </div>
         )}
 
-        {/* Top Info Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-          <div className="admin-card-inner p-4 space-y-1.5">
-            <div className="text-slate-600 flex items-center gap-1.5 font-bold uppercase text-xs tracking-wider">
-              <CreditCard size={14} className="text-[#4F46E5]" /> Subscription Plan
+          <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 space-y-1.5">
+            <div className="text-[var(--text-muted)] flex items-center gap-1.5 font-bold uppercase text-[10px] tracking-wider">
+              <CreditCard size={13} className="text-indigo-400" /> Subscription Plan
             </div>
-            <div className="text-slate-900 font-black text-lg uppercase flex items-center gap-2 pt-0.5">
-              <span>{org.plan}</span>
-              {hasAnyCustomOverride && <span className="text-xs font-bold text-[#D97706] font-mono">(Custom)</span>}
+            <div className="text-[var(--text-primary)] font-black text-lg flex items-center gap-2 pt-0.5">
+              <span>{org.plan_name || org.plan}</span>
+              {hasAnyCustomOverride && <span className="text-xs font-bold text-amber-400 font-mono">(Custom)</span>}
             </div>
           </div>
 
-          <div className="admin-card-inner p-4 space-y-1.5">
-            <div className="text-slate-600 flex items-center gap-1.5 font-bold uppercase text-xs tracking-wider">
-              <Building size={14} className="text-[#4F46E5]" /> {isPersonal ? 'Workspace Scope' : 'Active Members'}
+          <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 space-y-1.5">
+            <div className="text-[var(--text-muted)] flex items-center gap-1.5 font-bold uppercase text-[10px] tracking-wider">
+              <Building2 size={13} className="text-indigo-400" /> {isPersonal ? 'Workspace Scope' : 'Active Members'}
             </div>
-            <div className="text-slate-900 font-mono font-black text-lg pt-0.5">
+            <div className="text-[var(--text-primary)] font-mono font-black text-lg pt-0.5">
               {isPersonal ? `${membersUsed} member (Personal)` : `${membersUsed} members`}
             </div>
           </div>
 
-          <div className="admin-card-inner p-4 space-y-1.5 flex flex-col justify-between">
+          <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 space-y-1.5 flex flex-col justify-between">
             <div className="space-y-1">
-              <div className="text-slate-600 flex items-center justify-between font-bold uppercase text-xs tracking-wider">
+              <div className="text-[var(--text-muted)] flex items-center justify-between font-bold uppercase text-[10px] tracking-wider">
                 <span className="flex items-center gap-1.5">
-                  <Shield size={14} className="text-[#4F46E5]" /> {isPersonal ? 'Account Owner' : 'Organization Owner'}
+                  <Shield size={13} className="text-indigo-400" /> {isPersonal ? 'Account Owner' : 'Organization Owner'}
                 </span>
               </div>
-              <div className="text-slate-900 font-bold truncate text-sm">
+              <div className="text-[var(--text-primary)] font-bold truncate text-sm">
                 {org.owner?.full_name || 'Unknown Owner'}
               </div>
               {org.owner?.email && (
-                <div className="text-xs text-slate-600 truncate font-mono font-semibold">{org.owner.email}</div>
+                <div className="text-xs text-[var(--text-muted)] truncate font-mono font-semibold">{org.owner.email}</div>
               )}
             </div>
             {!org.is_archived && (
               <button
+                type="button"
                 onClick={() => {
                   setTransferTargetUserId('');
                   setTransferReason('');
                   setShowTransferOwnership(true);
                 }}
-                className="mt-1.5 px-3 py-1 text-xs font-bold rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 transition cursor-pointer self-start flex items-center gap-1.5 shadow-2xs"
+                className="mt-1 px-2.5 py-1 text-xs font-bold rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer self-start flex items-center gap-1.5 shadow-2xs"
               >
-                <UserCheck size={13} /> Transfer Ownership
+                <UserCheck size={12} /> Transfer Ownership
               </button>
             )}
           </div>
 
-          <div className="admin-card-inner p-4 space-y-1.5">
-            <div className="text-slate-600 flex items-center gap-1.5 font-bold uppercase text-xs tracking-wider">
-              <Calendar size={14} className="text-[#4F46E5]" /> Registered Date
+          <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 space-y-1.5">
+            <div className="text-[var(--text-muted)] flex items-center gap-1.5 font-bold uppercase text-[10px] tracking-wider">
+              <Calendar size={13} className="text-indigo-400" /> Registered Date
             </div>
-            <div className="text-slate-900 font-mono text-base font-bold pt-0.5">
+            <div className="text-[var(--text-primary)] font-mono text-base font-bold pt-0.5">
               {org.created_at ? new Date(org.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—'}
             </div>
           </div>
         </div>
       </div>
 
-      {/* ── 2. Usage & Capacity (4 KPI Cards with Progress Bars) ─ */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2 m-0">
-            <Gauge size={16} className="text-[#4F46E5]" />
-            Usage & Capacity Overview
+      <section aria-labelledby="usage-capacity-title" className="space-y-4">
+        <div className="flex items-center justify-between px-0.5">
+          <h2 id="usage-capacity-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2">
+            <span className="size-2 rounded-full bg-indigo-500" />
+            Usage &amp; Capacity Telemetry
           </h2>
-          <span className="text-xs text-slate-500 font-semibold">Live resource utilization against effective boundaries</span>
+          <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">Effective Resource Boundaries</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Members / Seats */}
-          <div className={`p-5 rounded-2xl border bg-white shadow-xs space-y-3.5 ${memberEval.isOver ? 'border-rose-500/60 ring-2 ring-rose-500/20' : 'border-slate-200'}`}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          <div className={`p-5 sm:p-6 rounded-2xl border bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all ${
+            memberEval.isOver ? 'border-rose-500/50 ring-1 ring-rose-500/20' : 'border-[var(--border-default)]'
+          }`}>
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Building size={16} className="text-[#4F46E5]" /> Seats (Members)
-              </span>
-              <span className={`px-2.5 py-1 rounded-md text-xs font-mono font-black uppercase ${memberEval.badgeBg}`}>
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
+                  <Building2 size={18} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[var(--text-primary)] block">Member Seats</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">Roster capacity</span>
+                </div>
+              </div>
+              <span className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold uppercase ${memberEval.badgeBg}`}>
                 {memberEval.isOver ? 'Over Limit' : memberEval.isAt ? 'At Limit' : limits?.members?.effective == null ? 'Unlimited' : `${memberEval.percent}%`}
               </span>
             </div>
 
-            <div className="flex items-baseline justify-between">
-              <span className="text-3xl font-black font-mono text-slate-900">{membersUsed}</span>
-              <span className="text-sm text-slate-500 font-mono font-bold">/ {limits?.members?.effective ?? '∞'}</span>
+            <div>
+              <div className="flex items-baseline justify-between mb-2">
+                <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums font-mono">
+                  <CountUp target={membersUsed} />
+                </div>
+                <span className="text-xs font-mono text-[var(--text-muted)]">
+                  Cap: <strong className="text-[var(--text-secondary)]">{limits?.members?.effective ?? '∞'}</strong>
+                </span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    memberEval.isOver ? 'bg-rose-500' : 'bg-gradient-to-r from-indigo-500 to-violet-500 shadow-sm shadow-indigo-500/50'
+                  }`}
+                  style={{ width: `${Math.min(100, Math.max(3, memberEval.percent))}%` }}
+                />
+              </div>
             </div>
 
-            <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all ${memberEval.barColor}`}
-                style={{ width: `${memberEval.percent}%` }}
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-xs text-slate-600 font-mono font-semibold">
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
               <span>Plan: {limits?.members?.plan ?? '∞'}</span>
-              {limits?.members?.override != null && <span className="text-[#D97706] font-bold">Override: {limits.members.override}</span>}
+              {limits?.members?.override != null ? (
+                <span className="text-amber-400 font-bold">Override: {limits.members.override}</span>
+              ) : (
+                <span className="text-emerald-500 font-bold">● Standard</span>
+              )}
             </div>
           </div>
 
-          {/* Targets */}
-          <div className={`p-5 rounded-2xl border bg-white shadow-xs space-y-3.5 ${targetEval.isOver ? 'border-rose-500/60 ring-2 ring-rose-500/20' : 'border-slate-200'}`}>
+          <div className={`p-5 sm:p-6 rounded-2xl border bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-blue-500/40 transition-all ${
+            targetEval.isOver ? 'border-rose-500/50 ring-1 ring-rose-500/20' : 'border-[var(--border-default)]'
+          }`}>
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Crosshair size={16} className="text-blue-600" /> Target Assets
-              </span>
-              <span className={`px-2.5 py-1 rounded-md text-xs font-mono font-black uppercase ${targetEval.badgeBg}`}>
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-600 text-white shadow-md shadow-blue-500/25 flex items-center justify-center">
+                  <Crosshair size={18} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[var(--text-primary)] block">Target Assets</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">Scope items</span>
+                </div>
+              </div>
+              <span className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold uppercase ${targetEval.badgeBg}`}>
                 {targetEval.isOver ? 'Over Limit' : targetEval.isAt ? 'At Limit' : limits?.targets?.effective == null ? 'Unlimited' : `${targetEval.percent}%`}
               </span>
             </div>
 
-            <div className="flex items-baseline justify-between">
-              <span className="text-3xl font-black font-mono text-slate-900">{targetsUsed}</span>
-              <span className="text-sm text-slate-500 font-mono font-bold">/ {limits?.targets?.effective ?? '∞'}</span>
+            <div>
+              <div className="flex items-baseline justify-between mb-2">
+                <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums font-mono">
+                  <CountUp target={targetsUsed} />
+                </div>
+                <span className="text-xs font-mono text-[var(--text-muted)]">
+                  Cap: <strong className="text-[var(--text-secondary)]">{limits?.targets?.effective ?? '∞'}</strong>
+                </span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    targetEval.isOver ? 'bg-rose-500' : 'bg-gradient-to-r from-blue-500 to-cyan-400 shadow-sm shadow-blue-500/50'
+                  }`}
+                  style={{ width: `${Math.min(100, Math.max(3, targetEval.percent))}%` }}
+                />
+              </div>
             </div>
 
-            <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all ${targetEval.barColor}`}
-                style={{ width: `${targetEval.percent}%` }}
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-xs text-slate-600 font-mono font-semibold">
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
               <span>Plan: {limits?.targets?.plan ?? '∞'}</span>
-              {limits?.targets?.override != null && <span className="text-[#D97706] font-bold">Override: {limits.targets.override}</span>}
+              {limits?.targets?.override != null ? (
+                <span className="text-amber-400 font-bold">Override: {limits.targets.override}</span>
+              ) : (
+                <span className="text-emerald-500 font-bold">● Standard</span>
+              )}
             </div>
           </div>
 
-          {/* Monthly Scans */}
-          <div className={`p-5 rounded-2xl border bg-white shadow-xs space-y-3.5 ${scanMonthEval.isOver ? 'border-rose-500/60 ring-2 ring-rose-500/20' : 'border-slate-200'}`}>
+          <div className={`p-5 sm:p-6 rounded-2xl border bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-amber-500/40 transition-all ${
+            scanMonthEval.isOver ? 'border-rose-500/50 ring-1 ring-rose-500/20' : 'border-[var(--border-default)]'
+          }`}>
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Zap size={16} className="text-amber-500" /> Monthly Scans
-              </span>
-              <span className={`px-2.5 py-1 rounded-md text-xs font-mono font-black uppercase ${scanMonthEval.badgeBg}`}>
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/25 flex items-center justify-center">
+                  <Zap size={18} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[var(--text-primary)] block">Monthly Scans</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">Execution volume</span>
+                </div>
+              </div>
+              <span className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold uppercase ${scanMonthEval.badgeBg}`}>
                 {scanMonthEval.isOver ? 'Over Limit' : scanMonthEval.isAt ? 'At Limit' : limits?.scans_per_month?.effective == null ? 'Unlimited' : `${scanMonthEval.percent}%`}
               </span>
             </div>
 
-            <div className="flex items-baseline justify-between">
-              <span className="text-3xl font-black font-mono text-slate-900">{scansMonthUsed}</span>
-              <span className="text-sm text-slate-500 font-mono font-bold">/ {limits?.scans_per_month?.effective ?? '∞'}</span>
+            <div>
+              <div className="flex items-baseline justify-between mb-2">
+                <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums font-mono">
+                  <CountUp target={scansMonthUsed} />
+                </div>
+                <span className="text-xs font-mono text-[var(--text-muted)]">
+                  Cap: <strong className="text-[var(--text-secondary)]">{limits?.scans_per_month?.effective ?? '∞'}</strong>
+                </span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    scanMonthEval.isOver ? 'bg-rose-500' : 'bg-gradient-to-r from-amber-500 to-orange-500 shadow-sm shadow-amber-500/50'
+                  }`}
+                  style={{ width: `${Math.min(100, Math.max(3, scanMonthEval.percent))}%` }}
+                />
+              </div>
             </div>
 
-            <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all ${scanMonthEval.barColor}`}
-                style={{ width: `${scanMonthEval.percent}%` }}
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-xs text-slate-600 font-mono font-semibold">
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
               <span>Plan: {limits?.scans_per_month?.plan ?? '∞'}</span>
-              {limits?.scans_per_month?.override != null && <span className="text-[#D97706] font-bold">Override: {limits.scans_per_month.override}</span>}
+              {limits?.scans_per_month?.override != null ? (
+                <span className="text-amber-400 font-bold">Override: {limits.scans_per_month.override}</span>
+              ) : (
+                <span className="text-emerald-500 font-bold">● Standard</span>
+              )}
             </div>
           </div>
 
-          {/* Fleet Metrics & Findings */}
-          <div className="p-5 rounded-2xl border border-slate-200 bg-white shadow-xs space-y-3.5">
+          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition-all">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Activity size={16} className="text-[#059669]" /> Fleet Metrics
-              </span>
-              <span className="px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-slate-100 text-slate-700 border border-slate-300">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center">
+                  <Activity size={18} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[var(--text-primary)] block">Fleet Telemetry</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">Scan operations</span>
+                </div>
+              </div>
+              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                 Observability
               </span>
             </div>
 
-            <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-600 font-medium">Scheduled Scans:</span>
-                <span className="font-mono font-bold text-slate-900">{scheduledScansUsed} active</span>
+            <div className="space-y-2 pt-1 font-mono">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[var(--text-muted)]">Scheduled:</span>
+                <span className="font-bold text-[var(--text-primary)]">{scheduledScansUsed} active</span>
               </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-600 font-medium">Findings Recorded:</span>
-                <span className="font-mono font-black text-[#DC2626]">{findingsUsed}</span>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[var(--text-muted)]">Findings Recorded:</span>
+                <span className="font-black text-rose-400">{findingsUsed}</span>
               </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-600 font-medium">Lifetime Scans:</span>
-                <span className="font-mono font-bold text-slate-900">{scansTotal}</span>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[var(--text-muted)]">Lifetime Scans:</span>
+                <span className="font-bold text-[var(--text-primary)]">{scansTotal}</span>
               </div>
+            </div>
+
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+              <span>Security Engine</span>
+              <span className="text-emerald-500 font-bold">● Operational</span>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* ── 3. Quota Overrides & Governance Breakdown ────────── */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2 m-0">
-            <Sliders size={16} className="text-[#4F46E5]" />
-            Resource Quota Allocation & Overrides
+      <section aria-labelledby="quota-overrides-title" className="space-y-4">
+        <div className="flex items-center justify-between px-0.5">
+          <h2 id="quota-overrides-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2">
+            <span className="size-2 rounded-full bg-blue-500" />
+            Resource Quota Allocation &amp; Overrides
           </h2>
           <button
+            type="button"
             onClick={handleOpenEditQuotas}
-            className="text-xs text-[#4F46E5] hover:underline font-bold cursor-pointer"
+            className="text-xs text-indigo-400 hover:text-indigo-300 font-bold cursor-pointer transition"
           >
             Edit Overrides
           </button>
         </div>
 
-        <div className="admin-card overflow-hidden shadow-xs">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-100/70 text-slate-700 font-mono uppercase text-xs tracking-wider">
-              <tr>
-                <th className="py-3 px-5 font-extrabold">Quota Resource</th>
-                <th className="py-3 px-4 font-extrabold">Current Consumed</th>
-                <th className="py-3 px-4 font-extrabold">Plan Tier Default</th>
-                <th className="py-3 px-4 font-extrabold">Custom Org Override</th>
-                <th className="py-3 px-4 font-extrabold">Effective Limit</th>
-                <th className="py-3 px-5 font-extrabold text-right">Quota Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {/* Member Seats */}
-              <tr className="hover:bg-slate-50/70 transition">
-                <td className="py-4 px-5 font-bold text-slate-900 flex items-center gap-2">
-                  <Building size={16} className="text-[#4F46E5]" /> Member Seats
-                </td>
-                <td className="py-4 px-4 font-mono font-bold text-slate-900">{membersUsed}</td>
-                <td className="py-4 px-4 font-mono text-slate-600">{limits?.members?.plan ?? 'Unlimited (∞)'}</td>
-                <td className="py-4 px-4 font-mono">
-                  {limits?.members?.override != null ? (
-                    <span className="text-[#D97706] font-bold">{limits.members.override}</span>
-                  ) : (
-                    <span className="text-slate-500 font-medium">None (Plan Default)</span>
-                  )}
-                </td>
-                <td className="py-4 px-4 font-mono font-black text-slate-900">
-                  {limits?.members?.effective ?? 'Unlimited (∞)'}
-                </td>
-                <td className="py-4 px-5 text-right">
-                  <span className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold uppercase ${memberEval.badgeBg}`}>
-                    {memberEval.isOver ? 'Over Limit' : memberEval.isAt ? 'At Capacity' : limits?.members?.effective == null ? 'Unlimited' : `${memberEval.percent}%`}
-                  </span>
-                </td>
-              </tr>
-
-              {/* Target Assets */}
-              <tr className="hover:bg-slate-50/70 transition">
-                <td className="py-4 px-5 font-bold text-slate-900 flex items-center gap-2">
-                  <Crosshair size={16} className="text-blue-600" /> Target Assets
-                </td>
-                <td className="py-4 px-4 font-mono font-bold text-slate-900">{targetsUsed}</td>
-                <td className="py-4 px-4 font-mono text-slate-600">{limits?.targets?.plan ?? 'Unlimited (∞)'}</td>
-                <td className="py-4 px-4 font-mono">
-                  {limits?.targets?.override != null ? (
-                    <span className="text-[#D97706] font-bold">{limits.targets.override}</span>
-                  ) : (
-                    <span className="text-slate-500 font-medium">None (Plan Default)</span>
-                  )}
-                </td>
-                <td className="py-4 px-4 font-mono font-black text-slate-900">
-                  {limits?.targets?.effective ?? 'Unlimited (∞)'}
-                </td>
-                <td className="py-4 px-5 text-right">
-                  <span className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold uppercase ${targetEval.badgeBg}`}>
-                    {targetEval.isOver ? 'Over Limit' : targetEval.isAt ? 'At Capacity' : limits?.targets?.effective == null ? 'Unlimited' : `${targetEval.percent}%`}
-                  </span>
-                </td>
-              </tr>
-
-              {/* Monthly Scans */}
-              <tr className="hover:bg-slate-50/70 transition">
-                <td className="py-4 px-5 font-bold text-slate-900 flex items-center gap-2">
-                  <Zap size={16} className="text-amber-500" /> Scans per Month
-                </td>
-                <td className="py-4 px-4 font-mono font-bold text-slate-900">{scansMonthUsed}</td>
-                <td className="py-4 px-4 font-mono text-slate-600">{limits?.scans_per_month?.plan ?? 'Unlimited (∞)'}</td>
-                <td className="py-4 px-4 font-mono">
-                  {limits?.scans_per_month?.override != null ? (
-                    <span className="text-[#D97706] font-bold">{limits.scans_per_month.override}</span>
-                  ) : (
-                    <span className="text-slate-500 font-medium">None (Plan Default)</span>
-                  )}
-                </td>
-                <td className="py-4 px-4 font-mono font-black text-slate-900">
-                  {limits?.scans_per_month?.effective ?? 'Unlimited (∞)'}
-                </td>
-                <td className="py-4 px-5 text-right">
-                  <span className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold uppercase ${scanMonthEval.badgeBg}`}>
-                    {scanMonthEval.isOver ? 'Over Limit' : scanMonthEval.isAt ? 'At Capacity' : limits?.scans_per_month?.effective == null ? 'Unlimited' : `${scanMonthEval.percent}%`}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  <th className="py-3.5 px-5 font-bold">Quota Resource</th>
+                  <th className="py-3.5 px-4 font-bold">Current Consumed</th>
+                  <th className="py-3.5 px-4 font-bold">Plan Tier Default</th>
+                  <th className="py-3.5 px-4 font-bold">Custom Org Override</th>
+                  <th className="py-3.5 px-4 font-bold">Effective Limit</th>
+                  <th className="py-3.5 px-5 font-bold text-right">Quota Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
+                <tr className="hover:bg-[var(--bg-elevated)]/40 transition">
+                  <td className="py-3.5 px-5 font-bold text-[var(--text-primary)] flex items-center gap-2">
+                    <Building2 size={16} className="text-indigo-400" /> Member Seats
+                  </td>
+                  <td className="py-3.5 px-4 font-mono font-bold text-[var(--text-primary)]">{membersUsed}</td>
+                  <td className="py-3.5 px-4 font-mono text-[var(--text-muted)]">{limits?.members?.plan ?? 'Unlimited (∞)'}</td>
+                  <td className="py-3.5 px-4 font-mono">
+                    {limits?.members?.override != null ? (
+                      <span className="text-amber-400 font-bold">{limits.members.override}</span>
+                    ) : (
+                      <span className="text-[var(--text-muted)] font-medium">None (Plan Default)</span>
+                    )}
+                  </td>
+                  <td className="py-3.5 px-4 font-mono font-black text-[var(--text-primary)]">
+                    {limits?.members?.effective ?? 'Unlimited (∞)'}
+                  </td>
+                  <td className="py-3.5 px-5 text-right">
+                    <span className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold uppercase ${memberEval.badgeBg}`}>
+                      {memberEval.isOver ? 'Over Limit' : memberEval.isAt ? 'At Capacity' : limits?.members?.effective == null ? 'Unlimited' : `${memberEval.percent}%`}
+                    </span>
+                  </td>
+                </tr>
+                <tr className="hover:bg-[var(--bg-elevated)]/40 transition">
+                  <td className="py-3.5 px-5 font-bold text-[var(--text-primary)] flex items-center gap-2">
+                    <Crosshair size={16} className="text-blue-400" /> Target Assets
+                  </td>
+                  <td className="py-3.5 px-4 font-mono font-bold text-[var(--text-primary)]">{targetsUsed}</td>
+                  <td className="py-3.5 px-4 font-mono text-[var(--text-muted)]">{limits?.targets?.plan ?? 'Unlimited (∞)'}</td>
+                  <td className="py-3.5 px-4 font-mono">
+                    {limits?.targets?.override != null ? (
+                      <span className="text-amber-400 font-bold">{limits.targets.override}</span>
+                    ) : (
+                      <span className="text-[var(--text-muted)] font-medium">None (Plan Default)</span>
+                    )}
+                  </td>
+                  <td className="py-3.5 px-4 font-mono font-black text-[var(--text-primary)]">
+                    {limits?.targets?.effective ?? 'Unlimited (∞)'}
+                  </td>
+                  <td className="py-3.5 px-5 text-right">
+                    <span className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold uppercase ${targetEval.badgeBg}`}>
+                      {targetEval.isOver ? 'Over Limit' : targetEval.isAt ? 'At Capacity' : limits?.targets?.effective == null ? 'Unlimited' : `${targetEval.percent}%`}
+                    </span>
+                  </td>
+                </tr>
+                <tr className="hover:bg-[var(--bg-elevated)]/40 transition">
+                  <td className="py-3.5 px-5 font-bold text-[var(--text-primary)] flex items-center gap-2">
+                    <Zap size={16} className="text-amber-400" /> Scans per Month
+                  </td>
+                  <td className="py-3.5 px-4 font-mono font-bold text-[var(--text-primary)]">{scansMonthUsed}</td>
+                  <td className="py-3.5 px-4 font-mono text-[var(--text-muted)]">{limits?.scans_per_month?.plan ?? 'Unlimited (∞)'}</td>
+                  <td className="py-3.5 px-4 font-mono">
+                    {limits?.scans_per_month?.override != null ? (
+                      <span className="text-amber-400 font-bold">{limits.scans_per_month.override}</span>
+                    ) : (
+                      <span className="text-[var(--text-muted)] font-medium">None (Plan Default)</span>
+                    )}
+                  </td>
+                  <td className="py-3.5 px-4 font-mono font-black text-[var(--text-primary)]">
+                    {limits?.scans_per_month?.effective ?? 'Unlimited (∞)'}
+                  </td>
+                  <td className="py-3.5 px-5 text-right">
+                    <span className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold uppercase ${scanMonthEval.badgeBg}`}>
+                      {scanMonthEval.isOver ? 'Over Limit' : scanMonthEval.isAt ? 'At Capacity' : limits?.scans_per_month?.effective == null ? 'Unlimited' : `${scanMonthEval.percent}%`}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      </section>
 
-      {/* ── 4. Member Roster (Add Member, Change Role, Remove) ─ */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
+      <section aria-labelledby="member-roster-title" className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-0.5">
           <div>
-            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2 m-0">
-              <Building size={16} className="text-[#4F46E5]" />
+            <h2 id="member-roster-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2">
+              <span className="size-2 rounded-full bg-emerald-500" />
               Organization Members ({org.members?.length || 0})
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5 m-0 font-medium">
+            <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0 font-medium">
               Tenant membership roster and granular role assignments.
             </p>
           </div>
-
           <button
+            type="button"
             onClick={() => setShowAddMember(true)}
-            className="admin-btn-primary"
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-xs hover:from-indigo-600 hover:to-violet-700 transition cursor-pointer self-start sm:self-auto"
           >
-            <UserPlus size={14} /> Add Member
+            <UserPlus size={14} />
+            <span>Add Member</span>
           </button>
         </div>
 
-        <div className="admin-card overflow-hidden shadow-xs">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-100/70 text-slate-700 font-mono uppercase text-xs tracking-wider">
-              <tr>
-                <th className="py-3 px-5 font-extrabold">User / Identity</th>
-                <th className="py-3 px-4 font-extrabold">Tenant Role</th>
-                <th className="py-3 px-4 font-extrabold">Status</th>
-                <th className="py-3 px-4 font-extrabold">Joined Date</th>
-                <th className="py-3 px-5 font-extrabold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {org.members && org.members.length > 0 ? (
-                org.members.map((mem) => (
-                  <tr key={mem.membership_id || mem.user_id} className="hover:bg-slate-50/70 transition">
-                    <td className="py-4 px-5">
-                      <div className="font-bold text-slate-900">{mem.name || mem.email || mem.user_id}</div>
-                      {mem.email && <div className="text-xs text-slate-600 font-mono mt-0.5 font-medium">{mem.email}</div>}
-                    </td>
-                    <td className="py-4 px-4">
-                      {mem.role === 'owner' ? (
-                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-mono font-black uppercase tracking-wider bg-purple-600 text-white shadow-2xs">
-                          <Shield size={12} /> Owner
+        <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  <th className="py-3.5 px-5 font-bold">User / Identity</th>
+                  <th className="py-3.5 px-4 font-bold">Tenant Role</th>
+                  <th className="py-3.5 px-4 font-bold">Status</th>
+                  <th className="py-3.5 px-4 font-bold">Joined Date</th>
+                  <th className="py-3.5 px-5 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
+                {org.members && org.members.length > 0 ? (
+                  org.members.map((mem) => (
+                    <tr key={mem.membership_id || mem.user_id} className="hover:bg-[var(--bg-elevated)]/40 transition">
+                      <td className="py-3.5 px-5">
+                        <div className="font-bold text-sm text-[var(--text-primary)]">
+                          {(() => {
+                            const isUUID = (val?: string | null) =>
+                              Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
+
+                            if (mem.name && !isUUID(mem.name)) return mem.name;
+                            if (mem.role === 'owner' && org.owner?.full_name && !isUUID(org.owner.full_name)) {
+                              return org.owner.full_name;
+                            }
+                            if (mem.email) return mem.email.split('@')[0];
+                            if (org.name && org.name.includes("'s Workspace")) {
+                              return org.name.replace("'s Workspace", "").trim();
+                            }
+                            return 'Workspace Member';
+                          })()}
+                        </div>
+                        {(mem.email || (mem.role === 'owner' && org.owner?.email)) && (
+                          <div className="text-xs text-[var(--text-muted)] font-mono mt-0.5">
+                            {mem.email || org.owner?.email}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        {mem.role === 'owner' ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold uppercase bg-purple-500/10 text-purple-400 border border-purple-500/20 shadow-2xs">
+                            <Shield size={12} /> Owner
+                          </span>
+                        ) : (
+                          <select
+                            value={mem.role}
+                            onChange={(e) => {
+                              const newR = e.target.value as 'admin' | 'analyst' | 'member' | 'viewer';
+                              setConfirmDialog({
+                                open: true,
+                                member: mem,
+                                action: 'role',
+                                newRole: newR,
+                              });
+                            }}
+                            className="px-3 py-1.5 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-xs font-bold text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 uppercase font-mono cursor-pointer shadow-2xs"
+                          >
+                            <option value="admin">Admin</option>
+                            <option value="analyst">Analyst</option>
+                            <option value="member">Member</option>
+                            <option value="viewer">Viewer</option>
+                          </select>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span className="uppercase text-xs font-bold font-mono text-[var(--text-secondary)]">
+                          {mem.status}
                         </span>
-                      ) : (
-                        <select
-                          value={mem.role}
-                          onChange={(e) => {
-                            const newR = e.target.value as 'admin' | 'analyst' | 'member' | 'viewer';
-                            setConfirmDialog({
-                              open: true,
-                              member: mem,
-                              action: 'role',
-                              newRole: newR,
-                            });
-                          }}
-                          className="px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-[#4F46E5] uppercase font-mono cursor-pointer"
-                        >
-                          <option value="admin">Admin</option>
-                          <option value="analyst">Analyst</option>
-                          <option value="member">Member</option>
-                          <option value="viewer">Viewer</option>
-                        </select>
-                      )}
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className="uppercase text-xs font-bold text-slate-700 font-mono">
-                        {mem.status}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4 text-slate-600 text-xs font-mono font-medium whitespace-nowrap">
-                      {mem.joined_at ? new Date(mem.joined_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—'}
-                    </td>
-                    <td className="py-4 px-5 text-right">
-                      {mem.role !== 'owner' && (
-                        <button
-                          onClick={() => setConfirmDialog({ open: true, member: mem, action: 'remove' })}
-                          className="p-2 rounded-xl text-[#DC2626] hover:bg-rose-50 transition cursor-pointer"
-                          title="Remove from organization"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      )}
+                      </td>
+                      <td className="py-3.5 px-4 text-[var(--text-muted)] text-xs font-mono whitespace-nowrap">
+                        {mem.joined_at ? new Date(mem.joined_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—'}
+                      </td>
+                      <td className="py-3.5 px-5 text-right">
+                        {mem.role !== 'owner' && (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDialog({ open: true, member: mem, action: 'remove' })}
+                            className="p-2 rounded-xl text-rose-400 hover:bg-rose-500/10 transition cursor-pointer"
+                            title="Remove from organization"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={5} className="py-16 text-center text-[var(--text-muted)]">
+                      <Building2 size={34} className="mx-auto mb-3 text-[var(--text-muted)]/50" />
+                      <p className="font-bold text-base text-[var(--text-primary)] m-0">No members in this roster</p>
+                      <p className="text-xs text-[var(--text-muted)] mt-1">Add members to this organization to assign roles and manage access.</p>
+                      <button
+                        type="button"
+                        onClick={() => setShowAddMember(true)}
+                        className="mt-4 inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-xs hover:from-indigo-600 hover:to-violet-700 transition cursor-pointer"
+                      >
+                        <UserPlus size={13} />
+                        <span>Add First Member</span>
+                      </button>
                     </td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={5} className="py-16 text-center text-slate-600">
-                    <Building size={34} className="mx-auto mb-3 text-slate-400" />
-                    <p className="font-bold text-base text-slate-900">No members in this roster</p>
-                    <p className="text-xs text-slate-500 mt-1">Add members to this organization to assign roles and manage access.</p>
-                    <button
-                      type="button"
-                      onClick={() => setShowAddMember(true)}
-                      className="mt-4 admin-btn-primary"
-                    >
-                      <UserPlus size={13} /> Add First Member
-                    </button>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      </section>
 
-      {/* ── 5. Danger Zone & Tenant Lifecycle Governance ─── */}
-      <div className="p-6 rounded-2xl border border-rose-200 bg-rose-50/40 shadow-xs space-y-4">
-        <div className="flex items-center justify-between border-b border-rose-200 pb-3">
+      <div className="p-6 rounded-2xl border border-rose-500/30 bg-rose-500/10 shadow-xs space-y-4">
+        <div className="flex items-center justify-between border-b border-rose-500/20 pb-3">
           <div className="flex items-center gap-2.5">
-            <AlertOctagon size={20} className="text-[#DC2626]" />
-            <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#DC2626] m-0">
-              Danger Zone & Tenant Lifecycle Governance
+            <AlertOctagon size={20} className="text-rose-400" />
+            <h2 className="text-sm font-extrabold uppercase tracking-wider text-rose-400 m-0">
+              Danger Zone &amp; Tenant Lifecycle Governance
             </h2>
           </div>
-          <span className="text-xs text-slate-500 font-medium">Authoritative tenant lifecycle controls</span>
+          <span className="text-xs text-[var(--text-muted)] font-medium">Authoritative tenant lifecycle controls</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-          {/* Suspension Control */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200 flex flex-col justify-between space-y-3.5 shadow-2xs">
+          <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] flex flex-col justify-between space-y-3.5 shadow-2xs">
             <div>
-              <h4 className="text-sm font-bold text-slate-900 m-0">
+              <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">
                 {org.is_active ? 'Suspend Organization' : 'Reactivate Organization'}
               </h4>
-              <p className="text-xs text-slate-600 mt-1.5 m-0 font-medium">
+              <p className="text-xs text-[var(--text-secondary)] mt-1.5 m-0 leading-relaxed">
                 {org.is_active
                   ? 'Temporarily blocks tenant operations without decommissioning the workspace. Cancels active/queued scans and rejects API key access.'
                   : 'Restores tenant workspace access, enables normal operations, and allows valid API keys.'}
               </p>
             </div>
             <button
+              type="button"
               onClick={() => {
                 setStatusReason('');
                 setShowStatusModal(true);
               }}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer self-start shadow-xs ${
                 org.is_active
-                  ? 'admin-btn-danger-outline'
-                  : 'admin-btn-success-solid'
+                  ? 'border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400'
+                  : 'border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400'
               }`}
             >
               {org.is_active ? 'Suspend Organization' : 'Reactivate Organization'}
             </button>
           </div>
-
-          {/* Archive / Restore Control */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200 flex flex-col justify-between space-y-3.5 shadow-2xs">
+          <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] flex flex-col justify-between space-y-3.5 shadow-2xs">
             <div>
-              <h4 className="text-sm font-bold text-slate-900 m-0">
+              <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">
                 {org.is_archived ? 'Restore Archived Organization' : 'Archive Organization'}
               </h4>
-              <p className="text-xs text-slate-600 mt-1.5 m-0 font-medium">
+              <p className="text-xs text-[var(--text-secondary)] mt-1.5 m-0 leading-relaxed">
                 {org.is_archived
                   ? 'Restores the decommissioned workspace back to active tenant status.'
                   : 'Decommissions the workspace while retaining customer data for recovery and compliance. Disables active schedulers and blocks API keys.'}
@@ -1022,21 +1133,23 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
             </div>
             {org.is_archived ? (
               <button
+                type="button"
                 onClick={() => {
                   setRestoreReason('');
                   setShowRestoreModal(true);
                 }}
-                className="admin-btn-primary"
+                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-500 to-violet-600 text-white transition flex items-center justify-center gap-1.5 cursor-pointer self-start shadow-xs hover:from-indigo-600 hover:to-violet-700"
               >
                 <RotateCcw size={14} /> Restore Organization
               </button>
             ) : (
               <button
+                type="button"
                 onClick={() => {
                   setArchiveReason('');
                   setShowArchiveModal(true);
                 }}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white transition flex items-center justify-center gap-1.5 cursor-pointer self-start shadow-xs"
+                className="px-4 py-2.5 rounded-xl text-xs font-bold border border-rose-500/30 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 transition flex items-center justify-center gap-1.5 cursor-pointer self-start shadow-xs"
               >
                 <Archive size={14} /> Archive Organization
               </button>
@@ -1045,40 +1158,38 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
         </div>
       </div>
 
-      {/* ── 6. Transfer Ownership Modal ──────────────────────── */}
       {showTransferOwnership && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+          <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl text-[var(--text-primary)]">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
               <div>
-                <h3 className="text-base font-black tracking-tight text-slate-900 m-0 flex items-center gap-2">
-                  <UserCheck size={16} className="text-[#4F46E5]" />
+                <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] m-0 flex items-center gap-2">
+                  <UserCheck size={16} className="text-indigo-400" />
                   Transfer Organization Ownership
                 </h3>
-                <p className="text-xs text-slate-600 mt-1 m-0 font-medium">
-                  Atomically reassign tenant ownership for <strong>{org.name}</strong>.
+                <p className="text-xs text-[var(--text-muted)] mt-1 m-0">
+                  Atomically reassign tenant ownership for <strong className="text-[var(--text-primary)]">{org.name}</strong>.
                 </p>
               </div>
             </div>
 
             <form onSubmit={handleTransferOwnership} className="space-y-4 text-xs">
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-start gap-2.5 font-medium">
-                <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-600" />
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 flex items-start gap-2.5">
+                <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-400" />
                 <div>
                   <div className="font-bold">Important Ownership Invariant</div>
-                  <div className="text-[11px] text-amber-900/90 mt-0.5 font-medium">
+                  <div className="text-[11px] text-amber-200 mt-0.5">
                     Tenant ownership will be transferred immediately. Current owner ({org.owner?.full_name || org.owner_id}) will be demoted to Administrator.
                   </div>
                 </div>
               </div>
-
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Select New Owner (Active Members)</label>
+                <label className="block text-[var(--text-secondary)] font-bold mb-1">Select New Owner (Active Members)</label>
                 <select
                   required
                   value={transferTargetUserId}
                   onChange={(e) => setTransferTargetUserId(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-[#4F46E5] font-semibold"
+                  className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 font-semibold"
                 >
                   <option value="">-- Choose active member --</option>
                   {activeMembersForTransfer.map((m) => (
@@ -1088,36 +1199,34 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
                   ))}
                 </select>
                 {activeMembersForTransfer.length === 0 && (
-                  <p className="text-[11px] text-rose-600 mt-1 font-semibold">
+                  <p className="text-[11px] text-rose-400 mt-1 font-semibold">
                     No other active members found in this organization. Add an active member first before transferring ownership.
                   </p>
                 )}
               </div>
-
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Administrative Reason (Required for Audit Log)</label>
+                <label className="block text-[var(--text-secondary)] font-bold mb-1">Administrative Reason (Required for Audit Log)</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Executive handoff approved by customer"
                   value={transferReason}
                   onChange={(e) => setTransferReason(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-[#4F46E5] font-medium"
+                  className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 font-medium"
                 />
               </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
                 <button
                   type="button"
                   onClick={() => setShowTransferOwnership(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] font-bold transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={transferOwnershipMutation.isPending || !transferTargetUserId}
-                  className="admin-btn-primary disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white font-bold transition shadow-xs hover:from-indigo-600 hover:to-violet-700 cursor-pointer disabled:opacity-50"
                 >
                   {transferOwnershipMutation.isPending ? 'Transferring...' : 'Confirm Ownership Transfer'}
                 </button>
@@ -1127,43 +1236,40 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
         </div>
       )}
 
-      {/* ── 7. Archive Organization Modal ────────────────────── */}
       {showArchiveModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center gap-2 text-[#DC2626]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+          <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-[var(--text-primary)]">
+            <div className="flex items-center gap-2 text-rose-400">
               <Archive size={18} />
-              <h3 className="text-base font-black tracking-tight m-0 text-slate-900">Archive Organization</h3>
+              <h3 className="text-base font-black tracking-tight m-0 text-[var(--text-primary)]">Archive Organization</h3>
             </div>
-            <p className="text-xs text-slate-600 font-medium">
+            <p className="text-xs text-[var(--text-secondary)]">
               Archiving decommissions this workspace and blocks normal tenant operations while retaining organization data.
             </p>
-
             <form onSubmit={handleArchiveOrg} className="space-y-4 text-xs">
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Administrative Reason (Required)</label>
+                <label className="block text-[var(--text-secondary)] font-bold mb-1">Administrative Reason (Required)</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Account decommissioning request"
                   value={archiveReason}
                   onChange={(e) => setArchiveReason(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-rose-500 font-medium"
+                  className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-rose-500 font-medium"
                 />
               </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
                 <button
                   type="button"
                   onClick={() => setShowArchiveModal(false)}
-                  className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] font-bold transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={archiveOrgMutation.isPending}
-                  className="px-3 py-1.5 rounded-xl bg-[#DC2626] hover:bg-rose-700 text-white font-bold transition shadow-sm cursor-pointer disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {archiveOrgMutation.isPending ? 'Archiving...' : 'Confirm Archive'}
                 </button>
@@ -1173,42 +1279,39 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
         </div>
       )}
 
-      {/* ── 8. Restore Organization Modal ────────────────────── */}
       {showRestoreModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center gap-2 text-[#4F46E5]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+          <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-[var(--text-primary)]">
+            <div className="flex items-center gap-2 text-indigo-400">
               <RotateCcw size={18} />
-              <h3 className="text-base font-black tracking-tight text-slate-900 m-0">Restore Organization</h3>
+              <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] m-0">Restore Organization</h3>
             </div>
-            <p className="text-xs text-slate-600 font-medium">
+            <p className="text-xs text-[var(--text-secondary)]">
               Restoring reactivates this workspace for normal tenant operations. Previously disabled scheduled scans will remain disabled until manually re-enabled.
             </p>
-
             <form onSubmit={handleRestoreOrg} className="space-y-4 text-xs">
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Administrative Reason</label>
+                <label className="block text-[var(--text-secondary)] font-bold mb-1">Administrative Reason</label>
                 <input
                   type="text"
                   placeholder="e.g. Account restored upon renewal"
                   value={restoreReason}
                   onChange={(e) => setRestoreReason(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-[#4F46E5] font-medium"
+                  className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 font-medium"
                 />
               </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
                 <button
                   type="button"
                   onClick={() => setShowRestoreModal(false)}
-                  className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] font-bold transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={restoreOrgMutation.isPending}
-                  className="admin-btn-primary disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white font-bold transition shadow-xs hover:from-indigo-600 hover:to-violet-700 cursor-pointer disabled:opacity-50"
                 >
                   {restoreOrgMutation.isPending ? 'Restoring...' : 'Confirm Restore'}
                 </button>
@@ -1218,44 +1321,43 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
         </div>
       )}
 
-      {/* ── 9. Suspend / Reactivate Modal ────────────────────── */}
       {showStatusModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <h3 className="text-base font-black tracking-tight text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+          <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-[var(--text-primary)]">
+            <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] m-0">
               {org.is_active ? 'Suspend Organization' : 'Reactivate Organization'}
             </h3>
-            <p className="text-xs text-slate-600 font-medium">
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
               {org.is_active
                 ? 'Suspension immediately cancels queued/running scans and blocks tenant workspace access.'
                 : 'Reactivating restores tenant access and normal operation.'}
             </p>
-
             <form onSubmit={handleUpdateStatus} className="space-y-4 text-xs">
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Administrative Reason</label>
+                <label className="block text-[var(--text-secondary)] font-bold mb-1">Administrative Reason</label>
                 <input
                   type="text"
                   placeholder="e.g. Terms violation / billing review"
                   value={statusReason}
                   onChange={(e) => setStatusReason(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-[#4F46E5] font-medium"
+                  className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 font-medium"
                 />
               </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
                 <button
                   type="button"
                   onClick={() => setShowStatusModal(false)}
-                  className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] font-bold transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={updateStatusMutation.isPending}
-                  className={`px-3 py-1.5 rounded-xl text-white font-bold transition shadow-sm cursor-pointer disabled:opacity-50 ${
-                    org.is_active ? 'bg-[#D97706] hover:bg-amber-700' : 'bg-[#059669] hover:bg-emerald-700'
+                  className={`px-3 py-1.5 rounded-xl font-bold transition shadow-sm cursor-pointer disabled:opacity-50 ${
+                    org.is_active
+                      ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                      : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                   }`}
                 >
                   {updateStatusMutation.isPending ? 'Updating...' : org.is_active ? 'Confirm Suspension' : 'Confirm Reactivation'}
@@ -1266,29 +1368,26 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
         </div>
       )}
 
-      {/* ── 10. Edit Quotas Modal (Platform Admin Governance) ─── */}
       {showEditQuotas && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+          <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl text-[var(--text-primary)]">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
               <div>
-                <h3 className="text-base font-black tracking-tight text-slate-900 m-0 flex items-center gap-2">
-                  <Sliders size={16} className="text-[#4F46E5]" />
+                <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] m-0 flex items-center gap-2">
+                  <Sliders size={16} className="text-indigo-400" />
                   Manage Organization Quotas
                 </h3>
-                <p className="text-xs text-slate-600 mt-1 m-0 font-medium">
-                  Configure custom resource limits for <strong>{org.name}</strong> (Tier: {org.plan}).
+                <p className="text-xs text-[var(--text-muted)] mt-1 m-0">
+                  Configure custom resource limits for <strong className="text-[var(--text-primary)]">{org.name}</strong> (Tier: {org.plan}).
                 </p>
               </div>
             </div>
-
             <form onSubmit={handleSaveQuotas} className="space-y-4 text-xs">
-              {/* Member Seats */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/50 border border-[var(--border-subtle)] space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="font-bold text-slate-900">Seat Limit (Members)</label>
-                  <span className="text-[11px] text-slate-500 font-mono font-medium">
-                    Plan Default: <strong>{limits?.members?.plan ?? '∞'}</strong> | Current: <strong>{membersUsed}</strong>
+                  <label className="font-bold text-[var(--text-primary)]">Seat Limit (Members)</label>
+                  <span className="text-[11px] text-[var(--text-muted)] font-mono">
+                    Plan Default: <strong className="text-[var(--text-primary)]">{limits?.members?.plan ?? '∞'}</strong> | Current: <strong className="text-[var(--text-primary)]">{membersUsed}</strong>
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
@@ -1299,26 +1398,24 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
                     placeholder={`e.g. ${limits?.members?.plan ?? 10}`}
                     value={quotaForm.clearMembers ? '' : quotaForm.maxMembers}
                     onChange={(e) => setQuotaForm((f) => ({ ...f, maxMembers: e.target.value }))}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-[#4F46E5] font-mono disabled:opacity-40 font-bold"
+                    className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 font-mono disabled:opacity-40 font-bold"
                   />
-                  <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-700 font-bold cursor-pointer shrink-0">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] font-bold cursor-pointer shrink-0">
                     <input
                       type="checkbox"
                       checked={quotaForm.clearMembers}
                       onChange={(e) => setQuotaForm((f) => ({ ...f, clearMembers: e.target.checked }))}
-                      className="rounded accent-[#4F46E5]"
+                      className="rounded accent-indigo-500"
                     />
                     Use Plan Default
                   </label>
                 </div>
               </div>
-
-              {/* Target Assets */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/50 border border-[var(--border-subtle)] space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="font-bold text-slate-900">Target Asset Limit</label>
-                  <span className="text-[11px] text-slate-500 font-mono font-medium">
-                    Plan Default: <strong>{limits?.targets?.plan ?? '∞'}</strong> | Current: <strong>{targetsUsed}</strong>
+                  <label className="font-bold text-[var(--text-primary)]">Target Asset Limit</label>
+                  <span className="text-[11px] text-[var(--text-muted)] font-mono">
+                    Plan Default: <strong className="text-[var(--text-primary)]">{limits?.targets?.plan ?? '∞'}</strong> | Current: <strong className="text-[var(--text-primary)]">{targetsUsed}</strong>
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
@@ -1329,26 +1426,24 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
                     placeholder={`e.g. ${limits?.targets?.plan ?? 50}`}
                     value={quotaForm.clearTargets ? '' : quotaForm.maxTargets}
                     onChange={(e) => setQuotaForm((f) => ({ ...f, maxTargets: e.target.value }))}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-[#4F46E5] font-mono disabled:opacity-40 font-bold"
+                    className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 font-mono disabled:opacity-40 font-bold"
                   />
-                  <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-700 font-bold cursor-pointer shrink-0">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] font-bold cursor-pointer shrink-0">
                     <input
                       type="checkbox"
                       checked={quotaForm.clearTargets}
                       onChange={(e) => setQuotaForm((f) => ({ ...f, clearTargets: e.target.checked }))}
-                      className="rounded accent-[#4F46E5]"
+                      className="rounded accent-indigo-500"
                     />
                     Use Plan Default
                   </label>
                 </div>
               </div>
-
-              {/* Monthly Scans */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/50 border border-[var(--border-subtle)] space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="font-bold text-slate-900">Monthly Scan Volume Limit</label>
-                  <span className="text-[11px] text-slate-500 font-mono font-medium">
-                    Plan Default: <strong>{limits?.scans_per_month?.plan ?? '∞'}</strong> | Current: <strong>{scansMonthUsed}</strong>
+                  <label className="font-bold text-[var(--text-primary)]">Monthly Scan Volume Limit</label>
+                  <span className="text-[11px] text-[var(--text-muted)] font-mono">
+                    Plan Default: <strong className="text-[var(--text-primary)]">{limits?.scans_per_month?.plan ?? '∞'}</strong> | Current: <strong className="text-[var(--text-primary)]">{scansMonthUsed}</strong>
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
@@ -1359,44 +1454,41 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
                     placeholder={`e.g. ${limits?.scans_per_month?.plan ?? 1000}`}
                     value={quotaForm.clearScansPerMonth ? '' : quotaForm.maxScansPerMonth}
                     onChange={(e) => setQuotaForm((f) => ({ ...f, maxScansPerMonth: e.target.value }))}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-[#4F46E5] font-mono disabled:opacity-40 font-bold"
+                    className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 font-mono disabled:opacity-40 font-bold"
                   />
-                  <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-700 font-bold cursor-pointer shrink-0">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] font-bold cursor-pointer shrink-0">
                     <input
                       type="checkbox"
                       checked={quotaForm.clearScansPerMonth}
                       onChange={(e) => setQuotaForm((f) => ({ ...f, clearScansPerMonth: e.target.checked }))}
-                      className="rounded accent-[#4F46E5]"
+                      className="rounded accent-indigo-500"
                     />
                     Use Plan Default
                   </label>
                 </div>
               </div>
-
-              {/* Reason */}
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Administrative Justification (Audit Log)</label>
+                <label className="block text-[var(--text-secondary)] font-bold mb-1">Administrative Justification (Audit Log)</label>
                 <input
                   type="text"
                   placeholder="e.g. Enterprise SLA upgrade / special capacity grant"
                   value={quotaForm.reason}
                   onChange={(e) => setQuotaForm((f) => ({ ...f, reason: e.target.value }))}
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-[#4F46E5] font-medium"
+                  className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 font-medium"
                 />
               </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
                 <button
                   type="button"
                   onClick={() => setShowEditQuotas(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] font-bold transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={updateQuotasMutation.isPending}
-                  className="admin-btn-primary disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white font-bold transition shadow-xs hover:from-indigo-600 hover:to-violet-700 cursor-pointer disabled:opacity-50"
                 >
                   {updateQuotasMutation.isPending ? 'Saving...' : 'Apply Quota Overrides'}
                 </button>
@@ -1406,44 +1498,84 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
         </div>
       )}
 
-      {/* ── 11. Change Plan Modal ────────────────────────────── */}
       {showChangePlan && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <h3 className="text-base font-black tracking-tight text-slate-900">Change Plan for {org.name}</h3>
-            <p className="text-xs text-slate-600 font-medium">Select subscription tier for this organization tenant.</p>
-
-            <div className="space-y-2 py-2">
-              {['FREE', 'PRO', 'TEAM', 'ENTERPRISE'].map((tier) => (
-                <label
-                  key={tier}
-                  className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition ${
-                    selectedPlan === tier
-                      ? 'border-[#4F46E5] bg-[#EEF2FF] text-slate-900 font-black'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <input
-                      type="radio"
-                      name="plan"
-                      value={tier}
-                      checked={selectedPlan === tier}
-                      onChange={() => setSelectedPlan(tier)}
-                      className="accent-[#4F46E5]"
-                    />
-                    <span>{tier}</span>
-                  </div>
-                  {org.plan === tier && <span className="text-[10px] text-[#4F46E5] uppercase font-mono font-bold">Current</span>}
-                </label>
-              ))}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+          <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-[var(--text-primary)]">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] m-0">Change Plan for {org.name}</h3>
+                <p className="text-xs text-[var(--text-muted)] mt-1 m-0">
+                  Select {isPersonal ? 'individual' : 'organization'} subscription plan for this tenant.
+                </p>
+              </div>
+              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                {isPersonal ? 'Personal' : 'Organization'}
+              </span>
             </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+            <div className="space-y-2.5 py-2 max-h-[60vh] overflow-y-auto">
+              {catalogPlans.map((planItem) => {
+                const itemTier = planItem.tier || 'PRO';
+                const isCurrent = org.plan_id === planItem.id || (!org.plan_id && (org.plan || '').toUpperCase() === itemTier.toUpperCase());
+                const isSelected = selectedPlanId === planItem.id;
+                return (
+                  <label
+                    key={planItem.id}
+                    onClick={() => {
+                      setSelectedPlanId(planItem.id);
+                      setSelectedPlanTier(itemTier);
+                    }}
+                    className={`flex items-start justify-between p-3.5 rounded-xl border cursor-pointer transition ${
+                      isSelected
+                        ? 'border-indigo-500 bg-indigo-500/10 ring-1 ring-indigo-500/50'
+                        : 'border-[var(--border-default)] hover:bg-[var(--bg-elevated)]/50'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <input
+                        type="radio"
+                        name="planChoice"
+                        value={planItem.id}
+                        checked={isSelected}
+                        onChange={() => {
+                          setSelectedPlanId(planItem.id);
+                          setSelectedPlanTier(itemTier);
+                        }}
+                        className="mt-1 accent-indigo-500"
+                      />
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-extrabold text-sm text-[var(--text-primary)]">{planItem.name}</span>
+                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                            {itemTier}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0">
+                          {planItem.tagline || (planItem.seatLimit ? `Up to ${planItem.seatLimit} members` : 'Enterprise tenant')}
+                        </p>
+                        <div className="text-[11px] font-mono text-[var(--text-muted)] mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+                          {planItem.seatLimit ? <span>👥 {planItem.seatLimit} seats</span> : <span>👥 Custom seats</span>}
+                          {planItem.maxTargets ? <span>🎯 {planItem.maxTargets} targets</span> : <span>🎯 Custom targets</span>}
+                          {planItem.maxScansPerMonth ? <span>⚡ {planItem.maxScansPerMonth} scans/mo</span> : <span>⚡ Custom scans</span>}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-black text-sm font-mono text-[var(--text-primary)]">{planItem.priceLabel}</div>
+                      {isCurrent && (
+                        <span className="text-[9px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full bg-indigo-500 text-white inline-block mt-1">
+                          Current
+                        </span>
+                      )}
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
               <button
                 type="button"
                 onClick={() => setShowChangePlan(false)}
-                className="px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
+                className="px-3.5 py-2 text-xs rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] font-bold transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -1451,7 +1583,7 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
                 type="button"
                 onClick={handleChangePlan}
                 disabled={updatePlanMutation.isPending}
-                className="admin-btn-primary disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white text-xs font-bold transition shadow-xs hover:from-indigo-600 hover:to-violet-700 cursor-pointer disabled:opacity-50"
               >
                 {updatePlanMutation.isPending ? 'Updating...' : 'Confirm Plan Change'}
               </button>
@@ -1460,30 +1592,28 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
         </div>
       )}
 
-      {/* ── 12. Add Member Modal ─────────────────────────────── */}
       {showAddMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <h3 className="text-base font-black tracking-tight text-slate-900">Add Member to {org.name}</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+          <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-[var(--text-primary)]">
+            <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] m-0">Add Member to {org.name}</h3>
             <form onSubmit={handleAddMember} className="space-y-4 text-xs">
               <div>
-                <label className="block text-slate-700 font-bold mb-1">User Email</label>
+                <label className="block text-[var(--text-secondary)] font-bold mb-1">User Email</label>
                 <input
                   type="email"
                   required
                   placeholder="user@example.com"
                   value={newMemberEmail}
                   onChange={(e) => setNewMemberEmail(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-[#4F46E5] font-medium"
+                  className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 font-medium"
                 />
               </div>
-
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Tenant Role</label>
+                <label className="block text-[var(--text-secondary)] font-bold mb-1">Tenant Role</label>
                 <select
                   value={newMemberRole}
                   onChange={(e) => setNewMemberRole(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-[#4F46E5] uppercase font-bold"
+                  className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 uppercase font-bold"
                 >
                   <option value="member">Member</option>
                   <option value="analyst">Analyst</option>
@@ -1491,19 +1621,18 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
                   <option value="viewer">Viewer</option>
                 </select>
               </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
                 <button
                   type="button"
                   onClick={() => setShowAddMember(false)}
-                  className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] font-bold transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={addMemberMutation.isPending}
-                  className="admin-btn-primary disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white font-bold transition shadow-xs hover:from-indigo-600 hover:to-violet-700 cursor-pointer disabled:opacity-50"
                 >
                   {addMemberMutation.isPending ? 'Adding...' : 'Add Member'}
                 </button>
@@ -1513,7 +1642,6 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
         </div>
       )}
 
-      {/* ── 13. Member Confirmation Modal ────────────────────── */}
       <ConfirmDialog
         open={confirmDialog.open}
         title={confirmDialog.action === 'remove' ? 'Remove Organization Member' : 'Change Member Role'}
@@ -1528,5 +1656,20 @@ export default function AdminOrgDetailPage({ params }: { params: Promise<{ id: s
         onCancel={() => setConfirmDialog({ open: false })}
       />
     </div>
+  );
+}
+
+export default function AdminOrgDetailPage({ params }: { params?: Promise<{ id: string }> | { id: string } }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-16 w-full flex flex-col items-center justify-center min-h-[50vh] gap-3">
+          <RefreshCw size={28} className="animate-spin text-indigo-500" />
+          <span className="text-xs font-mono text-[var(--text-muted)]">Loading organization details…</span>
+        </div>
+      }
+    >
+      <AdminOrgDetailPageContent params={params} />
+    </Suspense>
   );
 }
