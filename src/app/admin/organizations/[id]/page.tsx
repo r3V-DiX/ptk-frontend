@@ -320,10 +320,15 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
 
   const handleOpenChangePlan = () => {
     if (!org) return;
-    const currentId = org.plan_id || catalogPlans.find((p) => (p.tier || '').toLowerCase() === (org.plan || '').toLowerCase())?.id || catalogPlans[0]?.id || '';
-    const currentTier = org.plan || catalogPlans.find((p) => p.id === currentId)?.tier || 'FREE';
+    const currentTier = (org.plan || 'FREE').toUpperCase();
+    const matchedByPlanId = org.plan_id ? catalogPlans.find((p) => p.id === org.plan_id) : undefined;
+    const matchedByTier = catalogPlans.find((p) => (p.tier || '').toUpperCase() === currentTier);
+    const chosenPlan = matchedByPlanId || matchedByTier || catalogPlans[0];
+    const currentId = chosenPlan?.id || '';
+    const resolvedTier = chosenPlan?.tier || currentTier;
+
     setSelectedPlanId(currentId);
-    setSelectedPlanTier(currentTier);
+    setSelectedPlanTier(resolvedTier);
     setShowChangePlan(true);
   };
 
@@ -1159,7 +1164,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       </div>
 
       {showTransferOwnership && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
           <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl text-[var(--text-primary)]">
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
               <div>
@@ -1237,7 +1242,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       )}
 
       {showArchiveModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
           <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-[var(--text-primary)]">
             <div className="flex items-center gap-2 text-rose-400">
               <Archive size={18} />
@@ -1280,7 +1285,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       )}
 
       {showRestoreModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
           <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-[var(--text-primary)]">
             <div className="flex items-center gap-2 text-indigo-400">
               <RotateCcw size={18} />
@@ -1322,7 +1327,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       )}
 
       {showStatusModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
           <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-[var(--text-primary)]">
             <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] m-0">
               {org.is_active ? 'Suspend Organization' : 'Reactivate Organization'}
@@ -1369,7 +1374,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       )}
 
       {showEditQuotas && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
           <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl text-[var(--text-primary)]">
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
               <div>
@@ -1499,8 +1504,8 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       )}
 
       {showChangePlan && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
-          <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-[var(--text-primary)]">
+        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+          <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl text-[var(--text-primary)]">
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] m-0">Change Plan for {org.name}</h3>
@@ -1515,8 +1520,8 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
             <div className="space-y-2.5 py-2 max-h-[60vh] overflow-y-auto">
               {catalogPlans.map((planItem) => {
                 const itemTier = planItem.tier || 'PRO';
-                const isCurrent = org.plan_id === planItem.id || (!org.plan_id && (org.plan || '').toUpperCase() === itemTier.toUpperCase());
-                const isSelected = selectedPlanId === planItem.id;
+                const isCurrent = (org.plan_id && org.plan_id === planItem.id) || (!org.plan_id && (org.plan || '').toUpperCase() === itemTier.toUpperCase()) || ((org.plan || '').toUpperCase() === itemTier.toUpperCase() && itemTier.toUpperCase() === 'ENTERPRISE');
+                const isSelected = selectedPlanId === planItem.id || (!catalogPlans.some((p) => p.id === selectedPlanId) && (selectedPlanTier || '').toUpperCase() === itemTier.toUpperCase());
                 return (
                   <label
                     key={planItem.id}
@@ -1593,7 +1598,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       )}
 
       {showAddMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
           <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-[var(--text-primary)]">
             <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] m-0">Add Member to {org.name}</h3>
             <form onSubmit={handleAddMember} className="space-y-4 text-xs">

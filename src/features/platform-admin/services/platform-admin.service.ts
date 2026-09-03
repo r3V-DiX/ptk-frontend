@@ -459,6 +459,24 @@ export const platformAdminAPI = {
     },
 
     /**
+     * Get fleet statistics and telemetry.
+     * GET /api/v2/admin/scheduled-scans/stats
+     */
+    async getStats(): Promise<import('../types').PlatformScheduledScanStats> {
+      const res = await ptkClient.get(API.ADMIN_V2.SCHEDULED_SCANS.STATS);
+      return normalizeSingle<import('../types').PlatformScheduledScanStats>(res.data);
+    },
+
+    /**
+     * Get comprehensive detail for a single scheduled scan.
+     * GET /api/v2/admin/scheduled-scans/{id}
+     */
+    async getById(id: string): Promise<import('../types').PlatformScheduledScanItem> {
+      const res = await ptkClient.get(API.ADMIN_V2.SCHEDULED_SCANS.GET(id));
+      return normalizeSingle<import('../types').PlatformScheduledScanItem>(res.data);
+    },
+
+    /**
      * Emergency pause/resume of a scheduled scan.
      * PATCH /api/v2/admin/scheduled-scans/{id}/status
      */
@@ -468,6 +486,75 @@ export const platformAdminAPI = {
     ): Promise<import('../types').PlatformScheduledScanItem> {
       const res = await ptkClient.patch(API.ADMIN_V2.SCHEDULED_SCANS.UPDATE_STATUS(id), payload);
       return normalizeSingle<import('../types').PlatformScheduledScanItem>(res.data);
+    },
+
+    /**
+     * Admin on-demand trigger ("Run Now").
+     * POST /api/v2/admin/scheduled-scans/{id}/run-now
+     */
+    async runNow(id: string): Promise<{ scan_id: string }> {
+      const res = await ptkClient.post(API.ADMIN_V2.SCHEDULED_SCANS.RUN_NOW(id));
+      return normalizeSingle<{ scan_id: string }>(res.data);
+    },
+
+    /**
+     * Admin delete scheduled scan.
+     * DELETE /api/v2/admin/scheduled-scans/{id}
+     */
+    async delete(id: string): Promise<{ id: string; deleted: boolean }> {
+      const res = await ptkClient.delete(API.ADMIN_V2.SCHEDULED_SCANS.DELETE(id));
+      return normalizeSingle<{ id: string; deleted: boolean }>(res.data);
+    },
+
+    /**
+     * Fetch cross-tenant execution history for a scheduled scan.
+     * GET /api/v2/admin/scheduled-scans/{id}/history
+     */
+    async getHistory(
+      id: string,
+      limit = 20,
+      offset = 0,
+    ): Promise<PaginatedResult<import('../types').PlatformScheduledScanHistoryItem>> {
+      const res = await ptkClient.get(API.ADMIN_V2.SCHEDULED_SCANS.HISTORY(id), {
+        params: { limit, offset },
+      });
+      return normalizePaginated<import('../types').PlatformScheduledScanHistoryItem>(res.data, limit, offset);
+    },
+
+    /**
+     * Force immediate Celery Beat dispatch cycle.
+     * POST /api/v2/admin/scheduled-scans/force-dispatch
+     */
+    async forceDispatch(): Promise<import('../types').MaintenanceTaskResult> {
+      const res = await ptkClient.post(API.ADMIN_V2.SCHEDULED_SCANS.FORCE_DISPATCH);
+      return normalizeSingle<import('../types').MaintenanceTaskResult>(res.data);
+    },
+
+    /**
+     * Clear stale Redis execution locks.
+     * POST /api/v2/admin/scheduled-scans/clear-locks
+     */
+    async clearLocks(): Promise<import('../types').ClearLocksResult> {
+      const res = await ptkClient.post(API.ADMIN_V2.SCHEDULED_SCANS.CLEAR_LOCKS);
+      return normalizeSingle<import('../types').ClearLocksResult>(res.data);
+    },
+
+    /**
+     * Fast-forward all overdue schedules strictly into future recurrence.
+     * POST /api/v2/admin/scheduled-scans/fast-forward-overdue
+     */
+    async fastForwardOverdue(): Promise<import('../types').FastForwardOverdueResult> {
+      const res = await ptkClient.post(API.ADMIN_V2.SCHEDULED_SCANS.FAST_FORWARD_OVERDUE);
+      return normalizeSingle<import('../types').FastForwardOverdueResult>(res.data);
+    },
+
+    /**
+     * Trigger stale scan reaper maintenance task.
+     * POST /api/v2/admin/scheduled-scans/reap-stale
+     */
+    async reapStale(): Promise<import('../types').MaintenanceTaskResult> {
+      const res = await ptkClient.post(API.ADMIN_V2.SCHEDULED_SCANS.REAP_STALE);
+      return normalizeSingle<import('../types').MaintenanceTaskResult>(res.data);
     },
   },
 

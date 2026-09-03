@@ -609,14 +609,98 @@ export interface PlatformScheduledScanItem {
   id: string;
   user_id: string;
   org_id: string;
-  target: string;
-  tool: string;
+  created_by?: string | null;
+  label?: string | null;
+  target?: string | null;
+  targets?: string[] | null;
+  target_count?: number | null;
+  target_group_id?: string | null;
+  target_group_name?: string | null;
+  tools?: string[];
+  tool?: string; // backwards compatibility fallback
+  options?: Record<string, any> | null;
   cron_expression: string;
+  preset_key?: string | null;
+  timezone?: string | null;
   is_active: boolean;
+  run_count?: number;
+  last_scan_id?: string | null;
+  last_bulk_scan_id?: string | null;
+  scheduled_execution_id?: string | null;
+  notify_on_complete?: boolean;
+  notify_on_failure?: boolean;
+  recipient_emails?: string[];
   next_run_at: string | null;
   last_run_at: string | null;
   created_at: string | null;
   updated_at: string | null;
+}
+
+export interface SchedulerBeatHealth {
+  status: 'HEALTHY' | 'DEGRADED' | 'OFFLINE' | 'UNKNOWN' | string;
+  healthy: boolean;
+  message: string;
+  last_heartbeat_at: string | null;
+  seconds_since_last_heartbeat: number | null;
+  last_fired_count: number;
+  last_skipped_count: number;
+  last_due_count: number;
+  last_tick_duration_ms: number;
+  total_ticks: number;
+}
+
+export interface PlatformScheduledScanStats {
+  total_schedules: number;
+  active_schedules: number;
+  paused_schedules: number;
+  overdue_schedules: number;
+  upcoming_next_hour: number;
+  upcoming_next_24h: number;
+  bulk_schedules: number;
+  single_schedules: number;
+  server_time_utc: string;
+  beat_health?: SchedulerBeatHealth;
+}
+
+export interface ClearLocksResult {
+  cleared_count: number;
+  message: string;
+  cleared_at: string;
+}
+
+export interface FastForwardOverdueResult {
+  synchronized_count: number;
+  schedule_ids: string[];
+  message: string;
+  synchronized_at: string;
+}
+
+export interface MaintenanceTaskResult {
+  task_id: string;
+  message: string;
+  triggered_at: string;
+}
+
+export interface PlatformScheduledScanHistoryItem {
+  scan_id: string;
+  is_bulk: boolean;
+  status: string;
+  target: string;
+  total_targets: number;
+  completed_targets: number;
+  failed_targets: number;
+  started_at: string | null;
+  completed_at: string | null;
+  duration_seconds: number | null;
+  findings_count: number;
+  severity_summary: {
+    critical: number;
+    high: number;
+    medium: number;
+    low: number;
+    info: number;
+  };
+  created_at: string | null;
 }
 
 export interface PlatformScheduledScanListParams {
