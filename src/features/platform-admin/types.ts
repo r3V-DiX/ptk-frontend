@@ -681,6 +681,65 @@ export interface MaintenanceTaskResult {
   triggered_at: string;
 }
 
+export interface SchedulerSLAMetrics {
+  target_sla_seconds: number;
+  compliance_rate: number;
+  avg_drift_seconds: number;
+  p95_drift_seconds: number;
+  total_evaluated: number;
+  on_time_count: number;
+  lagging_count: number;
+  window_hours: number;
+}
+
+export interface SchedulerTimelineHour {
+  hour_utc: string;
+  hour_label: string;
+  relative_hour: number;
+  scan_count: number;
+  target_count: number;
+  density: 'optimal' | 'moderate' | 'heavy' | 'critical';
+}
+
+export interface SchedulerConsecutiveFailure {
+  schedule_id: string;
+  target: string;
+  targets: string[];
+  org_id?: string | null;
+  user_id?: string | null;
+  failure_count: number;
+  last_error: string;
+  last_failed_at?: string | null;
+  tools: string[];
+}
+
+export interface SchedulerAnalyticsResponse {
+  sla: SchedulerSLAMetrics;
+  timeline_24h: SchedulerTimelineHour[];
+  consecutive_failures: SchedulerConsecutiveFailure[];
+  server_time_utc: string;
+}
+
+export interface SchedulerRuntimeConfig {
+  emergency_dispatch_paused: boolean;
+  pause_reason?: string | null;
+  paused_at?: string | null;
+  paused_by?: string | null;
+  jitter_enabled: boolean;
+  jitter_max_seconds: number;
+  jitter_overdue_threshold_seconds: number;
+  fair_share_enabled: boolean;
+  tier_concurrency_free: number;
+  tier_concurrency_pro: number;
+  tier_concurrency_enterprise: number;
+  tenant_concurrency_default?: number;
+  concurrency_deferred_retry_seconds?: number;
+  concurrency_max_deferred_retries?: number;
+  dispatch_batch_size: number;
+  updated_at?: string | null;
+  updated_by?: string | null;
+}
+
 export interface PlatformScheduledScanHistoryItem {
   scan_id: string;
   is_bulk: boolean;

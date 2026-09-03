@@ -9,12 +9,14 @@ import {
     Maximize2,
     Minimize2,
     RotateCcw,
+    ChevronLeft,
     ChevronRight,
     X,
     Check,
     Filter,
     FilterX,
     ChevronDown,
+    ShieldCheck,
 } from 'lucide-react';
 import FindingSeverityBadge from '@/components/findings/FindingSeverityBadge';
 import FindingStatusBadge   from '@/components/findings/FindingStatusBadge';
@@ -23,6 +25,20 @@ import { toggleFindingExclusion } from '@/features/scans/services/scans.service'
 import { deriveExecutionSummary, coverageZeroFindingsText } from '@/lib/utils/execution-coverage';
 import { getToolDisplayName } from '@/lib/config/tools';
 import { SEV_ORDER, SEVERITY_CONFIG, type SevKey } from '@/lib/utils/severity';
+
+const OWASP_TAB_ITEMS = [
+    { id: 'all', label: 'All OWASP', short: 'All OWASP' },
+    { id: 'A01', label: 'A01 Broken Access Control', short: 'A01 Access' },
+    { id: 'A02', label: 'A02 Cryptographic Failures', short: 'A02 Crypto' },
+    { id: 'A03', label: 'A03 Injection', short: 'A03 Injection' },
+    { id: 'A04', label: 'A04 Insecure Design', short: 'A04 Design' },
+    { id: 'A05', label: 'A05 Security Misconfiguration', short: 'A05 Misconfig' },
+    { id: 'A06', label: 'A06 Vulnerable Components', short: 'A06 Outdated' },
+    { id: 'A07', label: 'A07 Auth Failures', short: 'A07 Auth' },
+    { id: 'A08', label: 'A08 Integrity Failures', short: 'A08 Integrity' },
+    { id: 'A09', label: 'A09 Logging Failures', short: 'A09 Logging' },
+    { id: 'A10', label: 'A10 SSRF', short: 'A10 SSRF' },
+] as const;
 
 function hasAIRemediation(f: Finding): boolean {
     const raw = f.ai_remediation as Record<string, unknown> | null;
@@ -154,6 +170,7 @@ export function ScanFindingsTable({
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'fixed' | 'accepted_risk' | 'false_positive'>('all');
     const [toolFilter, setToolFilter] = useState<string>('all');
+    const [owaspFilter, setOwaspFilter] = useState<string>('all');
     const [reportFilter, setReportFilter] = useState<'all' | 'included' | 'excluded'>('all');
     const [aiFixOnly, setAiFixOnly] = useState(false);
     const [hasCveOnly, setHasCveOnly] = useState(false);
@@ -237,6 +254,22 @@ export function ScanFindingsTable({
         return c;
     }, [findings]);
 
+    // OWASP Top 10 counts
+    const owaspCounts = useMemo(() => {
+        const counts: Record<string, number> = { all: findings.length };
+        findings.forEach(f => {
+            const cat = (f.owasp_category || '').toUpperCase();
+            if (cat) {
+                for (const item of OWASP_TAB_ITEMS) {
+                    if (item.id !== 'all' && cat.includes(item.id)) {
+                        counts[item.id] = (counts[item.id] || 0) + 1;
+                    }
+                }
+            }
+        });
+        return counts;
+    }, [findings]);
+
     // AI Fix and CVE counts
     const aiFixCount = useMemo(() => findings.filter(hasAIRemediation).length, [findings]);
     const cveCount = useMemo(() => findings.filter(f => Array.isArray(f.cve_ids) && f.cve_ids.length > 0).length, [findings]);
@@ -260,7 +293,15 @@ export function ScanFindingsTable({
             list = list.filter(f => f.tool === toolFilter);
         }
 
-        // 4. Report Inclusion filter
+        // 4. OWASP Category filter
+        if (owaspFilter !== 'all') {
+            list = list.filter(f => {
+                const cat = (f.owasp_category || '').toUpperCase();
+                return cat.includes(owaspFilter.toUpperCase());
+            });
+        }
+
+        // 5. Report Inclusion filter
         if (reportFilter !== 'all') {
             if (reportFilter === 'included') {
                 list = list.filter(f => !(f.excluded_from_report ?? f.excluded ?? false));
@@ -269,23 +310,23 @@ export function ScanFindingsTable({
             }
         }
 
-        // 5. AI Fix filter
+        // 6. AI Fix filter
         if (aiFixOnly) {
             list = list.filter(f => hasAIRemediation(f));
         }
 
-        // 6. Has CVE filter
+        // 7. Has CVE filter
         if (hasCveOnly) {
             list = list.filter(f => Array.isArray(f.cve_ids) && f.cve_ids.length > 0);
         }
 
-        // 7. CVSS Score Threshold
+        // 8. CVSS Score Threshold
         if (cvssMinFilter !== 'all') {
             const min = parseFloat(cvssMinFilter);
             list = list.filter(f => f.cvss_score != null && f.cvss_score >= min);
         }
 
-        // 8. Search query
+        // 9. Search query
         if (searchQuery.trim()) {
             const q = searchQuery.toLowerCase().trim();
             list = list.filter((f) => {
@@ -296,12 +337,13 @@ export function ScanFindingsTable({
                 const sevMatch = (f.effective_severity || f.severity)?.toLowerCase().includes(q);
                 const descMatch = f.description?.toLowerCase().includes(q);
                 const cvssMatch = f.cvss_score != null && f.cvss_score.toString().includes(q);
-                return titleMatch || toolMatch || cveMatch || statusMatch || sevMatch || descMatch || cvssMatch;
+                const owaspMatch = f.owasp_category?.toLowerCase().includes(q);
+                return titleMatch || toolMatch || cveMatch || statusMatch || sevMatch || descMatch || cvssMatch || owaspMatch;
             });
         }
 
         return list;
-    }, [findings, severityFilter, statusFilter, toolFilter, reportFilter, aiFixOnly, hasCveOnly, cvssMinFilter, searchQuery]);
+    }, [findings, severityFilter, statusFilter, toolFilter, owaspFilter, reportFilter, aiFixOnly, hasCveOnly, cvssMinFilter, searchQuery]);
 
     // Active filters count
     const activeFilterCount = useMemo(() => {
@@ -309,18 +351,39 @@ export function ScanFindingsTable({
         if (severityFilter && severityFilter !== 'all') count++;
         if (statusFilter !== 'all') count++;
         if (toolFilter !== 'all') count++;
+        if (owaspFilter !== 'all') count++;
         if (reportFilter !== 'all') count++;
         if (aiFixOnly) count++;
         if (hasCveOnly) count++;
         if (cvssMinFilter !== 'all') count++;
         if (searchQuery.trim()) count++;
         return count;
-    }, [severityFilter, statusFilter, toolFilter, reportFilter, aiFixOnly, hasCveOnly, cvssMinFilter, searchQuery]);
+    }, [severityFilter, statusFilter, toolFilter, owaspFilter, reportFilter, aiFixOnly, hasCveOnly, cvssMinFilter, searchQuery]);
+
+    // Client-side pagination state for high-volume finding scalability
+    const [currentPage, setCurrentPage] = useState<number>(1);
+    const [pageSize, setPageSize] = useState<number>(50);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [displayFindings.length, severityFilter, statusFilter, toolFilter, owaspFilter, reportFilter, searchQuery]);
+
+    const totalPages = useMemo(() => {
+        if (pageSize === 0) return 1;
+        return Math.max(1, Math.ceil(displayFindings.length / pageSize));
+    }, [displayFindings.length, pageSize]);
+
+    const paginatedFindings = useMemo(() => {
+        if (pageSize === 0) return displayFindings;
+        const start = (currentPage - 1) * pageSize;
+        return displayFindings.slice(start, start + pageSize);
+    }, [displayFindings, currentPage, pageSize]);
 
     const handleClearAllFilters = () => {
         setSearchQuery('');
         setStatusFilter('all');
         setToolFilter('all');
+        setOwaspFilter('all');
         setReportFilter('all');
         setAiFixOnly(false);
         setHasCveOnly(false);
@@ -547,9 +610,68 @@ export function ScanFindingsTable({
                         })}
                     </div>
 
-                    {/* Secondary Filters Bar (Status, Module, Report, Quick toggles) */}
+                    {/* OWASP Top 10 Category Pills Row */}
+                    <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-[var(--border-subtle)]">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mr-1 hidden sm:inline-flex items-center gap-1">
+                            <ShieldCheck size={11} className="text-[#f59e0b]" /> OWASP:
+                        </span>
+                        {OWASP_TAB_ITEMS.map((item) => {
+                            const isAll = item.id === 'all';
+                            const isActive = owaspFilter === item.id;
+                            const count = owaspCounts[item.id] ?? 0;
+
+                            return (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => setOwaspFilter(item.id)}
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium transition-all cursor-pointer border ${
+                                        isActive
+                                            ? 'bg-[#f59e0b]/15 text-[#f59e0b] border-[#f59e0b]/40 font-bold shadow-2xs'
+                                            : count > 0
+                                                ? 'bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                                                : 'bg-[var(--bg-card)]/40 text-[var(--text-muted)] border-[var(--border-subtle)]/50 opacity-60'
+                                    }`}
+                                >
+                                    <span>{item.short}</span>
+                                    <span className={`text-[10px] font-mono px-1 rounded ${
+                                        isActive
+                                            ? 'bg-[#f59e0b]/20 text-[#f59e0b]'
+                                            : count > 0
+                                                ? 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+                                                : 'text-[var(--text-muted)]'
+                                    }`}>
+                                        {count}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {/* Secondary Filters Bar (Status, Module, OWASP, Report, Quick toggles) */}
                     <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-[var(--border-subtle)]">
+                        {/* OWASP Dropdown Filter */}
+                        <div className="relative">
+                            <select
+                                value={owaspFilter}
+                                onChange={e => setOwaspFilter(e.target.value)}
+                                className={`h-7.5 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer border appearance-none outline-none transition-colors ${
+                                    owaspFilter !== 'all'
+                                        ? 'bg-[#f59e0b]/15 border-[#f59e0b]/40 text-[#f59e0b]'
+                                        : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)]'
+                                }`}
+                            >
+                                {OWASP_TAB_ITEMS.map(item => (
+                                    <option key={item.id} value={item.id}>
+                                        OWASP: {item.label} ({owaspCounts[item.id] ?? 0})
+                                    </option>
+                                ))}
+                            </select>
+                            <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                        </div>
+
                         {/* Status Filter */}
+
                         <div className="relative">
                             <select
                                 value={statusFilter}
@@ -851,7 +973,7 @@ export function ScanFindingsTable({
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[var(--border-subtle)]">
-                            {displayFindings.map((finding) => {
+                            {paginatedFindings.map((finding) => {
                                 const excluded = finding.excluded_from_report ?? finding.excluded ?? false;
                                 const cveList: string[] = Array.isArray(finding.cve_ids) && finding.cve_ids.length > 0
                                     ? finding.cve_ids
@@ -935,6 +1057,16 @@ export function ScanFindingsTable({
                                                     </span>
                                                 )}
 
+                                                {/* OWASP Category Badge */}
+                                                {finding.owasp_category && (
+                                                    <span
+                                                        title={`OWASP Category: ${finding.owasp_category}`}
+                                                        className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded text-[#f59e0b] bg-[#f59e0b]/10 border border-[#f59e0b]/30 shrink-0"
+                                                    >
+                                                        {finding.owasp_category.split(':')[0]}
+                                                    </span>
+                                                )}
+
                                                 {/* Status tag on screens < sm or if status col is hidden */}
                                                 <span className={`${columns.status ? 'sm:hidden' : ''} text-[10px] capitalize text-[var(--text-secondary)] font-medium`}>
                                                     • {finding.status}
@@ -1014,6 +1146,63 @@ export function ScanFindingsTable({
                             })}
                         </tbody>
                     </table>
+
+                    {/* Pagination Controls Footer */}
+                    {displayFindings.length > 0 && (
+                        <div className="p-3 bg-[var(--bg-card)] border-t border-[var(--border-default)] flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-[var(--text-secondary)] font-medium">
+                            <div>
+                                Showing <span className="font-bold text-[var(--text-primary)]">{pageSize > 0 ? (currentPage - 1) * pageSize + 1 : 1}</span> to <span className="font-bold text-[var(--text-primary)]">{pageSize > 0 ? Math.min(currentPage * pageSize, displayFindings.length) : displayFindings.length}</span> of <span className="font-bold text-[var(--text-primary)]">{displayFindings.length}</span> findings
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                                {/* Page size selector */}
+                                <div className="flex items-center gap-1">
+                                    <span className="text-[11px] text-[var(--text-muted)]">Show:</span>
+                                    {[25, 50, 100, 0].map((size) => (
+                                        <button
+                                            key={size}
+                                            type="button"
+                                            onClick={() => { setPageSize(size); setCurrentPage(1); }}
+                                            className={`px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer transition-colors ${
+                                                pageSize === size
+                                                    ? 'bg-[var(--accent-primary)] text-white font-bold'
+                                                    : 'bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                                            }`}
+                                        >
+                                            {size === 0 ? 'All' : size}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {/* Page navigation buttons */}
+                                {pageSize > 0 && totalPages > 1 && (
+                                    <div className="flex items-center gap-1">
+                                        <button
+                                            type="button"
+                                            disabled={currentPage === 1}
+                                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                            className="p-1 rounded bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] disabled:opacity-40 disabled:cursor-not-allowed border border-[var(--border-subtle)] text-[var(--text-secondary)] cursor-pointer"
+                                            title="Previous page"
+                                        >
+                                            <ChevronLeft size={13} />
+                                        </button>
+                                        <span className="px-2 font-mono text-[11px] font-bold">
+                                            {currentPage} / {totalPages}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            disabled={currentPage === totalPages}
+                                            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                            className="p-1 rounded bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] disabled:opacity-40 disabled:cursor-not-allowed border border-[var(--border-subtle)] text-[var(--text-secondary)] cursor-pointer"
+                                            title="Next page"
+                                        >
+                                            <ChevronRight size={13} />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
         </div>

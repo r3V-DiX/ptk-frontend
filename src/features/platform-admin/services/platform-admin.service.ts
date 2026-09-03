@@ -468,6 +468,20 @@ export const platformAdminAPI = {
     },
 
     /**
+     * Get scheduler SLA, 24-hour fleet capacity timeline, and failure analytics.
+     * GET /api/v2/admin/scheduled-scans/analytics
+     */
+    async getAnalytics(
+      window_hours = 24,
+      sla_target_seconds = 60,
+    ): Promise<import('../types').SchedulerAnalyticsResponse> {
+      const res = await ptkClient.get(API.ADMIN_V2.SCHEDULED_SCANS.ANALYTICS, {
+        params: { window_hours, sla_target_seconds },
+      });
+      return normalizeSingle<import('../types').SchedulerAnalyticsResponse>(res.data);
+    },
+
+    /**
      * Get comprehensive detail for a single scheduled scan.
      * GET /api/v2/admin/scheduled-scans/{id}
      */
@@ -555,6 +569,50 @@ export const platformAdminAPI = {
     async reapStale(): Promise<import('../types').MaintenanceTaskResult> {
       const res = await ptkClient.post(API.ADMIN_V2.SCHEDULED_SCANS.REAP_STALE);
       return normalizeSingle<import('../types').MaintenanceTaskResult>(res.data);
+    },
+
+    /**
+     * Get live dynamic runtime scheduler configuration.
+     * GET /api/v2/admin/scheduled-scans/config
+     */
+    async getConfig(): Promise<import('../types').SchedulerRuntimeConfig> {
+      const res = await ptkClient.get(API.ADMIN_V2.SCHEDULED_SCANS.CONFIG);
+      return normalizeSingle<import('../types').SchedulerRuntimeConfig>(res.data);
+    },
+
+    /**
+     * Update dynamic runtime scheduler configuration.
+     * PUT /api/v2/admin/scheduled-scans/config
+     */
+    async updateConfig(
+      payload: Partial<import('../types').SchedulerRuntimeConfig>,
+    ): Promise<import('../types').SchedulerRuntimeConfig> {
+      const res = await ptkClient.put(API.ADMIN_V2.SCHEDULED_SCANS.CONFIG, payload);
+      return normalizeSingle<import('../types').SchedulerRuntimeConfig>(res.data);
+    },
+
+    /**
+     * Reset dynamic scheduler configuration to factory defaults.
+     * POST /api/v2/admin/scheduled-scans/config/reset
+     */
+    async resetConfig(): Promise<import('../types').SchedulerRuntimeConfig> {
+      const res = await ptkClient.post(API.ADMIN_V2.SCHEDULED_SCANS.RESET_CONFIG);
+      return normalizeSingle<import('../types').SchedulerRuntimeConfig>(res.data);
+    },
+
+    /**
+     * Fast toggle for cluster-wide emergency dispatch pause.
+     * POST /api/v2/admin/scheduled-scans/emergency-pause
+     */
+    async toggleEmergencyPause(
+      paused: boolean,
+      reason?: string,
+    ): Promise<import('../types').SchedulerRuntimeConfig> {
+      const res = await ptkClient.post(API.ADMIN_V2.SCHEDULED_SCANS.EMERGENCY_PAUSE, {
+        paused,
+        reason,
+      });
+      return normalizeSingle<import('../types').SchedulerRuntimeConfig>(res.data);
     },
   },
 

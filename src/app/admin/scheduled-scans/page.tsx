@@ -31,10 +31,21 @@ import {
   Wrench,
   Activity,
   SlidersHorizontal,
+  Gauge,
+  Timer,
+  BarChart3,
+  ShieldAlert,
+  ArrowUpRight,
+  RotateCcw,
 } from 'lucide-react';
 import {
   usePlatformScheduledScans,
   usePlatformScheduledScansStats,
+  usePlatformSchedulerAnalytics,
+  usePlatformSchedulerConfig,
+  useUpdateSchedulerConfig,
+  useResetSchedulerConfig,
+  useToggleEmergencyPause,
   useUpdateScheduledScanStatus,
   useAdminRunNowScheduledScan,
   useAdminDeleteScheduledScan,
@@ -45,7 +56,10 @@ import {
   useAdminFastForwardOverdue,
   useAdminReapStaleScans,
 } from '@/features/platform-admin/hooks/use-platform-admin';
-import type { PlatformScheduledScanItem, PlatformScheduledScanHistoryItem } from '@/features/platform-admin/types';
+import type {
+  PlatformScheduledScanItem,
+  PlatformScheduledScanHistoryItem,
+} from '@/features/platform-admin/types';
 import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
@@ -127,6 +141,20 @@ export default function AdminScheduledScansPage() {
   const [confirmForceDispatchOpen, setConfirmForceDispatchOpen] = useState(false);
   const [confirmReapStaleOpen, setConfirmReapStaleOpen] = useState(false);
 
+  // Dynamic runtime controls state
+  const [runtimeModalOpen, setRuntimeModalOpen] = useState(false);
+  const [formJitterEnabled, setFormJitterEnabled] = useState(true);
+  const [formJitterMaxSeconds, setFormJitterMaxSeconds] = useState(180);
+  const [formJitterOverdueThreshold, setFormJitterOverdueThreshold] = useState(60);
+  const [formFairShareEnabled, setFormFairShareEnabled] = useState(true);
+  const [formTierFree, setFormTierFree] = useState(3);
+  const [formTierPro, setFormTierPro] = useState(10);
+  const [formTierEnterprise, setFormTierEnterprise] = useState(25);
+  const [formBatchSize, setFormBatchSize] = useState(500);
+  const [formEmergencyPaused, setFormEmergencyPaused] = useState(false);
+  const [formPauseReason, setFormPauseReason] = useState('');
+  const [confirmEmergencyResumeOpen, setConfirmEmergencyResumeOpen] = useState(false);
+
   // 1. Query scheduled scans list
   const {
     data: scansData,
@@ -164,6 +192,41 @@ export default function AdminScheduledScansPage() {
     refetchInterval: autoRefresh ? 15_000 : false,
   });
 
+  // 3b. Query scheduler SLA, 24h capacity timeline, and failure analytics
+  const {
+    data: analyticsData,
+    refetch: refetchAnalytics,
+    isFetching: isAnalyticsFetching,
+  } = usePlatformSchedulerAnalytics({
+    refetchInterval: autoRefresh ? 30_000 : false,
+  });
+
+  // 3c. Query dynamic runtime scheduler configuration
+  const {
+    data: runtimeConfig,
+    isLoading: isConfigLoading,
+    refetch: refetchConfig,
+  } = usePlatformSchedulerConfig();
+
+  const updateConfigMutation = useUpdateSchedulerConfig();
+  const resetConfigMutation = useResetSchedulerConfig();
+  const emergencyPauseMutation = useToggleEmergencyPause();
+
+  useEffect(() => {
+    if (runtimeConfig) {
+      setFormJitterEnabled(runtimeConfig.jitter_enabled);
+      setFormJitterMaxSeconds(runtimeConfig.jitter_max_seconds);
+      setFormJitterOverdueThreshold(runtimeConfig.jitter_overdue_threshold_seconds);
+      setFormFairShareEnabled(runtimeConfig.fair_share_enabled);
+      setFormTierFree(runtimeConfig.tier_concurrency_free);
+      setFormTierPro(runtimeConfig.tier_concurrency_pro);
+      setFormTierEnterprise(runtimeConfig.tier_concurrency_enterprise);
+      setFormBatchSize(runtimeConfig.dispatch_batch_size);
+      setFormEmergencyPaused(runtimeConfig.emergency_dispatch_paused);
+      setFormPauseReason(runtimeConfig.pause_reason || '');
+    }
+  }, [runtimeConfig, runtimeModalOpen]);
+
   // 4. Query execution history for selected scan in drawer
   const {
     data: historyData,
@@ -180,14 +243,60 @@ export default function AdminScheduledScansPage() {
   const fastForwardMutation = useAdminFastForwardOverdue();
   const reapStaleMutation = useAdminReapStaleScans();
 
-  const isFetching = isScansFetching || isStatsFetching || isHealthFetching;
+  const isFetching = isScansFetching || isStatsFetching || isHealthFetching || isAnalyticsFetching;
   const isLoading = isScansLoading;
 
   const handleRefreshAll = () => {
     refetchScans();
     refetchStats();
     refetchHealth();
+    refetchAnalytics();
+    refetchConfig();
     if (selectedScan) refetchHistory();
+  };
+
+  const handleSaveRuntimeConfig = async () => {
+    try {
+      await updateConfigMutation.mutateAsync({
+        jitter_enabled: formJitterEnabled,
+        jitter_max_seconds: Number(formJitterMaxSeconds),
+        jitter_overdue_threshold_seconds: Number(formJitterOverdueThreshold),
+        fair_share_enabled: formFairShareEnabled,
+        tier_concurrency_free: Number(formTierFree),
+        tier_concurrency_pro: Number(formTierPro),
+        tier_concurrency_enterprise: Number(formTierEnterprise),
+        dispatch_batch_size: Number(formBatchSize),
+        emergency_dispatch_paused: formEmergencyPaused,
+        pause_reason: formEmergencyPaused ? (formPauseReason || 'Operator emergency hold') : null,
+      });
+      showSuccess('Scheduler runtime configuration updated successfully');
+      setRuntimeModalOpen(false);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to update runtime configuration';
+      showError(msg);
+    }
+  };
+
+  const handleResetRuntimeConfig = async () => {
+    try {
+      await resetConfigMutation.mutateAsync();
+      showSuccess('Configuration restored to factory defaults');
+      setRuntimeModalOpen(false);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to reset configuration';
+      showError(msg);
+    }
+  };
+
+  const handleResumeDispatch = async () => {
+    try {
+      await emergencyPauseMutation.mutateAsync({ paused: false });
+      showSuccess('Cluster-wide scheduler dispatch resumed successfully');
+      setConfirmEmergencyResumeOpen(false);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to resume scheduler dispatch';
+      showError(msg);
+    }
   };
 
   const handleCopy = (id: string, text: string) => {
@@ -437,6 +546,25 @@ export default function AdminScheduledScansPage() {
             <span>Fleet Controls</span>
           </button>
 
+          {/* Scalability Runtime Controls Action Button */}
+          <button
+            type="button"
+            onClick={() => setRuntimeModalOpen(true)}
+            className={`inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-bold rounded-xl border transition-all shadow-2xs cursor-pointer ${
+              runtimeConfig?.emergency_dispatch_paused
+                ? 'border-rose-500/50 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 animate-pulse'
+                : 'border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/15 text-cyan-400'
+            }`}
+          >
+            <SlidersHorizontal size={14} strokeWidth={2.2} />
+            <span>Scalability Controls</span>
+            {runtimeConfig?.emergency_dispatch_paused && (
+              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200">
+                PAUSED
+              </span>
+            )}
+          </button>
+
           <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer bg-[var(--bg-elevated)] px-3 py-2.5 border border-[var(--border-default)] rounded-xl shadow-2xs hover:bg-[var(--bg-hover)] transition-colors">
             <input
               id="admin-scheduled-autopoll"
@@ -467,6 +595,49 @@ export default function AdminScheduledScansPage() {
           </button>
         </div>
       </div>
+
+      {/* ── 1B. Global Emergency Pause Alert Banner ── */}
+      {runtimeConfig?.emergency_dispatch_paused && (
+        <div className="w-full rounded-2xl border-2 border-rose-500/50 bg-gradient-to-r from-rose-500/20 via-rose-500/10 to-amber-500/10 p-5 sm:p-6 shadow-lg shadow-rose-500/10 space-y-3 animate-in fade-in">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="size-11 rounded-xl bg-rose-500/25 text-rose-400 border border-rose-500/40 flex items-center justify-center shrink-0 animate-pulse">
+                <AlertTriangle size={24} strokeWidth={2.4} />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-black text-rose-200 m-0">
+                    CRITICAL: Cluster-Wide Scheduler Dispatch Is Currently Paused
+                  </h3>
+                  <span className="text-[10px] font-mono font-black px-2 py-0.5 rounded-full bg-rose-500/30 text-rose-200 border border-rose-500/40">
+                    DISPATCH HALTED
+                  </span>
+                </div>
+                <p className="text-xs text-rose-200/80 font-mono m-0 mt-1">
+                  Reason: &ldquo;{runtimeConfig.pause_reason || 'Manual emergency maintenance hold'}&rdquo; • Recurring scans remain safely queued in database and will not fire until resumed.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => setRuntimeModalOpen(true)}
+                className="px-3.5 py-2 text-xs font-bold rounded-xl border border-rose-500/30 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 transition-all cursor-pointer"
+              >
+                Configure
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmEmergencyResumeOpen(true)}
+                className="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/30 transition-all cursor-pointer flex items-center gap-1.5"
+              >
+                <Play size={13} fill="currentColor" />
+                <span>Resume Dispatch</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── 2. Telemetry KPI Strip (5 System-Health Style Cards) ─────────── */}
       <section aria-labelledby="fleet-telemetry-title" className="space-y-4">
@@ -645,6 +816,276 @@ export default function AdminScheduledScansPage() {
               </span>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* ── 2B. Consecutive Failure Alert Banner (High-Priority Alert) ── */}
+      {analyticsData?.consecutive_failures && analyticsData.consecutive_failures.length > 0 && (
+        <div className="w-full rounded-2xl border border-rose-500/30 bg-rose-500/10 p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="size-9 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0">
+                <ShieldAlert size={20} strokeWidth={2.2} />
+              </div>
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-rose-300 m-0 flex items-center gap-2">
+                  <span>Action Required: {analyticsData.consecutive_failures.length} Recurring Scan(s) Failing Consecutively</span>
+                </h3>
+                <p className="text-xs text-rose-300/80 font-mono m-0 mt-0.5">
+                  These schedules have failed 3+ times consecutively due to dead targets, authentication issues, or scanner timeouts.
+                </p>
+              </div>
+            </div>
+            <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 self-start sm:self-auto">
+              HIGH PRIORITY
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+            {analyticsData.consecutive_failures.map((f) => (
+              <div
+                key={f.schedule_id}
+                className="p-4 rounded-xl border border-rose-500/25 bg-[var(--bg-card)]/80 hover:bg-[var(--bg-card)] transition-all flex flex-col justify-between space-y-3"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold text-[var(--text-primary)] truncate max-w-[200px]" title={f.target}>
+                      {f.target}
+                    </span>
+                    <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 shrink-0">
+                      {f.failure_count}× FAILED
+                    </span>
+                  </div>
+                  <p className="text-xs font-mono text-[var(--text-muted)] line-clamp-2 mt-2 bg-[var(--bg-elevated)] p-2 rounded-lg border border-[var(--border-subtle)]" title={f.last_error}>
+                    {f.last_error}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)]">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {f.tools.slice(0, 2).map((tool) => (
+                      <span key={tool} className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)]">
+                        {tool}
+                      </span>
+                    ))}
+                    {f.tools.length > 2 && (
+                      <span className="text-[10px] font-mono text-[var(--text-muted)]">+{f.tools.length - 2}</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const match = items.find((s) => s.id === f.schedule_id);
+                      if (match) {
+                        setSelectedScan(match);
+                        setDrawerTab('history');
+                      }
+                    }}
+                    className="text-xs font-bold text-rose-400 hover:text-rose-300 transition-colors flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>Inspect</span>
+                    <ArrowUpRight size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── 2C. SLA & Dispatch Drift Telemetry Strip ── */}
+      <section aria-labelledby="sla-telemetry-title" className="space-y-3">
+        <div className="flex items-center justify-between px-0.5">
+          <h2 id="sla-telemetry-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2">
+            <span className="size-2 rounded-full bg-cyan-500" />
+            Scheduler Dispatch SLA &amp; Queue Lag (Last 24 Hours)
+          </h2>
+          <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">
+            Target: ≤60s Queue Pickup Boundary
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Metric 1: SLA Compliance */}
+          <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-3 hover:border-cyan-500/40 transition-all">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="size-8 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center justify-center">
+                  <Gauge size={17} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <span className="text-xs font-bold text-[var(--text-primary)] block">SLA Compliance Rate</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">Target ≤60s pickup</span>
+                </div>
+              </div>
+              <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded-md border ${
+                (analyticsData?.sla.compliance_rate ?? 100) >= 95
+                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                  : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+              }`}>
+                {(analyticsData?.sla.compliance_rate ?? 100) >= 95 ? 'ON TARGET' : 'AT RISK'}
+              </span>
+            </div>
+            <div>
+              <div className="text-3xl font-black tracking-tight text-[var(--text-primary)] tabular-nums mb-1">
+                {analyticsData?.sla.compliance_rate ?? 100}%
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
+                <div
+                  className="h-full bg-cyan-500 transition-all duration-300"
+                  style={{ width: `${analyticsData?.sla.compliance_rate ?? 100}%` }}
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-2 border-t border-[var(--border-subtle)]">
+              <span>On-Time: {analyticsData?.sla.on_time_count ?? 0}</span>
+              <span className={analyticsData?.sla.lagging_count ? 'text-rose-400 font-bold' : ''}>
+                Lagging: {analyticsData?.sla.lagging_count ?? 0}
+              </span>
+            </div>
+          </div>
+
+          {/* Metric 2: Average Drift */}
+          <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-3 hover:border-cyan-500/40 transition-all">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="size-8 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center justify-center">
+                  <Timer size={17} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <span className="text-xs font-bold text-[var(--text-primary)] block">Average Queue Drift</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">Dispatch to worker pickup</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div className="text-3xl font-black tracking-tight text-[var(--text-primary)] tabular-nums mb-1">
+                {analyticsData?.sla.avg_drift_seconds ?? 0}s
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
+                <div
+                  className="h-full bg-cyan-500 transition-all duration-300"
+                  style={{ width: `${Math.min(100, Math.round(((analyticsData?.sla.avg_drift_seconds ?? 0) / 60) * 100))}%` }}
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-2 border-t border-[var(--border-subtle)]">
+              <span>Evaluated: {analyticsData?.sla.total_evaluated ?? 0} runs</span>
+              <span className="text-cyan-400 font-bold">24h Window</span>
+            </div>
+          </div>
+
+          {/* Metric 3: P95 Queue Lag */}
+          <div className="p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-3 hover:border-cyan-500/40 transition-all">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="size-8 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center justify-center">
+                  <Activity size={17} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <span className="text-xs font-bold text-[var(--text-primary)] block">P95 Queue Latency</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">95% of jobs start under</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div className="text-3xl font-black tracking-tight text-[var(--text-primary)] tabular-nums mb-1">
+                {analyticsData?.sla.p95_drift_seconds ?? 0}s
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
+                <div
+                  className="h-full bg-cyan-500 transition-all duration-300"
+                  style={{ width: `${Math.min(100, Math.round(((analyticsData?.sla.p95_drift_seconds ?? 0) / 60) * 100))}%` }}
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-2 border-t border-[var(--border-subtle)]">
+              <span>Worst 5% boundary</span>
+              <span className={(analyticsData?.sla.p95_drift_seconds ?? 0) <= 60 ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
+                {(analyticsData?.sla.p95_drift_seconds ?? 0) <= 60 ? 'Normal' : 'Elevated'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 2D. 24-Hour Fleet Capacity Heatmap & Hourly Density ── */}
+      <section aria-labelledby="timeline-title" className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <h2 id="timeline-title" className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0 flex items-center gap-2.5">
+              <BarChart3 size={18} className="text-amber-500" />
+              <span>Upcoming 24-Hour Fleet Capacity &amp; Hourly Density</span>
+            </h2>
+            <p className="text-xs text-[var(--text-muted)] font-mono m-0">
+              Projected execution distribution across next 24 one-hour intervals based on active cron patterns.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)]">
+              <span className="size-2.5 rounded bg-emerald-500/80" /> ≤5 Optimal
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)]">
+              <span className="size-2.5 rounded bg-amber-500/80" /> 6-15 Moderate
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)]">
+              <span className="size-2.5 rounded bg-orange-500/80" /> 16-30 Heavy
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)]">
+              <span className="size-2.5 rounded bg-rose-500/80" /> 30+ Critical
+            </span>
+          </div>
+        </div>
+
+        {/* 24-Hour Visual Bar Grid */}
+        <div className="grid grid-cols-6 sm:grid-cols-12 lg:grid-cols-24 gap-1.5 sm:gap-2 pt-2">
+          {(analyticsData?.timeline_24h || []).map((hour, idx) => {
+            const maxVal = Math.max(...(analyticsData?.timeline_24h || []).map((h) => h.scan_count), 1);
+            const heightPct = Math.max(12, Math.round((hour.scan_count / maxVal) * 100));
+
+            const barColors: Record<string, string> = {
+              optimal: 'bg-emerald-500',
+              moderate: 'bg-amber-500',
+              heavy: 'bg-orange-500',
+              critical: 'bg-rose-500',
+            };
+
+            return (
+              <div
+                key={hour.hour_utc || idx}
+                className="group relative flex flex-col items-center justify-end p-2 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-default)] bg-[var(--bg-elevated)]/50 hover:bg-[var(--bg-elevated)] transition-all cursor-pointer h-32"
+                title={`${hour.hour_label} UTC: ${hour.scan_count} scan(s), ${hour.target_count} target(s)`}
+              >
+                {/* Count Badge on Top */}
+                <span className="text-[11px] font-mono font-bold text-[var(--text-secondary)] mb-1">
+                  {hour.scan_count}
+                </span>
+
+                {/* Vertical Bar */}
+                <div className="w-full flex-1 flex items-end justify-center px-1">
+                  <div
+                    className={`w-full max-w-[16px] rounded-t-sm transition-all duration-300 ${barColors[hour.density] || 'bg-cyan-500'}`}
+                    style={{ height: `${heightPct}%` }}
+                  />
+                </div>
+
+                {/* Hour Label */}
+                <span className="text-[10px] font-mono text-[var(--text-muted)] mt-2">
+                  {hour.hour_label.split(':')[0]}h
+                </span>
+
+                {/* Hover Tooltip Popover */}
+                <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 hidden group-hover:flex flex-col items-center z-50 pointer-events-none">
+                  <div className="px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] shadow-lg text-[11px] font-mono text-[var(--text-primary)] whitespace-nowrap space-y-0.5">
+                    <div className="font-bold text-amber-400">{hour.hour_label} UTC</div>
+                    <div>{hour.scan_count} scan{hour.scan_count !== 1 ? 's' : ''}</div>
+                    <div className="text-[var(--text-muted)]">{hour.target_count} target{hour.target_count !== 1 ? 's' : ''}</div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -1529,6 +1970,316 @@ export default function AdminScheduledScansPage() {
         </div>
       )}
 
+      {/* ── 8B. Dynamic Scalability Controls Modal ──────────────────────────── */}
+      {runtimeModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="relative w-full max-w-2xl rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            {/* Modal Header */}
+            <div className="p-6 border-b border-[var(--border-default)] flex items-center justify-between bg-[var(--bg-elevated)]/50">
+              <div className="flex items-center gap-3">
+                <div className="size-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center shadow-xs">
+                  <SlidersHorizontal size={20} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-[var(--text-primary)] m-0">
+                    Dynamic Runtime Scalability Controls
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] font-mono m-0 mt-0.5">
+                    Live tuning for execution jitter, multi-tenant fair share, and cluster-wide emergency switches
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRuntimeModalOpen(false)}
+                className="size-9 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 overflow-y-auto space-y-6">
+              {/* Section 1: Global Emergency Dispatch Pause Switch */}
+              <div className={`p-4 rounded-xl border transition-all ${
+                formEmergencyPaused
+                  ? 'border-rose-500/50 bg-rose-500/10'
+                  : 'border-[var(--border-default)] bg-[var(--bg-elevated)]/30'
+              }`}>
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-[var(--text-primary)]">
+                        Global Emergency Dispatch Pause
+                      </span>
+                      {formEmergencyPaused ? (
+                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                          HALTED
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+                          ACTIVE
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[var(--text-muted)] m-0 mt-1 leading-relaxed">
+                      Halts recurring scan dispatches cluster-wide during worker maintenance or incident response without deleting schedules. Celery Beat continues heartbeat monitoring.
+                    </p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
+                    <input
+                      type="checkbox"
+                      checked={formEmergencyPaused}
+                      onChange={(e) => setFormEmergencyPaused(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-500"></div>
+                  </label>
+                </div>
+
+                {formEmergencyPaused && (
+                  <div className="mt-4 pt-3 border-t border-rose-500/20">
+                    <label className="block text-xs font-semibold text-rose-200 mb-1">
+                      Maintenance Hold Reason (Displayed to cluster admins):
+                    </label>
+                    <input
+                      type="text"
+                      value={formPauseReason}
+                      onChange={(e) => setFormPauseReason(e.target.value)}
+                      placeholder="e.g. Worker node scaling maintenance or upstream API outage..."
+                      className="w-full text-xs font-mono px-3 py-2 rounded-lg border border-rose-500/30 bg-[var(--bg-card)] text-[var(--text-primary)] focus:outline-none focus:border-rose-500"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Section 2: Top-of-the-Hour Anti-Thundering Herd & Jitter Engine */}
+              <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/30 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Timer size={16} className="text-amber-400" />
+                    <span className="text-sm font-bold text-[var(--text-primary)]">
+                      Top-of-the-Hour Anti-Thundering Herd Jitter
+                    </span>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={formJitterEnabled}
+                      onChange={(e) => setFormJitterEnabled(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+                  </label>
+                </div>
+                <p className="text-xs text-[var(--text-muted)] m-0 leading-relaxed">
+                  Smooths execution spikes by distributing batch tasks deterministically across a countdown window.
+                </p>
+
+                {formJitterEnabled && (
+                  <div className="space-y-4 pt-2">
+                    {/* Jitter Window Slider */}
+                    <div>
+                      <div className="flex items-center justify-between text-xs font-mono mb-1.5">
+                        <span className="text-[var(--text-secondary)] font-semibold">Max Jitter Window:</span>
+                        <span className="font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                          {formJitterMaxSeconds} seconds ({Math.round((formJitterMaxSeconds / 60) * 10) / 10} min)
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="300"
+                        step="15"
+                        value={formJitterMaxSeconds}
+                        onChange={(e) => setFormJitterMaxSeconds(Number(e.target.value))}
+                        className="w-full accent-amber-500 cursor-pointer"
+                      />
+                      <div className="flex justify-between text-[10px] font-mono text-[var(--text-muted)] mt-1">
+                        <span>0s (Instant)</span>
+                        <span>60s</span>
+                        <span>180s (Default)</span>
+                        <span>300s (Max)</span>
+                      </div>
+                    </div>
+
+                    {/* Overdue Threshold Slider */}
+                    <div>
+                      <div className="flex items-center justify-between text-xs font-mono mb-1.5">
+                        <span className="text-[var(--text-secondary)] font-semibold">Overdue Lag Bypass Threshold:</span>
+                        <span className="font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                          {formJitterOverdueThreshold} seconds
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="15"
+                        max="180"
+                        step="15"
+                        value={formJitterOverdueThreshold}
+                        onChange={(e) => setFormJitterOverdueThreshold(Number(e.target.value))}
+                        className="w-full accent-amber-500 cursor-pointer"
+                      />
+                      <span className="text-[10px] text-[var(--text-muted)] block mt-1">
+                        Schedules lagging by more than this duration skip jitter and fire immediately.
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Section 3: Multi-Tenant Fair-Share Concurrency Limiter */}
+              <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/30 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Gauge size={16} className="text-emerald-400" />
+                    <span className="text-sm font-bold text-[var(--text-primary)]">
+                      Multi-Tenant Fair-Share Concurrency Limiter
+                    </span>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={formFairShareEnabled}
+                      onChange={(e) => setFormFairShareEnabled(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+                  </label>
+                </div>
+                <p className="text-xs text-[var(--text-muted)] m-0 leading-relaxed">
+                  Prevents noisy neighbors from exhausting scanner worker capacity by limiting concurrent running scheduled scans per organization tier.
+                </p>
+
+                {formFairShareEnabled && (
+                  <div className="space-y-4 pt-2">
+                    {/* Free Tier */}
+                    <div>
+                      <div className="flex items-center justify-between text-xs font-mono mb-1.5">
+                        <span className="text-[var(--text-secondary)] font-semibold">Free Tier Limit:</span>
+                        <span className="font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                          {formTierFree} concurrent scans
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="1"
+                        max="15"
+                        step="1"
+                        value={formTierFree}
+                        onChange={(e) => setFormTierFree(Number(e.target.value))}
+                        className="w-full accent-emerald-500 cursor-pointer"
+                      />
+                    </div>
+
+                    {/* Pro Tier */}
+                    <div>
+                      <div className="flex items-center justify-between text-xs font-mono mb-1.5">
+                        <span className="text-[var(--text-secondary)] font-semibold">Pro Tier Limit:</span>
+                        <span className="font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                          {formTierPro} concurrent scans
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="3"
+                        max="30"
+                        step="1"
+                        value={formTierPro}
+                        onChange={(e) => setFormTierPro(Number(e.target.value))}
+                        className="w-full accent-emerald-500 cursor-pointer"
+                      />
+                    </div>
+
+                    {/* Enterprise Tier */}
+                    <div>
+                      <div className="flex items-center justify-between text-xs font-mono mb-1.5">
+                        <span className="text-[var(--text-secondary)] font-semibold">Enterprise Tier Limit:</span>
+                        <span className="font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                          {formTierEnterprise} concurrent scans
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="10"
+                        max="100"
+                        step="5"
+                        value={formTierEnterprise}
+                        onChange={(e) => setFormTierEnterprise(Number(e.target.value))}
+                        className="w-full accent-emerald-500 cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Section 4: Dispatch Keyset Batch Limit */}
+              <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/30 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Layers3 size={16} className="text-cyan-400" />
+                    <span className="text-sm font-bold text-[var(--text-primary)]">
+                      Beat Keyset Query Limit
+                    </span>
+                  </div>
+                  <span className="text-xs font-mono font-bold text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">
+                    {formBatchSize} schedules / tick
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--text-muted)] m-0 leading-relaxed">
+                  Maximum schedules claimed in a single Beat tick before enqueuing background drain workers.
+                </p>
+                <input
+                  type="range"
+                  min="50"
+                  max="1000"
+                  step="50"
+                  value={formBatchSize}
+                  onChange={(e) => setFormBatchSize(Number(e.target.value))}
+                  className="w-full accent-cyan-500 cursor-pointer"
+                />
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-[var(--border-default)] bg-[var(--bg-elevated)]/30 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={handleResetRuntimeConfig}
+                disabled={resetConfigMutation.isPending}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <RotateCcw size={13} />
+                <span>Reset to Defaults</span>
+              </button>
+
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setRuntimeModalOpen(false)}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveRuntimeConfig}
+                  disabled={updateConfigMutation.isPending}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white shadow-md shadow-cyan-600/30 transition-all cursor-pointer disabled:opacity-50"
+                >
+                  {updateConfigMutation.isPending ? (
+                    <RefreshCw size={13} className="animate-spin" />
+                  ) : (
+                    <Check size={13} />
+                  )}
+                  <span>Apply Changes</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── 9. Confirmation Dialog: Fast Forward Overdue ─────────────────────── */}
       <ConfirmDialog
         open={confirmFastForwardOpen}
@@ -1583,6 +2334,20 @@ export default function AdminScheduledScansPage() {
         loading={reapStaleMutation.isPending}
         onConfirm={handleConfirmReapStale}
         onCancel={() => setConfirmReapStaleOpen(false)}
+      />
+
+      {/* ── 13. Confirmation Dialog: Resume Emergency Dispatch ──────────────── */}
+      <ConfirmDialog
+        open={confirmEmergencyResumeOpen}
+        title="Resume Cluster-Wide Scheduler Dispatch?"
+        badgeLabel="EMERGENCY CONTROLS"
+        message="Are you sure you want to lift the emergency dispatch pause and resume automated scans?"
+        detail="Celery Beat will immediately resume fan-out dispatching for all due schedules according to their normal recurrence and jitter distribution."
+        confirmLabel="Resume Dispatch Now"
+        variant="info"
+        loading={emergencyPauseMutation.isPending}
+        onConfirm={handleResumeDispatch}
+        onCancel={() => setConfirmEmergencyResumeOpen(false)}
       />
     </div>
   );

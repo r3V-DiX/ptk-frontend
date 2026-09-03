@@ -17,6 +17,7 @@ import { PresetSummaryCard } from './PresetSummaryCard';
 import { SpecializedPresetGrid } from './SpecializedPresetGrid';
 import { cn } from '@/lib/cn';
 import { getToolDisplayName } from '@/lib/config/tools';
+import { useScanPresets, FALLBACK_PRESETS, type EnrichedPreset } from '@/features/scans/hooks/use-scan-presets';
 
 export function AIPresetSuggestion({
   targetId,
@@ -220,6 +221,8 @@ export const PRIMARY_PROFILES: PrimaryProfile[] = [
 ];
 
 export function getPreset(id: string): Preset | undefined {
+  const fb = FALLBACK_PRESETS.find((p) => p.id === id);
+  if (fb) return fb as Preset;
   return PRESETS.find((p) => p.id === id);
 }
 
@@ -231,6 +234,7 @@ interface PresetPickerProps {
   targetId?: string;
   target?: string;
   onEditTarget?: () => void;
+  presets?: EnrichedPreset[];
 }
 
 export function PresetPicker({
@@ -238,8 +242,22 @@ export function PresetPicker({
   onSelect,
   target,
   onEditTarget,
+  presets: propsPresets,
 }: PresetPickerProps) {
+  const { presets: hookPresets } = useScanPresets();
+  const presets = propsPresets && propsPresets.length > 0 ? propsPresets : hookPresets;
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
+
+  const primaryProfiles = React.useMemo(() => {
+    return PRIMARY_PROFILES.map((p) => {
+      const live = presets.find((sp) => sp.id === p.id);
+      return {
+        ...p,
+        moduleCount: live ? `${live.tools.length} modules` : p.moduleCount,
+        timeEstimate: live && live.estimated_minutes ? `~${live.estimated_minutes} min` : p.timeEstimate,
+      };
+    });
+  }, [presets]);
 
   return (
     <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -275,7 +293,7 @@ export function PresetPicker({
 
         {/* 3 Primary Profile Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          {PRIMARY_PROFILES.map((p) => {
+          {primaryProfiles.map((p) => {
             const isSelected = selectedPreset === p.id;
             const IconComponent = p.icon;
 
@@ -395,6 +413,7 @@ export function PresetPicker({
               <SpecializedPresetGrid
                 selectedPreset={selectedPreset}
                 onSelect={onSelect}
+                presets={presets}
               />
             </div>
           )}

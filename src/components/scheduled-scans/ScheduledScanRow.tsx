@@ -14,7 +14,7 @@ import {
   BellOff,
   Globe,
   Layers,
-  ArrowRight,
+  RefreshCw,
 } from 'lucide-react';
 import { describeLocal } from './CronPreview';
 import { timeAgo } from '@/lib/utils/time';
@@ -123,7 +123,6 @@ export function ScheduledScanRow({
   toggling,
   deleting,
   triggering,
-  onSelect,
   onToggle,
   onDelete,
   onTrigger,
@@ -281,17 +280,15 @@ export function ScheduledScanRow({
           </Link>
 
           {/* Trigger Scan Button */}
-          {scan.is_active && (
-            <button
-              type="button"
-              onClick={onTrigger}
-              disabled={triggering}
-              title="Run schedule immediately"
-              className="size-8 rounded-xl flex items-center justify-center text-emerald-400 hover:bg-emerald-500/10 border border-transparent hover:border-emerald-500/20 transition-all cursor-pointer disabled:opacity-40"
-            >
-              <Play size={14} />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onTrigger}
+            disabled={triggering}
+            title="Run schedule immediately"
+            className="size-8 rounded-xl flex items-center justify-center text-emerald-400 hover:bg-emerald-500/10 border border-transparent hover:border-emerald-500/20 transition-all cursor-pointer disabled:opacity-40"
+          >
+            {triggering ? <RefreshCw size={14} className="animate-spin" /> : <Play size={14} />}
+          </button>
 
           {/* Delete Button */}
           <button

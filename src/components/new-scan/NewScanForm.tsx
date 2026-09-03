@@ -23,6 +23,7 @@ import { useToolsState } from './components/ToolsPanel';
 import { SchedulePanel, getActiveCron } from './components/SchedulePanel';
 import { ReviewPanel } from './components/ReviewPanel';
 import { PresetPicker, getPreset, PRIMARY_PROFILES } from './components/PresetPicker';
+import { useScanPresets } from '@/features/scans/hooks/use-scan-presets';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
 import { useQuota, useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import TargetStep from './components/TargetStep';
@@ -146,6 +147,9 @@ export default function NewScanForm() {
 
   const isScheduleStep = mode === 'schedule' && step === 1;
   const isPresetStep = step === presetStepIdx;
+  // Presets hook (Dynamic server-driven presets with fallback)
+  const { presets, getPreset: getLivePreset } = useScanPresets();
+
   const isToolsStep = isCustomPreset && step === toolsStepIdx;
   const isLastStep = step === launchStepIdx;
 
@@ -154,7 +158,7 @@ export default function NewScanForm() {
       setScanPreset(presetId);
       scanPresetRef.current = presetId;
       if (presetId !== 'custom') {
-        const preset = getPreset(presetId);
+        const preset = getLivePreset(presetId);
         if (preset) {
           toolsHandlers.onClearAll();
           preset.tools
@@ -163,16 +167,16 @@ export default function NewScanForm() {
         }
       }
     },
-    [toolsHandlers, activeTools] // eslint-disable-line react-hooks/exhaustive-deps
+    [toolsHandlers, activeToolIds, getLivePreset]
   );
 
   const resolvePresetTools = useCallback(
     (presetId: string): string[] => {
-      const preset = getPreset(presetId);
+      const preset = getLivePreset(presetId);
       if (!preset) return [];
       return preset.tools.filter((id) => activeToolIds.has(id));
     },
-    [activeTools] // eslint-disable-line react-hooks/exhaustive-deps
+    [activeToolIds, getLivePreset]
   );
 
   const handleModeChange = (m: ScanMode) => {
@@ -458,6 +462,7 @@ export default function NewScanForm() {
             targetId={targetId || undefined}
             target={target || (targets.trim() ? `${targets.split('\n').filter(Boolean).length} targets` : undefined)}
             onEditTarget={() => setStep(0)}
+            presets={presets}
           />
         )}
 

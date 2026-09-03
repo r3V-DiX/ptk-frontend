@@ -533,47 +533,59 @@ export const TOOLS: ToolDefinition[] = [
     ],
   },
 
-  //   {
-  //     id:           'dalfox',
-  //     label:        'Dalfox',
-  //     desc:         'Fast XSS scanner with parameter & DOM analysis',
-  //     color:        '#f59e0b',
-  //     configurable: true,
-  //     fields: [
-  //       {
-  //         type:    'select' as const,
-  //         key:     'scan_mode',
-  //         label:   'Scan Mode',
-  //         default: 'standard',
-  //         choices: [
-  //           { value: 'fast',     label: 'Fast',     desc: 'Discovery only — no payload verification', time: '~30s-2m' },
-  //           { value: 'standard', label: 'Standard', desc: 'Full XSS detection with payloads',          time: '~2-5m'   },
-  //           { value: 'deep',     label: 'Deep',     desc: 'Deep DOM XSS analysis',                     time: '~5-15m'  },
-  //         ],
-  //       },
-  //     ],
-  //   },
+  {
+    id:           'dalfox',
+    label:        'XSS Scanner',
+    displayName:  'XSS Scanner',
+    desc:         'Fast XSS scanner with parameter & DOM analysis',
+    color:        '#f59e0b',
+    configurable: true,
+    fields: [
+      {
+        type:    'select' as const,
+        key:     'scan_mode',
+        label:   'Scan Mode',
+        default: 'standard',
+        choices: [
+          { value: 'fast',     label: 'Fast',     desc: 'Discovery only — no payload verification', time: '~30s-2m' },
+          { value: 'standard', label: 'Standard', desc: 'Full XSS detection with payloads',          time: '~2-5m'   },
+          { value: 'deep',     label: 'Deep',     desc: 'Deep DOM XSS analysis',                     time: '~5-15m'  },
+        ],
+      },
+    ],
+  },
 
-  //   {
-  //     id:           'ffuf',
-  //     label:        'FFUF',
-  //     desc:         'Fast directory & endpoint brute-force fuzzer',
-  //     color:        '#16a34a',
-  //     configurable: true,
-  //     fields: [
-  //       {
-  //         type:    'select' as const,
-  //         key:     'scan_mode',
-  //         label:   'Wordlist Size',
-  //         default: 'quick',
-  //         choices: [
-  //           { value: 'quick',    label: 'Quick',    desc: 'Common paths (~4700 words)',       time: '~1-3m'   },
-  //           { value: 'standard', label: 'Standard', desc: 'Medium wordlist (~11k words)',     time: '~3-8m'   },
-  //           { value: 'thorough', label: 'Thorough', desc: 'Large wordlist — all status codes',time: '~10-20m' },
-  //         ],
-  //       },
-  //     ],
-  //   },
+  {
+    id:           'ffuf',
+    label:        'Directory Fuzzer',
+    displayName:  'Directory Fuzzer',
+    desc:         'Fast directory & endpoint brute-force fuzzer',
+    color:        '#16a34a',
+    configurable: true,
+    fields: [
+      {
+        type:    'select' as const,
+        key:     'scan_mode',
+        label:   'Wordlist Size',
+        default: 'quick',
+        choices: [
+          { value: 'quick',    label: 'Quick',    desc: 'Common paths (~4700 words)',       time: '~1-3m'   },
+          { value: 'standard', label: 'Standard', desc: 'Medium wordlist (~11k words)',     time: '~3-8m'   },
+          { value: 'thorough', label: 'Thorough', desc: 'Large wordlist — all status codes',time: '~10-20m' },
+        ],
+      },
+    ],
+  },
+
+  {
+    id:           'whatweb',
+    label:        'Tech Detector',
+    displayName:  'Tech Detector',
+    desc:         'Web technology fingerprinting and framework detection',
+    color:        '#0ea5e9',
+    configurable: false,
+    fields:       [],
+  },
 
   // // ══════════════════════════════════════════ CLOUD & DEVSECOPS ════
 
@@ -787,6 +799,8 @@ const TOOL_NAME_MAP: Record<string, string> = {
   'wordpress-scanner': 'WordPress Scanner',
   dalfox: 'XSS Scanner',
   'xss-scanner': 'XSS Scanner',
+  ffuf: 'Directory Fuzzer',
+  'directory-fuzzer': 'Directory Fuzzer',
   whatweb: 'Tech Detector',
   'tech-detector': 'Tech Detector',
   shodan: 'Network Intel',

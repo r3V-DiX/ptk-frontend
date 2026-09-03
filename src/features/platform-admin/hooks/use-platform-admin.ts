@@ -46,6 +46,8 @@ export const platformAdminKeys = {
   scheduledScans: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'scheduled-scans', params] as const,
   scheduledScan: (id: string) => [...platformAdminKeys.all, 'scheduled-scans', id] as const,
   scheduledScansStats: () => [...platformAdminKeys.all, 'scheduled-scans', 'stats'] as const,
+  scheduledScansConfig: () => [...platformAdminKeys.all, 'scheduled-scans', 'config'] as const,
+  scheduledScansAnalytics: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'scheduled-scans', 'analytics', params] as const,
   scheduledScanHistory: (id: string, params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'scheduled-scans', id, 'history', params] as const,
   severityRules: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'severity-rules', params] as const,
   privacyRequests: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'privacy', 'requests', params] as const,
@@ -647,6 +649,36 @@ export function usePlatformScheduledScansStats(options?: { refetchInterval?: num
 }
 
 /**
+ * Fetch scheduler SLA metrics, 24-hour fleet capacity timeline, and failure analytics.
+ */
+export function usePlatformSchedulerAnalytics(options?: {
+  window_hours?: number;
+  sla_target_seconds?: number;
+  refetchInterval?: number | false;
+}) {
+  const window_hours = options?.window_hours ?? 24;
+  const sla_target_seconds = options?.sla_target_seconds ?? 60;
+
+  return useQuery({
+    queryKey: platformAdminKeys.scheduledScansAnalytics({ window_hours, sla_target_seconds }),
+    queryFn: () => platformAdminAPI.scheduledScans.getAnalytics(window_hours, sla_target_seconds),
+    staleTime: 30_000,
+    refetchInterval: options?.refetchInterval ?? 30_000,
+  });
+}
+
+/**
+ * Fetch live dynamic runtime scheduler configuration.
+ */
+export function usePlatformSchedulerConfig() {
+  return useQuery({
+    queryKey: platformAdminKeys.scheduledScansConfig(),
+    queryFn: () => platformAdminAPI.scheduledScans.getConfig(),
+    staleTime: 10_000,
+  });
+}
+
+/**
  * Fetch single scheduled scan details across organizations.
  */
 export function usePlatformScheduledScan(id: string | null | undefined) {
@@ -771,6 +803,57 @@ export function useAdminReapStaleScans() {
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScans() });
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScansStats() });
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Update dynamic runtime scheduler configuration.
+ */
+export function useUpdateSchedulerConfig() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: Partial<import('../types').SchedulerRuntimeConfig>) =>
+      platformAdminAPI.scheduledScans.updateConfig(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScansConfig() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScansStats() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Reset dynamic scheduler configuration to factory defaults.
+ */
+export function useResetSchedulerConfig() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => platformAdminAPI.scheduledScans.resetConfig(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScansConfig() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScansStats() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Fast toggle for cluster-wide emergency dispatch pause.
+ */
+export function useToggleEmergencyPause() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ paused, reason }: { paused: boolean; reason?: string }) =>
+      platformAdminAPI.scheduledScans.toggleEmergencyPause(paused, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScansConfig() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScansStats() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScans() });
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
     },
   });
