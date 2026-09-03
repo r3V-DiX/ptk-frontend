@@ -9,6 +9,7 @@ import {
     Maximize2,
     Minimize2,
     RotateCcw,
+    ChevronLeft,
     ChevronRight,
     X,
     Check,
@@ -358,6 +359,25 @@ export function ScanFindingsTable({
         if (searchQuery.trim()) count++;
         return count;
     }, [severityFilter, statusFilter, toolFilter, owaspFilter, reportFilter, aiFixOnly, hasCveOnly, cvssMinFilter, searchQuery]);
+
+    // Client-side pagination state for high-volume finding scalability
+    const [currentPage, setCurrentPage] = useState<number>(1);
+    const [pageSize, setPageSize] = useState<number>(50);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [displayFindings.length, severityFilter, statusFilter, toolFilter, owaspFilter, reportFilter, searchQuery]);
+
+    const totalPages = useMemo(() => {
+        if (pageSize === 0) return 1;
+        return Math.max(1, Math.ceil(displayFindings.length / pageSize));
+    }, [displayFindings.length, pageSize]);
+
+    const paginatedFindings = useMemo(() => {
+        if (pageSize === 0) return displayFindings;
+        const start = (currentPage - 1) * pageSize;
+        return displayFindings.slice(start, start + pageSize);
+    }, [displayFindings, currentPage, pageSize]);
 
     const handleClearAllFilters = () => {
         setSearchQuery('');
@@ -953,7 +973,7 @@ export function ScanFindingsTable({
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[var(--border-subtle)]">
-                            {displayFindings.map((finding) => {
+                            {paginatedFindings.map((finding) => {
                                 const excluded = finding.excluded_from_report ?? finding.excluded ?? false;
                                 const cveList: string[] = Array.isArray(finding.cve_ids) && finding.cve_ids.length > 0
                                     ? finding.cve_ids
@@ -1126,6 +1146,63 @@ export function ScanFindingsTable({
                             })}
                         </tbody>
                     </table>
+
+                    {/* Pagination Controls Footer */}
+                    {displayFindings.length > 0 && (
+                        <div className="p-3 bg-[var(--bg-card)] border-t border-[var(--border-default)] flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-[var(--text-secondary)] font-medium">
+                            <div>
+                                Showing <span className="font-bold text-[var(--text-primary)]">{pageSize > 0 ? (currentPage - 1) * pageSize + 1 : 1}</span> to <span className="font-bold text-[var(--text-primary)]">{pageSize > 0 ? Math.min(currentPage * pageSize, displayFindings.length) : displayFindings.length}</span> of <span className="font-bold text-[var(--text-primary)]">{displayFindings.length}</span> findings
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                                {/* Page size selector */}
+                                <div className="flex items-center gap-1">
+                                    <span className="text-[11px] text-[var(--text-muted)]">Show:</span>
+                                    {[25, 50, 100, 0].map((size) => (
+                                        <button
+                                            key={size}
+                                            type="button"
+                                            onClick={() => { setPageSize(size); setCurrentPage(1); }}
+                                            className={`px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer transition-colors ${
+                                                pageSize === size
+                                                    ? 'bg-[var(--accent-primary)] text-white font-bold'
+                                                    : 'bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                                            }`}
+                                        >
+                                            {size === 0 ? 'All' : size}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {/* Page navigation buttons */}
+                                {pageSize > 0 && totalPages > 1 && (
+                                    <div className="flex items-center gap-1">
+                                        <button
+                                            type="button"
+                                            disabled={currentPage === 1}
+                                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                            className="p-1 rounded bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] disabled:opacity-40 disabled:cursor-not-allowed border border-[var(--border-subtle)] text-[var(--text-secondary)] cursor-pointer"
+                                            title="Previous page"
+                                        >
+                                            <ChevronLeft size={13} />
+                                        </button>
+                                        <span className="px-2 font-mono text-[11px] font-bold">
+                                            {currentPage} / {totalPages}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            disabled={currentPage === totalPages}
+                                            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                            className="p-1 rounded bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] disabled:opacity-40 disabled:cursor-not-allowed border border-[var(--border-subtle)] text-[var(--text-secondary)] cursor-pointer"
+                                            title="Next page"
+                                        >
+                                            <ChevronRight size={13} />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
         </div>
