@@ -44,6 +44,9 @@ export const platformAdminKeys = {
   plans: () => [...platformAdminKeys.all, 'plans'] as const,
   scans: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'scans', params] as const,
   scheduledScans: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'scheduled-scans', params] as const,
+  scheduledScan: (id: string) => [...platformAdminKeys.all, 'scheduled-scans', id] as const,
+  scheduledScansStats: () => [...platformAdminKeys.all, 'scheduled-scans', 'stats'] as const,
+  scheduledScanHistory: (id: string, params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'scheduled-scans', id, 'history', params] as const,
   severityRules: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'severity-rules', params] as const,
   privacyRequests: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'privacy', 'requests', params] as const,
   privacyRequest: (id: string) => [...platformAdminKeys.all, 'privacy', 'request', id] as const,
@@ -621,8 +624,152 @@ export function useUpdateScheduledScanStatus() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: import('../types').UpdateScheduledScanStatusPayload }) =>
       platformAdminAPI.scheduledScans.updateStatus(id, payload),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScans() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScan(id) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScansStats() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Fetch platform scheduled scans statistics and fleet telemetry.
+ */
+export function usePlatformScheduledScansStats(options?: { refetchInterval?: number | false }) {
+  return useQuery({
+    queryKey: platformAdminKeys.scheduledScansStats(),
+    queryFn: () => platformAdminAPI.scheduledScans.getStats(),
+    staleTime: 15_000,
+    refetchInterval: options?.refetchInterval ?? 20_000,
+  });
+}
+
+/**
+ * Fetch single scheduled scan details across organizations.
+ */
+export function usePlatformScheduledScan(id: string | null | undefined) {
+  return useQuery({
+    queryKey: platformAdminKeys.scheduledScan(id ?? ''),
+    queryFn: () => platformAdminAPI.scheduledScans.getById(id!),
+    enabled: Boolean(id),
+    staleTime: 15_000,
+  });
+}
+
+/**
+ * Fetch execution history for any scheduled scan.
+ */
+export function usePlatformScheduledScanHistory(
+  id: string | null | undefined,
+  limit = 20,
+  offset = 0,
+) {
+  return useQuery({
+    queryKey: platformAdminKeys.scheduledScanHistory(id ?? '', { limit, offset }),
+    queryFn: () => platformAdminAPI.scheduledScans.getHistory(id!, limit, offset),
+    enabled: Boolean(id),
+    staleTime: 10_000,
+  });
+}
+
+/**
+ * Platform Admin on-demand trigger ("Run Now").
+ */
+export function useAdminRunNowScheduledScan() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => platformAdminAPI.scheduledScans.runNow(id),
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScans() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScan(id) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScanHistory(id) });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScansStats() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Platform Admin emergency delete of a scheduled scan.
+ */
+export function useAdminDeleteScheduledScan() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => platformAdminAPI.scheduledScans.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScans() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScansStats() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Platform Admin force Celery Beat dispatch cycle.
+ */
+export function useAdminForceBeatDispatch() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => platformAdminAPI.scheduledScans.forceDispatch(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScans() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScansStats() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Platform Admin clear stale scheduler execution locks in Redis.
+ */
+export function useAdminClearSchedulerLocks() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => platformAdminAPI.scheduledScans.clearLocks(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScansStats() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Platform Admin fast-forward all overdue schedules strictly into future recurrence.
+ */
+export function useAdminFastForwardOverdue() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => platformAdminAPI.scheduledScans.fastForwardOverdue(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScans() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScansStats() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
+    },
+  });
+}
+
+/**
+ * Platform Admin trigger asynchronous stale scan reaper.
+ */
+export function useAdminReapStaleScans() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => platformAdminAPI.scheduledScans.reapStale(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScans() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScansStats() });
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
       queryClient.invalidateQueries({ queryKey: platformAdminKeys.auditLogs() });
     },

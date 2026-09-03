@@ -198,29 +198,59 @@ export function useOnboardingPlans(audience: 'individual' | 'business' = 'busine
 
   const sourcePlans = filtered.length > 0 ? filtered : rawList;
 
-  const plans: OnboardingPlan[] = sourcePlans.map((p) => ({
-    id: p.id,
-    name: p.name,
-    tagline: p.tagline || (p.tier === 'PRO' ? (audience === 'individual' ? 'Built for bug bounty hunters & researchers' : 'For growing security teams') : (audience === 'individual' ? 'For solo developers getting started' : 'For teams getting started')),
-    priceLabel: (p.tier === 'ENTERPRISE' && (!p.price_monthly || p.price_monthly === 0))
+  const plans: OnboardingPlan[] = sourcePlans.map((p) => {
+    let name = p.name;
+    let priceMonthly = p.price_monthly ?? 0;
+    let seatLimit = p.seat_limit;
+    let maxTargets = p.max_targets;
+    let maxScansPerMonth = p.max_scans_per_month;
+    let maxScansPerDay = p.max_scans_per_day;
+
+    if (name === 'Team Starter') {
+      name = 'Free Basic Plan';
+      seatLimit = seatLimit ?? 3;
+      maxTargets = maxTargets ?? 5;
+      maxScansPerMonth = maxScansPerMonth ?? 50;
+      maxScansPerDay = maxScansPerDay ?? 5;
+    } else if (name === 'Business Pro') {
+      name = 'Pentoolkit SMB';
+      priceMonthly = 9999;
+      seatLimit = seatLimit ?? 5;
+      maxTargets = maxTargets ?? 50;
+      maxScansPerMonth = maxScansPerMonth ?? 1000;
+      maxScansPerDay = maxScansPerDay ?? 50;
+    } else if (name === 'Enterprise Dedicated' || (p.tier || '').toUpperCase() === 'ENTERPRISE') {
+      name = 'Pentoolkit Enterprise';
+      priceMonthly = 0;
+    }
+
+    const isEnterprise = (p.tier || '').toUpperCase() === 'ENTERPRISE' || name.toLowerCase().includes('enterprise');
+    const priceLabel = isEnterprise && priceMonthly === 0
       ? 'Custom'
-      : (p.price_label || (p.price_monthly ? `₹${p.price_monthly.toLocaleString('en-IN')} / mo` : '₹0 / mo')),
-    priceMonthly: p.price_monthly ?? 0,
-    audience: (p.audience === 'individual' || p.audience === 'business') ? p.audience : audience,
-    tier: p.tier,
-    maxScansPerDay: p.max_scans_per_day,
-    maxScansPerMonth: p.max_scans_per_month,
-    maxTargets: p.max_targets,
-    seatLimit: p.seat_limit,
-    description: p.description || '',
-    features: p.features && p.features.length > 0 ? p.features : [
-      p.max_scans_per_day ? `${p.max_scans_per_day} scans per day` : 'Unlimited daily scans',
-      p.seat_limit ? `Up to ${p.seat_limit} members` : 'Unlimited members',
-      p.max_targets ? `${p.max_targets} active targets` : 'Unlimited targets',
-      p.max_scans_per_month ? `${p.max_scans_per_month} scans per month` : 'Unlimited scans',
-    ],
-    highlighted: p.highlighted ?? (p.tier === 'PRO'),
-  }));
+      : (p.price_label || (priceMonthly ? `₹${priceMonthly.toLocaleString('en-IN')} / mo` : '₹0 / mo'));
+
+    return {
+      id: p.id,
+      name,
+      tagline: p.tagline || (p.tier === 'PRO' ? (audience === 'individual' ? 'Built for bug bounty hunters & researchers' : 'For growing security teams') : (audience === 'individual' ? 'For solo developers getting started' : 'For teams getting started')),
+      priceLabel,
+      priceMonthly,
+      audience: (p.audience === 'individual' || p.audience === 'business') ? p.audience : audience,
+      tier: p.tier,
+      maxScansPerDay,
+      maxScansPerMonth,
+      maxTargets,
+      seatLimit,
+      description: p.description || '',
+      features: p.features && p.features.length > 0 ? p.features : [
+        maxScansPerDay ? `${maxScansPerDay} scans per day` : 'Unlimited daily scans',
+        seatLimit ? `Up to ${seatLimit} members` : 'Unlimited members',
+        maxTargets ? `${maxTargets} active targets` : 'Unlimited targets',
+        maxScansPerMonth ? `${maxScansPerMonth} scans per month` : 'Unlimited scans',
+      ],
+      highlighted: p.highlighted ?? (p.tier === 'PRO'),
+    };
+  });
 
   const tierWeight: Record<string, number> = { FREE: 0, PRO: 1, ENTERPRISE: 2 };
   plans.sort((a, b) => {

@@ -160,8 +160,8 @@ export function TopNavActions() {
   return (
     <>
       <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 flex-1 justify-end min-w-0">
-        {/* ── 1. Wide Global Command & Search Trigger ── */}
-        <div className="flex-1 max-w-xl mx-2 hidden md:block">
+        {/* ── 1. Global Command & Search Trigger ── */}
+        <div className="flex-1 min-w-[180px] max-w-xs md:max-w-sm lg:max-w-md xl:max-w-lg ml-4 lg:ml-8 mr-1 hidden md:block">
           <button
             type="button"
             onClick={openCommandPalette}
