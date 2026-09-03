@@ -111,6 +111,7 @@ export const API_ENDPOINTS = {
         SCHEDULED_SCANS: {
             LIST: '/api/v2/admin/scheduled-scans',
             STATS: '/api/v2/admin/scheduled-scans/stats',
+            ANALYTICS: '/api/v2/admin/scheduled-scans/analytics',
             GET: (id: string) => `/api/v2/admin/scheduled-scans/${encodeURIComponent(id)}`,
             UPDATE_STATUS: (id: string) => `/api/v2/admin/scheduled-scans/${encodeURIComponent(id)}/status`,
             RUN_NOW: (id: string) => `/api/v2/admin/scheduled-scans/${encodeURIComponent(id)}/run-now`,
@@ -120,6 +121,9 @@ export const API_ENDPOINTS = {
             CLEAR_LOCKS: '/api/v2/admin/scheduled-scans/clear-locks',
             FAST_FORWARD_OVERDUE: '/api/v2/admin/scheduled-scans/fast-forward-overdue',
             REAP_STALE: '/api/v2/admin/scheduled-scans/reap-stale',
+            CONFIG: '/api/v2/admin/scheduled-scans/config',
+            RESET_CONFIG: '/api/v2/admin/scheduled-scans/config/reset',
+            EMERGENCY_PAUSE: '/api/v2/admin/scheduled-scans/emergency-pause',
         },
         SEVERITY_RULES: {
             LIST: '/api/v2/admin/severity-rules',

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
@@ -105,6 +105,27 @@ function DrawerHistory({ scheduledScanId }: { scheduledScanId: string }) {
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    scheduledScansAPI
+      .getHistory(scheduledScanId, { limit: 10, offset: 0 })
+      .then(res => {
+        if (active) {
+          setItems(res.items);
+          setFetchError(false);
+        }
+      })
+      .catch(() => {
+        if (active) setFetchError(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [scheduledScanId]);
+
   const load = () => {
     setLoading(true);
     setFetchError(false);
@@ -114,8 +135,6 @@ function DrawerHistory({ scheduledScanId }: { scheduledScanId: string }) {
       .catch(() => setFetchError(true))
       .finally(() => setLoading(false));
   };
-
-  useEffect(() => { load(); }, [scheduledScanId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) {
     return (
@@ -219,9 +238,10 @@ interface DrawerProps {
   onClose:  () => void;
 }
 
+const emptySubscribe = () => () => {};
+
 export function ScheduledScanDrawer({ scan, onClose }: DrawerProps) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   useEffect(() => {
     if (!scan) return;
@@ -270,12 +290,14 @@ export function ScheduledScanDrawer({ scan, onClose }: DrawerProps) {
             }}>
               <div style={{ minWidth: 0 }}>
                 <p style={{
-                  fontFamily: scan.target ? 'var(--font-mono)' : 'var(--font-sans)',
+                  fontFamily: scan.targets && scan.targets.length > 0 ? 'var(--font-sans)' : scan.target ? 'var(--font-mono)' : 'var(--font-sans)',
                   fontSize: 14, fontWeight: 600,
                   color: 'var(--text-primary)', margin: 0,
                   whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                 }}>
-                  {scan.target ?? 'Group scan'}
+                  {scan.targets && scan.targets.length > 0
+                    ? `${scan.targets.length} Targets (Bulk Scan)`
+                    : (scan.target ?? (scan.target_group_id ? 'Group Scan' : '—'))}
                 </p>
                 {scan.label && (
                   <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)', margin: '3px 0 0' }}>
@@ -326,13 +348,40 @@ export function ScheduledScanDrawer({ scan, onClose }: DrawerProps) {
               <Section title="Configuration">
                 <MetaRow
                   icon={<Target size={14} />}
-                  label={scan.target ? 'Target' : 'Target Group'}
+                  label={scan.targets && scan.targets.length > 0 ? `Targets (${scan.targets.length})` : scan.target ? 'Target' : 'Target Group'}
                   value={
-                    scan.target
-                      ? <span style={{ fontFamily: 'var(--font-mono)' }}>{scan.target}</span>
-                      : <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>
-                          {scan.target_group_id ?? '—'}
+                    scan.targets && scan.targets.length > 0 ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                        <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 13 }}>
+                          {scan.targets.length} Targets (Bulk Scan)
                         </span>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
+                          {scan.targets.slice(0, 10).map((t) => (
+                            <span key={t} style={{
+                              padding: '2px 6px',
+                              borderRadius: 'var(--radius-sm)',
+                              fontSize: 11,
+                              fontFamily: 'var(--font-mono)',
+                              backgroundColor: 'var(--bg-elevated)',
+                              border: '1px solid var(--border-subtle)',
+                            }}>
+                              {t}
+                            </span>
+                          ))}
+                          {scan.targets.length > 10 && (
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                              +{scan.targets.length - 10} more
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ) : scan.target ? (
+                      <span style={{ fontFamily: 'var(--font-mono)' }}>{scan.target}</span>
+                    ) : (
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>
+                        {scan.target_group_id ?? '—'}
+                      </span>
+                    )
                   }
                 />
                 <MetaRow

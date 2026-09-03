@@ -12,87 +12,76 @@ import {
   Box,
   Sparkles,
   Settings2,
+  Cloud,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import type { EnrichedPreset } from '@/features/scans/hooks/use-scan-presets';
 
 interface SpecializedPresetGridProps {
   selectedPreset: string;
   onSelect: (presetId: string) => void;
+  presets?: EnrichedPreset[];
 }
 
-const SPECIALIZED_PRESETS = [
-  {
-    id: 'email',
-    name: 'Email Security & Spoofing',
-    tagline: 'Assess DMARC, SPF, DKIM, and email spoofing exposure.',
-    time: '~1 min',
-    tools: '2 tools',
-    icon: Mail,
-    iconColor: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
-  },
-  {
-    id: 'recon',
-    name: 'Reconnaissance',
-    tagline: 'Discover subdomains, DNS records, and attack surface.',
-    time: '~8 min',
-    tools: '5 tools',
-    icon: Search,
-    iconColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-  },
-  {
-    id: 'network',
-    name: 'Network & Port Recon',
-    tagline: 'Enumerate ports, services, and network exposure.',
-    time: '~5 min',
-    tools: '2 tools',
-    icon: Server,
-    iconColor: 'text-purple-400 bg-purple-500/10 border-purple-500/20',
-  },
-  {
-    id: 'injection',
-    name: 'Web Injection Suite',
-    tagline: 'Test common application injection weaknesses.',
-    time: '~15 min',
-    tools: '5 tools',
-    icon: Bug,
-    iconColor: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-  },
-  {
-    id: 'container',
-    name: 'Container & Repo Scan',
-    tagline: 'Assess repository and dependency security issues.',
-    time: '~3 min',
-    tools: '1 tools',
-    icon: Box,
-    iconColor: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
-  },
-  {
-    id: 'adaptive',
-    name: 'Adaptive AI Assessment',
-    tagline: 'Use AI-assisted routing to choose relevant scan paths.',
-    time: '~25 min',
-    tools: '3 phases',
-    icon: Sparkles,
-    iconColor: 'text-violet-400 bg-violet-500/10 border-violet-500/20',
-  },
-  {
-    id: 'custom',
-    name: 'Custom Profile',
-    tagline: 'Choose individual tools and configure execution manually.',
-    time: 'Custom setup',
-    tools: 'Custom',
-    icon: Settings2,
-    iconColor: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
-  },
-];
+const PRESET_ICONS: Record<string, { icon: React.ElementType; color: string }> = {
+  email:     { icon: Mail,      color: 'text-sky-400 bg-sky-500/10 border-sky-500/20' },
+  recon:     { icon: Search,    color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
+  network:   { icon: Server,    color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
+  injection: { icon: Bug,       color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
+  cloud:     { icon: Cloud,     color: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
+  container: { icon: Box,       color: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20' },
+  adaptive:  { icon: Sparkles,  color: 'text-violet-400 bg-violet-500/10 border-violet-500/20' },
+  custom:    { icon: Settings2, color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20' },
+};
+
+const DEFAULT_SPECIALIZED_IDS = ['email', 'recon', 'network', 'injection', 'cloud', 'container', 'adaptive', 'custom'];
 
 export function SpecializedPresetGrid({
   selectedPreset,
   onSelect,
+  presets,
 }: SpecializedPresetGridProps) {
+  const items = React.useMemo(() => {
+    if (presets && presets.length > 0) {
+      // Filter out primary profiles
+      const specialized = presets.filter((p) => !['quick', 'vuln', 'deep'].includes(p.id));
+      return specialized.map((p) => {
+        const meta = PRESET_ICONS[p.id] || { icon: Sparkles, color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20' };
+        let toolsLabel = `${p.tools.length} tools`;
+        if (p.id === 'adaptive') toolsLabel = '3 phases';
+        if (p.id === 'custom') toolsLabel = 'Custom';
+
+        let timeLabel = p.estimated_minutes ? `~${p.estimated_minutes} min` : 'Custom setup';
+
+        return {
+          id: p.id,
+          name: p.label,
+          tagline: p.description,
+          time: timeLabel,
+          tools: toolsLabel,
+          icon: meta.icon,
+          iconColor: meta.color,
+        };
+      });
+    }
+
+    return DEFAULT_SPECIALIZED_IDS.map((id) => {
+      const meta = PRESET_ICONS[id] || { icon: Sparkles, color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20' };
+      return {
+        id,
+        name: id.toUpperCase(),
+        tagline: '',
+        time: '~5 min',
+        tools: 'Tools',
+        icon: meta.icon,
+        iconColor: meta.color,
+      };
+    });
+  }, [presets]);
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-      {SPECIALIZED_PRESETS.map((p) => {
+      {items.map((p) => {
         const isSelected = selectedPreset === p.id;
         const IconComponent = p.icon;
 

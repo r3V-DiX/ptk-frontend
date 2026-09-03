@@ -15,6 +15,7 @@ import {
   Box,
   Sparkles,
   Settings2,
+  Cloud,
   CheckCircle2,
   Clock,
   Layers,
@@ -107,6 +108,15 @@ const PRESET_MODULE_MAP: Record<string, {
     modules: ['Container & Repo Scanner'],
     bestFor: 'Docker images, CI/CD pipelines, package audits',
     icon: Box,
+  },
+  cloud: {
+    name: 'Cloud & Container Audit',
+    tagline: 'Security audit for container images and S3 cloud storage buckets.',
+    time: '~3 min',
+    moduleCount: '2 tools',
+    modules: ['Container & Repo Scanner', 'S3 Bucket Scanner'],
+    bestFor: 'Docker images, AWS S3 storage buckets, cloud misconfigurations',
+    icon: Cloud,
   },
   adaptive: {
     name: 'Adaptive AI Assessment',

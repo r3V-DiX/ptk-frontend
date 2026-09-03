@@ -145,11 +145,16 @@ export interface ScanStatusResponse {
 
 export interface ScanPreset {
     id:                string;
-    name:              string;
+    label?:            string;
+    name?:             string;
+    icon?:             string;
     description:       string;
     tools:             string[];
-    estimated_minutes: number;
+    estimated_minutes: number | null;
+    tool_category?:    'fast' | 'medium' | 'slow' | null;
+    best_for?:         string;
     recommended_for?:  string;
+    max_targets?:      number | null;
 }
 
 export interface ScanStatsSummary {
