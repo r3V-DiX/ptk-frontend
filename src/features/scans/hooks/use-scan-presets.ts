@@ -94,6 +94,16 @@ export const FALLBACK_PRESETS: EnrichedPreset[] = [
     max_targets: 10,
   },
   {
+    id: 'owasp',
+    label: 'OWASP Top 10 Audit',
+    description: 'Comprehensive web application audit mapped to OWASP Top 10 (2021) categories.',
+    tools: ['httpx', 'whatweb', 'headers', 'cors', 'tlsinfo', 'nuclei', 'dalfox', 'nikto', 'arjun'],
+    estimated_minutes: 18,
+    tool_category: 'medium',
+    best_for: 'OWASP compliance audits, web application security baselines',
+    max_targets: 20,
+  },
+  {
     id: 'cloud',
     label: 'Cloud & Container Audit',
     description: 'Security audit for container images and S3 cloud storage buckets.',

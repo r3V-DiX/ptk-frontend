@@ -232,6 +232,7 @@ export interface ComplianceSummary {
     total_affected_findings: number;
     total_findings:          number;
     ai_insight?:             ComplianceAiInsight;
+    owasp?:                  ComplianceFrameworkSummary;
     pci:                     ComplianceFrameworkSummary;
     iso:                     ComplianceFrameworkSummary;
     soc2:                    ComplianceFrameworkSummary;

@@ -100,6 +100,15 @@ const PRESET_MODULE_MAP: Record<string, {
     bestFor: 'Dynamic web application security testing and input fuzzing',
     icon: Bug,
   },
+  owasp: {
+    name: 'OWASP Top 10 Audit',
+    tagline: 'Comprehensive web application audit mapped to OWASP Top 10 (2021) categories.',
+    time: '~18 min',
+    moduleCount: '9 tools',
+    modules: ['HTTP Prober', 'Tech Detector', 'Security Headers', 'CORS Scanner', 'SSL/TLS Scanner', 'Vulnerability Scanner', 'XSS Scanner', 'Web Scanner', 'Parameter Discovery'],
+    bestFor: 'OWASP compliance audits and web application security baselines',
+    icon: Shield,
+  },
   container: {
     name: 'Container & Repo Scan',
     tagline: 'Assess repository and dependency security issues.',

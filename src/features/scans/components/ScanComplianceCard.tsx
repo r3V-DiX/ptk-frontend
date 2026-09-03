@@ -7,7 +7,7 @@ import type { Finding } from '@/features/findings/services/findings.service';
 import { getComplianceSummary, getComplianceTrend } from '../services/scans.service';
 import { getToolDisplayName } from '@/lib/config/tools';
 
-const FW_ORDER: (keyof Pick<ComplianceSummary, 'pci' | 'iso' | 'soc2'>)[] = ['pci', 'iso', 'soc2'];
+const FW_ORDER: (keyof Pick<ComplianceSummary, 'owasp' | 'pci' | 'iso' | 'soc2'>)[] = ['owasp', 'pci', 'iso', 'soc2'];
 const BULLET_ICONS = ['⚠️', '🔧', '📋'];
 
 const SEV_COLOR: Record<string, string> = {
@@ -249,7 +249,7 @@ export function ScanComplianceCard({ scanId, findings = [] }: Props) {
 
     if (!data) return null;
 
-    const hasViolations = FW_ORDER.some(fw => data[fw].unique_findings > 0);
+    const hasViolations = FW_ORDER.some(fw => (data[fw]?.unique_findings ?? 0) > 0);
     if (!hasViolations) return null;
 
     const affected  = data.total_affected_findings;
@@ -333,11 +333,11 @@ export function ScanComplianceCard({ scanId, findings = [] }: Props) {
                 </div>
             )}
 
-            {/* ── Framework Columns: 3-column full-width grid ── */}
+            {/* ── Framework Columns: full-width responsive grid ── */}
             <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
                 {FW_ORDER.map((fw) => {
                     const f = data[fw];
-                    if (f.unique_findings === 0) return null;
+                    if (!f || f.unique_findings === 0) return null;
                     const maxCount = Math.max(...f.requirements.map(r => r.finding_count), 1);
 
                     return (
