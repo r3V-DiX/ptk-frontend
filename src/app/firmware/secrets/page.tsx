@@ -6,7 +6,7 @@ import { FirmwareFindingsList } from '@/features/firmware/components';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
 import type { FirmwareAudit, FirmwareFinding } from '@/features/firmware/types';
 
-export default function GlobalSecretsPage() {
+export default function SecretsPage() {
   const [audits, setAudits] = useState<FirmwareAudit[]>([]);
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [findings, setFindings] = useState<FirmwareFinding[]>([]);
@@ -40,29 +40,36 @@ export default function GlobalSecretsPage() {
   }, [selectedAuditId]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
-        <div>
-          <div className="flex items-center gap-2">
-            <Key size={20} className="text-rose-400" />
-            <h1 className="text-xl font-semibold text-[var(--text-primary)]">Secrets, Hashes & Cryptographic Key Hunter</h1>
+    <div className="flex flex-col gap-6 w-full pb-20">
+      {/* Top Header Card */}
+      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-3">
+            <div className="size-10 rounded-xl bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-md shadow-rose-500/25 flex items-center justify-center">
+              <Key size={20} strokeWidth={2.4} />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-[28px] font-black tracking-tight text-[var(--text-primary)] m-0">
+                Secrets & Credentials
+              </h1>
+              <p className="text-xs sm:text-[13px] text-[var(--text-muted)] m-0">
+                Hardcoded passwords, private keys, password hashes, and API tokens found in firmware
+              </p>
+            </div>
           </div>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Audit extracted rootfs for hardcoded `/etc/shadow` hashes, private RSA/ECC keys, and cloud API tokens
-          </p>
         </div>
 
         {audits.length > 0 && (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-[var(--text-secondary)]">Select Audit:</span>
+            <span className="text-xs font-medium text-[var(--text-secondary)]">Audit:</span>
             <select
               value={selectedAuditId}
               onChange={(e) => setSelectedAuditId(e.target.value)}
-              className="px-3 py-1.5 text-xs rounded-lg bg-[var(--surface-base)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none"
+              className="px-3 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none shadow-2xs font-mono"
             >
               {audits.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.id} ({a.secrets_count} Secrets Detected)
+                  {a.id} ({a.secrets_count} secrets)
                 </option>
               ))}
             </select>
@@ -70,13 +77,18 @@ export default function GlobalSecretsPage() {
         )}
       </div>
 
-      <div className="p-4 rounded-xl bg-rose-500/5 border border-rose-500/20 text-xs text-rose-300 flex items-start gap-2.5">
-        <Info size={18} className="shrink-0 mt-0.5" />
-        <div>
-          <strong>CWE-798 & CWE-259:</strong> Hardcoded credentials in firmware binaries allow attackers to extract static keys, decrypt customer communications, or access embedded admin interfaces without authorization.
+      {/* Info Card */}
+      <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] flex items-start gap-3 shadow-2xs">
+        <div className="size-8 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0 mt-0.5">
+          <Info size={16} strokeWidth={2.2} />
+        </div>
+        <div className="text-xs text-[var(--text-secondary)] leading-relaxed">
+          <strong className="text-[var(--text-primary)] font-semibold">Embedded Credentials: </strong>
+          Static credentials or cryptographic keys embedded in firmware allow attackers to bypass authentication or decrypt protected device communications.
         </div>
       </div>
 
+      {/* Findings List Section */}
       <FirmwareFindingsList findings={findings} loading={loading} />
     </div>
   );

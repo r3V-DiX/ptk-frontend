@@ -18,21 +18,17 @@ export function FirmwareHeader({ onUploadClick, onRefresh, loading }: FirmwareHe
             <Cpu size={20} strokeWidth={2.4} />
           </div>
           <h1 className="text-2xl sm:text-[28px] font-black tracking-tight text-[var(--text-primary)] m-0">
-            IoT &amp; Firmware Security Lab
+            Firmware Lab
           </h1>
 
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
             <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50 animate-pulse" />
-            Active Engine
+            Ready
           </span>
         </div>
 
-        <p className="text-xs sm:text-[13px] text-[var(--text-muted)] font-mono m-0 flex flex-wrap items-center gap-x-2.5 pt-0.5">
-          <span>Engine: <strong className="text-[var(--text-primary)] font-semibold">Binwalk &amp; Checksec V2</strong></span>
-          <span>·</span>
-          <span>SBOM: <strong className="text-[var(--text-primary)] font-semibold">CycloneDX 1.5 &amp; SPDX 2.3</strong></span>
-          <span>·</span>
-          <span>Status: <strong className="text-emerald-500 font-semibold">Operational</strong></span>
+        <p className="text-xs sm:text-[13px] text-[var(--text-muted)] m-0 flex flex-wrap items-center gap-x-2.5 pt-0.5">
+          Scan firmware images, check exploit mitigations, detect secrets, and generate SBOM reports.
         </p>
       </div>
 

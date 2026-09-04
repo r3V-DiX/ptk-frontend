@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { ShieldAlert, CheckCircle, XCircle, ShieldCheck, FileText, Info } from 'lucide-react';
+import { ShieldCheck, CheckCircle2, XCircle } from 'lucide-react';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
 import type { FirmwareAudit } from '@/features/firmware/types';
 
@@ -26,7 +26,7 @@ export default function FirmwareCompliancePage() {
   const standards = [
     {
       name: 'EU Cyber Resilience Act (CRA)',
-      description: 'Mandatory cybersecurity requirements for hardware with digital elements sold in the European Union.',
+      description: 'Mandatory cybersecurity requirements for hardware and connected devices.',
       checks: [
         { title: 'Machine-readable SBOM generated (CycloneDX / SPDX)', passed: hasSbom, req: 'Article 10(2)' },
         { title: 'Absence of known unpatched critical vulnerabilities', passed: hasNoCriticalCves, req: 'Article 10(4)' },
@@ -35,8 +35,8 @@ export default function FirmwareCompliancePage() {
       ],
     },
     {
-      name: 'NIST IR 8259A (IoT Device Cybersecurity Baseline)',
-      description: 'Foundational baseline capabilities for manufacturers of IoT devices.',
+      name: 'NIST IR 8259A (IoT Baseline)',
+      description: 'Foundational cybersecurity baseline for IoT device manufacturers.',
       checks: [
         { title: 'Device Authentication & Credential Management', passed: hasNoHardcodedKeys, req: 'Sec. 3.2' },
         { title: 'Data Protection & Cryptographic Integrity', passed: hasNoHardcodedKeys, req: 'Sec. 3.3' },
@@ -44,8 +44,8 @@ export default function FirmwareCompliancePage() {
       ],
     },
     {
-      name: 'ETSI EN 303 645 (Consumer IoT Security Standard)',
-      description: 'Global benchmark standard for consumer smart devices and embedded appliances.',
+      name: 'ETSI EN 303 645 (Consumer IoT)',
+      description: 'Benchmark standard for consumer smart devices and embedded appliances.',
       checks: [
         { title: 'Provision 5.1-1: No universal default passwords', passed: hasNoHardcodedKeys, req: 'Mandatory' },
         { title: 'Provision 5.2-1: Implement a vulnerability disclosure process', passed: true, req: 'Organizational' },
@@ -55,33 +55,39 @@ export default function FirmwareCompliancePage() {
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
-        <div>
-          <div className="flex items-center gap-2">
-            <ShieldAlert size={20} className="text-blue-400" />
-            <h1 className="text-xl font-semibold text-[var(--text-primary)]">Regulatory & IoT Compliance Matrix</h1>
+    <div className="flex flex-col gap-6 w-full pb-20">
+      {/* Top Header Card */}
+      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-3">
+            <div className="size-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/25 flex items-center justify-center">
+              <ShieldCheck size={20} strokeWidth={2.4} />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-[28px] font-black tracking-tight text-[var(--text-primary)] m-0">
+                Compliance
+              </h1>
+              <p className="text-xs sm:text-[13px] text-[var(--text-muted)] m-0">
+                Security compliance checklist for IoT and firmware standards
+              </p>
+            </div>
           </div>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-            Automated compliance evaluation for EU Cyber Resilience Act (CRA), NIST IR 8259A, and ETSI EN 303 645
-          </p>
         </div>
 
         {audits.length > 0 && (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-[var(--text-secondary)]">Select Audit:</span>
+            <span className="text-xs font-medium text-[var(--text-secondary)]">Audit:</span>
             <select
               value={selectedAudit?.id || ''}
               onChange={(e) => {
                 const found = audits.find((a) => a.id === e.target.value);
                 if (found) setSelectedAudit(found);
               }}
-              className="px-3 py-1.5 text-xs rounded-lg bg-[var(--surface-base)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none"
+              className="px-3 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none shadow-2xs font-mono"
             >
               {audits.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.id} (Score: {a.risk_score})
+                  {a.id} (Risk: {a.risk_score}/100)
                 </option>
               ))}
             </select>
@@ -89,7 +95,7 @@ export default function FirmwareCompliancePage() {
         )}
       </div>
 
-      {/* Compliance Standards Grid */}
+      {/* Standards Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {standards.map((std, idx) => {
           const passCount = std.checks.filter((c) => c.passed).length;
@@ -99,13 +105,13 @@ export default function FirmwareCompliancePage() {
           return (
             <div
               key={idx}
-              className="rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] p-5 flex flex-col justify-between"
+              className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">{std.name}</h3>
+                  <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">{std.name}</h3>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                    className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                       percent === 100
                         ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                         : percent >= 50
@@ -113,25 +119,25 @@ export default function FirmwareCompliancePage() {
                         : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                     }`}
                   >
-                    {percent}% Compliant
+                    {percent}% Passing
                   </span>
                 </div>
-                <p className="text-xs text-[var(--text-secondary)] mb-4">{std.description}</p>
+                <p className="text-xs text-[var(--text-muted)] mb-4">{std.description}</p>
 
-                <div className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
+                <div className="space-y-3 pt-3 border-t border-[var(--border-subtle)]">
                   {std.checks.map((check, cIdx) => (
                     <div key={cIdx} className="flex items-start justify-between gap-2 text-xs">
-                      <div className="flex items-start gap-2">
+                      <div className="flex items-start gap-2.5">
                         {check.passed ? (
-                          <CheckCircle size={15} className="text-emerald-400 shrink-0 mt-0.5" />
+                          <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />
                         ) : (
-                          <XCircle size={15} className="text-rose-400 shrink-0 mt-0.5" />
+                          <XCircle size={16} className="text-rose-400 shrink-0 mt-0.5" />
                         )}
-                        <span className={check.passed ? 'text-[var(--text-primary)]' : 'text-rose-300'}>
+                        <span className={check.passed ? 'text-[var(--text-primary)]' : 'text-rose-300 font-medium'}>
                           {check.title}
                         </span>
                       </div>
-                      <span className="text-[10px] font-mono text-[var(--text-tertiary)] shrink-0">
+                      <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0 px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                         {check.req}
                       </span>
                     </div>
@@ -139,9 +145,9 @@ export default function FirmwareCompliancePage() {
                 </div>
               </div>
 
-              <div className="mt-5 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-tertiary)]">
-                <span>Verification Method: Static Rootfs Audit</span>
-                <span className="font-semibold text-purple-400">Automated</span>
+              <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-muted)]">
+                <span>Verification: Static Scan</span>
+                <span className="font-semibold text-indigo-400">Automated</span>
               </div>
             </div>
           );

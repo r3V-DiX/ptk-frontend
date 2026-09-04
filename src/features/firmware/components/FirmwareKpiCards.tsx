@@ -18,22 +18,22 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
   const vulnPkgs = stats?.vulnerable_components_detected ?? 0;
 
   return (
-    <section aria-labelledby="firmware-telemetry-title" className="space-y-4">
+    <section aria-labelledby="firmware-overview-title" className="space-y-4">
       <div className="flex items-center justify-between px-0.5">
         <h2
-          id="firmware-telemetry-title"
+          id="firmware-overview-title"
           className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2"
         >
           <span className="size-2 rounded-full bg-indigo-500" />
-          Firmware Telemetry &amp; Security Posture
+          Overview
         </h2>
         <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">
-          Static Pipeline Metrics
+          Summary Stats
         </span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
-        {/* 1. Firmware Assets & Audits */}
+        {/* 1. Total Assets */}
         <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -41,8 +41,8 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
                 <Package size={18} strokeWidth={2.2} />
               </div>
               <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">Firmware Fleet</span>
-                <span className="text-[11px] text-[var(--text-muted)]">Binary repository</span>
+                <span className="text-sm font-bold text-[var(--text-primary)] block">Assets</span>
+                <span className="text-[11px] text-[var(--text-muted)]">Uploaded images</span>
               </div>
             </div>
             <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
@@ -55,8 +55,8 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
               <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
                 {loading ? '...' : totalAssets}
               </div>
-              <span className="text-xs font-mono text-[var(--text-muted)]">
-                Audits: <strong className="text-[var(--text-secondary)]">{totalAudits} completed</strong>
+              <span className="text-xs text-[var(--text-muted)]">
+                Total scans: <strong className="text-[var(--text-secondary)]">{totalAudits}</strong>
               </span>
             </div>
             <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
@@ -67,9 +67,9 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Pipeline State</span>
-            <span className="text-emerald-500 font-bold">● Operational</span>
+          <div className="flex items-center justify-between text-xs text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+            <span>Status</span>
+            <span className="text-emerald-500 font-bold">● Active</span>
           </div>
         </div>
 
@@ -82,7 +82,7 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
               </div>
               <div>
                 <span className="text-sm font-bold text-[var(--text-primary)] block">Average Risk</span>
-                <span className="text-[11px] text-[var(--text-muted)]">Entropy &amp; flaw score</span>
+                <span className="text-[11px] text-[var(--text-muted)]">Security score</span>
               </div>
             </div>
             <span
@@ -94,7 +94,7 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
                   : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
               }`}
             >
-              {avgRisk > 60 ? 'High' : avgRisk > 30 ? 'Moderate' : 'Low'}
+              {avgRisk > 60 ? 'High' : avgRisk > 30 ? 'Medium' : 'Low'}
             </span>
           </div>
 
@@ -104,8 +104,8 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
                 {loading ? '...' : avgRisk}
                 <span className="text-sm font-semibold text-[var(--text-muted)] font-sans ml-1">/ 100</span>
               </div>
-              <span className="text-xs font-mono text-[var(--text-muted)]">
-                Baseline: <strong className="text-[var(--text-secondary)]">Heuristic Engine</strong>
+              <span className="text-xs text-[var(--text-muted)]">
+                Posture: <strong className="text-[var(--text-secondary)]">{avgRisk > 60 ? 'Needs Review' : 'Good'}</strong>
               </span>
             </div>
             <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
@@ -122,13 +122,13 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>CRA Threshold</span>
-            <span>{avgRisk > 50 ? <strong className="text-amber-400">Action Required</strong> : <strong className="text-emerald-500">Nominal</strong>}</span>
+          <div className="flex items-center justify-between text-xs text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+            <span>Risk Level</span>
+            <span>{avgRisk > 50 ? <strong className="text-amber-400">Moderate</strong> : <strong className="text-emerald-500">Low</strong>}</span>
           </div>
         </div>
 
-        {/* 3. Exploit Mitigations Pass Rate */}
+        {/* 3. Mitigations Pass Rate */}
         <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition-all">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -136,12 +136,12 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
                 <ShieldCheck size={18} strokeWidth={2.2} />
               </div>
               <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">Mitigations Rate</span>
+                <span className="text-sm font-bold text-[var(--text-primary)] block">Mitigations</span>
                 <span className="text-[11px] text-[var(--text-muted)]">Canary, NX, PIE, RELRO</span>
               </div>
             </div>
             <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              checksec
+              Pass Rate
             </span>
           </div>
 
@@ -150,8 +150,8 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
               <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
                 {loading ? '...' : `${mitigPass}%`}
               </div>
-              <span className="text-xs font-mono text-[var(--text-muted)]">
-                Hardening: <strong className="text-[var(--text-secondary)]">{mitigPass > 75 ? 'Strong' : 'Weak'}</strong>
+              <span className="text-xs text-[var(--text-muted)]">
+                Protected: <strong className="text-[var(--text-secondary)]">{mitigPass > 75 ? 'Strong' : 'Moderate'}</strong>
               </span>
             </div>
             <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
@@ -162,13 +162,13 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>ELF Binaries Audited</span>
-            <span className="text-emerald-500 font-bold">● Verified</span>
+          <div className="flex items-center justify-between text-xs text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+            <span>Binary Protection</span>
+            <span className="text-emerald-500 font-bold">● Checked</span>
           </div>
         </div>
 
-        {/* 4. Critical Secrets & Vulnerabilities */}
+        {/* 4. Secrets & Vulnerabilities */}
         <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-rose-500/40 transition-all">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -176,8 +176,8 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
                 <Key size={18} strokeWidth={2.2} />
               </div>
               <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">Critical Flaws</span>
-                <span className="text-[11px] text-[var(--text-muted)]">Secrets &amp; Rootfs CVEs</span>
+                <span className="text-sm font-bold text-[var(--text-primary)] block">Secrets</span>
+                <span className="text-[11px] text-[var(--text-muted)]">Passwords &amp; keys</span>
               </div>
             </div>
             <span
@@ -187,7 +187,7 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
                   : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
               }`}
             >
-              {critSecrets > 0 ? 'Alert' : 'Clean'}
+              {critSecrets > 0 ? 'Found' : 'Clean'}
             </span>
           </div>
 
@@ -196,8 +196,8 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
               <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
                 {loading ? '...' : critSecrets}
               </div>
-              <span className="text-xs font-mono text-[var(--text-muted)]">
-                Vulnerable SBOM pkgs: <strong className="text-rose-400">{vulnPkgs}</strong>
+              <span className="text-xs text-[var(--text-muted)]">
+                Vulnerable packages: <strong className="text-rose-400">{vulnPkgs}</strong>
               </span>
             </div>
             <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
@@ -212,9 +212,9 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Shadow &amp; Keys</span>
-            <span>{critSecrets > 0 ? <strong className="text-rose-400">Exposures Found</strong> : <strong className="text-emerald-500">Zero Detected</strong>}</span>
+          <div className="flex items-center justify-between text-xs text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+            <span>Secrets Status</span>
+            <span>{critSecrets > 0 ? <strong className="text-rose-400">{critSecrets} Detected</strong> : <strong className="text-emerald-500">None</strong>}</span>
           </div>
         </div>
       </div>
