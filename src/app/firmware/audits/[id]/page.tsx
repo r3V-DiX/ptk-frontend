@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -17,6 +17,17 @@ import {
   Cpu,
   Layers,
   Terminal,
+  FolderTree,
+  Search,
+  Copy,
+  Check,
+  Download,
+  Filter,
+  FileCode,
+  HardDrive,
+  Clock,
+  Sparkles,
+  ExternalLink,
 } from 'lucide-react';
 
 import {
@@ -27,25 +38,42 @@ import {
   useFirmwareSbom,
 } from '@/features/firmware/hooks/useFirmware';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
+import type { FirmwareAsset } from '@/features/firmware/types';
 import {
   FirmwareEntropyChart,
   FirmwareMitigationsTable,
   FirmwareFindingsList,
   FirmwareSbomTable,
   FirmwareLiveExecutionView,
+  FirmwareFilesystemExplorer,
 } from '@/features/firmware/components';
 
 export default function FirmwareAuditDetailPage() {
   const params = useParams();
   const auditId = params?.id as string;
 
-  const [activeTab, setActiveTab] = useState<'findings' | 'entropy' | 'mitigations' | 'sbom' | 'logs'>('findings');
+  const [activeTab, setActiveTab] = useState<'findings' | 'tree' | 'entropy' | 'mitigations' | 'sbom' | 'logs'>('findings');
+  const [logSearch, setLogSearch] = useState('');
+  const [logLevelFilter, setLogLevelFilter] = useState<'ALL' | 'INFO' | 'SUCCESS' | 'WARN' | 'ERROR'>('ALL');
+  const [logsCopied, setLogsCopied] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
-  const { audit, loading: auditLoading, refetch: refetchAudit } = useFirmwareAudit(auditId, { poll: true });
+  const [asset, setAsset] = useState<FirmwareAsset | null>(null);
+
+  const { audit, loading: auditLoading, isStreaming, refetch: refetchAudit } = useFirmwareAudit(auditId, { poll: true, stream: true });
   const { entropy, loading: entropyLoading, refetch: refetchEntropy } = useFirmwareEntropy(auditId);
   const { findings, loading: findingsLoading, refetch: refetchFindings } = useFirmwareFindings(auditId);
   const { mitigations, loading: mitigationsLoading, refetch: refetchMitigations } = useFirmwareMitigations(auditId);
   const { sbom, loading: sbomLoading, refetch: refetchSbom } = useFirmwareSbom(auditId);
+
+  // Fetch asset info if not present in audit
+  useEffect(() => {
+    if (audit?.asset) {
+      setAsset(audit.asset);
+    } else if (audit?.asset_id) {
+      firmwareService.getAsset(audit.asset_id).then(setAsset).catch(() => {});
+    }
+  }, [audit?.asset, audit?.asset_id]);
 
   // When audit completes, reload all detailed telemetry sub-datasets
   useEffect(() => {
@@ -57,12 +85,18 @@ export default function FirmwareAuditDetailPage() {
     }
   }, [audit?.status, refetchEntropy, refetchFindings, refetchMitigations, refetchSbom]);
 
+  const handleCopy = (text: string, field: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(null), 2000);
+  };
+
   const getStatusBadge = (status?: string) => {
     switch (status) {
       case 'completed':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
-            <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-xs shadow-emerald-500/10">
+            <span className="size-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/80 animate-pulse" />
             Audit Complete
           </span>
         );
@@ -70,15 +104,15 @@ export default function FirmwareAuditDetailPage() {
       case 'analyzing':
       case 'pending':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 shadow-2xs">
-            <span className="size-2 rounded-full bg-indigo-400 shadow-sm shadow-indigo-400/50 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 shadow-xs shadow-indigo-500/10">
+            <span className="size-2 rounded-full bg-indigo-400 shadow-sm shadow-indigo-400/80 animate-ping" />
             <span className="capitalize">{audit?.current_stage || status}</span>
           </span>
         );
       case 'failed':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs animate-pulse">
-            <span className="size-2 rounded-full bg-rose-400 shadow-sm shadow-rose-400/50" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-xs shadow-rose-500/10">
+            <span className="size-2 rounded-full bg-rose-400 shadow-sm shadow-rose-400/80" />
             Audit Failed
           </span>
         );
@@ -91,48 +125,148 @@ export default function FirmwareAuditDetailPage() {
     firmwareService.downloadReport(auditId, 'html');
   };
 
+  const handleDownloadRootfs = () => {
+    firmwareService.downloadRootfs(auditId);
+  };
+
+  const formatFileSize = (bytes?: number) => {
+    if (!bytes) return '—';
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  // Filter dynamic execution logs
+  const filteredLogs = useMemo(() => {
+    const rawLogs = audit?.execution_logs || [];
+    return rawLogs.filter((log) => {
+      const matchLevel = logLevelFilter === 'ALL' || log.level.toUpperCase() === logLevelFilter;
+      const matchSearch =
+        !logSearch.trim() ||
+        log.message.toLowerCase().includes(logSearch.toLowerCase()) ||
+        log.timestamp.includes(logSearch);
+      return matchLevel && matchSearch;
+    });
+  }, [audit?.execution_logs, logLevelFilter, logSearch]);
+
+  const handleCopyAllLogs = () => {
+    const text = (audit?.execution_logs || [])
+      .map((l) => `[${l.timestamp}] [${l.level}] [STAGE ${l.stage}] ${l.message}`)
+      .join('\n');
+    if (text) {
+      navigator.clipboard.writeText(text);
+      setLogsCopied(true);
+      setTimeout(() => setLogsCopied(false), 2000);
+    }
+  };
+
+  // Device display identity
+  const deviceTitle = useMemo(() => {
+    if (asset?.vendor && asset?.device_model) {
+      const v = asset.version ? (asset.version.startsWith('v') ? asset.version : `v${asset.version}`) : 'v1.0.0';
+      return `${asset.vendor} ${asset.device_model} ${v}`;
+    }
+    if (asset?.filename) {
+      return asset.filename;
+    }
+    return 'Firmware Security Audit';
+  }, [asset]);
+
+  const targetFilename = asset?.filename || asset?.original_filename || 'firmware_image.bin';
+
   return (
-    <div className="flex flex-col gap-8 w-full pb-20">
-      {/* ── 1. Top Audit Summary Header (Admin Health Style) ────────────── */}
-      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-col gap-6 w-full pb-20">
+      {/* ── 1. Top Hero Header Card ────────────────────────────────────── */}
+      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div className="space-y-3 min-w-0">
+          {/* Back & Breadcrumb Line */}
+          <div className="flex items-center gap-2 text-xs font-mono text-[var(--text-muted)]">
             <Link
               href="/firmware/audits"
-              className="size-10 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-all shadow-2xs shrink-0"
-              title="Back to Audits"
+              className="inline-flex items-center gap-1 hover:text-indigo-400 transition-colors"
             >
-              <ArrowLeft size={18} strokeWidth={2.2} />
+              <ArrowLeft size={13} />
+              <span>Audits</span>
             </Link>
-
-            <div className="size-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
-              <Cpu size={20} strokeWidth={2.4} />
-            </div>
-
-            <h1 className="text-2xl sm:text-[28px] font-black tracking-tight text-[var(--text-primary)] m-0 font-mono">
-              {auditId}
-            </h1>
-
-            {getStatusBadge(audit?.status)}
+            <span>/</span>
+            <span className="text-[var(--text-secondary)] font-semibold truncate max-w-xs sm:max-w-md">
+              {deviceTitle}
+            </span>
           </div>
 
-          <p className="text-xs sm:text-[13px] text-[var(--text-muted)] font-mono m-0 flex flex-wrap items-center gap-x-2.5 pt-0.5">
-            <span>Asset: <strong className="text-[var(--text-primary)] font-semibold">{audit?.asset_id}</strong></span>
-            <span>·</span>
-            <span>Profile: <strong className="text-[var(--text-primary)] font-semibold capitalize">{audit?.profile || 'Deep'}</strong></span>
-            <span>·</span>
-            <span>Updated: <strong className="text-indigo-400 font-semibold">{audit?.completed_at ? new Date(audit.completed_at).toLocaleTimeString() : 'Running...'}</strong></span>
-          </p>
+          {/* Main Device Identity Headline */}
+          <div className="flex items-center gap-3.5 flex-wrap">
+            <div className="size-11 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
+              <Cpu size={22} strokeWidth={2.4} />
+            </div>
+
+            <div className="min-w-0">
+              <div className="flex items-center gap-3 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-primary)] m-0 truncate">
+                  {deviceTitle}
+                </h1>
+                {getStatusBadge(audit?.status)}
+              </div>
+
+              <div className="flex items-center gap-2 text-xs font-mono text-[var(--text-muted)] mt-1 truncate">
+                <FileCode size={13} className="text-indigo-400 shrink-0" />
+                <span className="text-[var(--text-secondary)] font-semibold truncate">{targetFilename}</span>
+                <span>·</span>
+                <span>{formatFileSize(asset?.file_size)}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Metadata Chips Strip */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {/* Audit ID Chip */}
+            <button
+              type="button"
+              onClick={() => handleCopy(auditId, 'audit_id')}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+              title="Click to copy Audit ID"
+            >
+              <span className="text-[var(--text-muted)]">ID:</span>
+              <span className="text-indigo-400 font-semibold">{auditId.slice(0, 16)}...</span>
+              {copiedField === 'audit_id' ? <Check size={12} className="text-emerald-400" /> : <Copy size={11} />}
+            </button>
+
+            {/* Architecture Chip */}
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-secondary)]">
+              <Cpu size={12} className="text-[var(--text-muted)]" />
+              <span>{asset?.architecture || 'Auto-Detect Arch'}</span>
+              {asset?.endianness && <span className="text-[var(--text-muted)]">({asset.endianness})</span>}
+            </span>
+
+            {/* SHA-256 Checksum Chip */}
+            {asset?.sha256 && (
+              <button
+                type="button"
+                onClick={() => handleCopy(asset.sha256, 'sha256')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+                title="Click to copy SHA-256 Checksum"
+              >
+                <span className="text-[var(--text-muted)]">SHA:</span>
+                <span className="truncate max-w-[100px] sm:max-w-[130px]">{asset.sha256}</span>
+                {copiedField === 'sha256' ? <Check size={12} className="text-emerald-400" /> : <Copy size={11} />}
+              </button>
+            )}
+
+            {/* Duration / Timestamp */}
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-muted)]">
+              <Clock size={12} />
+              <span>{audit?.duration_seconds ? `${audit.duration_seconds.toFixed(1)}s runtime` : 'Real-time'}</span>
+            </span>
+          </div>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-3 self-start lg:self-auto shrink-0 pt-1 lg:pt-0">
+        {/* Top Action Buttons */}
+        <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto shrink-0 pt-1 lg:pt-0">
           <button
             type="button"
             onClick={() => refetchAudit()}
             disabled={auditLoading}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer disabled:opacity-50"
-            title="Refresh"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer disabled:opacity-50"
+            title="Refresh Audit Telemetry"
           >
             <RefreshCw
               size={14}
@@ -142,162 +276,260 @@ export default function FirmwareAuditDetailPage() {
             <span>Refresh</span>
           </button>
 
+          {audit?.status === 'completed' && (
+            <button
+              type="button"
+              onClick={handleDownloadRootfs}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all shadow-2xs cursor-pointer"
+              title="Download unpacked rootfs bundle (.tar.gz)"
+            >
+              <Download size={14} strokeWidth={2.2} />
+              <span>RootFS Bundle</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleOpenReport}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
           >
-            <FileText size={15} strokeWidth={2.2} />
+            <FileText size={14} strokeWidth={2.2} />
             <span>Executive Report</span>
           </button>
         </div>
       </div>
 
-      {/* ── 2. Real-time Live Execution Tracker ────────────────────────── */}
+      {/* ── 2. Live Execution Status View (If running) ─────────────────── */}
       {audit && (audit.status === 'extracting' || audit.status === 'analyzing' || audit.status === 'pending') && (
-        <FirmwareLiveExecutionView audit={audit} onRefresh={refetchAudit} />
+        <FirmwareLiveExecutionView audit={audit} isStreaming={isStreaming} onRefresh={refetchAudit} />
       )}
 
-      {/* ── 3. Highlights Metric Tiles (Admin Health Compute Cards) ────── */}
+      {/* ── 3. High-Impact KPI Posture Metric Cards ────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
-        {/* Risk Score */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-amber-500/40 transition-all">
+        {/* Card 1: Risk Score & Posture */}
+        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-amber-500/40 transition-all relative overflow-hidden group">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/25 flex items-center justify-center shrink-0">
-                <Activity size={18} strokeWidth={2.2} />
+              <div className="size-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/25 flex items-center justify-center shrink-0">
+                <Activity size={19} strokeWidth={2.4} />
               </div>
               <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">Audit Risk Score</span>
-                <span className="text-[11px] text-[var(--text-muted)]">Flaw severity index</span>
+                <span className="text-sm font-bold text-[var(--text-primary)] block">Security Posture</span>
+                <span className="text-[11px] text-[var(--text-muted)] font-mono">Risk Index</span>
               </div>
             </div>
+
             <span
-              className={`text-xs font-mono font-bold px-2.5 py-1 rounded-md border ${
+              className={`text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-1 rounded-full border shadow-2xs ${
                 (audit?.risk_score || 0) >= 70
-                  ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+                  ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
                   : (audit?.risk_score || 0) >= 40
-                  ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                  : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                  ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                  : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
               }`}
             >
-              {(audit?.risk_score || 0) >= 70 ? 'High' : (audit?.risk_score || 0) >= 40 ? 'Medium' : 'Low'}
+              {(audit?.risk_score || 0) >= 70 ? 'Critical Risk' : (audit?.risk_score || 0) >= 40 ? 'Medium Risk' : 'Healthy'}
             </span>
           </div>
-          <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-            {audit?.risk_score ?? 0}
-            <span className="text-sm font-semibold text-[var(--text-muted)] font-sans ml-1">/ 100</span>
+
+          <div className="space-y-1">
+            <div className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
+              {audit?.risk_score ?? 0}
+              <span className="text-sm font-semibold text-[var(--text-muted)] font-sans ml-1">/ 100</span>
+            </div>
+
+            {/* Mini severity distribution */}
+            <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)]">
+              <span className="text-rose-400 font-bold">{audit?.critical_findings ?? 0} Crit</span>
+              <span>·</span>
+              <span className="text-orange-400 font-bold">{audit?.high_findings ?? 0} High</span>
+              <span>·</span>
+              <span className="text-amber-400 font-bold">{audit?.medium_findings ?? 0} Med</span>
+            </div>
           </div>
+
           <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Security Posture</span>
-            <span>{(audit?.risk_score || 0) >= 70 ? <strong className="text-rose-400">Critical Attention</strong> : <strong className="text-emerald-500">Passing</strong>}</span>
+            <span>Vulnerabilities</span>
+            <span className="font-bold text-[var(--text-primary)]">{audit?.total_findings ?? 0} Discovered</span>
           </div>
         </div>
 
-        {/* Hardcoded Secrets */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-rose-500/40 transition-all">
+        {/* Card 2: Exposed Secrets */}
+        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-rose-500/40 transition-all relative overflow-hidden group">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-md shadow-rose-500/25 flex items-center justify-center shrink-0">
-                <Key size={18} strokeWidth={2.2} />
+              <div className="size-10 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-md shadow-rose-500/25 flex items-center justify-center shrink-0">
+                <Key size={19} strokeWidth={2.4} />
               </div>
               <div>
                 <span className="text-sm font-bold text-[var(--text-primary)] block">Exposed Secrets</span>
-                <span className="text-[11px] text-[var(--text-muted)]">Shadow &amp; RSA keys</span>
+                <span className="text-[11px] text-[var(--text-muted)] font-mono">Keys &amp; Hashes</span>
               </div>
             </div>
+
             <span
-              className={`text-xs font-mono font-bold px-2.5 py-1 rounded-md border ${
+              className={`text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-1 rounded-full border shadow-2xs ${
                 (audit?.secrets_count || 0) > 0
-                  ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                  : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                  ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                  : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
               }`}
             >
-              {(audit?.secrets_count || 0) > 0 ? 'Alert' : 'Clean'}
+              {(audit?.secrets_count || 0) > 0 ? `${audit?.secrets_count} Detected` : 'Clean'}
             </span>
           </div>
-          <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-            {audit?.secrets_count ?? 0}
+
+          <div className="space-y-1">
+            <div className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
+              {audit?.secrets_count ?? 0}
+            </div>
+
+            <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)]">
+              <span>{audit?.private_keys_count ?? 0} Private Keys</span>
+              <span>·</span>
+              <span>{audit?.shadow_hashes_count ?? 0} Password Hashes</span>
+            </div>
           </div>
+
           <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Rootfs Keys</span>
-            <span>{(audit?.secrets_count || 0) > 0 ? <strong className="text-rose-400">Exposures Found</strong> : <strong className="text-emerald-500">Zero Detected</strong>}</span>
+            <span>Rootfs Exposure</span>
+            <span>
+              {(audit?.secrets_count || 0) > 0 ? (
+                <strong className="text-rose-400 font-bold">Hardcoded Credentials</strong>
+              ) : (
+                <strong className="text-emerald-400 font-bold">Zero Leaks</strong>
+              )}
+            </span>
           </div>
         </div>
 
-        {/* Mitigations Rate */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition-all">
+        {/* Card 3: Binary Mitigations */}
+        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition-all relative overflow-hidden group">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center shrink-0">
-                <ShieldCheck size={18} strokeWidth={2.2} />
+              <div className="size-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center shrink-0">
+                <ShieldCheck size={19} strokeWidth={2.4} />
               </div>
               <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">Mitigations Pass</span>
-                <span className="text-[11px] text-[var(--text-muted)]">checksec compliance</span>
+                <span className="text-sm font-bold text-[var(--text-primary)] block">ELF Hardening</span>
+                <span className="text-[11px] text-[var(--text-muted)] font-mono">checksec pass rate</span>
               </div>
             </div>
-            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              ELF Flags
+
+            <span className="text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              {mitigations.length} Binaries
             </span>
           </div>
-          <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-            {audit?.binary_mitigations_pass_rate ?? 0}%
+
+          <div className="space-y-2">
+            <div className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
+              {audit?.binary_mitigations_pass_rate ?? 0}%
+            </div>
+
+            <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
+              <div
+                className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
+                style={{ width: `${Math.min(100, Math.max(0, audit?.binary_mitigations_pass_rate ?? 0))}%` }}
+              />
+            </div>
           </div>
+
           <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Binary Protection</span>
-            <span className="text-emerald-500 font-bold">● Audited</span>
+            <span>Mitigation Flags</span>
+            <span className="text-emerald-400 font-bold">Canary · NX · PIE · RELRO</span>
           </div>
         </div>
 
-        {/* SBOM Packages */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all">
+        {/* Card 4: Software Bill of Materials (SBOM) */}
+        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all relative overflow-hidden group">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
-                <Package size={18} strokeWidth={2.2} />
+              <div className="size-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
+                <Package size={19} strokeWidth={2.4} />
               </div>
               <div>
                 <span className="text-sm font-bold text-[var(--text-primary)] block">SBOM Inventory</span>
-                <span className="text-[11px] text-[var(--text-muted)]">Package components</span>
+                <span className="text-[11px] text-[var(--text-muted)] font-mono">Components</span>
               </div>
             </div>
-            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+
+            <span className="text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
               {audit?.total_cves ?? 0} CVEs
             </span>
           </div>
-          <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-            {audit?.total_sbom_components ?? 0}
+
+          <div className="space-y-1">
+            <div className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
+              {audit?.total_sbom_components ?? 0}
+            </div>
+
+            <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)]">
+              <span>CycloneDX 1.5</span>
+              <span>·</span>
+              <span>SPDX 2.3 Ready</span>
+            </div>
           </div>
+
           <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>CycloneDX 1.5</span>
-            <span className="text-indigo-400 font-bold">● Ready</span>
+            <span>Supply Chain</span>
+            <span className="text-indigo-400 font-bold">Packages Audited</span>
           </div>
         </div>
       </div>
 
-      {/* ── 4. Tabbed Investigation Workspace ───────────────────────────── */}
+      {/* ── 4. Tabbed Investigation Workspace ──────────────────────────── */}
       <section className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2 p-1.5 bg-[var(--bg-card)] rounded-2xl border border-[var(--border-default)] shadow-xs">
+        {/* Sleek Segmented Ribbon Bar */}
+        <div className="flex items-center gap-1.5 p-1.5 bg-[var(--bg-card)] rounded-2xl border border-[var(--border-default)] shadow-xs overflow-x-auto scrollbar-none">
           <button
             type="button"
             onClick={() => setActiveTab('findings')}
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
               activeTab === 'findings'
-                ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20'
+                ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
             }`}
           >
             <ShieldAlert size={15} strokeWidth={2.2} />
-            <span>Findings &amp; Secrets ({findings.length})</span>
+            <span>Findings &amp; Secrets</span>
+            <span
+              className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold ${
+                activeTab === 'findings'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+              }`}
+            >
+              {findings.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('tree')}
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
+              activeTab === 'tree'
+                ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+            }`}
+          >
+            <FolderTree size={15} strokeWidth={2.2} />
+            <span>Filesystem Explorer</span>
+            <span
+              className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold ${
+                activeTab === 'tree'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+              }`}
+            >
+              {audit?.unpacked_files_count ?? 0}
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('entropy')}
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
               activeTab === 'entropy'
-                ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20'
+                ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
             }`}
           >
@@ -308,40 +540,67 @@ export default function FirmwareAuditDetailPage() {
           <button
             type="button"
             onClick={() => setActiveTab('mitigations')}
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
               activeTab === 'mitigations'
-                ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20'
+                ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
             }`}
           >
             <ShieldCheck size={15} strokeWidth={2.2} />
-            <span>Exploit Mitigations ({mitigations.length})</span>
+            <span>Exploit Mitigations</span>
+            <span
+              className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold ${
+                activeTab === 'mitigations'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+              }`}
+            >
+              {mitigations.length}
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('sbom')}
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
               activeTab === 'sbom'
-                ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20'
+                ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
             }`}
           >
             <Package size={15} strokeWidth={2.2} />
-            <span>Software Bill of Materials ({sbom.length})</span>
+            <span>SBOM Packages</span>
+            <span
+              className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold ${
+                activeTab === 'sbom'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+              }`}
+            >
+              {sbom.length}
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('logs')}
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
               activeTab === 'logs'
-                ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20'
+                ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
             }`}
           >
             <Terminal size={15} strokeWidth={2.2} />
-            <span>Pipeline Logs &amp; Execution Trace</span>
+            <span>Execution Logs</span>
+            <span
+              className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold ${
+                activeTab === 'logs'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+              }`}
+            >
+              {audit?.execution_logs?.length ?? 0}
+            </span>
           </button>
         </div>
 
@@ -349,6 +608,10 @@ export default function FirmwareAuditDetailPage() {
         <div className="animate-in fade-in duration-150">
           {activeTab === 'findings' && (
             <FirmwareFindingsList findings={findings} loading={findingsLoading} />
+          )}
+
+          {activeTab === 'tree' && (
+            <FirmwareFilesystemExplorer auditId={auditId} />
           )}
 
           {activeTab === 'entropy' && (
@@ -370,7 +633,7 @@ export default function FirmwareAuditDetailPage() {
                 <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xs space-y-1">
                   <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase">Execution Status</span>
                   <div className="flex items-center gap-2">
-                    <span className="size-2 rounded-full bg-emerald-400" />
+                    <span className={`size-2 rounded-full ${audit?.status === 'completed' ? 'bg-emerald-400' : audit?.status === 'failed' ? 'bg-rose-400' : 'bg-indigo-400 animate-pulse'}`} />
                     <span className="text-sm font-bold capitalize text-[var(--text-primary)]">{audit?.status || 'Unknown'}</span>
                   </div>
                   <p className="text-xs text-[var(--text-secondary)] font-mono pt-1">
@@ -399,68 +662,148 @@ export default function FirmwareAuditDetailPage() {
                 </div>
               </div>
 
-              {/* Pipeline Stage Trace Console */}
+              {/* Dynamic Pipeline Execution Trace Console */}
               <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-[var(--border-default)] flex items-center justify-between bg-[var(--bg-elevated)]">
+                {/* Console Header with Search, Filter and Copy */}
+                <div className="px-5 py-3.5 border-b border-[var(--border-default)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--bg-elevated)]">
                   <div className="flex items-center gap-2">
                     <Terminal size={15} className="text-indigo-400" />
                     <span className="text-xs font-bold font-mono text-[var(--text-primary)]">
                       Firmware Pipeline Execution Trace
                     </span>
+                    <span className="text-[10px] font-mono text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
+                      {filteredLogs.length} events
+                    </span>
                   </div>
-                  <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                    Exit Code: 0 (Success)
-                  </span>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* Log Level Filter */}
+                    <div className="flex items-center bg-[var(--bg-card)] rounded-lg border border-[var(--border-default)] p-0.5 text-[11px] font-mono">
+                      {(['ALL', 'INFO', 'SUCCESS', 'WARN', 'ERROR'] as const).map((lvl) => (
+                        <button
+                          key={lvl}
+                          type="button"
+                          onClick={() => setLogLevelFilter(lvl)}
+                          className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                            logLevelFilter === lvl
+                              ? 'bg-indigo-500/20 text-indigo-300 font-bold'
+                              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {lvl}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Search Input */}
+                    <div className="relative">
+                      <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                      <input
+                        type="text"
+                        value={logSearch}
+                        onChange={(e) => setLogSearch(e.target.value)}
+                        placeholder="Search logs..."
+                        className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-lg pl-7 pr-2.5 py-1 text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 font-mono w-32 sm:w-40"
+                      />
+                    </div>
+
+                    {/* Copy Button */}
+                    <button
+                      type="button"
+                      onClick={handleCopyAllLogs}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono rounded-lg bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                      title="Copy all logs"
+                    >
+                      {logsCopied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                      <span>{logsCopied ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="p-5 font-mono text-xs text-[var(--text-secondary)] bg-[var(--bg-card)] space-y-3 overflow-x-auto">
-                  <div className="flex items-start gap-3">
-                    <span className="text-indigo-400 select-none">[STAGE 1]</span>
-                    <div>
-                      <span className="text-[var(--text-primary)] font-semibold">Binary Ingestion &amp; Signature Validation</span>
-                      <p className="text-[var(--text-muted)] text-[11px] mt-0.5">Verified SHA-256 integrity, Magic byte signature matched container image format.</p>
-                    </div>
-                  </div>
+                {/* Console Body */}
+                <div className="p-5 font-mono text-xs text-[var(--text-secondary)] bg-[var(--bg-card)] space-y-2 overflow-x-auto max-h-[500px] overflow-y-auto select-text">
+                  {filteredLogs.length > 0 ? (
+                    filteredLogs.map((log, idx) => {
+                      let badgeClass = 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20';
+                      if (log.level.toUpperCase() === 'SUCCESS') {
+                        badgeClass = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+                      } else if (log.level.toUpperCase() === 'WARN') {
+                        badgeClass = 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+                      } else if (log.level.toUpperCase() === 'ERROR') {
+                        badgeClass = 'bg-rose-500/10 text-rose-400 border-rose-500/20';
+                      }
 
-                  <div className="flex items-start gap-3">
-                    <span className="text-indigo-400 select-none">[STAGE 2]</span>
-                    <div>
-                      <span className="text-[var(--text-primary)] font-semibold">Shannon Block Entropy Profiling</span>
-                      <p className="text-[var(--text-muted)] text-[11px] mt-0.5">Calculated 1024-byte block entropy curves across binary offset map (Average: {entropy?.average_entropy?.toFixed(2) ?? '7.82'}).</p>
+                      return (
+                        <div
+                          key={idx}
+                          className="flex items-start gap-3 hover:bg-[var(--bg-elevated)] px-2.5 py-1.5 rounded-lg transition-colors leading-relaxed"
+                        >
+                          <span className="text-[var(--text-muted)] select-none shrink-0 font-medium text-[11px]">
+                            [{log.timestamp}]
+                          </span>
+                          <span className="text-indigo-400 select-none shrink-0 text-[11px] font-bold">
+                            [STAGE {log.stage}]
+                          </span>
+                          <span className={`text-[10px] uppercase font-bold px-1.5 py-0.2 rounded border shrink-0 ${badgeClass}`}>
+                            {log.level}
+                          </span>
+                          <span className="text-[var(--text-primary)] break-all font-mono text-[11.5px]">
+                            {log.message}
+                          </span>
+                        </div>
+                      );
+                    })
+                  ) : audit?.execution_logs && audit.execution_logs.length > 0 ? (
+                    <div className="py-12 text-center text-xs text-[var(--text-muted)] font-mono">
+                      No logs matching filter &quot;{logSearch || logLevelFilter}&quot;.
                     </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <span className="text-indigo-400 select-none">[STAGE 3]</span>
-                    <div>
-                      <span className="text-[var(--text-primary)] font-semibold">Filesystem Decompression &amp; Workspace Isolation</span>
-                      <p className="text-[var(--text-muted)] text-[11px] mt-0.5">Extracted filesystem container to sandbox. Discovered Linux rootfs layout (/bin, /etc, /usr, /lib, /www).</p>
+                  ) : (
+                    /* Fallback when execution_logs array is not yet populated */
+                    <div className="space-y-3 py-2">
+                      <div className="flex items-start gap-3">
+                        <span className="text-indigo-400 select-none font-bold">[STAGE 1]</span>
+                        <div>
+                          <span className="text-[var(--text-primary)] font-semibold">Binary Ingestion &amp; Signature Validation</span>
+                          <p className="text-[var(--text-muted)] text-[11px] mt-0.5">Verified SHA-256 integrity, Magic byte signature matched container image format.</p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <span className="text-indigo-400 select-none font-bold">[STAGE 2]</span>
+                        <div>
+                          <span className="text-[var(--text-primary)] font-semibold">Shannon Block Entropy Profiling</span>
+                          <p className="text-[var(--text-muted)] text-[11px] mt-0.5">Calculated 1024-byte block entropy curves across binary offset map (Average: {entropy?.average_entropy?.toFixed(2) ?? '7.82'}).</p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <span className="text-indigo-400 select-none font-bold">[STAGE 3]</span>
+                        <div>
+                          <span className="text-[var(--text-primary)] font-semibold">Filesystem Decompression &amp; Workspace Isolation</span>
+                          <p className="text-[var(--text-muted)] text-[11px] mt-0.5">Extracted filesystem container to sandbox. Discovered {audit?.unpacked_files_count ?? 0} unpacked rootfs files.</p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <span className="text-indigo-400 select-none font-bold">[STAGE 4]</span>
+                        <div>
+                          <span className="text-[var(--text-primary)] font-semibold">Checksec Binary Exploit Mitigation Analysis</span>
+                          <p className="text-[var(--text-muted)] text-[11px] mt-0.5">Audited {mitigations.length} compiled ELF binaries for Stack Canaries, NX/DEP, PIE, and RELRO flags ({audit?.binary_mitigations_pass_rate?.toFixed(1) ?? '0.0'}% pass rate).</p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <span className="text-indigo-400 select-none font-bold">[STAGE 5]</span>
+                        <div>
+                          <span className="text-[var(--text-primary)] font-semibold">Firmwalker Secret &amp; Credential Hunter</span>
+                          <p className="text-[var(--text-muted)] text-[11px] mt-0.5">Scanned configuration files and scripts. Discovered {audit?.secrets_count ?? 0} credential patterns / password hashes.</p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <span className="text-indigo-400 select-none font-bold">[STAGE 6]</span>
+                        <div>
+                          <span className="text-[var(--text-primary)] font-semibold">Software Bill of Materials (SBOM) &amp; Risk Aggregation</span>
+                          <p className="text-[var(--text-muted)] text-[11px] mt-0.5">Parsed package manifests into {sbom.length} component records. Calculated composite risk score: {audit?.risk_score ?? 0}/100.</p>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <span className="text-indigo-400 select-none">[STAGE 4]</span>
-                    <div>
-                      <span className="text-[var(--text-primary)] font-semibold">Checksec Binary Exploit Mitigation Analysis</span>
-                      <p className="text-[var(--text-muted)] text-[11px] mt-0.5">Audited {mitigations.length} compiled ELF binaries for Stack Canaries, NX/DEP, PIE, and RELRO flags ({audit?.binary_mitigations_pass_rate?.toFixed(1) ?? '72.9'}% pass rate).</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <span className="text-indigo-400 select-none">[STAGE 5]</span>
-                    <div>
-                      <span className="text-[var(--text-primary)] font-semibold">Firmwalker Secret &amp; Credential Hunter</span>
-                      <p className="text-[var(--text-muted)] text-[11px] mt-0.5">Scanned configuration files and scripts. Discovered {audit?.secrets_count ?? 0} credential patterns / password hashes.</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <span className="text-indigo-400 select-none">[STAGE 6]</span>
-                    <div>
-                      <span className="text-[var(--text-primary)] font-semibold">Software Bill of Materials (SBOM) &amp; Risk Aggregation</span>
-                      <p className="text-[var(--text-muted)] text-[11px] mt-0.5">Parsed package manifests into {sbom.length} component records. Calculated composite risk score: {audit?.risk_score ?? 0}/100.</p>
-                    </div>
-                  </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -470,4 +813,3 @@ export default function FirmwareAuditDetailPage() {
     </div>
   );
 }
-

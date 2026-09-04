@@ -52,8 +52,12 @@ export interface FirmwareAudit {
   completed_at?: string;
   duration_seconds?: number;
   execution_logs?: Array<{ timestamp: string; stage: number; level: string; message: string }>;
+  filesystem_tree?: FileTreeNode[];
+  rootfs_archive_path?: string;
+  workspace_retained_until?: string;
   error_message?: string;
   created_at: string;
+  asset?: FirmwareAsset;
 }
 
 export interface FirmwareFinding {
@@ -114,12 +118,23 @@ export interface FirmwareEntropyPoint {
   annotation: string;
 }
 
+export interface FirmwarePartition {
+  name: string;
+  offset: number;
+  hex_offset: string;
+  size?: number;
+  size_human?: string;
+  type?: 'filesystem' | 'kernel' | 'bootloader' | 'compressed' | 'archive' | 'device_tree' | 'header' | 'security' | 'raw' | string;
+  description: string;
+  entropy_class?: string;
+}
+
 export interface FirmwareEntropyData {
   audit_id: string;
   average_entropy: number;
   highest_entropy_block: number;
   data_points: FirmwareEntropyPoint[];
-  detected_partitions: any[];
+  detected_partitions: FirmwarePartition[];
 }
 
 export interface FirmwareStats {
@@ -134,39 +149,73 @@ export interface FirmwareStats {
 export interface FileTreeNode {
   name: string;
   path: string;
-  type: 'file' | 'directory';
+  type: 'file' | 'directory' | 'symlink';
   category?: string;
   size?: number;
+  permissions?: string;
+  symlink_target?: string;
+  is_suid?: boolean;
+  is_sgid?: boolean;
   children?: FileTreeNode[];
+}
+
+export interface FileContentResponse {
+  audit_id: string;
+  path: string;
+  filename: string;
+  size: number;
+  category: string;
+  is_binary: boolean;
+  is_truncated: boolean;
+  line_count: number;
+  content?: string;
+  encoding?: string;
+}
+
+export interface WorkspaceStatusResponse {
+  audit_id: string;
+  workspace_active: boolean;
+  archive_exists: boolean;
+  workspace_path?: string;
+  archive_path?: string;
+  retained_until?: string;
+  unpacked_files_count: number;
+}
+
+export interface ExtractorCapabilitiesResponse {
+  binwalk_available: boolean;
+  sasquatch_available: boolean;
+  unsquashfs_available: boolean;
+  jefferson_available: boolean;
+  ubi_reader_available: boolean;
+  cramfs_available: boolean;
+  sevenzip_available: boolean;
+  cpio_available: boolean;
+  tar_available: boolean;
+  installed_extractors: string[];
+  missing_extractors: string[];
 }
 
 export interface ComplianceClause {
   clause_id: string;
   title: string;
   framework_ref: string;
-  status: 'PASS' | 'FAIL' | 'WARN';
+  status: 'PASS' | 'FAIL' | 'WARN' | string;
   description: string;
   evidence: string;
   remediation?: string | null;
   is_mandatory: boolean;
+  non_compliant_items?: string[] | null;
 }
 
 export interface ComplianceFramework {
-  framework_id: 'cra' | 'nist_8259a' | 'etsi_303645' | string;
+  framework_id: string;
   name: string;
   authority: string;
   scope: string;
   score: number;
-  status: 'Compliant' | 'Partially Compliant' | 'Non-Compliant';
+  status: string;
   clauses: ComplianceClause[];
-}
-
-export interface FirmwareComplianceSummary {
-  total_clauses: number;
-  passed_clauses: number;
-  warn_clauses: number;
-  failed_clauses: number;
-  frameworks_count: number;
 }
 
 export interface FirmwareComplianceMatrix {
@@ -178,8 +227,14 @@ export interface FirmwareComplianceMatrix {
   device_version: string;
   audit_created_at?: string;
   overall_readiness_score: number;
-  readiness_status: 'Compliant' | 'Partially Compliant' | 'Non-Compliant' | 'Remediation Required';
-  summary: FirmwareComplianceSummary;
+  readiness_status: string;
+  summary: {
+    total_clauses: number;
+    passed_clauses: number;
+    warn_clauses: number;
+    failed_clauses: number;
+    frameworks_count: number;
+  };
   frameworks: ComplianceFramework[];
 }
 
@@ -188,12 +243,42 @@ export interface ComplianceOverview {
   average_compliance_score: number;
   compliant_assets_count: number;
   non_compliant_assets_count: number;
-  framework_averages: {
-    cra: number;
-    nist_8259a: number;
-    etsi_303645: number;
-    [key: string]: number;
-  };
+  framework_averages: Record<string, number>;
   asset_evaluations: FirmwareComplianceMatrix[];
+}
+
+export interface ChunkedUploadInitRequest {
+  filename: string;
+  total_size: number;
+  chunk_size?: number;
+  vendor?: string;
+  device_model?: string;
+  version?: string;
+  architecture?: string;
+  auto_audit?: boolean;
+}
+
+export interface ChunkedUploadInitResponse {
+  upload_id: string;
+  chunk_size: number;
+  total_chunks: number;
+  expires_at: string;
+}
+
+export interface ChunkUploadResponse {
+  chunk_index: number;
+  status: string;
+  uploaded_chunks_count: number;
+  total_chunks: number;
+  progress_percent: number;
+}
+
+export interface ChunkedUploadStatusResponse {
+  upload_id: string;
+  status: string;
+  uploaded_chunks: number[];
+  missing_chunks: number[];
+  total_chunks: number;
+  progress_percent: number;
 }
 
