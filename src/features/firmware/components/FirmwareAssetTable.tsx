@@ -75,7 +75,7 @@ export function FirmwareAssetTable({ assets, loading, onRunAudit, onDelete }: Fi
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+        <table className="w-full text-left border-collapse min-w-[680px]">
           <thead>
             <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/50 text-[11px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
               <th className="py-3.5 px-5">Firmware Image</th>

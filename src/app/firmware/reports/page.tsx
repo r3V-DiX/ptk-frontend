@@ -40,7 +40,7 @@ export default function ReportsPage() {
       {/* Reports Table Card */}
       <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full text-left border-collapse text-xs min-w-[640px]">
             <thead>
               <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/40 text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
                 <th className="py-3.5 px-5">Audit ID</th>
