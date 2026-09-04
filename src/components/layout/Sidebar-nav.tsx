@@ -55,9 +55,9 @@ export const NAV_WORKSPACES: NavWorkspace[] = [
       { href: '/dashboard/targets',         label: 'Targets',        icon: <Crosshair     size={18} weight="regular" /> },
       { href: '/dashboard/scans',           label: 'Scans',          icon: <Pulse         size={18} weight="regular" /> },
       { href: '/dashboard/bulk-scans',      label: 'Bulk Scans',     icon: <Stack         size={18} weight="regular" /> },
-      { href: '/dashboard/scheduled-scans', label: 'Scheduled',      icon: <CalendarCheck size={18} weight="regular" /> },
-      { href: '/dashboard/firmware',        label: 'IoT & Firmware', icon: <Cpu           size={18} weight="regular" /> },
-      { href: '/dashboard/tools',           label: 'Tools',          icon: <Wrench        size={18} weight="regular" /> },
+      { href: '/dashboard/scheduled-scans', label: 'Scheduled',          icon: <CalendarCheck size={18} weight="regular" /> },
+      { href: '/firmware/dashboard',        label: 'IoT & Firmware Lab', icon: <Cpu           size={18} weight="regular" /> },
+      { href: '/dashboard/tools',           label: 'Tools',              icon: <Wrench        size={18} weight="regular" /> },
     ],
   },
   {
