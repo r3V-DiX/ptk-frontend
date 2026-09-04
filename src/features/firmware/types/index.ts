@@ -139,3 +139,61 @@ export interface FileTreeNode {
   size?: number;
   children?: FileTreeNode[];
 }
+
+export interface ComplianceClause {
+  clause_id: string;
+  title: string;
+  framework_ref: string;
+  status: 'PASS' | 'FAIL' | 'WARN';
+  description: string;
+  evidence: string;
+  remediation?: string | null;
+  is_mandatory: boolean;
+}
+
+export interface ComplianceFramework {
+  framework_id: 'cra' | 'nist_8259a' | 'etsi_303645' | string;
+  name: string;
+  authority: string;
+  scope: string;
+  score: number;
+  status: 'Compliant' | 'Partially Compliant' | 'Non-Compliant';
+  clauses: ComplianceClause[];
+}
+
+export interface FirmwareComplianceSummary {
+  total_clauses: number;
+  passed_clauses: number;
+  warn_clauses: number;
+  failed_clauses: number;
+  frameworks_count: number;
+}
+
+export interface FirmwareComplianceMatrix {
+  audit_id: string;
+  asset_id: string;
+  asset_filename: string;
+  device_vendor: string;
+  device_model: string;
+  device_version: string;
+  audit_created_at?: string;
+  overall_readiness_score: number;
+  readiness_status: 'Compliant' | 'Partially Compliant' | 'Non-Compliant' | 'Remediation Required';
+  summary: FirmwareComplianceSummary;
+  frameworks: ComplianceFramework[];
+}
+
+export interface ComplianceOverview {
+  total_audited_assets: number;
+  average_compliance_score: number;
+  compliant_assets_count: number;
+  non_compliant_assets_count: number;
+  framework_averages: {
+    cra: number;
+    nist_8259a: number;
+    etsi_303645: number;
+    [key: string]: number;
+  };
+  asset_evaluations: FirmwareComplianceMatrix[];
+}
+

@@ -13,6 +13,8 @@ import type {
   FirmwareBinaryMitigation,
   FirmwareSBOMPackage,
   FirmwareStats,
+  FirmwareComplianceMatrix,
+  ComplianceOverview,
 } from '../types';
 
 export const firmwareService = {
@@ -49,6 +51,99 @@ export const firmwareService = {
         'Content-Type': 'multipart/form-data',
       },
     });
+    return res.data;
+  },
+
+  /**
+   * Initialize a resumable chunked upload session for large firmware images (4GB+)
+   */
+  async initChunkedUpload(params: {
+    filename: string;
+    total_size: number;
+    chunk_size?: number;
+    vendor?: string;
+    device_model?: string;
+    version?: string;
+    architecture?: string;
+    auto_audit?: boolean;
+  }): Promise<{
+    upload_id: string;
+    chunk_size: number;
+    total_chunks: number;
+    total_size: number;
+    expires_at: string;
+  }> {
+    const res = await apiClient.post('/api/v2/firmware/upload/chunked/init', params);
+    return res.data;
+  },
+
+  /**
+   * Upload an individual chunk part
+   */
+  async uploadChunk(
+    uploadId: string,
+    chunkIndex: number,
+    chunkBlob: Blob,
+    chunkHash?: string
+  ): Promise<{
+    upload_id: string;
+    chunk_index: number;
+    chunk_size: number;
+    uploaded_chunks_count: number;
+    total_chunks: number;
+    progress_percentage: number;
+    chunk_sha256: string;
+  }> {
+    const formData = new FormData();
+    formData.append('chunk_index', chunkIndex.toString());
+    if (chunkHash) {
+      formData.append('chunk_hash', chunkHash);
+    }
+    formData.append('file', chunkBlob, `chunk_${chunkIndex}.part`);
+
+    const res = await apiClient.put(`/api/v2/firmware/upload/chunked/${uploadId}/chunk`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return res.data;
+  },
+
+  /**
+   * Query chunked upload status for resumption
+   */
+  async getChunkedUploadStatus(uploadId: string): Promise<{
+    upload_id: string;
+    filename: string;
+    total_size: number;
+    received_bytes: number;
+    chunk_size: number;
+    total_chunks: number;
+    uploaded_chunks: number[];
+    missing_chunks: number[];
+    is_complete: boolean;
+    expires_at: string;
+  }> {
+    const res = await apiClient.get(`/api/v2/firmware/upload/chunked/${uploadId}/status`);
+    return res.data;
+  },
+
+  /**
+   * Finalize chunked upload and trigger binary assembly & audit
+   */
+  async finalizeChunkedUpload(uploadId: string, autoAudit: boolean = true): Promise<FirmwareAsset> {
+    const res = await apiClient.post<FirmwareAsset>(
+      `/api/v2/firmware/upload/chunked/${uploadId}/finalize`,
+      { auto_audit: autoAudit }
+    );
+    return res.data;
+  },
+
+  /**
+   * Abort chunked upload session and purge temporary chunks
+   */
+  async abortChunkedUpload(uploadId: string): Promise<{ status: string; upload_id: string }> {
+    const res = await apiClient.delete(`/api/v2/firmware/upload/chunked/${uploadId}`);
     return res.data;
   },
 
@@ -150,5 +245,22 @@ export const firmwareService = {
       window.URL.revokeObjectURL(blobUrl);
     }, 30_000);
   },
+
+  /**
+   * Fetch real-time compliance evaluation for a specific firmware audit
+   */
+  async getAuditCompliance(auditId: string): Promise<FirmwareComplianceMatrix> {
+    const res = await apiClient.get<FirmwareComplianceMatrix>(`/api/v2/firmware/audits/${auditId}/compliance`);
+    return res.data;
+  },
+
+  /**
+   * Fetch organization-wide compliance posture across all firmware assets
+   */
+  async getComplianceOverview(): Promise<ComplianceOverview> {
+    const res = await apiClient.get<ComplianceOverview>('/api/v2/firmware/compliance/overview');
+    return res.data;
+  },
 };
+
 
