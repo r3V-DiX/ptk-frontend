@@ -32,6 +32,7 @@ import {
   FirmwareMitigationsTable,
   FirmwareFindingsList,
   FirmwareSbomTable,
+  FirmwareLiveExecutionView,
 } from '@/features/firmware/components';
 
 export default function FirmwareAuditDetailPage() {
@@ -142,20 +143,9 @@ export default function FirmwareAuditDetailPage() {
         </div>
       </div>
 
-      {/* ── 2. Real-time Staged Progress Bar ────────────────────────────── */}
+      {/* ── 2. Real-time Live Execution Tracker ────────────────────────── */}
       {audit && (audit.status === 'extracting' || audit.status === 'analyzing' || audit.status === 'pending') && (
-        <div className="p-5 rounded-2xl border border-indigo-500/30 bg-indigo-500/5 shadow-xs space-y-3 animate-in fade-in duration-150">
-          <div className="flex items-center justify-between text-xs font-mono">
-            <span className="text-indigo-300 font-bold">Execution Stage: {audit.current_stage || 'Processing'}</span>
-            <span className="text-indigo-400 font-bold">{audit.progress_percentage}%</span>
-          </div>
-          <div className="w-full h-2 rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
-            <div
-              className="h-full bg-gradient-to-r from-indigo-500 to-violet-500 shadow-sm shadow-indigo-500/50 transition-all duration-500"
-              style={{ width: `${audit.progress_percentage}%` }}
-            />
-          </div>
-        </div>
+        <FirmwareLiveExecutionView audit={audit} onRefresh={refetchAudit} />
       )}
 
       {/* ── 3. Highlights Metric Tiles (Admin Health Compute Cards) ────── */}

@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useRouter } from 'next/navigation';
 import {
   X,
   Upload,
@@ -20,6 +21,7 @@ interface FirmwareUploadModalProps {
 }
 
 export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUploadModalProps) {
+  const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [vendor, setVendor] = useState('');
   const [deviceModel, setDeviceModel] = useState('');
@@ -116,7 +118,7 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
       if (architecture && architecture !== 'Auto-Detect') formData.append('architecture', architecture);
       formData.append('auto_audit', autoAudit ? 'true' : 'false');
 
-      await firmwareService.uploadFirmware(formData);
+      const asset = await firmwareService.uploadFirmware(formData);
 
       clearInterval(progressInterval);
       setUploadProgress(100);
@@ -124,7 +126,10 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
       setTimeout(() => {
         onSuccess();
         onClose();
-      }, 400);
+        if (asset?.last_audit_id) {
+          router.push(`/firmware/audits/${asset.last_audit_id}`);
+        }
+      }, 300);
     } catch (err: any) {
       setError(err?.response?.data?.detail || err?.message || 'Failed to upload firmware binary');
       setUploading(false);

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   FirmwareHeader,
   FirmwareAssetTable,
@@ -10,13 +11,18 @@ import { useFirmwareAssets } from '@/features/firmware/hooks/useFirmware';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
 
 export default function FirmwareAssetsPage() {
+  const router = useRouter();
   const [uploadOpen, setUploadOpen] = useState(false);
   const { assets, loading, refetch } = useFirmwareAssets();
 
   const handleRunAudit = async (assetId: string) => {
     try {
-      await firmwareService.launchAudit(assetId, 'deep');
-      refetch();
+      const audit = await firmwareService.launchAudit(assetId, 'deep');
+      if (audit?.id) {
+        router.push(`/firmware/audits/${audit.id}`);
+      } else {
+        refetch();
+      }
     } catch {
       // Ignored
     }

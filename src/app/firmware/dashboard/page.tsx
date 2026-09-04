@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   FirmwareHeader,
   FirmwareKpiCards,
@@ -23,6 +24,7 @@ import {
 } from 'lucide-react';
 
 export default function FirmwareDashboardPage() {
+  const router = useRouter();
   const [uploadOpen, setUploadOpen] = useState(false);
   const { stats, loading: statsLoading, refetch: refetchStats } = useFirmwareStats();
   const { assets, loading: assetsLoading, refetch: refetchAssets } = useFirmwareAssets();
@@ -34,8 +36,12 @@ export default function FirmwareDashboardPage() {
 
   const handleRunAudit = async (assetId: string) => {
     try {
-      await firmwareService.launchAudit(assetId, 'deep');
-      handleRefresh();
+      const audit = await firmwareService.launchAudit(assetId, 'deep');
+      if (audit?.id) {
+        router.push(`/firmware/audits/${audit.id}`);
+      } else {
+        handleRefresh();
+      }
     } catch {
       // Ignored
     }

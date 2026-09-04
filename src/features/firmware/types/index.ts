@@ -51,6 +51,7 @@ export interface FirmwareAudit {
   started_at?: string;
   completed_at?: string;
   duration_seconds?: number;
+  execution_logs?: Array<{ timestamp: string; stage: number; level: string; message: string }>;
   error_message?: string;
   created_at: string;
 }
