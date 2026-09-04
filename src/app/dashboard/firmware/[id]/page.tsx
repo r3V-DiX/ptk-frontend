@@ -24,6 +24,7 @@ import {
   useFirmwareMitigations,
   useFirmwareSbom,
 } from '@/features/firmware/hooks/useFirmware';
+import { firmwareService } from '@/features/firmware/services/firmware.service';
 import {
   FirmwareEntropyChart,
   FirmwareMitigationsTable,
@@ -74,7 +75,7 @@ export default function FirmwareAuditDetailPage() {
   };
 
   const handleOpenReport = () => {
-    window.open(`/api/v2/firmware/audits/${auditId}/report/html`, '_blank');
+    firmwareService.downloadReport(auditId, 'html');
   };
 
   return (

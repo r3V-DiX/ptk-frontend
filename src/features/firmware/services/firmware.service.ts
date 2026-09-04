@@ -64,9 +64,11 @@ export const firmwareService = {
    * Launch a new security audit for an asset
    */
   async launchAudit(assetId: string, profile: string = 'deep'): Promise<FirmwareAudit> {
-    const res = await apiClient.post<FirmwareAudit>(`/api/v2/firmware/assets/${assetId}/audits`, {
-      profile,
-    });
+    const res = await apiClient.post<FirmwareAudit>(
+      `/api/v2/firmware/assets/${assetId}/audits`,
+      { profile },
+      { timeout: 60_000 }
+    );
     return res.data;
   },
 
@@ -117,4 +119,36 @@ export const firmwareService = {
     const res = await apiClient.get<FirmwareSBOMPackage[]>(`/api/v2/firmware/audits/${auditId}/sbom`);
     return res.data;
   },
+
+  /**
+   * Download or preview audit reports & SBOM exports (HTML, CycloneDX, SPDX)
+   */
+  async downloadReport(auditId: string, format: 'html' | 'cyclonedx' | 'spdx'): Promise<void> {
+    const res = await apiClient.get(`/api/v2/firmware/audits/${auditId}/report/${format}`, {
+      responseType: 'blob',
+      timeout: 60_000,
+    });
+
+    const isHtml = format === 'html';
+    const contentType = isHtml ? 'text/html' : 'application/json';
+    const extension = isHtml ? 'html' : 'json';
+    const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: contentType });
+    const blobUrl = window.URL.createObjectURL(blob);
+
+    if (isHtml) {
+      window.open(blobUrl, '_blank', 'noopener');
+    } else {
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = `firmware_audit_${auditId.slice(-8)}_${format}.${extension}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    setTimeout(() => {
+      window.URL.revokeObjectURL(blobUrl);
+    }, 30_000);
+  },
 };
+

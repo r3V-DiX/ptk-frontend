@@ -95,24 +95,24 @@ export default function ReportsPage() {
                     <td className="py-3.5 px-5 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
-                          onClick={() => window.open(`/api/v2/firmware/audits/${a.id}/report/html`, '_blank')}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-xl transition-all shadow-2xs"
+                          onClick={() => firmwareService.downloadReport(a.id, 'html')}
+                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-xl transition-all shadow-2xs cursor-pointer"
                         >
                           <ExternalLink size={13} />
                           <span>Summary HTML</span>
                         </button>
 
                         <button
-                          onClick={() => window.open(`/api/v2/firmware/audits/${a.id}/report/cyclonedx`, '_blank')}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 rounded-xl transition-all shadow-2xs"
+                          onClick={() => firmwareService.downloadReport(a.id, 'cyclonedx')}
+                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 rounded-xl transition-all shadow-2xs cursor-pointer"
                         >
                           <Download size={13} />
                           <span>CycloneDX</span>
                         </button>
 
                         <button
-                          onClick={() => window.open(`/api/v2/firmware/audits/${a.id}/report/spdx`, '_blank')}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-400 hover:text-blue-300 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 rounded-xl transition-all shadow-2xs"
+                          onClick={() => firmwareService.downloadReport(a.id, 'spdx')}
+                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-400 hover:text-blue-300 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 rounded-xl transition-all shadow-2xs cursor-pointer"
                         >
                           <Download size={13} />
                           <span>SPDX</span>

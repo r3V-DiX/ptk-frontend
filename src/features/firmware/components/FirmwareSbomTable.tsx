@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Package, Download, Bug, Search, FileCode, CheckCircle2 } from 'lucide-react';
 import type { FirmwareSBOMPackage } from '../types';
+import { firmwareService } from '../services/firmware.service';
 
 interface FirmwareSbomTableProps {
   auditId: string;
@@ -24,11 +25,11 @@ export function FirmwareSbomTable({ auditId, packages, loading }: FirmwareSbomTa
   });
 
   const handleDownloadCycloneDX = () => {
-    window.open(`/api/v2/firmware/audits/${auditId}/report/cyclonedx`, '_blank');
+    firmwareService.downloadReport(auditId, 'cyclonedx');
   };
 
   const handleDownloadSPDX = () => {
-    window.open(`/api/v2/firmware/audits/${auditId}/report/spdx`, '_blank');
+    firmwareService.downloadReport(auditId, 'spdx');
   };
 
   return (
