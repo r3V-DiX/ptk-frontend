@@ -1,8 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Package, Info } from 'lucide-react';
-import { FirmwareSbomTable, AuditSelector } from '@/features/firmware/components';
+import {
+  FirmwareSbomTable,
+  AuditSelector,
+  FirmwareEmptyState,
+  FirmwareUploadModal,
+} from '@/features/firmware/components';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
 import type { FirmwareAudit, FirmwareAsset, FirmwareSBOMPackage } from '@/features/firmware/types';
 
@@ -12,8 +17,10 @@ export default function SbomPage() {
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [packages, setPackages] = useState<FirmwareSBOMPackage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
-  useEffect(() => {
+  const loadData = useCallback(() => {
+    setLoading(true);
     Promise.all([
       firmwareService.listAudits({ status: 'completed' }),
       firmwareService.listAssets().catch(() => []),
@@ -27,6 +34,10 @@ export default function SbomPage() {
       }
     });
   }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   useEffect(() => {
     if (!selectedAuditId) return;
@@ -78,14 +89,30 @@ export default function SbomPage() {
         </div>
       </div>
 
-      {/* Table Section */}
+      {/* Table Section or Empty State */}
       {selectedAuditId ? (
         <FirmwareSbomTable auditId={selectedAuditId} packages={packages} loading={loading} />
-      ) : (
-        <div className="p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)]">
-          {loading ? 'Loading component data...' : 'No completed audits found. Upload firmware to generate an SBOM.'}
+      ) : loading ? (
+        <div className="p-12 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)] font-mono flex items-center justify-center gap-2">
+          <span>Loading component data...</span>
         </div>
+      ) : (
+        <FirmwareEmptyState
+          icon={Package}
+          title="No Completed Audits Found"
+          description="Upload a firmware container or raw image to extract Software Bill of Materials (SBOM) packages (dpkg, opkg, apk, kernel) and match known CVE vulnerabilities."
+          actionLabel="Upload Firmware Image"
+          onUploadClick={() => setUploadOpen(true)}
+        />
       )}
+
+      {/* Upload Modal */}
+      <FirmwareUploadModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        onSuccess={loadData}
+      />
     </div>
   );
 }
+

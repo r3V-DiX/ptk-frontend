@@ -246,3 +246,39 @@ export interface ComplianceOverview {
   framework_averages: Record<string, number>;
   asset_evaluations: FirmwareComplianceMatrix[];
 }
+
+export interface ChunkedUploadInitRequest {
+  filename: string;
+  total_size: number;
+  chunk_size?: number;
+  vendor?: string;
+  device_model?: string;
+  version?: string;
+  architecture?: string;
+  auto_audit?: boolean;
+}
+
+export interface ChunkedUploadInitResponse {
+  upload_id: string;
+  chunk_size: number;
+  total_chunks: number;
+  expires_at: string;
+}
+
+export interface ChunkUploadResponse {
+  chunk_index: number;
+  status: string;
+  uploaded_chunks_count: number;
+  total_chunks: number;
+  progress_percent: number;
+}
+
+export interface ChunkedUploadStatusResponse {
+  upload_id: string;
+  status: string;
+  uploaded_chunks: number[];
+  missing_chunks: number[];
+  total_chunks: number;
+  progress_percent: number;
+}
+

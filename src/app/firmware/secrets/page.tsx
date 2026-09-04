@@ -1,8 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Key, Info } from 'lucide-react';
-import { FirmwareFindingsList, AuditSelector } from '@/features/firmware/components';
+import {
+  FirmwareFindingsList,
+  AuditSelector,
+  FirmwareEmptyState,
+  FirmwareUploadModal,
+} from '@/features/firmware/components';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
 import type { FirmwareAudit, FirmwareAsset, FirmwareFinding } from '@/features/firmware/types';
 
@@ -12,8 +17,10 @@ export default function SecretsPage() {
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [findings, setFindings] = useState<FirmwareFinding[]>([]);
   const [loading, setLoading] = useState(true);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
-  useEffect(() => {
+  const loadData = useCallback(() => {
+    setLoading(true);
     Promise.all([
       firmwareService.listAudits({ status: 'completed' }),
       firmwareService.listAssets().catch(() => []),
@@ -27,6 +34,10 @@ export default function SecretsPage() {
       }
     });
   }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   useEffect(() => {
     if (!selectedAuditId) return;
@@ -85,14 +96,30 @@ export default function SecretsPage() {
         </div>
       </div>
 
-      {/* Findings List Section */}
+      {/* Findings List Section or Empty State */}
       {selectedAuditId ? (
         <FirmwareFindingsList findings={findings} loading={loading} />
-      ) : (
-        <div className="p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)]">
-          {loading ? 'Loading secret findings...' : 'No completed audits found. Upload firmware to hunt for secrets.'}
+      ) : loading ? (
+        <div className="p-12 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)] font-mono flex items-center justify-center gap-2">
+          <span>Loading secret findings...</span>
         </div>
+      ) : (
+        <FirmwareEmptyState
+          icon={Key}
+          title="No Completed Audits Found"
+          description="Upload a firmware binary or container filesystem to hunt for hardcoded credentials, shadow hashes ($1$, $5$, $6$, DES), RSA private keys, and cloud API tokens."
+          actionLabel="Upload Firmware Image"
+          onUploadClick={() => setUploadOpen(true)}
+        />
       )}
+
+      {/* Upload Modal */}
+      <FirmwareUploadModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        onSuccess={loadData}
+      />
     </div>
   );
 }
+

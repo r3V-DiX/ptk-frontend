@@ -31,12 +31,18 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
 
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadedBytes, setUploadedBytes] = useState(0);
+  const [totalBytes, setTotalBytes] = useState(0);
+  const [uploadSpeed, setUploadSpeed] = useState(0);
+  const [chunkStatus, setChunkStatus] = useState<{ current: number; total: number }>({ current: 0, total: 0 });
+  const [uploadStage, setUploadStage] = useState<'init' | 'uploading' | 'finalizing' | 'complete'>('init');
   const [error, setError] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const modalRef = useRef<HTMLDivElement | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -69,6 +75,12 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
       setError(null);
       setUploading(false);
       setUploadProgress(0);
+      setUploadedBytes(0);
+      setTotalBytes(0);
+      setUploadSpeed(0);
+      setChunkStatus({ current: 0, total: 0 });
+      setUploadStage('init');
+      abortControllerRef.current = null;
     }
   }, [open]);
 
@@ -94,6 +106,15 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
+  const handleCancelUpload = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    setUploading(false);
+    setUploadProgress(0);
+    setError('Upload cancelled.');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) {
@@ -104,24 +125,34 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
     try {
       setUploading(true);
       setError(null);
-      setUploadProgress(20);
+      setUploadProgress(0);
+      setUploadedBytes(0);
+      setTotalBytes(file.size);
+      setUploadStage('init');
 
-      const progressInterval = setInterval(() => {
-        setUploadProgress((prev) => (prev < 85 ? prev + 15 : prev));
-      }, 300);
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
 
-      const formData = new FormData();
-      formData.append('file', file);
-      if (vendor.trim()) formData.append('vendor', vendor.trim());
-      if (deviceModel.trim()) formData.append('device_model', deviceModel.trim());
-      if (version.trim()) formData.append('version', version.trim());
-      if (architecture && architecture !== 'Auto-Detect') formData.append('architecture', architecture);
-      formData.append('auto_audit', autoAudit ? 'true' : 'false');
+      const asset = await firmwareService.uploadFirmwareChunked({
+        file,
+        vendor: vendor.trim() || undefined,
+        deviceModel: deviceModel.trim() || undefined,
+        version: version.trim() || undefined,
+        architecture: architecture && architecture !== 'Auto-Detect' ? architecture : undefined,
+        autoAudit,
+        onProgress: (info) => {
+          setUploadProgress(info.percent);
+          setUploadedBytes(info.bytesUploaded);
+          setTotalBytes(info.totalBytes);
+          setUploadSpeed(info.speedBytesPerSec);
+          setChunkStatus({ current: info.chunkIndex, total: info.totalChunks });
+          setUploadStage(info.stage);
+        },
+        signal: controller.signal,
+      });
 
-      const asset = await firmwareService.uploadFirmware(formData);
-
-      clearInterval(progressInterval);
       setUploadProgress(100);
+      setUploadStage('complete');
 
       setTimeout(() => {
         onSuccess();
@@ -129,9 +160,13 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
         if (asset?.last_audit_id) {
           router.push(`/firmware/audits/${asset.last_audit_id}`);
         }
-      }, 300);
+      }, 400);
     } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || 'Failed to upload firmware binary');
+      if (err.message === 'Upload cancelled by user' || err.name === 'CanceledError') {
+        setError('Upload cancelled.');
+      } else {
+        setError(err?.response?.data?.detail || err?.message || 'Failed to upload firmware binary');
+      }
       setUploading(false);
       setUploadProgress(0);
     }
@@ -139,7 +174,24 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
 
   const formatFileSize = (bytes: number) => {
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  };
+
+  const formatSpeed = (bytesPerSec: number) => {
+    if (!bytesPerSec || bytesPerSec <= 0) return '';
+    if (bytesPerSec < 1024 * 1024) return `${(bytesPerSec / 1024).toFixed(0)} KB/s`;
+    return `${(bytesPerSec / (1024 * 1024)).toFixed(1)} MB/s`;
+  };
+
+  const calculateEta = () => {
+    if (!uploadSpeed || uploadSpeed <= 0 || !totalBytes || uploadedBytes >= totalBytes) return null;
+    const remainingBytes = totalBytes - uploadedBytes;
+    const remainingSeconds = Math.ceil(remainingBytes / uploadSpeed);
+    if (remainingSeconds < 60) return `${remainingSeconds}s remaining`;
+    const minutes = Math.floor(remainingSeconds / 60);
+    const secs = remainingSeconds % 60;
+    return `${minutes}m ${secs}s remaining`;
   };
 
   if (!open || !mounted) return null;
@@ -310,7 +362,7 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
                   className="text-[10px] text-[var(--text-muted)] mt-0.5 m-0"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  .bin, .img, .hex, .tar.gz, .zip, .qcow2 (Max 1 GB)
+                  .bin, .img, .hex, .tar.gz, .zip, .qcow2 (Up to 4 GB+ Chunked)
                 </p>
               </div>
             )}
@@ -438,21 +490,43 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
             </label>
           </div>
 
-          {/* Upload Progress Bar */}
+          {/* Real-time Chunked Upload Progress Card */}
           {uploading && (
-            <div className="space-y-1 pt-0.5 animate-in fade-in">
+            <div
+              className="p-3.5 rounded-xl border border-indigo-500/30 bg-indigo-500/5 space-y-2.5 animate-in fade-in"
+              style={{ borderColor: 'rgba(99, 102, 241, 0.3)' }}
+            >
               <div className="flex items-center justify-between text-[11px] font-mono">
-                <span className="text-indigo-500 font-medium flex items-center gap-1.5">
-                  <span className="size-1.5 rounded-full bg-indigo-500 animate-ping" />
-                  Uploading binary...
-                </span>
-                <span className="text-[var(--text-secondary)] font-bold">{uploadProgress}%</span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="size-2 rounded-full bg-indigo-500 animate-ping shrink-0" />
+                  <span className="text-indigo-500 font-semibold truncate">
+                    {uploadStage === 'init' && 'Initializing chunked session...'}
+                    {uploadStage === 'uploading' &&
+                      `Streaming chunk ${chunkStatus.current} of ${chunkStatus.total}...`}
+                    {uploadStage === 'finalizing' && 'Verifying SHA-256 integrity & finalizing...'}
+                    {uploadStage === 'complete' && 'Firmware registered successfully!'}
+                  </span>
+                </div>
+                <span className="text-[var(--text-primary)] font-bold shrink-0">{uploadProgress}%</span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
+
+              {/* Progress Bar */}
+              <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
                 <div
-                  className="h-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-300"
+                  className="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-indigo-600 transition-all duration-200"
                   style={{ width: `${uploadProgress}%` }}
                 />
+              </div>
+
+              {/* Byte Counts & Speed / ETA Footer */}
+              <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)] pt-0.5">
+                <span>
+                  {formatFileSize(uploadedBytes)} / {formatFileSize(totalBytes)}
+                </span>
+                <span>
+                  {formatSpeed(uploadSpeed)}
+                  {calculateEta() ? ` • ~${calculateEta()}` : ''}
+                </span>
               </div>
             </div>
           )}
@@ -462,19 +536,29 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
             className="flex items-center justify-end gap-2 pt-2.5 border-t border-[var(--border-subtle)]"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={uploading}
-              className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border-default)] transition-colors cursor-pointer disabled:opacity-50"
-              style={{
-                backgroundColor: 'var(--bg-elevated)',
-                borderColor: 'var(--border-default)',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              Cancel
-            </button>
+            {uploading ? (
+              <button
+                type="button"
+                onClick={handleCancelUpload}
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+              >
+                Cancel Upload
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border-default)] transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: 'var(--border-default)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                Cancel
+              </button>
+            )}
+
             <button
               type="submit"
               disabled={uploading || !file}
@@ -483,7 +567,9 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
               {uploading ? (
                 <>
                   <div className="size-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Processing...</span>
+                  <span>
+                    {uploadStage === 'finalizing' ? 'Assembling Binary...' : 'Uploading...'}
+                  </span>
                 </>
               ) : (
                 <>

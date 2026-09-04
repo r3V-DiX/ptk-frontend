@@ -6,13 +6,17 @@ import {
   FirmwareHeader,
   FirmwareAssetTable,
   FirmwareUploadModal,
+  FirmwareConfirmModal,
 } from '@/features/firmware/components';
 import { useFirmwareAssets } from '@/features/firmware/hooks/useFirmware';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
+import type { FirmwareAsset } from '@/features/firmware/types';
 
 export default function FirmwareAssetsPage() {
   const router = useRouter();
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [assetToDelete, setAssetToDelete] = useState<FirmwareAsset | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const { assets, loading, refetch } = useFirmwareAssets();
 
   const handleRunAudit = async (assetId: string) => {
@@ -28,13 +32,22 @@ export default function FirmwareAssetsPage() {
     }
   };
 
-  const handleDeleteAsset = async (assetId: string) => {
-    if (!confirm('Are you sure you want to delete this firmware binary and its audit records?')) return;
+  const handlePromptDelete = (assetId: string) => {
+    const target = assets.find((a) => a.id === assetId) || { id: assetId, filename: 'firmware.bin' } as FirmwareAsset;
+    setAssetToDelete(target);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!assetToDelete) return;
     try {
-      await firmwareService.deleteAsset(assetId);
+      setIsDeleting(true);
+      await firmwareService.deleteAsset(assetToDelete.id);
+      setAssetToDelete(null);
       refetch();
     } catch {
       // Ignored
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -50,7 +63,7 @@ export default function FirmwareAssetsPage() {
         assets={assets}
         loading={loading}
         onRunAudit={handleRunAudit}
-        onDelete={handleDeleteAsset}
+        onDelete={handlePromptDelete}
       />
 
       <FirmwareUploadModal
@@ -58,6 +71,19 @@ export default function FirmwareAssetsPage() {
         onClose={() => setUploadOpen(false)}
         onSuccess={refetch}
       />
+
+      <FirmwareConfirmModal
+        open={!!assetToDelete}
+        onClose={() => setAssetToDelete(null)}
+        onConfirm={handleConfirmDelete}
+        isPending={isDeleting}
+        title="Delete Firmware Binary & Audits"
+        description="Permanently delete this firmware image from the secure vault. All associated rootfs workspaces, checksec mitigations, CVE SBOM records, and compliance evaluation findings will also be purged."
+        itemName={assetToDelete?.original_filename || assetToDelete?.filename}
+        itemSubtitle={`Asset ID: ${assetToDelete?.id}`}
+        confirmLabel="Delete Asset"
+      />
     </div>
   );
 }
+

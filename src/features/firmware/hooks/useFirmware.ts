@@ -66,10 +66,11 @@ export function useFirmwareAssets(filters?: { vendor?: string; architecture?: st
   return { assets, loading, error, refetch: fetchAssets };
 }
 
-export function useFirmwareAudit(auditId?: string, options: { poll: boolean } = { poll: true }) {
+export function useFirmwareAudit(auditId?: string, options: { poll?: boolean; stream?: boolean } = { poll: true, stream: true }) {
   const [audit, setAudit] = useState<FirmwareAudit | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isStreaming, setIsStreaming] = useState(false);
 
   const fetchAudit = useCallback(async () => {
     if (!auditId) return;
@@ -88,21 +89,119 @@ export function useFirmwareAudit(auditId?: string, options: { poll: boolean } = 
     fetchAudit();
   }, [fetchAudit]);
 
-  // Live polling while in progress
+  // Real-Time Server-Sent Events (SSE) Stream with graceful fallback
   useEffect(() => {
-    if (!options.poll || !auditId) return;
-    if (audit?.status === 'completed' || audit?.status === 'failed' || audit?.status === 'cancelled') {
+    if (!auditId) return;
+    const isTerminal = audit?.status === 'completed' || audit?.status === 'failed' || audit?.status === 'cancelled';
+    if (isTerminal) {
+      setIsStreaming(false);
       return;
     }
 
-    const timer = setInterval(() => {
-      fetchAudit();
-    }, 2500);
+    if (options.stream === false) {
+      return;
+    }
 
-    return () => clearInterval(timer);
-  }, [options.poll, auditId, audit?.status, fetchAudit]);
+    let eventSource: EventSource | null = null;
+    let fallbackTimer: NodeJS.Timeout | null = null;
 
-  return { audit, loading, error, refetch: fetchAudit };
+    const startPollingFallback = () => {
+      if (options.poll === false || fallbackTimer) return;
+      fallbackTimer = setInterval(() => {
+        fetchAudit();
+      }, 2500);
+    };
+
+    try {
+      const streamUrl = firmwareService.getAuditStreamUrl(auditId);
+      eventSource = new EventSource(streamUrl, { withCredentials: true });
+
+      eventSource.onopen = () => {
+        setIsStreaming(true);
+        if (fallbackTimer) {
+          clearInterval(fallbackTimer);
+          fallbackTimer = null;
+        }
+      };
+
+      eventSource.addEventListener('snapshot', (event: MessageEvent) => {
+        try {
+          const snapshot = JSON.parse(event.data);
+          setAudit((prev) => (prev ? { ...prev, ...snapshot } : snapshot));
+        } catch {
+          // Ignored
+        }
+      });
+
+      eventSource.addEventListener('stage_change', (event: MessageEvent) => {
+        try {
+          const data = JSON.parse(event.data);
+          setAudit((prev) => (prev ? { ...prev, ...data } : prev));
+        } catch {
+          // Ignored
+        }
+      });
+
+      eventSource.addEventListener('log', (event: MessageEvent) => {
+        try {
+          const logEntry = JSON.parse(event.data);
+          setAudit((prev) => {
+            if (!prev) return prev;
+            const existingLogs = prev.execution_logs || [];
+            return {
+              ...prev,
+              execution_logs: [...existingLogs, logEntry],
+            };
+          });
+        } catch {
+          // Ignored
+        }
+      });
+
+      eventSource.addEventListener('completed', (event: MessageEvent) => {
+        try {
+          const data = JSON.parse(event.data);
+          setAudit((prev) => (prev ? { ...prev, ...data, status: 'completed' } : prev));
+        } catch {
+          fetchAudit();
+        }
+        setIsStreaming(false);
+        eventSource?.close();
+      });
+
+      eventSource.addEventListener('failed', (event: MessageEvent) => {
+        try {
+          const data = JSON.parse(event.data);
+          setAudit((prev) => (prev ? { ...prev, ...data, status: 'failed' } : prev));
+        } catch {
+          fetchAudit();
+        }
+        setIsStreaming(false);
+        eventSource?.close();
+      });
+
+      eventSource.onerror = () => {
+        setIsStreaming(false);
+        eventSource?.close();
+        startPollingFallback();
+      };
+    } catch {
+      setIsStreaming(false);
+      startPollingFallback();
+    }
+
+    return () => {
+      setIsStreaming(false);
+      if (eventSource) {
+        eventSource.close();
+      }
+      if (fallbackTimer) {
+        clearInterval(fallbackTimer);
+      }
+    };
+  }, [auditId, audit?.status, options.stream, options.poll, fetchAudit]);
+
+  return { audit, loading, error, isStreaming, refetch: fetchAudit };
 }
 
 export function useFirmwareEntropy(auditId?: string) {

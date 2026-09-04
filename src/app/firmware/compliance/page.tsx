@@ -15,13 +15,16 @@ import {
   Activity,
 } from 'lucide-react';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
+import { AuditSelector, FirmwareEmptyState, FirmwareUploadModal } from '@/features/firmware/components';
 import type {
+  FirmwareAsset,
   FirmwareAudit,
   FirmwareComplianceMatrix,
 } from '@/features/firmware/types';
 
 export default function FirmwareCompliancePage() {
   const [audits, setAudits] = useState<FirmwareAudit[]>([]);
+  const [assets, setAssets] = useState<FirmwareAsset[]>([]);
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [complianceMatrix, setComplianceMatrix] = useState<FirmwareComplianceMatrix | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -30,16 +33,20 @@ export default function FirmwareCompliancePage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [search, setSearch] = useState<string>('');
   const [expandedClauses, setExpandedClauses] = useState<Record<string, boolean>>({});
+  const [uploadOpen, setUploadOpen] = useState<boolean>(false);
 
-  // 1. Fetch completed audits on mount
-  useEffect(() => {
+  // 1. Fetch completed audits and assets on mount
+  const loadData = () => {
     setLoading(true);
-    firmwareService
-      .listAudits({ status: 'completed' })
-      .then((res) => {
-        setAudits(res);
-        if (res.length > 0) {
-          setSelectedAuditId(res[0].id);
+    Promise.all([
+      firmwareService.listAudits({ status: 'completed' }),
+      firmwareService.listAssets().catch(() => []),
+    ])
+      .then(([auditsRes, assetsRes]) => {
+        setAudits(auditsRes);
+        setAssets(assetsRes);
+        if (auditsRes.length > 0) {
+          setSelectedAuditId(auditsRes[0].id);
         } else {
           setLoading(false);
         }
@@ -47,6 +54,10 @@ export default function FirmwareCompliancePage() {
       .catch(() => {
         setLoading(false);
       });
+  };
+
+  useEffect(() => {
+    loadData();
   }, []);
 
   // 2. Fetch compliance evaluation when selected audit changes
@@ -153,20 +164,12 @@ export default function FirmwareCompliancePage() {
         {/* Audit Selector & Actions */}
         <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">
           {audits.length > 0 && (
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-[var(--text-secondary)]">Audit Target:</span>
-              <select
-                value={selectedAuditId}
-                onChange={(e) => setSelectedAuditId(e.target.value)}
-                className="px-3 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 shadow-2xs font-mono transition-colors"
-              >
-                {audits.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.id} (Risk: {a.risk_score ?? 0}/100)
-                  </option>
-                ))}
-              </select>
-            </div>
+            <AuditSelector
+              audits={audits}
+              assets={assets}
+              selectedAuditId={selectedAuditId}
+              onSelectAuditId={setSelectedAuditId}
+            />
           )}
 
           <button
@@ -182,14 +185,24 @@ export default function FirmwareCompliancePage() {
         </div>
       </div>
 
-      {/* ── 2. KPI Score Cards ────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
-        {/* Overall Readiness Score */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
-                <Activity size={18} strokeWidth={2.2} />
+      {!loading && audits.length === 0 ? (
+        <FirmwareEmptyState
+          icon={ShieldCheck}
+          title="No Completed Audits Found"
+          description="Upload a firmware binary or container image to evaluate compliance against EU CRA, NIST IR 8259A, ETSI EN 303 645, OWASP IoT Top 10, ISA/IEC 62443, and ISO 27402."
+          actionLabel="Upload Firmware Image"
+          onUploadClick={() => setUploadOpen(true)}
+        />
+      ) : (
+        <>
+          {/* ── 2. KPI Score Cards ────────────────────────────────────────── */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+            {/* Overall Readiness Score */}
+            <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
+                    <Activity size={18} strokeWidth={2.2} />
               </div>
               <div>
                 <span className="text-sm font-bold text-[var(--text-primary)] block">Readiness Score</span>
@@ -531,12 +544,20 @@ export default function FirmwareCompliancePage() {
 
                             {/* Remediation Guidance */}
                             {clause.remediation && (
-                              <div className="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-300">
-                                <div className="flex items-center gap-1.5 font-bold text-xs text-indigo-400 mb-1">
-                                  <ShieldCheck size={14} />
-                                  <span>Actionable Regulatory Remediation Guidance</span>
+                              <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/5 overflow-hidden shadow-xs">
+                                <div className="px-3.5 py-2 bg-indigo-500/10 border-b border-indigo-500/20 flex items-center gap-2">
+                                  <div className="size-5 rounded-md bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                                    <ShieldCheck size={13} strokeWidth={2.5} />
+                                  </div>
+                                  <span className="font-mono font-bold text-xs text-indigo-700 dark:text-indigo-300 tracking-wide uppercase">
+                                    Actionable Regulatory Remediation Guidance
+                                  </span>
                                 </div>
-                                <p className="text-[11px] font-mono leading-relaxed m-0">{clause.remediation}</p>
+                                <div className="p-3.5 bg-[var(--bg-card)]">
+                                  <p className="text-xs text-[var(--text-primary)] font-normal leading-relaxed m-0 whitespace-pre-wrap">
+                                    {clause.remediation}
+                                  </p>
+                                </div>
                               </div>
                             )}
                           </div>
@@ -550,6 +571,15 @@ export default function FirmwareCompliancePage() {
           ))}
         </div>
       )}
+        </>
+      )}
+
+      {/* Upload Modal */}
+      <FirmwareUploadModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        onSuccess={loadData}
+      />
     </div>
   );
 }

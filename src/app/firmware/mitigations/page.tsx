@@ -1,8 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { ShieldCheck, Info } from 'lucide-react';
-import { FirmwareMitigationsTable, AuditSelector } from '@/features/firmware/components';
+import {
+  FirmwareMitigationsTable,
+  AuditSelector,
+  FirmwareEmptyState,
+  FirmwareUploadModal,
+} from '@/features/firmware/components';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
 import type { FirmwareAudit, FirmwareAsset, FirmwareBinaryMitigation } from '@/features/firmware/types';
 
@@ -12,8 +17,10 @@ export default function MitigationsPage() {
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [mitigations, setMitigations] = useState<FirmwareBinaryMitigation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
-  useEffect(() => {
+  const loadData = useCallback(() => {
+    setLoading(true);
     Promise.all([
       firmwareService.listAudits({ status: 'completed' }),
       firmwareService.listAssets().catch(() => []),
@@ -27,6 +34,10 @@ export default function MitigationsPage() {
       }
     });
   }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   useEffect(() => {
     if (!selectedAuditId) return;
@@ -78,14 +89,30 @@ export default function MitigationsPage() {
         </div>
       </div>
 
-      {/* Table Section */}
+      {/* Table Section or Empty State */}
       {selectedAuditId ? (
         <FirmwareMitigationsTable mitigations={mitigations} loading={loading} />
-      ) : (
-        <div className="p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)]">
-          {loading ? 'Loading mitigations data...' : 'No completed audits found. Upload firmware to audit binary mitigations.'}
+      ) : loading ? (
+        <div className="p-12 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)] font-mono flex items-center justify-center gap-2">
+          <span>Loading mitigations data...</span>
         </div>
+      ) : (
+        <FirmwareEmptyState
+          icon={ShieldCheck}
+          title="No Completed Audits Found"
+          description="Upload a firmware binary or container image to audit compiler exploit mitigations (Stack Canaries, NX/DEP, PIE, and RELRO) across all extracted ELF binaries."
+          actionLabel="Upload Firmware Image"
+          onUploadClick={() => setUploadOpen(true)}
+        />
       )}
+
+      {/* Upload Modal */}
+      <FirmwareUploadModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        onSuccess={loadData}
+      />
     </div>
   );
 }
+

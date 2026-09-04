@@ -18,6 +18,7 @@ import type { FirmwareAudit } from '../types';
 
 interface FirmwareLiveExecutionViewProps {
   audit: FirmwareAudit | null;
+  isStreaming?: boolean;
   onRefresh?: () => void;
 }
 
@@ -66,7 +67,7 @@ const STAGES = [
   },
 ];
 
-export function FirmwareLiveExecutionView({ audit }: FirmwareLiveExecutionViewProps) {
+export function FirmwareLiveExecutionView({ audit, isStreaming = false }: FirmwareLiveExecutionViewProps) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const logTerminalRef = useRef<HTMLDivElement>(null);
 
@@ -243,8 +244,8 @@ export function FirmwareLiveExecutionView({ audit }: FirmwareLiveExecutionViewPr
             </span>
           </div>
           <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--text-muted)]">
-            <span className="size-1.5 rounded-full bg-emerald-400 animate-ping" />
-            <span>Streaming live events</span>
+            <span className={`size-1.5 rounded-full ${isStreaming ? 'bg-emerald-400 animate-ping' : 'bg-indigo-400'}`} />
+            <span>{isStreaming ? 'Live SSE Stream (Sub-second)' : 'Telemetry Active'}</span>
           </div>
         </div>
 
