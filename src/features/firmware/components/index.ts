@@ -1,0 +1,12 @@
+/**
+ * src/features/firmware/components/index.ts
+ */
+
+export * from './FirmwareHeader';
+export * from './FirmwareKpiCards';
+export * from './FirmwareUploadModal';
+export * from './FirmwareAssetTable';
+export * from './FirmwareEntropyChart';
+export * from './FirmwareMitigationsTable';
+export * from './FirmwareFindingsList';
+export * from './FirmwareSbomTable';
