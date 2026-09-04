@@ -1,24 +1,144 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { FileText, Download, ExternalLink } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  FileText,
+  Download,
+  ExternalLink,
+  Search,
+  Cpu,
+  ShieldCheck,
+  ShieldAlert,
+  Copy,
+  Check,
+  Calendar,
+  Layers,
+  Sparkles,
+  RefreshCw,
+  Archive,
+  FolderArchive,
+} from 'lucide-react';
+import Link from 'next/link';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
-import type { FirmwareAudit } from '@/features/firmware/types';
+import { FirmwareEmptyState, FirmwareUploadModal } from '@/features/firmware/components';
+import type { FirmwareAudit, FirmwareAsset } from '@/features/firmware/types';
 
 export default function ReportsPage() {
   const [audits, setAudits] = useState<FirmwareAudit[]>([]);
+  const [assets, setAssets] = useState<FirmwareAsset[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [downloading, setDownloading] = useState<Record<string, boolean>>({});
+  const [downloadingAll, setDownloadingAll] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
+
+  const loadData = () => {
+    setLoading(true);
+    Promise.all([
+      firmwareService.listAudits({ status: 'completed' }),
+      firmwareService.listAssets().catch(() => []),
+    ])
+      .then(([auditsRes, assetsRes]) => {
+        setAudits(auditsRes);
+        setAssets(assetsRes);
+        setLoading(false);
+      })
+      .catch(() => {
+        setLoading(false);
+      });
+  };
 
   useEffect(() => {
-    firmwareService.listAudits({ status: 'completed' }).then((res) => {
-      setAudits(res);
-      setLoading(false);
-    });
+    loadData();
   }, []);
+
+  const assetMap = useMemo(() => {
+    const map = new Map<string, FirmwareAsset>();
+    assets.forEach((a) => map.set(a.id, a));
+    return map;
+  }, [assets]);
+
+  const handleCopyId = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(id);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const handleDownload = async (auditId: string, format: 'html' | 'cyclonedx' | 'spdx') => {
+    const key = `${auditId}-${format}`;
+    try {
+      setDownloading((prev) => ({ ...prev, [key]: true }));
+      await firmwareService.downloadReport(auditId, format);
+    } catch (err) {
+      console.error('Failed to download report:', err);
+    } finally {
+      setDownloading((prev) => ({ ...prev, [key]: false }));
+    }
+  };
+
+  const handleDownloadBundle = async (auditId: string) => {
+    const key = `${auditId}-bundle`;
+    try {
+      setDownloading((prev) => ({ ...prev, [key]: true }));
+      await firmwareService.downloadReportBundle(auditId);
+    } catch (err) {
+      console.error('Failed to download report bundle:', err);
+    } finally {
+      setDownloading((prev) => ({ ...prev, [key]: false }));
+    }
+  };
+
+  const handleDownloadAllBundles = async () => {
+    if (audits.length === 0 || downloadingAll) return;
+    setDownloadingAll(true);
+    try {
+      for (const audit of audits) {
+        await firmwareService.downloadReportBundle(audit.id);
+        // Small pause between multiple browser downloads
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+    } catch (err) {
+      console.error('Failed batch bundle download:', err);
+    } finally {
+      setDownloadingAll(false);
+    }
+  };
+
+  const filteredAudits = useMemo(() => {
+    const q = search.toLowerCase().trim();
+    if (!q) return audits;
+
+    return audits.filter((audit) => {
+      const asset = audit.asset || assetMap.get(audit.asset_id);
+      const auditId = audit.id.toLowerCase();
+      const vendor = (asset?.vendor || '').toLowerCase();
+      const model = (asset?.device_model || '').toLowerCase();
+      const version = (asset?.version || '').toLowerCase();
+      const filename = (asset?.filename || asset?.original_filename || '').toLowerCase();
+      const arch = (asset?.architecture || '').toLowerCase();
+
+      return (
+        auditId.includes(q) ||
+        vendor.includes(q) ||
+        model.includes(q) ||
+        version.includes(q) ||
+        filename.includes(q) ||
+        arch.includes(q)
+      );
+    });
+  }, [audits, assetMap, search]);
+
+  const formatFileSize = (bytes?: number) => {
+    if (!bytes) return '—';
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
 
   return (
     <div className="flex flex-col gap-6 w-full pb-20">
-      {/* Top Header Card */}
+      {/* ── 1. Top Header Hero Card ─────────────────────────────────────── */}
       <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div className="space-y-1.5">
           <div className="flex items-center gap-3">
@@ -27,105 +147,300 @@ export default function ReportsPage() {
             </div>
             <div>
               <h1 className="text-2xl sm:text-[28px] font-black tracking-tight text-[var(--text-primary)] m-0">
-                Reports & Exports
+                Reports &amp; Regulatory Exports
               </h1>
               <p className="text-xs sm:text-[13px] text-[var(--text-muted)] m-0">
-                Download summary reports and SBOM files in standard formats
+                Download executive audit summaries, CycloneDX 1.5 SBOMs, and SPDX 2.3 packages
               </p>
             </div>
           </div>
         </div>
+
+        <div className="flex items-center gap-3 self-start sm:self-auto">
+          {audits.length > 0 && (
+            <button
+              type="button"
+              onClick={handleDownloadAllBundles}
+              disabled={downloadingAll || loading}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-md shadow-purple-600/20 transition-all cursor-pointer disabled:opacity-50"
+              title="Download full deliverable ZIP packages (HTML + CycloneDX + SPDX + Compliance) for all completed audits"
+            >
+              <FolderArchive size={14} className={downloadingAll ? 'animate-bounce' : ''} />
+              <span>{downloadingAll ? 'Downloading Bundles...' : 'Download All Bundles (ZIP)'}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={loadData}
+            disabled={loading}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw size={13} className={loading ? 'animate-spin text-indigo-400' : 'text-[var(--text-muted)]'} />
+            <span>Refresh Audits</span>
+          </button>
+        </div>
       </div>
 
-      {/* Reports Table Card */}
-      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs min-w-[640px]">
-            <thead>
-              <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/40 text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
-                <th className="py-3.5 px-5">Audit ID</th>
-                <th className="py-3.5 px-5">Completed Date</th>
-                <th className="py-3.5 px-5">Risk Score</th>
-                <th className="py-3.5 px-5">Findings & Secrets</th>
-                <th className="py-3.5 px-5 text-right">Available Exports</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)]">
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="py-12 text-center text-[var(--text-muted)]">
-                    Loading reports...
-                  </td>
+      {/* ── 2. Filter & Search Toolbar ──────────────────────────────────── */}
+      <div className="p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-md">
+          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+          <input
+            type="text"
+            placeholder="Search by vendor, model, firmware filename, or audit ID..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors"
+          />
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] font-mono">
+          <span>
+            Showing <strong className="text-[var(--text-primary)]">{filteredAudits.length}</strong> of{' '}
+            <strong className="text-[var(--text-primary)]">{audits.length}</strong> completed reports
+          </span>
+        </div>
+      </div>
+
+      {/* ── 3. Reports Table Card or Empty State ───────────────────────── */}
+      {!loading && audits.length === 0 ? (
+        <FirmwareEmptyState
+          icon={FileText}
+          title="No Completed Reports Found"
+          description="Upload firmware binaries and run security audits to generate compliance deliverables, CycloneDX 1.5 SBOMs, and SPDX 2.3 packages."
+          actionLabel="Upload Firmware Image"
+          onUploadClick={() => setUploadOpen(true)}
+        />
+      ) : (
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs min-w-[840px]">
+              <thead>
+                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/50 text-[11px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                  <th className="py-3.5 px-5">Target Device &amp; Binary</th>
+                  <th className="py-3.5 px-5">Completed Date</th>
+                  <th className="py-3.5 px-5">Risk Posture</th>
+                  <th className="py-3.5 px-5">Findings &amp; Secrets</th>
+                  <th className="py-3.5 px-5 text-right">Download Deliverables</th>
                 </tr>
-              ) : audits.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-12 text-center text-[var(--text-muted)]">
-                    No completed audits found.
-                  </td>
-                </tr>
-              ) : (
-                audits.map((a) => (
-                  <tr key={a.id} className="hover:bg-[var(--bg-hover)] transition-colors">
-                    <td className="py-3.5 px-5 font-mono font-medium text-[var(--text-primary)]">
-                      {a.id}
-                    </td>
-
-                    <td className="py-3.5 px-5 text-[var(--text-secondary)]">
-                      {a.completed_at ? new Date(a.completed_at).toLocaleDateString() : '-'}
-                    </td>
-
-                    <td className="py-3.5 px-5">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
-                          a.risk_score >= 70
-                            ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
-                            : a.risk_score >= 40
-                            ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                            : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                        }`}
-                      >
-                        {a.risk_score} / 100
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-5 text-[var(--text-secondary)]">
-                      <span>{a.total_findings} findings</span> • <span className="text-rose-400 font-medium">{a.secrets_count} secrets</span>
-                    </td>
-
-                    <td className="py-3.5 px-5 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => firmwareService.downloadReport(a.id, 'html')}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-xl transition-all shadow-2xs cursor-pointer"
-                        >
-                          <ExternalLink size={13} />
-                          <span>Summary HTML</span>
-                        </button>
-
-                        <button
-                          onClick={() => firmwareService.downloadReport(a.id, 'cyclonedx')}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 rounded-xl transition-all shadow-2xs cursor-pointer"
-                        >
-                          <Download size={13} />
-                          <span>CycloneDX</span>
-                        </button>
-
-                        <button
-                          onClick={() => firmwareService.downloadReport(a.id, 'spdx')}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-400 hover:text-blue-300 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 rounded-xl transition-all shadow-2xs cursor-pointer"
-                        >
-                          <Download size={13} />
-                          <span>SPDX</span>
-                        </button>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)] font-sans">
+                {loading ? (
+                  <tr>
+                    <td colSpan={5} className="py-16 text-center text-[var(--text-muted)]">
+                      <div className="flex flex-col items-center justify-center gap-3">
+                        <div className="size-8 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
+                        <span className="font-mono text-xs">Resolving audit metadata and export registries...</span>
                       </div>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : filteredAudits.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-16 text-center text-[var(--text-muted)]">
+                      <div className="flex flex-col items-center justify-center gap-2">
+                        <FileText size={32} className="text-[var(--text-muted)]/50 mb-1" />
+                        <p className="font-bold text-sm text-[var(--text-primary)] m-0">No Matching Reports Found</p>
+                        <p className="text-xs text-[var(--text-muted)] m-0">
+                          Try adjusting your search criteria.
+                        </p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  filteredAudits.map((a) => {
+                    const asset = a.asset || assetMap.get(a.asset_id);
+                    const hasVendorModel = asset && (asset.vendor !== 'Generic' || asset.device_model !== 'Embedded Device');
+                    const deviceTitle = hasVendorModel
+                      ? `${asset.vendor} ${asset.device_model} (v${asset.version || '1.0'})`
+                      : asset?.filename || asset?.original_filename || a.id;
+
+                    const isHtmlDownloading = downloading[`${a.id}-html`];
+                    const isCycloneDownloading = downloading[`${a.id}-cyclonedx`];
+                    const isSpdxDownloading = downloading[`${a.id}-spdx`];
+                    const isBundleDownloading = downloading[`${a.id}-bundle`];
+
+                    return (
+                      <tr key={a.id} className="hover:bg-[var(--bg-elevated)]/40 transition-colors">
+                        {/* Device Identity Column */}
+                        <td className="py-4 px-5">
+                          <div className="flex items-start gap-3">
+                            <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500/15 to-violet-500/20 border border-indigo-500/30 text-indigo-400 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                              <Cpu size={18} strokeWidth={2.2} />
+                            </div>
+
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <Link
+                                  href={`/firmware/audits/${a.id}`}
+                                  className="font-bold text-xs sm:text-[13px] text-[var(--text-primary)] hover:text-indigo-400 transition-colors truncate max-w-sm"
+                                >
+                                  {deviceTitle}
+                                </Link>
+
+                                {asset?.architecture && asset.architecture !== 'Unknown' && (
+                                  <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                                    {asset.architecture}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)] font-mono flex-wrap">
+                                <span className="truncate max-w-xs">{asset?.original_filename || asset?.filename || 'firmware.bin'}</span>
+                                {asset?.file_size && (
+                                  <>
+                                    <span>•</span>
+                                    <span>{formatFileSize(asset.file_size)}</span>
+                                  </>
+                                )}
+                                <span>•</span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleCopyId(a.id, e)}
+                                  title="Click to copy audit ID"
+                                  className="inline-flex items-center gap-1 text-[10px] text-[var(--text-secondary)] hover:text-indigo-400 transition-colors cursor-pointer"
+                                >
+                                  {copiedId === a.id ? (
+                                    <>
+                                      <Check size={11} className="text-emerald-400" />
+                                      <span className="text-emerald-400">Copied</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy size={11} />
+                                      <span>{a.id.slice(0, 16)}...</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Completed Date */}
+                        <td className="py-4 px-5 text-[var(--text-secondary)] font-mono text-[11px]">
+                          <div className="flex items-center gap-1.5">
+                            <Calendar size={13} className="text-[var(--text-muted)] shrink-0" />
+                            <span>
+                              {a.completed_at
+                                ? new Date(a.completed_at).toLocaleDateString('en-US', {
+                                    year: 'numeric',
+                                    month: 'short',
+                                    day: 'numeric',
+                                  })
+                                : '—'}
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* Risk Score */}
+                        <td className="py-4 px-5">
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shadow-2xs ${
+                              a.risk_score >= 70
+                                ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                                : a.risk_score >= 40
+                                ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                                : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                            }`}
+                          >
+                            <span
+                              className={`size-1.5 rounded-full ${
+                                a.risk_score >= 70
+                                  ? 'bg-rose-400'
+                                  : a.risk_score >= 40
+                                  ? 'bg-amber-400'
+                                  : 'bg-emerald-400'
+                              }`}
+                            />
+                            <span>{a.risk_score} / 100 Risk</span>
+                          </span>
+                        </td>
+
+                        {/* Findings & Secrets */}
+                        <td className="py-4 px-5 text-[var(--text-secondary)] font-mono text-xs">
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-[var(--text-primary)]">{a.total_findings}</span>
+                              <span className="text-[var(--text-muted)]">CWE findings</span>
+                            </div>
+                            {a.secrets_count > 0 && (
+                              <div className="flex items-center gap-1.5 text-rose-400 font-bold text-[11px]">
+                                <ShieldAlert size={12} />
+                                <span>{a.secrets_count} exposed credentials</span>
+                              </div>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Available Exports */}
+                        <td className="py-4 px-5 text-right">
+                          <div className="flex items-center justify-end gap-2 flex-wrap">
+                            {/* Full Deliverable ZIP Bundle */}
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadBundle(a.id)}
+                              disabled={isBundleDownloading}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-purple-400 hover:text-purple-300 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/25 rounded-xl transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                              title="Download complete ZIP package containing HTML report, CycloneDX 1.5, SPDX 2.3 & compliance matrices"
+                            >
+                              <Archive size={13} className={isBundleDownloading ? 'animate-spin' : ''} />
+                              <span>Complete Bundle (ZIP)</span>
+                            </button>
+
+                            {/* HTML Summary */}
+                            <button
+                              type="button"
+                              onClick={() => handleDownload(a.id, 'html')}
+                              disabled={isHtmlDownloading}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/25 rounded-xl transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                              title="Open interactive HTML audit summary report"
+                            >
+                              <ExternalLink size={13} className={isHtmlDownloading ? 'animate-spin' : ''} />
+                              <span>Executive HTML</span>
+                            </button>
+
+                            {/* CycloneDX 1.5 */}
+                            <button
+                              type="button"
+                              onClick={() => handleDownload(a.id, 'cyclonedx')}
+                              disabled={isCycloneDownloading}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 rounded-xl transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                              title="Download CycloneDX 1.5 JSON SBOM"
+                            >
+                              <Download size={13} className={isCycloneDownloading ? 'animate-spin' : ''} />
+                              <span>CycloneDX</span>
+                            </button>
+
+                            {/* SPDX 2.3 */}
+                            <button
+                              type="button"
+                              onClick={() => handleDownload(a.id, 'spdx')}
+                              disabled={isSpdxDownloading}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-blue-400 hover:text-blue-300 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/25 rounded-xl transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                              title="Download SPDX 2.3 JSON SBOM package"
+                            >
+                              <Download size={13} className={isSpdxDownloading ? 'animate-spin' : ''} />
+                              <span>SPDX 2.3</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Upload Modal */}
+      <FirmwareUploadModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        onSuccess={loadData}
+      />
     </div>
   );
 }

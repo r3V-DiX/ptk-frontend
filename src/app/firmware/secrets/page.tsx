@@ -1,42 +1,78 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Key, Info } from 'lucide-react';
-import { FirmwareFindingsList } from '@/features/firmware/components';
+import {
+  FirmwareFindingsList,
+  AuditSelector,
+  FirmwareEmptyState,
+  FirmwareUploadModal,
+} from '@/features/firmware/components';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
-import type { FirmwareAudit, FirmwareFinding } from '@/features/firmware/types';
+import type { FirmwareAudit, FirmwareAsset, FirmwareFinding } from '@/features/firmware/types';
 
 export default function SecretsPage() {
   const [audits, setAudits] = useState<FirmwareAudit[]>([]);
+  const [assets, setAssets] = useState<FirmwareAsset[]>([]);
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [findings, setFindings] = useState<FirmwareFinding[]>([]);
   const [loading, setLoading] = useState(true);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
-  useEffect(() => {
-    firmwareService.listAudits({ status: 'completed' }).then((res) => {
-      setAudits(res);
-      if (res.length > 0) {
-        setSelectedAuditId(res[0].id);
-      } else {
+  const loadData = useCallback(() => {
+    setLoading(true);
+    Promise.all([
+      firmwareService.listAudits({ status: 'completed' }),
+      firmwareService.listAssets().catch(() => []),
+    ])
+      .then(([auditsRes, assetsRes]) => {
+        setAudits(auditsRes);
+        setAssets(assetsRes);
+        if (auditsRes.length > 0) {
+          setSelectedAuditId((prev) => (prev && auditsRes.some((a) => a.id === prev) ? prev : auditsRes[0].id));
+        } else {
+          setSelectedAuditId('');
+        }
+      })
+      .catch(() => {
+        setAudits([]);
+        setAssets([]);
+        setSelectedAuditId('');
+      })
+      .finally(() => {
         setLoading(false);
-      }
-    });
+      });
   }, []);
 
   useEffect(() => {
-    if (!selectedAuditId) return;
+    loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    if (!selectedAuditId) {
+      setFindings([]);
+      return;
+    }
     setLoading(true);
-    firmwareService.getFindings(selectedAuditId).then((res) => {
-      const secretFindings = res.filter((f) =>
-        f.category.includes('Secret') ||
-        f.category.includes('Hash') ||
-        f.category.includes('Key') ||
-        f.cwe === 'CWE-798' ||
-        f.cwe === 'CWE-259'
-      );
-      setFindings(secretFindings);
-      setLoading(false);
-    });
+    firmwareService
+      .getFindings(selectedAuditId)
+      .then((res) => {
+        const secretFindings = res.filter(
+          (f) =>
+            f.category.includes('Secret') ||
+            f.category.includes('Hash') ||
+            f.category.includes('Key') ||
+            f.cwe === 'CWE-798' ||
+            f.cwe === 'CWE-259'
+        );
+        setFindings(secretFindings);
+      })
+      .catch(() => {
+        setFindings([]);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, [selectedAuditId]);
 
   return (
@@ -60,20 +96,12 @@ export default function SecretsPage() {
         </div>
 
         {audits.length > 0 && (
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">Audit:</span>
-            <select
-              value={selectedAuditId}
-              onChange={(e) => setSelectedAuditId(e.target.value)}
-              className="px-3 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none shadow-2xs font-mono"
-            >
-              {audits.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.id} ({a.secrets_count} secrets)
-                </option>
-              ))}
-            </select>
-          </div>
+          <AuditSelector
+            audits={audits}
+            assets={assets}
+            selectedAuditId={selectedAuditId}
+            onSelectAuditId={setSelectedAuditId}
+          />
         )}
       </div>
 
@@ -88,14 +116,30 @@ export default function SecretsPage() {
         </div>
       </div>
 
-      {/* Findings List Section */}
+      {/* Findings List Section or Empty State */}
       {selectedAuditId ? (
         <FirmwareFindingsList findings={findings} loading={loading} />
-      ) : (
-        <div className="p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)]">
-          {loading ? 'Loading secret findings...' : 'No completed audits found. Upload firmware to hunt for secrets.'}
+      ) : loading ? (
+        <div className="p-12 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)] font-mono flex items-center justify-center gap-2">
+          <span>Loading secret findings...</span>
         </div>
+      ) : (
+        <FirmwareEmptyState
+          icon={Key}
+          title="No Completed Audits Found"
+          description="Upload a firmware binary or container filesystem to hunt for hardcoded credentials, shadow hashes ($1$, $5$, $6$, DES), RSA private keys, and cloud API tokens."
+          actionLabel="Upload Firmware Image"
+          onUploadClick={() => setUploadOpen(true)}
+        />
       )}
+
+      {/* Upload Modal */}
+      <FirmwareUploadModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        onSuccess={loadData}
+      />
     </div>
   );
 }
+

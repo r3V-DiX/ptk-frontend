@@ -14,11 +14,13 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
+import { FirmwareEmptyState, FirmwareUploadModal } from '@/features/firmware/components';
 import type { FirmwareAudit } from '@/features/firmware/types';
 
 export default function FirmwareAuditsPage() {
   const [audits, setAudits] = useState<FirmwareAudit[]>([]);
   const [loading, setLoading] = useState(true);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
   const fetchAudits = async () => {
     try {
@@ -103,127 +105,130 @@ export default function FirmwareAuditsPage() {
         </button>
       </div>
 
-      {/* ── 2. Audits Table ─────────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/50 text-[11px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
-                <th className="py-3.5 px-5">Audit ID</th>
-                <th className="py-3.5 px-5">Status &amp; Stage</th>
-                <th className="py-3.5 px-5">Risk Score</th>
-                <th className="py-3.5 px-5">Findings</th>
-                <th className="py-3.5 px-5">Mitigations Pass</th>
-                <th className="py-3.5 px-5">SBOM Components</th>
-                <th className="py-3.5 px-5">Completed At</th>
-                <th className="py-3.5 px-5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)] font-sans">
-              {loading ? (
-                <tr>
-                  <td colSpan={8} className="py-14 text-center text-[var(--text-muted)]">
-                    <div className="flex flex-col items-center gap-2.5">
-                      <div className="size-6 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
-                      <span className="font-mono text-xs">Loading audit runs...</span>
-                    </div>
-                  </td>
+      {/* ── 2. Audits Table or Empty State ─────────────────────────────── */}
+      {!loading && audits.length === 0 ? (
+        <FirmwareEmptyState
+          icon={Activity}
+          title="No Audits Recorded"
+          description="Upload a firmware binary or container image to launch automated static analysis, vulnerability correlation, and SBOM generation."
+          actionLabel="Upload Firmware Image"
+          onUploadClick={() => setUploadOpen(true)}
+        />
+      ) : (
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/50 text-[11px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                  <th className="py-3.5 px-5">Audit ID</th>
+                  <th className="py-3.5 px-5">Status &amp; Stage</th>
+                  <th className="py-3.5 px-5">Risk Score</th>
+                  <th className="py-3.5 px-5">Findings</th>
+                  <th className="py-3.5 px-5">Mitigations Pass</th>
+                  <th className="py-3.5 px-5">SBOM Components</th>
+                  <th className="py-3.5 px-5">Completed At</th>
+                  <th className="py-3.5 px-5 text-right">Actions</th>
                 </tr>
-              ) : audits.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-14 text-center text-[var(--text-muted)]">
-                    <div className="flex flex-col items-center gap-2.5 max-w-sm mx-auto">
-                      <div className="size-12 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center">
-                        <Activity size={24} strokeWidth={2} />
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)] font-sans">
+                {loading ? (
+                  <tr>
+                    <td colSpan={8} className="py-14 text-center text-[var(--text-muted)]">
+                      <div className="flex flex-col items-center gap-2.5">
+                        <div className="size-6 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
+                        <span className="font-mono text-xs">Loading audit runs...</span>
                       </div>
-                      <span className="font-bold text-sm text-[var(--text-primary)]">No audits recorded</span>
-                      <span className="text-xs text-[var(--text-muted)] leading-relaxed">
-                        Trigger a static analysis audit from the firmware fleet page or upload a new binary image.
-                      </span>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                audits.map((a) => (
-                  <tr key={a.id} className="hover:bg-[var(--bg-elevated)]/40 transition-colors">
-                    <td className="py-3.5 px-5 font-mono">
-                      <Link
-                        href={`/firmware/audits/${a.id}`}
-                        className="font-bold text-[var(--text-primary)] hover:text-indigo-400 transition-colors text-xs"
-                      >
-                        {a.id}
-                      </Link>
-                      <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                        Asset: {a.asset_id}
-                      </div>
-                    </td>
-
-                    <td className="py-3.5 px-5">
-                      {getStatusBadge(a.status)}
-                    </td>
-
-                    <td className="py-3.5 px-5">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shadow-2xs ${
-                          a.risk_score >= 70
-                            ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                            : a.risk_score >= 40
-                            ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                            : 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
-                        }`}
-                      >
-                        <span
-                          className={`size-1.5 rounded-full ${
-                            a.risk_score >= 70
-                              ? 'bg-rose-400 shadow-sm shadow-rose-400/50'
-                              : a.risk_score >= 40
-                              ? 'bg-amber-400 shadow-sm shadow-amber-400/50'
-                              : 'bg-emerald-500 shadow-sm shadow-emerald-500/50'
-                          }`}
-                        />
-                        {a.risk_score} / 100
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-5 font-mono text-[11px] text-[var(--text-secondary)]">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-[var(--text-primary)]">{a.total_findings}</span>
-                        {a.critical_findings > 0 && (
-                          <span className="text-rose-400 font-bold">({a.critical_findings} crit)</span>
-                        )}
-                      </div>
-                    </td>
-
-                    <td className="py-3.5 px-5 font-mono text-[11px]">
-                      <span className="text-emerald-400 font-bold">
-                        {a.binary_mitigations_pass_rate !== undefined ? `${a.binary_mitigations_pass_rate}%` : 'N/A'}
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-5 font-mono text-[11px] text-[var(--text-secondary)]">
-                      {a.total_sbom_components} pkgs ({a.total_cves} CVEs)
-                    </td>
-
-                    <td className="py-3.5 px-5 text-[11px] font-mono text-[var(--text-muted)]">
-                      {a.completed_at ? new Date(a.completed_at).toLocaleString() : 'In Progress'}
-                    </td>
-
-                    <td className="py-3.5 px-5 text-right">
-                      <Link
-                        href={`/firmware/audits/${a.id}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-all shadow-2xs"
-                      >
-                        <span>Inspect</span>
-                        <ArrowRight size={13} strokeWidth={2.2} />
-                      </Link>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  audits.map((a) => (
+                    <tr key={a.id} className="hover:bg-[var(--bg-elevated)]/40 transition-colors">
+                      <td className="py-3.5 px-5 font-mono">
+                        <Link
+                          href={`/firmware/audits/${a.id}`}
+                          className="font-bold text-[var(--text-primary)] hover:text-indigo-400 transition-colors text-xs"
+                        >
+                          {a.id}
+                        </Link>
+                        <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                          Asset: {a.asset_id}
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-5">
+                        {getStatusBadge(a.status)}
+                      </td>
+
+                      <td className="py-3.5 px-5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shadow-2xs ${
+                            a.risk_score >= 70
+                              ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                              : a.risk_score >= 40
+                              ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                              : 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                          }`}
+                        >
+                          <span
+                            className={`size-1.5 rounded-full ${
+                              a.risk_score >= 70
+                                ? 'bg-rose-400 shadow-sm shadow-rose-400/50'
+                                : a.risk_score >= 40
+                                ? 'bg-amber-400 shadow-sm shadow-amber-400/50'
+                                : 'bg-emerald-500 shadow-sm shadow-emerald-500/50'
+                            }`}
+                          />
+                          {a.risk_score} / 100
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-5 font-mono text-[11px] text-[var(--text-secondary)]">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold text-[var(--text-primary)]">{a.total_findings}</span>
+                          {a.critical_findings > 0 && (
+                            <span className="text-rose-400 font-bold">({a.critical_findings} crit)</span>
+                          )}
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-5 font-mono text-[11px]">
+                        <span className="text-emerald-400 font-bold">
+                          {a.binary_mitigations_pass_rate !== undefined ? `${a.binary_mitigations_pass_rate}%` : 'N/A'}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-5 font-mono text-[11px] text-[var(--text-secondary)]">
+                        {a.total_sbom_components} pkgs ({a.total_cves} CVEs)
+                      </td>
+
+                      <td className="py-3.5 px-5 text-[11px] font-mono text-[var(--text-muted)]">
+                        {a.completed_at ? new Date(a.completed_at).toLocaleString() : 'In Progress'}
+                      </td>
+
+                      <td className="py-3.5 px-5 text-right">
+                        <Link
+                          href={`/firmware/audits/${a.id}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-all shadow-2xs"
+                        >
+                          <span>Inspect</span>
+                          <ArrowRight size={13} strokeWidth={2.2} />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Upload Modal */}
+      <FirmwareUploadModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        onSuccess={fetchAudits}
+      />
     </div>
   );
 }

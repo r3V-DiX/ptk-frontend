@@ -1,35 +1,70 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { ShieldCheck, Info } from 'lucide-react';
-import { FirmwareMitigationsTable } from '@/features/firmware/components';
+import {
+  FirmwareMitigationsTable,
+  AuditSelector,
+  FirmwareEmptyState,
+  FirmwareUploadModal,
+} from '@/features/firmware/components';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
-import type { FirmwareAudit, FirmwareBinaryMitigation } from '@/features/firmware/types';
+import type { FirmwareAudit, FirmwareAsset, FirmwareBinaryMitigation } from '@/features/firmware/types';
 
 export default function MitigationsPage() {
   const [audits, setAudits] = useState<FirmwareAudit[]>([]);
+  const [assets, setAssets] = useState<FirmwareAsset[]>([]);
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [mitigations, setMitigations] = useState<FirmwareBinaryMitigation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
-  useEffect(() => {
-    firmwareService.listAudits({ status: 'completed' }).then((res) => {
-      setAudits(res);
-      if (res.length > 0) {
-        setSelectedAuditId(res[0].id);
-      } else {
+  const loadData = useCallback(() => {
+    setLoading(true);
+    Promise.all([
+      firmwareService.listAudits({ status: 'completed' }),
+      firmwareService.listAssets().catch(() => []),
+    ])
+      .then(([auditsRes, assetsRes]) => {
+        setAudits(auditsRes);
+        setAssets(assetsRes);
+        if (auditsRes.length > 0) {
+          setSelectedAuditId((prev) => (prev && auditsRes.some((a) => a.id === prev) ? prev : auditsRes[0].id));
+        } else {
+          setSelectedAuditId('');
+        }
+      })
+      .catch(() => {
+        setAudits([]);
+        setAssets([]);
+        setSelectedAuditId('');
+      })
+      .finally(() => {
         setLoading(false);
-      }
-    });
+      });
   }, []);
 
   useEffect(() => {
-    if (!selectedAuditId) return;
+    loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    if (!selectedAuditId) {
+      setMitigations([]);
+      return;
+    }
     setLoading(true);
-    firmwareService.getMitigations(selectedAuditId).then((res) => {
-      setMitigations(res);
-      setLoading(false);
-    });
+    firmwareService
+      .getMitigations(selectedAuditId)
+      .then((res) => {
+        setMitigations(res);
+      })
+      .catch(() => {
+        setMitigations([]);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, [selectedAuditId]);
 
   return (
@@ -53,20 +88,12 @@ export default function MitigationsPage() {
         </div>
 
         {audits.length > 0 && (
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">Audit:</span>
-            <select
-              value={selectedAuditId}
-              onChange={(e) => setSelectedAuditId(e.target.value)}
-              className="px-3 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none shadow-2xs font-mono"
-            >
-              {audits.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.id} ({a.binary_mitigations_pass_rate ?? 0}% pass rate)
-                </option>
-              ))}
-            </select>
-          </div>
+          <AuditSelector
+            audits={audits}
+            assets={assets}
+            selectedAuditId={selectedAuditId}
+            onSelectAuditId={setSelectedAuditId}
+          />
         )}
       </div>
 
@@ -81,14 +108,30 @@ export default function MitigationsPage() {
         </div>
       </div>
 
-      {/* Table Section */}
+      {/* Table Section or Empty State */}
       {selectedAuditId ? (
         <FirmwareMitigationsTable mitigations={mitigations} loading={loading} />
-      ) : (
-        <div className="p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)]">
-          {loading ? 'Loading mitigations data...' : 'No completed audits found. Upload firmware to audit binary mitigations.'}
+      ) : loading ? (
+        <div className="p-12 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)] font-mono flex items-center justify-center gap-2">
+          <span>Loading mitigations data...</span>
         </div>
+      ) : (
+        <FirmwareEmptyState
+          icon={ShieldCheck}
+          title="No Completed Audits Found"
+          description="Upload a firmware binary or container image to audit compiler exploit mitigations (Stack Canaries, NX/DEP, PIE, and RELRO) across all extracted ELF binaries."
+          actionLabel="Upload Firmware Image"
+          onUploadClick={() => setUploadOpen(true)}
+        />
       )}
+
+      {/* Upload Modal */}
+      <FirmwareUploadModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        onSuccess={loadData}
+      />
     </div>
   );
 }
+
