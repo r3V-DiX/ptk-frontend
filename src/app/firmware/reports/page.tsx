@@ -15,6 +15,8 @@ import {
   Layers,
   Sparkles,
   RefreshCw,
+  Archive,
+  FolderArchive,
 } from 'lucide-react';
 import Link from 'next/link';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
@@ -27,6 +29,7 @@ export default function ReportsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [downloading, setDownloading] = useState<Record<string, boolean>>({});
+  const [downloadingAll, setDownloadingAll] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
 
@@ -72,6 +75,34 @@ export default function ReportsPage() {
       console.error('Failed to download report:', err);
     } finally {
       setDownloading((prev) => ({ ...prev, [key]: false }));
+    }
+  };
+
+  const handleDownloadBundle = async (auditId: string) => {
+    const key = `${auditId}-bundle`;
+    try {
+      setDownloading((prev) => ({ ...prev, [key]: true }));
+      await firmwareService.downloadReportBundle(auditId);
+    } catch (err) {
+      console.error('Failed to download report bundle:', err);
+    } finally {
+      setDownloading((prev) => ({ ...prev, [key]: false }));
+    }
+  };
+
+  const handleDownloadAllBundles = async () => {
+    if (audits.length === 0 || downloadingAll) return;
+    setDownloadingAll(true);
+    try {
+      for (const audit of audits) {
+        await firmwareService.downloadReportBundle(audit.id);
+        // Small pause between multiple browser downloads
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+    } catch (err) {
+      console.error('Failed batch bundle download:', err);
+    } finally {
+      setDownloadingAll(false);
     }
   };
 
@@ -125,15 +156,30 @@ export default function ReportsPage() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={loadData}
-          disabled={loading}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-colors cursor-pointer self-start sm:self-auto disabled:opacity-50"
-        >
-          <RefreshCw size={13} className={loading ? 'animate-spin text-indigo-400' : 'text-[var(--text-muted)]'} />
-          <span>Refresh Audits</span>
-        </button>
+        <div className="flex items-center gap-3 self-start sm:self-auto">
+          {audits.length > 0 && (
+            <button
+              type="button"
+              onClick={handleDownloadAllBundles}
+              disabled={downloadingAll || loading}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-md shadow-purple-600/20 transition-all cursor-pointer disabled:opacity-50"
+              title="Download full deliverable ZIP packages (HTML + CycloneDX + SPDX + Compliance) for all completed audits"
+            >
+              <FolderArchive size={14} className={downloadingAll ? 'animate-bounce' : ''} />
+              <span>{downloadingAll ? 'Downloading Bundles...' : 'Download All Bundles (ZIP)'}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={loadData}
+            disabled={loading}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw size={13} className={loading ? 'animate-spin text-indigo-400' : 'text-[var(--text-muted)]'} />
+            <span>Refresh Audits</span>
+          </button>
+        </div>
       </div>
 
       {/* ── 2. Filter & Search Toolbar ──────────────────────────────────── */}
@@ -212,6 +258,7 @@ export default function ReportsPage() {
                     const isHtmlDownloading = downloading[`${a.id}-html`];
                     const isCycloneDownloading = downloading[`${a.id}-cyclonedx`];
                     const isSpdxDownloading = downloading[`${a.id}-spdx`];
+                    const isBundleDownloading = downloading[`${a.id}-bundle`];
 
                     return (
                       <tr key={a.id} className="hover:bg-[var(--bg-elevated)]/40 transition-colors">
@@ -329,6 +376,18 @@ export default function ReportsPage() {
                         {/* Available Exports */}
                         <td className="py-4 px-5 text-right">
                           <div className="flex items-center justify-end gap-2 flex-wrap">
+                            {/* Full Deliverable ZIP Bundle */}
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadBundle(a.id)}
+                              disabled={isBundleDownloading}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-purple-400 hover:text-purple-300 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/25 rounded-xl transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                              title="Download complete ZIP package containing HTML report, CycloneDX 1.5, SPDX 2.3 & compliance matrices"
+                            >
+                              <Archive size={13} className={isBundleDownloading ? 'animate-spin' : ''} />
+                              <span>Complete Bundle (ZIP)</span>
+                            </button>
+
                             {/* HTML Summary */}
                             <button
                               type="button"

@@ -482,6 +482,28 @@ export const firmwareService = {
   },
 
   /**
+   * Download a complete audit deliverable bundle containing executive HTML report,
+   * CycloneDX 1.5 JSON, SPDX 2.3 JSON, and compliance evaluation matrix as a ZIP archive.
+   */
+  async downloadReportBundle(auditId: string, filename?: string): Promise<void> {
+    const res = await apiClient.get(`/api/v2/firmware/audits/${auditId}/report/bundle`, {
+      responseType: 'blob',
+      timeout: 90_000,
+    });
+    const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: 'application/zip' });
+    const blobUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename || `firmware_audit_${auditId.slice(-8)}_bundle.zip`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => {
+      window.URL.revokeObjectURL(blobUrl);
+    }, 30_000);
+  },
+
+  /**
    * Fetch dynamic, clause-level regulatory compliance evaluation for an audit
    */
   async getCompliance(auditId: string): Promise<any> {

@@ -30,6 +30,7 @@ import {
   useFirmwareWorkspaceStatus,
 } from '../hooks/useFirmware';
 import { firmwareService } from '../services/firmware.service';
+import { detectLanguage, highlightCodeLine } from '../utils/syntaxHighlighter';
 import type { FileTreeNode } from '../types';
 
 interface FirmwareFilesystemExplorerProps {
@@ -43,6 +44,8 @@ export function FirmwareFilesystemExplorer({ auditId }: FirmwareFilesystemExplor
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [selectedNode, setSelectedNode] = useState<FileTreeNode | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [fileSearchQuery, setFileSearchQuery] = useState('');
+  const [wrapLines, setWrapLines] = useState(false);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set(['etc', 'bin', 'sbin', 'var', 'usr', 'www', 'rootfs']));
   const [copied, setCopied] = useState(false);
   const [downloadingArchive, setDownloadingArchive] = useState(false);
@@ -407,21 +410,66 @@ export function FirmwareFilesystemExplorer({ auditId }: FirmwareFilesystemExplor
                 </div>
               </div>
 
-              {/* File Meta Info Ribbon */}
-              <div className="px-5 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-card)] flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] font-mono text-[var(--text-muted)]">
-                <span>Size: <strong className="text-[var(--text-primary)]">{formatFileSize(fileData?.size ?? selectedNode.size)}</strong></span>
-                <span>Permissions: <strong className="text-[var(--text-primary)]">{selectedNode.permissions || '0644'}</strong></span>
-                {fileData?.line_count !== undefined && !fileData?.is_binary && (
-                  <span>Lines: <strong className="text-indigo-400">{fileData.line_count}</strong></span>
-                )}
-                {fileData?.is_truncated && (
-                  <span className="text-amber-400 font-semibold">
-                    (Truncated to 500 KB preview)
+              {/* File Meta Info & Search Toolbar */}
+              <div className="px-5 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--text-muted)]">
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                    {detectLanguage(selectedPath)}
                   </span>
+                  <span>Size: <strong className="text-[var(--text-primary)]">{formatFileSize(fileData?.size ?? selectedNode.size)}</strong></span>
+                  <span>Permissions: <strong className="text-[var(--text-primary)]">{selectedNode.permissions || '0644'}</strong></span>
+                  {fileData?.line_count !== undefined && !fileData?.is_binary && (
+                    <span>Lines: <strong className="text-indigo-400">{fileData.line_count}</strong></span>
+                  )}
+                  {fileData?.is_truncated && (
+                    <span className="text-amber-400 font-semibold">
+                      (Truncated to 500 KB preview)
+                    </span>
+                  )}
+                </div>
+
+                {/* In-File Search and Wrap Controls */}
+                {!fileData?.is_binary && fileData?.content && (
+                  <div className="flex items-center gap-2.5">
+                    {/* In-File Search Bar */}
+                    <div className="relative flex items-center">
+                      <Search size={12} className="absolute left-2.5 text-[var(--text-muted)]" />
+                      <input
+                        type="text"
+                        placeholder="Find in file..."
+                        value={fileSearchQuery}
+                        onChange={(e) => setFileSearchQuery(e.target.value)}
+                        className="pl-7 pr-2.5 py-1 text-[11px] rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 w-36 sm:w-44 transition-all"
+                      />
+                      {fileSearchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setFileSearchQuery('')}
+                          className="absolute right-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-0.5"
+                        >
+                          &times;
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Wrap Lines Toggle */}
+                    <button
+                      type="button"
+                      onClick={() => setWrapLines((prev) => !prev)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                        wrapLines
+                          ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'
+                          : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-default)] hover:text-[var(--text-primary)]'
+                      }`}
+                      title="Toggle Line Wrapping"
+                    >
+                      {wrapLines ? 'Wrap: On' : 'Wrap: Off'}
+                    </button>
+                  </div>
                 )}
               </div>
 
-              {/* Code / Content Area */}
+              {/* Code / Content Area with Syntax Highlighting */}
               <div className="flex-1 overflow-auto p-4 font-mono text-xs bg-[var(--bg-card)] select-text">
                 {fileLoading ? (
                   <div className="flex flex-col items-center justify-center py-24 text-center text-xs text-[var(--text-muted)] space-y-2">
@@ -460,19 +508,34 @@ export function FirmwareFilesystemExplorer({ auditId }: FirmwareFilesystemExplor
                 ) : (
                   <div className="table w-full">
                     {fileData?.content ? (
-                      fileData.content.split('\n').map((line: string, idx: number) => (
-                        <div
-                          key={idx}
-                          className="table-row leading-relaxed hover:bg-[var(--bg-elevated)] group transition-colors"
-                        >
-                          <span className="table-cell select-none text-right pr-4 pl-1 text-[var(--text-muted)] opacity-50 w-10 text-[11px] font-mono">
-                            {idx + 1}
-                          </span>
-                          <span className="table-cell whitespace-pre text-[var(--text-primary)] font-mono">
-                            {line || ' '}
-                          </span>
-                        </div>
-                      ))
+                      fileData.content.split('\n').map((line: string, idx: number) => {
+                        const lineMatchesSearch =
+                          fileSearchQuery &&
+                          line.toLowerCase().includes(fileSearchQuery.toLowerCase());
+
+                        const highlightedHtml = highlightCodeLine(line, selectedPath);
+
+                        return (
+                          <div
+                            key={idx}
+                            className={`table-row leading-relaxed group transition-colors ${
+                              lineMatchesSearch
+                                ? 'bg-amber-500/20 hover:bg-amber-500/30 ring-1 ring-amber-500/40'
+                                : 'hover:bg-[var(--bg-elevated)]'
+                            }`}
+                          >
+                            <span className="table-cell select-none text-right pr-4 pl-1 text-[var(--text-muted)] opacity-50 w-12 text-[11px] font-mono shrink-0">
+                              {idx + 1}
+                            </span>
+                            <span
+                              className={`table-cell font-mono text-[var(--text-primary)] ${
+                                wrapLines ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
+                              }`}
+                              dangerouslySetInnerHTML={{ __html: highlightedHtml }}
+                            />
+                          </div>
+                        );
+                      })
                     ) : (
                       <div className="py-12 text-center text-xs text-[var(--text-muted)] italic">
                         Empty file (0 bytes)
