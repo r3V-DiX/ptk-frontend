@@ -14,6 +14,7 @@ import {
   ExternalLink,
   CheckCircle2,
 } from 'lucide-react';
+import { API } from '@/config/api.config';
 import { ptkClient, resetConsentAccepted } from '@/lib/api/client';
 import { useToast } from '@/contexts/toast-context';
 import { formatDate } from './_components';
@@ -59,7 +60,7 @@ export function ProfilePrivacyRights({
   const submitPrivacyRequest = async (type: PrivacyRequest['request_type'], notes?: string) => {
     setSubmitting(type);
     try {
-      await ptkClient.post('/api/v1/privacy/request', { request_type: type, notes: notes ?? '' });
+      await ptkClient.post(API.PRIVACY_V2.REQUESTS.CREATE, { request_type: type, notes: notes ?? '' });
       success(
         type === 'delete'
           ? 'Account deletion request submitted. Your data will be erased within 45 days after admin approval.'
@@ -77,7 +78,7 @@ export function ProfilePrivacyRights({
   const handleGrantConsent = async () => {
     setSubmitting('grant_consent');
     try {
-      await ptkClient.post('/api/v2/privacy/consent/accept', {
+      await ptkClient.post(API.PRIVACY_V2.CONSENT.ACCEPT, {
         source_page: '/dashboard/profile',
         form_name: 'profile_privacy_card',
       });
@@ -94,7 +95,7 @@ export function ProfilePrivacyRights({
   const handleWithdrawConsent = async () => {
     setSubmitting('withdraw_consent');
     try {
-      await ptkClient.post('/api/v2/privacy/consent/withdraw', {});
+      await ptkClient.post(API.PRIVACY_V2.CONSENT.WITHDRAW, {});
       resetConsentAccepted();
       success('Consent withdrawn successfully.');
       await onRefreshPrivacy();
@@ -109,7 +110,7 @@ export function ProfilePrivacyRights({
   const handleDownloadData = async () => {
     setExportLoading(true);
     try {
-      const res = await ptkClient.get('/api/v1/privacy/export/data');
+      const res = await ptkClient.get(API.PRIVACY_V2.REQUESTS.EXPORT);
       const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

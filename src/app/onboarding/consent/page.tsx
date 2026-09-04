@@ -9,6 +9,7 @@ import { Button } from '@/features/auth/components/buttons';
 import { AuthPanel, AuthSection, AuthActions } from '@/features/auth/layouts';
 import { FormAlert } from '@/features/auth/components/feedback';
 import { ptkClient, markConsentAccepted } from '@/lib/api/client';
+import { API } from '@/config/api.config';
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/contexts/auth-context';
 import { isPublicEmailDomain } from '@/lib/auth/emailDomain';
@@ -49,7 +50,7 @@ export default function ConsentPage() {
   const handleAccept = async () => {
     setAccepting(true);
     try {
-      await ptkClient.post('/api/v2/privacy/consent/accept', {
+      await ptkClient.post(API.PRIVACY_V2.CONSENT.ACCEPT, {
         source_page: '/onboarding/consent',
         form_name: 'onboarding_consent_page',
       });
@@ -73,7 +74,7 @@ export default function ConsentPage() {
   const handleDeleteRequest = async () => {
     setDeleting(true);
     try {
-      await ptkClient.post('/api/v1/privacy/request', {
+      await ptkClient.post(API.PRIVACY_V2.REQUESTS.CREATE, {
         request_type: 'delete',
         notes: 'Declined privacy consent on onboarding consent page.',
       });

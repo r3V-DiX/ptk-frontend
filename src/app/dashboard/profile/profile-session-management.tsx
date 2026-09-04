@@ -7,6 +7,7 @@ import { LogOut, UserX, Trash2, AlertTriangle, Loader2 } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
+import { API } from '@/config/api.config';
 import { DeleteConfirmModal } from './_components';
 import { LogoutConfirmModal } from '@/components/ui/GlobalModals';
 
@@ -42,7 +43,7 @@ export function ProfileSessionManagement({
   const handleDeactivate = async () => {
     setDeactivating(true);
     try {
-      await ptkClient.post('/api/v1/privacy/deactivate', {});
+      await ptkClient.post(API.PRIVACY_V2.REQUESTS.DEACTIVATE, {});
       success('Account deactivated. You will now be signed out.');
       await logoutFromAllDevices();
     } catch (e: unknown) {
@@ -55,7 +56,7 @@ export function ProfileSessionManagement({
   const handleDelete = async () => {
     setSubmittingDelete(true);
     try {
-      await ptkClient.post('/api/v1/privacy/request', {
+      await ptkClient.post(API.PRIVACY_V2.REQUESTS.CREATE, {
         request_type: 'delete',
         notes: '',
       });
