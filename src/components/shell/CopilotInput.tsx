@@ -180,7 +180,7 @@ export function CopilotInput({
         opacity: 0.8,
         letterSpacing: '0.01em',
       }}>
-        <span>Powered by Claude 3.5 Sonnet</span>
+        <span>Powered by Pentoolkit AI</span>
         <span>•</span>
         <span>Pentoolkit Security Copilot</span>
       </div>
