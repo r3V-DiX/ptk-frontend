@@ -33,7 +33,7 @@ export default function FirmwareAssetsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-8 w-full pb-20">
       <FirmwareHeader
         onUploadClick={() => setUploadOpen(true)}
         onRefresh={refetch}

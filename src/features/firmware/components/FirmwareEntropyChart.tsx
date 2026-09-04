@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChartLine, Info } from '@phosphor-icons/react';
+import { Activity, Info, TrendingUp, Layers } from 'lucide-react';
 import type { FirmwareEntropyData, FirmwareEntropyPoint } from '../types';
 
 interface FirmwareEntropyChartProps {
@@ -14,16 +14,16 @@ export function FirmwareEntropyChart({ entropyData, loading }: FirmwareEntropyCh
 
   if (loading) {
     return (
-      <div className="p-8 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] flex flex-col items-center justify-center gap-2">
-        <div className="w-6 h-6 border-2 border-purple-500/30 border-t-purple-500 rounded-full animate-spin" />
-        <span className="text-xs text-[var(--text-secondary)]">Calculating Shannon entropy curve...</span>
+      <div className="p-10 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col items-center justify-center gap-3">
+        <div className="size-6 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
+        <span className="text-xs font-mono text-[var(--text-muted)]">Calculating Shannon block entropy curve...</span>
       </div>
     );
   }
 
   if (!entropyData || !entropyData.data_points || entropyData.data_points.length === 0) {
     return (
-      <div className="p-8 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] text-center text-xs text-[var(--text-tertiary)]">
+      <div className="p-10 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs text-center text-xs font-mono text-[var(--text-muted)]">
         No block entropy data available for this firmware image.
       </div>
     );
@@ -33,8 +33,6 @@ export function FirmwareEntropyChart({ entropyData, loading }: FirmwareEntropyCh
   const width = 800;
   const height = 220;
   const padding = 30;
-
-  const maxOffset = points[points.length - 1]?.offset || 1;
 
   // Build SVG path
   const svgPoints = points.map((p, idx) => {
@@ -50,131 +48,124 @@ export function FirmwareEntropyChart({ entropyData, loading }: FirmwareEntropyCh
   const areaD = `${pathD} L ${(width - padding).toFixed(1)} ${(height - padding).toFixed(1)} L ${padding} ${(height - padding).toFixed(1)} Z`;
 
   return (
-    <div className="rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] p-5 space-y-4">
+    <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs p-6 sm:p-7 space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-2">
-            <ChartLine size={18} className="text-purple-400" weight="duotone" />
-            <h3 className="text-sm font-semibold text-[var(--text-primary)]">Shannon Block Entropy Map</h3>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
+            <Activity size={18} strokeWidth={2.2} />
           </div>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            Identifies encrypted partitions, compressed filesystems (SquashFS), and uncompressed text/code.
-          </p>
+          <div>
+            <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0">
+              Shannon Block Entropy Distribution
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] font-mono mt-0.5 m-0">
+              Visualizes encrypted partitions ($H \ge 0.88$), compressed blobs, and plaintext sections
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-4 text-xs font-mono">
-          <div>
-            <span className="text-[var(--text-tertiary)]">Avg Entropy: </span>
-            <span className="text-purple-400 font-semibold">{entropyData.average_entropy}</span>
-          </div>
-          <div>
-            <span className="text-[var(--text-tertiary)]">Peak Block: </span>
-            <span className="text-rose-400 font-semibold">{entropyData.highest_entropy_block}</span>
-          </div>
+        <div className="flex items-center gap-3 text-xs font-mono">
+          <span className="px-3 py-1 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
+            Mean $H$: <strong className="text-indigo-400 font-bold">{entropyData.average_entropy}</strong>
+          </span>
+          <span className="px-3 py-1 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
+            Peak: <strong className="text-rose-400 font-bold">{entropyData.highest_entropy_block}</strong>
+          </span>
         </div>
       </div>
 
       {/* SVG Chart Canvas */}
-      <div className="relative w-full overflow-hidden bg-[var(--surface-base)] rounded-lg border border-[var(--border-subtle)] p-3">
+      <div className="relative w-full overflow-hidden bg-[var(--bg-elevated)]/60 rounded-xl border border-[var(--border-default)] p-4 shadow-inner">
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-48 select-none">
-          {/* Defs for gradients */}
           <defs>
             <linearGradient id="entropyGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#a855f7" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#a855f7" stopOpacity="0.0" />
+              <stop offset="0%" stopColor="#6366f1" stopOpacity="0.4" />
+              <stop offset="100%" stopColor="#6366f1" stopOpacity="0.0" />
             </linearGradient>
           </defs>
 
           {/* Threshold Lines */}
-          {/* High Entropy Threshold (0.88 - Encrypted/Compressed) */}
           <line
             x1={padding}
             y1={height - padding - 0.88 * (height - 2 * padding)}
             x2={width - padding}
             y2={height - padding - 0.88 * (height - 2 * padding)}
-            stroke="#ef4444"
+            stroke="#f43f5e"
             strokeDasharray="4 4"
+            strokeWidth="1.2"
+            opacity="0.6"
+          />
+          <text
+            x={width - padding - 8}
+            y={height - padding - 0.88 * (height - 2 * padding) - 6}
+            textAnchor="end"
+            fill="#f43f5e"
+            fontSize="10"
+            fontFamily="monospace"
+            fontWeight="bold"
+          >
+            0.88 Encrypted/Compressed
+          </text>
+
+          <line
+            x1={padding}
+            y1={height - padding - 0.5 * (height - 2 * padding)}
+            x2={width - padding}
+            y2={height - padding - 0.5 * (height - 2 * padding)}
+            stroke="var(--border-default)"
+            strokeDasharray="2 2"
             strokeWidth="1"
             opacity="0.5"
           />
-          <text
-            x={width - padding - 4}
-            y={height - padding - 0.88 * (height - 2 * padding) - 4}
-            fill="#ef4444"
-            fontSize="9"
-            textAnchor="end"
-            fontFamily="monospace"
-          >
-            0.88 (Encrypted / Compressed)
-          </text>
-
-          {/* Low Entropy Threshold (0.4) */}
-          <line
-            x1={padding}
-            y1={height - padding - 0.4 * (height - 2 * padding)}
-            x2={width - padding}
-            y2={height - padding - 0.4 * (height - 2 * padding)}
-            stroke="#3b82f6"
-            strokeDasharray="4 4"
-            strokeWidth="1"
-            opacity="0.3"
-          />
-          <text
-            x={width - padding - 4}
-            y={height - padding - 0.4 * (height - 2 * padding) - 4}
-            fill="#3b82f6"
-            fontSize="9"
-            textAnchor="end"
-            fontFamily="monospace"
-          >
-            0.40 (Code / Text)
-          </text>
 
           {/* Area Fill */}
           <path d={areaD} fill="url(#entropyGradient)" />
 
           {/* Line Path */}
-          <path d={pathD} fill="none" stroke="#a855f7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={pathD} fill="none" stroke="#818cf8" strokeWidth="2.2" strokeLinecap="round" />
 
-          {/* Interactive Hover Points */}
-          {svgPoints.map((pt, i) => (
+          {/* Interactive Hover Nodes */}
+          {svgPoints.map((pt, idx) => (
             <circle
-              key={i}
+              key={idx}
               cx={pt.x}
               cy={pt.y}
-              r={hoveredPoint === pt.point ? 5 : 2}
-              className="cursor-pointer transition-all fill-purple-400 hover:fill-white"
+              r={hoveredPoint?.offset === pt.point.offset ? 5 : 2.5}
+              className="cursor-pointer transition-all fill-indigo-400 hover:fill-rose-400"
               onMouseEnter={() => setHoveredPoint(pt.point)}
-              onMouseLeave={() => setHoveredPoint(null)}
             />
           ))}
         </svg>
 
-        {/* Tooltip Overlay */}
+        {/* Hover Tooltip Overlay */}
         {hoveredPoint && (
-          <div className="absolute top-4 left-4 bg-[var(--surface-base)] border border-purple-500/30 rounded-lg px-3 py-1.5 shadow-lg text-xs pointer-events-none animate-in fade-in duration-100">
-            <div className="text-purple-300 font-medium">{hoveredPoint.annotation}</div>
-            <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
-              Offset: <span className="font-mono text-[var(--text-primary)]">0x{hoveredPoint.offset.toString(16).toUpperCase()}</span> ({hoveredPoint.offset} B) • Entropy: <span className="font-mono text-purple-400 font-bold">{hoveredPoint.entropy}</span>
+          <div className="absolute top-3 right-3 p-3 bg-[var(--bg-card)]/95 backdrop-blur-md border border-indigo-500/30 rounded-xl shadow-lg text-xs font-mono space-y-1">
+            <div className="text-[var(--text-muted)] text-[10px]">OFFSET {hoveredPoint.offset}</div>
+            <div className="text-[var(--text-primary)] font-bold">
+              Entropy: <span className="text-indigo-400">{hoveredPoint.entropy.toFixed(3)}</span>
             </div>
+            <div className="text-[11px] text-[var(--text-secondary)] font-sans">{hoveredPoint.annotation || 'Raw Data Block'}</div>
           </div>
         )}
       </div>
 
-      {/* Legend */}
-      <div className="flex flex-wrap items-center gap-4 text-[11px] text-[var(--text-secondary)] pt-1">
-        <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-          <span>&gt; 0.88 Encrypted / Compressed Blocks</span>
+      {/* Legend & Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs font-mono">
+        <div className="flex items-center gap-2 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+          <span className="size-2 rounded-full bg-rose-500 shadow-sm shadow-rose-500/50" />
+          <span className="text-[var(--text-secondary)]">Detected Partitions:</span>
+          <strong className="text-[var(--text-primary)] ml-auto">{(entropyData.detected_partitions || []).length} zones</strong>
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-purple-500" />
-          <span>0.40 - 0.88 Machine Code & Executables</span>
+        <div className="flex items-center gap-2 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+          <span className="size-2 rounded-full bg-indigo-500 shadow-sm shadow-indigo-500/50" />
+          <span className="text-[var(--text-secondary)]">ELF Code / Data:</span>
+          <strong className="text-[var(--text-primary)] ml-auto">Balanced</strong>
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-          <span>&lt; 0.40 Plaintext & Sparse Padding</span>
+        <div className="flex items-center gap-2 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+          <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
+          <span className="text-[var(--text-secondary)]">Plaintext / Padding:</span>
+          <strong className="text-[var(--text-primary)] ml-auto">Analyzed</strong>
         </div>
       </div>
     </div>

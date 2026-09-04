@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ShieldCheck, ShieldWarning, MagnifyingGlass, CheckCircle, XCircle } from '@phosphor-icons/react';
+import { ShieldCheck, ShieldAlert, Search, CheckCircle2, XCircle } from 'lucide-react';
 import type { FirmwareBinaryMitigation } from '../types';
 
 interface FirmwareMitigationsTableProps {
@@ -21,24 +21,28 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
   });
 
   return (
-    <div className="rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] overflow-hidden">
+    <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
       {/* Controls Header */}
-      <div className="p-4 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="p-5 border-b border-[var(--border-default)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <ShieldCheck size={18} className="text-emerald-400" weight="duotone" />
-            <h3 className="text-sm font-semibold text-[var(--text-primary)]">ELF Binary Exploit Mitigations (checksec)</h3>
+          <div className="flex items-center gap-2.5">
+            <div className="size-8 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+              <ShieldCheck size={18} strokeWidth={2.2} />
+            </div>
+            <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0">
+              ELF Exploit Mitigations (checksec)
+            </h3>
           </div>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            Compiler hardening checks across embedded daemons and executables
+          <p className="text-xs text-[var(--text-muted)] font-mono mt-1 m-0">
+            Compiler hardening flags across extracted executables &amp; daemon binaries
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <select
             value={riskFilter}
             onChange={(e) => setRiskFilter(e.target.value)}
-            className="px-2.5 py-1.5 text-xs rounded-lg bg-[var(--surface-base)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none"
+            className="px-3 py-2 text-xs font-mono font-semibold rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 transition-colors"
           >
             <option value="ALL">All Risk Levels</option>
             <option value="CRITICAL">Critical Risk</option>
@@ -47,14 +51,14 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
             <option value="LOW">Low Risk</option>
           </select>
 
-          <div className="relative w-48">
-            <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]" />
+          <div className="relative w-52">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
               placeholder="Search binary..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-lg bg-[var(--surface-base)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder-[var(--text-tertiary)] focus:outline-none"
+              className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors"
             />
           </div>
         </div>
@@ -64,108 +68,113 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-base)]/50 text-[11px] font-semibold text-[var(--text-secondary)] uppercase tracking-wider">
-              <th className="py-3 px-4">Binary & Path</th>
-              <th className="py-3 px-4">Arch</th>
-              <th className="py-3 px-4">Stack Canary</th>
-              <th className="py-3 px-4">NX (DEP)</th>
-              <th className="py-3 px-4">PIE (ASLR)</th>
-              <th className="py-3 px-4">RELRO</th>
-              <th className="py-3 px-4 text-right">Risk Level</th>
+            <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/50 text-[11px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
+              <th className="py-3.5 px-5">Binary &amp; Path</th>
+              <th className="py-3.5 px-5">Arch</th>
+              <th className="py-3.5 px-5">Stack Canary</th>
+              <th className="py-3.5 px-5">NX (DEP)</th>
+              <th className="py-3.5 px-5">PIE (ASLR)</th>
+              <th className="py-3.5 px-5">RELRO</th>
+              <th className="py-3.5 px-5 text-right">Risk Level</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--border-subtle)]">
+          <tbody className="divide-y divide-[var(--border-subtle)] font-sans">
             {loading ? (
               <tr>
-                <td colSpan={7} className="py-10 text-center text-[var(--text-tertiary)]">
+                <td colSpan={7} className="py-12 text-center text-[var(--text-muted)] font-mono">
                   Auditing compiled ELF binaries...
                 </td>
               </tr>
             ) : filtered.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-10 text-center text-[var(--text-tertiary)]">
+                <td colSpan={7} className="py-12 text-center text-[var(--text-muted)] font-mono">
                   No compiled ELF binaries matched the filter.
                 </td>
               </tr>
             ) : (
               filtered.map((m) => (
-                <tr key={m.id} className="hover:bg-[var(--surface-hover)] transition-colors">
-                  <td className="py-2.5 px-4 font-mono">
-                    <div className="font-semibold text-[var(--text-primary)]">{m.binary_name}</div>
-                    <div className="text-[11px] text-[var(--text-tertiary)] truncate max-w-xs">{m.file_path}</div>
+                <tr key={m.id} className="hover:bg-[var(--bg-elevated)]/40 transition-colors">
+                  <td className="py-3 px-5 font-mono">
+                    <div className="font-bold text-[var(--text-primary)] text-xs">{m.binary_name}</div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate max-w-xs">{m.file_path}</div>
                   </td>
 
-                  <td className="py-2.5 px-4 text-[var(--text-secondary)] font-mono text-[11px]">
+                  <td className="py-3 px-5 text-[var(--text-secondary)] font-mono text-[11px]">
                     {m.architecture || '32-bit'}
                   </td>
 
-                  <td className="py-2.5 px-4">
+                  <td className="py-3 px-5">
                     {m.canary ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
-                        <CheckCircle size={14} weight="fill" />
-                        <span>Canary</span>
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <CheckCircle2 size={12} className="text-emerald-400" />
+                        Enabled
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-rose-400 font-medium">
-                        <XCircle size={14} weight="fill" />
-                        <span>No Canary</span>
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                        <XCircle size={12} className="text-rose-400" />
+                        Disabled
                       </span>
                     )}
                   </td>
 
-                  <td className="py-2.5 px-4">
+                  <td className="py-3 px-5">
                     {m.nx ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
-                        <CheckCircle size={14} weight="fill" />
-                        <span>NX</span>
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <CheckCircle2 size={12} className="text-emerald-400" />
+                        Enabled
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-rose-400 font-medium">
-                        <XCircle size={14} weight="fill" />
-                        <span>Exec Stack</span>
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                        <XCircle size={12} className="text-rose-400" />
+                        Disabled
                       </span>
                     )}
                   </td>
 
-                  <td className="py-2.5 px-4">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[11px] font-mono ${
-                        m.pie.includes('PIE Enabled')
-                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                          : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                      }`}
-                    >
-                      {m.pie}
+                  <td className="py-3 px-5">
+                    {m.pie ? (
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <CheckCircle2 size={12} className="text-emerald-400" />
+                        PIE Exec
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                        <XCircle size={12} className="text-amber-400" />
+                        No PIE
+                      </span>
+                    )}
+                  </td>
+
+                  <td className="py-3 px-5 font-mono text-[11px] text-[var(--text-secondary)]">
+                    <span className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+                      {m.relro || 'None'}
                     </span>
                   </td>
 
-                  <td className="py-2.5 px-4">
+                  <td className="py-3 px-5 text-right">
                     <span
-                      className={`px-2 py-0.5 rounded text-[11px] font-mono ${
-                        m.relro === 'Full'
-                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                          : m.relro === 'Partial'
-                          ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                          : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
-                      }`}
-                    >
-                      {m.relro} RELRO
-                    </span>
-                  </td>
-
-                  <td className="py-2.5 px-4 text-right">
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shadow-2xs ${
                         m.risk_level === 'critical'
-                          ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                          ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
                           : m.risk_level === 'high'
-                          ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20'
+                          ? 'bg-orange-500/15 text-orange-400 border-orange-500/30'
                           : m.risk_level === 'medium'
-                          ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                          ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
                           : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                       }`}
                     >
-                      {m.risk_level}
+                      <span
+                        className={`size-1.5 rounded-full ${
+                          m.risk_level === 'critical'
+                            ? 'bg-rose-400 shadow-sm shadow-rose-400/50'
+                            : m.risk_level === 'high'
+                            ? 'bg-orange-400'
+                            : m.risk_level === 'medium'
+                            ? 'bg-amber-400'
+                            : 'bg-emerald-400'
+                        }`}
+                      />
+                      <span className="uppercase">{m.risk_level}</span>
                     </span>
                   </td>
                 </tr>
