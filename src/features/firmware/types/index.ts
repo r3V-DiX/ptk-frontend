@@ -57,6 +57,7 @@ export interface FirmwareAudit {
   workspace_retained_until?: string;
   error_message?: string;
   created_at: string;
+  asset?: FirmwareAsset;
 }
 
 export interface FirmwareFinding {
