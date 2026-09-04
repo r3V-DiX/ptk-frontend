@@ -2,21 +2,26 @@
 
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Info } from 'lucide-react';
-import { FirmwareMitigationsTable } from '@/features/firmware/components';
+import { FirmwareMitigationsTable, AuditSelector } from '@/features/firmware/components';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
-import type { FirmwareAudit, FirmwareBinaryMitigation } from '@/features/firmware/types';
+import type { FirmwareAudit, FirmwareAsset, FirmwareBinaryMitigation } from '@/features/firmware/types';
 
 export default function MitigationsPage() {
   const [audits, setAudits] = useState<FirmwareAudit[]>([]);
+  const [assets, setAssets] = useState<FirmwareAsset[]>([]);
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [mitigations, setMitigations] = useState<FirmwareBinaryMitigation[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    firmwareService.listAudits({ status: 'completed' }).then((res) => {
-      setAudits(res);
-      if (res.length > 0) {
-        setSelectedAuditId(res[0].id);
+    Promise.all([
+      firmwareService.listAudits({ status: 'completed' }),
+      firmwareService.listAssets().catch(() => []),
+    ]).then(([auditsRes, assetsRes]) => {
+      setAudits(auditsRes);
+      setAssets(assetsRes);
+      if (auditsRes.length > 0) {
+        setSelectedAuditId(auditsRes[0].id);
       } else {
         setLoading(false);
       }
@@ -53,20 +58,12 @@ export default function MitigationsPage() {
         </div>
 
         {audits.length > 0 && (
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">Audit:</span>
-            <select
-              value={selectedAuditId}
-              onChange={(e) => setSelectedAuditId(e.target.value)}
-              className="px-3 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none shadow-2xs font-mono"
-            >
-              {audits.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.id} ({a.binary_mitigations_pass_rate ?? 0}% pass rate)
-                </option>
-              ))}
-            </select>
-          </div>
+          <AuditSelector
+            audits={audits}
+            assets={assets}
+            selectedAuditId={selectedAuditId}
+            onSelectAuditId={setSelectedAuditId}
+          />
         )}
       </div>
 

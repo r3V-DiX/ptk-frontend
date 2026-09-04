@@ -12,3 +12,4 @@ export * from './FirmwareFindingsList';
 export * from './FirmwareSbomTable';
 export * from './FirmwareLiveExecutionView';
 export * from './FirmwareFilesystemExplorer';
+export * from './AuditSelector';

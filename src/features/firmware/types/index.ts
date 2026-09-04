@@ -195,3 +195,54 @@ export interface ExtractorCapabilitiesResponse {
   installed_extractors: string[];
   missing_extractors: string[];
 }
+
+export interface ComplianceClause {
+  clause_id: string;
+  title: string;
+  framework_ref: string;
+  status: 'PASS' | 'FAIL' | 'WARN' | string;
+  description: string;
+  evidence: string;
+  remediation?: string | null;
+  is_mandatory: boolean;
+  non_compliant_items?: string[] | null;
+}
+
+export interface ComplianceFramework {
+  framework_id: string;
+  name: string;
+  authority: string;
+  scope: string;
+  score: number;
+  status: string;
+  clauses: ComplianceClause[];
+}
+
+export interface FirmwareComplianceMatrix {
+  audit_id: string;
+  asset_id: string;
+  asset_filename: string;
+  device_vendor: string;
+  device_model: string;
+  device_version: string;
+  audit_created_at?: string;
+  overall_readiness_score: number;
+  readiness_status: string;
+  summary: {
+    total_clauses: number;
+    passed_clauses: number;
+    warn_clauses: number;
+    failed_clauses: number;
+    frameworks_count: number;
+  };
+  frameworks: ComplianceFramework[];
+}
+
+export interface ComplianceOverview {
+  total_audited_assets: number;
+  average_compliance_score: number;
+  compliant_assets_count: number;
+  non_compliant_assets_count: number;
+  framework_averages: Record<string, number>;
+  asset_evaluations: FirmwareComplianceMatrix[];
+}

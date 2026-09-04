@@ -217,5 +217,22 @@ export const firmwareService = {
       window.URL.revokeObjectURL(blobUrl);
     }, 30_000);
   },
+
+  /**
+   * Fetch dynamic, clause-level regulatory compliance evaluation for an audit
+   */
+  async getCompliance(auditId: string): Promise<any> {
+    const res = await apiClient.get(`/api/v2/firmware/audits/${auditId}/compliance`);
+    return res.data;
+  },
+
+  /**
+   * Fetch organization-wide compliance overview across all firmware assets
+   */
+  async getComplianceOverview(): Promise<any> {
+    const res = await apiClient.get('/api/v2/firmware/compliance/overview');
+    return res.data;
+  },
 };
+
 
