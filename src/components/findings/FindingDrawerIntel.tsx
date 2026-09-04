@@ -204,7 +204,7 @@ const FindingDrawerIntel = React.memo(function FindingDrawerIntel({ finding }: P
                 >
                     <Sparkles size={13} color="var(--accent-primary)" />
                     <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent-primary-text)', flex: 1 }}>AI Security Analysis</span>
-                    <span style={{ fontSize: 9, color: 'var(--text-muted)', marginRight: 4 }}>Powered by Claude</span>
+                    <span style={{ fontSize: 9, color: 'var(--text-muted)', marginRight: 4 }}>Powered by Pentoolkit AI</span>
                     <span style={{ fontSize: 10, color: 'var(--text-muted)', transform: aiExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s', display: 'inline-block' }}>▾</span>
                 </button>
 

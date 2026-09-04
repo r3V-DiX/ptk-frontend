@@ -359,7 +359,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
               AI Security Analysis
             </h3>
             <p className="text-xs text-[var(--text-muted)] mt-1 m-0">
-              Generate an automated executive risk briefing powered by Claude AI.
+              Generate an automated executive risk briefing powered by Pentoolkit AI.
             </p>
           </div>
         </div>
@@ -373,7 +373,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
             <span>Generate Analysis</span>
           </button>
           <span className="text-[10px] text-[var(--text-muted)] font-mono">
-            Powered by Claude AI
+            Powered by Pentoolkit AI
           </span>
         </div>
       </div>
@@ -391,7 +391,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
             AI Security Analysis
           </h3>
           <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0">
-            Claude AI is synthesizing findings and assessing overall risk profile...
+            Pentoolkit AI is synthesizing findings and assessing overall risk profile...
           </p>
         </div>
       </div>
@@ -691,7 +691,7 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
             backgroundColor: 'var(--bg-elevated)',
           }}>
             <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-              Powered by Claude AI
+              Powered by Pentoolkit AI
             </span>
             {insights.generated_at && (
               <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>

@@ -245,7 +245,7 @@ export default function ScanDetailPage() {
                                         : 'bg-purple-500/10 text-purple-400 border border-purple-500/20'
                                 }`}
                             >
-                                Claude
+                                Pentoolkit AI
                             </span>
                         )}
                     </button>
