@@ -89,7 +89,13 @@ export default function SecretsPage() {
       </div>
 
       {/* Findings List Section */}
-      <FirmwareFindingsList findings={findings} loading={loading} />
+      {selectedAuditId ? (
+        <FirmwareFindingsList findings={findings} loading={loading} />
+      ) : (
+        <div className="p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)]">
+          {loading ? 'Loading secret findings...' : 'No completed audits found. Upload firmware to hunt for secrets.'}
+        </div>
+      )}
     </div>
   );
 }

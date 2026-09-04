@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -42,10 +42,20 @@ export default function FirmwareAuditDetailPage() {
   const [activeTab, setActiveTab] = useState<'findings' | 'entropy' | 'mitigations' | 'sbom' | 'logs'>('findings');
 
   const { audit, loading: auditLoading, refetch: refetchAudit } = useFirmwareAudit(auditId, { poll: true });
-  const { entropy, loading: entropyLoading } = useFirmwareEntropy(auditId);
-  const { findings, loading: findingsLoading } = useFirmwareFindings(auditId);
-  const { mitigations, loading: mitigationsLoading } = useFirmwareMitigations(auditId);
-  const { sbom, loading: sbomLoading } = useFirmwareSbom(auditId);
+  const { entropy, loading: entropyLoading, refetch: refetchEntropy } = useFirmwareEntropy(auditId);
+  const { findings, loading: findingsLoading, refetch: refetchFindings } = useFirmwareFindings(auditId);
+  const { mitigations, loading: mitigationsLoading, refetch: refetchMitigations } = useFirmwareMitigations(auditId);
+  const { sbom, loading: sbomLoading, refetch: refetchSbom } = useFirmwareSbom(auditId);
+
+  // When audit completes, reload all detailed telemetry sub-datasets
+  useEffect(() => {
+    if (audit?.status === 'completed') {
+      refetchEntropy();
+      refetchFindings();
+      refetchMitigations();
+      refetchSbom();
+    }
+  }, [audit?.status, refetchEntropy, refetchFindings, refetchMitigations, refetchSbom]);
 
   const getStatusBadge = (status?: string) => {
     switch (status) {

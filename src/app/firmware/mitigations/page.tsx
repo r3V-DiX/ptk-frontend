@@ -82,7 +82,13 @@ export default function MitigationsPage() {
       </div>
 
       {/* Table Section */}
-      <FirmwareMitigationsTable mitigations={mitigations} loading={loading} />
+      {selectedAuditId ? (
+        <FirmwareMitigationsTable mitigations={mitigations} loading={loading} />
+      ) : (
+        <div className="p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)]">
+          {loading ? 'Loading mitigations data...' : 'No completed audits found. Upload firmware to audit binary mitigations.'}
+        </div>
+      )}
     </div>
   );
 }

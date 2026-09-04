@@ -109,21 +109,24 @@ export function useFirmwareEntropy(auditId?: string) {
   const [entropy, setEntropy] = useState<FirmwareEntropyData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchEntropy = useCallback(async () => {
     if (!auditId) return;
-    let mounted = true;
-    firmwareService.getEntropy(auditId)
-      .then(data => {
-        if (mounted) setEntropy(data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (mounted) setLoading(false);
-      });
-    return () => { mounted = false; };
+    try {
+      setLoading(true);
+      const data = await firmwareService.getEntropy(auditId);
+      setEntropy(data);
+    } catch {
+      // Ignored
+    } finally {
+      setLoading(false);
+    }
   }, [auditId]);
 
-  return { entropy, loading };
+  useEffect(() => {
+    fetchEntropy();
+  }, [fetchEntropy]);
+
+  return { entropy, loading, refetch: fetchEntropy };
 }
 
 export function useFirmwareFindings(auditId?: string) {
@@ -154,40 +157,47 @@ export function useFirmwareMitigations(auditId?: string) {
   const [mitigations, setMitigations] = useState<FirmwareBinaryMitigation[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchMitigations = useCallback(async () => {
     if (!auditId) return;
-    let mounted = true;
-    firmwareService.getMitigations(auditId)
-      .then(data => {
-        if (mounted) setMitigations(data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (mounted) setLoading(false);
-      });
-    return () => { mounted = false; };
+    try {
+      setLoading(true);
+      const data = await firmwareService.getMitigations(auditId);
+      setMitigations(data);
+    } catch {
+      // Ignored
+    } finally {
+      setLoading(false);
+    }
   }, [auditId]);
 
-  return { mitigations, loading };
+  useEffect(() => {
+    fetchMitigations();
+  }, [fetchMitigations]);
+
+  return { mitigations, loading, refetch: fetchMitigations };
 }
 
 export function useFirmwareSbom(auditId?: string) {
   const [sbom, setSbom] = useState<FirmwareSBOMPackage[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchSbom = useCallback(async () => {
     if (!auditId) return;
-    let mounted = true;
-    firmwareService.getSbom(auditId)
-      .then(data => {
-        if (mounted) setSbom(data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (mounted) setLoading(false);
-      });
-    return () => { mounted = false; };
+    try {
+      setLoading(true);
+      const data = await firmwareService.getSbom(auditId);
+      setSbom(data);
+    } catch {
+      // Ignored
+    } finally {
+      setLoading(false);
+    }
   }, [auditId]);
 
-  return { sbom, loading };
+  useEffect(() => {
+    fetchSbom();
+  }, [fetchSbom]);
+
+  return { sbom, loading, refetch: fetchSbom };
 }
+
