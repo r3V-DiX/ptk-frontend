@@ -141,7 +141,7 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget && !uploading) onClose();
       }}
@@ -151,7 +151,7 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
     >
       <div
         ref={modalRef}
-        className="w-full max-w-lg sm:max-w-xl max-h-[90vh] flex flex-col bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
+        className="w-full max-w-[490px] flex flex-col bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
         style={{
           backgroundColor: 'var(--bg-card)',
           borderColor: 'var(--border-default)',
@@ -160,26 +160,26 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
       >
         {/* Modal Header */}
         <div
-          className="flex items-center justify-between px-5 sm:px-6 py-4 sm:py-5 border-b border-[var(--border-default)] shrink-0"
-          style={{ backgroundColor: 'var(--bg-card)' }}
+          className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border-default)] shrink-0"
+          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
         >
-          <div className="flex items-center gap-3">
-            <div className="size-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
-              <Cpu size={20} strokeWidth={2.4} />
+          <div className="flex items-center gap-2.5">
+            <div className="size-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-xs flex items-center justify-center shrink-0">
+              <Cpu size={16} strokeWidth={2.4} />
             </div>
             <div>
               <h2
                 id="upload-modal-title"
-                className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0"
+                className="text-sm font-bold text-[var(--text-primary)] m-0 leading-tight"
                 style={{ color: 'var(--text-primary)' }}
               >
                 Upload Firmware
               </h2>
               <p
-                className="text-xs text-[var(--text-muted)] m-0"
+                className="text-[11px] text-[var(--text-muted)] m-0 leading-tight"
                 style={{ color: 'var(--text-muted)' }}
               >
-                Add a firmware image for automated extraction and security audit
+                Select an image for automated analysis
               </p>
             </div>
           </div>
@@ -187,25 +187,25 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
             type="button"
             onClick={onClose}
             disabled={uploading}
-            className="p-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-xl hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer disabled:opacity-50"
+            className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-lg hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer disabled:opacity-50"
             aria-label="Close modal"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
-        {/* Modal Scrollable Body */}
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
+        {/* Modal Body */}
+        <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-3.5">
           {error && (
-            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2.5 animate-in fade-in">
-              <AlertTriangle size={16} className="shrink-0 text-rose-500" />
-              <span className="flex-1 font-medium">{error}</span>
+            <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs flex items-center gap-2 animate-in fade-in">
+              <AlertTriangle size={14} className="shrink-0 text-rose-500" />
+              <span className="flex-1 font-medium text-[11px]">{error}</span>
               <button
                 type="button"
                 onClick={() => setError(null)}
-                className="text-rose-400 hover:text-rose-300 p-1 rounded"
+                className="text-rose-500 hover:text-rose-400 p-0.5"
               >
-                <X size={13} />
+                <X size={12} />
               </button>
             </div>
           )}
@@ -221,12 +221,12 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
             onClick={() => {
               if (!file && fileInputRef.current) fileInputRef.current.click();
             }}
-            className={`p-5 sm:p-6 rounded-2xl border-2 border-dashed transition-all text-center ${
+            className={`p-3.5 sm:p-4 rounded-xl border-2 border-dashed transition-all text-center ${
               isDragOver
-                ? 'border-indigo-500 bg-indigo-500/10 ring-4 ring-indigo-500/10 cursor-copy'
+                ? 'border-indigo-500 bg-indigo-500/10 ring-2 ring-indigo-500/20 cursor-copy'
                 : file
                 ? 'border-emerald-500/50 bg-emerald-500/5'
-                : 'border-[var(--border-default)] hover:border-indigo-500/60 bg-[var(--bg-elevated)]/40 hover:bg-[var(--bg-elevated)] cursor-pointer'
+                : 'border-[var(--border-default)] hover:border-indigo-500/50 bg-[var(--bg-elevated)]/40 hover:bg-[var(--bg-elevated)] cursor-pointer'
             }`}
             style={{
               borderColor: isDragOver
@@ -246,22 +246,22 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
 
             {file ? (
               <div
-                className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-xl border border-[var(--border-default)]"
+                className="flex items-center justify-between gap-2.5 p-2 rounded-lg border border-[var(--border-default)]"
                 style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="size-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
-                    <FileCode size={20} strokeWidth={2.2} />
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="size-8 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                    <FileCode size={16} strokeWidth={2.2} />
                   </div>
                   <div className="text-left min-w-0">
                     <span
-                      className="text-xs sm:text-sm font-bold text-[var(--text-primary)] block truncate"
+                      className="text-xs font-bold text-[var(--text-primary)] block truncate"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       {file.name}
                     </span>
                     <span
-                      className="text-[11px] font-mono text-[var(--text-muted)]"
+                      className="text-[10px] font-mono text-[var(--text-muted)]"
                       style={{ color: 'var(--text-muted)' }}
                     >
                       {formatFileSize(file.size)}
@@ -269,12 +269,12 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
-                    className="px-2.5 py-1 text-xs font-semibold text-indigo-500 hover:text-indigo-400 hover:bg-indigo-500/10 rounded-lg transition-colors cursor-pointer"
+                    className="px-2 py-0.5 text-[11px] font-semibold text-indigo-500 hover:text-indigo-400 hover:bg-indigo-500/10 rounded transition-colors cursor-pointer"
                   >
                     Replace
                   </button>
@@ -282,51 +282,51 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
                     type="button"
                     onClick={handleRemoveFile}
                     disabled={uploading}
-                    className="p-1.5 text-[var(--text-muted)] hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
+                    className="p-1 text-[var(--text-muted)] hover:text-rose-500 hover:bg-rose-500/10 rounded transition-colors cursor-pointer"
                     title="Remove file"
                   >
-                    <X size={15} />
+                    <X size={13} />
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center">
-                <div className="size-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 flex items-center justify-center mb-2.5 shadow-xs">
-                  <Upload size={22} strokeWidth={2.2} />
+              <div className="flex flex-col items-center py-1">
+                <div className="size-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 flex items-center justify-center mb-1.5">
+                  <Upload size={17} strokeWidth={2.2} />
                 </div>
                 <span
-                  className="text-xs sm:text-sm font-bold text-[var(--text-primary)]"
+                  className="text-xs font-semibold text-[var(--text-primary)]"
                   style={{ color: 'var(--text-primary)' }}
                 >
-                  Drag and drop your firmware binary, or{' '}
-                  <span className="text-indigo-500 underline font-semibold">browse files</span>
+                  Drop firmware binary, or{' '}
+                  <span className="text-indigo-500 underline">browse</span>
                 </span>
                 <p
-                  className="text-[11px] text-[var(--text-muted)] mt-1 max-w-sm m-0"
+                  className="text-[10px] text-[var(--text-muted)] mt-0.5 m-0"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  Supports <strong className="text-[var(--text-secondary)]">.bin, .img, .hex, .tar.gz, .zip, .qcow2</strong> (up to 1 GB)
+                  .bin, .img, .hex, .tar.gz, .zip, .qcow2 (Max 1 GB)
                 </p>
               </div>
             )}
           </div>
 
           {/* Form Fields Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-2 gap-2.5">
             <div>
               <label
-                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                Vendor / OEM <span className="text-[10px] font-normal text-[var(--text-muted)]">(Optional)</span>
+                Vendor <span className="text-[9px] font-normal text-[var(--text-muted)]">(Optional)</span>
               </label>
               <input
                 type="text"
-                placeholder="e.g. TP-Link, OpenWrt, Cisco"
+                placeholder="e.g. TP-Link, Cisco"
                 value={vendor}
                 onChange={(e) => setVendor(e.target.value)}
                 disabled={uploading}
-                className="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all"
+                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border-default)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-all"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
                   borderColor: 'var(--border-default)',
@@ -337,18 +337,18 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
 
             <div>
               <label
-                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                Device Model <span className="text-[10px] font-normal text-[var(--text-muted)]">(Optional)</span>
+                Model <span className="text-[9px] font-normal text-[var(--text-muted)]">(Optional)</span>
               </label>
               <input
                 type="text"
-                placeholder="e.g. Archer C7, Router-v2"
+                placeholder="e.g. Archer C7"
                 value={deviceModel}
                 onChange={(e) => setDeviceModel(e.target.value)}
                 disabled={uploading}
-                className="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all"
+                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border-default)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-all"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
                   borderColor: 'var(--border-default)',
@@ -359,18 +359,18 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
 
             <div>
               <label
-                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                Firmware Version
+                Version
               </label>
               <input
                 type="text"
-                placeholder="e.g. 1.0.0 or 22.03.5"
+                placeholder="1.0.0"
                 value={version}
                 onChange={(e) => setVersion(e.target.value)}
                 disabled={uploading}
-                className="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all font-mono"
+                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border-default)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-all font-mono"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
                   borderColor: 'var(--border-default)',
@@ -381,7 +381,7 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
 
             <div>
               <label
-                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1"
                 style={{ color: 'var(--text-secondary)' }}
               >
                 Architecture
@@ -390,7 +390,7 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
                 value={architecture}
                 onChange={(e) => setArchitecture(e.target.value)}
                 disabled={uploading}
-                className="w-full px-3.5 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all font-mono"
+                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border-default)] focus:outline-none focus:border-indigo-500 transition-all font-mono"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
                   borderColor: 'var(--border-default)',
@@ -398,8 +398,8 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
                 }}
               >
                 <option value="Auto-Detect">Auto-Detect</option>
-                <option value="ARM (32-bit / AArch64)">ARM (32-bit / AArch64)</option>
-                <option value="MIPS / MIPS64">MIPS / MIPS64</option>
+                <option value="ARM (32-bit / AArch64)">ARM</option>
+                <option value="MIPS / MIPS64">MIPS</option>
                 <option value="x86 / x86_64">x86 / x86_64</option>
                 <option value="RISC-V">RISC-V</option>
                 <option value="PowerPC">PowerPC</option>
@@ -407,25 +407,19 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
             </div>
           </div>
 
-          {/* Auto-Audit Toggle */}
+          {/* Auto-Audit Toggle Strip */}
           <div
-            className="flex items-center justify-between p-3.5 rounded-xl border border-[var(--border-default)]"
+            className="flex items-center justify-between px-3 py-2 rounded-lg border border-[var(--border-default)]"
             style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-default)' }}
           >
-            <div className="space-y-0.5 pr-3">
+            <div className="flex items-center gap-1.5">
+              <Sparkles size={13} className="text-indigo-500 shrink-0" />
               <span
-                className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5"
+                className="text-[11px] font-semibold text-[var(--text-primary)]"
                 style={{ color: 'var(--text-primary)' }}
               >
-                <Sparkles size={14} className="text-indigo-500" />
-                Start Analysis Immediately
+                Start analysis immediately
               </span>
-              <p
-                className="text-[11px] text-[var(--text-muted)] m-0"
-                style={{ color: 'var(--text-muted)' }}
-              >
-                Automatically extracts partitions, checks mitigations, finds secrets, and builds SBOM
-              </p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer shrink-0">
               <input
@@ -435,23 +429,23 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
                 disabled={uploading}
                 className="sr-only peer"
               />
-              <div className="w-9 h-5 bg-gray-400 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+              <div className="w-8 h-4 bg-gray-400 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-indigo-600"></div>
             </label>
           </div>
 
           {/* Upload Progress Bar */}
           {uploading && (
-            <div className="space-y-1.5 pt-1 animate-in fade-in">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-indigo-500 font-semibold flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-indigo-500 animate-ping" />
-                  Uploading &amp; preparing workspace...
+            <div className="space-y-1 pt-0.5 animate-in fade-in">
+              <div className="flex items-center justify-between text-[11px] font-mono">
+                <span className="text-indigo-500 font-medium flex items-center gap-1.5">
+                  <span className="size-1.5 rounded-full bg-indigo-500 animate-ping" />
+                  Uploading binary...
                 </span>
                 <span className="text-[var(--text-secondary)] font-bold">{uploadProgress}%</span>
               </div>
-              <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
+              <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
                 <div
-                  className="h-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-300 shadow-xs shadow-indigo-500/50"
+                  className="h-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-300"
                   style={{ width: `${uploadProgress}%` }}
                 />
               </div>
@@ -460,14 +454,14 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
 
           {/* Actions */}
           <div
-            className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]"
+            className="flex items-center justify-end gap-2 pt-2.5 border-t border-[var(--border-subtle)]"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
             <button
               type="button"
               onClick={onClose}
               disabled={uploading}
-              className="w-full sm:w-auto px-4 py-2.5 text-xs font-semibold rounded-xl border border-[var(--border-default)] transition-colors cursor-pointer disabled:opacity-50"
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border-default)] transition-colors cursor-pointer disabled:opacity-50"
               style={{
                 backgroundColor: 'var(--bg-elevated)',
                 borderColor: 'var(--border-default)',
@@ -479,16 +473,16 @@ export function FirmwareUploadModal({ open, onClose, onSuccess }: FirmwareUpload
             <button
               type="submit"
               disabled={uploading || !file}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 rounded-xl shadow-md shadow-indigo-500/25 disabled:opacity-50 transition-all cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 rounded-lg shadow-sm shadow-indigo-500/25 disabled:opacity-50 transition-all cursor-pointer"
             >
               {uploading ? (
                 <>
-                  <div className="size-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <div className="size-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   <span>Processing...</span>
                 </>
               ) : (
                 <>
-                  <Upload size={14} strokeWidth={2.4} />
+                  <Upload size={13} strokeWidth={2.4} />
                   <span>Upload &amp; Analyze</span>
                 </>
               )}
