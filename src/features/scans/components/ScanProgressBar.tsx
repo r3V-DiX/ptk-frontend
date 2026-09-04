@@ -60,8 +60,49 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
 
     const currentToolIdx = currentTool ? tools.indexOf(currentTool) : -1;
 
+    const isAIMerging = currentTool === '__ai_merging__';
+
     return (
         <div>
+            {/* Live AI Analysis & Deduplication Processing Banner */}
+            {isAIMerging && (
+                <div style={{
+                    padding: '10px 14px',
+                    borderRadius: 'var(--radius-sm)',
+                    marginBottom: 12,
+                    backgroundColor: 'rgba(147, 51, 234, 0.08)',
+                    border: '1px solid rgba(147, 51, 234, 0.25)',
+                    borderLeft: '3px solid #9333ea',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div style={{
+                            width: 26, height: 26, borderRadius: '50%',
+                            backgroundColor: 'rgba(147, 51, 234, 0.2)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            color: '#a855f7', fontSize: 13, fontWeight: 700, flexShrink: 0
+                        }}>
+                            🤖
+                        </div>
+                        <div>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: '#c084fc', fontFamily: 'var(--font-sans)' }}>
+                                AI Finding Analysis & Deduplication
+                            </div>
+                            <div style={{ fontSize: 11, color: 'var(--text-secondary)', fontFamily: 'var(--font-sans)' }}>
+                                Cross-correlating findings, deduplicating vulnerabilities, and generating remediation insights...
+                            </div>
+                        </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                        <span style={{ fontSize: 11, fontWeight: 600, color: '#c084fc', fontFamily: 'var(--font-sans)' }}>AI Processing</span>
+                        <span style={{ width: 10, height: 10, borderRadius: '50%', border: '1.5px solid #c084fc', borderTopColor: 'transparent', animation: 'spb-spin 0.7s linear infinite', display: 'inline-block' }} />
+                    </div>
+                </div>
+            )}
+
             {isAdaptive && (
                 <div style={{ marginBottom: 14 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 0, marginBottom: 10 }}>
@@ -250,6 +291,24 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                             </div>
                         );
                     })}
+                    {isAIMerging && (
+                        <div style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 6,
+                            padding: '3px 9px', borderRadius: 'var(--radius-pill)',
+                            backgroundColor: 'rgba(147, 51, 234, 0.15)',
+                            border: '1px solid rgba(147, 51, 234, 0.4)',
+                            fontSize: 11, fontWeight: 700,
+                            color: '#c084fc',
+                            fontFamily: 'var(--font-sans)',
+                        }}>
+                            <span style={{ position: 'relative', display: 'inline-flex', width: 7, height: 7, flexShrink: 0 }}>
+                                <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', backgroundColor: '#c084fc', animation: 'spb-ping 1s ease-out infinite', opacity: 0.5 }} />
+                                <span style={{ position: 'relative', width: 7, height: 7, borderRadius: '50%', backgroundColor: '#c084fc', display: 'block' }} />
+                            </span>
+                            AI Deduplication
+                            <span style={{ width: 10, height: 10, borderRadius: '50%', border: '1.5px solid #c084fc', borderTopColor: 'transparent', animation: 'spb-spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }} />
+                        </div>
+                    )}
                 </div>
             )}
 

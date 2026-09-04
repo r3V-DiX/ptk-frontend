@@ -119,10 +119,15 @@ export async function initiateRazorpayCheckout({
       return;
     }
 
-    const keyId =
+    const keyId = (
       checkoutData.key_id ||
       process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
-      'rzp_test_TBfjU4zf9zMIpF';
+      ''
+    ).trim();
+
+    if (!keyId) {
+      throw new Error('Payment gateway is not properly configured (missing Key ID). Please contact support.');
+    }
 
     const orderCurrency = checkoutData.currency || currency || 'INR';
 

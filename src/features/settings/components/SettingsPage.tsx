@@ -12,6 +12,7 @@ import {
   Lightning,
   GearSix as SettingsIcon,
 } from '@phosphor-icons/react';
+import { API } from '@/config/api.config';
 import {
   type Section,
   type NotificationPrefs,
@@ -32,7 +33,7 @@ export default function SettingsPage() {
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
-        ptkClient.get<PrefsResponse>('/api/v1/preferences')
+        ptkClient.get<PrefsResponse>(API.PREFERENCES_V2.GET)
             .then(r => setPrefs(r.data.notifications))
             .catch(() => toastError('Failed to load preferences'))
             .finally(() => setLoading(false));
@@ -42,7 +43,7 @@ export default function SettingsPage() {
         setSaving(true);
         setPrefs(updated);
         try {
-            await ptkClient.patch('/api/v1/preferences', { notifications: updated });
+            await ptkClient.patch(API.PREFERENCES_V2.UPDATE, { notifications: updated });
             success('Saved');
         } catch {
             toastError('Failed to save');
@@ -64,8 +65,8 @@ export default function SettingsPage() {
     const resetPrefs = async () => {
         setSaving(true);
         try {
-            await ptkClient.delete('/api/v1/preferences');
-            const res = await ptkClient.get<PrefsResponse>('/api/v1/preferences');
+            await ptkClient.delete(API.PREFERENCES_V2.RESET);
+            const res = await ptkClient.get<PrefsResponse>(API.PREFERENCES_V2.GET);
             setPrefs(res.data.notifications);
             success('Reset to defaults');
         } catch {

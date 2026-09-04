@@ -36,22 +36,34 @@ export function FindingMetaChips({ finding, inline }: { finding: Finding; inline
       )}
 
       {validCves.map((cve, i) => (
-        <span
+        <a
           key={i}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold"
+          href={`https://nvd.nist.gov/vuln/detail/${encodeURIComponent(cve.toUpperCase())}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold hover:underline no-underline shadow-2xs transition-all"
           style={{ color: 'var(--sev-high-text)', background: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)' }}
+          title="Open in NIST National Vulnerability Database"
         >
           <span className="font-mono font-bold">{cve.toUpperCase()}</span>
-        </span>
+          <span className="text-[10px] opacity-70">↗</span>
+        </a>
       ))}
 
       {hasCwe && (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
+        <a
+          href={`https://cwe.mitre.org/data/definitions/${finding.cwe_id!.replace(/^CWE-?/i, '')}.html`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] no-underline transition-all"
+          title="Open in MITRE CWE Database"
+        >
           <span className="opacity-75 text-[10px] font-bold uppercase text-[var(--accent-primary-text)]">CWE</span>
           <span className="font-mono font-bold">
             {finding.cwe_id!.replace(/^CWE-?/i, '')}
           </span>
-        </span>
+          <span className="text-[10px] opacity-50">↗</span>
+        </a>
       )}
 
       {hasOwasp && (

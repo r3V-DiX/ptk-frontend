@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { redirectWithPolicyCheck } from '@/lib/auth/policyRedirect';
 import { resolvePostAuthDestination } from '@/lib/auth/postAuthDestination';
 import { authClient, ptkClient, unwrap } from '@/lib/api/client';
+import { API } from '@/config/api.config';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 import { sessionStore } from '@/lib/store/sessionStore';
 import { logger } from '@/lib/utils/logger';
@@ -197,8 +198,8 @@ function AuthCallbackContent() {
         const provider = typeof window !== 'undefined' && window.location.href.includes('microsoft')
             ? 'microsoft_oauth'
             : 'google_oauth';
-        ptkClient.post('/api/v1/privacy/consent', {
-            consented: true, source_page: '/auth/callback', form_name: provider,
+        ptkClient.post(API.PRIVACY_V2.CONSENT.ACCEPT, {
+            source_page: '/auth/callback', form_name: provider,
         }).catch(() => { /* non-fatal */ });
 
         // Consume the redirect saved before the OAuth bounce (e.g. /join?token=xxx)

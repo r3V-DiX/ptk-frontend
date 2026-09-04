@@ -308,6 +308,31 @@ export const API_ENDPOINTS = {
             `/api/v2/organizations/${encodeURIComponent(id)}/activity?limit=${limit}&offset=${offset}${category ? `&category=${encodeURIComponent(category)}` : ''}`,
     },
 
+    // ── User Preferences V2 ──────────────────────────────────────────────────
+    PREFERENCES_V2: {
+        GET:    '/api/v2/preferences',
+        UPDATE: '/api/v2/preferences',
+        RESET:  '/api/v2/preferences',
+    },
+
+    // ── User Privacy & DPDP Rights V2 ────────────────────────────────────────
+    PRIVACY_V2: {
+        CONSENT: {
+            STATUS:   '/api/v2/privacy/consent/status',
+            ACCEPT:   '/api/v2/privacy/consent/accept',
+            WITHDRAW: '/api/v2/privacy/consent/withdraw',
+            HISTORY:  '/api/v2/privacy/consent/history',
+        },
+        REQUESTS: {
+            LIST:                '/api/v2/privacy/requests',
+            CREATE:              '/api/v2/privacy/requests',
+            EXPORT:              '/api/v2/privacy/export',
+            CANCEL_DELETE:       '/api/v2/privacy/requests/cancel-delete',
+            CANCEL_DELETE_TOKEN: (token: string) => `/api/v2/privacy/requests/cancel-delete/token/${encodeURIComponent(token)}`,
+            DEACTIVATE:          '/api/v2/privacy/deactivate',
+        },
+    },
+
 } as const;
 
 export const API = API_ENDPOINTS;

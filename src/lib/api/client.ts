@@ -259,21 +259,6 @@ const AUTH_PATH_PREFIXES = ['/api/v1/auth', '/api/v2/auth', '/api/v2/sessions'];
 // completion routes since FI-A3.1 (never the session_id, see sessionStore docs).
 const V2_PATH_PREFIX = '/api/v2';
 
-// FE-ONB-V2-4: these two legacy V1 endpoints sit AHEAD of onboarding —
-// OnboardingGate checks consent before the app (and any other V1 read) ever
-// mounts, so a fresh V2-only registration (bearer session, no V1 cookie yet)
-// must be able to authenticate them too. The backend's get_current_user
-// already accepts an Authorization: Bearer header and resolves a V2 session
-// to the same user via the identity's legacy-user mirror — verified against
-// real Postgres, no backend change needed. Deliberately scoped to just these
-// two paths, not all of /api/v1/* — dashboard/targets/notifications are not
-// being migrated to V2 this sprint, and OnboardingGate already prevents the
-// app (and those reads) from mounting until this resolves.
-const V1_CONSENT_PATHS = [
-  '/api/v1/privacy/consent/status',
-  '/api/v1/privacy/consent/accept',
-];
-
 // Inject bearer token into authClient when present
 authClient.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {

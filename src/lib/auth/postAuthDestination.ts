@@ -8,7 +8,7 @@
  * Deliberately does NOT resolve consent or onboarding state itself — those
  * already have one correct, working owner: ConsentProvider/ConsentWall and
  * OnboardingGate, both mounted inside dashboard/layout.tsx, both reactive
- * against live backend state (GET /api/v1/privacy/consent/status,
+ * against live backend state (GET /api/v2/privacy/consent/status,
  * GET /api/v2/organizations, GET /api/v2/auth/session). Recomputing any of
  * that here would create a second, competing state machine — exactly the
  * bug this task exists to remove (see AUTH_ONBOARDING_DEMO_AUDIT_Report.md

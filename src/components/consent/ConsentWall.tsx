@@ -16,6 +16,7 @@ import {
   Sparkle,
 } from '@phosphor-icons/react';
 import { ptkClient, markConsentAccepted } from '@/lib/api/client';
+import { API } from '@/config/api.config';
 import { useConsent } from '@/contexts/consent-context';
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/contexts/auth-context';
@@ -72,7 +73,7 @@ export function ConsentWall() {
   const handleAccept = async () => {
     setAccepting(true);
     try {
-      await ptkClient.post('/api/v2/privacy/consent/accept', {
+      await ptkClient.post(API.PRIVACY_V2.CONSENT.ACCEPT, {
         source_page: '/dashboard',
         form_name: 'consent_wall',
       });
@@ -98,7 +99,7 @@ export function ConsentWall() {
   const handleDeleteRequest = async () => {
     setDeleting(true);
     try {
-      await ptkClient.post('/api/v1/privacy/request', {
+      await ptkClient.post(API.PRIVACY_V2.REQUESTS.CREATE, {
         request_type: 'delete',
         notes: 'Requested via consent wall — user declined to accept privacy policy.',
       });

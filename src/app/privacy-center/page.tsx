@@ -24,6 +24,7 @@ import {
   Scales,
 } from '@phosphor-icons/react';
 import { ptkClient, resetConsentAccepted, CONSENT_REQUIRED_EVENT } from '@/lib/api/client';
+import { API } from '@/config/api.config';
 import { useToast } from '@/contexts/toast-context';
 import { cn } from '@/lib/cn';
 
@@ -96,9 +97,9 @@ function PrivacyCenterContent() {
     setLoading(true);
     try {
       const [statusRes, historyRes, reqRes] = await Promise.all([
-        ptkClient.get('/api/v2/privacy/consent/status'),
-        ptkClient.get('/api/v2/privacy/consent/history'),
-        ptkClient.get('/api/v1/privacy/requests'),
+        ptkClient.get(API.PRIVACY_V2.CONSENT.STATUS),
+        ptkClient.get(API.PRIVACY_V2.CONSENT.HISTORY),
+        ptkClient.get(API.PRIVACY_V2.REQUESTS.LIST),
       ]);
       setConsentStatus(statusRes.data);
       setConsentHistory(historyRes.data ?? []);
@@ -128,7 +129,7 @@ function PrivacyCenterContent() {
     if (!token || loading) return;
     (async () => {
       try {
-        await ptkClient.post(`/api/v1/privacy/request/cancel-delete/token/${encodeURIComponent(token)}`, {});
+        await ptkClient.post(API.PRIVACY_V2.REQUESTS.CANCEL_DELETE_TOKEN(token), {});
         success('Account deletion cancelled successfully. Your workspace is active.');
         router.replace('/privacy-center');
         await load();
@@ -142,7 +143,7 @@ function PrivacyCenterContent() {
   const handleReGrantConsent = async () => {
     setSubmitting('re_grant');
     try {
-      await ptkClient.post('/api/v2/privacy/consent/accept', {
+      await ptkClient.post(API.PRIVACY_V2.CONSENT.ACCEPT, {
         source_page: '/privacy-center',
         form_name: 'privacy_center_regrant',
       });
@@ -158,7 +159,7 @@ function PrivacyCenterContent() {
   const handleWithdrawConsent = async () => {
     setSubmitting('withdraw_consent');
     try {
-      await ptkClient.post('/api/v2/privacy/consent/withdraw', {});
+      await ptkClient.post(API.PRIVACY_V2.CONSENT.WITHDRAW, {});
       resetConsentAccepted();
       setShowWithdrawModal(false);
       success('Consent withdrawn. Data processing has been halted.');
@@ -176,7 +177,7 @@ function PrivacyCenterContent() {
   const cancelDelete = async () => {
     setSubmitting('cancel_delete');
     try {
-      await ptkClient.post('/api/v1/privacy/request/cancel-delete', {});
+      await ptkClient.post(API.PRIVACY_V2.REQUESTS.CANCEL_DELETE, {});
       success('Account deletion request cancelled.');
       await load();
     } catch (e: any) {
@@ -189,7 +190,7 @@ function PrivacyCenterContent() {
   const submitDeleteRequest = async () => {
     setSubmitting('delete');
     try {
-      await ptkClient.post('/api/v1/privacy/request', {
+      await ptkClient.post(API.PRIVACY_V2.REQUESTS.CREATE, {
         request_type: 'delete',
         notes: 'Requested via Privacy Center by user.',
       });
@@ -207,7 +208,7 @@ function PrivacyCenterContent() {
   const submitCorrectionRequest = async () => {
     setSubmitting('correct');
     try {
-      await ptkClient.post('/api/v1/privacy/request', {
+      await ptkClient.post(API.PRIVACY_V2.REQUESTS.CREATE, {
         request_type: 'correct',
         notes: correctNotes,
       });
@@ -225,7 +226,7 @@ function PrivacyCenterContent() {
   const downloadExport = async () => {
     setExportLoading(true);
     try {
-      const res = await ptkClient.get('/api/v1/privacy/export/data');
+      const res = await ptkClient.get(API.PRIVACY_V2.REQUESTS.EXPORT);
       const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import Link from 'next/link';
-import { ArrowLeft, CalendarClock, Layers, Clock } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Layers, Clock, ShieldAlert, Sparkles, ShieldCheck, Activity, Terminal } from 'lucide-react';
 import { enterIn } from '@/lib/animations';
 import { useScanDetail }  from '@/features/scans/hooks/use-scan-detail';
 import { useScanActions } from '@/features/scans/hooks/use-scan-actions';
@@ -36,10 +36,27 @@ export default function ScanDetailPage() {
     const params = useParams();
     const router = useRouter();
     const scanId = params.id as string;
-
     const detail  = useScanDetail(scanId);
     const actions = useScanActions(scanId, detail.scan, detail.setFindings, detail.fetchScan);
     const [isFullWidth, setIsFullWidth] = useState(false);
+    const [activeTab, setActiveTab] = useState<'findings' | 'insights' | 'compliance' | 'ops'>('findings');
+
+    // Sync tab with URL if needed
+    const searchTab = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
+    React.useEffect(() => {
+        if (searchTab && ['findings', 'insights', 'compliance', 'ops'].includes(searchTab)) {
+            setActiveTab(searchTab as any);
+        }
+    }, [searchTab]);
+
+    const handleTabChange = (tab: 'findings' | 'insights' | 'compliance' | 'ops') => {
+        setActiveTab(tab);
+        if (typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            url.searchParams.set('tab', tab);
+            window.history.replaceState({}, '', url.toString());
+        }
+    };
 
     const {
         scan, scanLoading, scanFetchError, findings, findingsLoading, findingsError, currentStatus,
@@ -180,21 +197,123 @@ export default function ScanDetailPage() {
                 />
             </div>
 
-            {/* ══ AI SECURITY BRIEFING ═══════════════════════════════ */}
-            {isCompleted && (
-                <div style={enterIn('slide-up', 280, 80)}>
-                    <ScanInsightsCard scanId={scanId} initialInsights={scan.ai_insights ?? null} />
-                </div>
-            )}
+            {/* ══ WORKSPACE TABS NAVIGATION ══════════════════════════════ */}
+            <div className="w-full p-1.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {/* Tab 1: Findings */}
+                <button
+                    type="button"
+                    onClick={() => handleTabChange('findings')}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none whitespace-nowrap shrink-0 ${
+                        activeTab === 'findings'
+                            ? 'bg-[var(--accent-primary)] text-white shadow-sm shadow-[var(--accent-primary)]/25'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                    }`}
+                >
+                    <ShieldAlert size={15} className="shrink-0" />
+                    <span>Findings &amp; Vulnerabilities</span>
+                    <span
+                        className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold transition-all ${
+                            activeTab === 'findings'
+                                ? 'bg-white/20 text-white'
+                                : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
+                        }`}
+                    >
+                        {findings.length}
+                    </span>
+                </button>
 
-            {/* ══ MAIN WORKSPACE ══════════════════════════════════════ */}
-            <div
-                className={`scan-workspace-grid grid ${isFullWidth ? 'is-full-width grid-cols-1' : 'grid-cols-1 lg:grid-cols-[1fr_340px]'} gap-4 items-start`}
-                style={enterIn('slide-up', 300, 100)}
-            >
-                {/* ── Findings workspace ────────────────────────────── */}
-                <div className="flex flex-col gap-4 min-w-0">
+                {/* Tab 2: AI Security Briefing */}
+                {isCompleted && (
+                    <button
+                        type="button"
+                        onClick={() => handleTabChange('insights')}
+                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none whitespace-nowrap shrink-0 ${
+                            activeTab === 'insights'
+                                ? 'bg-[var(--accent-primary)] text-white shadow-sm shadow-[var(--accent-primary)]/25'
+                                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                        }`}
+                    >
+                        <Sparkles size={15} className="shrink-0" />
+                        <span>AI Security Briefing</span>
+                        {scan.ai_insights ? (
+                            <span className="size-2 rounded-full bg-amber-300 animate-pulse shrink-0" />
+                        ) : (
+                            <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-all ${
+                                    activeTab === 'insights'
+                                        ? 'bg-white/20 text-white'
+                                        : 'bg-purple-500/10 text-purple-400 border border-purple-500/20'
+                                }`}
+                            >
+                                Claude
+                            </span>
+                        )}
+                    </button>
+                )}
 
+                {/* Tab 3: Compliance & Frameworks */}
+                {isCompleted && findings.length > 0 && (
+                    <button
+                        type="button"
+                        onClick={() => handleTabChange('compliance')}
+                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none whitespace-nowrap shrink-0 ${
+                            activeTab === 'compliance'
+                                ? 'bg-[var(--accent-primary)] text-white shadow-sm shadow-[var(--accent-primary)]/25'
+                                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                        }`}
+                    >
+                        <ShieldCheck size={15} className="shrink-0" />
+                        <span>Compliance &amp; Frameworks</span>
+                        <span
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold transition-all ${
+                                activeTab === 'compliance'
+                                    ? 'bg-white/20 text-white'
+                                    : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                            }`}
+                        >
+                            4 Frameworks
+                        </span>
+                    </button>
+                )}
+
+                {/* Tab 4: Engines, Logs & Delta */}
+                <button
+                    type="button"
+                    onClick={() => handleTabChange('ops')}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none whitespace-nowrap shrink-0 ${
+                        activeTab === 'ops'
+                            ? 'bg-[var(--accent-primary)] text-white shadow-sm shadow-[var(--accent-primary)]/25'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                    }`}
+                >
+                    <Activity
+                        size={15}
+                        className={`shrink-0 ${
+                            currentStatus === 'running' ? 'text-amber-300 animate-spin' : ''
+                        }`}
+                    />
+                    <span>Engines, Logs &amp; Delta</span>
+                    {currentStatus === 'running' ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-slate-950 font-mono shadow-2xs animate-pulse">
+                            Live
+                        </span>
+                    ) : (
+                        <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-all ${
+                                activeTab === 'ops'
+                                    ? 'bg-white/20 text-white'
+                                    : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
+                            }`}
+                        >
+                            {tools.length} Engines
+                        </span>
+                    )}
+                </button>
+            </div>
+
+            {/* ══ TAB 1: FINDINGS & VULNERABILITIES WORKSPACE (Full-Width) ══ */}
+            {activeTab === 'findings' && (
+                <div className="w-full flex flex-col gap-4 min-w-0" style={enterIn('slide-up', 250, 40)}>
                     {/* Live findings (running scan only) */}
                     {currentStatus === 'running' && (
                         <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
@@ -222,19 +341,29 @@ export default function ScanDetailPage() {
                             onRefresh={detail.fetchFindings}
                             onSelectFinding={setSelectedFinding}
                             onExclusionChange={handleToggleExclusion}
-                            isFullWidth={isFullWidth}
-                            onToggleFullWidth={() => setIsFullWidth(prev => !prev)}
                         />
                     )}
-
-                    {/* Scan delta */}
-                    {isCompleted && <ScanDelta scanId={scanId} />}
                 </div>
+            )}
 
-                {/* ── Execution + Intelligence ──────────────────────── */}
-                <div className={`flex flex-col gap-4 ${isFullWidth ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : ''}`}>
+            {/* ══ TAB 2: AI SECURITY BRIEFING ═══════════════════════════ */}
+            {activeTab === 'insights' && isCompleted && (
+                <div style={enterIn('slide-up', 250, 40)}>
+                    <ScanInsightsCard scanId={scanId} initialInsights={scan.ai_insights ?? null} />
+                </div>
+            )}
 
-                    {/* Execution Timeline (Pipeline + Activity + Logs) */}
+            {/* ══ TAB 3: COMPLIANCE & FRAMEWORKS MATRIX ═════════════════ */}
+            {activeTab === 'compliance' && isCompleted && (
+                <div style={enterIn('slide-up', 250, 40)}>
+                    <ScanComplianceCard scanId={scanId} findings={findings} />
+                </div>
+            )}
+
+            {/* ══ TAB 4: ENGINES, LOGS & DELTA ══════════════════════════ */}
+            {activeTab === 'ops' && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start" style={enterIn('slide-up', 250, 40)}>
+                    {/* Execution Timeline (Pipeline + Activity + Terminal Logs) */}
                     <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
                         <ScanExecutionTimeline
                             scan={scan} findings={findings} tools={tools}
@@ -243,55 +372,54 @@ export default function ScanDetailPage() {
                         />
                     </div>
 
-                    {/* Metadata */}
-                    <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 sm:p-6 shadow-xs">
-                        <ScanMetaGrid
-                            tools={tools} toolStatuses={toolStatuses}
-                            startedAt={scan.started_at} durationSeconds={scan.duration_seconds}
-                            findingsCount={findings.length} findingsLoading={findingsLoading}
-                            findingsByTool={findingsByTool}
-                            reportGeneratedAt={scanExt.report_generated_at ?? null}
-                            currentStatus={currentStatus}
-                        />
-                    </div>
-
-                    {/* Quick Completion Action Links */}
-                    {isCompleted && (
-                        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 shadow-xs flex flex-col gap-2.5">
-                            {scan.target_id && (
-                                <Link
-                                    href={`/dashboard/targets/${scan.target_id}`}
-                                    className="inline-flex items-center justify-between h-9 px-3 text-xs font-bold rounded-xl text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-white transition-all no-underline shadow-2xs"
-                                >
-                                    <span>View Target Profile</span>
-                                    <span className="text-xs">→</span>
-                                </Link>
-                            )}
-                            {findings.length > 0 && (
-                                <Link
-                                    href={`/dashboard/findings?scan_id=${scanId}`}
-                                    className="inline-flex items-center justify-between h-9 px-3 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all no-underline shadow-2xs"
-                                >
-                                    <span>All Findings</span>
-                                    <span className="text-xs">→</span>
-                                </Link>
-                            )}
-                            <Link
-                                href={`/dashboard/scheduled-scans/new?target=${encodeURIComponent(scan.target)}&tools=${encodeURIComponent(tools.join(','))}`}
-                                className="inline-flex items-center gap-2 h-9 px-3 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all no-underline shadow-2xs"
-                            >
-                                <CalendarClock size={13} />
-                                <span>Schedule Recurring</span>
-                            </Link>
+                    {/* Right column: Scan Specification, Delta & Quick Links */}
+                    <div className="flex flex-col gap-4">
+                        {/* Scan Specification / Metadata */}
+                        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 shadow-xs">
+                            <ScanMetaGrid
+                                tools={tools} toolStatuses={toolStatuses}
+                                startedAt={scan.started_at} durationSeconds={scan.duration_seconds}
+                                findingsCount={findings.length} findingsLoading={findingsLoading}
+                                findingsByTool={findingsByTool}
+                                reportGeneratedAt={scanExt.report_generated_at ?? null}
+                                currentStatus={currentStatus}
+                            />
                         </div>
-                    )}
-                </div>
-            </div>
 
-            {/* ══ COMPLIANCE RISK SUMMARY (Full-Width Section) ════════ */}
-            {isCompleted && findings.length > 0 && (
-                <div style={enterIn('slide-up', 320, 120)}>
-                    <ScanComplianceCard scanId={scanId} findings={findings} />
+                        {/* Comparative Scan Delta / Diff vs prior scan */}
+                        {isCompleted && <ScanDelta scanId={scanId} />}
+
+                        {/* Quick Completion Action Links */}
+                        {isCompleted && (
+                            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 shadow-xs flex flex-col gap-2.5">
+                                {scan.target_id && (
+                                    <Link
+                                        href={`/dashboard/targets/${scan.target_id}`}
+                                        className="inline-flex items-center justify-between h-9 px-3 text-xs font-bold rounded-xl text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] hover:bg-[var(--accent-primary)] hover:text-white transition-all no-underline shadow-2xs"
+                                    >
+                                        <span>View Target Profile</span>
+                                        <span className="text-xs">→</span>
+                                    </Link>
+                                )}
+                                {findings.length > 0 && (
+                                    <Link
+                                        href={`/dashboard/findings?scan_id=${scanId}`}
+                                        className="inline-flex items-center justify-between h-9 px-3 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all no-underline shadow-2xs"
+                                    >
+                                        <span>All Findings Repository</span>
+                                        <span className="text-xs">→</span>
+                                    </Link>
+                                )}
+                                <Link
+                                    href={`/dashboard/scheduled-scans/new?target=${encodeURIComponent(scan.target)}&tools=${encodeURIComponent(tools.join(','))}`}
+                                    className="inline-flex items-center gap-2 h-9 px-3 text-xs font-bold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all no-underline shadow-2xs"
+                                >
+                                    <CalendarClock size={13} />
+                                    <span>Schedule Recurring Scan</span>
+                                </Link>
+                            </div>
+                        )}
+                    </div>
                 </div>
             )}
 

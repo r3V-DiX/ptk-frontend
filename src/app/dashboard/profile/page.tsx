@@ -6,6 +6,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { ptkClient } from '@/lib/api/client';
 import { Loader2 } from 'lucide-react';
+import { API } from '@/config/api.config';
 import { ProfileHeader } from './profile-header';
 import { ProfileEditForm } from './profile-edit-form';
 import { ProfileAuthMethods } from './profile-auth-methods';
@@ -23,8 +24,8 @@ export default function ProfilePage() {
     setPrivacyLoading(true);
     try {
       const [statusRes, reqsRes] = await Promise.all([
-        ptkClient.get('/api/v2/privacy/consent/status'),
-        ptkClient.get('/api/v1/privacy/requests'),
+        ptkClient.get(API.PRIVACY_V2.CONSENT.STATUS),
+        ptkClient.get(API.PRIVACY_V2.REQUESTS.LIST),
       ]);
       setConsentStatus(statusRes.data);
       const rawReqs = reqsRes.data;
