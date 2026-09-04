@@ -13,6 +13,9 @@ import type {
   FirmwareBinaryMitigation,
   FirmwareSBOMPackage,
   FirmwareStats,
+  FileTreeNode,
+  FileContentResponse,
+  WorkspaceStatusResponse,
 } from '../types';
 
 export const firmwareService = {
@@ -117,6 +120,70 @@ export const firmwareService = {
    */
   async getSbom(auditId: string): Promise<FirmwareSBOMPackage[]> {
     const res = await apiClient.get<FirmwareSBOMPackage[]>(`/api/v2/firmware/audits/${auditId}/sbom`);
+    return res.data;
+  },
+
+  /**
+   * Fetch hierarchical directory tree structure of the extracted firmware rootfs
+   */
+  async getFilesystemTree(auditId: string): Promise<FileTreeNode[]> {
+    const res = await apiClient.get<FileTreeNode[]>(`/api/v2/firmware/audits/${auditId}/tree`);
+    return res.data;
+  },
+
+  /**
+   * Read inline text or script content with traversal protection
+   */
+  async getFileContent(auditId: string, path: string): Promise<FileContentResponse> {
+    const res = await apiClient.get<FileContentResponse>(`/api/v2/firmware/audits/${auditId}/file`, {
+      params: { path },
+    });
+    return res.data;
+  },
+
+  /**
+   * Download an individual raw binary or file from rootfs
+   */
+  async downloadFile(auditId: string, path: string, filename?: string): Promise<void> {
+    const res = await apiClient.get(`/api/v2/firmware/audits/${auditId}/download-file`, {
+      params: { path },
+      responseType: 'blob',
+    });
+    const blob = res.data instanceof Blob ? res.data : new Blob([res.data]);
+    const blobUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename || path.split('/').pop() || 'firmware_file.bin';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => window.URL.revokeObjectURL(blobUrl), 30_000);
+  },
+
+  /**
+   * Download complete rootfs compressed bundle (.tar.gz)
+   */
+  async downloadRootfs(auditId: string): Promise<void> {
+    const res = await apiClient.get(`/api/v2/firmware/audits/${auditId}/download-rootfs`, {
+      responseType: 'blob',
+      timeout: 120_000,
+    });
+    const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: 'application/gzip' });
+    const blobUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = `rootfs_${auditId.slice(-8)}.tar.gz`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => window.URL.revokeObjectURL(blobUrl), 30_000);
+  },
+
+  /**
+   * Query workspace status and retention TTL
+   */
+  async getWorkspaceStatus(auditId: string): Promise<WorkspaceStatusResponse> {
+    const res = await apiClient.get<WorkspaceStatusResponse>(`/api/v2/firmware/audits/${auditId}/workspace-status`);
     return res.data;
   },
 

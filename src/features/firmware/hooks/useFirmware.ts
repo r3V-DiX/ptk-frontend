@@ -201,3 +201,84 @@ export function useFirmwareSbom(auditId?: string) {
   return { sbom, loading, refetch: fetchSbom };
 }
 
+export function useFirmwareFilesystemTree(auditId?: string) {
+  const [tree, setTree] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchTree = useCallback(async () => {
+    if (!auditId) return;
+    try {
+      setLoading(true);
+      const data = await firmwareService.getFilesystemTree(auditId);
+      setTree(data);
+      setError(null);
+    } catch (err: any) {
+      setError(err?.response?.data?.detail || err?.message || 'Failed to load filesystem tree');
+    } finally {
+      setLoading(false);
+    }
+  }, [auditId]);
+
+  useEffect(() => {
+    fetchTree();
+  }, [fetchTree]);
+
+  return { tree, loading, error, refetch: fetchTree };
+}
+
+export function useFirmwareFileContent(auditId?: string, filePath?: string) {
+  const [fileData, setFileData] = useState<any | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchContent = useCallback(async () => {
+    if (!auditId || !filePath) {
+      setFileData(null);
+      return;
+    }
+    try {
+      setLoading(true);
+      const data = await firmwareService.getFileContent(auditId, filePath);
+      setFileData(data);
+      setError(null);
+    } catch (err: any) {
+      setError(err?.response?.data?.detail || err?.message || 'Failed to read file content');
+      setFileData(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [auditId, filePath]);
+
+  useEffect(() => {
+    fetchContent();
+  }, [fetchContent]);
+
+  return { fileData, loading, error, refetch: fetchContent };
+}
+
+export function useFirmwareWorkspaceStatus(auditId?: string) {
+  const [status, setStatus] = useState<any | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchStatus = useCallback(async () => {
+    if (!auditId) return;
+    try {
+      setLoading(true);
+      const data = await firmwareService.getWorkspaceStatus(auditId);
+      setStatus(data);
+    } catch {
+      // Ignored
+    } finally {
+      setLoading(false);
+    }
+  }, [auditId]);
+
+  useEffect(() => {
+    fetchStatus();
+  }, [fetchStatus]);
+
+  return { status, loading, refetch: fetchStatus };
+}
+
+

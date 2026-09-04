@@ -1,0 +1,537 @@
+'use client';
+
+import React, { useState, useMemo } from 'react';
+import {
+  Folder,
+  FolderOpen,
+  FileText,
+  Key,
+  Binary,
+  Cpu,
+  Link2,
+  Download,
+  Copy,
+  Check,
+  Search,
+  ChevronRight,
+  ChevronDown,
+  Loader2,
+  AlertCircle,
+  Archive,
+  Terminal,
+  Settings,
+  FileKey,
+  Layers,
+  FileCode,
+} from 'lucide-react';
+import {
+  useFirmwareFilesystemTree,
+  useFirmwareFileContent,
+  useFirmwareWorkspaceStatus,
+} from '../hooks/useFirmware';
+import { firmwareService } from '../services/firmware.service';
+import type { FileTreeNode } from '../types';
+
+interface FirmwareFilesystemExplorerProps {
+  auditId: string;
+}
+
+export function FirmwareFilesystemExplorer({ auditId }: FirmwareFilesystemExplorerProps) {
+  const { tree, loading: treeLoading, error: treeError, refetch: refetchTree } = useFirmwareFilesystemTree(auditId);
+  const { status: wsStatus } = useFirmwareWorkspaceStatus(auditId);
+
+  const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [selectedNode, setSelectedNode] = useState<FileTreeNode | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set(['etc', 'bin', 'sbin', 'var', 'usr', 'www', 'rootfs']));
+  const [copied, setCopied] = useState(false);
+  const [downloadingArchive, setDownloadingArchive] = useState(false);
+
+  const { fileData, loading: fileLoading, error: fileError } = useFirmwareFileContent(
+    auditId,
+    selectedPath || undefined
+  );
+
+  const toggleFolder = (folderPath: string) => {
+    setExpandedFolders((prev) => {
+      const next = new Set(prev);
+      if (next.has(folderPath)) {
+        next.delete(folderPath);
+      } else {
+        next.add(folderPath);
+      }
+      return next;
+    });
+  };
+
+  const expandAll = () => {
+    const allFolders = new Set<string>();
+    const collect = (nodes: FileTreeNode[]) => {
+      for (const n of nodes) {
+        if (n.type === 'directory') {
+          allFolders.add(n.path);
+          if (n.children) collect(n.children);
+        }
+      }
+    };
+    collect(tree);
+    setExpandedFolders(allFolders);
+  };
+
+  const collapseAll = () => {
+    setExpandedFolders(new Set());
+  };
+
+  const handleSelectFile = (node: FileTreeNode) => {
+    if (node.type === 'directory') {
+      toggleFolder(node.path);
+    } else {
+      setSelectedPath(node.path);
+      setSelectedNode(node);
+    }
+  };
+
+  const handleCopyContent = () => {
+    if (fileData?.content) {
+      navigator.clipboard.writeText(fileData.content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleDownloadFile = () => {
+    if (selectedPath) {
+      firmwareService.downloadFile(auditId, selectedPath, selectedNode?.name);
+    }
+  };
+
+  const handleDownloadRootfs = async () => {
+    try {
+      setDownloadingArchive(true);
+      await firmwareService.downloadRootfs(auditId);
+    } catch {
+      // Ignored
+    } finally {
+      setDownloadingArchive(false);
+    }
+  };
+
+  const formatFileSize = (bytes?: number) => {
+    if (!bytes && bytes !== 0) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
+
+  const getFileIcon = (node: FileTreeNode) => {
+    if (node.type === 'directory') {
+      return expandedFolders.has(node.path) ? (
+        <FolderOpen size={15} className="text-amber-400 shrink-0" />
+      ) : (
+        <Folder size={15} className="text-amber-400/80 shrink-0" />
+      );
+    }
+
+    if (node.type === 'symlink') {
+      return <Link2 size={14} className="text-cyan-400 shrink-0" />;
+    }
+
+    const cat = node.category || '';
+    if (cat.includes('Security') || cat.includes('Auth')) {
+      return <Key size={14} className="text-rose-400 shrink-0" />;
+    }
+    if (cat.includes('Certificate') || cat.includes('Key')) {
+      return <FileKey size={14} className="text-emerald-400 shrink-0" />;
+    }
+    if (cat.includes('Script') || cat.includes('CGI')) {
+      return <FileCode size={14} className="text-indigo-400 shrink-0" />;
+    }
+    if (cat.includes('Configuration')) {
+      return <Settings size={14} className="text-amber-300 shrink-0" />;
+    }
+    if (cat.includes('Binary') || cat.includes('Library') || cat.includes('Module')) {
+      return <Cpu size={14} className="text-blue-400 shrink-0" />;
+    }
+    return <FileText size={14} className="text-[var(--text-muted)] shrink-0" />;
+  };
+
+  // Filter tree nodes when searching
+  const filteredTree = useMemo(() => {
+    if (!searchQuery.trim()) return tree;
+
+    const query = searchQuery.toLowerCase();
+    const filterNodes = (nodes: FileTreeNode[]): FileTreeNode[] => {
+      const results: FileTreeNode[] = [];
+      for (const node of nodes) {
+        if (node.type === 'directory') {
+          const children = node.children ? filterNodes(node.children) : [];
+          if (children.length > 0 || node.name.toLowerCase().includes(query)) {
+            results.push({ ...node, children });
+          }
+        } else {
+          if (
+            node.name.toLowerCase().includes(query) ||
+            node.path.toLowerCase().includes(query) ||
+            (node.category && node.category.toLowerCase().includes(query))
+          ) {
+            results.push(node);
+          }
+        }
+      }
+      return results;
+    };
+
+    return filterNodes(tree);
+  }, [tree, searchQuery]);
+
+  // Recursive Tree Node Renderer
+  const renderTreeNodes = (nodes: FileTreeNode[], depth = 0) => {
+    return nodes.map((node) => {
+      const isDir = node.type === 'directory';
+      const isExpanded = expandedFolders.has(node.path);
+      const isSelected = selectedPath === node.path;
+
+      return (
+        <div key={node.path} className="select-none">
+          <div
+            onClick={() => handleSelectFile(node)}
+            style={{ paddingLeft: `${depth * 14 + 10}px` }}
+            className={`flex items-center justify-between gap-1.5 py-1.5 pr-2.5 rounded-lg text-xs cursor-pointer transition-all ${
+              isSelected
+                ? 'bg-indigo-500/15 text-indigo-300 font-semibold border border-indigo-500/30'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <div className="flex items-center gap-1.5 min-w-0 truncate">
+              {isDir ? (
+                <span className="text-[var(--text-muted)] shrink-0">
+                  {isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                </span>
+              ) : (
+                <span className="w-3.5 shrink-0" />
+              )}
+              {getFileIcon(node)}
+              <span className="truncate font-mono text-[11.5px]">{node.name}</span>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              {node.is_suid && (
+                <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                  SUID
+                </span>
+              )}
+              {node.permissions && (
+                <span className="text-[9px] font-mono text-[var(--text-muted)] opacity-60">
+                  {node.permissions}
+                </span>
+              )}
+              {!isDir && (
+                <span className="text-[10px] font-mono text-[var(--text-muted)] opacity-75">
+                  {formatFileSize(node.size)}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {isDir && isExpanded && node.children && node.children.length > 0 && (
+            <div className="border-l border-[var(--border-subtle)] ml-3 pl-0.5">
+              {renderTreeNodes(node.children, depth + 1)}
+            </div>
+          )}
+        </div>
+      );
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Top Bar: Workspace Status & Actions */}
+      <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="size-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
+            <Layers size={20} strokeWidth={2.4} />
+          </div>
+          <div>
+            <h3 className="text-base font-bold text-[var(--text-primary)] m-0 flex items-center gap-2">
+              <span>Interactive RootFS Filesystem Explorer</span>
+              <span className="text-xs font-normal text-indigo-400 font-mono bg-indigo-500/10 px-2 py-0.5 rounded-full border border-indigo-500/20">
+                Live Sandbox
+              </span>
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] font-mono m-0 mt-0.5">
+              Browse unpacked directory hierarchy, audit configuration daemons, and inspect scripts.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleDownloadRootfs}
+            disabled={downloadingArchive}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[var(--text-primary)] transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+            title="Download full rootfs compressed bundle"
+          >
+            {downloadingArchive ? (
+              <Loader2 size={14} className="animate-spin text-indigo-400" />
+            ) : (
+              <Archive size={14} className="text-indigo-400" />
+            )}
+            <span>Download RootFS (.tar.gz)</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Main Split Explorer Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 min-h-[620px]">
+        {/* Left Pane: Directory Tree */}
+        <div className="lg:col-span-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col overflow-hidden max-h-[720px]">
+          {/* Search & Collapse Controls */}
+          <div className="p-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-2.5">
+            <div className="relative">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search files (/etc/shadow, .sh)..."
+                className="w-full bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors font-mono"
+              />
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] pt-0.5">
+              <span>{tree.length} Root Directories</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={expandAll}
+                  className="hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                >
+                  Expand All
+                </button>
+                <span>·</span>
+                <button
+                  type="button"
+                  onClick={collapseAll}
+                  className="hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                >
+                  Collapse All
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Tree Scroll Area */}
+          <div className="p-2.5 overflow-y-auto flex-1 space-y-0.5">
+            {treeLoading ? (
+              <div className="flex flex-col items-center justify-center py-16 text-center text-xs text-[var(--text-muted)] space-y-2">
+                <Loader2 size={20} className="animate-spin text-indigo-400" />
+                <span>Reading sandbox rootfs directory tree...</span>
+              </div>
+            ) : treeError ? (
+              <div className="p-4 text-xs text-rose-400 space-y-1">
+                <p className="font-semibold flex items-center gap-1.5">
+                  <AlertCircle size={14} /> Tree Loading Warning
+                </p>
+                <p className="text-[11px] opacity-80">{treeError}</p>
+                <button
+                  type="button"
+                  onClick={() => refetchTree()}
+                  className="mt-2 px-3 py-1 bg-rose-500/10 border border-rose-500/20 rounded-md text-[11px] font-bold text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                >
+                  Retry Indexing
+                </button>
+              </div>
+            ) : filteredTree.length === 0 ? (
+              <div className="py-16 text-center text-xs text-[var(--text-muted)]">
+                {searchQuery ? 'No matching files found.' : 'No extracted rootfs directory found.'}
+              </div>
+            ) : (
+              renderTreeNodes(filteredTree)
+            )}
+          </div>
+        </div>
+
+        {/* Right Pane: File Code & Content Viewer */}
+        <div className="lg:col-span-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col overflow-hidden max-h-[720px]">
+          {selectedPath && selectedNode ? (
+            <>
+              {/* File Header Bar */}
+              <div className="px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)] flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    {getFileIcon(selectedNode)}
+                    <span className="text-sm font-bold font-mono text-[var(--text-primary)] truncate">
+                      {selectedNode.name}
+                    </span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                      {fileData?.category || selectedNode.category || 'File'}
+                    </span>
+                    {selectedNode.is_suid && (
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                        SUID Binary
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] font-mono text-[var(--text-muted)] truncate m-0">
+                    /{selectedPath}
+                    {selectedNode.symlink_target && (
+                      <span className="text-cyan-400 ml-1.5">
+                        &rarr; {selectedNode.symlink_target}
+                      </span>
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleCopyContent}
+                    disabled={!fileData?.content}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer disabled:opacity-40"
+                    title="Copy File Content"
+                  >
+                    {copied ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                    <span>{copied ? 'Copied' : 'Copy'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadFile}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 transition-all cursor-pointer"
+                    title="Download this file"
+                  >
+                    <Download size={13} />
+                    <span>Download</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* File Meta Info Ribbon */}
+              <div className="px-5 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-card)] flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] font-mono text-[var(--text-muted)]">
+                <span>Size: <strong className="text-[var(--text-primary)]">{formatFileSize(fileData?.size ?? selectedNode.size)}</strong></span>
+                <span>Permissions: <strong className="text-[var(--text-primary)]">{selectedNode.permissions || '0644'}</strong></span>
+                {fileData?.line_count !== undefined && !fileData?.is_binary && (
+                  <span>Lines: <strong className="text-indigo-400">{fileData.line_count}</strong></span>
+                )}
+                {fileData?.is_truncated && (
+                  <span className="text-amber-400 font-semibold">
+                    (Truncated to 500 KB preview)
+                  </span>
+                )}
+              </div>
+
+              {/* Code / Content Area */}
+              <div className="flex-1 overflow-auto p-4 font-mono text-xs bg-[var(--bg-card)] select-text">
+                {fileLoading ? (
+                  <div className="flex flex-col items-center justify-center py-24 text-center text-xs text-[var(--text-muted)] space-y-2">
+                    <Loader2 size={20} className="animate-spin text-indigo-400" />
+                    <span>Reading file from isolated sandbox...</span>
+                  </div>
+                ) : fileError ? (
+                  <div className="p-4 rounded-xl border border-rose-500/20 bg-rose-500/5 text-rose-300 text-xs space-y-1">
+                    <p className="font-bold flex items-center gap-2">
+                      <AlertCircle size={15} /> Unable to Read File
+                    </p>
+                    <p className="text-[11px]">{fileError}</p>
+                  </div>
+                ) : fileData?.is_binary ? (
+                  <div className="p-8 text-center space-y-4">
+                    <div className="size-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mx-auto">
+                      <Binary size={24} />
+                    </div>
+                    <div className="space-y-1 max-w-md mx-auto">
+                      <h4 className="text-sm font-bold text-[var(--text-primary)]">
+                        Compiled Binary Object ({formatFileSize(fileData.size)})
+                      </h4>
+                      <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                        This is a compiled machine code ELF executable or shared library. Download the binary to inspect symbols, disassembly, and functions in Ghidra, IDA Pro, or Binary Ninja.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleDownloadFile}
+                      className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 hover:from-indigo-600 hover:to-violet-700 transition-all cursor-pointer"
+                    >
+                      <Download size={14} />
+                      <span>Download Raw Binary ({selectedNode.name})</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="table w-full">
+                    {fileData?.content ? (
+                      fileData.content.split('\n').map((line: string, idx: number) => (
+                        <div
+                          key={idx}
+                          className="table-row leading-relaxed hover:bg-[var(--bg-elevated)] group transition-colors"
+                        >
+                          <span className="table-cell select-none text-right pr-4 pl-1 text-[var(--text-muted)] opacity-50 w-10 text-[11px] font-mono">
+                            {idx + 1}
+                          </span>
+                          <span className="table-cell whitespace-pre text-[var(--text-primary)] font-mono">
+                            {line || ' '}
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="py-12 text-center text-xs text-[var(--text-muted)] italic">
+                        Empty file (0 bytes)
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            /* Empty State */
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <div className="size-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                <Terminal size={26} strokeWidth={2} />
+              </div>
+              <div className="space-y-1.5 max-w-sm">
+                <h4 className="text-sm font-bold text-[var(--text-primary)]">
+                  Select a File to Inspect
+                </h4>
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                  Click any file in the left directory tree to inspect configurations, analyze scripts, or download binaries.
+                </p>
+              </div>
+
+              {/* Quick Jump Shortcuts */}
+              <div className="pt-3 border-t border-[var(--border-subtle)] w-full max-w-sm space-y-2">
+                <span className="text-[10px] font-mono text-[var(--text-muted)] uppercase block">
+                  Quick Triage Targets
+                </span>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {[
+                    'etc/shadow',
+                    'etc/passwd',
+                    'etc/inittab',
+                    'etc/resolv.conf',
+                    'bin/busybox',
+                  ].map((samplePath) => (
+                    <button
+                      key={samplePath}
+                      type="button"
+                      onClick={() => {
+                        setSelectedPath(samplePath);
+                        setSelectedNode({
+                          name: samplePath.split('/').pop()!,
+                          path: samplePath,
+                          type: 'file',
+                        });
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[11px] font-mono text-indigo-400 hover:text-indigo-300 transition-colors cursor-pointer"
+                    >
+                      /{samplePath}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

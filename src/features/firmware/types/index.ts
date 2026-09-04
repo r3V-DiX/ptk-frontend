@@ -52,6 +52,9 @@ export interface FirmwareAudit {
   completed_at?: string;
   duration_seconds?: number;
   execution_logs?: Array<{ timestamp: string; stage: number; level: string; message: string }>;
+  filesystem_tree?: FileTreeNode[];
+  rootfs_archive_path?: string;
+  workspace_retained_until?: string;
   error_message?: string;
   created_at: string;
 }
@@ -114,12 +117,23 @@ export interface FirmwareEntropyPoint {
   annotation: string;
 }
 
+export interface FirmwarePartition {
+  name: string;
+  offset: number;
+  hex_offset: string;
+  size?: number;
+  size_human?: string;
+  type?: 'filesystem' | 'kernel' | 'bootloader' | 'compressed' | 'archive' | 'device_tree' | 'header' | 'security' | 'raw' | string;
+  description: string;
+  entropy_class?: string;
+}
+
 export interface FirmwareEntropyData {
   audit_id: string;
   average_entropy: number;
   highest_entropy_block: number;
   data_points: FirmwareEntropyPoint[];
-  detected_partitions: any[];
+  detected_partitions: FirmwarePartition[];
 }
 
 export interface FirmwareStats {
@@ -134,8 +148,49 @@ export interface FirmwareStats {
 export interface FileTreeNode {
   name: string;
   path: string;
-  type: 'file' | 'directory';
+  type: 'file' | 'directory' | 'symlink';
   category?: string;
   size?: number;
+  permissions?: string;
+  symlink_target?: string;
+  is_suid?: boolean;
+  is_sgid?: boolean;
   children?: FileTreeNode[];
+}
+
+export interface FileContentResponse {
+  audit_id: string;
+  path: string;
+  filename: string;
+  size: number;
+  category: string;
+  is_binary: boolean;
+  is_truncated: boolean;
+  line_count: number;
+  content?: string;
+  encoding?: string;
+}
+
+export interface WorkspaceStatusResponse {
+  audit_id: string;
+  workspace_active: boolean;
+  archive_exists: boolean;
+  workspace_path?: string;
+  archive_path?: string;
+  retained_until?: string;
+  unpacked_files_count: number;
+}
+
+export interface ExtractorCapabilitiesResponse {
+  binwalk_available: boolean;
+  sasquatch_available: boolean;
+  unsquashfs_available: boolean;
+  jefferson_available: boolean;
+  ubi_reader_available: boolean;
+  cramfs_available: boolean;
+  sevenzip_available: boolean;
+  cpio_available: boolean;
+  tar_available: boolean;
+  installed_extractors: string[];
+  missing_extractors: string[];
 }
