@@ -333,7 +333,7 @@ export default function FindingsTableList({
       {/* Severity-grouped rows */}
       {SEV_ORDER.map((sev) => ({
         sev,
-        items: findings.filter((f) => (f.severity ?? 'info').toLowerCase() === sev),
+        items: findings.filter((f) => ((f.effective_severity || f.severity || 'info').toLowerCase() === sev)),
       }))
         .filter((g) => g.items.length > 0)
         .map(({ sev, items }) => (

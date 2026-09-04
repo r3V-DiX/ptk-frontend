@@ -46,6 +46,7 @@ function hasAIRemediation(f: Finding): boolean {
 }
 
 interface ColumnVisibility {
+    owasp: boolean;
     module: boolean;
     cvss: boolean;
     cve: boolean;
@@ -54,6 +55,7 @@ interface ColumnVisibility {
 }
 
 const DEFAULT_COLUMNS: ColumnVisibility = {
+    owasp: true,
     module: true,
     cvss: true,
     cve: true,
@@ -342,7 +344,30 @@ export function ScanFindingsTable({
             });
         }
 
-        return list;
+        // 10. Canonical Severity Order sorting (Critical -> High -> Medium -> Low -> Info)
+        const SEV_RANK: Record<string, number> = {
+            critical: 0,
+            high: 1,
+            medium: 2,
+            low: 3,
+            info: 4,
+        };
+
+        return [...list].sort((a, b) => {
+            const sevA = (a.effective_severity || a.severity || 'info').toLowerCase();
+            const sevB = (b.effective_severity || b.severity || 'info').toLowerCase();
+            const rankA = SEV_RANK[sevA] ?? 4;
+            const rankB = SEV_RANK[sevB] ?? 4;
+            if (rankA !== rankB) {
+                return rankA - rankB;
+            }
+            const cvssA = a.cvss_score != null ? a.cvss_score : -1;
+            const cvssB = b.cvss_score != null ? b.cvss_score : -1;
+            if (cvssA !== cvssB) {
+                return cvssB - cvssA;
+            }
+            return (a.title || '').localeCompare(b.title || '');
+        });
     }, [findings, severityFilter, statusFilter, toolFilter, owaspFilter, reportFilter, aiFixOnly, hasCveOnly, cvssMinFilter, searchQuery]);
 
     // Active filters count
@@ -503,6 +528,7 @@ export function ScanFindingsTable({
                                 </div>
 
                                 {[
+                                    { key: 'owasp'  as const, label: 'OWASP Category' },
                                     { key: 'module' as const, label: 'Engine Module' },
                                     { key: 'cvss'   as const, label: 'CVSS Score' },
                                     { key: 'cve'    as const, label: 'CVE ID' },
@@ -560,105 +586,17 @@ export function ScanFindingsTable({
             {/* ── Interactive Filter Panel ───────────────────────────── */}
             {showFilters && (
                 <div className="p-3 sm:p-3.5 bg-[var(--bg-elevated)] border-b border-[var(--border-default)] flex flex-col gap-2.5">
-                    {/* Severity Pills Row */}
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mr-1 hidden sm:inline">
-                            Severity:
-                        </span>
-                        {(['all', ...SEV_ORDER] as const).map((sev) => {
-                            const isAll = sev === 'all';
-                            const isActive = (severityFilter || 'all') === sev;
-                            const count = severityCounts[sev] ?? 0;
-                            const cfg = !isAll ? SEVERITY_CONFIG[sev as SevKey] : null;
-
-                            return (
-                                <button
-                                    key={sev}
-                                    type="button"
-                                    onClick={() => handleSeveritySelect(sev)}
-                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
-                                        isActive
-                                            ? isAll
-                                                ? 'bg-[var(--bg-card)] text-[var(--accent-primary-text)] border-[var(--accent-border)] shadow-2xs'
-                                                : 'shadow-2xs font-bold'
-                                            : 'bg-[var(--bg-card)]/50 hover:bg-[var(--bg-card)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
-                                    }`}
-                                    style={
-                                        isActive && cfg
-                                            ? {
-                                                color: cfg.color,
-                                                backgroundColor: cfg.bg,
-                                                borderColor: cfg.border,
-                                            }
-                                            : undefined
-                                    }
-                                >
-                                    {cfg && (
-                                        <span
-                                            className="size-1.5 rounded-full shrink-0"
-                                            style={{ backgroundColor: cfg.color }}
-                                        />
-                                    )}
-                                    <span className="capitalize">{isAll ? 'All' : cfg?.label}</span>
-                                    <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
-                                        isActive ? 'bg-black/10 dark:bg-white/10' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
-                                    }`}>
-                                        {count}
-                                    </span>
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    {/* OWASP Top 10 Category Pills Row */}
-                    <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-[var(--border-subtle)]">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mr-1 hidden sm:inline-flex items-center gap-1">
-                            <ShieldCheck size={11} className="text-[#f59e0b]" /> OWASP:
-                        </span>
-                        {OWASP_TAB_ITEMS.map((item) => {
-                            const isAll = item.id === 'all';
-                            const isActive = owaspFilter === item.id;
-                            const count = owaspCounts[item.id] ?? 0;
-
-                            return (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    onClick={() => setOwaspFilter(item.id)}
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium transition-all cursor-pointer border ${
-                                        isActive
-                                            ? 'bg-[#f59e0b]/15 text-[#f59e0b] border-[#f59e0b]/40 font-bold shadow-2xs'
-                                            : count > 0
-                                                ? 'bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
-                                                : 'bg-[var(--bg-card)]/40 text-[var(--text-muted)] border-[var(--border-subtle)]/50 opacity-60'
-                                    }`}
-                                >
-                                    <span>{item.short}</span>
-                                    <span className={`text-[10px] font-mono px-1 rounded ${
-                                        isActive
-                                            ? 'bg-[#f59e0b]/20 text-[#f59e0b]'
-                                            : count > 0
-                                                ? 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
-                                                : 'text-[var(--text-muted)]'
-                                    }`}>
-                                        {count}
-                                    </span>
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    {/* Secondary Filters Bar (Status, Module, OWASP, Report, Quick toggles) */}
-                    <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-[var(--border-subtle)]">
+                    {/* Compact Filter Controls Row */}
+                    <div className="flex items-center gap-2 flex-wrap">
                         {/* OWASP Dropdown Filter */}
                         <div className="relative">
                             <select
                                 value={owaspFilter}
                                 onChange={e => setOwaspFilter(e.target.value)}
-                                className={`h-7.5 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer border appearance-none outline-none transition-colors ${
+                                className={`h-8 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer border appearance-none outline-none transition-colors ${
                                     owaspFilter !== 'all'
                                         ? 'bg-[#f59e0b]/15 border-[#f59e0b]/40 text-[#f59e0b]'
-                                        : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)]'
+                                        : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                 }`}
                             >
                                 {OWASP_TAB_ITEMS.map(item => (
@@ -671,15 +609,14 @@ export function ScanFindingsTable({
                         </div>
 
                         {/* Status Filter */}
-
                         <div className="relative">
                             <select
                                 value={statusFilter}
                                 onChange={e => setStatusFilter(e.target.value as any)}
-                                className={`h-7.5 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer border appearance-none outline-none transition-colors ${
+                                className={`h-8 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer border appearance-none outline-none transition-colors ${
                                     statusFilter !== 'all'
                                         ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary-text)]'
-                                        : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)]'
+                                        : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                 }`}
                             >
                                 <option value="all">Status: All</option>
@@ -697,10 +634,10 @@ export function ScanFindingsTable({
                                 <select
                                     value={toolFilter}
                                     onChange={e => setToolFilter(e.target.value)}
-                                    className={`h-7.5 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer border appearance-none outline-none transition-colors ${
+                                    className={`h-8 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer border appearance-none outline-none transition-colors ${
                                         toolFilter !== 'all'
                                             ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary-text)]'
-                                            : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)]'
+                                            : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                     }`}
                                 >
                                     <option value="all">Module: All ({findings.length})</option>
@@ -719,10 +656,10 @@ export function ScanFindingsTable({
                             <select
                                 value={reportFilter}
                                 onChange={e => setReportFilter(e.target.value as any)}
-                                className={`h-7.5 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer border appearance-none outline-none transition-colors ${
+                                className={`h-8 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer border appearance-none outline-none transition-colors ${
                                     reportFilter !== 'all'
                                         ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary-text)]'
-                                        : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)]'
+                                        : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                 }`}
                             >
                                 <option value="all">Report: All</option>
@@ -737,10 +674,10 @@ export function ScanFindingsTable({
                             <select
                                 value={cvssMinFilter}
                                 onChange={e => setCvssMinFilter(e.target.value as any)}
-                                className={`h-7.5 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer border appearance-none outline-none transition-colors ${
+                                className={`h-8 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer border appearance-none outline-none transition-colors ${
                                     cvssMinFilter !== 'all'
                                         ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary-text)]'
-                                        : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)]'
+                                        : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                 }`}
                             >
                                 <option value="all">CVSS: Any</option>
@@ -756,13 +693,13 @@ export function ScanFindingsTable({
                             <button
                                 type="button"
                                 onClick={() => setAiFixOnly(prev => !prev)}
-                                className={`inline-flex items-center gap-1 h-7.5 px-2.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer shadow-2xs ${
+                                className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer shadow-2xs ${
                                     aiFixOnly
                                         ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
-                                        : 'bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border-[var(--border-default)] text-[var(--text-secondary)]'
+                                        : 'bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                 }`}
                             >
-                                <Sparkles size={11} />
+                                <Sparkles size={12} />
                                 <span>AI Fix</span>
                                 <span className={`text-[10px] font-mono px-1 rounded ${aiFixOnly ? 'bg-white/20 text-white' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'}`}>
                                     {aiFixCount}
@@ -775,10 +712,10 @@ export function ScanFindingsTable({
                             <button
                                 type="button"
                                 onClick={() => setHasCveOnly(prev => !prev)}
-                                className={`inline-flex items-center gap-1 h-7.5 px-2.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer shadow-2xs ${
+                                className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer shadow-2xs ${
                                     hasCveOnly
                                         ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white'
-                                        : 'bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border-[var(--border-default)] text-[var(--text-secondary)]'
+                                        : 'bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                 }`}
                             >
                                 <span>Has CVE</span>
@@ -944,6 +881,11 @@ export function ScanFindingsTable({
                                 <th className="px-3 sm:px-3.5 py-2.5 text-[10px] sm:text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
                                     VULNERABILITY
                                 </th>
+                                {columns.owasp && (
+                                    <th className="hidden lg:table-cell px-3 sm:px-3.5 py-2.5 text-[10px] sm:text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap w-[130px]">
+                                        OWASP
+                                    </th>
+                                )}
                                 {columns.module && (
                                     <th className="hidden lg:table-cell px-3 sm:px-3.5 py-2.5 text-[10px] sm:text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap w-[120px]">
                                         MODULE
@@ -1057,11 +999,11 @@ export function ScanFindingsTable({
                                                     </span>
                                                 )}
 
-                                                {/* OWASP Category Badge */}
+                                                {/* OWASP Category Badge (shown inline on smaller viewports or when owasp col is hidden) */}
                                                 {finding.owasp_category && (
                                                     <span
                                                         title={`OWASP Category: ${finding.owasp_category}`}
-                                                        className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded text-[#f59e0b] bg-[#f59e0b]/10 border border-[#f59e0b]/30 shrink-0"
+                                                        className={`${columns.owasp ? 'lg:hidden' : ''} text-[10px] font-mono font-bold px-1.5 py-0.2 rounded text-[#f59e0b] bg-[#f59e0b]/10 border border-[#f59e0b]/30 shrink-0`}
                                                     >
                                                         {finding.owasp_category.split(':')[0]}
                                                     </span>
@@ -1073,6 +1015,25 @@ export function ScanFindingsTable({
                                                 </span>
                                             </div>
                                         </td>
+
+                                        {/* OWASP Column */}
+                                        {columns.owasp && (
+                                            <td className="hidden lg:table-cell px-3 sm:px-3.5 py-2.5 sm:py-3 whitespace-nowrap align-middle">
+                                                {finding.owasp_category ? (
+                                                    <span
+                                                        title={`OWASP Category: ${finding.owasp_category}`}
+                                                        className="text-xs font-mono font-bold px-2 py-0.5 rounded-md text-[#f59e0b] bg-[#f59e0b]/10 border border-[#f59e0b]/30 inline-flex items-center gap-1 max-w-[150px] truncate"
+                                                    >
+                                                        <ShieldCheck size={11} className="shrink-0" />
+                                                        <span className="truncate">
+                                                            {finding.owasp_category.split(':')[0]}
+                                                        </span>
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-xs text-[var(--text-muted)] font-mono">—</span>
+                                                )}
+                                            </td>
+                                        )}
 
                                         {/* Tool Column */}
                                         {columns.module && (

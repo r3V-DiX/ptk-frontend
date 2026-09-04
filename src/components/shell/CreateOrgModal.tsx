@@ -19,7 +19,7 @@ interface CreateOrgModalProps {
 }
 
 export function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
-  const { user } = useAuth();
+  const { user, isPlatformAdmin } = useAuth();
   const [name, setName] = useState('');
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -69,7 +69,7 @@ export function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
     } finally {
       setSaving(false);
     }
-  }, [name, logoUrl, onCreated, isPublicEmail]);
+  }, [name, logoUrl, onCreated]);
 
   return (
     <div
@@ -96,6 +96,23 @@ export function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
           </button>
         </div>
 
+        {isPublicEmail && !isPlatformAdmin ? (
+          <div className="space-y-4">
+            <div className="p-4 rounded-xl bg-[var(--sev-high-bg)] border border-[var(--sev-high-border)] text-xs text-[var(--sev-high-text)] leading-relaxed">
+              <p className="font-semibold text-sm mb-1 text-[var(--text-primary)]">Corporate Email Required</p>
+              Creating a Business Organization requires a corporate work email (e.g., @yourcompany.com). Accounts registered with consumer email providers are restricted to Individual Personal Workspaces.
+            </div>
+            <div className="flex items-center justify-end pt-3 border-t border-[var(--border-subtle)]">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 text-xs font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition-all cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={submit} className="space-y-4">
           {/* Logo Branding Section */}
           <div>
@@ -184,6 +201,7 @@ export function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

@@ -334,7 +334,7 @@ export function ScanComplianceCard({ scanId, findings = [] }: Props) {
             )}
 
             {/* ── Framework Columns: full-width responsive grid ── */}
-            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 divide-x-0 sm:divide-x divide-[var(--border-subtle)]">
                 {FW_ORDER.map((fw) => {
                     const f = data[fw];
                     if (!f || f.unique_findings === 0) return null;

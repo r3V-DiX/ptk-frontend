@@ -26,9 +26,9 @@ function RoleIcon({ role }: { role?: string }) {
 }
 
 // ─── OrgSwitcher ─────────────────────────────────────────────────────────────
-
+ 
 export function OrgSwitcher() {
-  const { user } = useAuth();
+  const { user, isPlatformAdmin } = useAuth();
   const { orgs, activeOrg, loading, switchOrg, refresh } = useOrgs();
   const [open,       setOpen]       = useState(false);
   const [showCreate, setShowCreate] = useState(false);
@@ -71,8 +71,8 @@ export function OrgSwitcher() {
   const isPersonalActive = isPersonalContext || !activeOrg;
   const displayName = isPersonalActive ? 'Personal Workspace' : (activeOrg?.name ?? 'My Organization');
 
-  // Any authenticated user can create an organization
-  const canCreateOrg = true;
+  // Only corporate email accounts or platform admins can create business organizations
+  const canCreateOrg = !isPublicEmail || !!isPlatformAdmin;
 
   return (
     <>

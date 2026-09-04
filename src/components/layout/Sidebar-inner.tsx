@@ -18,6 +18,7 @@ import {
 } from './Sidebar-nav';
 import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
+import { isPublicEmailDomain } from '@/lib/auth/emailDomain';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -57,6 +58,8 @@ export function SidebarInner({
 }: SidebarInnerProps) {
   const { user, isPlatformAdmin, logout } = useAuth();
   const isAdmin = isPlatformAdmin;
+  const isPublicEmail = isPublicEmailDomain(user?.email);
+  const canCreateOrg = !isPublicEmail || isAdmin;
   const { isOrgMember, isPersonalContext } = usePersonalContext();
   const { activeOrg, switchOrg } = useOrgs();
   const { data: policy } = useOrganizationPolicy();
@@ -286,7 +289,7 @@ export function SidebarInner({
             {NAV_CONFIG.map(item => (
               <NavLink key={item.href} item={item} active={isActive(item.href)} onNavigate={onNavigate} allowPinning={allowPinning} />
             ))}
-            {!isOrgMember && (
+            {!isOrgMember && canCreateOrg && (
               <button
                 type="button"
                 onClick={() => setShowCreateOrg(true)}
