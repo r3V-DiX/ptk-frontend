@@ -46,12 +46,17 @@ export default function FirmwareCompliancePage() {
         setAudits(auditsRes);
         setAssets(assetsRes);
         if (auditsRes.length > 0) {
-          setSelectedAuditId(auditsRes[0].id);
+          setSelectedAuditId((prev) => (prev && auditsRes.some((a) => a.id === prev) ? prev : auditsRes[0].id));
         } else {
-          setLoading(false);
+          setSelectedAuditId('');
         }
       })
       .catch(() => {
+        setAudits([]);
+        setAssets([]);
+        setSelectedAuditId('');
+      })
+      .finally(() => {
         setLoading(false);
       });
   };
@@ -62,17 +67,20 @@ export default function FirmwareCompliancePage() {
 
   // 2. Fetch compliance evaluation when selected audit changes
   const fetchCompliance = (auditId: string) => {
-    if (!auditId) return;
+    if (!auditId) {
+      setComplianceMatrix(null);
+      return;
+    }
     setLoading(true);
     firmwareService
       .getCompliance(auditId)
       .then((data: FirmwareComplianceMatrix) => {
         setComplianceMatrix(data);
-        setLoading(false);
-        setRefreshing(false);
       })
       .catch(() => {
         setComplianceMatrix(null);
+      })
+      .finally(() => {
         setLoading(false);
         setRefreshing(false);
       });
@@ -81,6 +89,8 @@ export default function FirmwareCompliancePage() {
   useEffect(() => {
     if (selectedAuditId) {
       fetchCompliance(selectedAuditId);
+    } else {
+      setComplianceMatrix(null);
     }
   }, [selectedAuditId]);
 

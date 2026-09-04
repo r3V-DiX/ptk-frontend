@@ -24,15 +24,24 @@ export default function MitigationsPage() {
     Promise.all([
       firmwareService.listAudits({ status: 'completed' }),
       firmwareService.listAssets().catch(() => []),
-    ]).then(([auditsRes, assetsRes]) => {
-      setAudits(auditsRes);
-      setAssets(assetsRes);
-      if (auditsRes.length > 0) {
-        setSelectedAuditId(auditsRes[0].id);
-      } else {
+    ])
+      .then(([auditsRes, assetsRes]) => {
+        setAudits(auditsRes);
+        setAssets(assetsRes);
+        if (auditsRes.length > 0) {
+          setSelectedAuditId((prev) => (prev && auditsRes.some((a) => a.id === prev) ? prev : auditsRes[0].id));
+        } else {
+          setSelectedAuditId('');
+        }
+      })
+      .catch(() => {
+        setAudits([]);
+        setAssets([]);
+        setSelectedAuditId('');
+      })
+      .finally(() => {
         setLoading(false);
-      }
-    });
+      });
   }, []);
 
   useEffect(() => {
@@ -40,12 +49,22 @@ export default function MitigationsPage() {
   }, [loadData]);
 
   useEffect(() => {
-    if (!selectedAuditId) return;
+    if (!selectedAuditId) {
+      setMitigations([]);
+      return;
+    }
     setLoading(true);
-    firmwareService.getMitigations(selectedAuditId).then((res) => {
-      setMitigations(res);
-      setLoading(false);
-    });
+    firmwareService
+      .getMitigations(selectedAuditId)
+      .then((res) => {
+        setMitigations(res);
+      })
+      .catch(() => {
+        setMitigations([]);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, [selectedAuditId]);
 
   return (

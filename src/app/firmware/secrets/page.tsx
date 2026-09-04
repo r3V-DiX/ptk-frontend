@@ -24,15 +24,24 @@ export default function SecretsPage() {
     Promise.all([
       firmwareService.listAudits({ status: 'completed' }),
       firmwareService.listAssets().catch(() => []),
-    ]).then(([auditsRes, assetsRes]) => {
-      setAudits(auditsRes);
-      setAssets(assetsRes);
-      if (auditsRes.length > 0) {
-        setSelectedAuditId(auditsRes[0].id);
-      } else {
+    ])
+      .then(([auditsRes, assetsRes]) => {
+        setAudits(auditsRes);
+        setAssets(assetsRes);
+        if (auditsRes.length > 0) {
+          setSelectedAuditId((prev) => (prev && auditsRes.some((a) => a.id === prev) ? prev : auditsRes[0].id));
+        } else {
+          setSelectedAuditId('');
+        }
+      })
+      .catch(() => {
+        setAudits([]);
+        setAssets([]);
+        setSelectedAuditId('');
+      })
+      .finally(() => {
         setLoading(false);
-      }
-    });
+      });
   }, []);
 
   useEffect(() => {
@@ -40,19 +49,30 @@ export default function SecretsPage() {
   }, [loadData]);
 
   useEffect(() => {
-    if (!selectedAuditId) return;
+    if (!selectedAuditId) {
+      setFindings([]);
+      return;
+    }
     setLoading(true);
-    firmwareService.getFindings(selectedAuditId).then((res) => {
-      const secretFindings = res.filter((f) =>
-        f.category.includes('Secret') ||
-        f.category.includes('Hash') ||
-        f.category.includes('Key') ||
-        f.cwe === 'CWE-798' ||
-        f.cwe === 'CWE-259'
-      );
-      setFindings(secretFindings);
-      setLoading(false);
-    });
+    firmwareService
+      .getFindings(selectedAuditId)
+      .then((res) => {
+        const secretFindings = res.filter(
+          (f) =>
+            f.category.includes('Secret') ||
+            f.category.includes('Hash') ||
+            f.category.includes('Key') ||
+            f.cwe === 'CWE-798' ||
+            f.cwe === 'CWE-259'
+        );
+        setFindings(secretFindings);
+      })
+      .catch(() => {
+        setFindings([]);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, [selectedAuditId]);
 
   return (
