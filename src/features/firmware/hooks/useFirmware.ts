@@ -381,14 +381,14 @@ export function useFirmwareWorkspaceStatus(auditId?: string) {
   return { status, loading, refetch: fetchStatus };
 }
 
-export function useFirmwareAIInsights(auditId?: string) {
+export function useFirmwareAIInsights(auditId?: string, enabled = true) {
   const [insights, setInsights] = useState<FirmwareAIInsight | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [regenerating, setRegenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchInsights = useCallback(async () => {
-    if (!auditId) return;
+    if (!auditId || !enabled) return;
     try {
       setLoading(true);
       const data = await firmwareService.getAIInsights(auditId);
@@ -399,7 +399,7 @@ export function useFirmwareAIInsights(auditId?: string) {
     } finally {
       setLoading(false);
     }
-  }, [auditId]);
+  }, [auditId, enabled]);
 
   const regenerate = useCallback(async () => {
     if (!auditId) return;
@@ -416,8 +416,10 @@ export function useFirmwareAIInsights(auditId?: string) {
   }, [auditId]);
 
   useEffect(() => {
-    fetchInsights();
-  }, [fetchInsights]);
+    if (enabled) {
+      fetchInsights();
+    }
+  }, [fetchInsights, enabled]);
 
   return {
     insights,

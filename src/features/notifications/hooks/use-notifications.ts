@@ -26,8 +26,11 @@ export function useNotifications(options: ListNotificationsOptions = {}) {
   return useQuery<NotificationListResponse, Error>({
     queryKey: notificationKeys.list(orgId, options),
     queryFn: () => notificationsService.listNotifications(options),
-    staleTime: 5_000,
-    refetchInterval: 15_000,
-    refetchOnWindowFocus: true,
+    enabled: Boolean(orgId),
+    staleTime: 10_000,
+    refetchInterval: 30_000,
+    retry: 1,
+    retryDelay: 3_000,
+    refetchOnWindowFocus: false,
   });
 }
