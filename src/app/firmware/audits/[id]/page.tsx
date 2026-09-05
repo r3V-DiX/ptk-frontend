@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   RefreshCw,
@@ -28,6 +28,8 @@ import {
   Clock,
   Sparkles,
   ExternalLink,
+  AlertTriangle,
+  Play,
 } from 'lucide-react';
 
 import {
@@ -49,6 +51,7 @@ import {
 } from '@/features/firmware/components';
 
 export default function FirmwareAuditDetailPage() {
+  const router = useRouter();
   const params = useParams();
   const auditId = params?.id as string;
 
@@ -57,6 +60,7 @@ export default function FirmwareAuditDetailPage() {
   const [logLevelFilter, setLogLevelFilter] = useState<'ALL' | 'INFO' | 'SUCCESS' | 'WARN' | 'ERROR'>('ALL');
   const [logsCopied, setLogsCopied] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [reRunning, setReRunning] = useState(false);
 
   const [asset, setAsset] = useState<FirmwareAsset | null>(null);
 
@@ -127,6 +131,23 @@ export default function FirmwareAuditDetailPage() {
 
   const handleDownloadRootfs = () => {
     firmwareService.downloadRootfs(auditId);
+  };
+
+  const handleRerunAudit = async () => {
+    if (!audit?.asset_id || reRunning) return;
+    try {
+      setReRunning(true);
+      const newAudit = await firmwareService.launchAudit(
+        audit.asset_id,
+        audit.profile || 'deep',
+      );
+      router.push(`/firmware/audits/${newAudit.id}`);
+    } catch (err: any) {
+      console.error('Failed to trigger audit re-run:', err);
+      refetchAudit();
+    } finally {
+      setReRunning(false);
+    }
   };
 
   const formatFileSize = (bytes?: number) => {
@@ -302,6 +323,49 @@ export default function FirmwareAuditDetailPage() {
       {/* ── 2. Live Execution Status View (If running) ─────────────────── */}
       {audit && (audit.status === 'extracting' || audit.status === 'analyzing' || audit.status === 'pending') && (
         <FirmwareLiveExecutionView audit={audit} isStreaming={isStreaming} onRefresh={refetchAudit} />
+      )}
+
+      {/* ── 2b. Failed Audit Alert Banner ────────────────────────────────── */}
+      {audit?.status === 'failed' && (
+        <div className="w-full rounded-2xl border border-rose-500/30 bg-rose-500/10 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
+          <div className="flex items-start gap-3.5">
+            <div className="size-10 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+              <AlertTriangle size={20} strokeWidth={2.4} />
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-base font-bold text-rose-300 m-0">Audit Pipeline Execution Halted</h3>
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30">
+                  {audit.current_stage || 'Unknown Stage'}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-rose-200/80 font-mono m-0 break-words">
+                {audit.error_message || 'An unhandled exception stopped analysis. Check execution logs below.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+            <button
+              type="button"
+              onClick={() => setActiveTab('logs')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl border border-rose-500/30 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 transition-all cursor-pointer"
+            >
+              <Terminal size={13} />
+              <span>Inspect Logs</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleRerunAudit}
+              disabled={reRunning || !audit.asset_id}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-rose-500 hover:bg-rose-600 text-white shadow-md shadow-rose-500/25 transition-all cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw size={13} className={reRunning ? 'animate-spin' : ''} />
+              <span>{reRunning ? 'Launching...' : 'Re-run Audit'}</span>
+            </button>
+          </div>
+        </div>
       )}
 
       {/* ── 3. High-Impact KPI Posture Metric Cards ────────────────────── */}
