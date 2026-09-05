@@ -78,6 +78,20 @@ export interface FirmwareFinding {
   created_at: string;
 }
 
+export interface DangerousFunctionInfo {
+  name: string;
+  category: string;
+  cwe: string;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  base_cvss?: number;
+  safe_alternative?: string;
+  description?: string;
+  remediation?: string;
+  count: number;
+  offsets?: string[];
+  detection_method?: string;
+}
+
 export interface FirmwareBinaryMitigation {
   id: string;
   audit_id: string;
@@ -91,6 +105,9 @@ export interface FirmwareBinaryMitigation {
   rpath: boolean;
   fortify: boolean;
   risk_level: 'critical' | 'high' | 'medium' | 'low';
+  memory_safety_score?: number;
+  unsafe_calls_count?: number;
+  dangerous_functions?: DangerousFunctionInfo[];
   created_at: string;
 }
 
