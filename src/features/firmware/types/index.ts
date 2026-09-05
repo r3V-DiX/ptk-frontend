@@ -21,8 +21,68 @@ export interface FirmwareAsset {
   magic_type?: string;
   last_audit_id?: string;
   last_risk_score?: number;
+  last_security_score?: number;
+  last_security_grade?: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface FirmwareDimensionDetail {
+  weight: number;
+  score: number;
+  deduction: number;
+  [key: string]: any;
+}
+
+export interface FirmwareRemediationItem {
+  id: string;
+  action: string;
+  category: string;
+  target?: string;
+  penalty_points?: number;
+  tier?: number;
+  estimated_score_boost: number;
+  description?: string;
+}
+
+export interface FirmwareScoreBreakdown {
+  security_score: number;
+  risk_score: number;
+  grade: 'A+' | 'A' | 'B' | 'C' | 'D' | 'F' | string;
+  posture_status: string;
+  dimensions: {
+    vulnerabilities: FirmwareDimensionDetail & {
+      critical_cves: number;
+      high_cves: number;
+      medium_cves: number;
+      low_cves: number;
+      cisa_kev_count?: number;
+      epss_high_count?: number;
+    };
+    binary_mitigations: FirmwareDimensionDetail & {
+      tier1_daemon_score: number;
+      tier2_system_score: number;
+      tier3_utility_score: number;
+      unhardened_daemons: string[];
+      total_binaries_audited?: number;
+    };
+    secrets_and_crypto: FirmwareDimensionDetail & {
+      private_keys: number;
+      shadow_hashes: number;
+      tokens: number;
+      passwords: number;
+      root_password_cap_applied?: boolean;
+    };
+    attack_surface: FirmwareDimensionDetail & {
+      insecure_services: string[];
+    };
+    compliance: FirmwareDimensionDetail & {
+      cra_score: number;
+      nist_score: number;
+      cra_mandatory_cap_applied?: boolean;
+    };
+  };
+  top_remediations: FirmwareRemediationItem[];
 }
 
 export interface FirmwareAudit {
@@ -35,6 +95,9 @@ export interface FirmwareAudit {
   progress_percentage: number;
   current_stage?: string;
   risk_score: number;
+  security_score?: number;
+  security_grade?: 'A+' | 'A' | 'B' | 'C' | 'D' | 'F' | string;
+  score_breakdown?: FirmwareScoreBreakdown;
   total_findings: number;
   critical_findings: number;
   high_findings: number;
@@ -158,9 +221,24 @@ export interface FirmwareStats {
   total_assets: number;
   total_audits: number;
   average_risk_score: number;
+  average_security_score?: number;
+  grade_distribution?: Record<string, number>;
   critical_secrets_detected: number;
   vulnerable_components_detected: number;
   mitigations_pass_rate_avg: number;
+}
+
+export interface RemediationSimulationResponse {
+  audit_id: string;
+  original_security_score: number;
+  original_grade: string;
+  simulated_security_score: number;
+  simulated_grade: string;
+  simulated_risk_score: number;
+  score_delta: number;
+  grade_improved: boolean;
+  resolved_count: number;
+  simulated_breakdown: FirmwareScoreBreakdown;
 }
 
 export interface FileTreeNode {
@@ -187,6 +265,49 @@ export interface FileContentResponse {
   line_count: number;
   content?: string;
   encoding?: string;
+}
+
+export interface HexDumpLine {
+  offset: string;
+  hex_bytes: string;
+  ascii_text: string;
+}
+
+export interface HexDumpResponse {
+  audit_id: string;
+  path: string;
+  filename: string;
+  offset: number;
+  length: number;
+  file_size: number;
+  lines: HexDumpLine[];
+  has_more: boolean;
+  next_offset?: number | null;
+  exists: boolean;
+  error?: string | null;
+}
+
+export interface DisassemblyInstruction {
+  address: string;
+  opcodes: string;
+  mnemonic: string;
+  operands: string;
+  comment?: string | null;
+}
+
+export interface DisassemblyResponse {
+  audit_id: string;
+  path: string;
+  filename: string;
+  offset: number;
+  limit: number;
+  total_instructions: number;
+  instructions: DisassemblyInstruction[];
+  has_more: boolean;
+  next_offset?: number | null;
+  architecture?: string | null;
+  exists: boolean;
+  error?: string | null;
 }
 
 export interface WorkspaceStatusResponse {

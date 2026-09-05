@@ -104,6 +104,35 @@ export default function FirmwareDashboardPage() {
       {/* ── 3. Posture & Telemetry Cards (Admin Health Style) ─────────── */}
       <FirmwareKpiCards stats={stats} loading={statsLoading} />
 
+      {/* ── 3b. Fleet Grade Distribution Strip ─────────────────────────── */}
+      {stats && (
+        <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+            <ShieldCheck size={16} className="text-emerald-400 shrink-0" />
+            <span>Fleet Posture Grade Distribution (PTK-FSS)</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+            {['A+', 'A', 'B', 'C', 'D', 'F'].map((grade) => {
+              const count = stats.grade_distribution?.[grade] || 0;
+              const color = grade.startsWith('A')
+                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                : grade === 'B'
+                ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30'
+                : grade === 'C'
+                ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+              return (
+                <span key={grade} className={`px-2.5 py-1 rounded-lg border flex items-center gap-1.5 ${color}`}>
+                  <span className="font-bold">{grade}:</span>
+                  <span className="font-semibold">{count}</span>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* ── 4. Deep Static Analysis & Core Security Engines ───────────── */}
       <section aria-labelledby="core-engines-title" className="space-y-4">
         <div className="flex items-center justify-between px-0.5">

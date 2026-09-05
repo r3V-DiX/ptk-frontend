@@ -211,6 +211,11 @@ function highlightJsonYamlLine(line: string, lang: 'json' | 'yaml'): string {
 export function highlightCodeLine(line: string, filepath: string): string {
   if (!line || line.trim() === '') return '&nbsp;';
 
+  // Safeguard against extreme line lengths (minified payloads) to prevent CPU spikes / ReDoS
+  if (line.length > 3000) {
+    return escapeHtml(line.slice(0, 3000)) + '<span class="text-gray-500 italic">... [truncated long line]</span>';
+  }
+
   const lang = detectLanguage(filepath);
 
   switch (lang) {

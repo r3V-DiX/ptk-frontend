@@ -21,6 +21,7 @@ import {
   Buildings,
   CreditCard,
   Cpu,
+  Bug,
 } from '@phosphor-icons/react';
 import { useSidebarStore } from '@/lib/store/sideBarStore';
 
@@ -63,8 +64,9 @@ export const NAV_WORKSPACES: NavWorkspace[] = [
   {
     label: 'Vulnerabilities',
     items: [
-      { href: '/dashboard/findings', label: 'Findings',     icon: <Warning      size={18} weight="regular" /> },
-      { href: '/dashboard/graph',    label: 'Threat Graph', icon: <ShareNetwork size={18} weight="regular" /> },
+      { href: '/dashboard/findings', label: 'Findings',             icon: <Warning      size={18} weight="regular" /> },
+      { href: '/dashboard/exploits', label: 'Exploit Intelligence', icon: <Bug          size={18} weight="regular" /> },
+      { href: '/dashboard/graph',    label: 'Threat Graph',         icon: <ShareNetwork size={18} weight="regular" /> },
     ],
   },
   {

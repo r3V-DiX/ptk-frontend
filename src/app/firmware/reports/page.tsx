@@ -220,7 +220,7 @@ export default function ReportsPage() {
                 <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/50 text-[11px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
                   <th className="py-3.5 px-5">Target Device &amp; Binary</th>
                   <th className="py-3.5 px-5">Completed Date</th>
-                  <th className="py-3.5 px-5">Risk Posture</th>
+                  <th className="py-3.5 px-5">Security Posture</th>
                   <th className="py-3.5 px-5">Findings &amp; Secrets</th>
                   <th className="py-3.5 px-5 text-right">Download Deliverables</th>
                 </tr>
@@ -254,6 +254,9 @@ export default function ReportsPage() {
                     const deviceTitle = hasVendorModel
                       ? `${asset.vendor} ${asset.device_model} (v${asset.version || '1.0'})`
                       : asset?.filename || asset?.original_filename || a.id;
+
+                    const secScore = a.security_score ?? Math.max(0, 100.0 - (a.risk_score || 0));
+                    const secGrade = a.security_grade || (secScore >= 95 ? 'A+' : secScore >= 85 ? 'A' : secScore >= 70 ? 'B' : secScore >= 55 ? 'C' : secScore >= 40 ? 'D' : 'F');
 
                     const isHtmlDownloading = downloading[`${a.id}-html`];
                     const isCycloneDownloading = downloading[`${a.id}-cyclonedx`];
@@ -298,19 +301,10 @@ export default function ReportsPage() {
                                   type="button"
                                   onClick={(e) => handleCopyId(a.id, e)}
                                   title="Click to copy audit ID"
-                                  className="inline-flex items-center gap-1 text-[10px] text-[var(--text-secondary)] hover:text-indigo-400 transition-colors cursor-pointer"
+                                  className="text-indigo-400 hover:text-indigo-300 transition-colors inline-flex items-center gap-1 cursor-pointer"
                                 >
-                                  {copiedId === a.id ? (
-                                    <>
-                                      <Check size={11} className="text-emerald-400" />
-                                      <span className="text-emerald-400">Copied</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Copy size={11} />
-                                      <span>{a.id.slice(0, 16)}...</span>
-                                    </>
-                                  )}
+                                  <span>ID: {a.id.slice(0, 10)}...</span>
+                                  {copiedId === a.id ? <Check size={11} className="text-emerald-400" /> : <Copy size={10} />}
                                 </button>
                               </div>
                             </div>
@@ -333,28 +327,31 @@ export default function ReportsPage() {
                           </div>
                         </td>
 
-                        {/* Risk Score */}
+                        {/* Security Posture */}
                         <td className="py-4 px-5">
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shadow-2xs ${
-                              a.risk_score >= 70
-                                ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                                : a.risk_score >= 40
-                                ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                                : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                            }`}
-                          >
+                          <div className="flex items-center gap-2">
                             <span
-                              className={`size-1.5 rounded-full ${
-                                a.risk_score >= 70
-                                  ? 'bg-rose-400'
-                                  : a.risk_score >= 40
-                                  ? 'bg-amber-400'
-                                  : 'bg-emerald-400'
+                              className={`size-7 rounded-lg flex items-center justify-center text-xs font-black shrink-0 border ${
+                                secGrade === 'A+' || secGrade === 'A'
+                                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                                  : secGrade === 'B'
+                                  ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30'
+                                  : secGrade === 'C'
+                                  ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                                  : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
                               }`}
-                            />
-                            <span>{a.risk_score} / 100 Risk</span>
-                          </span>
+                            >
+                              {secGrade}
+                            </span>
+                            <div>
+                              <span className="font-bold text-xs text-[var(--text-primary)] font-mono block">
+                                {secScore.toFixed(1)} <span className="text-[10px] text-[var(--text-muted)]">/ 100</span>
+                              </span>
+                              <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                                Risk: {a.risk_score}
+                              </span>
+                            </div>
+                          </div>
                         </td>
 
                         {/* Findings & Secrets */}

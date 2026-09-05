@@ -17,6 +17,9 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
   const mitigPass = stats?.mitigations_pass_rate_avg ?? 0;
   const vulnPkgs = stats?.vulnerable_components_detected ?? 0;
 
+  const avgSec = stats?.average_security_score ?? (100.0 - (stats?.average_risk_score ?? 0));
+  const gradeDist = stats?.grade_distribution || {};
+
   return (
     <section aria-labelledby="firmware-overview-title" className="space-y-4">
       <div className="flex items-center justify-between px-0.5">
@@ -28,7 +31,7 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
           Overview
         </h2>
         <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">
-          Summary Stats
+          5-Dimension Multi-Posture Metrics
         </span>
       </div>
 
@@ -41,8 +44,8 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
                 <Package size={18} strokeWidth={2.2} />
               </div>
               <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">Assets</span>
-                <span className="text-[11px] text-[var(--text-muted)]">Uploaded images</span>
+                <span className="text-sm font-bold text-[var(--text-primary)] block">Fleet Inventory</span>
+                <span className="text-[11px] text-[var(--text-muted)]">Uploaded firmware</span>
               </div>
             </div>
             <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
@@ -68,63 +71,75 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
           </div>
 
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Status</span>
-            <span className="text-emerald-500 font-bold">● Active</span>
+            <span>Fleet Status</span>
+            <span className="text-emerald-500 font-bold">● Active Fleet</span>
           </div>
         </div>
 
-        {/* 2. Average Risk Score */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-amber-500/40 transition-all">
+        {/* 2. Fleet Security Score (PTK-FSS) */}
+        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition-all">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/25 flex items-center justify-center shrink-0">
+              <div className="size-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center shrink-0">
                 <Activity size={18} strokeWidth={2.2} />
               </div>
               <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">Average Risk</span>
-                <span className="text-[11px] text-[var(--text-muted)]">Security score</span>
+                <span className="text-sm font-bold text-[var(--text-primary)] block">Fleet Posture</span>
+                <span className="text-[11px] text-[var(--text-muted)]">Security Score (PTK-FSS)</span>
               </div>
             </div>
             <span
               className={`text-xs font-mono font-bold px-2.5 py-1 rounded-md border ${
-                avgRisk > 70
-                  ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                  : avgRisk > 40
+                avgSec >= 85
+                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                  : avgSec >= 70
+                  ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
+                  : avgSec >= 55
                   ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                  : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                  : 'bg-rose-500/10 text-rose-400 border-rose-500/20'
               }`}
             >
-              {avgRisk > 60 ? 'High' : avgRisk > 30 ? 'Medium' : 'Low'}
+              {avgSec >= 95 ? 'Grade A+' : avgSec >= 85 ? 'Grade A' : avgSec >= 70 ? 'Grade B' : avgSec >= 55 ? 'Grade C' : 'Grade D/F'}
             </span>
           </div>
 
           <div>
             <div className="flex items-baseline justify-between mb-2">
               <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-                {loading ? '...' : avgRisk}
+                {loading ? '...' : avgSec.toFixed(1)}
                 <span className="text-sm font-semibold text-[var(--text-muted)] font-sans ml-1">/ 100</span>
               </div>
-              <span className="text-xs text-[var(--text-muted)]">
-                Posture: <strong className="text-[var(--text-secondary)]">{avgRisk > 60 ? 'Needs Review' : 'Good'}</strong>
+              <span className="text-xs text-[var(--text-muted)] font-mono">
+                Avg Risk: <strong className="text-[var(--text-secondary)]">{avgRisk.toFixed(1)}</strong>
               </span>
             </div>
             <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
               <div
                 className={`h-full transition-all duration-300 ${
-                  avgRisk > 70
-                    ? 'bg-rose-500 shadow-sm shadow-rose-500/50'
-                    : avgRisk > 40
+                  avgSec >= 85
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 shadow-sm shadow-emerald-500/50'
+                    : avgSec >= 70
+                    ? 'bg-gradient-to-r from-indigo-500 to-blue-500 shadow-sm shadow-indigo-500/50'
+                    : avgSec >= 55
                     ? 'bg-gradient-to-r from-amber-500 to-orange-500 shadow-sm shadow-amber-500/50'
-                    : 'bg-gradient-to-r from-emerald-500 to-teal-400 shadow-sm shadow-emerald-500/50'
+                    : 'bg-rose-500 shadow-sm shadow-rose-500/50'
                 }`}
-                style={{ width: `${Math.min(100, Math.max(4, avgRisk))}%` }}
+                style={{ width: `${Math.min(100, Math.max(4, avgSec))}%` }}
               />
             </div>
           </div>
 
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Risk Level</span>
-            <span>{avgRisk > 50 ? <strong className="text-amber-400">Moderate</strong> : <strong className="text-emerald-500">Low</strong>}</span>
+            <span>Fleet Status</span>
+            <span>
+              {avgSec >= 85 ? (
+                <strong className="text-emerald-400">Hardened</strong>
+              ) : avgSec >= 70 ? (
+                <strong className="text-indigo-400">Acceptable</strong>
+              ) : (
+                <strong className="text-amber-400">Remediation Needed</strong>
+              )}
+            </span>
           </div>
         </div>
 

@@ -15,6 +15,10 @@ import type {
   FirmwareSBOMPackage,
   FirmwareStats,
   FirmwareAIInsight,
+  FileContentResponse,
+  HexDumpResponse,
+  DisassemblyResponse,
+  WorkspaceStatusResponse,
 } from '../types';
 
 export function useFirmwareStats() {
@@ -328,7 +332,7 @@ export function useFirmwareFilesystemTree(auditId?: string) {
 }
 
 export function useFirmwareFileContent(auditId?: string, filePath?: string) {
-  const [fileData, setFileData] = useState<any | null>(null);
+  const [fileData, setFileData] = useState<FileContentResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -357,8 +361,88 @@ export function useFirmwareFileContent(auditId?: string, filePath?: string) {
   return { fileData, loading, error, refetch: fetchContent };
 }
 
+export function useFirmwareFileHex(
+  auditId?: string,
+  filePath?: string,
+  offset: number = 0,
+  length: number = 4096
+) {
+  const [hexData, setHexData] = useState<HexDumpResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchHex = useCallback(
+    async (customOffset?: number, customLength?: number) => {
+      if (!auditId || !filePath) {
+        setHexData(null);
+        return;
+      }
+      try {
+        setLoading(true);
+        const curOffset = customOffset !== undefined ? customOffset : offset;
+        const curLength = customLength !== undefined ? customLength : length;
+        const data = await firmwareService.getFileHex(auditId, filePath, curOffset, curLength);
+        setHexData(data);
+        setError(null);
+      } catch (err: any) {
+        setError(err?.response?.data?.detail || err?.message || 'Failed to read hex dump');
+        setHexData(null);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [auditId, filePath, offset, length]
+  );
+
+  useEffect(() => {
+    fetchHex();
+  }, [fetchHex]);
+
+  return { hexData, loading, error, fetchHex, refetch: fetchHex };
+}
+
+export function useFirmwareFileDisassembly(
+  auditId?: string,
+  filePath?: string,
+  offset: number = 0,
+  limit: number = 200
+) {
+  const [disasmData, setDisasmData] = useState<DisassemblyResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchDisassembly = useCallback(
+    async (customOffset?: number, customLimit?: number) => {
+      if (!auditId || !filePath) {
+        setDisasmData(null);
+        return;
+      }
+      try {
+        setLoading(true);
+        const curOffset = customOffset !== undefined ? customOffset : offset;
+        const curLimit = customLimit !== undefined ? customLimit : limit;
+        const data = await firmwareService.getFileDisassembly(auditId, filePath, curOffset, curLimit);
+        setDisasmData(data);
+        setError(null);
+      } catch (err: any) {
+        setError(err?.response?.data?.detail || err?.message || 'Failed to disassemble file');
+        setDisasmData(null);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [auditId, filePath, offset, limit]
+  );
+
+  useEffect(() => {
+    fetchDisassembly();
+  }, [fetchDisassembly]);
+
+  return { disasmData, loading, error, fetchDisassembly, refetch: fetchDisassembly };
+}
+
 export function useFirmwareWorkspaceStatus(auditId?: string) {
-  const [status, setStatus] = useState<any | null>(null);
+  const [status, setStatus] = useState<WorkspaceStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
   const fetchStatus = useCallback(async () => {

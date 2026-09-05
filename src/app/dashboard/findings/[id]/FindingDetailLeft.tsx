@@ -2,7 +2,7 @@
 // src/app/dashboard/findings/[id]/FindingDetailLeft.tsx
 // Left column: Description, AI Remediation, Evidence & PoC, Notes, Comments.
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   FileText,
   Sparkle,
@@ -13,9 +13,13 @@ import {
   ShieldCheck,
   Terminal,
   Copy,
+  Flame,
+  ArrowSquareOut,
 } from '@phosphor-icons/react';
 import type { Finding } from '@/lib/types/index';
 import { findingsAPI } from '@/features/findings/services/findings.service';
+import { exploitsAPI, type ExploitItem } from '@/features/exploits/services/exploits.service';
+import { ExploitCodeModal } from '@/features/exploits/components/ExploitCodeModal';
 import { AIAnalysisPanel } from '@/components/investigation/AIAnalysisPanel';
 import FindingCommentsPanel from '@/components/findings/FindingCommentsPanel';
 import { generateCurlCommand } from '@/lib/utils/curl-reproducer';
@@ -92,6 +96,25 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
   const [savingNotes, setSavingNotes] = useState(false);
   const [notesSaved, setNotesSaved] = useState(false);
   const [copiedCurl, setCopiedCurl] = useState(false);
+  const [cveExploits, setCveExploits] = useState<ExploitItem[]>([]);
+  const [selectedExploit, setSelectedExploit] = useState<ExploitItem | null>(null);
+
+  const rawMeta = (finding.meta_info || (finding as any).metadata || {}) as Record<string, any>;
+  const exploitIntel = rawMeta.exploit_intel;
+
+  useEffect(() => {
+    if (!exploitIntel && finding.cve_ids && finding.cve_ids.length > 0) {
+      const firstCve = finding.cve_ids[0];
+      exploitsAPI
+        .lookupByCve(firstCve)
+        .then((res) => {
+          if (res.exploits && res.exploits.length > 0) {
+            setCveExploits(res.exploits);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [finding.cve_ids, exploitIntel]);
 
   const curlCmd = React.useMemo(() => generateCurlCommand(finding), [finding]);
 
@@ -263,6 +286,120 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
         </div>
       )}
 
+      {/* Card 3.5 — Exploit Intelligence & Known Weaponization */}
+      {(exploitIntel?.has_known_exploit || (cveExploits && cveExploits.length > 0)) && (
+        <div style={cardStyle}>
+          <CardHeader
+            icon={<Flame size={14} color="#f87171" weight="fill" />}
+            title="Exploit Intelligence & Weaponization Radar"
+            right={
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  borderRadius: 4,
+                  background: exploitIntel?.is_cisa_kev ? 'rgba(239, 68, 68, 0.2)' : 'rgba(99, 102, 241, 0.15)',
+                  color: exploitIntel?.is_cisa_kev ? '#ef4444' : '#818cf8',
+                  border: exploitIntel?.is_cisa_kev ? '1px solid rgba(239, 68, 68, 0.4)' : '1px solid rgba(99, 102, 241, 0.3)',
+                }}
+              >
+                {exploitIntel?.is_cisa_kev ? 'CISA KEV Actively Exploited' : 'Public Exploit Available'}
+              </span>
+            }
+          />
+          <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              Publicly weaponized exploits or Proof-of-Concept (PoC) scripts have been indexed for the vulnerabilities identified in this finding:
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {(exploitIntel?.exploits || cveExploits || []).map((exp: any, i: number) => (
+                <div
+                  key={i}
+                  style={{
+                    background: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-default)',
+                    borderRadius: 'var(--radius-sm)',
+                    padding: '12px 14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          padding: '1px 6px',
+                          borderRadius: 3,
+                          background: 'var(--accent-primary)',
+                          color: '#fff',
+                        }}
+                      >
+                        EDB-{exp.edb_id || exp.id}
+                      </span>
+                      {exp.platform && (
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                          {exp.platform} / {exp.type}
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+                      {exp.title}
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedExploit(exp)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        padding: '5px 10px',
+                        borderRadius: 5,
+                        background: 'var(--bg-card)',
+                        border: '1px solid var(--border-default)',
+                        color: 'var(--text-primary)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Code size={13} weight="bold" />
+                      View PoC
+                    </button>
+                    {exp.source_url && (exp.source_url.startsWith('https://') || exp.source_url.startsWith('http://')) && (
+                      <a
+                        href={exp.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          fontSize: 12,
+                          color: 'var(--accent-primary)',
+                          textDecoration: 'none',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                        }}
+                      >
+                        EDB <ArrowSquareOut size={12} />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Card 4 — Security Notes */}
       <div style={cardStyle}>
         <CardHeader
@@ -338,6 +475,13 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
           <FindingCommentsPanel findingId={findingId} />
         </div>
       </div>
+
+      {selectedExploit && (
+        <ExploitCodeModal
+          exploit={selectedExploit}
+          onClose={() => setSelectedExploit(null)}
+        />
+      )}
     </div>
   );
 }

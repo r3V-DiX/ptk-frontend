@@ -15,6 +15,8 @@ import type {
   FirmwareStats,
   FileTreeNode,
   FileContentResponse,
+  HexDumpResponse,
+  DisassemblyResponse,
   WorkspaceStatusResponse,
   ChunkedUploadInitRequest,
   ChunkedUploadInitResponse,
@@ -22,6 +24,7 @@ import type {
   ChunkedUploadStatusResponse,
   FirmwareAIInsight,
   FirmwareCopilotResponse,
+  RemediationSimulationResponse,
 } from '../types';
 
 export const firmwareService = {
@@ -407,6 +410,36 @@ export const firmwareService = {
   },
 
   /**
+   * Read chunked hex dump for binary or raw inspection with byte offsets
+   */
+  async getFileHex(
+    auditId: string,
+    path: string,
+    offset: number = 0,
+    length: number = 4096
+  ): Promise<HexDumpResponse> {
+    const res = await apiClient.get<HexDumpResponse>(`/api/v2/firmware/audits/${auditId}/file/hex`, {
+      params: { path, offset, length },
+    });
+    return res.data;
+  },
+
+  /**
+   * Read disassembled machine instructions for ELF binaries
+   */
+  async getFileDisassembly(
+    auditId: string,
+    path: string,
+    offset: number = 0,
+    limit: number = 200
+  ): Promise<DisassemblyResponse> {
+    const res = await apiClient.get<DisassemblyResponse>(`/api/v2/firmware/audits/${auditId}/file/disassembly`, {
+      params: { path, offset, limit },
+    });
+    return res.data;
+  },
+
+  /**
    * Download an individual raw binary or file from rootfs
    */
   async downloadFile(auditId: string, path: string, filename?: string): Promise<void> {
@@ -549,6 +582,20 @@ export const firmwareService = {
       question,
       history,
     });
+    return res.data;
+  },
+
+  /**
+   * Simulate remediation score boost and grade progression
+   */
+  async simulateRemediation(
+    auditId: string,
+    resolvedRemediationIds: string[]
+  ): Promise<RemediationSimulationResponse> {
+    const res = await apiClient.post<RemediationSimulationResponse>(
+      `/api/v2/firmware/audits/${auditId}/simulate-score`,
+      { resolved_remediation_ids: resolvedRemediationIds }
+    );
     return res.data;
   },
 };

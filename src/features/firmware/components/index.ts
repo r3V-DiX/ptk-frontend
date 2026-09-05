@@ -17,4 +17,7 @@ export * from './FirmwareConfirmModal';
 export * from './FirmwareEmptyState';
 export * from './FirmwareAIInsightsView';
 export * from './FirmwareCopilotDrawer';
+export * from './FirmwareScoreGauge';
+export * from './FirmwareScoreBreakdown';
+export * from './FirmwareRemediationSimulator';
 

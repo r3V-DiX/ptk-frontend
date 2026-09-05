@@ -51,6 +51,9 @@ import {
   FirmwareFilesystemExplorer,
   FirmwareAIInsightsView,
   FirmwareCopilotDrawer,
+  FirmwareScoreGauge,
+  FirmwareScoreBreakdown,
+  FirmwareRemediationSimulator,
 } from '@/features/firmware/components';
 
 export type AuditDetailTab = 'insights' | 'findings' | 'tree' | 'entropy' | 'mitigations' | 'sbom' | 'logs';
@@ -521,39 +524,41 @@ export default function FirmwareAuditDetailPage() {
 
       {/* ── 3. High-Impact KPI Posture Metric Cards ────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
-        {/* Card 1: Risk Score & Posture */}
+        {/* Card 1: Security Score & Grade */}
         <div
-          onClick={() => updateTabUrl('findings')}
-          className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-amber-500/40 hover:bg-[var(--bg-elevated)]/40 transition-all relative overflow-hidden group cursor-pointer"
-          title="Click to view discovered vulnerabilities & findings"
+          onClick={() => updateTabUrl('insights')}
+          className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 hover:bg-[var(--bg-elevated)]/40 transition-all relative overflow-hidden group cursor-pointer"
+          title="Click to view 5-dimension security scorecard & remediation simulator"
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="size-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/25 flex items-center justify-center shrink-0">
+              <div className="size-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
                 <Activity size={19} strokeWidth={2.4} />
               </div>
               <div>
                 <span className="text-sm font-bold text-[var(--text-primary)] block">Security Posture</span>
-                <span className="text-[11px] text-[var(--text-muted)] font-mono">Risk Index</span>
+                <span className="text-[11px] text-[var(--text-muted)] font-mono">PTK-FSS Score</span>
               </div>
             </div>
 
             <span
-              className={`text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-1 rounded-full border shadow-2xs ${
-                (audit?.risk_score || 0) >= 70
-                  ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                  : (audit?.risk_score || 0) >= 40
+              className={`text-xs font-mono font-black uppercase tracking-wider px-2.5 py-1 rounded-full border shadow-2xs ${
+                (audit?.security_score ?? (100 - (audit?.risk_score || 0))) >= 85
+                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                  : (audit?.security_score ?? (100 - (audit?.risk_score || 0))) >= 70
+                  ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30'
+                  : (audit?.security_score ?? (100 - (audit?.risk_score || 0))) >= 55
                   ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                  : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                  : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
               }`}
             >
-              {(audit?.risk_score || 0) >= 70 ? 'Critical Risk' : (audit?.risk_score || 0) >= 40 ? 'Medium Risk' : 'Healthy'}
+              Grade {audit?.security_grade || ((audit?.security_score ?? (100 - (audit?.risk_score || 0))) >= 95 ? 'A+' : (audit?.security_score ?? (100 - (audit?.risk_score || 0))) >= 85 ? 'A' : (audit?.security_score ?? (100 - (audit?.risk_score || 0))) >= 70 ? 'B' : (audit?.security_score ?? (100 - (audit?.risk_score || 0))) >= 55 ? 'C' : 'D/F')}
             </span>
           </div>
 
           <div className="space-y-1">
             <div className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-              {audit?.risk_score ?? 0}
+              {(audit?.security_score ?? (100.0 - (audit?.risk_score || 0))).toFixed(1)}
               <span className="text-sm font-semibold text-[var(--text-muted)] font-sans ml-1">/ 100</span>
             </div>
 
@@ -568,8 +573,8 @@ export default function FirmwareAuditDetailPage() {
           </div>
 
           <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Vulnerabilities</span>
-            <span className="font-bold text-[var(--text-primary)] group-hover:text-amber-400 transition-colors">{audit?.total_findings ?? 0} Discovered →</span>
+            <span>Risk Index</span>
+            <span className="font-bold text-[var(--text-secondary)] font-mono">{audit?.risk_score ?? 0} / 100 →</span>
           </div>
         </div>
 
@@ -860,16 +865,41 @@ export default function FirmwareAuditDetailPage() {
         {/* Tab Content Panels */}
         <div className="animate-in fade-in duration-150">
           {activeTab === 'insights' && (
-            <FirmwareAIInsightsView
-              insights={insights}
-              loading={insightsLoading}
-              regenerating={insightsRegenerating}
-              onRegenerate={regenerateInsights}
-              onOpenCopilot={(prompt) => {
-                setCopilotInitialPrompt(prompt);
-                setIsCopilotOpen(true);
-              }}
-            />
+            <div className="space-y-6">
+              {/* ── Multi-Dimensional PTK-FSS Posture Scorecard Hero ── */}
+              <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs space-y-6">
+                <div className="flex flex-col lg:flex-row items-center lg:items-start justify-between gap-6 border-b border-[var(--border-subtle)] pb-6">
+                  <div className="w-full lg:w-72 shrink-0 flex flex-col items-center justify-center p-3 rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-subtle)]">
+                    <FirmwareScoreGauge
+                      score={audit?.security_score ?? (100.0 - (audit?.risk_score || 0))}
+                      grade={audit?.security_grade || ((audit?.security_score ?? (100 - (audit?.risk_score || 0))) >= 95 ? 'A+' : (audit?.security_score ?? (100 - (audit?.risk_score || 0))) >= 85 ? 'A' : (audit?.security_score ?? (100 - (audit?.risk_score || 0))) >= 70 ? 'B' : (audit?.security_score ?? (100 - (audit?.risk_score || 0))) >= 55 ? 'C' : 'D/F')}
+                      postureStatus={audit?.score_breakdown?.posture_status}
+                      riskScore={audit?.risk_score}
+                      size="lg"
+                    />
+                  </div>
+
+                  <div className="flex-1 w-full min-w-0">
+                    <FirmwareScoreBreakdown breakdown={audit?.score_breakdown} />
+                  </div>
+                </div>
+
+                {/* Interactive Remediation Simulator */}
+                <FirmwareRemediationSimulator auditId={auditId} breakdown={audit?.score_breakdown} />
+              </div>
+
+              {/* AI Threat Modeling & Attack Chains */}
+              <FirmwareAIInsightsView
+                insights={insights}
+                loading={insightsLoading}
+                regenerating={insightsRegenerating}
+                onRegenerate={regenerateInsights}
+                onOpenCopilot={(prompt) => {
+                  setCopilotInitialPrompt(prompt);
+                  setIsCopilotOpen(true);
+                }}
+              />
+            </div>
           )}
 
           {activeTab === 'findings' && (

@@ -82,7 +82,7 @@ export function FirmwareAssetTable({ assets, loading, onRunAudit, onDelete }: Fi
               <th className="py-3.5 px-5">Vendor &amp; Model</th>
               <th className="py-3.5 px-5">Architecture</th>
               <th className="py-3.5 px-5">SHA-256 Checksum</th>
-              <th className="py-3.5 px-5">Risk Score</th>
+              <th className="py-3.5 px-5">Security Posture</th>
               <th className="py-3.5 px-5 text-right">Actions</th>
             </tr>
           </thead>
@@ -111,7 +111,11 @@ export function FirmwareAssetTable({ assets, loading, onRunAudit, onDelete }: Fi
                 </td>
               </tr>
             ) : (
-              filtered.map((asset) => (
+              filtered.map((asset) => {
+                const secScore = asset.last_security_score ?? (asset.last_risk_score !== undefined && asset.last_risk_score !== null ? 100.0 - asset.last_risk_score : undefined);
+                const grade = asset.last_security_grade || (secScore !== undefined ? (secScore >= 95 ? 'A+' : secScore >= 85 ? 'A' : secScore >= 70 ? 'B' : secScore >= 55 ? 'C' : secScore >= 40 ? 'D' : 'F') : undefined);
+
+                return (
                 <tr key={asset.id} className="hover:bg-[var(--bg-elevated)]/40 transition-colors group">
                   <td className="py-3.5 px-5">
                     <div className="flex items-center gap-3">
@@ -166,27 +170,42 @@ export function FirmwareAssetTable({ assets, loading, onRunAudit, onDelete }: Fi
                   </td>
 
                   <td className="py-3.5 px-5">
-                    {asset.last_risk_score !== undefined && asset.last_risk_score !== null ? (
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shadow-2xs ${
-                          asset.last_risk_score >= 70
-                            ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                            : asset.last_risk_score >= 40
-                            ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                            : 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
-                        }`}
-                      >
+                    {secScore !== undefined && grade ? (
+                      <div className="flex items-center gap-2.5">
                         <span
-                          className={`size-2 rounded-full ${
-                            asset.last_risk_score >= 70
-                              ? 'bg-rose-400 shadow-sm shadow-rose-400/50'
-                              : asset.last_risk_score >= 40
-                              ? 'bg-amber-400 shadow-sm shadow-amber-400/50'
-                              : 'bg-emerald-500 shadow-sm shadow-emerald-500/50'
+                          className={`size-7 rounded-lg flex items-center justify-center text-xs font-black shrink-0 border ${
+                            grade === 'A+' || grade === 'A'
+                              ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                              : grade === 'B'
+                              ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30'
+                              : grade === 'C'
+                              ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                              : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
                           }`}
-                        />
-                        {asset.last_risk_score} / 100
-                      </span>
+                        >
+                          {grade}
+                        </span>
+                        <div className="w-20 space-y-1">
+                          <div className="flex items-baseline justify-between text-[11px] font-mono">
+                            <span className="font-bold text-[var(--text-primary)]">{secScore.toFixed(1)}</span>
+                            <span className="text-[10px] text-[var(--text-muted)]">/100</span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+                            <div
+                              className={`h-full ${
+                                secScore >= 85
+                                  ? 'bg-emerald-500'
+                                  : secScore >= 70
+                                  ? 'bg-indigo-500'
+                                  : secScore >= 55
+                                  ? 'bg-amber-500'
+                                  : 'bg-rose-500'
+                              }`}
+                              style={{ width: `${Math.max(4, secScore)}%` }}
+                            />
+                          </div>
+                        </div>
+                      </div>
                     ) : (
                       <span className="text-[var(--text-muted)] text-[11px] font-mono">Unscanned</span>
                     )}
@@ -225,8 +244,8 @@ export function FirmwareAssetTable({ assets, loading, onRunAudit, onDelete }: Fi
                     </div>
                   </td>
                 </tr>
-              ))
-            )}
+              );
+            }))}
           </tbody>
         </table>
       </div>
