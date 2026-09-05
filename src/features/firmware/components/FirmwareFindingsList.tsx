@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   AlertOctagon,
   TriangleAlert,
@@ -25,6 +25,8 @@ import type { FirmwareFinding } from '../types';
 interface FirmwareFindingsListProps {
   findings: FirmwareFinding[];
   loading?: boolean;
+  initialSeverity?: 'ALL' | 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'SECRETS';
+  onSeverityChange?: (severity: 'ALL' | 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'SECRETS') => void;
 }
 
 function cleanFindingText(text?: string): string {
@@ -32,11 +34,22 @@ function cleanFindingText(text?: string): string {
   return text.replace(/hardcoded\s+hardcoded/gi, 'Hardcoded').trim();
 }
 
-export function FirmwareFindingsList({ findings, loading }: FirmwareFindingsListProps) {
+export function FirmwareFindingsList({ findings, loading, initialSeverity, onSeverityChange }: FirmwareFindingsListProps) {
   const [search, setSearch] = useState('');
-  const [severityFilter, setSeverityFilter] = useState<'ALL' | 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'SECRETS'>('ALL');
+  const [severityFilter, setSeverityFilter] = useState<'ALL' | 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'SECRETS'>(initialSeverity || 'ALL');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialSeverity) {
+      setSeverityFilter(initialSeverity);
+    }
+  }, [initialSeverity]);
+
+  const handleSetSeverity = (sev: 'ALL' | 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'SECRETS') => {
+    setSeverityFilter(sev);
+    onSeverityChange?.(sev);
+  };
 
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => {
@@ -199,7 +212,7 @@ export function FirmwareFindingsList({ findings, loading }: FirmwareFindingsList
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setSeverityFilter('ALL')}
+            onClick={() => handleSetSeverity('ALL')}
             className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
               severityFilter === 'ALL'
                 ? 'bg-indigo-500 text-white shadow-xs shadow-indigo-500/25'
@@ -212,7 +225,7 @@ export function FirmwareFindingsList({ findings, loading }: FirmwareFindingsList
           {counts.critical > 0 && (
             <button
               type="button"
-              onClick={() => setSeverityFilter('CRITICAL')}
+              onClick={() => handleSetSeverity('CRITICAL')}
               className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
                 severityFilter === 'CRITICAL'
                   ? 'bg-rose-500 text-white shadow-xs shadow-rose-500/25'
@@ -226,7 +239,7 @@ export function FirmwareFindingsList({ findings, loading }: FirmwareFindingsList
           {counts.high > 0 && (
             <button
               type="button"
-              onClick={() => setSeverityFilter('HIGH')}
+              onClick={() => handleSetSeverity('HIGH')}
               className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
                 severityFilter === 'HIGH'
                   ? 'bg-orange-500 text-white shadow-xs shadow-orange-500/25'
@@ -240,7 +253,7 @@ export function FirmwareFindingsList({ findings, loading }: FirmwareFindingsList
           {counts.medium > 0 && (
             <button
               type="button"
-              onClick={() => setSeverityFilter('MEDIUM')}
+              onClick={() => handleSetSeverity('MEDIUM')}
               className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
                 severityFilter === 'MEDIUM'
                   ? 'bg-amber-500 text-slate-950 shadow-xs'
@@ -254,7 +267,7 @@ export function FirmwareFindingsList({ findings, loading }: FirmwareFindingsList
           {counts.secrets > 0 && (
             <button
               type="button"
-              onClick={() => setSeverityFilter('SECRETS')}
+              onClick={() => handleSetSeverity('SECRETS')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
                 severityFilter === 'SECRETS'
                   ? 'bg-pink-600 text-white shadow-xs shadow-pink-600/25'

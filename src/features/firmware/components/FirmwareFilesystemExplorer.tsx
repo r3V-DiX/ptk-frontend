@@ -33,15 +33,30 @@ import { firmwareService } from '../services/firmware.service';
 import { detectLanguage, highlightCodeLine } from '../utils/syntaxHighlighter';
 import type { FileTreeNode } from '../types';
 
-interface FirmwareFilesystemExplorerProps {
+export interface FirmwareFilesystemExplorerProps {
   auditId: string;
+  initialPath?: string | null;
+  onPathSelect?: (path: string) => void;
 }
 
-export function FirmwareFilesystemExplorer({ auditId }: FirmwareFilesystemExplorerProps) {
+interface FlatTreeNode {
+  id: string;
+  node: FileTreeNode;
+  depth: number;
+  isDir: boolean;
+  isExpanded: boolean;
+  isSelected: boolean;
+  hasChildren: boolean;
+}
+
+const ROW_HEIGHT = 32;
+const OVERSCAN = 12;
+
+export function FirmwareFilesystemExplorer({ auditId, initialPath, onPathSelect }: FirmwareFilesystemExplorerProps) {
   const { tree, loading: treeLoading, error: treeError, refetch: refetchTree } = useFirmwareFilesystemTree(auditId);
   const { status: wsStatus } = useFirmwareWorkspaceStatus(auditId);
 
-  const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [selectedPath, setSelectedPath] = useState<string | null>(initialPath || null);
   const [selectedNode, setSelectedNode] = useState<FileTreeNode | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [fileSearchQuery, setFileSearchQuery] = useState('');
@@ -49,6 +64,66 @@ export function FirmwareFilesystemExplorer({ auditId }: FirmwareFilesystemExplor
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set(['etc', 'bin', 'sbin', 'var', 'usr', 'www', 'rootfs']));
   const [copied, setCopied] = useState(false);
   const [downloadingArchive, setDownloadingArchive] = useState(false);
+
+  // Virtualization container scroll & viewport tracking
+  const treeContainerRef = React.useRef<HTMLDivElement>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(600);
+
+  // Track viewport height with ResizeObserver
+  React.useEffect(() => {
+    const el = treeContainerRef.current;
+    if (!el) return;
+    const updateHeight = () => {
+      setViewportHeight(el.clientHeight || 600);
+    };
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    setScrollTop(e.currentTarget.scrollTop);
+  };
+
+  // Sync initialPath when tree loads
+  React.useEffect(() => {
+    if (initialPath && tree.length > 0) {
+      const cleanTarget = initialPath.replace(/^\/+/, '');
+      const findNode = (nodes: FileTreeNode[]): FileTreeNode | null => {
+        for (const n of nodes) {
+          const nClean = n.path.replace(/^\/+/, '');
+          if (nClean === cleanTarget || n.path === initialPath) {
+            return n;
+          }
+          if (n.children) {
+            const found = findNode(n.children);
+            if (found) return found;
+          }
+        }
+        return null;
+      };
+
+      const matchedNode = findNode(tree);
+      if (matchedNode) {
+        setSelectedPath(matchedNode.path);
+        setSelectedNode(matchedNode);
+
+        // Auto-expand all parent segments
+        const segments = matchedNode.path.split('/').filter(Boolean);
+        const parentPaths: string[] = [];
+        let accum = '';
+        for (let i = 0; i < segments.length - 1; i++) {
+          accum = accum ? `${accum}/${segments[i]}` : segments[i];
+          parentPaths.push(accum);
+        }
+        setExpandedFolders((prev) => new Set([...Array.from(prev), ...parentPaths]));
+      } else {
+        setSelectedPath(initialPath);
+      }
+    }
+  }, [initialPath, tree]);
 
   const { fileData, loading: fileLoading, error: fileError } = useFirmwareFileContent(
     auditId,
@@ -91,6 +166,7 @@ export function FirmwareFilesystemExplorer({ auditId }: FirmwareFilesystemExplor
     } else {
       setSelectedPath(node.path);
       setSelectedNode(node);
+      onPathSelect?.(node.path);
     }
   };
 
@@ -187,63 +263,86 @@ export function FirmwareFilesystemExplorer({ auditId }: FirmwareFilesystemExplor
     return filterNodes(tree);
   }, [tree, searchQuery]);
 
-  // Recursive Tree Node Renderer
-  const renderTreeNodes = (nodes: FileTreeNode[], depth = 0) => {
-    return nodes.map((node) => {
-      const isDir = node.type === 'directory';
-      const isExpanded = expandedFolders.has(node.path);
-      const isSelected = selectedPath === node.path;
+  // Flatten the visible hierarchy for high-performance virtualized rendering
+  const flatVisibleNodes = useMemo<FlatTreeNode[]>(() => {
+    const list: FlatTreeNode[] = [];
+    const isSearching = Boolean(searchQuery.trim());
 
-      return (
-        <div key={node.path} className="select-none">
-          <div
-            onClick={() => handleSelectFile(node)}
-            style={{ paddingLeft: `${depth * 14 + 10}px` }}
-            className={`flex items-center justify-between gap-1.5 py-1.5 pr-2.5 rounded-lg text-xs cursor-pointer transition-all ${
-              isSelected
-                ? 'bg-indigo-500/15 text-indigo-300 font-semibold border border-indigo-500/30'
-                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <div className="flex items-center gap-1.5 min-w-0 truncate">
-              {isDir ? (
-                <span className="text-[var(--text-muted)] shrink-0">
-                  {isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                </span>
-              ) : (
-                <span className="w-3.5 shrink-0" />
-              )}
-              {getFileIcon(node)}
-              <span className="truncate font-mono text-[11.5px]">{node.name}</span>
-            </div>
+    const traverse = (nodes: FileTreeNode[], depth = 0) => {
+      for (const node of nodes) {
+        const isDir = node.type === 'directory';
+        // When searching, auto-expand directories that contain matching items
+        const isExpanded = isSearching || expandedFolders.has(node.path);
+        const isSelected = selectedPath === node.path;
+        const hasChildren = Boolean(node.children && node.children.length > 0);
 
-            <div className="flex items-center gap-1 shrink-0">
-              {node.is_suid && (
-                <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                  SUID
-                </span>
-              )}
-              {node.permissions && (
-                <span className="text-[9px] font-mono text-[var(--text-muted)] opacity-60">
-                  {node.permissions}
-                </span>
-              )}
-              {!isDir && (
-                <span className="text-[10px] font-mono text-[var(--text-muted)] opacity-75">
-                  {formatFileSize(node.size)}
-                </span>
-              )}
-            </div>
-          </div>
+        list.push({
+          id: node.path,
+          node,
+          depth,
+          isDir,
+          isExpanded,
+          isSelected,
+          hasChildren,
+        });
 
-          {isDir && isExpanded && node.children && node.children.length > 0 && (
-            <div className="border-l border-[var(--border-subtle)] ml-3 pl-0.5">
-              {renderTreeNodes(node.children, depth + 1)}
-            </div>
-          )}
-        </div>
-      );
-    });
+        if (isDir && isExpanded && node.children && node.children.length > 0) {
+          traverse(node.children, depth + 1);
+        }
+      }
+    };
+
+    traverse(filteredTree);
+    return list;
+  }, [filteredTree, expandedFolders, selectedPath, searchQuery]);
+
+  // Virtual windowing calculations
+  const totalCount = flatVisibleNodes.length;
+  const totalHeight = totalCount * ROW_HEIGHT;
+
+  const startIndex = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
+  const endIndex = Math.min(totalCount, Math.ceil((scrollTop + viewportHeight) / ROW_HEIGHT) + OVERSCAN);
+
+  const visibleItems = useMemo(() => {
+    return flatVisibleNodes.slice(startIndex, endIndex);
+  }, [flatVisibleNodes, startIndex, endIndex]);
+
+  const topSpacerHeight = startIndex * ROW_HEIGHT;
+  const bottomSpacerHeight = Math.max(0, (totalCount - endIndex) * ROW_HEIGHT);
+
+  // Keyboard navigation across virtual list
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (flatVisibleNodes.length === 0) return;
+
+    const currentIndex = flatVisibleNodes.findIndex((item) => item.id === selectedPath);
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const nextIndex = Math.min(flatVisibleNodes.length - 1, currentIndex + 1);
+      const nextItem = flatVisibleNodes[nextIndex];
+      if (nextItem) {
+        handleSelectFile(nextItem.node);
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prevIndex = Math.max(0, currentIndex - 1);
+      const prevItem = flatVisibleNodes[prevIndex];
+      if (prevItem) {
+        handleSelectFile(prevItem.node);
+      }
+    } else if (e.key === 'ArrowRight') {
+      const currentItem = flatVisibleNodes[currentIndex];
+      if (currentItem && currentItem.isDir && !currentItem.isExpanded) {
+        e.preventDefault();
+        toggleFolder(currentItem.node.path);
+      }
+    } else if (e.key === 'ArrowLeft') {
+      const currentItem = flatVisibleNodes[currentIndex];
+      if (currentItem && currentItem.isDir && currentItem.isExpanded) {
+        e.preventDefault();
+        toggleFolder(currentItem.node.path);
+      }
+    }
   };
 
   return (
@@ -288,7 +387,11 @@ export function FirmwareFilesystemExplorer({ auditId }: FirmwareFilesystemExplor
       {/* Main Split Explorer Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 min-h-[620px]">
         {/* Left Pane: Directory Tree */}
-        <div className="lg:col-span-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col overflow-hidden max-h-[720px]">
+        <div
+          tabIndex={0}
+          onKeyDown={handleKeyDown}
+          className="lg:col-span-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col overflow-hidden max-h-[720px] focus:outline-none focus:ring-1 focus:ring-indigo-500/30"
+        >
           {/* Search & Collapse Controls */}
           <div className="p-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-2.5">
             <div className="relative">
@@ -298,12 +401,28 @@ export function FirmwareFilesystemExplorer({ auditId }: FirmwareFilesystemExplor
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search files (/etc/shadow, .sh)..."
-                className="w-full bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors font-mono"
+                className="w-full bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl pl-9 pr-8 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors font-mono"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-0.5 text-xs font-mono"
+                >
+                  &times;
+                </button>
+              )}
             </div>
 
             <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] pt-0.5">
-              <span>{tree.length} Root Directories</span>
+              <div className="flex items-center gap-2">
+                <span>{flatVisibleNodes.length} Visible Nodes</span>
+                {flatVisibleNodes.length >= 200 && (
+                  <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                    Virtualized
+                  </span>
+                )}
+              </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -324,8 +443,12 @@ export function FirmwareFilesystemExplorer({ auditId }: FirmwareFilesystemExplor
             </div>
           </div>
 
-          {/* Tree Scroll Area */}
-          <div className="p-2.5 overflow-y-auto flex-1 space-y-0.5">
+          {/* Virtualized Tree Scroll Area */}
+          <div
+            ref={treeContainerRef}
+            onScroll={handleScroll}
+            className="p-2 overflow-y-auto flex-1 relative min-h-[400px] select-none"
+          >
             {treeLoading ? (
               <div className="flex flex-col items-center justify-center py-16 text-center text-xs text-[var(--text-muted)] space-y-2">
                 <Loader2 size={20} className="animate-spin text-indigo-400" />
@@ -345,12 +468,69 @@ export function FirmwareFilesystemExplorer({ auditId }: FirmwareFilesystemExplor
                   Retry Indexing
                 </button>
               </div>
-            ) : filteredTree.length === 0 ? (
+            ) : flatVisibleNodes.length === 0 ? (
               <div className="py-16 text-center text-xs text-[var(--text-muted)]">
                 {searchQuery ? 'No matching files found.' : 'No extracted rootfs directory found.'}
               </div>
             ) : (
-              renderTreeNodes(filteredTree)
+              <div>
+                {/* Top spacer */}
+                {topSpacerHeight > 0 && <div style={{ height: `${topSpacerHeight}px` }} />}
+
+                {/* Windowed virtual nodes */}
+                {visibleItems.map((item) => {
+                  const { node, depth, isDir, isExpanded, isSelected } = item;
+
+                  return (
+                    <div
+                      key={item.id}
+                      style={{
+                        height: `${ROW_HEIGHT}px`,
+                        paddingLeft: `${depth * 14 + 6}px`,
+                      }}
+                      onClick={() => handleSelectFile(node)}
+                      className={`flex items-center justify-between gap-1.5 pr-2.5 rounded-lg text-xs cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 font-semibold border border-indigo-500/30'
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0 truncate">
+                        {isDir ? (
+                          <span className="text-[var(--text-muted)] shrink-0 w-3.5 flex justify-center">
+                            {isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                          </span>
+                        ) : (
+                          <span className="w-3.5 shrink-0" />
+                        )}
+                        {getFileIcon(node)}
+                        <span className="truncate font-mono text-[11.5px]">{node.name}</span>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        {node.is_suid && (
+                          <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-600 dark:text-rose-300 border border-rose-500/30">
+                            SUID
+                          </span>
+                        )}
+                        {node.permissions && (
+                          <span className="text-[9px] font-mono text-[var(--text-muted)] opacity-60 hidden sm:inline">
+                            {node.permissions}
+                          </span>
+                        )}
+                        {!isDir && (
+                          <span className="text-[10px] font-mono text-[var(--text-muted)] opacity-75">
+                            {formatFileSize(node.size)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Bottom spacer */}
+                {bottomSpacerHeight > 0 && <div style={{ height: `${bottomSpacerHeight}px` }} />}
+              </div>
             )}
           </div>
         </div>

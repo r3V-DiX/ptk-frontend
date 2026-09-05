@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   RefreshCw,
@@ -53,12 +53,71 @@ import {
   FirmwareCopilotDrawer,
 } from '@/features/firmware/components';
 
+export type AuditDetailTab = 'insights' | 'findings' | 'tree' | 'entropy' | 'mitigations' | 'sbom' | 'logs';
+
+function normalizeTab(tabParam?: string | null): AuditDetailTab {
+  if (!tabParam) return 'insights';
+  const t = tabParam.toLowerCase().trim();
+  switch (t) {
+    case 'findings':
+    case 'vulnerabilities':
+    case 'vulns':
+    case 'cwe':
+    case 'secrets':
+      return 'findings';
+    case 'tree':
+    case 'filesystem':
+    case 'rootfs':
+    case 'explorer':
+    case 'files':
+      return 'tree';
+    case 'entropy':
+    case 'entropy-curve':
+    case 'curve':
+      return 'entropy';
+    case 'mitigations':
+    case 'checksec':
+    case 'hardening':
+      return 'mitigations';
+    case 'sbom':
+    case 'packages':
+    case 'components':
+    case 'dependencies':
+      return 'sbom';
+    case 'logs':
+    case 'terminal':
+    case 'console':
+    case 'trace':
+      return 'logs';
+    case 'insights':
+    case 'ai':
+    case 'summary':
+    case 'overview':
+    default:
+      return 'insights';
+  }
+}
+
 export default function FirmwareAuditDetailPage() {
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const auditId = params?.id as string;
 
-  const [activeTab, setActiveTab] = useState<'insights' | 'findings' | 'tree' | 'entropy' | 'mitigations' | 'sbom' | 'logs'>('insights');
+  const initialTab = useMemo(() => normalizeTab(searchParams.get('tab')), []);
+  const initialSeverity = useMemo(() => {
+    const tab = searchParams.get('tab')?.toLowerCase();
+    const sev = searchParams.get('severity') || searchParams.get('filter');
+    if (tab === 'secrets' || sev?.toUpperCase() === 'SECRETS') return 'SECRETS';
+    if (sev && ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].includes(sev.toUpperCase())) return sev.toUpperCase() as any;
+    return 'ALL';
+  }, []);
+  const initialFilePath = useMemo(() => searchParams.get('path') || null, []);
+
+  const [activeTab, setActiveTab] = useState<AuditDetailTab>(initialTab);
+  const [findingSeverity, setFindingSeverity] = useState<'ALL' | 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'SECRETS'>(initialSeverity);
+  const [selectedFilePath, setSelectedFilePath] = useState<string | null>(initialFilePath);
+
   const [logSearch, setLogSearch] = useState('');
   const [logLevelFilter, setLogLevelFilter] = useState<'ALL' | 'INFO' | 'SUCCESS' | 'WARN' | 'ERROR'>('ALL');
   const [logsCopied, setLogsCopied] = useState(false);
@@ -68,6 +127,72 @@ export default function FirmwareAuditDetailPage() {
   const [copilotInitialPrompt, setCopilotInitialPrompt] = useState<string | undefined>(undefined);
 
   const [asset, setAsset] = useState<FirmwareAsset | null>(null);
+
+  // Sync state when URL search params change (e.g. Back/Forward browser navigation)
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam !== null) {
+      const normalized = normalizeTab(tabParam);
+      setActiveTab(normalized);
+      if (tabParam.toLowerCase() === 'secrets') {
+        setFindingSeverity('SECRETS');
+      }
+    }
+    const filterParam = searchParams.get('severity') || searchParams.get('filter');
+    if (filterParam) {
+      const upper = filterParam.toUpperCase();
+      if (['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'SECRETS'].includes(upper)) {
+        setFindingSeverity(upper as any);
+      }
+    }
+    const pathParam = searchParams.get('path');
+    if (pathParam !== null) {
+      setSelectedFilePath(pathParam);
+    }
+  }, [searchParams]);
+
+  // Deep-linking URL updater
+  const updateTabUrl = useCallback(
+    (newTab: AuditDetailTab, options?: { severity?: string | null; path?: string | null }) => {
+      setActiveTab(newTab);
+      const sp = new URLSearchParams(searchParams.toString());
+
+      if (newTab === 'insights') {
+        sp.delete('tab');
+      } else {
+        sp.set('tab', newTab);
+      }
+
+      if (options?.severity !== undefined) {
+        if (!options.severity || options.severity === 'ALL') {
+          sp.delete('severity');
+          sp.delete('filter');
+        } else {
+          sp.set('severity', options.severity);
+        }
+        setFindingSeverity((options.severity as any) || 'ALL');
+      } else if (newTab !== 'findings') {
+        sp.delete('severity');
+        sp.delete('filter');
+      }
+
+      if (options?.path !== undefined) {
+        if (!options.path) {
+          sp.delete('path');
+        } else {
+          sp.set('path', options.path);
+        }
+        setSelectedFilePath(options.path);
+      } else if (newTab !== 'tree') {
+        sp.delete('path');
+      }
+
+      const qs = sp.toString();
+      const targetUrl = qs ? `/firmware/audits/${auditId}?${qs}` : `/firmware/audits/${auditId}`;
+      router.replace(targetUrl, { scroll: false });
+    },
+    [auditId, router, searchParams]
+  );
 
   const { audit, loading: auditLoading, isStreaming, refetch: refetchAudit } = useFirmwareAudit(auditId, { poll: true, stream: true });
   const { entropy, loading: entropyLoading, refetch: refetchEntropy } = useFirmwareEntropy(auditId);
@@ -374,7 +499,7 @@ export default function FirmwareAuditDetailPage() {
           <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
             <button
               type="button"
-              onClick={() => setActiveTab('logs')}
+              onClick={() => updateTabUrl('logs')}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl border border-rose-500/30 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 transition-all cursor-pointer"
             >
               <Terminal size={13} />
@@ -397,7 +522,11 @@ export default function FirmwareAuditDetailPage() {
       {/* ── 3. High-Impact KPI Posture Metric Cards ────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
         {/* Card 1: Risk Score & Posture */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-amber-500/40 transition-all relative overflow-hidden group">
+        <div
+          onClick={() => updateTabUrl('findings')}
+          className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-amber-500/40 hover:bg-[var(--bg-elevated)]/40 transition-all relative overflow-hidden group cursor-pointer"
+          title="Click to view discovered vulnerabilities & findings"
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="size-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/25 flex items-center justify-center shrink-0">
@@ -440,12 +569,16 @@ export default function FirmwareAuditDetailPage() {
 
           <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
             <span>Vulnerabilities</span>
-            <span className="font-bold text-[var(--text-primary)]">{audit?.total_findings ?? 0} Discovered</span>
+            <span className="font-bold text-[var(--text-primary)] group-hover:text-amber-400 transition-colors">{audit?.total_findings ?? 0} Discovered →</span>
           </div>
         </div>
 
         {/* Card 2: Exposed Secrets */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-rose-500/40 transition-all relative overflow-hidden group">
+        <div
+          onClick={() => updateTabUrl('findings', { severity: 'SECRETS' })}
+          className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-rose-500/40 hover:bg-[var(--bg-elevated)]/40 transition-all relative overflow-hidden group cursor-pointer"
+          title="Click to view hardcoded credentials & leaked secrets"
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="size-10 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-md shadow-rose-500/25 flex items-center justify-center shrink-0">
@@ -484,7 +617,7 @@ export default function FirmwareAuditDetailPage() {
             <span>Rootfs Exposure</span>
             <span>
               {(audit?.secrets_count || 0) > 0 ? (
-                <strong className="text-rose-400 font-bold">Hardcoded Credentials</strong>
+                <strong className="text-rose-400 font-bold group-hover:underline">Hardcoded Credentials →</strong>
               ) : (
                 <strong className="text-emerald-400 font-bold">Zero Leaks</strong>
               )}
@@ -493,7 +626,11 @@ export default function FirmwareAuditDetailPage() {
         </div>
 
         {/* Card 3: Binary Mitigations */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition-all relative overflow-hidden group">
+        <div
+          onClick={() => updateTabUrl('mitigations')}
+          className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 hover:bg-[var(--bg-elevated)]/40 transition-all relative overflow-hidden group cursor-pointer"
+          title="Click to view checksec ELF mitigations"
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="size-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center shrink-0">
@@ -525,12 +662,16 @@ export default function FirmwareAuditDetailPage() {
 
           <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
             <span>Mitigation Flags</span>
-            <span className="text-emerald-400 font-bold">Canary · NX · PIE · RELRO</span>
+            <span className="text-emerald-400 font-bold group-hover:underline">Canary · NX · PIE · RELRO →</span>
           </div>
         </div>
 
         {/* Card 4: Software Bill of Materials (SBOM) */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all relative overflow-hidden group">
+        <div
+          onClick={() => updateTabUrl('sbom')}
+          className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 hover:bg-[var(--bg-elevated)]/40 transition-all relative overflow-hidden group cursor-pointer"
+          title="Click to view CycloneDX 1.5 & SPDX 2.3 SBOM packages"
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="size-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
@@ -561,7 +702,7 @@ export default function FirmwareAuditDetailPage() {
 
           <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
             <span>Supply Chain</span>
-            <span className="text-indigo-400 font-bold">Packages Audited</span>
+            <span className="text-indigo-400 font-bold group-hover:underline">Packages Audited →</span>
           </div>
         </div>
       </div>
@@ -572,7 +713,7 @@ export default function FirmwareAuditDetailPage() {
         <div className="flex items-center gap-1.5 p-1.5 bg-[var(--bg-card)] rounded-2xl border border-[var(--border-default)] shadow-xs overflow-x-auto scrollbar-none">
           <button
             type="button"
-            onClick={() => setActiveTab('insights')}
+            onClick={() => updateTabUrl('insights')}
             className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
               activeTab === 'insights'
                 ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25'
@@ -594,7 +735,7 @@ export default function FirmwareAuditDetailPage() {
 
           <button
             type="button"
-            onClick={() => setActiveTab('findings')}
+            onClick={() => updateTabUrl('findings')}
             className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
               activeTab === 'findings'
                 ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25'
@@ -616,7 +757,7 @@ export default function FirmwareAuditDetailPage() {
 
           <button
             type="button"
-            onClick={() => setActiveTab('tree')}
+            onClick={() => updateTabUrl('tree')}
             className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
               activeTab === 'tree'
                 ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25'
@@ -638,7 +779,7 @@ export default function FirmwareAuditDetailPage() {
 
           <button
             type="button"
-            onClick={() => setActiveTab('entropy')}
+            onClick={() => updateTabUrl('entropy')}
             className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
               activeTab === 'entropy'
                 ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25'
@@ -651,7 +792,7 @@ export default function FirmwareAuditDetailPage() {
 
           <button
             type="button"
-            onClick={() => setActiveTab('mitigations')}
+            onClick={() => updateTabUrl('mitigations')}
             className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
               activeTab === 'mitigations'
                 ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25'
@@ -673,7 +814,7 @@ export default function FirmwareAuditDetailPage() {
 
           <button
             type="button"
-            onClick={() => setActiveTab('sbom')}
+            onClick={() => updateTabUrl('sbom')}
             className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
               activeTab === 'sbom'
                 ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25'
@@ -695,7 +836,7 @@ export default function FirmwareAuditDetailPage() {
 
           <button
             type="button"
-            onClick={() => setActiveTab('logs')}
+            onClick={() => updateTabUrl('logs')}
             className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
               activeTab === 'logs'
                 ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25'
@@ -732,11 +873,20 @@ export default function FirmwareAuditDetailPage() {
           )}
 
           {activeTab === 'findings' && (
-            <FirmwareFindingsList findings={findings} loading={findingsLoading} />
+            <FirmwareFindingsList
+              findings={findings}
+              loading={findingsLoading}
+              initialSeverity={findingSeverity}
+              onSeverityChange={(sev: 'ALL' | 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'SECRETS') => updateTabUrl('findings', { severity: sev })}
+            />
           )}
 
           {activeTab === 'tree' && (
-            <FirmwareFilesystemExplorer auditId={auditId} />
+            <FirmwareFilesystemExplorer
+              auditId={auditId}
+              initialPath={selectedFilePath}
+              onPathSelect={(path: string) => updateTabUrl('tree', { path })}
+            />
           )}
 
           {activeTab === 'entropy' && (
