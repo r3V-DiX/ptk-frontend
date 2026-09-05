@@ -38,6 +38,7 @@ import {
   useFirmwareFindings,
   useFirmwareMitigations,
   useFirmwareSbom,
+  useFirmwareAIInsights,
 } from '@/features/firmware/hooks/useFirmware';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
 import type { FirmwareAsset } from '@/features/firmware/types';
@@ -48,6 +49,8 @@ import {
   FirmwareSbomTable,
   FirmwareLiveExecutionView,
   FirmwareFilesystemExplorer,
+  FirmwareAIInsightsView,
+  FirmwareCopilotDrawer,
 } from '@/features/firmware/components';
 
 export default function FirmwareAuditDetailPage() {
@@ -55,12 +58,14 @@ export default function FirmwareAuditDetailPage() {
   const params = useParams();
   const auditId = params?.id as string;
 
-  const [activeTab, setActiveTab] = useState<'findings' | 'tree' | 'entropy' | 'mitigations' | 'sbom' | 'logs'>('findings');
+  const [activeTab, setActiveTab] = useState<'insights' | 'findings' | 'tree' | 'entropy' | 'mitigations' | 'sbom' | 'logs'>('insights');
   const [logSearch, setLogSearch] = useState('');
   const [logLevelFilter, setLogLevelFilter] = useState<'ALL' | 'INFO' | 'SUCCESS' | 'WARN' | 'ERROR'>('ALL');
   const [logsCopied, setLogsCopied] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [reRunning, setReRunning] = useState(false);
+  const [isCopilotOpen, setIsCopilotOpen] = useState(false);
+  const [copilotInitialPrompt, setCopilotInitialPrompt] = useState<string | undefined>(undefined);
 
   const [asset, setAsset] = useState<FirmwareAsset | null>(null);
 
@@ -69,6 +74,13 @@ export default function FirmwareAuditDetailPage() {
   const { findings, loading: findingsLoading, refetch: refetchFindings } = useFirmwareFindings(auditId);
   const { mitigations, loading: mitigationsLoading, refetch: refetchMitigations } = useFirmwareMitigations(auditId);
   const { sbom, loading: sbomLoading, refetch: refetchSbom } = useFirmwareSbom(auditId);
+  const {
+    insights,
+    loading: insightsLoading,
+    regenerating: insightsRegenerating,
+    regenerate: regenerateInsights,
+    refetch: refetchInsights,
+  } = useFirmwareAIInsights(auditId);
 
   // Fetch asset info if not present in audit
   useEffect(() => {
@@ -86,8 +98,9 @@ export default function FirmwareAuditDetailPage() {
       refetchFindings();
       refetchMitigations();
       refetchSbom();
+      refetchInsights();
     }
-  }, [audit?.status, refetchEntropy, refetchFindings, refetchMitigations, refetchSbom]);
+  }, [audit?.status, refetchEntropy, refetchFindings, refetchMitigations, refetchSbom, refetchInsights]);
 
   const handleCopy = (text: string, field: string) => {
     navigator.clipboard.writeText(text);
@@ -99,8 +112,8 @@ export default function FirmwareAuditDetailPage() {
     switch (status) {
       case 'completed':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-xs shadow-emerald-500/10">
-            <span className="size-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/80 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 shadow-xs shadow-emerald-500/10">
+            <span className="size-2 rounded-full bg-emerald-500 dark:bg-emerald-400 shadow-sm shadow-emerald-400/80 animate-pulse" />
             Audit Complete
           </span>
         );
@@ -108,15 +121,15 @@ export default function FirmwareAuditDetailPage() {
       case 'analyzing':
       case 'pending':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 shadow-xs shadow-indigo-500/10">
-            <span className="size-2 rounded-full bg-indigo-400 shadow-sm shadow-indigo-400/80 animate-ping" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 shadow-xs shadow-indigo-500/10">
+            <span className="size-2 rounded-full bg-indigo-500 dark:bg-indigo-400 shadow-sm shadow-indigo-400/80 animate-ping" />
             <span className="capitalize">{audit?.current_stage || status}</span>
           </span>
         );
       case 'failed':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-xs shadow-rose-500/10">
-            <span className="size-2 rounded-full bg-rose-400 shadow-sm shadow-rose-400/80" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 shadow-xs shadow-rose-500/10">
+            <span className="size-2 rounded-full bg-rose-500 dark:bg-rose-400 shadow-sm shadow-rose-400/80" />
             Audit Failed
           </span>
         );
@@ -282,6 +295,19 @@ export default function FirmwareAuditDetailPage() {
 
         {/* Top Action Buttons */}
         <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto shrink-0 pt-1 lg:pt-0">
+          <button
+            type="button"
+            onClick={() => {
+              setCopilotInitialPrompt(undefined);
+              setIsCopilotOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 hover:text-indigo-300 transition-all shadow-2xs cursor-pointer"
+            title="Open Interactive Firmware Copilot"
+          >
+            <Sparkles size={14} className="text-indigo-400" />
+            <span>Ask Copilot</span>
+          </button>
+
           <button
             type="button"
             onClick={() => refetchAudit()}
@@ -546,6 +572,28 @@ export default function FirmwareAuditDetailPage() {
         <div className="flex items-center gap-1.5 p-1.5 bg-[var(--bg-card)] rounded-2xl border border-[var(--border-default)] shadow-xs overflow-x-auto scrollbar-none">
           <button
             type="button"
+            onClick={() => setActiveTab('insights')}
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
+              activeTab === 'insights'
+                ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+            }`}
+          >
+            <Sparkles size={15} strokeWidth={2.2} className={activeTab === 'insights' ? 'text-amber-300' : 'text-indigo-400'} />
+            <span>AI Intelligence</span>
+            <span
+              className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold ${
+                activeTab === 'insights'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30'
+              }`}
+            >
+              Bedrock
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab('findings')}
             className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
               activeTab === 'findings'
@@ -670,6 +718,19 @@ export default function FirmwareAuditDetailPage() {
 
         {/* Tab Content Panels */}
         <div className="animate-in fade-in duration-150">
+          {activeTab === 'insights' && (
+            <FirmwareAIInsightsView
+              insights={insights}
+              loading={insightsLoading}
+              regenerating={insightsRegenerating}
+              onRegenerate={regenerateInsights}
+              onOpenCopilot={(prompt) => {
+                setCopilotInitialPrompt(prompt);
+                setIsCopilotOpen(true);
+              }}
+            />
+          )}
+
           {activeTab === 'findings' && (
             <FirmwareFindingsList findings={findings} loading={findingsLoading} />
           )}
@@ -827,7 +888,7 @@ export default function FirmwareAuditDetailPage() {
                       <div className="flex items-start gap-3">
                         <span className="text-indigo-400 select-none font-bold">[STAGE 1]</span>
                         <div>
-                          <span className="text-[var(--text-primary)] font-semibold">Binary Ingestion &amp; Signature Validation</span>
+                           <span className="text-[var(--text-primary)] font-semibold">Binary Ingestion &amp; Signature Validation</span>
                           <p className="text-[var(--text-muted)] text-[11px] mt-0.5">Verified SHA-256 integrity, Magic byte signature matched container image format.</p>
                         </div>
                       </div>
@@ -874,6 +935,16 @@ export default function FirmwareAuditDetailPage() {
           )}
         </div>
       </section>
+
+      {/* ── 5. Interactive Copilot Slide-over Drawer ──────────────────── */}
+      {audit && (
+        <FirmwareCopilotDrawer
+          isOpen={isCopilotOpen}
+          onClose={() => setIsCopilotOpen(false)}
+          audit={audit}
+          initialPrompt={copilotInitialPrompt}
+        />
+      )}
     </div>
   );
 }

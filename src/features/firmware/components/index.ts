@@ -15,3 +15,6 @@ export * from './FirmwareFilesystemExplorer';
 export * from './AuditSelector';
 export * from './FirmwareConfirmModal';
 export * from './FirmwareEmptyState';
+export * from './FirmwareAIInsightsView';
+export * from './FirmwareCopilotDrawer';
+

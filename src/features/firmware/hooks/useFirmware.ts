@@ -14,6 +14,7 @@ import type {
   FirmwareBinaryMitigation,
   FirmwareSBOMPackage,
   FirmwareStats,
+  FirmwareAIInsight,
 } from '../types';
 
 export function useFirmwareStats() {
@@ -379,5 +380,54 @@ export function useFirmwareWorkspaceStatus(auditId?: string) {
 
   return { status, loading, refetch: fetchStatus };
 }
+
+export function useFirmwareAIInsights(auditId?: string) {
+  const [insights, setInsights] = useState<FirmwareAIInsight | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [regenerating, setRegenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchInsights = useCallback(async () => {
+    if (!auditId) return;
+    try {
+      setLoading(true);
+      const data = await firmwareService.getAIInsights(auditId);
+      setInsights(data);
+      setError(null);
+    } catch (err: any) {
+      setError(err?.response?.data?.detail || err?.message || 'Failed to load AI insights');
+    } finally {
+      setLoading(false);
+    }
+  }, [auditId]);
+
+  const regenerate = useCallback(async () => {
+    if (!auditId) return;
+    try {
+      setRegenerating(true);
+      const data = await firmwareService.regenerateAIInsights(auditId);
+      setInsights(data);
+      setError(null);
+    } catch (err: any) {
+      setError(err?.response?.data?.detail || err?.message || 'Failed to regenerate AI insights');
+    } finally {
+      setRegenerating(false);
+    }
+  }, [auditId]);
+
+  useEffect(() => {
+    fetchInsights();
+  }, [fetchInsights]);
+
+  return {
+    insights,
+    loading,
+    regenerating,
+    error,
+    refetch: fetchInsights,
+    regenerate,
+  };
+}
+
 
 

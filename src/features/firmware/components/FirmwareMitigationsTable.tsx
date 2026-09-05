@@ -13,6 +13,16 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
   const [search, setSearch] = useState('');
   const [riskFilter, setRiskFilter] = useState<string>('ALL');
 
+  const stats = React.useMemo(() => {
+    const total = mitigations.length;
+    if (total === 0) return { total: 0, canaryPass: 0, nxPass: 0, piePass: 0, fullHardened: 0 };
+    const canaryPass = mitigations.filter((m) => m.canary).length;
+    const nxPass = mitigations.filter((m) => m.nx).length;
+    const piePass = mitigations.filter((m) => m.pie).length;
+    const fullHardened = mitigations.filter((m) => m.canary && m.nx && m.pie).length;
+    return { total, canaryPass, nxPass, piePass, fullHardened };
+  }, [mitigations]);
+
   const filtered = mitigations.filter((m) => {
     const q = search.toLowerCase();
     const matchesSearch = m.binary_name.toLowerCase().includes(q) || m.file_path.toLowerCase().includes(q);
@@ -21,12 +31,12 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
   });
 
   return (
-    <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+    <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden space-y-0">
       {/* Controls Header */}
       <div className="p-5 border-b border-[var(--border-default)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="size-8 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+            <div className="size-8 rounded-xl bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <ShieldCheck size={18} strokeWidth={2.2} />
             </div>
             <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0">
@@ -63,6 +73,36 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
           </div>
         </div>
       </div>
+
+      {/* Summary Stat Strip */}
+      {mitigations.length > 0 && (
+        <div className="px-5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+          <div className="flex items-center gap-2">
+            <span className="text-[var(--text-muted)]">Stack Canaries:</span>
+            <span className="font-bold text-emerald-600 dark:text-emerald-400">
+              {stats.canaryPass}/{stats.total} ({stats.total ? Math.round((stats.canaryPass / stats.total) * 100) : 0}%)
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[var(--text-muted)]">NX / DEP:</span>
+            <span className="font-bold text-emerald-600 dark:text-emerald-400">
+              {stats.nxPass}/{stats.total} ({stats.total ? Math.round((stats.nxPass / stats.total) * 100) : 0}%)
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[var(--text-muted)]">PIE (ASLR):</span>
+            <span className="font-bold text-indigo-600 dark:text-indigo-400">
+              {stats.piePass}/{stats.total} ({stats.total ? Math.round((stats.piePass / stats.total) * 100) : 0}%)
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[var(--text-muted)]">Fully Hardened:</span>
+            <span className="font-bold text-indigo-600 dark:text-indigo-400">
+              {stats.fullHardened}/{stats.total}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Table */}
       <div className="overflow-x-auto">
@@ -105,13 +145,13 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
 
                   <td className="py-3 px-5">
                     {m.canary ? (
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                        <CheckCircle2 size={12} className="text-emerald-400" />
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                        <CheckCircle2 size={12} className="text-emerald-500 dark:text-emerald-400" />
                         Enabled
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                        <XCircle size={12} className="text-rose-400" />
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                        <XCircle size={12} className="text-rose-500 dark:text-rose-400" />
                         Disabled
                       </span>
                     )}
@@ -119,13 +159,13 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
 
                   <td className="py-3 px-5">
                     {m.nx ? (
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                        <CheckCircle2 size={12} className="text-emerald-400" />
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                        <CheckCircle2 size={12} className="text-emerald-500 dark:text-emerald-400" />
                         Enabled
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                        <XCircle size={12} className="text-rose-400" />
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                        <XCircle size={12} className="text-rose-500 dark:text-rose-400" />
                         Disabled
                       </span>
                     )}
@@ -133,13 +173,13 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
 
                   <td className="py-3 px-5">
                     {m.pie ? (
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                        <CheckCircle2 size={12} className="text-emerald-400" />
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                        <CheckCircle2 size={12} className="text-emerald-500 dark:text-emerald-400" />
                         PIE Exec
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                        <XCircle size={12} className="text-amber-400" />
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                        <XCircle size={12} className="text-amber-500 dark:text-amber-400" />
                         No PIE
                       </span>
                     )}
@@ -155,23 +195,23 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
                     <span
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shadow-2xs ${
                         m.risk_level === 'critical'
-                          ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                          ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
                           : m.risk_level === 'high'
-                          ? 'bg-orange-500/15 text-orange-400 border-orange-500/30'
+                          ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30'
                           : m.risk_level === 'medium'
-                          ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                          : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                          ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
+                          : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
                       }`}
                     >
                       <span
                         className={`size-1.5 rounded-full ${
                           m.risk_level === 'critical'
-                            ? 'bg-rose-400 shadow-sm shadow-rose-400/50'
+                            ? 'bg-rose-500 shadow-sm shadow-rose-500/50'
                             : m.risk_level === 'high'
-                            ? 'bg-orange-400'
+                            ? 'bg-orange-500'
                             : m.risk_level === 'medium'
-                            ? 'bg-amber-400'
-                            : 'bg-emerald-400'
+                            ? 'bg-amber-500'
+                            : 'bg-emerald-500'
                         }`}
                       />
                       <span className="uppercase">{m.risk_level}</span>

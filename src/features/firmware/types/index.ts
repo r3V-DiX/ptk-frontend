@@ -282,3 +282,86 @@ export interface ChunkedUploadStatusResponse {
   progress_percent: number;
 }
 
+export interface AttackChainStep {
+  step: number;
+  phase: string;
+  description: string;
+  target: string;
+  technique?: string;
+}
+
+export interface CompoundAttackChain {
+  id: string;
+  title: string;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  narrative: string;
+  initial_access: string;
+  privilege_escalation: string;
+  impact: string;
+  steps: AttackChainStep[];
+  mitre_attack_ids: string[];
+}
+
+export interface ThreatVector {
+  surface: string;
+  risk_level: 'critical' | 'high' | 'medium' | 'low';
+  vector: string;
+  description: string;
+  mitre_technique?: string;
+}
+
+export interface RemediationConfigPatch {
+  file_path: string;
+  description: string;
+  current_content?: string;
+  recommended_content?: string;
+}
+
+export interface RemediationCVEFix {
+  cve_id: string;
+  package_name: string;
+  current_version: string;
+  fixed_version: string;
+  urgency: string;
+  rationale: string;
+}
+
+export interface RemediationBlueprint {
+  compiler_hardening_flags: string[];
+  config_patches: RemediationConfigPatch[];
+  prioritized_cve_fixes: RemediationCVEFix[];
+  architectural_guidance: string;
+}
+
+export interface FirmwareAIInsight {
+  id?: string;
+  audit_id: string;
+  executive_summary: string;
+  overall_risk_verdict: string;
+  attack_chains: CompoundAttackChain[];
+  threat_vectors: ThreatVector[];
+  remediation_blueprint: RemediationBlueprint;
+  model_used: string;
+  tokens_used: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface FirmwareCopilotMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: string;
+  related_findings?: string[];
+  suggested_followups?: string[];
+  model_used?: string;
+}
+
+export interface FirmwareCopilotResponse {
+  answer: string;
+  model_used: string;
+  related_findings: string[];
+  suggested_followups: string[];
+}
+
+

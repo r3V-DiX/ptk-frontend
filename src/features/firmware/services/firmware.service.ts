@@ -20,6 +20,8 @@ import type {
   ChunkedUploadInitResponse,
   ChunkUploadResponse,
   ChunkedUploadStatusResponse,
+  FirmwareAIInsight,
+  FirmwareCopilotResponse,
 } from '../types';
 
 export const firmwareService = {
@@ -516,6 +518,37 @@ export const firmwareService = {
    */
   async getComplianceOverview(): Promise<any> {
     const res = await apiClient.get('/api/v2/firmware/compliance/overview');
+    return res.data;
+  },
+
+  /**
+   * Fetch Claude Bedrock AI security intelligence, compound attack chains, and remediation blueprint
+   */
+  async getAIInsights(auditId: string): Promise<FirmwareAIInsight> {
+    const res = await apiClient.get<FirmwareAIInsight>(`/api/v2/firmware/audits/${auditId}/ai/insights`);
+    return res.data;
+  },
+
+  /**
+   * Force re-synthesis of AI intelligence and attack chains using Claude Bedrock
+   */
+  async regenerateAIInsights(auditId: string): Promise<FirmwareAIInsight> {
+    const res = await apiClient.post<FirmwareAIInsight>(`/api/v2/firmware/audits/${auditId}/ai/generate`);
+    return res.data;
+  },
+
+  /**
+   * Interactive firmware copilot chat query
+   */
+  async askCopilot(
+    auditId: string,
+    question: string,
+    history?: Array<{ role: 'user' | 'assistant'; content: string }>
+  ): Promise<FirmwareCopilotResponse> {
+    const res = await apiClient.post<FirmwareCopilotResponse>(`/api/v2/firmware/audits/${auditId}/ai/chat`, {
+      question,
+      history,
+    });
     return res.data;
   },
 };
