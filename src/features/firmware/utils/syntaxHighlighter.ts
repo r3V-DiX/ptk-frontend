@@ -23,8 +23,7 @@ export function detectLanguage(filepath: string): SupportedLanguage {
     filename === 'rc.local' ||
     filename === 'rc.common' ||
     filename.startsWith('rc.') ||
-    filename.startsWith('S') && /^\d{2}/.test(filename.slice(1)) ||
-    filename.startsWith('K') && /^\d{2}/.test(filename.slice(1))
+    /^[sk]\d{2}/i.test(filename)
   ) {
     return 'shell';
   }
@@ -42,7 +41,8 @@ export function detectLanguage(filepath: string): SupportedLanguage {
     filename === 'fstab' ||
     filename === 'exports' ||
     filename === 'sysctl.conf' ||
-    lower.includes('/etc/config/')
+    lower.includes('/etc/config/') ||
+    lower.startsWith('etc/config/')
   ) {
     return 'config';
   }
@@ -68,7 +68,7 @@ export function detectLanguage(filepath: string): SupportedLanguage {
   return 'plaintext';
 }
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
