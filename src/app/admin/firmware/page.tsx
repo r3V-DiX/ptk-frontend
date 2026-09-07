@@ -210,13 +210,16 @@ export default function PlatformAdminFirmwarePage() {
 
   return (
     <div className="space-y-6">
-      {/* ── Top Header ────────────────────────────────────────────────────────── */}
+      {/* ── Top Header (System Health Theme) ────────────────────────────────── */}
       <FirmwareHeader
         autoRefresh={autoRefresh}
         setAutoRefresh={setAutoRefresh}
         onRefresh={handleManualRefresh}
         onOpenJanitor={() => setJanitorModalOpen(true)}
         loading={overviewLoading}
+        totalAudits={overview?.total_audits ?? 0}
+        activeAudits={overview?.active_audits ?? 0}
+        failedAudits={overview?.failed_audits ?? 0}
       />
 
       {/* ── KPI Summary Cards ─────────────────────────────────────────────────── */}
