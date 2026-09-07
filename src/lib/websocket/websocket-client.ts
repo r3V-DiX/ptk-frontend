@@ -78,6 +78,13 @@ export class PentoolkitWebSocket {
         this.reconnectAttempts = 0;
         this.notifyState(true);
         this.startHeartbeat();
+
+        // Resubscribe active channels after connection / reconnection
+        this.handlers.forEach((_, ch) => {
+          if (ch !== '*' && !ch.startsWith('notif:')) {
+            this.send({ action: 'subscribe', channel: ch });
+          }
+        });
       };
 
       this.ws.onmessage = (event: MessageEvent) => {

@@ -4,6 +4,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { ptkClient as apiClient } from '@/lib/api/client';
+import { useWebSocket } from '@/contexts/websocket-context';
 
 export type ScanStatus =
     | 'queued'
@@ -57,6 +58,8 @@ export interface ScanStatusResponse {
     /** Server-authoritative capability flags */
     capabilities?:     ScanCapabilities;
     links?:            ScanLinks;
+    error?:            string | null;
+    tool_errors?:      Record<string, string> | null;
     scan_mode?:        string | null;
     current_phase?:    number | null;
     phases?:           any[] | null;
@@ -124,6 +127,8 @@ export function useScanPolling({
     const [scanData, setScanData] = useState<ScanStatusResponse | null>(null);
     const [error, setError] = useState<string | null>(null);
 
+    const { subscribe, isConnected } = useWebSocket();
+
     const intervalRef = useRef<NodeJS.Timeout | null>(null);
     const activeRef = useRef(false);
     const onCompleteRef = useRef(onComplete);
@@ -166,17 +171,81 @@ export function useScanPolling({
         }
     }, [scanId, stopPolling]);
 
+    // WebSocket real-time progress subscription
+    useEffect(() => {
+        if (!scanId) return;
+
+        const unsubscribe = subscribe(`scan:${scanId}`, (payload: any) => {
+            if (!payload) return;
+            const data = payload.data !== undefined ? payload.data : payload;
+            const rawStatus = data.status ?? data.state;
+            if (!rawStatus) return;
+
+            const normalizedStatus = (rawStatus as string).toLowerCase() as ScanStatus;
+
+            setScanData((prev) => {
+                const next: ScanStatusResponse = {
+                    ...(prev || ({} as ScanStatusResponse)),
+                    ...data,
+                    id: data.id || data.scan_id || prev?.id || scanId,
+                    scan_id: data.scan_id || data.id || prev?.scan_id || scanId,
+                    status: normalizedStatus,
+                    target: data.target ?? prev?.target ?? '',
+                    started_at: data.started_at ?? prev?.started_at ?? '',
+                    completed_at: data.completed_at ?? prev?.completed_at,
+                    findings_count: data.findings_count ?? prev?.findings_count,
+                    tool_statuses: data.tool_statuses || prev?.tool_statuses,
+                    progress: data.progress ?? (
+                        data.progress_percent !== undefined
+                            ? {
+                                percent: data.progress_percent,
+                                current_tool: data.current_tool,
+                                completed_tools: data.completed_tools,
+                                total_tools: data.total_tools,
+                                tool_statuses: data.tool_statuses || prev?.tool_statuses,
+                              }
+                            : prev?.progress
+                    ),
+                    error: data.error ?? prev?.error,
+                    tool_errors: data.tool_errors ?? prev?.tool_errors,
+                };
+                return next;
+            });
+
+            setStatus(normalizedStatus);
+            setError(null);
+
+            if (COMPLETE_STATUSES.has(normalizedStatus)) {
+                stopPolling();
+                setTimeout(() => onCompleteRef.current?.(data), 800);
+            } else if (FAILED_STATUSES.has(normalizedStatus)) {
+                stopPolling();
+                setTimeout(() => onFailedRef.current?.(data), 200);
+            }
+        });
+
+        return () => {
+            unsubscribe();
+        };
+    }, [scanId, subscribe, stopPolling]);
+
     const startPolling = useCallback(() => {
         if (activeRef.current || !scanId) return;
         activeRef.current = true;
         fetchStatus();
-        intervalRef.current = setInterval(fetchStatus, intervalMs);
-    }, [scanId, intervalMs, fetchStatus]);
+
+        // If WebSocket is connected, use slow heartbeat (15s) for reconciliation; otherwise poll at intervalMs
+        const pollDelay = isConnected ? Math.max(intervalMs * 4, 15000) : intervalMs;
+        intervalRef.current = setInterval(fetchStatus, pollDelay);
+    }, [scanId, intervalMs, isConnected, fetchStatus]);
 
     useEffect(() => {
-        if (scanId) startPolling();
+        if (scanId) {
+            stopPolling();
+            startPolling();
+        }
         return () => stopPolling();
-    }, [scanId]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [scanId, isConnected, startPolling, stopPolling]);
 
     return {
         status,

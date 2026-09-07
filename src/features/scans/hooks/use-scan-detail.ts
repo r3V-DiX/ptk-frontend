@@ -148,6 +148,16 @@ export function useScanDetail(scanId: string) {
         onComplete: () => { fetchScan(); fetchFindings(); },
     });
 
+    // Auto-refresh findings if new findings are discovered mid-scan
+    const prevFindingsCountRef = useRef<number>(0);
+    useEffect(() => {
+        const count = scanData?.findings_count;
+        if (typeof count === 'number' && count > prevFindingsCountRef.current && count > findings.length) {
+            prevFindingsCountRef.current = count;
+            fetchFindings();
+        }
+    }, [scanData?.findings_count, findings.length, fetchFindings]);
+
     const currentStatus   = liveStatus ?? scan?.status ?? 'queued';
     const currentProgress = resolveProgress(scanData?.progress ?? scan?.progress);
     const currentTool     = getCurrentTool(scanData?.progress ?? scan?.progress) ?? null;
