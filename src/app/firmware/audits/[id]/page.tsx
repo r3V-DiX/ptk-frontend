@@ -30,6 +30,7 @@ import {
   ExternalLink,
   AlertTriangle,
   Play,
+  Upload,
 } from 'lucide-react';
 
 import {
@@ -499,7 +500,7 @@ export default function FirmwareAuditDetailPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center flex-wrap">
             <button
               type="button"
               onClick={() => updateTabUrl('logs')}
@@ -509,15 +510,25 @@ export default function FirmwareAuditDetailPage() {
               <span>Inspect Logs</span>
             </button>
 
-            <button
-              type="button"
-              onClick={handleRerunAudit}
-              disabled={reRunning || !audit.asset_id}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-rose-500 hover:bg-rose-600 text-white shadow-md shadow-rose-500/25 transition-all cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw size={13} className={reRunning ? 'animate-spin' : ''} />
-              <span>{reRunning ? 'Launching...' : 'Re-run Audit'}</span>
-            </button>
+            {audit.error_message && (audit.error_message.toLowerCase().includes('not found on disk') || audit.error_message.toLowerCase().includes('missing')) ? (
+              <Link
+                href="/firmware/assets"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
+              >
+                <Upload size={13} />
+                <span>Re-upload Binary</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={handleRerunAudit}
+                disabled={reRunning || !audit.asset_id}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-rose-500 hover:bg-rose-600 text-white shadow-md shadow-rose-500/25 transition-all cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw size={13} className={reRunning ? 'animate-spin' : ''} />
+                <span>{reRunning ? 'Launching...' : 'Re-run Audit'}</span>
+              </button>
+            )}
           </div>
         </div>
       )}
