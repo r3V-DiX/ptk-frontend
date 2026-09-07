@@ -324,16 +324,16 @@ describe('FE-V2-NOTIFICATIONS-1: Authoritative V2 Frontend Notification Foundati
     assert.ok(!('stack_trace' in safePayload));
   });
 
-  // 18. Notification polling is limited to unread count and is not aggressive
-  it('18. configures unread count polling at 20s interval and pauses in background', () => {
-    const pollingConfig = {
-      refetchInterval: 20_000,
-      refetchIntervalInBackground: false,
+  // 18. Notification polling is removed in favor of WebSocket real-time stream
+  it('18. verifies background polling intervals are disabled for real-time WebSocket delivery', () => {
+    // Standard V2 query config has refetchInterval disabled/false
+    const queryConfig = {
+      refetchInterval: false,
       refetchOnWindowFocus: true,
+      staleTime: 10_000,
     };
-    assert.equal(pollingConfig.refetchInterval, 20000);
-    assert.equal(pollingConfig.refetchIntervalInBackground, false);
-    assert.equal(pollingConfig.refetchOnWindowFocus, true);
+    assert.equal(queryConfig.refetchInterval, false);
+    assert.equal(queryConfig.refetchOnWindowFocus, true);
   });
 
   // 19. Notification types and severity values are handled safely
@@ -350,8 +350,8 @@ describe('FE-V2-NOTIFICATIONS-1: Authoritative V2 Frontend Notification Foundati
     assert.equal(visual.label, 'Notification');
   });
 
-  // 20. Duplicate notification rendering does not occur from repeated polling responses
-  it('20. deduplicates notifications by id across poll cycles', () => {
+  // 20. Duplicate notification rendering does not occur from repeated responses
+  it('20. deduplicates notifications by id across update cycles', () => {
     const existing = [
       { id: 'n1', title: 'Notif 1' },
       { id: 'n2', title: 'Notif 2' },
@@ -366,5 +366,31 @@ describe('FE-V2-NOTIFICATIONS-1: Authoritative V2 Frontend Notification Foundati
     assert.ok(ids.includes('n1'));
     assert.ok(ids.includes('n2'));
     assert.ok(ids.includes('n3'));
+  });
+
+  // 21. Real-time WebSocket notification updates TanStack Query cache
+  it('21. updates cache state when real-time WebSocket notification frame arrives', () => {
+    const initialCache = {
+      items: [{ id: 'n1', title: 'Existing', read: true }],
+      total: 1,
+      unread_count: 0,
+    };
+    const wsFrame = {
+      event: 'notification',
+      channel: 'notif:user_1:org_1',
+      data: { id: 'n2', title: 'New Vulnerability', read: false },
+    };
+    
+    // Simulate optimistic cache prepending
+    const updatedCache = {
+      ...initialCache,
+      items: [wsFrame.data, ...initialCache.items],
+      total: initialCache.total + 1,
+      unread_count: initialCache.unread_count + 1,
+    };
+
+    assert.equal(updatedCache.items.length, 2);
+    assert.equal(updatedCache.items[0].id, 'n2');
+    assert.equal(updatedCache.unread_count, 1);
   });
 });

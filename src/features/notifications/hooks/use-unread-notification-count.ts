@@ -19,9 +19,8 @@ export function useUnreadNotificationCount() {
   return useQuery<UnreadCountResponse, Error>({
     queryKey: notificationKeys.unreadCount(orgId),
     queryFn: () => notificationsService.getUnreadCount(),
-    refetchInterval: 20_000,
-    refetchIntervalInBackground: false,
+    enabled: Boolean(orgId),
     refetchOnWindowFocus: true,
-    staleTime: 5_000,
+    staleTime: 10_000,
   });
 }

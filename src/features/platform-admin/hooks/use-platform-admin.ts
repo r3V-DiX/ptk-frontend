@@ -61,9 +61,10 @@ export const platformAdminKeys = {
   announcement: (id: string) => [...platformAdminKeys.all, 'announcement', id] as const,
   inquiries: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'inquiries', params] as const,
   inquiry: (id: string) => [...platformAdminKeys.all, 'inquiry', id] as const,
+  websocketStats: () => [...platformAdminKeys.all, 'websocket-stats'] as const,
 };
 
-// ─── Query Hooks ──────────────────────────────────────────────────────────────
+// ─── Query & Mutation Hooks ──────────────────────────────────────────────────
 
 /**
  * Fetch global platform overview metrics and health summary.
@@ -72,7 +73,7 @@ export function usePlatformOverview() {
   return useQuery({
     queryKey: platformAdminKeys.overview(),
     queryFn: () => platformAdminAPI.overview(),
-    staleTime: 15_000,
+    staleTime: 30_000,
   });
 }
 
@@ -85,6 +86,42 @@ export function usePlatformHealth(options?: { refetchInterval?: number | false }
     queryFn: () => platformAdminAPI.health.get(),
     staleTime: 10_000,
     refetchInterval: options?.refetchInterval ?? 30_000,
+  });
+}
+
+/**
+ * Fetch live WebSocket telemetry and connection diagnostics.
+ */
+export function useWebSocketStats(options?: { refetchInterval?: number | false }) {
+  return useQuery({
+    queryKey: platformAdminKeys.websocketStats(),
+    queryFn: () => platformAdminAPI.websocket.getStats(),
+    staleTime: 10_000,
+    refetchInterval: options?.refetchInterval ?? 15_000,
+  });
+}
+
+/**
+ * Trigger a live diagnostic broadcast ping over WebSocket.
+ */
+export function useTestBroadcast() {
+  return useMutation({
+    mutationFn: (payload: { channel?: string; message?: string } = {}) =>
+      platformAdminAPI.websocket.testBroadcast(payload),
+  });
+}
+
+/**
+ * Self-healing action: Restart the async Redis WebSocket listener.
+ */
+export function useRestartWebSocketListener() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => platformAdminAPI.websocket.restartListener(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.health() });
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.websocketStats() });
+    },
   });
 }
 

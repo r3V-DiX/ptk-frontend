@@ -104,6 +104,58 @@ export interface PlatformHealthSubsystem {
   details?: Record<string, unknown>;
 }
 
+export interface WebSocketSubsystem extends PlatformHealthSubsystem {
+  active_connections?: number;
+  active_channels?: number;
+  listener_alive?: boolean;
+  stats?: {
+    messages_received: number;
+    messages_dispatched: number;
+    errors: number;
+    reconnects: number;
+    started_at: string;
+  };
+}
+
+export interface WebSocketStatsData {
+  diagnostics: {
+    status: string;
+    listener_alive: boolean;
+    active_connections: number;
+    active_channels: number;
+    channel_sample: string[];
+    stats: {
+      messages_received: number;
+      messages_dispatched: number;
+      errors: number;
+      reconnects: number;
+      started_at: string;
+    };
+    redis_url: string;
+  };
+  clients_summary: Array<{
+    user_id?: string;
+    org_id?: string;
+    connected_at?: string;
+    subscribed_channels_count: number;
+    channels: string[];
+  }>;
+  total_clients: number;
+  timestamp: string;
+}
+
+export interface TestBroadcastPayload {
+  channel: string;
+  message: string;
+}
+
+export interface TestBroadcastResponse {
+  delivered: boolean;
+  channel: string;
+  latency_ms: number;
+  active_recipients: number;
+}
+
 export interface PlatformHealth {
   status: 'healthy' | 'degraded' | 'critical';
   timestamp: string;
@@ -122,7 +174,8 @@ export interface PlatformHealth {
     api?: PlatformHealthSubsystem;
     celery_workers: PlatformHealthSubsystem;
     scanner_queue?: PlatformHealthSubsystem;
-    [key: string]: PlatformHealthSubsystem | undefined;
+    websocket?: WebSocketSubsystem;
+    [key: string]: PlatformHealthSubsystem | WebSocketSubsystem | undefined;
   };
   celery_queues?: {
     depths: QueueDepths;

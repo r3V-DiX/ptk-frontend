@@ -267,6 +267,8 @@ export interface FileContentResponse {
   encoding?: string;
 }
 
+export type FirmwareFileContentResponse = FileContentResponse;
+
 export interface HexDumpLine {
   offset: string;
   hex_bytes: string;
@@ -309,6 +311,9 @@ export interface DisassemblyResponse {
   exists: boolean;
   error?: string | null;
 }
+
+export type FirmwareFileDisassemblyResponse = DisassemblyResponse;
+export type FirmwareFileHexResponse = HexDumpResponse;
 
 export interface WorkspaceStatusResponse {
   audit_id: string;

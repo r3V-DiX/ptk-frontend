@@ -123,6 +123,41 @@ export const platformAdminAPI = {
   },
 
   /**
+   * Real-Time WebSocket Observability & Diagnostics
+   */
+  websocket: {
+    /**
+     * Get live WebSocket statistics and diagnostics.
+     * GET /api/v2/admin/websocket/stats
+     */
+    async getStats(): Promise<import('../types').WebSocketStatsData> {
+      const res = await ptkClient.get('/api/v2/admin/websocket/stats');
+      return normalizeSingle<import('../types').WebSocketStatsData>(res.data);
+    },
+
+    /**
+     * Publish a live diagnostic ping to verify end-to-end WebSocket delivery.
+     * POST /api/v2/admin/websocket/test-broadcast
+     */
+    async testBroadcast(payload: { channel?: string; message?: string } = {}): Promise<import('../types').TestBroadcastResponse> {
+      const res = await ptkClient.post('/api/v2/admin/websocket/test-broadcast', {
+        channel: payload.channel || 'admin:broadcast',
+        message: payload.message || 'Admin diagnostic ping',
+      });
+      return normalizeSingle<import('../types').TestBroadcastResponse>(res.data);
+    },
+
+    /**
+     * Self-healing recovery: Restart the async Redis pub/sub listener.
+     * POST /api/v2/admin/websocket/restart-listener
+     */
+    async restartListener(): Promise<{ status: string; restarted_at: string }> {
+      const res = await ptkClient.post('/api/v2/admin/websocket/restart-listener');
+      return normalizeSingle<{ status: string; restarted_at: string }>(res.data);
+    },
+  },
+
+  /**
    * Platform Users governance endpoints.
    */
   users: {

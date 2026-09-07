@@ -28,7 +28,6 @@ export function useNotifications(options: ListNotificationsOptions = {}) {
     queryFn: () => notificationsService.listNotifications(options),
     enabled: Boolean(orgId),
     staleTime: 10_000,
-    refetchInterval: 30_000,
     retry: 1,
     retryDelay: 3_000,
     refetchOnWindowFocus: false,

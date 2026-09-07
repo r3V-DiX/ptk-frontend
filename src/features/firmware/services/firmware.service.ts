@@ -26,6 +26,7 @@ import type {
   FirmwareCopilotResponse,
   RemediationSimulationResponse,
 } from '../types';
+import { validateFirmwareFile } from '../utils/firmwareValidation';
 
 export const firmwareService = {
   /**
@@ -167,11 +168,12 @@ export const firmwareService = {
       signal,
     } = options;
 
-    const totalSize = file.size;
-    if (totalSize <= 0) {
-      throw new Error('Cannot upload an empty (0-byte) firmware file.');
+    const validation = validateFirmwareFile(file);
+    if (!validation.valid) {
+      throw new Error(validation.error || 'Invalid firmware file selected.');
     }
 
+    const totalSize = file.size;
     const totalChunks = Math.max(1, Math.ceil(totalSize / chunkSize));
 
     onProgress?.({

@@ -1,19 +1,24 @@
 /**
  * src/hooks/use-notifications.ts
  *
- * Bridge hook for Pentoolkit V2 notifications (FE-V2-NOTIFICATIONS-1).
- * Exposes clean React state powered by server-authoritative V2 APIs.
- * Zero dependencies on deprecated /api/v1/notifications/* endpoints or EventSource.
+ * Authoritative notification hook for Pentoolkit V2 (FE-V2-NOTIFICATIONS-1).
+ * Powered by persistent WebSocket real-time event streams with zero HTTP polling.
  */
 
 'use client';
 
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { useNotifications as useV2Notifications } from '@/features/notifications/hooks/use-notifications';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  useNotifications as useV2Notifications,
+  notificationKeys,
+} from '@/features/notifications/hooks/use-notifications';
 import { useUnreadNotificationCount } from '@/features/notifications/hooks/use-unread-notification-count';
 import { useMarkNotificationRead } from '@/features/notifications/hooks/use-mark-notification-read';
 import { useMarkAllNotificationsRead } from '@/features/notifications/hooks/use-mark-all-notifications-read';
-import type { Notification } from '@/features/notifications/types';
+import { useWebSocket } from '@/contexts/websocket-context';
+import { orgStore } from '@/lib/store/orgStore';
+import type { Notification, NotificationListResponse, UnreadCountResponse } from '@/features/notifications/types';
 
 export type AppNotification = Notification;
 
@@ -21,6 +26,9 @@ export function useNotifications() {
   const [newNotification, setNewNotification] = useState<Notification | null>(null);
   const seenIdsRef = useRef<Set<string>>(new Set());
   const initialLoadRef = useRef(true);
+  const queryClient = useQueryClient();
+  const { isConnected, subscribe } = useWebSocket();
+  const orgId = orgStore.getOrgId() ?? '';
 
   const { data: countData } = useUnreadNotificationCount();
   const unread_count = countData?.unread_count ?? 0;
@@ -33,27 +41,81 @@ export function useNotifications() {
 
   const notifications = listData?.items ?? [];
 
-  // Detect newly arrived unread notifications and show toast
+  // Populate seen IDs on first mount
   useEffect(() => {
-    if (notifications.length > 0) {
-      if (initialLoadRef.current) {
-        // Populate seen IDs on first mount
-        notifications.forEach((n) => seenIdsRef.current.add(n.id));
-        initialLoadRef.current = false;
-        return;
-      }
-
-      // Find any brand new unread notification
-      const brandNew = notifications.find((n) => !n.read && !seenIdsRef.current.has(n.id));
-      if (brandNew) {
-        seenIdsRef.current.add(brandNew.id);
-        setNewNotification(brandNew);
-      }
-
-      // Keep seenIds up to date
+    if (notifications.length > 0 && initialLoadRef.current) {
       notifications.forEach((n) => seenIdsRef.current.add(n.id));
+      initialLoadRef.current = false;
     }
   }, [notifications]);
+
+  // Real-time WebSocket event listener
+  useEffect(() => {
+    // Listen to all notification events dispatched over WebSocket
+    const unsubscribe = subscribe('*', (frame: any) => {
+      if (!frame || typeof frame !== 'object') return;
+
+      const eventType = frame.event;
+      const channel = frame.channel || '';
+      const notificationData = frame.data;
+
+      if (
+        (eventType === 'notification' || channel.startsWith('notif:')) &&
+        notificationData &&
+        notificationData.id
+      ) {
+        const notif = notificationData as Notification;
+
+        // 1. Avoid duplicate toast for already seen notifications
+        if (!seenIdsRef.current.has(notif.id)) {
+          seenIdsRef.current.add(notif.id);
+          setNewNotification(notif);
+        }
+
+        // 2. Optimistically update TanStack Query notification list cache
+        queryClient.setQueryData(
+          notificationKeys.list(orgId, { limit: 50 }),
+          (oldData?: NotificationListResponse) => {
+            if (!oldData) {
+              return {
+                items: [notif],
+                total: 1,
+                unread_count: notif.read ? 0 : 1,
+              };
+            }
+            // Check if already in list
+            const exists = oldData.items.some((item) => item.id === notif.id);
+            if (exists) {
+              return {
+                ...oldData,
+                items: oldData.items.map((item) => (item.id === notif.id ? notif : item)),
+              };
+            }
+            return {
+              ...oldData,
+              items: [notif, ...oldData.items],
+              total: (oldData.total || 0) + 1,
+              unread_count: notif.read ? oldData.unread_count : (oldData.unread_count || 0) + 1,
+            };
+          }
+        );
+
+        // 3. Optimistically increment unread badge count
+        if (!notif.read) {
+          queryClient.setQueryData(
+            notificationKeys.unreadCount(orgId),
+            (oldCount?: UnreadCountResponse) => ({
+              unread_count: ((oldCount?.unread_count) || 0) + 1,
+            })
+          );
+        }
+      }
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [subscribe, queryClient, orgId]);
 
   const markReadMutation = useMarkNotificationRead();
   const markAllReadMutation = useMarkAllNotificationsRead();
@@ -77,7 +139,6 @@ export function useNotifications() {
 
   const deleteNotification = useCallback(
     async (id: string) => {
-      // Soft-dismiss by marking as read
       await markReadMutation.mutateAsync(id);
     },
     [markReadMutation]
@@ -92,7 +153,7 @@ export function useNotifications() {
     unread_count,
     loading,
     newNotification,
-    isConnected: true,
+    isConnected,
     markRead,
     deleteNotification,
     deleteAll,

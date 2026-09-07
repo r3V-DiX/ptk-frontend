@@ -22,8 +22,19 @@ import {
   Radio,
   ChevronDown,
   ChevronUp,
+  Wifi,
+  Send,
+  RotateCcw,
+  Users,
+  MessageSquare,
 } from 'lucide-react';
-import { usePlatformHealth } from '@/features/platform-admin/hooks/use-platform-admin';
+import {
+  usePlatformHealth,
+  useWebSocketStats,
+  useTestBroadcast,
+  useRestartWebSocketListener,
+} from '@/features/platform-admin/hooks/use-platform-admin';
+import { useToast } from '@/contexts/toast-context';
 import type { OperationalAlert } from '@/features/platform-admin/types';
 
 function StatusIndicator({
@@ -81,9 +92,39 @@ export default function AdminHealthPage() {
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [showTechDetails, setShowTechDetails] = useState(false);
 
+  const toast = useToast();
   const { data: health, isLoading, isFetching, refetch, dataUpdatedAt } = usePlatformHealth({
     refetchInterval: autoRefresh ? 15_000 : false,
   });
+
+  const { data: wsStats } = useWebSocketStats({
+    refetchInterval: autoRefresh ? 15_000 : false,
+  });
+
+  const testBroadcastMutation = useTestBroadcast();
+  const restartListenerMutation = useRestartWebSocketListener();
+
+  const handleTestBroadcast = async () => {
+    try {
+      const res = await testBroadcastMutation.mutateAsync({
+        message: 'Platform admin real-time latency ping test',
+      });
+      toast.success(`Test broadcast delivered to ${res.active_recipients ?? 0} client(s) (${res.latency_ms ?? 0}ms latency).`);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to dispatch test broadcast.';
+      toast.error(message);
+    }
+  };
+
+  const handleRestartListener = async () => {
+    try {
+      const res = await restartListenerMutation.mutateAsync();
+      toast.success(`WebSocket listener loop restarted (${res.status ?? 'ok'}).`);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to restart WebSocket listener.';
+      toast.error(message);
+    }
+  };
 
   const overallStatus = (health?.status ?? 'healthy').toLowerCase();
   const host = health?.host;
@@ -534,7 +575,181 @@ export default function AdminHealthPage() {
         </div>
       </section>
 
-      {/* ── 5. Scanner Fleet Execution & Broker Queue Health ─────────── */}
+      {/* ── 5. Real-Time WebSocket Engine & Live Dispatcher ─────────── */}
+      <section aria-labelledby="websocket-engine-title" className="space-y-4">
+        <div className="flex items-center justify-between px-0.5">
+          <h2 id="websocket-engine-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2">
+            <span className="size-2 rounded-full bg-cyan-500" />
+            Real-Time WebSocket Engine &amp; Live Pub/Sub Dispatcher
+          </h2>
+          <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">Async Multiplexing</span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Left: WebSocket Live Engine & Self-Healing Controls (6 Cols) */}
+          <div className="lg:col-span-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-5">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/25 flex items-center justify-center">
+                  <Wifi size={18} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">Multiplex Engine</h3>
+                  <span className="text-xs text-[var(--text-muted)]">Redis Async Pub/Sub</span>
+                </div>
+              </div>
+              <StatusIndicator status={wsStats?.diagnostics?.status ?? subsystems?.websocket?.status ?? 'healthy'} />
+            </div>
+
+            {/* Quick Metrics Grid */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
+                <div className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Active Conns</div>
+                <div className="text-2xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
+                  {wsStats?.diagnostics?.active_connections ?? subsystems?.websocket?.active_connections ?? 0}
+                </div>
+                <span className="text-[10px] text-emerald-500 font-medium">● Connected clients</span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
+                <div className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Channels</div>
+                <div className="text-2xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
+                  {wsStats?.diagnostics?.active_channels ?? subsystems?.websocket?.active_channels ?? 0}
+                </div>
+                <span className="text-[10px] text-indigo-400 font-medium">Multiplexed topics</span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1 sm:col-span-1 col-span-2">
+                <div className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Relayed</div>
+                <div className="text-2xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
+                  {wsStats?.diagnostics?.stats?.messages_dispatched ?? wsStats?.diagnostics?.stats?.messages_received ?? 0}
+                </div>
+                <span className="text-[10px] text-[var(--text-muted)] font-medium">Live frames sent</span>
+              </div>
+            </div>
+
+            {/* Engine Subsystem Status Badges */}
+            <div className="space-y-2 text-xs font-mono">
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-subtle)]">
+                <span className="text-[var(--text-secondary)]">Redis Pub/Sub Listener</span>
+                <span className="inline-flex items-center gap-1.5 font-bold">
+                  <span className={`size-2 rounded-full ${(wsStats?.diagnostics?.listener_alive ?? subsystems?.websocket?.listener_alive ?? true) ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
+                  <span className={(wsStats?.diagnostics?.listener_alive ?? subsystems?.websocket?.listener_alive ?? true) ? 'text-emerald-400' : 'text-rose-400'}>
+                    {(wsStats?.diagnostics?.listener_alive ?? subsystems?.websocket?.listener_alive ?? true) ? 'RUNNING' : 'STOPPED'}
+                  </span>
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-subtle)]">
+                <span className="text-[var(--text-secondary)]">Redis Backend Connection</span>
+                <span className="inline-flex items-center gap-1.5 font-bold">
+                  <span className={`size-2 rounded-full ${(wsStats?.diagnostics?.status !== 'critical' && (wsStats?.diagnostics?.listener_alive ?? true)) ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                  <span className={(wsStats?.diagnostics?.status !== 'critical' && (wsStats?.diagnostics?.listener_alive ?? true)) ? 'text-emerald-400' : 'text-rose-400'}>
+                    {(wsStats?.diagnostics?.status !== 'critical' && (wsStats?.diagnostics?.listener_alive ?? true)) ? 'ONLINE' : 'DISCONNECTED'}
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            {/* Action Buttons: Diagnostic Test & Self-Healing Recovery */}
+            <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleTestBroadcast}
+                disabled={testBroadcastMutation.isPending}
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+              >
+                <Send size={13} className={testBroadcastMutation.isPending ? 'animate-bounce' : ''} />
+                <span>{testBroadcastMutation.isPending ? 'Broadcasting...' : 'Send Test Broadcast'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleRestartListener}
+                disabled={restartListenerMutation.isPending}
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+              >
+                <RotateCcw size={13} className={restartListenerMutation.isPending ? 'animate-spin' : ''} />
+                <span>{restartListenerMutation.isPending ? 'Restarting...' : 'Restart Listener (Self-Heal)'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Right: Active Channels & Connected Clients Stream (6 Cols) */}
+          <div className="lg:col-span-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
+                  <Users size={18} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">Live Active Clients</h3>
+                  <span className="text-xs text-[var(--text-muted)] font-mono">
+                    {wsStats?.total_clients ?? wsStats?.clients_summary?.length ?? 0} connected sockets
+                  </span>
+                </div>
+              </div>
+              <span className="text-xs font-mono font-bold text-cyan-400">
+                {(wsStats?.diagnostics?.active_channels ?? subsystems?.websocket?.active_channels ?? 0)} topics
+              </span>
+            </div>
+
+            {/* Client List or Empty state */}
+            <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+              {(wsStats?.clients_summary && wsStats.clients_summary.length > 0) ? (
+                wsStats.clients_summary.map((client, idx) => (
+                  <div
+                    key={idx}
+                    className="p-2.5 rounded-xl bg-[var(--bg-elevated)]/50 border border-[var(--border-subtle)] flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <strong className="font-mono text-xs text-[var(--text-primary)] truncate">
+                          {client.user_id ? `User ${client.user_id.slice(0, 8)}...` : `Client #${idx + 1}`}
+                        </strong>
+                        {client.org_id && (
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
+                            Org {client.org_id.slice(0, 6)}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-[var(--text-muted)] font-mono m-0 truncate">
+                        Channels ({client.subscribed_channels_count}): {client.channels?.join(', ') || 'none'}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="font-mono text-[11px] font-semibold text-emerald-400 block">
+                        ● Active
+                      </span>
+                      <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                        {client.connected_at ? new Date(client.connected_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'connected'}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="p-8 rounded-xl bg-[var(--bg-elevated)]/30 border border-dashed border-[var(--border-subtle)] text-center space-y-1">
+                  <p className="text-xs font-medium text-[var(--text-secondary)] m-0">
+                    No active WebSocket client connections
+                  </p>
+                  <p className="text-[11px] text-[var(--text-muted)] m-0">
+                    Client connections will appear here in real-time as users navigate the dashboard.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-muted)]">
+              <span>CSWSH &amp; Token Authenticated</span>
+              <span className="text-cyan-400 font-mono text-[11px]">
+                {wsStats?.diagnostics?.stats?.errors ?? 0} errors · {wsStats?.diagnostics?.stats?.reconnects ?? 0} reconnects
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 6. Scanner Fleet Execution & Broker Queue Health ─────────── */}
       <section aria-labelledby="queues-fleet-title" className="space-y-4">
         <div className="flex items-center justify-between px-0.5">
           <h2 id="queues-fleet-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2">
