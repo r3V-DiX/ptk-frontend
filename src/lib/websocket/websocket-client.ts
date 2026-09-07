@@ -9,6 +9,8 @@
  *  - Connection lifecycle state observers
  */
 
+import { getApiBaseUrl } from '@/lib/api/client';
+
 type MessageHandler = (data: any) => void;
 type ConnectionStateListener = (isConnected: boolean) => void;
 
@@ -29,13 +31,13 @@ export class PentoolkitWebSocket {
     if (baseUrl) {
       this.url = baseUrl;
     } else if (typeof window !== 'undefined') {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const host = process.env.NEXT_PUBLIC_API_URL
-        ? process.env.NEXT_PUBLIC_API_URL.replace(/^http/, 'ws')
-        : `${protocol}//${window.location.host}`;
-      this.url = `${host.replace(/\/$/, '')}/api/v2/ws`;
+      const apiBase = getApiBaseUrl();
+      const wsBase = apiBase.replace(/^http/, 'ws');
+      this.url = `${wsBase.replace(/\/$/, '')}/api/v2/ws`;
     } else {
-      this.url = 'ws://localhost:8000/api/v2/ws';
+      const fallbackUrl = process.env.NEXT_PUBLIC_PTK_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const wsBase = fallbackUrl.replace(/^http/, 'ws');
+      this.url = `${wsBase.replace(/\/$/, '')}/api/v2/ws`;
     }
   }
 
