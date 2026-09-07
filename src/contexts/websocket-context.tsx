@@ -12,6 +12,8 @@ import { wsClient, PentoolkitWebSocket } from '@/lib/websocket/websocket-client'
 import { sessionStore } from '@/lib/store/sessionStore';
 import { orgStore } from '@/lib/store/orgStore';
 
+import { useAuth } from '@/contexts/auth-context';
+
 interface WebSocketContextValue {
   isConnected: boolean;
   subscribe: (channel: string, handler: (data: any) => void) => () => void;
@@ -23,14 +25,15 @@ const WebSocketContext = createContext<WebSocketContextValue | null>(null);
 
 export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   const [isConnected, setIsConnected] = useState<boolean>(false);
+  const auth = useAuth();
 
   useEffect(() => {
-    const token = sessionStore.getBearerToken();
-    const orgId = orgStore.getOrgId() || undefined;
+    const token = auth.sessionToken || sessionStore.getBearerToken();
+    const orgId = auth.activeOrgId || orgStore.getOrgId() || undefined;
 
-    if (token) {
+    if (auth.isAuthenticated && token) {
       wsClient.connect(token, orgId);
-    } else {
+    } else if (!auth.isLoading && !auth.isAuthenticated) {
       wsClient.disconnect();
     }
 
@@ -41,7 +44,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
     return () => {
       unsubState();
     };
-  }, []);
+  }, [auth.isAuthenticated, auth.sessionToken, auth.activeOrgId, auth.isLoading]);
 
   const subscribe = useCallback(
     (channel: string, handler: (data: any) => void) => {

@@ -48,19 +48,28 @@ export class PentoolkitWebSocket {
     this.orgId = orgId || null;
     this.explicitClose = false;
 
-    if (
-      this.ws &&
-      (this.ws.readyState === WebSocket.OPEN ||
-        this.ws.readyState === WebSocket.CONNECTING)
-    ) {
-      return;
-    }
+    const apiBase = getApiBaseUrl();
+    const wsBase = apiBase.replace(/^http/, 'ws');
+    this.url = `${wsBase.replace(/\/$/, '')}/api/v2/ws`;
 
     const params = new URLSearchParams();
     if (token) params.set('token', token);
     if (orgId) params.set('org_id', orgId);
 
     const fullUrl = `${this.url}?${params.toString()}`;
+
+    if (
+      this.ws &&
+      (this.ws.readyState === WebSocket.OPEN ||
+        this.ws.readyState === WebSocket.CONNECTING)
+    ) {
+      if (this.ws.url === fullUrl) {
+        return;
+      }
+      this.explicitClose = true;
+      this.ws.close();
+      this.explicitClose = false;
+    }
 
     try {
       this.ws = new WebSocket(fullUrl);
