@@ -223,23 +223,7 @@ export default function ScanDetailPage() {
                     </span>
                 </button>
 
-                {/* Tab 2: Exploit Intelligence */}
-                {findings.length > 0 && (
-                    <button
-                        type="button"
-                        onClick={() => handleTabChange('exploits')}
-                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none whitespace-nowrap shrink-0 ${
-                            activeTab === 'exploits'
-                                ? 'bg-[var(--accent-primary)] text-white shadow-sm shadow-[var(--accent-primary)]/25'
-                                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
-                        }`}
-                    >
-                        <Flame size={15} className={`shrink-0 ${activeTab === 'exploits' ? 'text-amber-200' : 'text-amber-400'}`} />
-                        <span>Exploit Intelligence</span>
-                    </button>
-                )}
-
-                {/* Tab 3: AI Security Briefing */}
+                {/* Tab 2: AI Security Briefing */}
                 {isCompleted && (
                     <button
                         type="button"
@@ -265,6 +249,22 @@ export default function ScanDetailPage() {
                                 Pentoolkit AI
                             </span>
                         )}
+                    </button>
+                )}
+
+                {/* Tab 3: Exploit Intelligence */}
+                {findings.length > 0 && (
+                    <button
+                        type="button"
+                        onClick={() => handleTabChange('exploits')}
+                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none whitespace-nowrap shrink-0 ${
+                            activeTab === 'exploits'
+                                ? 'bg-[var(--accent-primary)] text-white shadow-sm shadow-[var(--accent-primary)]/25'
+                                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                        }`}
+                    >
+                        <Flame size={15} className={`shrink-0 ${activeTab === 'exploits' ? 'text-amber-200' : 'text-amber-400'}`} />
+                        <span>Exploit Intelligence</span>
                     </button>
                 )}
 
@@ -363,17 +363,17 @@ export default function ScanDetailPage() {
                 </div>
             )}
 
-            {/* ══ TAB 2: EXPLOIT INTELLIGENCE ═══════════════════════════ */}
-            {activeTab === 'exploits' && (
-                <div style={enterIn('slide-up', 250, 40)}>
-                    <ScanExploitsTab scan={scan} findings={findings} />
-                </div>
-            )}
-
-            {/* ══ TAB 3: AI SECURITY BRIEFING ═══════════════════════════ */}
+            {/* ══ TAB 2: AI SECURITY BRIEFING ═══════════════════════════ */}
             {activeTab === 'insights' && isCompleted && (
                 <div style={enterIn('slide-up', 250, 40)}>
                     <ScanInsightsCard scanId={scanId} initialInsights={scan.ai_insights ?? null} />
+                </div>
+            )}
+
+            {/* ══ TAB 3: EXPLOIT INTELLIGENCE ═══════════════════════════ */}
+            {activeTab === 'exploits' && (
+                <div style={enterIn('slide-up', 250, 40)}>
+                    <ScanExploitsTab scan={scan} findings={findings} />
                 </div>
             )}
 

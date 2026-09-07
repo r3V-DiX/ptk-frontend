@@ -5,6 +5,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FileText, Loader2, Download, ChevronDown, Table, Lock, AlertCircle, RefreshCw, FileCode } from 'lucide-react';
 import { useReportStatus } from '@/features/reports/hooks/use-report-status';
+import { useReportProgress } from '@/features/reports/hooks/use-report-progress';
 import { useGenerateReport } from '@/features/reports/hooks/use-generate-report';
 import { downloadReport } from '@/features/reports/services/reports.service';
 import type { ReportFormat } from '@/features/reports/types';
@@ -33,6 +34,16 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
         isProcessing,
         reportUrl,
     } = useReportStatus(scanId);
+
+    // Real-time progress stream — active while job is QUEUED or RUNNING
+    const {
+        stage: progressStage,
+        percent: progressPercent,
+        message: progressMessage,
+        isStreaming,
+        streamError,
+        reset: resetProgress,
+    } = useReportProgress(scanId, isProcessing);
 
     const generateMutation = useGenerateReport();
 
@@ -315,6 +326,54 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
                 )}
             </div>
 
+            {/* Real-time progress bar — shown while job is processing */}
+            {isProcessing && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    {/* Track */}
+                    <div
+                        style={{
+                            height: 4,
+                            width: '100%',
+                            backgroundColor: 'var(--border-subtle)',
+                            borderRadius: 2,
+                            overflow: 'hidden',
+                        }}
+                    >
+                        {/* Fill */}
+                        <div
+                            style={{
+                                height: '100%',
+                                width: `${isStreaming && progressPercent > 0 ? progressPercent : (isQueued ? 5 : 15)}%`,
+                                backgroundColor: 'var(--accent-primary)',
+                                borderRadius: 2,
+                                transition: 'width 0.5s ease',
+                            }}
+                        />
+                    </div>
+                    {/* Stage label */}
+                    <span
+                        style={{
+                            fontSize: 10,
+                            color: 'var(--text-muted)',
+                            fontFamily: 'var(--font-sans)',
+                            letterSpacing: '0.01em',
+                        }}
+                    >
+                        {isStreaming && progressMessage
+                            ? progressMessage
+                            : isQueued
+                            ? 'Waiting for report worker...'
+                            : 'Generating report...'}
+                        {isStreaming && progressPercent > 0 && (
+                            <span style={{ marginLeft: 6, color: 'var(--accent-primary)', fontWeight: 600 }}>
+                                {progressPercent}%
+                            </span>
+                        )}
+                    </span>
+                </div>
+            )}
+
+            {/* Action error */}
             {actionError && (
                 <span style={{ fontSize: 11, color: 'var(--sev-high-text)', fontFamily: 'var(--font-sans)' }}>
                     {actionError}

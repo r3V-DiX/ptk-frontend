@@ -185,6 +185,7 @@ export const API_ENDPOINTS = {
     REPORTS_V2: {
         GENERATE: (scanId: string) => `/api/v2/scans/${encodeURIComponent(scanId)}/generate-report`,
         STATUS:   (scanId: string) => `/api/v2/scans/${encodeURIComponent(scanId)}/report-status`,
+        PROGRESS: (scanId: string) => `/api/v2/scans/${encodeURIComponent(scanId)}/report-progress`,
         LIST:     '/api/v2/reports',
         SUMMARY:  '/api/v2/reports/summary',
     },

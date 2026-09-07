@@ -20,20 +20,20 @@ export function ScansQuotaBanner({
   planName,
 }: ScansQuotaBannerProps) {
   return (
-    <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-amber-500/40 p-5 sm:p-6 shadow-xs relative overflow-hidden">
+    <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-amber-500/30 dark:border-amber-500/40 p-5 sm:p-6 shadow-xs relative overflow-hidden">
       <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
 
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
-          <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-500 shadow-2xs shrink-0 mt-0.5 lg:mt-0">
-            <AlertTriangle size={22} />
+          <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 shadow-2xs shrink-0 mt-0.5 lg:mt-0">
+            <AlertTriangle size={20} />
           </div>
           <div>
             <div className="flex items-center gap-3 flex-wrap">
               <h2 className="text-base sm:text-lg font-black tracking-tight text-[var(--text-primary)] m-0">
                 {isDailyExceeded ? 'Daily Scan Quota Exhausted' : 'Monthly Scan Quota Exhausted'}
               </h2>
-              <span className="px-3 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-amber-500/30 font-mono text-xs font-bold text-amber-500 shadow-2xs">
+              <span className="px-3 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-xs font-bold text-[var(--text-primary)] shadow-2xs">
                 {isDailyExceeded
                   ? `${dailyQuota?.used} / ${dailyQuota?.limit} Scans Used Today`
                   : `${monthlyQuota?.used} / ${monthlyQuota?.limit} Scans This Month`}

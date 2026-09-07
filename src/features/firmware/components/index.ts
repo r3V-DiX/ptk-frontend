@@ -21,4 +21,6 @@ export * from './FirmwareScoreGauge';
 export * from './FirmwareScoreBreakdown';
 export * from './FirmwareRemediationSimulator';
 export * from './FirmwareModalWrapper';
-
+export * from './scoring';
+export * from './audit-detail';
+export * from './compliance';

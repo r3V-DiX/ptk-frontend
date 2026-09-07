@@ -545,27 +545,77 @@ function mapError(e: unknown): string {
 export function AIAnalysisPanel({ findingId, initialData = null, compact = false }: Props) {
   const [data, setData] = useState<RemediationData | null>(initialData);
   const [loading, setLoading] = useState(false);
+  const [streamingText, setStreamingText] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
+  const abortControllerRef = React.useRef<AbortController | null>(null);
+  const streamContainerRef = React.useRef<HTMLDivElement | null>(null);
 
   const isStructured = (d: RemediationData) => !!(d.steps?.length || d.what_it_means || d.verify);
 
-  const generate = useCallback(async () => {
+  const handleStop = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setLoading(false);
+  }, []);
+
+  const generate = useCallback(async (force = false) => {
     setLoading(true);
     setError(null);
+    setStreamingText('');
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    let accumulated = '';
+
     try {
-      const result = await findingsAPI.getRemediation(findingId);
-      setData(result as unknown as RemediationData);
+      await findingsAPI.streamRemediation(
+        findingId,
+        {
+          onToken: (token) => {
+            accumulated += token;
+            setStreamingText(accumulated);
+            if (streamContainerRef.current) {
+              streamContainerRef.current.scrollTop = streamContainerRef.current.scrollHeight;
+            }
+          },
+          onComplete: (remediation) => {
+            setData(remediation as unknown as RemediationData);
+            setLoading(false);
+            setStreamingText('');
+          },
+          onError: (errMsg) => {
+            setError(errMsg);
+            setLoading(false);
+            setStreamingText('');
+          },
+        },
+        controller.signal,
+        { force }
+      );
     } catch (e) {
       setError(mapError(e));
-    } finally {
       setLoading(false);
+      setStreamingText('');
+    } finally {
+      abortControllerRef.current = null;
     }
   }, [findingId]);
 
   const regenerate = () => {
     setData(null);
-    generate();
+    generate(true);
   };
+
+  React.useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
 
   return (
     <div
@@ -586,7 +636,7 @@ export function AIAnalysisPanel({ findingId, initialData = null, compact = false
             </span>
           </div>
           <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-            Zero-Token until Triggered
+            Real-Time Streaming
           </span>
         </div>
       )}
@@ -642,7 +692,7 @@ export function AIAnalysisPanel({ findingId, initialData = null, compact = false
           </p>
           <button
             type="button"
-            onClick={generate}
+            onClick={() => generate()}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -666,30 +716,93 @@ export function AIAnalysisPanel({ findingId, initialData = null, compact = false
         </div>
       )}
 
-      {/* Loading */}
+      {/* Real-time Streaming State */}
       {loading && (
-        <div style={{ textAlign: 'center', padding: '32px 16px' }}>
-          <div
-            style={{
-              width: 24,
-              height: 24,
-              borderRadius: '50%',
-              border: '2px solid var(--accent-subtle)',
-              borderTopColor: 'var(--accent-primary)',
-              animation: 'ptk-spin 0.75s linear infinite',
-              margin: '0 auto 12px',
-            }}
-          />
-          <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 4px' }}>
-            Synthesizing security remediation…
-          </p>
-          <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
-            Analyzing vulnerability payload, target architecture, and verification commands.
-          </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div
+                style={{
+                  width: 14,
+                  height: 14,
+                  borderRadius: '50%',
+                  border: '2px solid var(--accent-subtle)',
+                  borderTopColor: 'var(--accent-primary)',
+                  animation: 'ptk-spin 0.75s linear infinite',
+                }}
+              />
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-primary)' }}>
+                {streamingText ? 'Streaming AI Remediation…' : 'Synthesizing tailored security fix…'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleStop}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                padding: '3px 8px',
+                fontSize: 11,
+                fontWeight: 600,
+                color: 'var(--sev-critical)',
+                backgroundColor: 'var(--sev-critical-bg)',
+                border: '1px solid var(--sev-critical-border)',
+                borderRadius: 'var(--radius-sm)',
+                cursor: 'pointer',
+              }}
+            >
+              Stop
+            </button>
+          </div>
+
+          {streamingText ? (
+            <div
+              ref={streamContainerRef}
+              style={{
+                padding: '12px 14px',
+                borderRadius: 'var(--radius-md)',
+                backgroundColor: 'var(--bg-elevated)',
+                border: '1px solid var(--border-default)',
+                fontSize: 12.5,
+                lineHeight: 1.6,
+                color: 'var(--text-secondary)',
+                maxHeight: 400,
+                overflowY: 'auto',
+              }}
+            >
+              {parseCodeBlocks(streamingText).map((p, idx) =>
+                p.type === 'code' ? (
+                  <CodeBlock key={idx} code={p.content} />
+                ) : (
+                  <p key={idx} style={{ margin: '0 0 6px', whiteSpace: 'pre-wrap' }}>
+                    {parseInlineCode(p.content)}
+                  </p>
+                )
+              )}
+              <span
+                style={{
+                  display: 'inline-block',
+                  width: 6,
+                  height: 14,
+                  backgroundColor: 'var(--accent-primary)',
+                  marginLeft: 4,
+                  verticalAlign: 'middle',
+                  animation: 'spcard-ping 0.8s infinite',
+                }}
+              />
+            </div>
+          ) : (
+            <div style={{ textAlign: 'center', padding: '24px 16px' }}>
+              <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
+                Connecting to AI reasoning engine to analyze vulnerability vector and target architecture…
+              </p>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Content */}
+      {/* Structured Content View */}
       {data && !loading && (
         <div>
           {isStructured(data) ? (

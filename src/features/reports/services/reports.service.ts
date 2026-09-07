@@ -60,6 +60,113 @@ export async function getReportStatus(scanId: string, format?: string): Promise<
   return response.data?.data ?? (response.data as unknown as ReportStatusData);
 }
 
+export interface ReportProgressEvent {
+  type: 'progress';
+  stage: 'queued' | 'validating' | 'snapshot' | 'rendering' | 'uploading' | 'done' | 'failed' | 'none';
+  percent: number;
+  message: string;
+  report_id?: string;
+  org_id?: string;
+  ts?: string;
+}
+
+export interface StreamReportProgressCallbacks {
+  onProgress: (event: ReportProgressEvent) => void;
+  onDone: () => void;
+  onError: (message: string) => void;
+}
+
+/**
+ * Open a real-time SSE stream for report generation progress.
+ *
+ * Emits progress events as the Celery worker moves through:
+ *   queued → validating → snapshot → rendering → uploading → done
+ *
+ * The stream closes automatically when a `done` or `failed` stage is received,
+ * the caller aborts via `signal`, or the server sends no more events.
+ *
+ * Falls back silently — if the stream is unavailable, `onError` is called and
+ * the caller can fall back to polling via `useReportStatus`.
+ */
+export function streamReportProgress(
+  scanId: string,
+  callbacks: StreamReportProgressCallbacks,
+  signal?: AbortSignal
+): void {
+  const url = API_ENDPOINTS.REPORTS_V2.PROGRESS(scanId);
+
+  Promise.all([
+    import('@/lib/store/sessionStore'),
+    import('@/lib/store/orgStore'),
+  ]).then(([{ sessionStore }, { orgStore }]) => {
+    const token = sessionStore.getBearerToken() ?? null;
+    const headers: Record<string, string> = {
+      Accept: 'text/event-stream',
+      'Cache-Control': 'no-cache',
+    };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const orgId = orgStore.getOrgId() ?? null;
+    if (orgId) headers['X-Org-ID'] = orgId;
+
+    fetch(url, { method: 'GET', headers, signal })
+      .then(async (res) => {
+        if (!res.ok || !res.body) {
+          callbacks.onError(`Report progress stream unavailable (HTTP ${res.status})`);
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        const process = async (): Promise<void> => {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) {
+              callbacks.onDone();
+              return;
+            }
+
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() ?? '';
+
+            for (const line of lines) {
+              if (line.startsWith('data: ')) {
+                try {
+                  const event: ReportProgressEvent = JSON.parse(line.slice(6));
+                  callbacks.onProgress(event);
+                  if (event.stage === 'done') {
+                    callbacks.onDone();
+                    reader.cancel();
+                    return;
+                  }
+                  if (event.stage === 'failed') {
+                    callbacks.onError(event.message ?? 'Report generation failed.');
+                    reader.cancel();
+                    return;
+                  }
+                } catch {
+                  // Skip malformed frames
+                }
+              }
+            }
+          }
+        };
+
+        process().catch((err) => {
+          if (err?.name === 'AbortError') return;
+          callbacks.onError(err?.message ?? 'Report progress stream error');
+        });
+      })
+      .catch((err) => {
+        if (err?.name === 'AbortError') return;
+        callbacks.onError(err?.message ?? 'Could not connect to report progress stream');
+      });
+  });
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // V2 REPORTS LIST + SUMMARY (Chunk 2A/2B backend)
 // Implemented in reports-list.service.ts (kept separate to stay under the

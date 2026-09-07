@@ -205,10 +205,12 @@ export function ExplorerTreeSidebar({
 
         <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] pt-0.5">
           <div className="flex items-center gap-2">
-            <span>{flatVisibleNodes.length} Visible Nodes</span>
+            <span>{flatVisibleNodes.length.toLocaleString()} Visible Nodes</span>
             {flatVisibleNodes.length >= 200 && (
-              <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                Virtualized
+              <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                {flatVisibleNodes.length >= 1000
+                  ? `Virtualized (${flatVisibleNodes.length.toLocaleString()})`
+                  : 'Virtualized'}
               </span>
             )}
           </div>

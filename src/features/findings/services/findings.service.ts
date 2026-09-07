@@ -1,6 +1,6 @@
-// src/features/findings/services/findings.service.ts
-
-import { ptkClient } from '@/lib/api/client';
+import { ptkClient, getApiBaseUrl } from '@/lib/api/client';
+import { sessionStore } from '@/lib/store/sessionStore';
+import { orgStore } from '@/lib/store/orgStore';
 import type {
     Finding,
     FindingComment,
@@ -180,6 +180,93 @@ export const findingsAPI = {
         const res = await ptkClient.post(`/api/v2/findings/${findingId}/remediation`);
         const payload = res.data?.data ?? res.data;
         return payload?.remediation ?? payload;
+    },
+
+    streamRemediation: async (
+        findingId: string,
+        callbacks: {
+            onToken?: (token: string) => void;
+            onComplete?: (remediation: RemediationResult, cached: boolean) => void;
+            onError?: (error: string) => void;
+        },
+        signal?: AbortSignal,
+        options?: { force?: boolean }
+    ): Promise<void> => {
+        const baseUrl = getApiBaseUrl();
+        const token = sessionStore.getBearerToken();
+        const orgId = orgStore.getOrgId();
+
+        const headers: Record<string, string> = {
+            'Content-Type': 'application/json',
+            'Accept': 'text/event-stream',
+        };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+        if (orgId) headers['X-Organization-ID'] = orgId;
+
+        const query = options?.force ? '?force=true' : '';
+
+        try {
+            const response = await fetch(`${baseUrl}/api/v2/findings/${encodeURIComponent(findingId)}/remediation/stream${query}`, {
+                method: 'POST',
+                headers,
+                signal,
+            });
+
+            if (!response.ok) {
+                let errMsg = 'Failed to generate remediation';
+                try {
+                    const errJson = await response.json();
+                    errMsg = errJson?.detail || errJson?.error?.message || errJson?.message || errMsg;
+                } catch {
+                    errMsg = `HTTP ${response.status} error`;
+                }
+                callbacks.onError?.(errMsg);
+                return;
+            }
+
+            const reader = response.body?.getReader();
+            if (!reader) {
+                callbacks.onError?.('Streaming response body unavailable');
+                return;
+            }
+
+            const decoder = new TextDecoder('utf-8');
+            let buffer = '';
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split('\n');
+                buffer = lines.pop() || '';
+
+                for (const line of lines) {
+                    const trimmed = line.trim();
+                    if (trimmed.startsWith('data:')) {
+                        const jsonStr = trimmed.slice(5).trim();
+                        if (!jsonStr) continue;
+                        try {
+                            const event = JSON.parse(jsonStr);
+                            if (event.type === 'token' && event.content) {
+                                callbacks.onToken?.(event.content);
+                            } else if (event.type === 'done' && event.remediation) {
+                                callbacks.onComplete?.(event.remediation, Boolean(event.cached));
+                            } else if (event.type === 'error' && event.message) {
+                                callbacks.onError?.(event.message);
+                            }
+                        } catch {
+                            // Incomplete chunk
+                        }
+                    }
+                }
+            }
+        } catch (err: any) {
+            if (err?.name === 'AbortError') {
+                return;
+            }
+            callbacks.onError?.(err?.message || 'Stream read error');
+        }
     },
 
     getInsight: async (findingId: string): Promise<FindingInsight> => {

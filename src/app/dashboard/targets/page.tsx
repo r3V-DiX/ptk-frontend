@@ -222,15 +222,15 @@ export default function TargetsPage() {
 
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div className="flex items-start gap-3">
-                            <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-500 shadow-2xs shrink-0 mt-0.5 lg:mt-0">
-                                <AlertTriangle size={22} weight="bold" />
+                            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 shadow-2xs shrink-0 mt-0.5 lg:mt-0">
+                                <AlertTriangle size={20} weight="bold" />
                             </div>
                             <div>
                                 <div className="flex items-center gap-3 flex-wrap">
                                     <h2 className="text-base sm:text-lg font-black tracking-tight text-[var(--text-primary)] m-0">
                                         Target Inventory Capacity Reached
                                     </h2>
-                                    <span className="px-3 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-amber-500/30 font-mono text-xs font-bold text-amber-500 shadow-2xs">
+                                    <span className="px-3 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-xs font-bold text-[var(--text-primary)] shadow-2xs">
                                         {targetUsed} / {targetLimit} Targets ({planTier} Plan)
                                     </span>
                                 </div>
