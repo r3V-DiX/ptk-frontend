@@ -1108,4 +1108,188 @@ export interface UpdatePlatformInquiryPayload {
   admin_notes?: string;
 }
 
+// ─── Platform Firmware & IoT Lab ─────────────────────────────────────────
+
+export interface PlatformFirmwareOverview {
+  total_assets: number;
+  total_audits: number;
+  active_audits: number;
+  completed_audits: number;
+  failed_audits: number;
+  cancelled_audits: number;
+  distinct_orgs: number;
+  average_risk_score: number;
+  average_security_score: number;
+  grade_distribution: Record<string, number>;
+  total_findings: number;
+  total_secrets: number;
+  total_shadow_hashes: number;
+  total_private_keys: number;
+  total_cves: number;
+  total_sbom_packages: number;
+  storage: {
+    storage_path: string;
+    storage_size_bytes: number;
+    workspace_path: string;
+    workspace_size_bytes: number;
+    total_disk_bytes: number;
+    db_recorded_bytes: number;
+  };
+}
+
+export interface PlatformFirmwareAuditItem {
+  id: string;
+  asset_id: string;
+  asset_filename: string;
+  asset_vendor?: string | null;
+  asset_model?: string | null;
+  org_id: string;
+  user_id: string;
+  profile: string;
+  status: 'pending' | 'extracting' | 'analyzing' | 'completed' | 'failed' | 'cancelled' | string;
+  progress_percentage: number;
+  current_stage: string;
+  risk_score: number;
+  security_score: number;
+  security_grade: string;
+  total_findings: number;
+  critical_findings: number;
+  secrets_count: number;
+  total_cves: number;
+  duration_seconds: number;
+  error_message?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+  created_at: string;
+}
+
+export interface PlatformFirmwareAuditListParams {
+  search?: string;
+  status?: string;
+  org_id?: string;
+  profile?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface PlatformFirmwareAssetItem {
+  id: string;
+  org_id: string;
+  user_id: string;
+  filename: string;
+  original_filename: string;
+  vendor?: string | null;
+  device_model?: string | null;
+  version?: string | null;
+  architecture?: string | null;
+  endianness?: string | null;
+  file_size: number;
+  sha256: string;
+  md5?: string | null;
+  magic_type?: string | null;
+  storage_path: string;
+  blob_exists: boolean;
+  last_audit_id?: string | null;
+  last_risk_score?: number | null;
+  last_security_score?: number | null;
+  last_security_grade?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlatformFirmwareAssetListParams {
+  search?: string;
+  org_id?: string;
+  architecture?: string;
+  vendor?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface PlatformFirmwareFindingItem {
+  id: string;
+  audit_id: string;
+  asset_id: string;
+  org_id: string;
+  title: string;
+  severity: 'critical' | 'high' | 'medium' | 'low' | 'info' | string;
+  category: string;
+  cwe?: string | null;
+  cvss?: number | null;
+  file_path?: string | null;
+  line_number?: number | null;
+  evidence_snippet?: string | null;
+  created_at: string;
+}
+
+export interface PlatformFirmwareFindingListParams {
+  search?: string;
+  severity?: string;
+  category?: string;
+  org_id?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface PlatformFirmwareSBOMItem {
+  id: string;
+  audit_id: string;
+  org_id: string;
+  package_name: string;
+  version?: string | null;
+  package_type?: string | null;
+  license?: string | null;
+  purl?: string | null;
+  cve_count: number;
+  cve_list: Array<{ cve_id: string; severity: string; cvss?: number }>;
+  created_at: string;
+}
+
+export interface PlatformFirmwareSBOMListParams {
+  search?: string;
+  package_type?: string;
+  has_cves?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export interface PlatformFirmwareSystemStatus {
+  extractors: {
+    available: string[];
+    missing: string[];
+    tools_count: number;
+    all_ready: boolean;
+  };
+  storage: {
+    storage_root: string;
+    storage_root_exists: boolean;
+    storage_used_bytes: number;
+    workspace_root: string;
+    workspace_root_exists: boolean;
+    workspace_used_bytes: number;
+    volume_free_bytes: number;
+    volume_total_bytes: number;
+  };
+  retention_policy: {
+    workspace_ttl_hours: number;
+    binary_retention_days: number;
+    auto_purge_binary_on_complete: boolean;
+  };
+}
+
+export interface PlatformFirmwareJanitorResult {
+  status: string;
+  reaped_stale_audits_count: number;
+  purged_workspaces_count: number;
+  expired_audits_evaluated: number;
+  purged_binary_blobs_count: number;
+  evaluated_assets_count: number;
+  purged_orphans_count: number;
+  purged_orphaned_blobs_count: number;
+  cleaned_upload_sessions: number;
+  errors: string[];
+  timestamp: string;
+}
+
+
 

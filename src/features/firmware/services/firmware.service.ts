@@ -5,6 +5,8 @@
  */
 
 import { ptkClient as apiClient, getApiBaseUrl } from '@/lib/api/client';
+import { sessionStore } from '@/lib/store/sessionStore';
+import { orgStore } from '@/lib/store/orgStore';
 import type {
   FirmwareAsset,
   FirmwareAudit,
@@ -353,12 +355,15 @@ export const firmwareService = {
     return res.data;
   },
 
-  /**
-   * Returns the SSE stream URL for real-time telemetry
-   */
   getAuditStreamUrl(auditId: string): string {
     const baseUrl = getApiBaseUrl();
-    return `${baseUrl}/api/v2/firmware/audits/${auditId}/stream`;
+    const token = sessionStore.getBearerToken();
+    const orgId = sessionStore.getActiveOrgId() || orgStore.getOrgId();
+    const params = new URLSearchParams();
+    if (token) params.set('token', token);
+    if (orgId && orgId !== 'personal') params.set('org_id', orgId);
+    const qs = params.toString();
+    return `${baseUrl}/api/v2/firmware/audits/${auditId}/stream${qs ? `?${qs}` : ''}`;
   },
 
   /**

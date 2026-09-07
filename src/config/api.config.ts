@@ -157,6 +157,19 @@ export const API_ENDPOINTS = {
             UPDATE: (id: string) => `/api/v2/admin/inquiries/${encodeURIComponent(id)}`,
             DELETE: (id: string) => `/api/v2/admin/inquiries/${encodeURIComponent(id)}`,
         },
+        FIRMWARE: {
+            OVERVIEW: '/api/v2/admin/firmware/overview',
+            AUDITS: '/api/v2/admin/firmware/audits',
+            AUDIT_DETAIL: (id: string) => `/api/v2/admin/firmware/audits/${encodeURIComponent(id)}`,
+            CANCEL_AUDIT: (id: string) => `/api/v2/admin/firmware/audits/${encodeURIComponent(id)}/cancel`,
+            RETRY_AUDIT: (id: string) => `/api/v2/admin/firmware/audits/${encodeURIComponent(id)}/retry`,
+            ASSETS: '/api/v2/admin/firmware/assets',
+            DELETE_ASSET: (id: string) => `/api/v2/admin/firmware/assets/${encodeURIComponent(id)}`,
+            FINDINGS: '/api/v2/admin/firmware/findings',
+            SBOM: '/api/v2/admin/firmware/sbom',
+            SYSTEM: '/api/v2/admin/firmware/system',
+            RUN_JANITOR: '/api/v2/admin/firmware/maintenance/janitor',
+        },
     },
 
     // ── Entitlements & Policy V2 (FE-V2-ENTITLEMENTS-2) ─────────────────────

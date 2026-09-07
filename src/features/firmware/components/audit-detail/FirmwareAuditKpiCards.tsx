@@ -137,45 +137,82 @@ export function FirmwareAuditKpiCards({
       </div>
 
       {/* Card 3: Binary Mitigations */}
-      <div
-        onClick={() => onSelectTab('mitigations')}
-        className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 hover:bg-[var(--bg-elevated)]/40 transition-all relative overflow-hidden group cursor-pointer"
-        title="Click to view checksec ELF mitigations"
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="size-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center shrink-0">
-              <ShieldCheck size={19} strokeWidth={2.4} />
+      {(() => {
+        const passRate = audit?.binary_mitigations_pass_rate ?? 0;
+        const isHealthy = passRate >= 75;
+        const isModerate = passRate >= 40;
+        const badgeStyle = isHealthy
+          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+          : isModerate
+          ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+          : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+        const iconBg = isHealthy
+          ? 'from-emerald-500 to-teal-600 shadow-emerald-500/25'
+          : isModerate
+          ? 'from-amber-500 to-orange-600 shadow-amber-500/25'
+          : 'from-rose-500 to-red-600 shadow-rose-500/25';
+        const progressBg = isHealthy
+          ? 'from-emerald-500 to-teal-400'
+          : isModerate
+          ? 'from-amber-500 to-orange-400'
+          : 'from-rose-500 to-red-400';
+        const statusText = isHealthy
+          ? 'Hardened'
+          : isModerate
+          ? 'Partial'
+          : mitigations.length > 0
+          ? '0% Protected'
+          : 'No Binaries';
+
+        return (
+          <div
+            onClick={() => onSelectTab('mitigations')}
+            className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 hover:bg-[var(--bg-elevated)]/40 transition-all relative overflow-hidden group cursor-pointer"
+            title="Click to view checksec ELF mitigations"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className={`size-10 rounded-xl bg-gradient-to-br ${iconBg} text-white shadow-md flex items-center justify-center shrink-0`}>
+                  <ShieldCheck size={19} strokeWidth={2.4} />
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[var(--text-primary)] block">ELF Hardening</span>
+                  <span className="text-[11px] text-[var(--text-muted)] font-mono">checksec pass rate</span>
+                </div>
+              </div>
+
+              <span className={`text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${badgeStyle}`}>
+                {mitigations.length > 0 ? `${mitigations.length} Binaries` : '0 Binaries'}
+              </span>
             </div>
-            <div>
-              <span className="text-sm font-bold text-[var(--text-primary)] block">ELF Hardening</span>
-              <span className="text-[11px] text-[var(--text-muted)] font-mono">checksec pass rate</span>
+
+            <div className="space-y-2">
+              <div className="flex items-baseline justify-between">
+                <div className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
+                  {passRate}%
+                </div>
+                <span className={`text-xs font-mono font-bold ${isHealthy ? 'text-emerald-400' : isModerate ? 'text-amber-400' : 'text-rose-400'}`}>
+                  {statusText}
+                </span>
+              </div>
+
+              <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
+                <div
+                  className={`h-full bg-gradient-to-r ${progressBg} transition-all duration-500`}
+                  style={{ width: `${Math.min(100, Math.max(0, passRate))}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+              <span>Mitigation Flags</span>
+              <span className={`${isHealthy ? 'text-emerald-400' : isModerate ? 'text-amber-400' : 'text-rose-400'} font-bold group-hover:underline`}>
+                Canary · NX · PIE · RELRO →
+              </span>
             </div>
           </div>
-
-          <span className="text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-            {mitigations.length} Binaries
-          </span>
-        </div>
-
-        <div className="space-y-2">
-          <div className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-            {audit?.binary_mitigations_pass_rate ?? 0}%
-          </div>
-
-          <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
-            <div
-              className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
-              style={{ width: `${Math.min(100, Math.max(0, audit?.binary_mitigations_pass_rate ?? 0))}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-          <span>Mitigation Flags</span>
-          <span className="text-emerald-400 font-bold group-hover:underline">Canary · NX · PIE · RELRO →</span>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* Card 4: Software Bill of Materials (SBOM) */}
       <div

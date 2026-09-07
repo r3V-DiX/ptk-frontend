@@ -907,4 +907,85 @@ export const platformAdminAPI = {
       return normalizeSingle<{ id: string }>(res.data);
     },
   },
+
+  firmware: {
+    async getOverview(): Promise<import('../types').PlatformFirmwareOverview> {
+      const res = await ptkClient.get(API.ADMIN_V2.FIRMWARE.OVERVIEW);
+      return normalizeSingle<import('../types').PlatformFirmwareOverview>(res.data);
+    },
+
+    async getAudits(
+      params: import('../types').PlatformFirmwareAuditListParams = {}
+    ): Promise<PaginatedResult<import('../types').PlatformFirmwareAuditItem>> {
+      const res = await ptkClient.get(API.ADMIN_V2.FIRMWARE.AUDITS, { params });
+      return normalizePaginated<import('../types').PlatformFirmwareAuditItem>(
+        res.data,
+        params.limit || 50,
+        params.offset || 0
+      );
+    },
+
+    async getAuditDetail(id: string): Promise<any> {
+      const res = await ptkClient.get(API.ADMIN_V2.FIRMWARE.AUDIT_DETAIL(id));
+      return normalizeSingle<any>(res.data);
+    },
+
+    async cancelAudit(id: string): Promise<{ id: string; status: string; message: string }> {
+      const res = await ptkClient.post(API.ADMIN_V2.FIRMWARE.CANCEL_AUDIT(id));
+      return normalizeSingle<{ id: string; status: string; message: string }>(res.data);
+    },
+
+    async retryAudit(id: string): Promise<{ new_audit_id: string; original_audit_id: string; status: string }> {
+      const res = await ptkClient.post(API.ADMIN_V2.FIRMWARE.RETRY_AUDIT(id));
+      return normalizeSingle<{ new_audit_id: string; original_audit_id: string; status: string }>(res.data);
+    },
+
+    async getAssets(
+      params: import('../types').PlatformFirmwareAssetListParams = {}
+    ): Promise<PaginatedResult<import('../types').PlatformFirmwareAssetItem>> {
+      const res = await ptkClient.get(API.ADMIN_V2.FIRMWARE.ASSETS, { params });
+      return normalizePaginated<import('../types').PlatformFirmwareAssetItem>(
+        res.data,
+        params.limit || 50,
+        params.offset || 0
+      );
+    },
+
+    async deleteAsset(id: string): Promise<{ asset_id: string; blob_purged: boolean }> {
+      const res = await ptkClient.delete(API.ADMIN_V2.FIRMWARE.DELETE_ASSET(id));
+      return normalizeSingle<{ asset_id: string; blob_purged: boolean }>(res.data);
+    },
+
+    async getFindings(
+      params: import('../types').PlatformFirmwareFindingListParams = {}
+    ): Promise<PaginatedResult<import('../types').PlatformFirmwareFindingItem>> {
+      const res = await ptkClient.get(API.ADMIN_V2.FIRMWARE.FINDINGS, { params });
+      return normalizePaginated<import('../types').PlatformFirmwareFindingItem>(
+        res.data,
+        params.limit || 50,
+        params.offset || 0
+      );
+    },
+
+    async getSBOM(
+      params: import('../types').PlatformFirmwareSBOMListParams = {}
+    ): Promise<PaginatedResult<import('../types').PlatformFirmwareSBOMItem>> {
+      const res = await ptkClient.get(API.ADMIN_V2.FIRMWARE.SBOM, { params });
+      return normalizePaginated<import('../types').PlatformFirmwareSBOMItem>(
+        res.data,
+        params.limit || 50,
+        params.offset || 0
+      );
+    },
+
+    async getSystemStatus(): Promise<import('../types').PlatformFirmwareSystemStatus> {
+      const res = await ptkClient.get(API.ADMIN_V2.FIRMWARE.SYSTEM);
+      return normalizeSingle<import('../types').PlatformFirmwareSystemStatus>(res.data);
+    },
+
+    async runJanitor(): Promise<import('../types').PlatformFirmwareJanitorResult> {
+      const res = await ptkClient.post(API.ADMIN_V2.FIRMWARE.RUN_JANITOR);
+      return normalizeSingle<import('../types').PlatformFirmwareJanitorResult>(res.data);
+    },
+  },
 };

@@ -62,6 +62,13 @@ export const platformAdminKeys = {
   inquiries: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'inquiries', params] as const,
   inquiry: (id: string) => [...platformAdminKeys.all, 'inquiry', id] as const,
   websocketStats: () => [...platformAdminKeys.all, 'websocket-stats'] as const,
+  firmwareOverview: () => [...platformAdminKeys.all, 'firmware', 'overview'] as const,
+  firmwareAudits: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'firmware', 'audits', params] as const,
+  firmwareAudit: (id: string) => [...platformAdminKeys.all, 'firmware', 'audit', id] as const,
+  firmwareAssets: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'firmware', 'assets', params] as const,
+  firmwareFindings: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'firmware', 'findings', params] as const,
+  firmwareSBOM: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'firmware', 'sbom', params] as const,
+  firmwareSystem: () => [...platformAdminKeys.all, 'firmware', 'system'] as const,
 };
 
 // ─── Query & Mutation Hooks ──────────────────────────────────────────────────
@@ -1203,5 +1210,10 @@ export function useDeletePlatformInquiry() {
     },
   });
 }
+
+// ─── Platform Firmware Hooks (split into dedicated file) ─────────────────
+export * from './use-platform-firmware';
+
+
 
 
