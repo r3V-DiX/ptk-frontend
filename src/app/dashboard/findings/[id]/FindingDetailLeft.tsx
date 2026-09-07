@@ -103,10 +103,22 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
   const exploitIntel = rawMeta.exploit_intel;
 
   useEffect(() => {
-    if (!exploitIntel && finding.cve_ids && finding.cve_ids.length > 0) {
-      const firstCve = finding.cve_ids[0];
+    if (exploitIntel) return;
+    const cves = new Set<string>();
+    (finding.cve_ids || []).forEach((c) => {
+      if (c && typeof c === 'string') cves.add(c.trim().toUpperCase());
+    });
+    // Regex fallback
+    const textToSearch = `${finding.title || ''} ${finding.description || ''}`;
+    const matches = textToSearch.match(/CVE-\d{4}-\d{4,8}/gi);
+    if (matches) {
+      matches.forEach((m) => cves.add(m.toUpperCase()));
+    }
+
+    const cveList = Array.from(cves);
+    if (cveList.length > 0) {
       exploitsAPI
-        .lookupByCve(firstCve)
+        .lookupBatchCves(cveList)
         .then((res) => {
           if (res.exploits && res.exploits.length > 0) {
             setCveExploits(res.exploits);
@@ -114,7 +126,7 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
         })
         .catch(() => {});
     }
-  }, [finding.cve_ids, exploitIntel]);
+  }, [finding.cve_ids, finding.title, finding.description, exploitIntel]);
 
   const curlCmd = React.useMemo(() => generateCurlCommand(finding), [finding]);
 

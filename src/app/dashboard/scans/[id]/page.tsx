@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import Link from 'next/link';
-import { ArrowLeft, CalendarClock, Layers, Clock, ShieldAlert, Sparkles, ShieldCheck, Activity, Terminal } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Layers, Clock, ShieldAlert, Sparkles, ShieldCheck, Activity, Terminal, Flame } from 'lucide-react';
 import { enterIn } from '@/lib/animations';
 import { useScanDetail }  from '@/features/scans/hooks/use-scan-detail';
 import { useScanActions } from '@/features/scans/hooks/use-scan-actions';
@@ -18,6 +18,7 @@ import ConfirmDialog       from '@/components/ui/ConfirmDialog';
 import SubfinderNmapBanner from '@/features/scans/components/SubfinderNmapBanner';
 import ScanHeader          from '@/features/scans/components/ScanHeader';
 import { ScanDelta }       from '@/components/scans/ScanDelta';
+import { ScanExploitsTab } from '@/features/scans/components/ScanExploitsTab';
 import {
     ScanProgressBar,
     ScanErrorBanners,
@@ -39,17 +40,17 @@ export default function ScanDetailPage() {
     const detail  = useScanDetail(scanId);
     const actions = useScanActions(scanId, detail.scan, detail.setFindings, detail.fetchScan);
     const [isFullWidth, setIsFullWidth] = useState(false);
-    const [activeTab, setActiveTab] = useState<'findings' | 'insights' | 'compliance' | 'ops'>('findings');
+    const [activeTab, setActiveTab] = useState<'findings' | 'exploits' | 'insights' | 'compliance' | 'ops'>('findings');
 
     // Sync tab with URL if needed
     const searchTab = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
     React.useEffect(() => {
-        if (searchTab && ['findings', 'insights', 'compliance', 'ops'].includes(searchTab)) {
+        if (searchTab && ['findings', 'exploits', 'insights', 'compliance', 'ops'].includes(searchTab)) {
             setActiveTab(searchTab as any);
         }
     }, [searchTab]);
 
-    const handleTabChange = (tab: 'findings' | 'insights' | 'compliance' | 'ops') => {
+    const handleTabChange = (tab: 'findings' | 'exploits' | 'insights' | 'compliance' | 'ops') => {
         setActiveTab(tab);
         if (typeof window !== 'undefined') {
             const url = new URL(window.location.href);
@@ -222,7 +223,23 @@ export default function ScanDetailPage() {
                     </span>
                 </button>
 
-                {/* Tab 2: AI Security Briefing */}
+                {/* Tab 2: Exploit Intelligence */}
+                {findings.length > 0 && (
+                    <button
+                        type="button"
+                        onClick={() => handleTabChange('exploits')}
+                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none whitespace-nowrap shrink-0 ${
+                            activeTab === 'exploits'
+                                ? 'bg-[var(--accent-primary)] text-white shadow-sm shadow-[var(--accent-primary)]/25'
+                                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                        }`}
+                    >
+                        <Flame size={15} className={`shrink-0 ${activeTab === 'exploits' ? 'text-amber-200' : 'text-amber-400'}`} />
+                        <span>Exploit Intelligence</span>
+                    </button>
+                )}
+
+                {/* Tab 3: AI Security Briefing */}
                 {isCompleted && (
                     <button
                         type="button"
@@ -251,7 +268,7 @@ export default function ScanDetailPage() {
                     </button>
                 )}
 
-                {/* Tab 3: Compliance & Frameworks */}
+                {/* Tab 4: Compliance & Frameworks */}
                 {isCompleted && findings.length > 0 && (
                     <button
                         type="button"
@@ -276,7 +293,7 @@ export default function ScanDetailPage() {
                     </button>
                 )}
 
-                {/* Tab 4: Engines, Logs & Delta */}
+                {/* Tab 5: Engines, Logs & Delta */}
                 <button
                     type="button"
                     onClick={() => handleTabChange('ops')}
@@ -346,14 +363,21 @@ export default function ScanDetailPage() {
                 </div>
             )}
 
-            {/* ══ TAB 2: AI SECURITY BRIEFING ═══════════════════════════ */}
+            {/* ══ TAB 2: EXPLOIT INTELLIGENCE ═══════════════════════════ */}
+            {activeTab === 'exploits' && (
+                <div style={enterIn('slide-up', 250, 40)}>
+                    <ScanExploitsTab scan={scan} findings={findings} />
+                </div>
+            )}
+
+            {/* ══ TAB 3: AI SECURITY BRIEFING ═══════════════════════════ */}
             {activeTab === 'insights' && isCompleted && (
                 <div style={enterIn('slide-up', 250, 40)}>
                     <ScanInsightsCard scanId={scanId} initialInsights={scan.ai_insights ?? null} />
                 </div>
             )}
 
-            {/* ══ TAB 3: COMPLIANCE & FRAMEWORKS MATRIX ═════════════════ */}
+            {/* ══ TAB 4: COMPLIANCE & FRAMEWORKS MATRIX ═════════════════ */}
             {activeTab === 'compliance' && isCompleted && (
                 <div style={enterIn('slide-up', 250, 40)}>
                     <ScanComplianceCard scanId={scanId} findings={findings} />

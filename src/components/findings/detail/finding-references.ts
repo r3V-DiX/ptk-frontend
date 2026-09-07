@@ -44,6 +44,36 @@ export function extractReferencesAndResources(finding: Finding): ReferenceItem[]
         badgeColor: { text: 'var(--sev-high-text)', bg: 'var(--sev-high-bg)', border: 'var(--sev-high-border)' },
         description: 'Standardized vulnerability definition and CVE dictionary entry',
       });
+      addRef({
+        id: `edb-search-${cleanCve}`,
+        title: `Exploit-DB Weaponization (${cleanCve})`,
+        url: `https://www.exploit-db.com/search?cve=${cleanCve.replace('CVE-', '')}`,
+        category: 'advisory',
+        badge: 'Exploit-DB',
+        badgeColor: { text: '#818cf8', bg: 'rgba(99, 102, 241, 0.15)', border: 'rgba(99, 102, 241, 0.3)' },
+        description: 'Public Proof-of-Concept exploits and shellcode modules on Exploit-DB',
+      });
+    }
+  }
+
+  // 1.5 Verified Exploit-DB PoCs from finding intelligence
+  const meta = (finding.meta_info || (finding as any).metadata || {}) as Record<string, any>;
+  const exploitIntel = meta.exploit_intel;
+  if (exploitIntel?.exploits && Array.isArray(exploitIntel.exploits)) {
+    for (const exp of exploitIntel.exploits) {
+      if (exp.edb_id || exp.source_url) {
+        addRef({
+          id: `edb-verified-${exp.edb_id || exp.id}`,
+          title: `Exploit-DB PoC (EDB-${exp.edb_id || exp.id}) — ${exp.title || 'Verified Exploit'}`,
+          url: exp.source_url || `https://www.exploit-db.com/exploits/${exp.edb_id}`,
+          category: 'advisory',
+          badge: exp.is_cisa_kev ? 'CISA KEV' : 'Exploit-DB',
+          badgeColor: exp.is_cisa_kev
+            ? { text: '#ef4444', bg: 'rgba(239, 68, 68, 0.15)', border: 'rgba(239, 68, 68, 0.4)' }
+            : { text: '#818cf8', bg: 'rgba(99, 102, 241, 0.15)', border: 'rgba(99, 102, 241, 0.3)' },
+          description: `Platform: ${exp.platform || 'General'} · Type: ${exp.type || 'Remote'}`,
+        });
+      }
     }
   }
 
@@ -78,7 +108,6 @@ export function extractReferencesAndResources(finding: Finding): ReferenceItem[]
   }
 
   // 4. Meta Info Explicit References
-  const meta = finding.meta_info as Record<string, unknown> | null;
   if (meta?.references && Array.isArray(meta.references)) {
     for (let i = 0; i < meta.references.length; i++) {
       const r = meta.references[i];
