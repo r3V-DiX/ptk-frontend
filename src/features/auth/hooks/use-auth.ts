@@ -95,6 +95,7 @@ export function useAuth(): UseAuthReturn {
     const [sessionIds, setSessionIds] = useState(() => ({
         identityId: sessionStore.getIdentityId(),
         sessionId: sessionStore.getSessionId(),
+        bearerToken: sessionStore.getBearerToken(),
         activeOrgId: sessionStore.getActiveOrgId(),
         activeWorkspaceId: sessionStore.getActiveWorkspaceId(),
     }));
@@ -119,6 +120,7 @@ export function useAuth(): UseAuthReturn {
         setSessionIds({
             identityId: sessionStore.getIdentityId(),
             sessionId: sessionStore.getSessionId(),
+            bearerToken: sessionStore.getBearerToken(),
             activeOrgId: sessionStore.getActiveOrgId(),
             activeWorkspaceId: sessionStore.getActiveWorkspaceId(),
         });
@@ -515,7 +517,7 @@ export function useAuth(): UseAuthReturn {
         activeOrgId: sessionIds.activeOrgId,
         activeWorkspaceId: sessionIds.activeWorkspaceId,
         hasV2Session: Boolean(sessionIds.identityId && sessionIds.sessionId),
-        sessionToken: sessionStore.getBearerToken(),
+        sessionToken: sessionIds.bearerToken || sessionStore.getBearerToken(),
         switchOrganization,
         switchWorkspace,
         error,

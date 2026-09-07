@@ -33,6 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         auth.identityId,
         auth.sessionId,
         auth.hasV2Session,
+        auth.sessionToken,
     ]);
     return <AuthContext.Provider value={memoizedAuth}>{children}</AuthContext.Provider>;
 }
