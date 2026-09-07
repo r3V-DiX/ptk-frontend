@@ -225,78 +225,78 @@ export default function PlatformAdminFirmwarePage() {
       {/* ── KPI Summary Cards ─────────────────────────────────────────────────── */}
       <FirmwareKpis overview={overview} formatBytes={formatBytes} />
 
-      {/* ── Sub-Navigation Tabs ────────────────────────────────────────────────── */}
-      <div className="border-b border-[var(--border-subtle)] flex items-center gap-1">
+      {/* ── Sub-Navigation Tabs (Pill Segmented Control) ────────────────────── */}
+      <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[var(--bg-elevated)]/40 border border-[var(--border-subtle)]">
         <button
           onClick={() => setActiveTab('audits')}
-          className={`px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all border-b-2 flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'audits'
-              ? 'border-indigo-500 text-indigo-400 bg-indigo-500/5'
-              : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-xs border border-[var(--border-default)]'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/50'
           }`}
         >
-          <Layers size={15} />
-          Cluster Audits Queue
-          <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[var(--bg-elevated)] text-[var(--text-muted)]">
+          <Layers size={14} className={activeTab === 'audits' ? 'text-indigo-400' : ''} />
+          <span>Cluster Audits Queue</span>
+          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[var(--bg-elevated)] text-[var(--text-muted)]">
             {auditsData?.total ?? 0}
           </span>
         </button>
 
         <button
           onClick={() => setActiveTab('assets')}
-          className={`px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all border-b-2 flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'assets'
-              ? 'border-indigo-500 text-indigo-400 bg-indigo-500/5'
-              : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-xs border border-[var(--border-default)]'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/50'
           }`}
         >
-          <FolderArchive size={15} />
-          Global Assets Catalog
-          <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[var(--bg-elevated)] text-[var(--text-muted)]">
+          <FolderArchive size={14} className={activeTab === 'assets' ? 'text-blue-400' : ''} />
+          <span>Global Assets Catalog</span>
+          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[var(--bg-elevated)] text-[var(--text-muted)]">
             {assetsData?.total ?? 0}
           </span>
         </button>
 
         <button
           onClick={() => setActiveTab('findings')}
-          className={`px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all border-b-2 flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'findings'
-              ? 'border-indigo-500 text-indigo-400 bg-indigo-500/5'
-              : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-xs border border-[var(--border-default)]'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/50'
           }`}
         >
-          <ShieldAlert size={15} />
-          Vulnerabilities & Secrets
-          <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[var(--bg-elevated)] text-[var(--text-muted)]">
+          <ShieldAlert size={14} className={activeTab === 'findings' ? 'text-amber-400' : ''} />
+          <span>Vulnerabilities &amp; Secrets</span>
+          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[var(--bg-elevated)] text-[var(--text-muted)]">
             {findingsData?.total ?? 0}
           </span>
         </button>
 
         <button
           onClick={() => setActiveTab('sbom')}
-          className={`px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all border-b-2 flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'sbom'
-              ? 'border-indigo-500 text-indigo-400 bg-indigo-500/5'
-              : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-xs border border-[var(--border-default)]'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/50'
           }`}
         >
-          <Package size={15} />
-          Supply Chain (SBOM)
-          <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[var(--bg-elevated)] text-[var(--text-muted)]">
+          <Package size={14} className={activeTab === 'sbom' ? 'text-purple-400' : ''} />
+          <span>Supply Chain (SBOM)</span>
+          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[var(--bg-elevated)] text-[var(--text-muted)]">
             {sbomData?.total ?? 0}
           </span>
         </button>
 
         <button
           onClick={() => setActiveTab('system')}
-          className={`px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all border-b-2 flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'system'
-              ? 'border-indigo-500 text-indigo-400 bg-indigo-500/5'
-              : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-xs border border-[var(--border-default)]'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/50'
           }`}
         >
-          <Server size={15} />
-          Host Extractors & Storage Console
+          <Server size={14} className={activeTab === 'system' ? 'text-emerald-400' : ''} />
+          <span>Host Extractors &amp; Storage Console</span>
         </button>
       </div>
 

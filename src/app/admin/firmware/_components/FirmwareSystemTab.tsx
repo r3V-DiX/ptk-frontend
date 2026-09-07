@@ -16,8 +16,30 @@ export function FirmwareSystemTab({
   formatBytes,
   onOpenJanitor,
 }: FirmwareSystemTabProps) {
-  const allTools = ['binwalk', 'unsquashfs', 'sasquatch', 'ubi_reader', 'jefferson', 'cramfsck', 'checksec', 'trivy', '7z', 'cpio', 'tar'];
-  const availableCount = allTools.filter(t => systemStatus?.extractors?.available?.includes(t)).length;
+  const toolDefinitions = [
+    { key: 'binwalk', label: 'binwalk' },
+    { key: 'unsquashfs', label: 'unsquashfs' },
+    { key: 'sasquatch', label: 'sasquatch' },
+    { key: 'ubi_reader', label: 'ubi_reader' },
+    { key: 'jefferson', label: 'jefferson' },
+    { key: 'cramfs', label: 'cramfsck', aliases: ['cramfs', 'cramfsck'] },
+    { key: 'checksec', label: 'checksec' },
+    { key: 'trivy', label: 'trivy' },
+    { key: 'sevenzip', label: '7z', aliases: ['7z', 'sevenzip'] },
+    { key: 'cpio', label: 'cpio' },
+    { key: 'tar', label: 'tar' },
+  ];
+
+  const checkIsAvailable = (tool: { key: string; label: string; aliases?: string[] }) => {
+    const availList = systemStatus?.extractors?.available || [];
+    if (availList.includes(tool.key) || availList.includes(tool.label)) return true;
+    if (tool.aliases?.some(a => availList.includes(a))) return true;
+    const rawCap = systemStatus?.extractors as unknown as Record<string, unknown> | undefined;
+    if (rawCap?.[`${tool.key}_available`] === true) return true;
+    return false;
+  };
+
+  const availableCount = toolDefinitions.filter(checkIsAvailable).length;
 
   const freeStorageBytes = systemStatus?.storage?.volume_free_bytes ?? 0;
   const totalStorageVolBytes = systemStatus?.storage?.volume_total_bytes ?? 0;
@@ -47,12 +69,12 @@ export function FirmwareSystemTab({
               <div>
                 <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">Native Extractor Subsystems</h3>
                 <span className="text-xs text-[var(--text-muted)] font-mono">
-                  {availableCount} of {allTools.length} utilities verified on host path
+                  {availableCount} of {toolDefinitions.length} utilities verified on host path
                 </span>
               </div>
             </div>
 
-            {systemStatus?.extractors?.all_ready ? (
+            {availableCount === toolDefinitions.length ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-2xs">
                 <span className="size-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50" />
                 All Extractors Operational
@@ -60,17 +82,17 @@ export function FirmwareSystemTab({
             ) : (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs">
                 <span className="size-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50" />
-                Partial Fallbacks Active
+                Partial Fallbacks Active ({availableCount}/{toolDefinitions.length})
               </span>
             )}
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-            {allTools.map((tool) => {
-              const isAvail = systemStatus?.extractors?.available?.includes(tool);
+            {toolDefinitions.map((tool) => {
+              const isAvail = checkIsAvailable(tool);
               return (
                 <div
-                  key={tool}
+                  key={tool.key}
                   className={`p-3 rounded-xl border flex flex-col justify-between gap-1.5 transition-all ${
                     isAvail
                       ? 'bg-[var(--bg-elevated)]/60 border-[var(--border-subtle)] hover:border-emerald-500/40'
@@ -78,8 +100,8 @@ export function FirmwareSystemTab({
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-bold text-[var(--text-primary)]">{tool}</span>
-                    <span className={`size-2 rounded-full ${isAvail ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+                    <span className="font-mono text-xs font-bold text-[var(--text-primary)]">{tool.label}</span>
+                    <span className={`size-2 rounded-full ${isAvail ? 'bg-emerald-400 shadow-xs shadow-emerald-400/50' : 'bg-rose-400'}`} />
                   </div>
                   <span className={`text-[10px] font-mono font-semibold uppercase ${isAvail ? 'text-emerald-400' : 'text-rose-400'}`}>
                     {isAvail ? 'Online' : 'Missing'}
