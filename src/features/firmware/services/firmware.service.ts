@@ -566,7 +566,11 @@ export const firmwareService = {
    * Force re-synthesis of AI intelligence and attack chains using Claude Bedrock
    */
   async regenerateAIInsights(auditId: string): Promise<FirmwareAIInsight> {
-    const res = await apiClient.post<FirmwareAIInsight>(`/api/v2/firmware/audits/${auditId}/ai/generate`);
+    const res = await apiClient.post<FirmwareAIInsight>(
+      `/api/v2/firmware/audits/${auditId}/ai/generate`,
+      null,
+      { params: { force: true } }
+    );
     return res.data;
   },
 

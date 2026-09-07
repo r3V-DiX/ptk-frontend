@@ -481,6 +481,8 @@ export interface FirmwareAIInsight {
   remediation_blueprint: RemediationBlueprint;
   model_used: string;
   tokens_used: number;
+  cached?: boolean;
+  context_hash?: string;
   created_at?: string;
   updated_at?: string;
 }

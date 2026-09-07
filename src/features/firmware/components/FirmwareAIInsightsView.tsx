@@ -132,11 +132,16 @@ export function FirmwareAIInsightsView({
                 <span>{model_used || 'Claude Bedrock Intelligence'}</span>
               </span>
 
-              {tokens_used > 0 && (
+              {insights.cached ? (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                  <Zap size={12} className="text-cyan-400" />
+                  <span>Cached Intelligence • 0 Tokens</span>
+                </span>
+              ) : tokens_used > 0 ? (
                 <span className="text-[10px] font-mono text-[var(--text-muted)] bg-[var(--bg-elevated)] px-2 py-1 rounded-lg border border-[var(--border-subtle)]">
                   {tokens_used.toLocaleString()} tokens
                 </span>
-              )}
+              ) : null}
 
               <span
                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold tracking-wide uppercase shadow-xs ${
