@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Sparkles,
@@ -16,6 +17,7 @@ import {
   ShieldAlert,
   ChevronRight,
   MessageSquareCode,
+  Loader2,
 } from 'lucide-react';
 import { firmwareService } from '../services/firmware.service';
 import type { FirmwareAudit, FirmwareCopilotMessage } from '../types';
@@ -45,8 +47,34 @@ export function FirmwareCopilotDrawer({
   const [inputValue, setInputValue] = useState('');
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Keyboard navigation (ESC to close) and body scroll lock
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [isOpen, onClose]);
 
   // Initialize greeting and handle initial prompt
   useEffect(() => {
@@ -155,30 +183,33 @@ export function FirmwareCopilotDrawer({
     setMessages([]);
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end animate-in fade-in duration-200">
-      {/* Backdrop */}
+  const drawerContent = (
+    <div
+      role="presentation"
+      className="fixed inset-0 z-[1000] flex justify-end animate-in fade-in duration-200"
+    >
+      {/* Dark Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity cursor-pointer"
+        className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity cursor-pointer"
       />
 
       {/* Slide-over Drawer Panel */}
-      <div className="relative w-full max-w-2xl bg-[var(--bg-card)] border-l border-[var(--border-default)] shadow-2xl flex flex-col h-full z-10">
+      <div className="relative w-full max-w-2xl bg-[var(--bg-card)] border-l border-[var(--border-strong)] shadow-2xl flex flex-col h-full z-10 text-[var(--text-primary)]">
         {/* ── Drawer Header ─────────────────────────────────────────────────── */}
-        <div className="p-4 sm:p-5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/60 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="size-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-600/30">
+        <div className="p-4 sm:p-5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/70 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="size-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-indigo-600/30 border border-indigo-400/30">
               <Sparkles size={20} />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0 truncate">
+                <h3 className="text-base font-bold text-[var(--text-primary)] m-0 truncate">
                   Firmware Security Copilot
                 </h3>
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
                   Claude Bedrock
                 </span>
               </div>
@@ -188,7 +219,7 @@ export function FirmwareCopilotDrawer({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleResetChat}
@@ -197,11 +228,14 @@ export function FirmwareCopilotDrawer({
             >
               <RotateCcw size={16} />
             </button>
+            <span className="hidden sm:inline-block text-[10px] font-mono text-[var(--text-muted)] px-1.5 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)]">
+              ESC
+            </span>
             <button
               type="button"
               onClick={onClose}
-              title="Close Copilot"
-              className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent hover:border-[var(--border-default)] transition-colors cursor-pointer"
+              title="Close Copilot (Esc)"
+              className="size-8 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
             >
               <X size={18} />
             </button>
@@ -219,20 +253,20 @@ export function FirmwareCopilotDrawer({
                 className={`flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`}
               >
                 {!isUser && (
-                  <div className="size-8 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="size-8 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
                     <Bot size={16} />
                   </div>
                 )}
 
                 <div
-                  className={`max-w-[85%] rounded-2xl p-4 space-y-2 text-xs shadow-xs ${
+                  className={`max-w-[88%] rounded-2xl p-4 space-y-2 text-xs shadow-md ${
                     isUser
-                      ? 'bg-indigo-600 text-white font-medium'
+                      ? 'bg-indigo-600 text-white font-medium shadow-indigo-600/20'
                       : 'bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)]'
                   }`}
                 >
                   {/* Message Meta & Copy Header */}
-                  <div className="flex items-center justify-between gap-2 text-[10px] opacity-75 pb-1 border-b border-white/10 dark:border-slate-700/40">
+                  <div className="flex items-center justify-between gap-2 text-[10px] opacity-80 pb-1 border-b border-white/10 dark:border-slate-700/40">
                     <span className="font-mono">{msg.timestamp}</span>
 
                     {!isUser && (
@@ -245,7 +279,7 @@ export function FirmwareCopilotDrawer({
                         <button
                           type="button"
                           onClick={() => handleCopyText(msg.content, msg.id)}
-                          className="hover:opacity-100 transition-opacity cursor-pointer inline-flex items-center gap-1"
+                          className="hover:opacity-100 transition-opacity cursor-pointer inline-flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                         >
                           {copiedId === msg.id ? (
                             <Check size={11} className="text-emerald-400" />
@@ -294,10 +328,10 @@ export function FirmwareCopilotDrawer({
                             key={i}
                             type="button"
                             onClick={() => handleSendMessage(chip)}
-                            className="text-left text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] hover:border-indigo-500/40 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer flex items-center justify-between gap-2"
+                            className="text-left text-[11px] font-medium px-3 py-2 rounded-xl bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] hover:border-indigo-500/40 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer flex items-center justify-between gap-2"
                           >
                             <span>{chip}</span>
-                            <ChevronRight size={12} className="text-[var(--text-muted)] shrink-0" />
+                            <ChevronRight size={13} className="text-[var(--text-muted)] shrink-0" />
                           </button>
                         ))}
                       </div>
@@ -317,9 +351,9 @@ export function FirmwareCopilotDrawer({
           {loading && (
             <div className="flex gap-3 justify-start items-center">
               <div className="size-8 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center shrink-0">
-                <Bot size={16} className="animate-spin" />
+                <Loader2 size={16} className="animate-spin text-indigo-400" />
               </div>
-              <div className="rounded-2xl p-4 bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center gap-2">
+              <div className="rounded-2xl p-3.5 bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center gap-2">
                 <div className="size-2 rounded-full bg-indigo-500 animate-bounce" />
                 <div className="size-2 rounded-full bg-indigo-500 animate-bounce [animation-delay:0.2s]" />
                 <div className="size-2 rounded-full bg-indigo-500 animate-bounce [animation-delay:0.4s]" />
@@ -335,13 +369,13 @@ export function FirmwareCopilotDrawer({
 
         {/* ── Suggested Prompt Chips Toolbar ───────────────────────────────── */}
         {messages.length <= 2 && (
-          <div className="px-4 py-2 bg-[var(--bg-elevated)]/40 border-t border-[var(--border-default)] flex items-center gap-1.5 overflow-x-auto shrink-0 scrollbar-none">
+          <div className="px-4 py-2.5 bg-[var(--bg-elevated)]/50 border-t border-[var(--border-default)] flex items-center gap-2 overflow-x-auto shrink-0 scrollbar-none">
             {DEFAULT_PROMPT_CHIPS.map((chip, idx) => (
               <button
                 key={idx}
                 type="button"
                 onClick={() => handleSendMessage(chip)}
-                className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap transition-colors cursor-pointer shrink-0"
+                className="px-3 py-1.5 rounded-xl bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap transition-colors cursor-pointer shrink-0"
               >
                 {chip}
               </button>
@@ -359,7 +393,7 @@ export function FirmwareCopilotDrawer({
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Ask about vulnerabilities, Ghidra decompilation, compiler flags, or attack mitigation..."
-              className="w-full px-4 py-3 text-xs bg-transparent text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none resize-none"
+              className="w-full px-4 py-3 text-xs bg-transparent text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none resize-none font-sans"
             />
 
             <div className="px-3 pb-2.5 flex items-center justify-between">
@@ -371,7 +405,7 @@ export function FirmwareCopilotDrawer({
                 type="button"
                 onClick={() => handleSendMessage()}
                 disabled={!inputValue.trim() || loading}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-all shadow-xs shadow-indigo-600/25 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-all shadow-md shadow-indigo-600/30 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <span>Send</span>
                 <Send size={12} />
@@ -382,4 +416,6 @@ export function FirmwareCopilotDrawer({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(drawerContent, document.body) : null;
 }

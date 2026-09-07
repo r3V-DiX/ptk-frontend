@@ -81,6 +81,7 @@ export default function FirmwareAssetsPage() {
         description="Permanently delete this firmware image from the secure vault. All associated rootfs workspaces, checksec mitigations, CVE SBOM records, and compliance evaluation findings will also be purged."
         itemName={assetToDelete?.original_filename || assetToDelete?.filename}
         itemSubtitle={`Asset ID: ${assetToDelete?.id}`}
+        architecture={assetToDelete?.architecture}
         confirmLabel="Delete Asset"
       />
     </div>

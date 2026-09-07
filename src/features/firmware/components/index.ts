@@ -20,4 +20,5 @@ export * from './FirmwareCopilotDrawer';
 export * from './FirmwareScoreGauge';
 export * from './FirmwareScoreBreakdown';
 export * from './FirmwareRemediationSimulator';
+export * from './FirmwareModalWrapper';
 
