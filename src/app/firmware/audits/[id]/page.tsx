@@ -26,6 +26,7 @@ import {
   FirmwareAuditHeader,
   FirmwareAuditKpiCards,
   FirmwareLogsView,
+  FirmwareReportModal,
   type AuditDetailTab,
 } from '@/features/firmware/components';
 
@@ -169,7 +170,7 @@ export default function FirmwareAuditDetailPage() {
     [auditId, router, searchParams]
   );
 
-  const { audit, loading: auditLoading, isStreaming, refetch: refetchAudit } = useFirmwareAudit(auditId, { poll: true, stream: true });
+  const { audit, loading: auditLoading, isStreaming, connectionMode, refetch: refetchAudit } = useFirmwareAudit(auditId, { poll: true, stream: true });
   const { entropy, loading: entropyLoading, refetch: refetchEntropy } = useFirmwareEntropy(auditId);
   const { findings, loading: findingsLoading, refetch: refetchFindings } = useFirmwareFindings(auditId);
   const { mitigations, loading: mitigationsLoading, refetch: refetchMitigations } = useFirmwareMitigations(auditId);
@@ -202,8 +203,10 @@ export default function FirmwareAuditDetailPage() {
     }
   }, [audit?.status, refetchEntropy, refetchFindings, refetchMitigations, refetchSbom, refetchInsights]);
 
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+
   const handleOpenReport = () => {
-    firmwareService.downloadReport(auditId, 'html');
+    setIsReportModalOpen(true);
   };
 
   const handleDownloadRootfs = () => {
@@ -256,7 +259,12 @@ export default function FirmwareAuditDetailPage() {
 
       {/* ── 2. Live Execution Status View (If running) ─────────────────── */}
       {audit && (audit.status === 'extracting' || audit.status === 'analyzing' || audit.status === 'pending') && (
-        <FirmwareLiveExecutionView audit={audit} isStreaming={isStreaming} onRefresh={refetchAudit} />
+        <FirmwareLiveExecutionView
+          audit={audit}
+          isStreaming={isStreaming}
+          connectionMode={connectionMode}
+          onRefresh={refetchAudit}
+        />
       )}
 
       {/* ── 3. High-Impact KPI Posture Metric Cards ────────────────────── */}
@@ -344,6 +352,14 @@ export default function FirmwareAuditDetailPage() {
           initialPrompt={copilotInitialPrompt}
         />
       )}
+
+      {/* ── 6. In-App Executive Report Modal ──────────────────────────── */}
+      <FirmwareReportModal
+        auditId={auditId}
+        open={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        asset={asset}
+      />
     </div>
   );
 }

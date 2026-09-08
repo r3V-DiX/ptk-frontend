@@ -20,7 +20,12 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
-import { FirmwareEmptyState, FirmwareUploadModal } from '@/features/firmware/components';
+import {
+  FirmwareEmptyState,
+  FirmwareUploadModal,
+  FirmwareReportStats,
+  FirmwareReportModal,
+} from '@/features/firmware/components';
 import type { FirmwareAudit, FirmwareAsset } from '@/features/firmware/types';
 
 export default function ReportsPage() {
@@ -28,6 +33,11 @@ export default function ReportsPage() {
   const [assets, setAssets] = useState<FirmwareAsset[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [selectedGrade, setSelectedGrade] = useState<string>('ALL');
+  const [selectedArch, setSelectedArch] = useState<string>('ALL');
+  const [sortBy, setSortBy] = useState<'date' | 'score' | 'findings'>('date');
+  const [previewAuditId, setPreviewAuditId] = useState<string | null>(null);
+  const [previewAsset, setPreviewAsset] = useState<FirmwareAsset | null>(null);
   const [downloading, setDownloading] = useState<Record<string, boolean>>({});
   const [downloadingAll, setDownloadingAll] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -106,11 +116,18 @@ export default function ReportsPage() {
     }
   };
 
+  const availableArchs = useMemo(() => {
+    const s = new Set<string>();
+    assets.forEach((a) => {
+      if (a.architecture && a.architecture !== 'Unknown') s.add(a.architecture);
+    });
+    return Array.from(s);
+  }, [assets]);
+
   const filteredAudits = useMemo(() => {
     const q = search.toLowerCase().trim();
-    if (!q) return audits;
 
-    return audits.filter((audit) => {
+    const filtered = audits.filter((audit) => {
       const asset = audit.asset || assetMap.get(audit.asset_id);
       const auditId = audit.id.toLowerCase();
       const vendor = (asset?.vendor || '').toLowerCase();
@@ -119,16 +136,52 @@ export default function ReportsPage() {
       const filename = (asset?.filename || asset?.original_filename || '').toLowerCase();
       const arch = (asset?.architecture || '').toLowerCase();
 
-      return (
+      const matchesQuery =
+        !q ||
         auditId.includes(q) ||
         vendor.includes(q) ||
         model.includes(q) ||
         version.includes(q) ||
         filename.includes(q) ||
-        arch.includes(q)
-      );
+        arch.includes(q);
+
+      if (!matchesQuery) return false;
+
+      // Grade filter
+      if (selectedGrade !== 'ALL') {
+        const secScore = audit.security_score ?? Math.max(0, 100 - (audit.risk_score || 0));
+        const secGrade =
+          audit.security_grade ||
+          (secScore >= 95 ? 'A+' : secScore >= 85 ? 'A' : secScore >= 70 ? 'B' : secScore >= 55 ? 'C' : secScore >= 40 ? 'D' : 'F');
+        if (selectedGrade === 'A' && !(secGrade === 'A+' || secGrade === 'A')) return false;
+        if (selectedGrade !== 'A' && secGrade !== selectedGrade) return false;
+      }
+
+      // Architecture filter
+      if (selectedArch !== 'ALL') {
+        if ((asset?.architecture || '') !== selectedArch) return false;
+      }
+
+      return true;
     });
-  }, [audits, assetMap, search]);
+
+    // Sorting
+    filtered.sort((a, b) => {
+      if (sortBy === 'score') {
+        const scoreA = a.security_score ?? Math.max(0, 100 - (a.risk_score || 0));
+        const scoreB = b.security_score ?? Math.max(0, 100 - (b.risk_score || 0));
+        return scoreB - scoreA;
+      }
+      if (sortBy === 'findings') {
+        return (b.total_findings || 0) - (a.total_findings || 0);
+      }
+      const dateA = a.completed_at ? new Date(a.completed_at).getTime() : 0;
+      const dateB = b.completed_at ? new Date(b.completed_at).getTime() : 0;
+      return dateB - dateA;
+    });
+
+    return filtered;
+  }, [audits, assetMap, search, selectedGrade, selectedArch, sortBy]);
 
   const formatFileSize = (bytes?: number) => {
     if (!bytes) return '—';
@@ -182,17 +235,68 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      {/* ── 2. Filter & Search Toolbar ──────────────────────────────────── */}
-      <div className="p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
+      {/* ── 2. Analytics KPI Stats Row ─────────────────────────────────── */}
+      <FirmwareReportStats audits={audits} loading={loading} />
+
+      {/* ── 3. Filter & Search Toolbar ──────────────────────────────────── */}
+      <div className="p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 flex-wrap">
+        <div className="relative flex-1 min-w-[260px] max-w-md">
           <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             type="text"
             placeholder="Search by vendor, model, firmware filename, or audit ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors"
+            className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors font-mono"
           />
+        </div>
+
+        {/* Grade, Architecture & Sorting controls */}
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Grade Filter */}
+          <div className="flex items-center gap-1 bg-[var(--bg-elevated)] p-1 rounded-xl border border-[var(--border-default)] text-xs font-mono">
+            {['ALL', 'A', 'B', 'C', 'D', 'F'].map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setSelectedGrade(g)}
+                className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  selectedGrade === g
+                    ? 'bg-indigo-500 text-white shadow-2xs'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {g === 'A' ? 'A / A+' : g}
+              </button>
+            ))}
+          </div>
+
+          {/* Architecture Filter */}
+          {availableArchs.length > 0 && (
+            <select
+              value={selectedArch}
+              onChange={(e) => setSelectedArch(e.target.value)}
+              className="px-3 py-1.5 text-xs font-mono rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 cursor-pointer"
+            >
+              <option value="ALL">All Architectures</option>
+              {availableArchs.map((arch) => (
+                <option key={arch} value={arch}>
+                  {arch}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {/* Sort By */}
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as any)}
+            className="px-3 py-1.5 text-xs font-mono rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 cursor-pointer"
+          >
+            <option value="date">Sort: Newest First</option>
+            <option value="score">Sort: Highest Posture</option>
+            <option value="findings">Sort: Most Findings</option>
+          </select>
         </div>
 
         <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] font-mono">
@@ -370,19 +474,33 @@ export default function ReportsPage() {
                           </div>
                         </td>
 
-                        {/* Available Exports */}
+                        {/* Available Exports & In-App Preview */}
                         <td className="py-4 px-5 text-right">
                           <div className="flex items-center justify-end gap-2 flex-wrap">
+                            {/* In-App Interactive Report Preview */}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPreviewAuditId(a.id);
+                                setPreviewAsset(asset || null);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-bold text-white bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 rounded-xl transition-all shadow-md shadow-indigo-500/20 cursor-pointer"
+                              title="Open interactive in-app executive scorecard & compliance review"
+                            >
+                              <FileText size={13} />
+                              <span>Preview Report</span>
+                            </button>
+
                             {/* Full Deliverable ZIP Bundle */}
                             <button
                               type="button"
                               onClick={() => handleDownloadBundle(a.id)}
                               disabled={isBundleDownloading}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-purple-400 hover:text-purple-300 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/25 rounded-xl transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-bold text-purple-400 hover:text-purple-300 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/25 rounded-xl transition-all shadow-2xs cursor-pointer disabled:opacity-50"
                               title="Download complete ZIP package containing HTML report, CycloneDX 1.5, SPDX 2.3 & compliance matrices"
                             >
                               <Archive size={13} className={isBundleDownloading ? 'animate-spin' : ''} />
-                              <span>Complete Bundle (ZIP)</span>
+                              <span>Bundle (ZIP)</span>
                             </button>
 
                             {/* HTML Summary */}
@@ -390,11 +508,11 @@ export default function ReportsPage() {
                               type="button"
                               onClick={() => handleDownload(a.id, 'html')}
                               disabled={isHtmlDownloading}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/25 rounded-xl transition-all shadow-2xs cursor-pointer disabled:opacity-50"
-                              title="Open interactive HTML audit summary report"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono font-bold text-indigo-400 hover:text-indigo-300 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] rounded-xl transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                              title="Open standalone HTML report"
                             >
                               <ExternalLink size={13} className={isHtmlDownloading ? 'animate-spin' : ''} />
-                              <span>Executive HTML</span>
+                              <span>HTML</span>
                             </button>
 
                             {/* CycloneDX 1.5 */}
@@ -402,7 +520,7 @@ export default function ReportsPage() {
                               type="button"
                               onClick={() => handleDownload(a.id, 'cyclonedx')}
                               disabled={isCycloneDownloading}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 rounded-xl transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono font-bold text-emerald-400 hover:text-emerald-300 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] rounded-xl transition-all shadow-2xs cursor-pointer disabled:opacity-50"
                               title="Download CycloneDX 1.5 JSON SBOM"
                             >
                               <Download size={13} className={isCycloneDownloading ? 'animate-spin' : ''} />
@@ -414,11 +532,11 @@ export default function ReportsPage() {
                               type="button"
                               onClick={() => handleDownload(a.id, 'spdx')}
                               disabled={isSpdxDownloading}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-blue-400 hover:text-blue-300 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/25 rounded-xl transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono font-bold text-blue-400 hover:text-blue-300 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] rounded-xl transition-all shadow-2xs cursor-pointer disabled:opacity-50"
                               title="Download SPDX 2.3 JSON SBOM package"
                             >
                               <Download size={13} className={isSpdxDownloading ? 'animate-spin' : ''} />
-                              <span>SPDX 2.3</span>
+                              <span>SPDX</span>
                             </button>
                           </div>
                         </td>
@@ -431,6 +549,17 @@ export default function ReportsPage() {
           </div>
         </div>
       )}
+
+      {/* Interactive Report Preview Modal */}
+      <FirmwareReportModal
+        auditId={previewAuditId}
+        open={Boolean(previewAuditId)}
+        onClose={() => {
+          setPreviewAuditId(null);
+          setPreviewAsset(null);
+        }}
+        asset={previewAsset}
+      />
 
       {/* Upload Modal */}
       <FirmwareUploadModal

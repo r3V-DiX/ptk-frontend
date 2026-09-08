@@ -29,6 +29,8 @@ interface DashboardHeaderProps {
   onRefresh: () => void;
   isLoading: boolean;
   updatedString: string;
+  isLive?: boolean;
+  lastStreamAt?: Date | null;
 }
 
 export function DashboardHeader({
@@ -42,6 +44,8 @@ export function DashboardHeader({
   onRefresh,
   isLoading,
   updatedString,
+  isLive,
+  lastStreamAt,
 }: DashboardHeaderProps) {
   const s = (status || 'healthy').toLowerCase();
   const isHealthy = s === 'healthy';
@@ -66,7 +70,7 @@ export function DashboardHeader({
               Root Realm
             </span>
 
-            <div className="flex items-center pl-1">
+            <div className="flex items-center gap-2 pl-1">
               {isHealthy ? (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
                   <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50 animate-pulse" />
@@ -82,6 +86,18 @@ export function DashboardHeader({
                   <span className="size-2 rounded-full bg-rose-400 shadow-sm shadow-rose-400/50" />
                   Cluster Alert
                 </span>
+              )}
+              {isLive !== undefined && (
+                isLive ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-2xs" title={lastStreamAt ? `Last streamed update: ${lastStreamAt.toLocaleTimeString()}` : 'Live WebSocket Stream Active'}>
+                    <span className="size-2 rounded-full bg-emerald-400 animate-pulse shadow-sm shadow-emerald-400/50" />
+                    <span>Live Stream</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]" title="Connecting to WebSocket stream...">
+                    <span>Polling Mode</span>
+                  </span>
+                )
               )}
             </div>
           </div>
@@ -100,6 +116,12 @@ export function DashboardHeader({
             </span>
             <span>·</span>
             <span>Updated {updatedString}</span>
+            {isLive && lastStreamAt && (
+              <>
+                <span>·</span>
+                <span className="text-emerald-400 font-semibold">Stream: {lastStreamAt.toLocaleTimeString()}</span>
+              </>
+            )}
           </p>
         </div>
 

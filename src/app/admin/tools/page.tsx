@@ -14,6 +14,7 @@ import {
   usePlatformTools,
   useUpdatePlatformTool,
 } from '@/features/platform-admin/hooks/use-platform-admin';
+import { useAdminLiveRunners } from '@/features/platform-admin/hooks/use-admin-live-stream';
 import type { PlatformToolConfig } from '@/features/platform-admin/types';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/contexts/toast-context';
@@ -27,6 +28,9 @@ export default function AdminToolsPage() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive' | 'maintenance'>('all');
+
+  // Live WebSocket Docker Runner Telemetry stream
+  const { isLive: isWsLive, lastEventAt } = useAdminLiveRunners();
 
   const { data: tools, isLoading, error, refetch, isFetching, dataUpdatedAt } = usePlatformTools();
   const updateToolMutation = useUpdatePlatformTool();
@@ -187,6 +191,28 @@ export default function AdminToolsPage() {
 
         {/* Polling & Refresh Controls */}
         <div className="flex items-center gap-3 self-start lg:self-auto shrink-0 pt-1 lg:pt-0">
+          {/* Live WebSocket Stream Badge */}
+          {isWsLive ? (
+            <div
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-500/25 bg-indigo-500/10 text-indigo-400 text-xs font-semibold shadow-2xs cursor-default"
+              title={lastEventAt ? `Live WebSocket Connected (Last Event: ${lastEventAt.toLocaleTimeString()})` : 'Live WebSocket Connected'}
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
+              </span>
+              <span>Live Stream</span>
+            </div>
+          ) : (
+            <div
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-muted)] text-xs font-semibold shadow-2xs cursor-default"
+              title="WebSocket disconnected, polling fallback active"
+            >
+              <span className="size-2 rounded-full bg-[var(--text-muted)]" />
+              <span>Stream Offline</span>
+            </div>
+          )}
+
           <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer bg-[var(--bg-elevated)] px-3 py-2.5 border border-[var(--border-default)] rounded-xl shadow-2xs hover:bg-[var(--bg-hover)] transition-colors">
             <input
               type="checkbox"
@@ -196,7 +222,7 @@ export default function AdminToolsPage() {
             />
             <span className="flex items-center gap-1.5">
               <Radio size={13} className={autoRefresh ? 'text-emerald-500 animate-pulse' : 'text-[var(--text-muted)]'} />
-              <span>Auto-poll (15s)</span>
+              <span>Auto-poll ({isWsLive ? '60s' : '15s'})</span>
             </span>
           </label>
 

@@ -28,8 +28,10 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { usePlatformScans, usePlatformHealth } from '@/features/platform-admin/hooks/use-platform-admin';
+import { useAdminLiveScans } from '@/features/platform-admin/hooks/use-admin-live-stream';
 import type { PlatformScanItem } from '@/features/platform-admin/types';
 import CountUp from '@/components/ui/CountUp';
+import { Wifi, WifiOff } from 'lucide-react';
 
 function StatusIndicator({
   status,
@@ -116,6 +118,9 @@ export default function AdminScansPage() {
   const [showQueueDetails, setShowQueueDetails] = useState(true);
   const limit = 20;
 
+  // 0. Real-Time WebSocket live streaming
+  const { isConnected: isWsLive, lastEventAt } = useAdminLiveScans();
+
   // 1. Scans query
   const {
     data: scansData,
@@ -132,7 +137,7 @@ export default function AdminScansPage() {
       limit,
       offset: page * limit,
     },
-    { refetchInterval: autoRefresh ? 10_000 : false }
+    { refetchInterval: autoRefresh ? (isWsLive ? 60_000 : 10_000) : false }
   );
 
   // 2. Health & Queue telemetry query
@@ -204,8 +209,20 @@ export default function AdminScansPage() {
             </h1>
 
             {/* Standardized header status badge */}
-            <div className="flex items-center pl-1">
+            <div className="flex items-center gap-2 pl-1">
               <StatusIndicator status={runningScans > 0 ? 'running' : 'healthy'} />
+              {isWsLive ? (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-2xs" title={lastEventAt ? `Last streamed event: ${lastEventAt.toLocaleTimeString()}` : 'WebSocket Stream Connected'}>
+                  <span className="size-2 rounded-full bg-emerald-400 animate-pulse shadow-sm shadow-emerald-400/50" />
+                  <Wifi size={12} className="text-emerald-400" />
+                  <span>Live Stream</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]" title="Connecting to WebSocket stream...">
+                  <WifiOff size={12} />
+                  <span>Polling Mode</span>
+                </span>
+              )}
             </div>
           </div>
 
@@ -217,6 +234,12 @@ export default function AdminScansPage() {
             <span>Active Worker: <strong className="text-[var(--text-primary)] font-semibold">{workerStatus}</strong></span>
             <span>·</span>
             <span>Updated {updatedString}</span>
+            {isWsLive && lastEventAt && (
+              <>
+                <span>·</span>
+                <span className="text-emerald-400 font-semibold">Event: {lastEventAt.toLocaleTimeString()}</span>
+              </>
+            )}
           </p>
         </div>
 

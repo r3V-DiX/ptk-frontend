@@ -19,6 +19,7 @@ interface ExecutionStatusHeaderProps {
   elapsedSeconds: number;
   progress: number;
   currentStageName: string;
+  connectionMode?: 'ws' | 'sse' | 'polling' | 'idle';
 }
 
 export function ExecutionStatusHeader({
@@ -27,6 +28,7 @@ export function ExecutionStatusHeader({
   elapsedSeconds,
   progress,
   currentStageName,
+  connectionMode = 'ws',
 }: ExecutionStatusHeaderProps) {
   const isCompleted = audit?.status === 'completed';
   const isFailed = audit?.status === 'failed';
@@ -62,7 +64,19 @@ export function ExecutionStatusHeader({
                   }`}
                 />
               </span>
-              <span>{isStreaming ? 'LIVE SSE STREAM' : 'LIVE TELEMETRY HUB'}</span>
+              <span>
+                {isCompleted
+                  ? 'AUDIT COMPLETE'
+                  : isFailed
+                  ? 'AUDIT FAILED'
+                  : connectionMode === 'ws'
+                  ? 'WEBSOCKET (LIVE)'
+                  : connectionMode === 'sse'
+                  ? 'SSE (LIVE)'
+                  : isStreaming
+                  ? 'LIVE STREAM'
+                  : 'POLLING (FALLBACK)'}
+              </span>
             </div>
 
             <span className="text-xs font-mono text-[var(--text-muted)]">

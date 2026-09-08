@@ -9,12 +9,14 @@ import { ExecutionTelemetryConsole } from './ExecutionTelemetryConsole';
 export interface FirmwareLiveExecutionViewProps {
   audit: FirmwareAudit | null;
   isStreaming?: boolean;
+  connectionMode?: 'ws' | 'sse' | 'polling' | 'idle';
   onRefresh?: () => void;
 }
 
 export function FirmwareLiveExecutionView({
   audit,
   isStreaming = false,
+  connectionMode = 'ws',
 }: FirmwareLiveExecutionViewProps) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
@@ -78,6 +80,7 @@ export function FirmwareLiveExecutionView({
         elapsedSeconds={elapsedSeconds}
         progress={progress}
         currentStageName={currentStageName}
+        connectionMode={connectionMode}
       />
 
       <ExecutionStagePipeline

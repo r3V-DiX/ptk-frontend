@@ -4,7 +4,8 @@
  * React hooks for data fetching, live audit polling, and mutations in the Firmware Lab.
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useWebSocket } from '@/contexts/websocket-context';
 import { firmwareService } from '../services/firmware.service';
 import type {
   FirmwareAsset,
@@ -76,6 +77,9 @@ export function useFirmwareAudit(auditId?: string, options: { poll?: boolean; st
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [connectionMode, setConnectionMode] = useState<'ws' | 'sse' | 'polling' | 'idle'>('idle');
+
+  const { subscribe, isConnected } = useWebSocket();
 
   const fetchAudit = useCallback(async () => {
     if (!auditId) return;
@@ -94,12 +98,13 @@ export function useFirmwareAudit(auditId?: string, options: { poll?: boolean; st
     fetchAudit();
   }, [fetchAudit]);
 
-  // Real-Time Server-Sent Events (SSE) Stream with graceful fallback
+  // Real-Time Telemetry: WebSocket (Primary) -> SSE (Secondary Fallback) -> Polling (Final Fallback)
   useEffect(() => {
     if (!auditId) return;
     const isTerminal = audit?.status === 'completed' || audit?.status === 'failed' || audit?.status === 'cancelled';
     if (isTerminal) {
       setIsStreaming(false);
+      setConnectionMode('idle');
       return;
     }
 
@@ -109,94 +114,135 @@ export function useFirmwareAudit(auditId?: string, options: { poll?: boolean; st
 
     let eventSource: EventSource | null = null;
     let fallbackTimer: NodeJS.Timeout | null = null;
+    let unsubWs: (() => void) | null = null;
 
     const startPollingFallback = () => {
+      setConnectionMode('polling');
       if (options.poll === false || fallbackTimer) return;
       fallbackTimer = setInterval(() => {
         fetchAudit();
       }, 2500);
     };
 
-    try {
-      const streamUrl = firmwareService.getAuditStreamUrl(auditId);
-      eventSource = new EventSource(streamUrl, { withCredentials: true });
+    const startSseFallback = () => {
+      try {
+        setConnectionMode('sse');
+        const streamUrl = firmwareService.getAuditStreamUrl(auditId);
+        eventSource = new EventSource(streamUrl, { withCredentials: true });
 
-      eventSource.onopen = () => {
-        setIsStreaming(true);
-        if (fallbackTimer) {
-          clearInterval(fallbackTimer);
-          fallbackTimer = null;
-        }
-      };
+        eventSource.onopen = () => {
+          setIsStreaming(true);
+          if (fallbackTimer) {
+            clearInterval(fallbackTimer);
+            fallbackTimer = null;
+          }
+        };
 
-      eventSource.addEventListener('snapshot', (event: MessageEvent) => {
-        try {
-          const snapshot = JSON.parse(event.data);
-          setAudit((prev) => (prev ? { ...prev, ...snapshot } : snapshot));
-        } catch {
-          // Ignored
-        }
-      });
+        eventSource.addEventListener('snapshot', (event: MessageEvent) => {
+          try {
+            const snapshot = JSON.parse(event.data);
+            setAudit((prev) => (prev ? { ...prev, ...snapshot } : snapshot));
+          } catch {}
+        });
 
-      eventSource.addEventListener('stage_change', (event: MessageEvent) => {
-        try {
-          const data = JSON.parse(event.data);
+        eventSource.addEventListener('stage_change', (event: MessageEvent) => {
+          try {
+            const data = JSON.parse(event.data);
+            setAudit((prev) => (prev ? { ...prev, ...data } : prev));
+          } catch {}
+        });
+
+        eventSource.addEventListener('log', (event: MessageEvent) => {
+          try {
+            const logEntry = JSON.parse(event.data);
+            setAudit((prev) => {
+              if (!prev) return prev;
+              const existingLogs = prev.execution_logs || [];
+              return {
+                ...prev,
+                execution_logs: [...existingLogs, logEntry],
+              };
+            });
+          } catch {}
+        });
+
+        eventSource.addEventListener('completed', (event: MessageEvent) => {
+          try {
+            const data = JSON.parse(event.data);
+            setAudit((prev) => (prev ? { ...prev, ...data, status: 'completed' } : prev));
+          } catch {
+            fetchAudit();
+          }
+          setIsStreaming(false);
+          eventSource?.close();
+        });
+
+        eventSource.addEventListener('failed', (event: MessageEvent) => {
+          try {
+            const data = JSON.parse(event.data);
+            setAudit((prev) => (prev ? { ...prev, ...data, status: 'failed' } : prev));
+          } catch {
+            fetchAudit();
+          }
+          setIsStreaming(false);
+          eventSource?.close();
+        });
+
+        eventSource.onerror = () => {
+          setIsStreaming(false);
+          eventSource?.close();
+          startPollingFallback();
+        };
+      } catch {
+        setIsStreaming(false);
+        startPollingFallback();
+      }
+    };
+
+    // 1. If WebSocket is connected, subscribe to firmware channel
+    if (isConnected) {
+      setConnectionMode('ws');
+      setIsStreaming(true);
+      unsubWs = subscribe(`firmware:${auditId}`, (payload: any) => {
+        if (!payload) return;
+        // Support both direct payloads and ws_manager wrapped notifications {event: "notification", data: {event: ...}}
+        const rawData = payload.data !== undefined ? payload.data : payload;
+        const eventName = (typeof rawData === 'object' && rawData?.event) ? rawData.event : payload.event;
+        const data = (typeof rawData === 'object' && rawData?.data !== undefined) ? rawData.data : rawData;
+
+        if (eventName === 'stage_change') {
           setAudit((prev) => (prev ? { ...prev, ...data } : prev));
-        } catch {
-          // Ignored
-        }
-      });
-
-      eventSource.addEventListener('log', (event: MessageEvent) => {
-        try {
-          const logEntry = JSON.parse(event.data);
+        } else if (eventName === 'log') {
           setAudit((prev) => {
             if (!prev) return prev;
             const existingLogs = prev.execution_logs || [];
             return {
               ...prev,
-              execution_logs: [...existingLogs, logEntry],
+              execution_logs: [...existingLogs, data],
             };
           });
-        } catch {
-          // Ignored
-        }
-      });
-
-      eventSource.addEventListener('completed', (event: MessageEvent) => {
-        try {
-          const data = JSON.parse(event.data);
+        } else if (eventName === 'completed') {
           setAudit((prev) => (prev ? { ...prev, ...data, status: 'completed' } : prev));
-        } catch {
+          setIsStreaming(false);
           fetchAudit();
-        }
-        setIsStreaming(false);
-        eventSource?.close();
-      });
-
-      eventSource.addEventListener('failed', (event: MessageEvent) => {
-        try {
-          const data = JSON.parse(event.data);
-          setAudit((prev) => (prev ? { ...prev, ...data, status: 'failed' } : prev));
-        } catch {
+        } else if (eventName === 'failed' || eventName === 'cancelled') {
+          setAudit((prev) => (prev ? { ...prev, ...data, status: eventName } : prev));
+          setIsStreaming(false);
           fetchAudit();
+        } else if (eventName === 'snapshot') {
+          setAudit((prev) => (prev ? { ...prev, ...data } : data));
         }
-        setIsStreaming(false);
-        eventSource?.close();
       });
-
-      eventSource.onerror = () => {
-        setIsStreaming(false);
-        eventSource?.close();
-        startPollingFallback();
-      };
-    } catch {
-      setIsStreaming(false);
-      startPollingFallback();
+    } else {
+      // 2. WebSocket not active/supported; fall back to SSE
+      startSseFallback();
     }
 
     return () => {
       setIsStreaming(false);
+      if (unsubWs) {
+        unsubWs();
+      }
       if (eventSource) {
         eventSource.close();
       }
@@ -204,9 +250,9 @@ export function useFirmwareAudit(auditId?: string, options: { poll?: boolean; st
         clearInterval(fallbackTimer);
       }
     };
-  }, [auditId, audit?.status, options.stream, options.poll, fetchAudit]);
+  }, [auditId, audit?.status, options.stream, options.poll, isConnected, subscribe, fetchAudit]);
 
-  return { audit, loading, error, isStreaming, refetch: fetchAudit };
+  return { audit, loading, error, isStreaming, connectionMode, refetch: fetchAudit };
 }
 
 export function useFirmwareEntropy(auditId?: string) {

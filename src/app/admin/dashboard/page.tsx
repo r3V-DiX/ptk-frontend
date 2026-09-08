@@ -14,6 +14,7 @@ import {
   usePlatformTools,
   usePlatformPlans,
 } from '@/features/platform-admin/hooks/use-platform-admin';
+import { useAdminLiveHealth, useAdminLiveScans, useAdminLiveAuditLogs } from '@/features/platform-admin/hooks/use-admin-live-stream';
 import { useToast } from '@/contexts/toast-context';
 
 import { DashboardHeader } from './_components/DashboardHeader';
@@ -27,6 +28,14 @@ import { DashboardTechnicalDetails } from './_components/DashboardTechnicalDetai
 export default function AdminDashboardPage() {
   const { success } = useToast();
   const [autoRefresh, setAutoRefresh] = useState(true);
+
+  // Live WebSocket streams for Health, Scans, and Audit Logs
+  const { isConnected: isHealthWsConnected, lastHealthAt } = useAdminLiveHealth();
+  const { isConnected: isScansWsConnected, lastEventAt: lastScanWsAt } = useAdminLiveScans();
+  const { isConnected: isAuditWsConnected, lastAuditAt } = useAdminLiveAuditLogs();
+
+  const isWsLive = isHealthWsConnected || isScansWsConnected || isAuditWsConnected;
+  const lastWsStreamAt = [lastHealthAt, lastScanWsAt, lastAuditAt].filter(Boolean).sort((a, b) => b!.getTime() - a!.getTime())[0] || null;
 
   // Queries
   const {
@@ -43,7 +52,7 @@ export default function AdminDashboardPage() {
     refetch: refetchHealth,
     dataUpdatedAt: healthUpdatedAt,
   } = usePlatformHealth({
-    refetchInterval: autoRefresh ? 15_000 : false,
+    refetchInterval: autoRefresh ? (isWsLive ? 60_000 : 15_000) : false,
   });
 
   const {
@@ -89,7 +98,7 @@ export default function AdminDashboardPage() {
   const environment = health?.application?.environment ?? health?.environment ?? 'Production';
   const version = health?.application?.version ?? health?.version ?? '2.0.0';
   const uptime = health?.host?.uptime_formatted ?? health?.application?.uptime_formatted ?? '99.99%';
-  const platformAdminsCount = metrics?.platform_admins ?? 3;
+  const platformAdminsCount = metrics?.platform_admins ?? 0;
 
   const latestUpdate = Math.max(overviewUpdatedAt || 0, healthUpdatedAt || 0);
   const secondsAgo = latestUpdate ? Math.max(0, Math.floor((Date.now() - latestUpdate) / 1000)) : 0;
@@ -111,6 +120,8 @@ export default function AdminDashboardPage() {
         onRefresh={handleManualRefresh}
         isLoading={isRefreshing}
         updatedString={updatedString}
+        isLive={isWsLive}
+        lastStreamAt={lastWsStreamAt}
       />
 
       {/* ── 2. Error Fallback Banner (if API fails) ────────────────── */}

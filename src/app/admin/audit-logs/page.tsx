@@ -12,12 +12,14 @@ import {
   Lock,
 } from 'lucide-react';
 import { usePlatformAuditLogs } from '@/features/platform-admin/hooks/use-platform-admin';
+import { useAdminLiveAuditLogs } from '@/features/platform-admin/hooks/use-admin-live-stream';
 import type { PlatformAuditLog } from '@/features/platform-admin/types';
 import { useToast } from '@/contexts/toast-context';
 import { AuditKpiCards } from './_components/AuditKpiCards';
 import { AuditFilterBar } from './_components/AuditFilterBar';
 import { AuditTable } from './_components/AuditTable';
 import { AuditDetailDrawer } from './_components/AuditDetailDrawer';
+import { Wifi, WifiOff } from 'lucide-react';
 
 export default function AdminAuditLogsPage() {
   const toast = useToast();
@@ -33,6 +35,9 @@ export default function AdminAuditLogsPage() {
   const limit = 25;
 
   const [selectedLog, setSelectedLog] = useState<PlatformAuditLog | null>(null);
+
+  // 0. Live WebSocket stream for Audit Events
+  const { isConnected: isWsLive, lastAuditAt } = useAdminLiveAuditLogs();
 
   const {
     data: auditData,
@@ -51,14 +56,14 @@ export default function AdminAuditLogsPage() {
     offset: page * limit,
   });
 
-  // Auto-polling interval
+  // Auto-polling interval: relaxed to 60s when WebSocket stream is active
   React.useEffect(() => {
     if (!autoRefresh) return;
     const interval = setInterval(() => {
       refetch();
-    }, 15_000);
+    }, isWsLive ? 60_000 : 15_000);
     return () => clearInterval(interval);
-  }, [autoRefresh, refetch]);
+  }, [autoRefresh, refetch, isWsLive]);
 
   const handleClearFilters = () => {
     setSearch('');
@@ -127,10 +132,24 @@ export default function AdminAuditLogsPage() {
             <h1 className="text-2xl sm:text-[28px] font-black tracking-tight text-[var(--text-primary)] m-0">
               Audit &amp; Security Stream
             </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
-              <Lock size={12} />
-              SHA-256 Verified
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
+                <Lock size={12} />
+                SHA-256 Verified
+              </span>
+              {isWsLive ? (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-2xs" title={lastAuditAt ? `Last streamed audit event: ${lastAuditAt.toLocaleTimeString()}` : 'Live SIEM / SOC Stream Active'}>
+                  <span className="size-2 rounded-full bg-emerald-400 animate-pulse shadow-sm shadow-emerald-400/50" />
+                  <Wifi size={12} className="text-emerald-400" />
+                  <span>Live Stream</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]" title="Connecting to WebSocket stream...">
+                  <WifiOff size={12} />
+                  <span>Polling Mode</span>
+                </span>
+              )}
+            </div>
           </div>
 
           <p className="text-xs sm:text-[13px] text-[var(--text-muted)] font-mono m-0 flex flex-wrap items-center gap-x-2.5 pt-0.5">
@@ -141,6 +160,12 @@ export default function AdminAuditLogsPage() {
             <span>{total} Total Events</span>
             <span>·</span>
             <span>Updated {updatedString}</span>
+            {isWsLive && lastAuditAt && (
+              <>
+                <span>·</span>
+                <span className="text-emerald-400 font-semibold">Stream: {lastAuditAt.toLocaleTimeString()}</span>
+              </>
+            )}
           </p>
         </div>
 

@@ -42,7 +42,7 @@ export default function DashboardFirmwareDetailPage() {
 
   const [activeTab, setActiveTab] = useState<'findings' | 'tree' | 'entropy' | 'mitigations' | 'sbom' | 'logs'>('findings');
 
-  const { audit, loading: auditLoading, isStreaming, refetch: refetchAudit } = useFirmwareAudit(auditId, { poll: true, stream: true });
+  const { audit, loading: auditLoading, isStreaming, connectionMode, refetch: refetchAudit } = useFirmwareAudit(auditId, { poll: true, stream: true });
   const { entropy, loading: entropyLoading, refetch: refetchEntropy } = useFirmwareEntropy(auditId);
   const { findings, loading: findingsLoading, refetch: refetchFindings } = useFirmwareFindings(auditId);
   const { mitigations, loading: mitigationsLoading, refetch: refetchMitigations } = useFirmwareMitigations(auditId);
@@ -155,7 +155,12 @@ export default function DashboardFirmwareDetailPage() {
 
       {/* ── Real-time Live Execution Tracker ──────────────────────────── */}
       {audit && (audit.status === 'extracting' || audit.status === 'analyzing' || audit.status === 'pending') && (
-        <FirmwareLiveExecutionView audit={audit} isStreaming={isStreaming} onRefresh={refetchAudit} />
+        <FirmwareLiveExecutionView
+          audit={audit}
+          isStreaming={isStreaming}
+          connectionMode={connectionMode}
+          onRefresh={refetchAudit}
+        />
       )}
 
       {/* ── Highlights Metric Tiles ────────────────────────────────────── */}

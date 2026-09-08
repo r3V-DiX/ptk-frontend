@@ -24,3 +24,5 @@ export * from './FirmwareModalWrapper';
 export * from './scoring';
 export * from './audit-detail';
 export * from './compliance';
+export * from './reports/FirmwareReportModal';
+export * from './reports/FirmwareReportStats';

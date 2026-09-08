@@ -56,10 +56,11 @@ import {
   useAdminFastForwardOverdue,
   useAdminReapStaleScans,
 } from '@/features/platform-admin/hooks/use-platform-admin';
-import type {
+import {
   PlatformScheduledScanItem,
   PlatformScheduledScanHistoryItem,
 } from '@/features/platform-admin/types';
+import { useAdminLiveScheduler } from '@/features/platform-admin/hooks/use-admin-live-stream';
 import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
@@ -155,6 +156,9 @@ export default function AdminScheduledScansPage() {
   const [formPauseReason, setFormPauseReason] = useState('');
   const [confirmEmergencyResumeOpen, setConfirmEmergencyResumeOpen] = useState(false);
 
+  // Live WebSocket Celery Beat Scheduler stream
+  const { isLive: isWsLive, lastTickAt } = useAdminLiveScheduler();
+
   // 1. Query scheduled scans list
   const {
     data: scansData,
@@ -171,7 +175,7 @@ export default function AdminScheduledScansPage() {
       limit,
       offset: page * limit,
     },
-    { refetchInterval: autoRefresh ? 15_000 : false }
+    { refetchInterval: autoRefresh ? (isWsLive ? 60_000 : 15_000) : false }
   );
 
   // 2. Query fleet statistics & telemetry
@@ -180,7 +184,7 @@ export default function AdminScheduledScansPage() {
     refetch: refetchStats,
     isFetching: isStatsFetching,
   } = usePlatformScheduledScansStats({
-    refetchInterval: autoRefresh ? 15_000 : false,
+    refetchInterval: autoRefresh ? (isWsLive ? 60_000 : 15_000) : false,
   });
 
   // 3. Query system health
@@ -189,7 +193,7 @@ export default function AdminScheduledScansPage() {
     refetch: refetchHealth,
     isFetching: isHealthFetching,
   } = usePlatformHealth({
-    refetchInterval: autoRefresh ? 15_000 : false,
+    refetchInterval: autoRefresh ? (isWsLive ? 60_000 : 15_000) : false,
   });
 
   // 3b. Query scheduler SLA, 24h capacity timeline, and failure analytics
@@ -198,7 +202,7 @@ export default function AdminScheduledScansPage() {
     refetch: refetchAnalytics,
     isFetching: isAnalyticsFetching,
   } = usePlatformSchedulerAnalytics({
-    refetchInterval: autoRefresh ? 30_000 : false,
+    refetchInterval: autoRefresh ? (isWsLive ? 90_000 : 30_000) : false,
   });
 
   // 3c. Query dynamic runtime scheduler configuration
@@ -565,6 +569,28 @@ export default function AdminScheduledScansPage() {
             )}
           </button>
 
+          {/* Live WebSocket Stream Badge */}
+          {isWsLive ? (
+            <div
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-400 text-xs font-semibold shadow-2xs cursor-default"
+              title={lastTickAt ? `Live WebSocket Connected (Last Tick: ${lastTickAt.toLocaleTimeString()})` : 'Live WebSocket Connected'}
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+              <span>Live Stream</span>
+            </div>
+          ) : (
+            <div
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-muted)] text-xs font-semibold shadow-2xs cursor-default"
+              title="WebSocket disconnected, polling fallback active"
+            >
+              <span className="size-2 rounded-full bg-[var(--text-muted)]" />
+              <span>Stream Offline</span>
+            </div>
+          )}
+
           <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer bg-[var(--bg-elevated)] px-3 py-2.5 border border-[var(--border-default)] rounded-xl shadow-2xs hover:bg-[var(--bg-hover)] transition-colors">
             <input
               id="admin-scheduled-autopoll"
@@ -576,7 +602,7 @@ export default function AdminScheduledScansPage() {
             />
             <span className="flex items-center gap-1.5">
               <Radio size={13} className={autoRefresh ? 'text-emerald-500 animate-pulse' : 'text-[var(--text-muted)]'} />
-              <span>Auto-poll (15s)</span>
+              <span>Auto-poll ({isWsLive ? '60s' : '15s'})</span>
             </span>
           </label>
 

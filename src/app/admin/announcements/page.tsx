@@ -16,11 +16,12 @@ import {
   usePlatformOverview,
   usePlatformUsers,
 } from '@/features/platform-admin/hooks/use-platform-admin';
-import type {
+import {
   AnnouncementSeverity,
   AnnouncementTargetType,
   PlatformAnnouncement,
 } from '@/features/platform-admin/types';
+import { useAdminLiveAnnouncements } from '@/features/platform-admin/hooks/use-admin-live-stream';
 import { useToast } from '@/contexts/toast-context';
 import { AnnouncementComposer } from './_components/AnnouncementComposer';
 import { AnnouncementLivePreview } from './_components/AnnouncementLivePreview';
@@ -46,6 +47,9 @@ export default function AdminAnnouncementsPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<PlatformAnnouncement | null>(null);
 
+  // Live WebSocket Announcement Broadcast stream
+  const { isLive: isWsLive, lastEventAt } = useAdminLiveAnnouncements();
+
   // Queries
   const {
     data: announcementsData,
@@ -56,7 +60,7 @@ export default function AdminAnnouncementsPage() {
 
   const { data: overviewData } = usePlatformOverview();
   const { data: usersData } = usePlatformUsers({ limit: 1, status: 'ACTIVE' });
-  const activeUsersCount = usersData?.total ?? overviewData?.metrics?.active_users ?? 55;
+  const activeUsersCount = usersData?.total ?? overviewData?.metrics?.active_users ?? 0;
 
   const announcements = useMemo(() => announcementsData?.items ?? [], [announcementsData]);
 
@@ -129,14 +133,38 @@ export default function AdminAnnouncementsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => refetchAnnouncements()}
-          className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs self-start"
-        >
-          <RefreshCw size={14} className={isRefetching ? 'animate-spin' : ''} />
-          Refresh
-        </button>
+        <div className="flex items-center gap-3 self-start sm:self-auto">
+          {/* Live WebSocket Stream Badge */}
+          {isWsLive ? (
+            <div
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-purple-500/25 bg-purple-500/10 text-purple-400 text-xs font-semibold shadow-2xs cursor-default"
+              title={lastEventAt ? `Live WebSocket Connected (Last Event: ${lastEventAt.toLocaleTimeString()})` : 'Live WebSocket Connected'}
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
+              </span>
+              <span>Live Broadcast</span>
+            </div>
+          ) : (
+            <div
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-muted)] text-xs font-semibold shadow-2xs cursor-default"
+              title="WebSocket disconnected, polling fallback active"
+            >
+              <span className="size-2 rounded-full bg-[var(--text-muted)]" />
+              <span>Broadcast Offline</span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => refetchAnnouncements()}
+            className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
+          >
+            <RefreshCw size={14} className={isRefetching ? 'animate-spin' : ''} />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {/* KPI Cards Row (4 clean cards matching mockup) */}
