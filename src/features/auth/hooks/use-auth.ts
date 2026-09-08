@@ -147,14 +147,13 @@ export function useAuth(): UseAuthReturn {
 
     const refreshUser = useCallback(async () => {
         const seq = ++refreshSeq.current;
-        // AUTH HARDENING chunk 6: no V2 session, and middleware.ts's own
-        // redirect logic already guarantees no V1 session cookie can exist on
-        // this route either (see sessionFreeRoutes.ts) — getCurrentUser()
-        // would do nothing but a guaranteed-401 V1 /api/v1/auth/me probe, so
-        // skip the call entirely instead of making it just to discard a 401.
-        // A V2 session (sessionStore identityId) always takes the normal
-        // getCurrentUser() V2-first path below, on every route, unchanged.
-        if (!sessionStore.getIdentityId() && isSessionFreeRoute(pathnameRef.current)) {
+        // When there is no V2 session or bearer token and the current route is session-free,
+        // skip the fetch call entirely.
+        // A V2 session (sessionStore identityId AND bearerToken) refreshes the profile.
+        // If there is no bearer token, GET /api/v2/auth/me is guaranteed to fail with 401.
+        const hasBearer = Boolean(sessionStore.getBearerToken());
+        const hasIdentity = Boolean(sessionStore.getIdentityId());
+        if ((!hasBearer || !hasIdentity) && isSessionFreeRoute(pathnameRef.current)) {
             setUser(null);
             setFeatures([]);
             setError(null);

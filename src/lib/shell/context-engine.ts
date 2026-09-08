@@ -19,8 +19,6 @@ export type PageKind =
   | 'scheduled-scans'
   | 'reports'
   | 'report-detail'
-  | 'engagements'
-  | 'clients'
   | 'tools'
   | 'tool-detail'
   | 'profile'
@@ -97,12 +95,6 @@ export function parsePageContext(pathname: string): PageContext {
   if (first === 'reports') {
     return { kind: 'reports',          entityId: null,   label: 'Reports',        section: 'reporting',     icon: '📊' };
   }
-  if (first === 'engagements') {
-    return { kind: 'engagements',      entityId: null,   label: 'Engagements',    section: 'reporting',     icon: '💼' };
-  }
-  if (first === 'clients') {
-    return { kind: 'clients',          entityId: null,   label: 'Clients',        section: 'reporting',     icon: '👥' };
-  }
   if (first === 'tools' && second) {
     return { kind: 'tool-detail',      entityId: second, label: 'Tool',           section: 'administration', icon: '🔧' };
   }
@@ -165,7 +157,6 @@ export function getContextActions(ctx: PageContext): ContextAction[] {
     case 'report-detail':
       return [
         { id: 'ca-new-report',     label: 'Generate New Report',  sublabel: 'Create PDF/DOCX report',  href: '/dashboard/reports',           keywords: ['new', 'create', 'report'],   icon: '📊', pinned: true  },
-        { id: 'ca-engagement',     label: 'Create Engagement',    sublabel: 'Scope a pentest project', href: '/dashboard/engagements',       keywords: ['engagement', 'project'],     icon: '💼'                },
         { id: 'ca-ai-summary',     label: 'AI Executive Summary', sublabel: 'Generate AI-written summary', keywords: ['ai', 'executive', 'summary'], icon: '🤖', aiAction: true          },
       ];
     default:

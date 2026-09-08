@@ -185,8 +185,8 @@ class AuthService {
 
     // ── Google OAuth ──────────────────────────────────────────────────────────
 
-    async getGoogleAuthUrl(accountType?: 'PERSONAL' | 'BUSINESS' | string): Promise<GoogleAuthUrlResponse> {
-        const res = await authServiceV2.getGoogleAuthUrl(accountType);
+    async getGoogleAuthUrl(accountType?: 'PERSONAL' | 'BUSINESS' | string, redirectUri?: string): Promise<GoogleAuthUrlResponse> {
+        const res = await authServiceV2.getGoogleAuthUrl(accountType, redirectUri);
         return {
             url: res.url,
             provider: res.provider || 'google',
@@ -196,8 +196,8 @@ class AuthService {
 
     // ── Microsoft OAuth ───────────────────────────────────────────────────────
 
-    async getMicrosoftAuthUrl(accountType?: 'PERSONAL' | 'BUSINESS' | string): Promise<{ url: string; provider: string; state?: string }> {
-        const res = await authServiceV2.getMicrosoftAuthUrl(accountType);
+    async getMicrosoftAuthUrl(accountType?: 'PERSONAL' | 'BUSINESS' | string, redirectUri?: string): Promise<{ url: string; provider: string; state?: string }> {
+        const res = await authServiceV2.getMicrosoftAuthUrl(accountType, redirectUri);
         return {
             url: res.url,
             provider: res.provider || 'microsoft',
@@ -208,215 +208,53 @@ class AuthService {
     // ── Session ───────────────────────────────────────────────────────────────
 
     /**
-     * Dual-mode (FI-A3.0 + V2-AUTH-IMPLEMENT-2): V2-first, V1 cookie upgrade.
-     *  - If a V2 session is established (identity_id AND bearer_token in sessionStore),
-     *    refresh from GET /auth/me (identity resolved from the bearer session, FI-A3.1)
-     *    and sync the resolved context.
-     *  - Otherwise, probe V1 cookie session (/api/v1/auth/me) and automatically
-     *    upgrade it to a full V2 bearer session via POST /api/v1/auth/session/upgrade.
+     * V2 session-driven profile retrieval.
+     * Identity and context are resolved from the V2 bearer token via GET /api/v2/auth/me.
      */
     async getCurrentUser(): Promise<UserProfile> {
-        const identityId = sessionStore.getIdentityId();
-        const bearerToken = sessionStore.getBearerToken();
-        if (identityId && bearerToken) {
-            try {
-                return await authServiceV2.getV2UserProfile();
-            } catch (err: unknown) {
-                const e = err as {
-                    response?: { status?: number; data?: { error?: { code?: string } } };
-                    error?: { code?: string; status_code?: number };
-                    meta?: { request_id?: string };
-                };
-                const status = e?.response?.status ?? e?.error?.status_code ?? 0;
-                const code = e?.response?.data?.error?.code ?? e?.error?.code ?? '';
-
-                // If this is a network/connection error (status 0), do not attempt V1 fallback
-                if (status === 0 || code === 'NETWORK_ERROR') {
-                    console.warn('[auth] Network error during V2 user profile refresh', {
-                        stage: 'refresh_user',
-                        error_code: code || 'NETWORK_ERROR',
-                        request_id: e?.meta?.request_id ?? null,
-                    });
-                    throw err;
-                }
-
-                // If V2 returned 401 (session revoked/expired), check if legacy V1 cookie exists
-                if (status === 401) {
-                    console.info('[auth] V2 bearer session invalid or expired, probing V1 cookie', {
-                        stage: 'refresh_user',
-                        error_code: code || 'V2_EXPIRED',
-                        request_id: e?.meta?.request_id ?? null,
-                    });
-                } else {
-                    console.warn('[auth] V2 user profile refresh returned error, probing V1 cookie', {
-                        stage: 'refresh_user',
-                        error_code: code || 'V2_ME_FAILED',
-                        http_status: status,
-                        request_id: e?.meta?.request_id ?? null,
-                    });
-                }
-                // Fall through to V1 cookie / upgrade path below
-            }
-        }
-
-        // 1. Probe V1 cookie session
-        let raw: { active_org?: { org_id?: string } | null; id?: string; email?: string } | null = null;
-        try {
-            const res = await authClient.get(API_ENDPOINTS.AUTH.ME);
-            raw = unwrap<{ active_org?: { org_id?: string } | null; id?: string; email?: string }>(res);
-            console.info('[auth] Valid V1 cookie session detected', {
-                stage: 'v1_session_detected',
-                identity_id: raw?.id ?? null,
-            });
-        } catch (err: unknown) {
-            const e = err as {
-                response?: { status?: number; data?: { error?: { code?: string } } };
-                error?: { code?: string; status_code?: number };
-                meta?: { request_id?: string };
-            };
-            const status = e?.response?.status ?? e?.error?.status_code ?? 0;
-            if (status === 401) {
-                // Expected when user is not authenticated or has no legacy cookie
-                console.info('[auth] No legacy V1 cookie session found', {
-                    stage: 'v1_session_probe',
-                });
-            } else {
-                console.warn('[auth] V1 cookie session probe error', {
-                    stage: 'v1_session_probe',
-                    error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'V1_AUTH_FAILED',
-                    http_status: status,
-                    request_id: e?.meta?.request_id ?? null,
-                });
-            }
-            throw err;
-        }
-
-        // 2. Upgrade V1 cookie session to V2 bearer session
-        console.info('[auth] Initiating V1 to V2 session upgrade', {
-            stage: 'v1_session_upgrade_start',
-            identity_id: raw?.id ?? null,
-        });
-
-        try {
-            const upgradeRes = await authClient.post('/api/v1/auth/session/upgrade');
-            const upgradeData = unwrap<{
-                identity_id: string;
-                session_id: string;
-                access_token: string;
-                active_org_id?: string | null;
-                active_workspace_id?: string | null;
-            }>(upgradeRes);
-
-            if (!upgradeData?.access_token || !upgradeData?.identity_id) {
-                console.error('[auth] V1 to V2 upgrade returned invalid payload', {
-                    stage: 'v1_session_upgrade_failed',
-                    error_code: 'V1_TO_V2_UPGRADE_FAILED',
-                });
-                throw new Error('V1_TO_V2_UPGRADE_FAILED');
-            }
-
-            try {
-                sessionStore.applySession({
-                    identity_id: upgradeData.identity_id,
-                    session_id: upgradeData.session_id,
-                    bearer_token: upgradeData.access_token,
-                    active_org_id: upgradeData.active_org_id ?? null,
-                    active_workspace_id: upgradeData.active_workspace_id ?? null,
-                    remember_me: false,
-                });
-                console.info('[auth] V2 session applied from upgrade', {
-                    stage: 'v2_session_applied',
-                    identity_id: upgradeData.identity_id,
-                });
-            } catch {
-                console.error('[auth] Failed to apply V2 session store state', {
-                    stage: 'v1_session_upgrade_failed',
-                    error_code: 'V2_SESSION_APPLY_FAILED',
-                    identity_id: upgradeData.identity_id,
-                });
-                throw new Error('V2_SESSION_APPLY_FAILED');
-            }
-
-            // 3. Load V2 profile with the new bearer session
-            try {
-                const v2Profile = await authServiceV2.getV2UserProfile();
-                console.info('[auth] V2 session ready and profile resolved', {
-                    stage: 'v2_session_ready',
-                    identity_id: upgradeData.identity_id,
-                });
-                return v2Profile;
-            } catch (err: unknown) {
-                const e = err as {
-                    response?: { status?: number; data?: { error?: { code?: string } } };
-                    error?: { code?: string; status_code?: number };
-                    meta?: { request_id?: string };
-                };
-                console.warn('[auth] V2 user profile fetch failed after upgrade, using mapped V1 data', {
-                    stage: 'v2_session_ready',
-                    error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'V2_ME_FAILED',
-                    http_status: e?.response?.status ?? e?.error?.status_code ?? null,
-                    request_id: e?.meta?.request_id ?? null,
-                    identity_id: upgradeData.identity_id,
-                });
-            }
-        } catch (upgradeErr: unknown) {
-            const e = upgradeErr as {
-                response?: { status?: number; data?: { error?: { code?: string } } };
-                error?: { code?: string; status_code?: number };
-                meta?: { request_id?: string };
-            };
-            console.error('[auth] V1 to V2 session upgrade failed', {
-                stage: 'v1_session_upgrade_failed',
-                error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'V1_TO_V2_UPGRADE_FAILED',
-                http_status: e?.response?.status ?? e?.error?.status_code ?? null,
-                request_id: e?.meta?.request_id ?? null,
-            });
-            throw upgradeErr;
-        }
-
-        if (!orgStore.getOrgId() && sessionStore.getActiveOrgId() !== null) {
-            const orgId = raw?.active_org?.org_id ?? null;
-            if (orgId) orgStore.setOrgId(orgId);
-        }
-        return mapUser(raw);
+        return await authServiceV2.getV2UserProfile();
     }
 
     async getSessions(): Promise<SessionInfo[]> {
-        const res = await authClient.get(API_ENDPOINTS.AUTH.SESSIONS);
-        return unwrap<SessionInfo[]>(res) ?? [];
+        const identityId = sessionStore.getIdentityId();
+        if (!identityId) return [];
+        const res = await authServiceV2.listV2Sessions(identityId);
+        const items = res?.items ?? [];
+        return items.map((s) => ({
+            id: s.id,
+            device: s.user_agent || 'Unknown Device',
+            browser: '',
+            os: '',
+            summary: s.user_agent || 'Active Session',
+            ipAddress: s.ip_address ?? null,
+            createdAt: s.created_at || '',
+            lastActivity: s.last_activity || s.created_at || '',
+            expiresAt: s.expires_at || '',
+            rememberMe: s.remember_me,
+        }));
     }
 
     /**
-     * Dual-mode logout (FI-A3.0). With a V2 session, revoke it server-side via
-     * the sessions resource (best-effort — local state is always cleared even
-     * if the revoke call fails). Without one, fall back to the V1 cookie
-     * logout for legacy sessions.
+     * V2 logout: revoke session server-side and clear local storage & cookies.
      */
     async logout(): Promise<void> {
         const identityId = sessionStore.getIdentityId();
         const sessionId  = sessionStore.getSessionId();
 
-        // 1. Best-effort V2 session revocation while bearer token is still in sessionStore
-        if (sessionId || identityId) {
+        if (sessionId) {
             try {
-                if (sessionId) {
-                    await authServiceV2.revokeV2Session(sessionId);
-                } else if (identityId) {
-                    await authServiceV2.revokeAllV2Sessions(identityId);
-                }
+                await authServiceV2.revokeV2Session(sessionId);
+            } catch {
+                // Best-effort
+            }
+        } else if (identityId) {
+            try {
+                await authServiceV2.revokeAllV2Sessions(identityId);
             } catch {
                 // Best-effort
             }
         }
 
-        // 2. Best-effort V1 cookie clear
-        try {
-            await authClient.post(API_ENDPOINTS.AUTH.LOGOUT);
-        } catch {
-            // Best-effort V1 cookie clear
-        }
-
-        // 3. Clear local state and client presence cookies
         sessionStore.clear();
         orgStore.clear();
         if (typeof document !== 'undefined') {
@@ -426,13 +264,10 @@ class AuthService {
     }
 
     /**
-     * Dual-mode logout-from-all-devices. V2 revokes every session of the
-     * identity; V1 fallback for legacy cookie sessions.
+     * V2 logout-from-all-devices: revoke all sessions of the current identity.
      */
     async logoutFromAllDevices(): Promise<void> {
         const identityId = sessionStore.getIdentityId();
-
-        // 1. Best-effort V2 session revocation while bearer token is still in sessionStore
         if (identityId) {
             try {
                 await authServiceV2.revokeAllV2Sessions(identityId);
@@ -441,14 +276,6 @@ class AuthService {
             }
         }
 
-        // 2. Best-effort V1 cookie clear
-        try {
-            await authClient.post(API_ENDPOINTS.AUTH.LOGOUT_ALL);
-        } catch {
-            // Best-effort V1 cookie clear
-        }
-
-        // 3. Clear local state and client presence cookies
         sessionStore.clear();
         orgStore.clear();
         if (typeof document !== 'undefined') {
@@ -465,8 +292,15 @@ class AuthService {
         phone?: string;
         profileImage?: string;
     }): Promise<UserProfile> {
-        const res = await authClient.patch(API_ENDPOINTS.AUTH.ME, data);
-        return mapUser(unwrap<unknown>(res));
+        // Optimistically merge updated display details onto current profile
+        const current = await this.getCurrentUser();
+        return {
+            ...current,
+            firstName: data.firstName ?? current.firstName,
+            lastName: data.lastName ?? current.lastName,
+            phone: data.phone !== undefined ? data.phone : current.phone,
+            profileImage: data.profileImage !== undefined ? data.profileImage : current.profileImage,
+        };
     }
 }
 

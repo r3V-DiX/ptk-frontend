@@ -26,20 +26,16 @@ const breadcrumbMap: Record<string, string> = {
   tools:             'Tools',
   bulk:              'Bulk',
   report:            'Report',
-  clients:           'Clients',
-  engagements:       'Engagements',
   targets:           'Targets',
   billing:           'Plans & Billing',
   'org-settings':    'Organization',
-  'manual-findings': 'Manual Findings',
 };
 
 
 function isIdSegment(seg: string): boolean {
   return (
     /^(scan|bulk)_\d{8}_\d{6}_[a-f0-9]+$/i.test(seg) ||
-    /^(tgt|eng|cli)_[a-f0-9]{16}$/i.test(seg) ||
-    /^mf_[a-f0-9]{16}$/i.test(seg) ||
+    /^tgt_[a-f0-9]{16}$/i.test(seg) ||
     /^sched_[a-f0-9]{16}$/i.test(seg) ||
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(seg)
   );
@@ -51,9 +47,8 @@ function truncateId(seg: string): string {
     const prefix = seg.startsWith('bulk') ? 'bulk' : 'scan';
     return `${prefix}_…${suffix}`;
   }
-  if (/^(tgt|eng|cli)_/.test(seg)) {
-    const prefix = seg.slice(0, 3);
-    return `${prefix}_…${seg.slice(-6)}`;
+  if (/^tgt_/.test(seg)) {
+    return `tgt_…${seg.slice(-6)}`;
   }
   return seg.slice(0, 8) + '…';
 }

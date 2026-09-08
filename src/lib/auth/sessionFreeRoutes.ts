@@ -20,8 +20,18 @@
  *
  * Keep in sync with AUTH_ROUTES in src/middleware.ts if that list changes.
  */
-const SESSION_FREE_ROUTES = new Set(['/', '/login', '/register', '/register/business']);
+const SESSION_FREE_ROUTES = new Set([
+  '/',
+  '/login',
+  '/register',
+  '/register/business',
+  '/auth/callback',
+  '/callback',
+]);
 
 export function isSessionFreeRoute(pathname: string | null): boolean {
-  return !!pathname && SESSION_FREE_ROUTES.has(pathname);
+  if (!pathname) return false;
+  if (SESSION_FREE_ROUTES.has(pathname)) return true;
+  if (pathname.startsWith('/auth/callback')) return true;
+  return false;
 }

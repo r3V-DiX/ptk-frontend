@@ -250,9 +250,8 @@ const AI_PATH_PATTERNS = ['/briefing', '/insights', '/ai'];
 const AI_TIMEOUT = 60000;
 
 // Auth endpoints must NOT carry X-Org-ID — they run before org context exists.
-// Both V1 (/api/v1/auth/*) and V2 (/api/v2/auth/* + /api/v2/sessions) are
-// identity-scoped: V2 identity is resolved from the bearer session (FI-A3.1),
-const AUTH_PATH_PREFIXES = ['/api/v1/auth', '/api/v2/auth', '/api/v2/sessions'];
+// V2 (/api/v2/auth/* + /api/v2/sessions) are identity-scoped (FI-A3.1).
+const AUTH_PATH_PREFIXES = ['/api/v2/auth', '/api/v2/sessions'];
 
 // V2 endpoints are bearer-token authenticated. The token comes from
 // sessionStore.getBearerToken() — the real access_token delivered by the
@@ -284,9 +283,7 @@ ptkClient.interceptors.request.use((config) => {
   }
 
   // Inject active org header so backend resolves the correct tenant/context.
-  const isAuthLoginPath =
-    AUTH_PATH_PREFIXES.some((prefix) => url.startsWith(prefix)) ||
-    url.startsWith('/api/v1/auth/session/upgrade');
+  const isAuthLoginPath = AUTH_PATH_PREFIXES.some((prefix) => url.startsWith(prefix));
 
   if (!isAuthLoginPath) {
     const orgId = sessionStore.getActiveOrgId() || orgStore.getOrgId();
@@ -353,8 +350,7 @@ ptkClient.interceptors.response.use(
     // must NOT invalidate a valid V2 session (FI-AUTH-FE-1 §13, §14).
     const isAuthPlane =
       requestUrl.startsWith('/api/v2/auth') ||
-      requestUrl.startsWith('/api/v2/sessions') ||
-      requestUrl.startsWith('/api/v1/auth');
+      requestUrl.startsWith('/api/v2/sessions');
 
     if (statusCode === 401 && isAuthPlane && !isAuthPolling && typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("session-expired"));

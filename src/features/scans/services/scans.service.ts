@@ -16,11 +16,12 @@ import type { Finding } from '@/features/findings/services/findings.service';
 // ─────────────────────────────────────────────────────────────────────────────
 
 export interface CreateScanRequest {
-    target:     string;
-    tools?:     string[];
-    preset?:    string;
-    target_id?: string;
-    options?:   ScanOptions;
+    target:                  string;
+    tools?:                  string[];
+    preset?:                 string;
+    target_id?:              string;
+    options?:                ScanOptions;
+    skip_unavailable_tools?: boolean;
 }
 
 export interface CreateAdaptiveScanRequest {
@@ -111,6 +112,8 @@ export interface Scan {
     report_path?:        string | null;
     report_generated_at?:string | null;
     ai_insights?:        unknown | null;
+    skipped_tools?:      Array<{ tool: string; reason: string; status: string }>;
+    warnings?:           string[];
 }
 
 export interface ScanListItem {

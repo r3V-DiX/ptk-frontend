@@ -89,8 +89,6 @@ const THINKING_STEPS: Record<PageKind | 'default', string[]> = {
   'scheduled-scans':['Reviewing schedule coverage…', 'Checking recent runs…', 'Identifying gaps…', 'Suggesting improvements…'],
   reports:          ['Reviewing available reports…', 'Checking completeness…', 'Identifying gaps…', 'Ready to advise…'],
   'report-detail':  ['Reading report content…', 'Checking finding coverage…', 'Evaluating severity balance…', 'Preparing summary…'],
-  engagements:      ['Loading engagement data…', 'Reviewing scope…', 'Checking finding status…', 'Preparing overview…'],
-  clients:          ['Loading client records…', 'Checking engagement history…', 'Reviewing risk levels…', 'Ready…'],
   tools:            ['Reviewing available tools…', 'Checking tool health…', 'Identifying coverage gaps…', 'Ready to advise…'],
   'tool-detail':    ['Reading tool configuration…', 'Checking recent runs…', 'Evaluating performance…', 'Ready…'],
   profile:          ['Loading profile data…', 'Checking account status…', 'Ready…', 'Ready…'],

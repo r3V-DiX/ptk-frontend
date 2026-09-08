@@ -8,22 +8,11 @@ import { useAuth } from '@/contexts/auth-context';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { redirectWithPolicyCheck } from '@/lib/auth/policyRedirect';
 import { resolvePostAuthDestination } from '@/lib/auth/postAuthDestination';
-import { authClient, ptkClient, unwrap } from '@/lib/api/client';
+import { ptkClient } from '@/lib/api/client';
 import { API } from '@/config/api.config';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 import { sessionStore } from '@/lib/store/sessionStore';
 import { logger } from '@/lib/utils/logger';
-
-interface SessionSetPayload {
-    id?: string;
-    identity_id?: string;
-    session_id?: string;
-    access_token?: string;
-    active_org_id?: string | null;
-    active_workspace_id?: string | null;
-    active_org?: { org_id?: string } | null;
-    workspaces?: unknown[];
-}
 
 function AuthCallbackContent() {
     const { refreshUser, user } = useAuth();
@@ -36,48 +25,87 @@ function AuthCallbackContent() {
         if (processedRef.current) return;
 
         const code = searchParams.get('code');
-        const token = searchParams.get('token');
+        const state = searchParams.get('state');
         const oauthError = searchParams.get('error');
+        const errorDesc = searchParams.get('error_description');
 
-        if (!code && !token && !oauthError) return;
+        if (!code && !oauthError) {
+            // User landed on callback without OAuth parameters
+            return;
+        }
         processedRef.current = true;
 
-        // Clean up URL query parameters from browser history to prevent code/token leakage
+        // Clean up URL query parameters from browser history immediately to prevent code leakage
         if (typeof window !== 'undefined' && window.location.search) {
             window.history.replaceState({}, '', window.location.pathname);
         }
 
         const run = async () => {
-            const storedProvider = typeof window !== 'undefined'
+            const savedState = typeof window !== 'undefined'
+                ? sessionStorage.getItem('ptk_oauth_state')
+                : null;
+            const savedProvider = typeof window !== 'undefined'
                 ? sessionStorage.getItem('ptk_oauth_provider')
                 : null;
-            if (typeof window !== 'undefined') {
-                sessionStorage.removeItem('ptk_oauth_provider');
-            }
-            const isMicrosoft = Boolean(
-                storedProvider === 'microsoft' ||
-                (typeof window !== 'undefined' && window.location.href.includes('microsoft'))
-            );
-            const provider = isMicrosoft ? 'microsoft' : 'google';
+            const savedRedirectUri = typeof window !== 'undefined'
+                ? sessionStorage.getItem('ptk_oauth_redirect_uri')
+                : null;
 
+            // Clear temporary storage items
+            if (typeof window !== 'undefined') {
+                sessionStorage.removeItem('ptk_oauth_state');
+                sessionStorage.removeItem('ptk_oauth_provider');
+                sessionStorage.removeItem('ptk_oauth_redirect_uri');
+            }
+
+            // Determine provider: prefer explicit sessionStorage, fallback to state prefix
+            let provider: 'google' | 'microsoft' = 'google';
+            if (savedProvider === 'microsoft' || (state && state.startsWith('microsoft_'))) {
+                provider = 'microsoft';
+            } else if (savedProvider === 'google' || (state && state.startsWith('google_'))) {
+                provider = 'google';
+            }
+
+            // Handle provider-reported errors or user cancellation
             if (oauthError) {
-                logger.error('[auth] OAuth callback returned error', {
+                const isCancellation = oauthError === 'access_denied' || oauthError === 'consent_required';
+                logger.warn('[auth] OAuth provider returned error/cancellation', {
                     provider,
                     stage: 'oauth_callback',
                     error_code: oauthError,
+                    error_description: errorDesc || null,
                 });
-                setError('Authentication failed. Please try again.');
-                setTimeout(() => router.push(`/login?error=${oauthError}`), 2000);
+
+                if (isCancellation) {
+                    setError('Sign-in was cancelled.');
+                    setTimeout(() => router.push('/login?error=cancelled'), 1500);
+                } else {
+                    setError('Authentication failed. Please try again.');
+                    setTimeout(() => router.push(`/login?error=${encodeURIComponent(oauthError)}`), 2000);
+                }
                 return;
             }
 
-            // ── V2 Flow: Authorization code exchange ────────────────────────
+            // CSRF State parameter verification (if state was recorded at start)
+            if (savedState && state && savedState !== state) {
+                logger.error('[auth] OAuth state verification failed (CSRF mismatch)', {
+                    provider,
+                    stage: 'oauth_callback_state_check',
+                    error_code: 'CSRF_STATE_MISMATCH',
+                });
+                setError('Security verification failed. Please try again.');
+                setTimeout(() => router.push('/login?error=CSRF_STATE_MISMATCH'), 2000);
+                return;
+            }
+
+            // V2 Flow: Authorization code exchange via POST JSON
             if (code) {
                 try {
-                    const redirect_uri = typeof window !== 'undefined'
+                    const redirect_uri = savedRedirectUri || (typeof window !== 'undefined'
                         ? `${window.location.origin}/auth/callback`
-                        : undefined;
-                    const res = isMicrosoft
+                        : undefined);
+
+                    const res = provider === 'microsoft'
                         ? await authServiceV2.oauthMicrosoft({ code, redirect_uri })
                         : await authServiceV2.oauthGoogle({ code, redirect_uri });
 
@@ -98,95 +126,27 @@ function AuthCallbackContent() {
                         error?: { code?: string; message?: string; status_code?: number };
                         meta?: { request_id?: string };
                     };
+                    const errorCode = e?.response?.data?.error?.code ?? e?.error?.code ?? 'OAUTH_EXCHANGE_FAILED';
                     logger.error('[auth] V2 OAuth code exchange failed', {
                         provider,
                         stage: 'oauth_v2_code_exchange',
-                        error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'OAUTH_EXCHANGE_FAILED',
+                        error_code: errorCode,
                         http_status: e?.response?.status ?? e?.error?.status_code ?? null,
                         request_id: e?.meta?.request_id ?? null,
                     });
                     setError('Authentication failed. Please try again.');
-                    setTimeout(() => router.push('/login?error=OAUTH_EXCHANGE_FAILED'), 2000);
+                    setTimeout(() => router.push(`/login?error=${encodeURIComponent(errorCode)}`), 2000);
                     return;
                 }
             }
 
-            // ── Legacy V1 Flow (Token redirect fallback) ────────────────────
-            if (!token) {
-                logger.error('[auth] OAuth callback missing token or code parameter', {
-                    provider,
-                    stage: 'oauth_callback',
-                    error_code: 'MISSING_CREDENTIALS',
-                });
-                router.push('/login?error=MISSING_TOKEN');
-                return;
-            }
-
-            // 1. Establish cookie session via backend (V1 compatibility) + retrieve session info
-            let sessionData: SessionSetPayload | null = null;
-            try {
-                const res = await authClient.post('/api/v1/auth/session/set', { token });
-                sessionData = unwrap<SessionSetPayload>(res);
-            } catch (err: unknown) {
-                const e = err as {
-                    response?: { status?: number; data?: { error?: { code?: string } } };
-                    error?: { code?: string; status_code?: number };
-                    meta?: { request_id?: string };
-                };
-                logger.error('[auth] OAuth session set failed', {
-                    provider,
-                    stage: 'oauth_exchange',
-                    error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'SESSION_SET_FAILED',
-                    http_status: e?.response?.status ?? e?.error?.status_code ?? null,
-                    request_id: e?.meta?.request_id ?? null,
-                });
-                router.push('/login?error=SESSION_SET_FAILED');
-                return;
-            }
-
-            // 2. Establish V2 bearer session in sessionStore
-            try {
-                const identityId = sessionData?.identity_id || sessionData?.id || '';
-                const sessionId = sessionData?.session_id || '';
-                const activeOrgId = sessionData?.active_org_id || sessionData?.active_org?.org_id || null;
-                const activeWorkspaceId = sessionData?.active_workspace_id || null;
-
-                sessionStore.applySession({
-                    identity_id: identityId,
-                    session_id: sessionId,
-                    bearer_token: token,
-                    active_org_id: activeOrgId,
-                    active_workspace_id: activeWorkspaceId,
-                    remember_me: false,
-                });
-            } catch {
-                logger.error('[auth] OAuth session apply failed', {
-                    provider,
-                    stage: 'session_apply',
-                    error_code: 'SESSION_APPLY_FAILED',
-                });
-                router.push('/login?error=SESSION_APPLY_FAILED');
-                return;
-            }
-
-            // 3. Refresh user state via V2-first getCurrentUser
-            try {
-                await refreshUser();
-            } catch (err: unknown) {
-                const e = err as {
-                    response?: { status?: number; data?: { error?: { code?: string } } };
-                    error?: { code?: string; status_code?: number };
-                    meta?: { request_id?: string };
-                };
-                logger.error('[auth] OAuth refresh user failed', {
-                    provider,
-                    stage: 'refresh_user',
-                    error_code: e?.response?.data?.error?.code ?? e?.error?.code ?? 'REFRESH_USER_FAILED',
-                    http_status: e?.response?.status ?? e?.error?.status_code ?? null,
-                    request_id: e?.meta?.request_id ?? null,
-                });
-                router.push('/login?error=AUTH_FAILED');
-            }
+            // Neither code nor error parameter present
+            logger.error('[auth] OAuth callback missing code parameter', {
+                provider,
+                stage: 'oauth_callback',
+                error_code: 'MISSING_CODE',
+            });
+            router.push('/login?error=MISSING_CODE');
         };
 
         run();

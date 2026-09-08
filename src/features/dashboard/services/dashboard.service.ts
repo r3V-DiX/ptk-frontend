@@ -68,17 +68,17 @@ export const dashboardService = {
     },
 
     getScanStats: async (): Promise<DashboardData['scan_stats']> => {
-        const res = await ptkClient.get<DashboardData['scan_stats']>('/api/v1/dashboard/scan-stats');
-        return res.data;
+        const data = await dashboardService.getDashboard();
+        return data.scan_stats;
     },
 
     getVulnerabilityStats: async (): Promise<DashboardData['vulnerability_stats']> => {
-        const res = await ptkClient.get<DashboardData['vulnerability_stats']>('/api/v1/dashboard/vulnerability-stats');
-        return res.data;
+        const data = await dashboardService.getDashboard();
+        return data.vulnerability_stats;
     },
 
     getInsights: async (): Promise<DashboardData['quick_insights']> => {
-        const res = await ptkClient.get<DashboardData['quick_insights']>('/api/v1/dashboard/insights');
+        const res = await ptkClient.get<DashboardData['quick_insights']>('/api/v2/dashboard/insights');
         return res.data;
     },
 };

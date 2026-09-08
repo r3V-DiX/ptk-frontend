@@ -432,7 +432,7 @@ export interface CorrelationResponse {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 export function getOriginLabel(finding: Finding): string {
-    const origin = finding.scan_info?.scan_origin;
+    const origin = finding.origin || finding.scan_origin || finding.scan_info?.scan_origin;
     const parent = finding.scan_info?.parent_target;
     if (origin === 'bulk')      return parent ? `Bulk · ${parent}` : 'Bulk scan';
     if (origin === 'scheduled') return 'Scheduled scan';
@@ -453,7 +453,7 @@ export function formatDate(dateStr: string | null | undefined, short = false): s
 }
 
 export function getHost(finding: Finding): string {
-    return finding.scan_info?.target || finding.target || '—';
+    return finding.target || finding.scan_info?.target || '—';
 }
 
 export function extractCVE(evidence: string | null | undefined): string | null {

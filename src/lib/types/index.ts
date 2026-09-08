@@ -72,6 +72,10 @@ export interface Finding {
     last_seen:             string | null;
     occurrence_count:      number;
     target?:               string;
+    origin?:               ScanOrigin;
+    scan_origin?:          ScanOrigin;
+    is_scheduled?:         boolean;
+    compliance_tags_count?: number;
     scan_info:             ScanInfo;
     ai_remediation?: {
         // Structured shape (current — from AI remediation service)

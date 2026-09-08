@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { ShieldCheck, Search } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { ShieldCheck, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { FirmwareBinaryMitigation } from '../../types';
 import { computeMitigationStats } from './mitigationUtils';
 import { MitigationsKpiStats } from './MitigationsKpiStats';
@@ -16,8 +16,14 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
   const [search, setSearch] = useState('');
   const [riskFilter, setRiskFilter] = useState<string>('ALL');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(25);
 
   const stats = useMemo(() => computeMitigationStats(mitigations), [mitigations]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, riskFilter]);
 
   const filtered = useMemo(() => {
     return mitigations.filter((m) => {
@@ -30,19 +36,47 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
           (df) => df.name.toLowerCase().includes(q) || df.cwe.toLowerCase().includes(q)
         );
 
-      if (riskFilter === 'ALL') return matchesSearch;
+      if (!matchesSearch) return false;
+
+      if (riskFilter === 'ALL') return true;
       if (riskFilter === 'UNSAFE_FUNCS') {
         const unsafeCount =
           m.unsafe_calls_count || (m.dangerous_functions ? m.dangerous_functions.length : 0);
-        return matchesSearch && unsafeCount > 0;
+        return unsafeCount > 0;
       }
-      return matchesSearch && m.risk_level.toUpperCase() === riskFilter;
+      if (riskFilter === 'NO_CANARY') {
+        return !m.canary;
+      }
+      if (riskFilter === 'NO_NX') {
+        return !m.nx;
+      }
+      if (riskFilter === 'NO_PIE') {
+        return !m.pie || m.pie === 'No' || m.pie === 'No PIE';
+      }
+      if (riskFilter === 'FULLY_HARDENED') {
+        const isPie = Boolean(m.pie && m.pie !== 'No' && m.pie !== 'No PIE');
+        const isFullRelro = Boolean(m.relro && m.relro.toLowerCase().startsWith('full'));
+        return Boolean(m.canary && m.nx && isPie && isFullRelro);
+      }
+      return m.risk_level.toUpperCase() === riskFilter;
     });
   }, [mitigations, search, riskFilter]);
+
+  const totalPages = pageSize === -1 ? 1 : Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+
+  const paginated = useMemo(() => {
+    if (pageSize === -1) return filtered;
+    const start = (currentPage - 1) * pageSize;
+    return filtered.slice(start, start + pageSize);
+  }, [filtered, currentPage, pageSize]);
 
   const toggleExpand = (id: string) => {
     setExpandedId((prev) => (prev === id ? null : id));
   };
+
+  const startIdx = filtered.length === 0 ? 0 : (currentPage - 1) * (pageSize === -1 ? filtered.length : pageSize) + 1;
+  const endIdx = pageSize === -1 ? filtered.length : Math.min(currentPage * pageSize, filtered.length);
 
   return (
     <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden space-y-0">
@@ -62,7 +96,7 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <select
             value={riskFilter}
             onChange={(e) => setRiskFilter(e.target.value)}
@@ -70,10 +104,14 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
           >
             <option value="ALL">All Binaries ({mitigations.length})</option>
             <option value="UNSAFE_FUNCS">Dangerous C Calls ({stats.binariesWithUnsafeCalls})</option>
-            <option value="CRITICAL">Critical Risk</option>
-            <option value="HIGH">High Risk</option>
-            <option value="MEDIUM">Medium Risk</option>
-            <option value="LOW">Low Risk</option>
+            <option value="NO_CANARY">Missing Stack Canary ({stats.total - stats.canaryPass})</option>
+            <option value="NO_NX">Missing NX / Executable Stack ({stats.total - stats.nxPass})</option>
+            <option value="NO_PIE">Missing PIE ASLR ({stats.total - stats.piePass})</option>
+            <option value="FULLY_HARDENED">Fully Hardened ({stats.fullHardened})</option>
+            <option value="CRITICAL">Critical Risk ({mitigations.filter((m) => m.risk_level === 'critical').length})</option>
+            <option value="HIGH">High Risk ({mitigations.filter((m) => m.risk_level === 'high').length})</option>
+            <option value="MEDIUM">Medium Risk ({mitigations.filter((m) => m.risk_level === 'medium').length})</option>
+            <option value="LOW">Low Risk ({mitigations.filter((m) => m.risk_level === 'low').length})</option>
           </select>
 
           <div className="relative w-52">
@@ -93,7 +131,7 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
       </div>
 
       {/* Summary Stat Strip */}
-      <MitigationsKpiStats stats={stats} />
+      <MitigationsKpiStats stats={stats} activeFilter={riskFilter} onSelectFilter={setRiskFilter} />
 
       {/* Table */}
       <div className="overflow-x-auto">
@@ -114,14 +152,14 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
                   Auditing compiled ELF binaries and decompiling call sites...
                 </td>
               </tr>
-            ) : filtered.length === 0 ? (
+            ) : paginated.length === 0 ? (
               <tr>
                 <td colSpan={5} className="py-12 text-center text-[var(--text-muted)] font-mono">
                   No compiled binaries matched the active filter.
                 </td>
               </tr>
             ) : (
-              filtered.map((m) => (
+              paginated.map((m) => (
                 <MitigationTableRow
                   key={m.id}
                   mitigation={m}
@@ -133,6 +171,67 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
           </tbody>
         </table>
       </div>
+
+      {/* Pagination Footer */}
+      {!loading && filtered.length > 0 && (
+        <div className="p-4 border-t border-[var(--border-default)] bg-[var(--bg-elevated)]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono text-[var(--text-muted)]">
+          <div className="flex items-center gap-2">
+            <span>
+              Showing <strong className="text-[var(--text-primary)]">{startIdx}</strong>–
+              <strong className="text-[var(--text-primary)]">{endIdx}</strong> of{' '}
+              <strong className="text-[var(--text-primary)]">{filtered.length}</strong> binaries
+              {filtered.length !== mitigations.length && (
+                <span> (filtered from {mitigations.length} total)</span>
+              )}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              <span>Per page:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                className="px-2 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--text-primary)] text-xs font-mono focus:outline-none focus:border-indigo-500"
+              >
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+                <option value={-1}>All ({filtered.length})</option>
+              </select>
+            </div>
+
+            {pageSize !== -1 && totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="size-7 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
+                  aria-label="Previous page"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <span className="px-2 text-xs font-mono">
+                  {currentPage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="size-7 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
+                  aria-label="Next page"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

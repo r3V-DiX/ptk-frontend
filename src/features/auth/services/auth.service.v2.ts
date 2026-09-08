@@ -238,11 +238,13 @@ class AuthServiceV2 {
   // ── OAuth ──────────────────────────────────────────────────────────────────
 
   /** GET /auth/oauth/google/url — get Google OAuth consent URL. */
-  async getGoogleAuthUrl(accountType?: string): Promise<OAuthUrlResponse> {
-    const params = accountType ? { account_type: accountType } : undefined;
+  async getGoogleAuthUrl(accountType?: string, redirectUri?: string): Promise<OAuthUrlResponse> {
+    const params: Record<string, string> = {};
+    if (accountType) params.account_type = accountType;
+    if (redirectUri) params.redirect_uri = redirectUri;
     const res = await ptkClient.get<OAuthUrlResponse>(
       API_ENDPOINTS.AUTH_V2.OAUTH.GOOGLE_URL,
-      { params }
+      { params: Object.keys(params).length ? params : undefined }
     );
     return res.data;
   }
@@ -254,11 +256,13 @@ class AuthServiceV2 {
   }
 
   /** GET /auth/oauth/microsoft/url — get Microsoft OAuth consent URL. */
-  async getMicrosoftAuthUrl(accountType?: string): Promise<OAuthUrlResponse> {
-    const params = accountType ? { account_type: accountType } : undefined;
+  async getMicrosoftAuthUrl(accountType?: string, redirectUri?: string): Promise<OAuthUrlResponse> {
+    const params: Record<string, string> = {};
+    if (accountType) params.account_type = accountType;
+    if (redirectUri) params.redirect_uri = redirectUri;
     const res = await ptkClient.get<OAuthUrlResponse>(
       API_ENDPOINTS.AUTH_V2.OAUTH.MICROSOFT_URL,
-      { params }
+      { params: Object.keys(params).length ? params : undefined }
     );
     return res.data;
   }

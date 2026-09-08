@@ -2,20 +2,12 @@
 
 export const API_ENDPOINTS = {
 
-    // ── Auth V1 (legacy cookie-session) — Safe endpoints kept for the V1
-    //    fallback paths (see report §6). All NEW authentication flows use the
-    //    Auth V2 tree below. ───────────────────────────────────────────────────
+    // ── Auth (v2 session-driven endpoints) ──────────────────────────────────
     AUTH: {
-        ME: '/api/v1/auth/me',
-        LOGOUT: '/api/v1/auth/logout',
-        LOGOUT_ALL: '/api/v1/auth/logout-all',
-        SESSIONS: '/api/v1/auth/sessions',
-        GOOGLE: {
-            AUTHORIZE: '/api/v1/auth/google',
-        },
-        MICROSOFT: {
-            AUTHORIZE: '/api/v1/auth/microsoft',
-        },
+        ME: '/api/v2/auth/me',
+        LOGOUT: '/api/v2/sessions',
+        LOGOUT_ALL: '/api/v2/sessions',
+        SESSIONS: '/api/v2/sessions',
     },
 
     // ── Auth V2 (FI-A3.0) — bearer-token API under /api/v2 ───────────────────

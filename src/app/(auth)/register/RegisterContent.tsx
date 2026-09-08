@@ -94,7 +94,7 @@ export function RegisterContent() {
   // ── Providers — OAuth URL flows ───────────────────────────────────────────
   const handleProviderOAuth = async (
     provider: 'google' | 'microsoft',
-    getUrl: () => Promise<{ url: string }>,
+    getUrl: () => Promise<{ url: string; state?: string }>,
     setLoading: (v: boolean) => void,
   ) => {
     setLoading(true);
@@ -102,9 +102,16 @@ export function RegisterContent() {
     const redirect = searchParams.get('redirect');
     if (redirect) sessionStorage.setItem('ptk_oauth_redirect', redirect);
     sessionStorage.setItem('ptk_oauth_provider', provider);
+    if (typeof window !== 'undefined') {
+      const cb = `${window.location.origin}/auth/callback`;
+      sessionStorage.setItem('ptk_oauth_redirect_uri', cb);
+    }
     try {
       const res = await getUrl();
       if (res?.url) {
+        if (res.state && typeof window !== 'undefined') {
+          sessionStorage.setItem('ptk_oauth_state', res.state);
+        }
         window.location.href = res.url;
       } else {
         setLoading(false);
@@ -222,12 +229,12 @@ export function RegisterContent() {
 
             <div className="flex flex-col gap-2.5">
               <GoogleButton
-                onClick={() => handleProviderOAuth('google', () => authService.getGoogleAuthUrl('PERSONAL'), setGoogleLoading)}
+                onClick={() => handleProviderOAuth('google', () => authService.getGoogleAuthUrl('PERSONAL', typeof window !== 'undefined' ? `${window.location.origin}/auth/callback` : undefined), setGoogleLoading)}
                 disabled={googleLoading || isSubmitting}
                 loading={googleLoading}
               />
               <MicrosoftButton
-                onClick={() => handleProviderOAuth('microsoft', () => authService.getMicrosoftAuthUrl('PERSONAL'), setMicrosoftLoading)}
+                onClick={() => handleProviderOAuth('microsoft', () => authService.getMicrosoftAuthUrl('PERSONAL', typeof window !== 'undefined' ? `${window.location.origin}/auth/callback` : undefined), setMicrosoftLoading)}
                 disabled={microsoftLoading || isSubmitting}
                 loading={microsoftLoading}
               />
