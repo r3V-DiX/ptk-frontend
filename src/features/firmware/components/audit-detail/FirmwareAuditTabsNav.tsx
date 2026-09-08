@@ -104,7 +104,7 @@ export function FirmwareAuditTabsNav({
     <div className="w-full">
       <nav
         aria-label="Firmware Audit Navigation Tabs"
-        className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[var(--bg-card)] rounded-2xl border border-[var(--border-default)] shadow-xs"
+        className="flex items-center gap-1.5 p-1.5 bg-[var(--bg-card)] rounded-2xl border border-[var(--border-default)] shadow-xs overflow-x-auto no-scrollbar scrollbar-none"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -115,10 +115,10 @@ export function FirmwareAuditTabsNav({
               key={tab.id}
               type="button"
               onClick={() => onTabChange(tab.id)}
-              className={`flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer select-none ${
+              className={`flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 text-xs font-mono font-bold rounded-xl transition-all cursor-pointer select-none shrink-0 ${
                 isActive
-                  ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                  ? 'bg-gradient-to-r from-indigo-500 via-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25 ring-1 ring-white/10'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/70'
               }`}
             >
               <Icon
@@ -134,7 +134,7 @@ export function FirmwareAuditTabsNav({
                     : 'text-[var(--text-muted)]'
                 }
               />
-              <span>{tab.label}</span>
+              <span className="whitespace-nowrap">{tab.label}</span>
 
               {tab.badge !== undefined && tab.badge !== null && (
                 <span
@@ -156,3 +156,4 @@ export function FirmwareAuditTabsNav({
     </div>
   );
 }
+

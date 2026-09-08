@@ -263,6 +263,8 @@ export default function FirmwareAuditDetailPage() {
       <FirmwareAuditKpiCards
         audit={audit}
         mitigations={mitigations}
+        sbom={sbom}
+        findings={findings}
         onSelectTab={(tab, options) => updateTabUrl(tab, options)}
       />
 

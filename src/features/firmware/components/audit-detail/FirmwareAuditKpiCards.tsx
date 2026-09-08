@@ -1,244 +1,424 @@
 'use client';
 
 import React from 'react';
-import { Activity, Key, ShieldCheck, Package } from 'lucide-react';
-import type { FirmwareAudit, FirmwareBinaryMitigation } from '../../types';
+import {
+  Activity,
+  Key,
+  ShieldCheck,
+  ShieldAlert,
+  Package,
+  ArrowUpRight,
+  Loader2,
+} from 'lucide-react';
+import type {
+  FirmwareAudit,
+  FirmwareBinaryMitigation,
+  FirmwareFinding,
+  FirmwareSBOMPackage,
+} from '../../types';
 import type { AuditDetailTab } from './FirmwareAuditTabsNav';
 
 interface FirmwareAuditKpiCardsProps {
   audit: FirmwareAudit | null;
   mitigations: FirmwareBinaryMitigation[];
+  sbom?: FirmwareSBOMPackage[];
+  findings?: FirmwareFinding[];
   onSelectTab: (tab: AuditDetailTab, options?: { severity?: string | null }) => void;
 }
 
 export function FirmwareAuditKpiCards({
   audit,
   mitigations,
+  sbom = [],
+  findings = [],
   onSelectTab,
 }: FirmwareAuditKpiCardsProps) {
-  const securityScore = audit?.security_score ?? (100.0 - (audit?.risk_score || 0));
+  const isRunning =
+    audit?.status === 'extracting' ||
+    audit?.status === 'analyzing' ||
+    audit?.status === 'pending';
+
+  // ── 1. Security Score & Grade calculations
+  const securityScore =
+    audit?.security_score !== undefined
+      ? audit.security_score
+      : audit?.risk_score !== undefined
+      ? Math.max(0, 100.0 - audit.risk_score)
+      : null;
+
   const securityGrade =
     audit?.security_grade ||
-    (securityScore >= 95
-      ? 'A+'
-      : securityScore >= 85
-      ? 'A'
-      : securityScore >= 70
-      ? 'B'
-      : securityScore >= 55
-      ? 'C'
-      : 'D/F');
+    (securityScore !== null
+      ? securityScore >= 90
+        ? 'A+'
+        : securityScore >= 80
+        ? 'A'
+        : securityScore >= 70
+        ? 'B'
+        : securityScore >= 55
+        ? 'C'
+        : securityScore >= 40
+        ? 'D'
+        : 'F'
+      : null);
+
+  const critFindings = audit?.critical_findings ?? findings.filter((f) => f.severity === 'critical').length;
+  const highFindings = audit?.high_findings ?? findings.filter((f) => f.severity === 'high').length;
+  const medFindings = audit?.medium_findings ?? findings.filter((f) => f.severity === 'medium').length;
+
+  // ── 2. Secrets calculations
+  const secretsCount =
+    audit?.secrets_count ??
+    findings.filter(
+      (f) =>
+        f.category?.toLowerCase().includes('secret') ||
+        f.category?.toLowerCase().includes('credential') ||
+        f.title?.toLowerCase().includes('key') ||
+        f.title?.toLowerCase().includes('password')
+    ).length;
+  const privateKeysCount = audit?.private_keys_count ?? 0;
+  const shadowHashesCount = audit?.shadow_hashes_count ?? 0;
+
+  // ── 3. Mitigations calculations
+  const totalBinaries =
+    mitigations.length > 0
+      ? mitigations.length
+      : audit?.score_breakdown?.dimensions?.binary_mitigations?.total_binaries_audited ?? 0;
+
+  const passRate =
+    audit?.binary_mitigations_pass_rate ??
+    (totalBinaries > 0
+      ? Math.round(
+          (mitigations.filter((m) => m.risk_level === 'low').length / totalBinaries) * 100
+        )
+      : 0);
+
+  // ── 4. SBOM calculations (accurate sync with live sbom array)
+  const totalSbom = sbom.length > 0 ? sbom.length : (audit?.total_sbom_components ?? 0);
+  const totalCves =
+    sbom.length > 0
+      ? sbom.reduce((acc, p) => acc + (p.cve_count || 0), 0)
+      : (audit?.total_cves ?? 0);
+
+  // ── Loading Skeleton State ──
+  if (!audit) {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+        {[1, 2, 3, 4].map((idx) => (
+          <div
+            key={idx}
+            className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs animate-pulse space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div className="size-10 rounded-xl bg-[var(--bg-elevated)]" />
+              <div className="h-6 w-16 rounded-full bg-[var(--bg-elevated)]" />
+            </div>
+            <div className="space-y-2">
+              <div className="h-8 w-24 rounded-lg bg-[var(--bg-elevated)]" />
+              <div className="h-3 w-36 rounded-md bg-[var(--bg-elevated)]" />
+            </div>
+            <div className="pt-3 border-t border-[var(--border-subtle)] h-4 w-28 rounded bg-[var(--bg-elevated)]" />
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
-      {/* Card 1: Security Score & Grade */}
+      {/* ── Card 1: Security Posture ────────────────────────── */}
       <div
         onClick={() => onSelectTab('scoring')}
-        className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 hover:bg-[var(--bg-elevated)]/40 transition-all relative overflow-hidden group cursor-pointer"
+        className="group relative p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs hover:border-indigo-500/50 hover:shadow-md hover:shadow-indigo-500/5 transition-all duration-200 cursor-pointer overflow-hidden flex flex-col justify-between space-y-4"
         title="Click to view 5-dimension security scorecard & remediation simulator"
       >
+        <div className="absolute top-0 right-0 w-28 h-28 bg-indigo-500/5 rounded-full blur-2xl group-hover:bg-indigo-500/10 transition-colors pointer-events-none" />
+
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="size-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
               <Activity size={19} strokeWidth={2.4} />
             </div>
             <div>
-              <span className="text-sm font-bold text-[var(--text-primary)] block">Security Posture</span>
-              <span className="text-[11px] text-[var(--text-muted)] font-mono">PTK-FSS Score</span>
+              <span className="text-sm font-bold text-[var(--text-primary)] block leading-tight">
+                Security Posture
+              </span>
+              <span className="text-[11px] text-[var(--text-muted)] font-mono">
+                PTK-FSS Score
+              </span>
             </div>
           </div>
 
-          <span
-            className={`text-xs font-mono font-black uppercase tracking-wider px-2.5 py-1 rounded-full border shadow-2xs ${
-              securityScore >= 85
-                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                : securityScore >= 70
-                ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30'
-                : securityScore >= 55
-                ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-            }`}
-          >
-            Grade {securityGrade}
-          </span>
+          {isRunning ? (
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
+              <Loader2 size={12} className="animate-spin" />
+              ANALYZING
+            </span>
+          ) : securityGrade ? (
+            <span
+              className={`text-xs font-mono font-black tracking-wider px-2.5 py-1 rounded-full border shadow-2xs ${
+                (securityScore || 0) >= 80
+                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                  : (securityScore || 0) >= 65
+                  ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30'
+                  : (securityScore || 0) >= 50
+                  ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                  : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+              }`}
+            >
+              GRADE {securityGrade}
+            </span>
+          ) : null}
         </div>
 
-        <div className="space-y-1">
-          <div className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-            {securityScore.toFixed(1)}
-            <span className="text-sm font-semibold text-[var(--text-muted)] font-sans ml-1">/ 100</span>
+        <div className="space-y-1.5">
+          <div className="flex items-baseline gap-1">
+            <span className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)] tabular-nums font-mono">
+              {securityScore !== null ? securityScore.toFixed(1) : '--'}
+            </span>
+            <span className="text-sm font-bold text-[var(--text-muted)] font-mono">/ 100</span>
           </div>
 
           <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)]">
-            <span className="text-rose-400 font-bold">{audit?.critical_findings ?? 0} Crit</span>
+            <span className="inline-flex items-center gap-1 text-rose-400 font-bold">
+              <span className="size-1.5 rounded-full bg-rose-500" />
+              {critFindings} Crit
+            </span>
             <span>·</span>
-            <span className="text-orange-400 font-bold">{audit?.high_findings ?? 0} High</span>
+            <span className="inline-flex items-center gap-1 text-orange-400 font-bold">
+              <span className="size-1.5 rounded-full bg-orange-500" />
+              {highFindings} High
+            </span>
             <span>·</span>
-            <span className="text-amber-400 font-bold">{audit?.medium_findings ?? 0} Med</span>
+            <span className="inline-flex items-center gap-1 text-amber-400 font-bold">
+              <span className="size-1.5 rounded-full bg-amber-500" />
+              {medFindings} Med
+            </span>
           </div>
         </div>
 
         <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-          <span>Risk Index</span>
-          <span className="font-bold text-[var(--text-secondary)] font-mono">{audit?.risk_score ?? 0} / 100 →</span>
+          <span>
+            Risk Index:{' '}
+            <strong className="text-[var(--text-secondary)]">
+              {audit.risk_score !== undefined ? `${audit.risk_score.toFixed(1)} / 100` : '--'}
+            </strong>
+          </span>
+          <span className="text-indigo-400 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
+            Details <ArrowUpRight size={13} />
+          </span>
         </div>
       </div>
 
-      {/* Card 2: Exposed Secrets */}
+      {/* ── Card 2: Exposed Secrets ─────────────────────────── */}
       <div
         onClick={() => onSelectTab('findings', { severity: 'SECRETS' })}
-        className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-rose-500/40 hover:bg-[var(--bg-elevated)]/40 transition-all relative overflow-hidden group cursor-pointer"
+        className="group relative p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs hover:border-rose-500/50 hover:shadow-md hover:shadow-rose-500/5 transition-all duration-200 cursor-pointer overflow-hidden flex flex-col justify-between space-y-4"
         title="Click to view hardcoded credentials & leaked secrets"
       >
+        <div className="absolute top-0 right-0 w-28 h-28 bg-rose-500/5 rounded-full blur-2xl group-hover:bg-rose-500/10 transition-colors pointer-events-none" />
+
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="size-10 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-md shadow-rose-500/25 flex items-center justify-center shrink-0">
               <Key size={19} strokeWidth={2.4} />
             </div>
             <div>
-              <span className="text-sm font-bold text-[var(--text-primary)] block">Exposed Secrets</span>
-              <span className="text-[11px] text-[var(--text-muted)] font-mono">Keys &amp; Hashes</span>
+              <span className="text-sm font-bold text-[var(--text-primary)] block leading-tight">
+                Exposed Secrets
+              </span>
+              <span className="text-[11px] text-[var(--text-muted)] font-mono">
+                Keys &amp; Hashes
+              </span>
             </div>
           </div>
 
           <span
             className={`text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-1 rounded-full border shadow-2xs ${
-              (audit?.secrets_count || 0) > 0
+              secretsCount > 0
                 ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
                 : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
             }`}
           >
-            {(audit?.secrets_count || 0) > 0 ? `${audit?.secrets_count} Detected` : 'Clean'}
+            {secretsCount > 0 ? `${secretsCount} LEAKS` : 'CLEAN'}
           </span>
         </div>
 
-        <div className="space-y-1">
-          <div className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-            {audit?.secrets_count ?? 0}
+        <div className="space-y-1.5">
+          <div className="flex items-baseline gap-1">
+            <span
+              className={`text-3xl sm:text-4xl font-black tracking-tight tabular-nums font-mono ${
+                secretsCount > 0 ? 'text-rose-400' : 'text-[var(--text-primary)]'
+              }`}
+            >
+              {secretsCount}
+            </span>
+            <span className="text-sm font-medium text-[var(--text-muted)] font-mono">
+              detected
+            </span>
           </div>
 
           <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)]">
-            <span>{audit?.private_keys_count ?? 0} Private Keys</span>
+            <span>{privateKeysCount} Private Keys</span>
             <span>·</span>
-            <span>{audit?.shadow_hashes_count ?? 0} Password Hashes</span>
+            <span>{shadowHashesCount} Passwords</span>
           </div>
         </div>
 
         <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-          <span>Rootfs Exposure</span>
-          <span>
-            {(audit?.secrets_count || 0) > 0 ? (
-              <strong className="text-rose-400 font-bold group-hover:underline">Hardcoded Credentials →</strong>
-            ) : (
-              <strong className="text-emerald-400 font-bold">Zero Leaks</strong>
-            )}
+          <span>Rootfs Status:</span>
+          <span
+            className={`font-semibold flex items-center gap-1 group-hover:translate-x-0.5 transition-transform ${
+              secretsCount > 0 ? 'text-rose-400' : 'text-emerald-400'
+            }`}
+          >
+            {secretsCount > 0 ? 'Hardcoded Credentials' : 'Zero Leaks'}
+            <ArrowUpRight size={13} />
           </span>
         </div>
       </div>
 
-      {/* Card 3: Binary Mitigations */}
+      {/* ── Card 3: ELF Hardening ───────────────────────────── */}
       {(() => {
-        const passRate = audit?.binary_mitigations_pass_rate ?? 0;
-        const isHealthy = passRate >= 75;
-        const isModerate = passRate >= 40;
-        const badgeStyle = isHealthy
+        const hasBinaries = totalBinaries > 0;
+        const isHealthy = hasBinaries && passRate >= 75;
+        const isModerate = hasBinaries && passRate >= 40;
+
+        const statusColor = !hasBinaries
+          ? 'text-[var(--text-muted)]'
+          : isHealthy
+          ? 'text-emerald-400'
+          : isModerate
+          ? 'text-amber-400'
+          : 'text-rose-400';
+
+        const badgeBg = !hasBinaries
+          ? 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-default)]'
+          : isHealthy
           ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
           : isModerate
           ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
           : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
-        const iconBg = isHealthy
-          ? 'from-emerald-500 to-teal-600 shadow-emerald-500/25'
-          : isModerate
-          ? 'from-amber-500 to-orange-600 shadow-amber-500/25'
-          : 'from-rose-500 to-red-600 shadow-rose-500/25';
+
         const progressBg = isHealthy
           ? 'from-emerald-500 to-teal-400'
           : isModerate
           ? 'from-amber-500 to-orange-400'
           : 'from-rose-500 to-red-400';
-        const statusText = isHealthy
-          ? 'Hardened'
+
+        const statusText = !hasBinaries
+          ? 'No Binaries'
+          : isHealthy
+          ? 'Protected'
           : isModerate
           ? 'Partial'
-          : mitigations.length > 0
-          ? '0% Protected'
-          : 'No Binaries';
+          : 'Unhardened';
 
         return (
           <div
             onClick={() => onSelectTab('mitigations')}
-            className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 hover:bg-[var(--bg-elevated)]/40 transition-all relative overflow-hidden group cursor-pointer"
-            title="Click to view checksec ELF mitigations"
+            className="group relative p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs hover:border-emerald-500/50 hover:shadow-md hover:shadow-emerald-500/5 transition-all duration-200 cursor-pointer overflow-hidden flex flex-col justify-between space-y-4"
+            title="Click to view checksec ELF binary mitigations"
           >
+            <div className="absolute top-0 right-0 w-28 h-28 bg-emerald-500/5 rounded-full blur-2xl group-hover:bg-emerald-500/10 transition-colors pointer-events-none" />
+
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className={`size-10 rounded-xl bg-gradient-to-br ${iconBg} text-white shadow-md flex items-center justify-center shrink-0`}>
+                <div className="size-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center shrink-0">
                   <ShieldCheck size={19} strokeWidth={2.4} />
                 </div>
                 <div>
-                  <span className="text-sm font-bold text-[var(--text-primary)] block">ELF Hardening</span>
-                  <span className="text-[11px] text-[var(--text-muted)] font-mono">checksec pass rate</span>
+                  <span className="text-sm font-bold text-[var(--text-primary)] block leading-tight">
+                    ELF Hardening
+                  </span>
+                  <span className="text-[11px] text-[var(--text-muted)] font-mono">
+                    checksec pass rate
+                  </span>
                 </div>
               </div>
 
-              <span className={`text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${badgeStyle}`}>
-                {mitigations.length > 0 ? `${mitigations.length} Binaries` : '0 Binaries'}
+              <span className={`text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-1 rounded-full border shadow-2xs ${badgeBg}`}>
+                {totalBinaries} BINARIES
               </span>
             </div>
 
             <div className="space-y-2">
               <div className="flex items-baseline justify-between">
-                <div className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-                  {passRate}%
+                <div className="flex items-baseline gap-1">
+                  <span className={`text-3xl sm:text-4xl font-black tracking-tight tabular-nums font-mono ${statusColor}`}>
+                    {hasBinaries ? `${passRate}%` : 'N/A'}
+                  </span>
+                  {hasBinaries && (
+                    <span className="text-sm font-medium text-[var(--text-muted)] font-mono">
+                      pass
+                    </span>
+                  )}
                 </div>
-                <span className={`text-xs font-mono font-bold ${isHealthy ? 'text-emerald-400' : isModerate ? 'text-amber-400' : 'text-rose-400'}`}>
+                <span className={`text-xs font-mono font-bold ${statusColor}`}>
                   {statusText}
                 </span>
               </div>
 
-              <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)]">
+              <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden border border-[var(--border-subtle)] p-0.5">
                 <div
-                  className={`h-full bg-gradient-to-r ${progressBg} transition-all duration-500`}
-                  style={{ width: `${Math.min(100, Math.max(0, passRate))}%` }}
+                  className={`h-full rounded-full bg-gradient-to-r ${progressBg} transition-all duration-500`}
+                  style={{ width: `${hasBinaries ? Math.max(passRate, 3) : 0}%` }}
                 />
               </div>
             </div>
 
             <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-              <span>Mitigation Flags</span>
-              <span className={`${isHealthy ? 'text-emerald-400' : isModerate ? 'text-amber-400' : 'text-rose-400'} font-bold group-hover:underline`}>
-                Canary · NX · PIE · RELRO →
+              <span>Flags: <strong className="text-[var(--text-secondary)]">Canary · NX · PIE</strong></span>
+              <span className="text-emerald-400 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
+                Checksec <ArrowUpRight size={13} />
               </span>
             </div>
           </div>
         );
       })()}
 
-      {/* Card 4: Software Bill of Materials (SBOM) */}
+      {/* ── Card 4: SBOM Inventory ─────────────────────────── */}
       <div
         onClick={() => onSelectTab('sbom')}
-        className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 hover:bg-[var(--bg-elevated)]/40 transition-all relative overflow-hidden group cursor-pointer"
-        title="Click to view CycloneDX 1.5 & SPDX 2.3 SBOM packages"
+        className="group relative p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs hover:border-indigo-500/50 hover:shadow-md hover:shadow-indigo-500/5 transition-all duration-200 cursor-pointer overflow-hidden flex flex-col justify-between space-y-4"
+        title="Click to view CycloneDX 1.5 & SPDX 2.3 SBOM package catalog"
       >
+        <div className="absolute top-0 right-0 w-28 h-28 bg-indigo-500/5 rounded-full blur-2xl group-hover:bg-indigo-500/10 transition-colors pointer-events-none" />
+
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="size-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
               <Package size={19} strokeWidth={2.4} />
             </div>
             <div>
-              <span className="text-sm font-bold text-[var(--text-primary)] block">SBOM Inventory</span>
-              <span className="text-[11px] text-[var(--text-muted)] font-mono">Components</span>
+              <span className="text-sm font-bold text-[var(--text-primary)] block leading-tight">
+                SBOM Inventory
+              </span>
+              <span className="text-[11px] text-[var(--text-muted)] font-mono">
+                Supply Chain Packages
+              </span>
             </div>
           </div>
 
-          <span className="text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
-            {audit?.total_cves ?? 0} CVEs
+          <span
+            className={`text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-1 rounded-full border shadow-2xs ${
+              totalCves > 0
+                ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+            }`}
+          >
+            {totalCves > 0 ? `${totalCves} CVES` : '0 CVES'}
           </span>
         </div>
 
-        <div className="space-y-1">
-          <div className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-            {audit?.total_sbom_components ?? 0}
+        <div className="space-y-1.5">
+          <div className="flex items-baseline gap-1">
+            <span className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)] tabular-nums font-mono">
+              {totalSbom}
+            </span>
+            <span className="text-sm font-medium text-[var(--text-muted)] font-mono">
+              components
+            </span>
           </div>
 
           <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)]">
@@ -249,10 +429,14 @@ export function FirmwareAuditKpiCards({
         </div>
 
         <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-          <span>Supply Chain</span>
-          <span className="text-indigo-400 font-bold group-hover:underline">Packages Audited →</span>
+          <span>Supply Chain:</span>
+          <span className="text-indigo-400 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
+            View Packages <ArrowUpRight size={13} />
+          </span>
         </div>
       </div>
     </div>
   );
 }
+
+
