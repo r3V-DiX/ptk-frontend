@@ -28,19 +28,19 @@ const MAX_WIDTH_MAP = {
 };
 
 const BADGE_VARIANT_STYLES = {
-  danger: 'bg-rose-500/10 text-rose-400 border-rose-500/25',
-  warning: 'bg-amber-500/10 text-amber-400 border-amber-500/25',
-  info: 'bg-sky-500/10 text-sky-400 border-sky-500/25',
-  primary: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/25',
-  success: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25',
+  danger: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/25',
+  warning: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/25',
+  info: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/10 dark:text-sky-400 dark:border-sky-500/25',
+  primary: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-400 dark:border-indigo-500/25',
+  success: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/25',
 };
 
 const ICON_CONTAINER_STYLES = {
-  danger: 'bg-rose-500/15 border-rose-500/30 text-rose-400 shadow-rose-950/40',
-  warning: 'bg-amber-500/15 border-amber-500/30 text-amber-400 shadow-amber-950/40',
-  info: 'bg-sky-500/15 border-sky-500/30 text-sky-400 shadow-sky-950/40',
-  primary: 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400 shadow-indigo-950/40',
-  success: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400 shadow-emerald-950/40',
+  danger: 'bg-rose-50 border-rose-200 text-rose-600 dark:bg-rose-500/15 dark:border-rose-500/30 dark:text-rose-400 shadow-xs',
+  warning: 'bg-amber-50 border-amber-200 text-amber-600 dark:bg-amber-500/15 dark:border-amber-500/30 dark:text-amber-400 shadow-xs',
+  info: 'bg-sky-50 border-sky-200 text-sky-600 dark:bg-sky-500/15 dark:border-sky-500/30 dark:text-sky-400 shadow-xs',
+  primary: 'bg-indigo-50 border-indigo-200 text-indigo-600 dark:bg-indigo-500/15 dark:border-indigo-500/30 dark:text-indigo-400 shadow-xs',
+  success: 'bg-emerald-50 border-emerald-200 text-emerald-600 dark:bg-emerald-500/15 dark:border-emerald-500/30 dark:text-emerald-400 shadow-xs',
 };
 
 export function FirmwareModalWrapper({

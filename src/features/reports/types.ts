@@ -9,11 +9,26 @@ export type ReportStatus = 'QUEUED' | 'RUNNING' | 'READY' | 'FAILED' | 'BLOCKED'
 
 export type ReportFormat = 'html' | 'pdf' | 'csv' | 'json' | 'docx';
 
+export type ReportTemplate = 'technical' | 'executive_summary' | 'compliance';
+
+export type ReportSeverityFilter = 'all' | 'critical' | 'high' | 'medium' | 'low' | 'info';
+
+export interface GenerateReportOptions {
+  template?: ReportTemplate | string;
+  min_severity?: ReportSeverityFilter | string;
+  include_evidence?: boolean;
+  include_exec_summary?: boolean;
+  include_remediation?: boolean;
+  client_name?: string;
+  force?: boolean;
+}
+
 export interface GenerateReportData {
   scan_id: string;
   job_id: string;
   status: ReportStatus;
   format: ReportFormat;
+  template?: string;
   report_url?: string | null;
   is_reused?: boolean;
   generated_at?: string | null;

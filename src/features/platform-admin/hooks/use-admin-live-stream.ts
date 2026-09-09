@@ -680,4 +680,148 @@ export function useAdminLiveAnnouncements() {
   };
 }
 
+export interface FirmwareStreamFrame {
+  event?: string;
+  channel?: string;
+  audit_id?: string;
+  data?: {
+    stage?: number;
+    stage_name?: string;
+    progress_percentage?: number;
+    status?: string;
+    current_stage?: string;
+    error_message?: string | null;
+    original_audit_id?: string;
+    asset_id?: string;
+    asset_filename?: string;
+    org_id?: string;
+    profile?: string;
+    duration_seconds?: number;
+    risk_score?: number;
+    security_score?: number;
+    security_grade?: string;
+    critical_findings?: number;
+    high_findings?: number;
+    total_findings?: number;
+    completed_at?: string | null;
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
+/**
+ * Hook to stream cluster-wide firmware audit stage transitions, completions, and cancellations (`admin:firmware:stream`).
+ * Automatically updates TanStack Query caches for platform admin firmware overview and audit listings in real-time.
+ */
+export function useAdminLiveFirmware() {
+  const { isConnected, subscribe } = useWebSocket();
+  const queryClient = useQueryClient();
+  const [lastEventAt, setLastEventAt] = useState<Date | null>(null);
+  const [lastAuditUpdate, setLastAuditUpdate] = useState<{ auditId: string; status: string; stage: string } | null>(null);
+
+  useEffect(() => {
+    if (!isConnected) return;
+
+    const unsubscribe = subscribe('admin:firmware:stream', (message: unknown) => {
+      if (!message || typeof message !== 'object') return;
+      const frame = message as FirmwareStreamFrame;
+      const auditId = frame.audit_id;
+      if (!auditId || !frame.data) return;
+
+      setLastEventAt(new Date());
+      const data = frame.data;
+
+      const newStatus = data.status || (frame.event === 'completed' ? 'completed' : frame.event === 'failed' ? 'failed' : frame.event === 'cancelled' ? 'cancelled' : 'analyzing');
+      const newStage = data.current_stage || data.stage_name || 'Processing';
+
+      setLastAuditUpdate({
+        auditId,
+        status: newStatus,
+        stage: newStage,
+      });
+
+      // 1. Reconcile matching items across all paginated/filtered firmware audits queries
+      const auditQueries = queryClient.getQueryCache().findAll({ queryKey: ['platform-admin', 'firmware', 'audits'] });
+      for (const query of auditQueries) {
+        queryClient.setQueryData<PaginatedResult<import('../types').PlatformFirmwareAuditItem>>(query.queryKey, (oldData) => {
+          if (!oldData || !Array.isArray(oldData.items)) return oldData;
+          const index = oldData.items.findIndex((item) => item.id === auditId);
+
+          // If queued fresh audit, check if it should be prepended
+          if (index < 0) {
+            if (frame.event === 'queued') {
+              const freshItem: import('../types').PlatformFirmwareAuditItem = {
+                id: auditId,
+                asset_id: data.asset_id || '',
+                asset_filename: data.asset_filename || 'firmware.bin',
+                org_id: data.org_id || '',
+                user_id: '',
+                profile: data.profile || 'standard',
+                status: 'pending',
+                progress_percentage: 0,
+                current_stage: data.current_stage || 'Queued via Admin Re-run',
+                risk_score: 0,
+                security_score: 100,
+                security_grade: 'A',
+                total_findings: 0,
+                critical_findings: 0,
+                secrets_count: 0,
+                total_cves: 0,
+                duration_seconds: 0,
+                created_at: new Date().toISOString(),
+              };
+              return {
+                ...oldData,
+                total: oldData.total + 1,
+                items: [freshItem, ...oldData.items],
+              };
+            }
+            return oldData;
+          }
+
+          const existing = oldData.items[index];
+          const updated: import('../types').PlatformFirmwareAuditItem = {
+            ...existing,
+            status: newStatus,
+            current_stage: newStage,
+            progress_percentage: typeof data.progress_percentage === 'number' ? data.progress_percentage : existing.progress_percentage,
+            risk_score: typeof data.risk_score === 'number' ? data.risk_score : existing.risk_score,
+            security_score: typeof data.security_score === 'number' ? data.security_score : existing.security_score,
+            security_grade: data.security_grade || existing.security_grade,
+            critical_findings: typeof data.critical_findings === 'number' ? data.critical_findings : existing.critical_findings,
+            total_findings: typeof data.total_findings === 'number' ? data.total_findings : existing.total_findings,
+            duration_seconds: typeof data.duration_seconds === 'number' ? data.duration_seconds : existing.duration_seconds,
+            error_message: data.error_message !== undefined ? data.error_message : existing.error_message,
+            completed_at: data.completed_at !== undefined ? data.completed_at : existing.completed_at,
+          };
+
+          const items = [...oldData.items];
+          items[index] = updated;
+          return {
+            ...oldData,
+            items,
+          };
+        });
+      }
+
+      // 2. Invalidate overview metrics on terminal states or queued re-runs
+      if (frame.event === 'completed' || frame.event === 'failed' || frame.event === 'cancelled' || frame.event === 'queued') {
+        queryClient.invalidateQueries({ queryKey: platformAdminKeys.firmwareOverview() });
+        queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+      }
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [isConnected, subscribe, queryClient]);
+
+  return {
+    isConnected,
+    isLive: isConnected,
+    lastEventAt,
+    lastAuditUpdate,
+  };
+}
+
 

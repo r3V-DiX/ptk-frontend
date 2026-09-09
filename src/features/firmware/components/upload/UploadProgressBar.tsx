@@ -23,11 +23,11 @@ export function UploadProgressBar({
   const eta = calculateEta(uploadSpeed, uploadedBytes, totalBytes);
 
   return (
-    <div className="p-4 rounded-2xl border border-indigo-500/30 bg-indigo-500/5 space-y-3 animate-in fade-in">
+    <div className="p-4 rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/50 dark:bg-indigo-500/5 space-y-3 animate-in fade-in shadow-2xs">
       <div className="flex items-center justify-between text-xs font-mono">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="size-2 rounded-full bg-indigo-500 animate-ping shrink-0" />
-          <span className="text-indigo-400 font-semibold truncate">
+          <span className="size-2 rounded-full bg-indigo-600 dark:bg-indigo-500 animate-ping shrink-0" />
+          <span className="text-indigo-700 dark:text-indigo-300 font-bold truncate">
             {uploadStage === 'init' && 'Initializing chunked session...'}
             {uploadStage === 'uploading' &&
               `Streaming chunk ${chunkStatus.current} of ${chunkStatus.total}...`}

@@ -28,6 +28,7 @@ import {
   FirmwareLogsView,
   FirmwareReportModal,
   type AuditDetailTab,
+  type SeverityFilterType,
 } from '@/features/firmware/components';
 
 function normalizeTab(tabParam?: string | null): AuditDetailTab {
@@ -44,6 +45,8 @@ function normalizeTab(tabParam?: string | null): AuditDetailTab {
     case 'vulns':
     case 'cwe':
     case 'secrets':
+    case 'kev':
+    case 'epss':
       return 'findings';
     case 'tree':
     case 'filesystem':
@@ -87,17 +90,20 @@ export default function FirmwareAuditDetailPage() {
   const auditId = params?.id as string;
 
   const initialTab = useMemo(() => normalizeTab(searchParams.get('tab')), []);
-  const initialSeverity = useMemo(() => {
+  const initialSeverity = useMemo<SeverityFilterType>(() => {
     const tab = searchParams.get('tab')?.toLowerCase();
-    const sev = searchParams.get('severity') || searchParams.get('filter');
-    if (tab === 'secrets' || sev?.toUpperCase() === 'SECRETS') return 'SECRETS';
-    if (sev && ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].includes(sev.toUpperCase())) return sev.toUpperCase() as any;
+    const sev = (searchParams.get('severity') || searchParams.get('filter') || '').toUpperCase();
+    if (tab === 'secrets' || sev === 'SECRETS') return 'SECRETS';
+    if (tab === 'kev' || sev === 'CISA_KEV' || sev === 'KEV') return 'CISA_KEV';
+    if (tab === 'epss' || sev === 'HIGH_EPSS' || sev === 'EPSS') return 'HIGH_EPSS';
+    if (sev === 'HAS_POC' || sev === 'POC') return 'HAS_POC';
+    if (['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].includes(sev)) return sev as SeverityFilterType;
     return 'ALL';
   }, []);
   const initialFilePath = useMemo(() => searchParams.get('path') || null, []);
 
   const [activeTab, setActiveTab] = useState<AuditDetailTab>(initialTab);
-  const [findingSeverity, setFindingSeverity] = useState<'ALL' | 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'SECRETS'>(initialSeverity);
+  const [findingSeverity, setFindingSeverity] = useState<SeverityFilterType>(initialSeverity);
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(initialFilePath);
   const [reRunning, setReRunning] = useState(false);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
@@ -112,13 +118,16 @@ export default function FirmwareAuditDetailPage() {
       setActiveTab(normalized);
       if (tabParam.toLowerCase() === 'secrets') {
         setFindingSeverity('SECRETS');
+      } else if (tabParam.toLowerCase() === 'kev') {
+        setFindingSeverity('CISA_KEV');
+      } else if (tabParam.toLowerCase() === 'epss') {
+        setFindingSeverity('HIGH_EPSS');
       }
     }
-    const filterParam = searchParams.get('severity') || searchParams.get('filter');
+    const filterParam = (searchParams.get('severity') || searchParams.get('filter') || '').toUpperCase();
     if (filterParam) {
-      const upper = filterParam.toUpperCase();
-      if (['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'SECRETS'].includes(upper)) {
-        setFindingSeverity(upper as any);
+      if (['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'SECRETS', 'CISA_KEV', 'HIGH_EPSS', 'HAS_POC'].includes(filterParam)) {
+        setFindingSeverity(filterParam as SeverityFilterType);
       }
     }
     const pathParam = searchParams.get('path');
@@ -309,6 +318,7 @@ export default function FirmwareAuditDetailPage() {
               loading={findingsLoading}
               initialSeverity={findingSeverity}
               onSeverityChange={(sev) => updateTabUrl('findings', { severity: sev })}
+              onInspectFile={(path) => updateTabUrl('tree', { path })}
             />
           )}
 

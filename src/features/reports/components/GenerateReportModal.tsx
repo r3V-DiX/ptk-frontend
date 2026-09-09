@@ -31,19 +31,29 @@ export interface GenerateReportModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  initialScanId?: string;
+  initialFormat?: ReportFormat;
 }
 
 const SEVERITY_OPTIONS = ['All', 'Critical', 'High', 'Medium', 'Low', 'Info'] as const;
 
-export function GenerateReportModal({ isOpen, onClose, onSuccess }: GenerateReportModalProps) {
+export function GenerateReportModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  initialScanId,
+  initialFormat,
+}: GenerateReportModalProps) {
   const { success: toastSuccess, error: toastError } = useToast();
   const [scans, setScans] = useState<Scan[]>([]);
   const [isLoadingScans, setIsLoadingScans] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedScanId, setSelectedScanId] = useState<string>('');
-  const [selectedFormat, setSelectedFormat] = useState<ReportFormat>('html');
+  const [selectedScanId, setSelectedScanId] = useState<string>(initialScanId || '');
+  const [selectedFormat, setSelectedFormat] = useState<ReportFormat>(initialFormat || 'html');
 
   // Options state
+  const [selectedTemplate, setSelectedTemplate] = useState<'technical' | 'executive_summary' | 'compliance'>('technical');
+  const [clientName, setClientName] = useState<string>('');
   const [includeExecSummary, setIncludeExecSummary] = useState(true);
   const [includeRemediation, setIncludeRemediation] = useState(true);
   const [includeScreenshots, setIncludeScreenshots] = useState(true);
@@ -60,6 +70,13 @@ export function GenerateReportModal({ isOpen, onClose, onSuccess }: GenerateRepo
   useEffect(() => {
     if (!isOpen) return;
 
+    if (initialScanId) {
+      setSelectedScanId(initialScanId);
+    }
+    if (initialFormat) {
+      setSelectedFormat(initialFormat);
+    }
+
     let mounted = true;
     (async () => {
       setIsLoadingScans(true);
@@ -68,7 +85,7 @@ export function GenerateReportModal({ isOpen, onClose, onSuccess }: GenerateRepo
         if (mounted) {
           const list = res.items || [];
           setScans(list);
-          if (list.length > 0 && !selectedScanId) {
+          if (list.length > 0 && !initialScanId && !selectedScanId) {
             setSelectedScanId(list[0].id);
           }
         }
@@ -82,7 +99,7 @@ export function GenerateReportModal({ isOpen, onClose, onSuccess }: GenerateRepo
     return () => {
       mounted = false;
     };
-  }, [isOpen, selectedScanId]);
+  }, [isOpen, initialScanId, initialFormat]);
 
   const filteredScans = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -123,7 +140,18 @@ export function GenerateReportModal({ isOpen, onClose, onSuccess }: GenerateRepo
     }
 
     try {
-      await generate({ scanId: selectedScanId, format: selectedFormat });
+      await generate({
+        scanId: selectedScanId,
+        format: selectedFormat,
+        options: {
+          template: selectedTemplate,
+          min_severity: selectedSeverity.toLowerCase() as any,
+          include_evidence: includeScreenshots,
+          include_exec_summary: includeExecSummary,
+          include_remediation: includeRemediation,
+          client_name: clientName.trim() || undefined,
+        },
+      });
       toastSuccess(`Report generation started for ${selectedFormat.toUpperCase()}.`);
       onSuccess();
       onClose();
@@ -411,7 +439,7 @@ export function GenerateReportModal({ isOpen, onClose, onSuccess }: GenerateRepo
                 {/* Severity Filter & Branding Column */}
                 <div className="space-y-2">
                   <div className="space-y-1">
-                    <span className="font-semibold text-[var(--text-secondary)] text-[11px]">Severity filter</span>
+                    <span className="font-semibold text-[var(--text-secondary)] text-[11px]">Severity threshold</span>
                     <div className="flex items-center gap-1 flex-wrap">
                       {SEVERITY_OPTIONS.map((sev) => {
                         const isSelected = selectedSeverity === sev;
@@ -433,15 +461,33 @@ export function GenerateReportModal({ isOpen, onClose, onSuccess }: GenerateRepo
                     </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <span className="font-semibold text-[var(--text-secondary)] text-[11px]">Branding / Theme</span>
-                    <div className="relative">
-                      <select className="w-full h-7.5 pl-2.5 pr-7 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs font-medium text-[var(--text-primary)] appearance-none cursor-pointer outline-none focus:border-indigo-500">
-                        <option value="default">Pentoolkit (Default)</option>
-                        <option value="minimal">Clean Minimalist</option>
-                        <option value="corporate">Executive Corporate</option>
-                      </select>
-                      <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <span className="font-semibold text-[var(--text-secondary)] text-[11px]">Report template</span>
+                      <div className="relative">
+                        <select
+                          value={selectedTemplate}
+                          onChange={(e) => setSelectedTemplate(e.target.value as any)}
+                          className="w-full h-7.5 pl-2.5 pr-7 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs font-medium text-[var(--text-primary)] appearance-none cursor-pointer outline-none focus:border-indigo-500"
+                        >
+                          <option value="technical">Technical Assessment</option>
+                          <option value="executive_summary">Executive Summary</option>
+                          <option value="compliance">Compliance & Audit</option>
+                        </select>
+                        <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="font-semibold text-[var(--text-secondary)] text-[11px]">Client / Org branding</span>
+                      <input
+                        type="text"
+                        value={clientName}
+                        onChange={(e) => setClientName(e.target.value)}
+                        placeholder="e.g. Acme Corp (optional)"
+                        maxLength={100}
+                        className="w-full h-7.5 px-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-indigo-500"
+                      />
                     </div>
                   </div>
                 </div>
@@ -454,6 +500,10 @@ export function GenerateReportModal({ isOpen, onClose, onSuccess }: GenerateRepo
             <GenerateReportSummarySidebar
               selectedScan={selectedScan}
               selectedFormat={selectedFormat}
+              selectedTemplate={selectedTemplate}
+              selectedSeverity={selectedSeverity}
+              includeEvidence={includeScreenshots}
+              clientName={clientName}
             />
           </div>
         </div>

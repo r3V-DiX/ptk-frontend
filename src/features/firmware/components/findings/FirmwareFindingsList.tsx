@@ -11,6 +11,7 @@ export interface FirmwareFindingsListProps {
   loading?: boolean;
   initialSeverity?: SeverityFilterType;
   onSeverityChange?: (severity: SeverityFilterType) => void;
+  onInspectFile?: (filePath: string) => void;
 }
 
 export function FirmwareFindingsList({
@@ -18,6 +19,7 @@ export function FirmwareFindingsList({
   loading,
   initialSeverity,
   onSeverityChange,
+  onInspectFile,
 }: FirmwareFindingsListProps) {
   const [search, setSearch] = useState('');
   const [severityFilter, setSeverityFilter] = useState<SeverityFilterType>(initialSeverity || 'ALL');
@@ -62,9 +64,19 @@ export function FirmwareFindingsList({
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  // Severity counts
+  // Severity and threat intel counts
   const counts = useMemo(() => {
-    const res = { all: findings.length, critical: 0, high: 0, medium: 0, low: 0, secrets: 0 };
+    const res = {
+      all: findings.length,
+      critical: 0,
+      high: 0,
+      medium: 0,
+      low: 0,
+      secrets: 0,
+      cisaKev: 0,
+      highEpss: 0,
+      hasPoc: 0,
+    };
     findings.forEach((f) => {
       const sev = f.severity.toLowerCase();
       if (sev === 'critical') res.critical++;
@@ -82,6 +94,16 @@ export function FirmwareFindingsList({
       ) {
         res.secrets++;
       }
+
+      if (f.is_cisa_kev) {
+        res.cisaKev++;
+      }
+      if (f.epss_score !== undefined && f.epss_score >= 0.5) {
+        res.highEpss++;
+      }
+      if (f.exploit_url) {
+        res.hasPoc++;
+      }
     });
     return res;
   }, [findings]);
@@ -94,6 +116,7 @@ export function FirmwareFindingsList({
       const cwe = (f.cwe || '').toLowerCase();
       const desc = (f.description || '').toLowerCase();
       const cat = (f.category || '').toLowerCase();
+      const cve = (f.cve_id || '').toLowerCase();
 
       const matchesSearch =
         !q ||
@@ -101,7 +124,8 @@ export function FirmwareFindingsList({
         path.includes(q) ||
         cwe.includes(q) ||
         desc.includes(q) ||
-        cat.includes(q);
+        cat.includes(q) ||
+        cve.includes(q);
 
       let matchesSeverity = true;
       if (severityFilter === 'CRITICAL') matchesSeverity = f.severity.toLowerCase() === 'critical';
@@ -116,6 +140,12 @@ export function FirmwareFindingsList({
           cat.includes('hash') ||
           f.cwe === 'CWE-798' ||
           f.cwe === 'CWE-259';
+      } else if (severityFilter === 'CISA_KEV') {
+        matchesSeverity = Boolean(f.is_cisa_kev);
+      } else if (severityFilter === 'HIGH_EPSS') {
+        matchesSeverity = f.epss_score !== undefined && f.epss_score >= 0.5;
+      } else if (severityFilter === 'HAS_POC') {
+        matchesSeverity = Boolean(f.exploit_url);
       }
 
       return matchesSearch && matchesSeverity;
@@ -203,6 +233,7 @@ export function FirmwareFindingsList({
               copiedId={copiedId}
               onToggleExpand={toggleExpand}
               onCopyText={handleCopyText}
+              onInspectFile={onInspectFile}
             />
           ))}
         </div>

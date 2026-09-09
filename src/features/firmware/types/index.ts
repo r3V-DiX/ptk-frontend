@@ -138,6 +138,11 @@ export interface FirmwareFinding {
   line_number?: number;
   evidence_snippet?: string;
   remediation?: string;
+  cve_id?: string;
+  epss_score?: number;
+  epss_percentile?: number;
+  is_cisa_kev?: boolean;
+  exploit_url?: string;
   created_at: string;
 }
 

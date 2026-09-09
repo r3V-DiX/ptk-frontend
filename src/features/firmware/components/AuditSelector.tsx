@@ -120,20 +120,20 @@ export function AuditSelector({
   const getRiskBadge = (score: number = 0) => {
     if (score >= 70) {
       return (
-        <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 shrink-0">
+        <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/15 dark:text-rose-400 dark:border-rose-500/30 shrink-0 shadow-2xs">
           {score} Risk
         </span>
       );
     }
     if (score >= 40) {
       return (
-        <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 shrink-0">
+        <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/30 shrink-0 shadow-2xs">
           {score} Risk
         </span>
       );
     }
     return (
-      <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
+      <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 shrink-0 shadow-2xs">
         {score} Risk
       </span>
     );
@@ -249,12 +249,12 @@ export function AuditSelector({
                           {title}
                         </span>
                         {asset?.version && (
-                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-indigo-400 border border-[var(--border-default)]">
+                          <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-indigo-700 dark:text-indigo-400 border border-[var(--border-default)]">
                             v{asset.version.replace(/^v+/i, '')}
                           </span>
                         )}
                         {asset?.architecture && asset.architecture !== 'Unknown' && (
-                          <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300">
+                          <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-transparent">
                             {asset.architecture}
                           </span>
                         )}
@@ -268,10 +268,10 @@ export function AuditSelector({
                           <span>• {formatFileSize(asset.file_size)}</span>
                         )}
                         {a.total_findings > 0 && (
-                          <span className="text-amber-400 font-bold">• {a.total_findings} CWEs</span>
+                          <span className="text-amber-700 dark:text-amber-400 font-bold">• {a.total_findings} CWEs</span>
                         )}
                         {a.secrets_count > 0 && (
-                          <span className="text-rose-400 font-bold">• {a.secrets_count} secrets</span>
+                          <span className="text-rose-700 dark:text-rose-400 font-bold">• {a.secrets_count} secrets</span>
                         )}
                       </div>
                     </div>

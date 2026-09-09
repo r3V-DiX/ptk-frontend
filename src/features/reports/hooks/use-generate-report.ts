@@ -7,12 +7,13 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { generateReport } from '../services/reports.service';
-import type { GenerateReportData, ReportFormat } from '../types';
+import type { GenerateReportData, GenerateReportOptions, ReportFormat } from '../types';
 import { sessionStore } from '@/lib/store/sessionStore';
 
 export interface GenerateReportParams {
   scanId: string;
   format?: ReportFormat;
+  options?: GenerateReportOptions;
 }
 
 export function useGenerateReport(orgId?: string | null) {
@@ -20,11 +21,11 @@ export function useGenerateReport(orgId?: string | null) {
   const effectiveOrgId = (orgId ?? sessionStore.getActiveOrgId()) || '';
 
   return useMutation<GenerateReportData, Error, GenerateReportParams>({
-    mutationFn: async ({ scanId, format = 'html' }) => {
+    mutationFn: async ({ scanId, format = 'html', options }) => {
       if (!scanId) {
         throw new Error('Scan ID is required to generate report');
       }
-      return generateReport(scanId, format);
+      return generateReport(scanId, format, options);
     },
     onSuccess: (data, variables) => {
       const { scanId } = variables;

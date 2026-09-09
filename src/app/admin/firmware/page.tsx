@@ -19,6 +19,7 @@ import {
   useDeletePlatformFirmwareAsset,
   useRunPlatformFirmwareJanitor,
 } from '@/features/platform-admin/hooks/use-platform-firmware';
+import { useAdminLiveFirmware } from '@/features/platform-admin/hooks/use-admin-live-stream';
 import { useToast } from '@/contexts/toast-context';
 
 import { FirmwareHeader } from './_components/FirmwareHeader';
@@ -119,9 +120,13 @@ export default function PlatformAdminFirmwarePage() {
   const deleteAsset = useDeletePlatformFirmwareAsset();
   const runJanitor = useRunPlatformFirmwareJanitor();
 
-  // Polling loop
+  // Real-time WebSocket live telemetry stream
+  const { isLive: isWsLive } = useAdminLiveFirmware();
+
+  // Adaptive Polling loop (relax from 12s to 60s when WebSocket is active)
   useEffect(() => {
     if (!autoRefresh) return;
+    const pollInterval = isWsLive ? 60_000 : 12_000;
     const interval = setInterval(() => {
       refetchOverview();
       if (activeTab === 'audits') refetchAudits();
@@ -129,9 +134,9 @@ export default function PlatformAdminFirmwarePage() {
       if (activeTab === 'findings') refetchFindings();
       if (activeTab === 'sbom') refetchSBOM();
       if (activeTab === 'system') refetchSystem();
-    }, 12_000);
+    }, pollInterval);
     return () => clearInterval(interval);
-  }, [autoRefresh, activeTab, refetchOverview, refetchAudits, refetchAssets, refetchFindings, refetchSBOM, refetchSystem]);
+  }, [autoRefresh, isWsLive, activeTab, refetchOverview, refetchAudits, refetchAssets, refetchFindings, refetchSBOM, refetchSystem]);
 
   const handleManualRefresh = async () => {
     await Promise.all([
@@ -220,6 +225,7 @@ export default function PlatformAdminFirmwarePage() {
         totalAudits={overview?.total_audits ?? 0}
         activeAudits={overview?.active_audits ?? 0}
         failedAudits={overview?.failed_audits ?? 0}
+        isLive={isWsLive}
       />
 
       {/* ── KPI Summary Cards ─────────────────────────────────────────────────── */}

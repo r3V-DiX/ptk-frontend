@@ -4,8 +4,8 @@
 'use client';
 
 import React from 'react';
-import { Globe, Clock, Send, Info, FileText, FileSpreadsheet, Code2 } from 'lucide-react';
-import type { ReportFormat } from '../types';
+import { Globe, Clock, Send, Info, FileText, FileSpreadsheet, Code2, ShieldAlert, Layers, Building2 } from 'lucide-react';
+import type { ReportFormat, ReportTemplate, ReportSeverityFilter } from '../types';
 import type { Scan } from '@/features/scans/services/scans.service';
 import { relativeTime } from '@/lib/utils/time';
 import { getPresetInfo } from '@/app/dashboard/reports/shared';
@@ -13,6 +13,10 @@ import { getPresetInfo } from '@/app/dashboard/reports/shared';
 interface GenerateReportSummarySidebarProps {
   selectedScan: Scan | null;
   selectedFormat: ReportFormat;
+  selectedTemplate?: ReportTemplate | string;
+  selectedSeverity?: string;
+  includeEvidence?: boolean;
+  clientName?: string;
 }
 
 const FORMAT_META: Record<ReportFormat, { label: string; icon: React.ElementType; color: string; bg: string; border: string }> = {
@@ -26,10 +30,21 @@ const FORMAT_META: Record<ReportFormat, { label: string; icon: React.ElementType
 export function GenerateReportSummarySidebar({
   selectedScan,
   selectedFormat,
+  selectedTemplate = 'technical',
+  selectedSeverity = 'All',
+  includeEvidence = true,
+  clientName,
 }: GenerateReportSummarySidebarProps) {
   const formatMeta = FORMAT_META[selectedFormat] || FORMAT_META.html;
   const FormatIcon = formatMeta.icon;
   const preset = selectedScan ? getPresetInfo(selectedScan.preset ?? undefined, selectedScan.tools || []) : null;
+
+  const templateLabel =
+    selectedTemplate === 'executive_summary'
+      ? 'Executive Summary'
+      : selectedTemplate === 'compliance'
+      ? 'Compliance & Audit'
+      : 'Technical Assessment';
 
   return (
     <div className="space-y-2.5">
@@ -66,19 +81,39 @@ export function GenerateReportSummarySidebar({
         )}
       </div>
 
-      {/* 2. Deliverable Format Card */}
-      <div className="p-2.5 sm:p-3 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center gap-2.5 shadow-2xs">
-        <div className={`size-7.5 rounded-lg border flex items-center justify-center shrink-0 shadow-2xs ${formatMeta.bg} ${formatMeta.border} ${formatMeta.color}`}>
-          <FormatIcon size={15} strokeWidth={2.2} />
+      {/* 2. Deliverable Format & Template Card */}
+      <div className="p-2.5 sm:p-3 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] space-y-2 shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <div className={`size-7.5 rounded-lg border flex items-center justify-center shrink-0 shadow-2xs ${formatMeta.bg} ${formatMeta.border} ${formatMeta.color}`}>
+            <FormatIcon size={15} strokeWidth={2.2} />
+          </div>
+          <div className="min-w-0">
+            <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+              Deliverable Format
+            </span>
+            <span className="font-bold text-xs text-[var(--text-primary)] block">
+              {formatMeta.label}
+            </span>
+          </div>
         </div>
-        <div className="min-w-0">
-          <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-            Deliverable Format
-          </span>
-          <span className="font-bold text-xs text-[var(--text-primary)] block">
-            {formatMeta.label}
-          </span>
+
+        <div className="pt-2 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-2 text-[10.5px]">
+          <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+            <Layers size={12} className="text-indigo-400 shrink-0" />
+            <span className="truncate" title={templateLabel}>{templateLabel}</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+            <ShieldAlert size={12} className="text-amber-400 shrink-0" />
+            <span className="truncate">{selectedSeverity === 'All' ? 'All Findings' : `≥ ${selectedSeverity}`}</span>
+          </div>
         </div>
+
+        {clientName && clientName.trim() && (
+          <div className="pt-1.5 border-t border-[var(--border-subtle)] flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
+            <Building2 size={11} className="text-violet-400 shrink-0" />
+            <span className="truncate font-medium text-[var(--text-secondary)]">Client: {clientName.trim()}</span>
+          </div>
+        )}
       </div>
 
       {/* 3. Estimated Generation Time Card */}

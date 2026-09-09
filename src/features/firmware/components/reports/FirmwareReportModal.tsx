@@ -29,6 +29,7 @@ import {
   Archive,
   RefreshCw,
   Sparkles,
+  Flame,
 } from 'lucide-react';
 import type {
   FirmwareAudit,
@@ -347,6 +348,55 @@ export function FirmwareReportModal({
                       </div>
                     </div>
                   </div>
+
+                  {/* Threat Intelligence & Exploitability Summary */}
+                  {findings.some((f) => f.is_cisa_kev || (f.epss_score !== undefined && f.epss_score >= 0.2)) && (
+                    <div className="rounded-2xl border border-rose-500/30 bg-rose-500/[0.04] p-5 space-y-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 text-rose-400 font-mono text-xs font-bold uppercase tracking-wider">
+                          <Flame size={15} />
+                          <span>Threat Intelligence &amp; Active Exploitability</span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                          PRIORITY ZERO MITIGATION
+                        </span>
+                      </div>
+
+                      <p className="text-xs text-[var(--text-secondary)] m-0 leading-relaxed">
+                        The firmware contains vulnerabilities with documented in-the-wild exploitation or high statistical probability of exploitation (EPSS).
+                      </p>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 font-mono text-xs">
+                        {findings.filter((f) => f.is_cisa_kev).slice(0, 4).map((f) => (
+                          <div key={f.id} className="p-3 rounded-xl bg-[var(--bg-card)] border border-rose-500/20 flex items-start justify-between gap-2">
+                            <div className="min-w-0 space-y-0.5">
+                              <div className="flex items-center gap-1.5">
+                                <span className="px-1.5 py-0.2 rounded text-[10px] font-extrabold bg-rose-600 text-white">
+                                  CISA KEV
+                                </span>
+                                <span className="font-bold text-[var(--text-primary)] truncate">
+                                  {f.cve_id || f.title.slice(0, 30)}
+                                </span>
+                              </div>
+                              <span className="text-[11px] text-[var(--text-muted)] truncate block">
+                                {f.category}
+                              </span>
+                            </div>
+                            {f.exploit_url && (
+                              <a
+                                href={f.exploit_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-indigo-400 hover:text-indigo-300 text-[11px] shrink-0 underline"
+                              >
+                                PoC &rarr;
+                              </a>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {/* 5-Dimension Deductions Breakdown */}
                   {audit?.score_breakdown && (

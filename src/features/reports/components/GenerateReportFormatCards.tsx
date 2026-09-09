@@ -109,7 +109,7 @@ export function GenerateReportFormatCards({
   csvAllowed,
 }: GenerateReportFormatCardsProps) {
   const isLocked = (opt: FormatCardOption) => {
-    if (opt.format === 'pdf') return !pdfAllowed;
+    if (opt.format === 'pdf' || opt.format === 'docx') return !pdfAllowed;
     if (opt.format === 'csv') return !csvAllowed;
     return false;
   };

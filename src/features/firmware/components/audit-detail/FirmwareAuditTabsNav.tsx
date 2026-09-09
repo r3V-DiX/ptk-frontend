@@ -101,10 +101,10 @@ export function FirmwareAuditTabsNav({
   ];
 
   return (
-    <div className="w-full">
+    <div className="w-full sticky top-16 z-20 backdrop-blur-md bg-[var(--bg-background)]/85 py-1">
       <nav
         aria-label="Firmware Audit Navigation Tabs"
-        className="flex items-center gap-1.5 p-1.5 bg-[var(--bg-card)] rounded-2xl border border-[var(--border-default)] shadow-xs overflow-x-auto no-scrollbar scrollbar-none"
+        className="flex items-center gap-1.5 p-1.5 bg-[var(--bg-card)]/95 rounded-2xl border border-[var(--border-default)] shadow-xs overflow-x-auto no-scrollbar scrollbar-none"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;

@@ -1,2 +1,2 @@
-export * from './findings/FirmwareFindingsList';
+export * from './findings';
 export { default } from './findings/FirmwareFindingsList';

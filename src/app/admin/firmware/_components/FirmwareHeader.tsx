@@ -13,6 +13,7 @@ interface FirmwareHeaderProps {
   totalAudits?: number;
   activeAudits?: number;
   failedAudits?: number;
+  isLive?: boolean;
 }
 
 export function FirmwareHeader({
@@ -24,6 +25,7 @@ export function FirmwareHeader({
   totalAudits = 0,
   activeAudits = 0,
   failedAudits = 0,
+  isLive = false,
 }: FirmwareHeaderProps) {
   const isDegraded = failedAudits > 0 && activeAudits === 0;
   const isHealthy = failedAudits === 0;
@@ -40,7 +42,7 @@ export function FirmwareHeader({
           </h1>
 
           {/* Standardized System Health Status Badge */}
-          <div className="flex items-center pl-1">
+          <div className="flex items-center pl-1 gap-2">
             {isHealthy ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
                 <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
@@ -55,6 +57,19 @@ export function FirmwareHeader({
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 shadow-2xs">
                 <span className="size-2 rounded-full bg-indigo-400 shadow-sm shadow-indigo-400/50 animate-pulse" />
                 {activeAudits} Active Audits
+              </span>
+            )}
+
+            {/* Live Stream Status Pill */}
+            {isLive ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                Live Stream
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--bg-subtle)] text-[var(--text-muted)] border border-[var(--border-default)]">
+                <span className="size-1.5 rounded-full bg-amber-500" />
+                Polling Mode
               </span>
             )}
           </div>

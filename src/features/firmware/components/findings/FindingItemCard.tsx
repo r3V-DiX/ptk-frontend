@@ -8,9 +8,19 @@ import {
   Copy,
   Check,
   Code2,
+  ExternalLink,
+  Flame,
+  FolderTree,
 } from 'lucide-react';
 import type { FirmwareFinding } from '../../types';
-import { cleanFindingText, getCategoryIcon, getSeverityBadge } from './findingUtils';
+import {
+  cleanFindingText,
+  getCategoryIcon,
+  getSeverityBadge,
+  renderCisaKevBadge,
+  renderEpssChip,
+} from './findingUtils';
+import { FIRMWARE_THEME, getEpssTextColor } from './firmwareThemeHelper';
 
 interface FindingItemCardProps {
   finding: FirmwareFinding;
@@ -18,6 +28,7 @@ interface FindingItemCardProps {
   copiedId: string | null;
   onToggleExpand: (id: string) => void;
   onCopyText: (text: string, key: string, e: React.MouseEvent) => void;
+  onInspectFile?: (filePath: string) => void;
 }
 
 export function FindingItemCard({
@@ -26,6 +37,7 @@ export function FindingItemCard({
   copiedId,
   onToggleExpand,
   onCopyText,
+  onInspectFile,
 }: FindingItemCardProps) {
   const isCritical = f.severity.toLowerCase() === 'critical';
   const isHigh = f.severity.toLowerCase() === 'high';
@@ -35,13 +47,13 @@ export function FindingItemCard({
 
   return (
     <div
-      className={`rounded-2xl border transition-all overflow-hidden shadow-xs ${
+      className={`rounded-2xl border transition-all overflow-hidden shadow-xs hover:shadow-sm ${
         isCritical
-          ? 'border-rose-500/30 bg-rose-500/[0.02] hover:border-rose-500/50'
+          ? 'border-rose-500/40 bg-rose-500/[0.03] dark:bg-rose-500/[0.05] hover:border-rose-500/60'
           : isHigh
-          ? 'border-orange-500/30 bg-orange-500/[0.02] hover:border-orange-500/50'
+          ? 'border-orange-500/40 bg-orange-500/[0.03] dark:bg-orange-500/[0.05] hover:border-orange-500/60'
           : isMedium
-          ? 'border-amber-500/30 bg-amber-500/[0.02] hover:border-amber-500/50'
+          ? 'border-amber-500/40 bg-amber-500/[0.03] dark:bg-amber-500/[0.05] hover:border-amber-500/60'
           : 'border-[var(--border-default)] bg-[var(--bg-card)] hover:border-indigo-500/40'
       }`}
     >
@@ -69,6 +81,10 @@ export function FindingItemCard({
             <div className="flex items-center gap-2 flex-wrap">
               {getSeverityBadge(f.severity)}
 
+              {f.is_cisa_kev && renderCisaKevBadge()}
+
+              {f.epss_score !== undefined && renderEpssChip(f.epss_score, f.epss_percentile)}
+
               {f.cwe && (
                 <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)]">
                   {f.cwe}
@@ -85,12 +101,27 @@ export function FindingItemCard({
             </h4>
 
             {f.file_path && (
-              <div className="flex items-center gap-2 text-xs font-mono text-[var(--text-muted)] pt-0.5">
-                <span className="text-[var(--text-secondary)] font-semibold">Target:</span>
-                <span className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-indigo-400 truncate max-w-lg">
+              <div className="flex items-center gap-2 text-xs font-mono text-[var(--text-muted)] pt-0.5 flex-wrap">
+                <span className={FIRMWARE_THEME.targetPath.label}>Target:</span>
+                <span className={FIRMWARE_THEME.targetPath.pill}>
                   {f.file_path}
                   {f.line_number ? `:L${f.line_number}` : ''}
                 </span>
+
+                {onInspectFile && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onInspectFile(f.file_path!);
+                    }}
+                    className={FIRMWARE_THEME.targetPath.inspectButton}
+                    title="Open and inspect file in RootFS Filesystem Explorer"
+                  >
+                    <FolderTree size={12} />
+                    <span>Inspect in Explorer</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -118,12 +149,73 @@ export function FindingItemCard({
             </div>
           )}
 
+          {/* Threat Intelligence & Exploitability Panel */}
+          {(f.cve_id || f.is_cisa_kev || f.epss_score !== undefined || f.exploit_url) && (
+            <div className={FIRMWARE_THEME.threatPanel.container}>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className={FIRMWARE_THEME.threatPanel.title}>
+                  <Flame size={14} className="shrink-0" />
+                  <span>Threat Intelligence &amp; Exploitability</span>
+                </div>
+
+                {f.exploit_url && (
+                  <a
+                    href={f.exploit_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className={FIRMWARE_THEME.threatPanel.pocButton}
+                  >
+                    <ExternalLink size={12} />
+                    <span>View Public Exploit PoC</span>
+                  </a>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
+                {f.cve_id && (
+                  <div className={FIRMWARE_THEME.threatPanel.statCard}>
+                    <span className={FIRMWARE_THEME.threatPanel.statLabel}>CVE Identifier</span>
+                    <span className={FIRMWARE_THEME.threatPanel.statVal}>
+                      {f.cve_id}
+                    </span>
+                  </div>
+                )}
+
+                <div className={FIRMWARE_THEME.threatPanel.statCard}>
+                  <span className={FIRMWARE_THEME.threatPanel.statLabel}>CISA KEV Catalog</span>
+                  <span className={`font-bold block ${f.is_cisa_kev ? FIRMWARE_THEME.threatPanel.cisaActive : FIRMWARE_THEME.threatPanel.cisaInactive}`}>
+                    {f.is_cisa_kev ? 'ACTIVELY EXPLOITED' : 'Not Listed'}
+                  </span>
+                </div>
+
+                {f.epss_score !== undefined && (
+                  <div className={FIRMWARE_THEME.threatPanel.statCard}>
+                    <span className={FIRMWARE_THEME.threatPanel.statLabel}>EPSS Probability</span>
+                    <span className={`block ${getEpssTextColor(f.epss_score)}`}>
+                      {(f.epss_score * 100).toFixed(1)}% (30-day)
+                    </span>
+                  </div>
+                )}
+
+                {f.epss_percentile !== undefined && (
+                  <div className={FIRMWARE_THEME.threatPanel.statCard}>
+                    <span className={FIRMWARE_THEME.threatPanel.statLabel}>EPSS Percentile Rank</span>
+                    <span className={FIRMWARE_THEME.threatPanel.statVal}>
+                      {(f.epss_percentile * 100).toFixed(0)}th Percentile
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Evidence Snippet Terminal View */}
           {f.evidence_snippet && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-[var(--text-primary)] text-xs tracking-wide uppercase font-mono flex items-center gap-1.5">
-                  <Code2 size={14} className="text-indigo-400" />
+                  <Code2 size={14} className="text-indigo-600 dark:text-indigo-400" />
                   <span>Evidence &amp; Secret Trace:</span>
                 </span>
 
@@ -134,8 +226,8 @@ export function FindingItemCard({
                 >
                   {copiedId === `ev-${f.id}` ? (
                     <>
-                      <Check size={12} className="text-emerald-400" />
-                      <span className="text-emerald-400">Copied</span>
+                      <Check size={12} className="text-emerald-500" />
+                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">Copied</span>
                     </>
                   ) : (
                     <>
@@ -147,27 +239,27 @@ export function FindingItemCard({
               </div>
 
               {/* Dark Terminal Window */}
-              <div className="rounded-xl border border-slate-700/60 bg-[#0d1117] text-[#e6edf3] overflow-hidden shadow-md">
-                <div className="px-3.5 py-2 bg-[#161b22] border-b border-slate-700/50 flex items-center justify-between text-[11px] font-mono text-slate-400">
+              <div className={FIRMWARE_THEME.terminal.window}>
+                <div className={FIRMWARE_THEME.terminal.header}>
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="size-2.5 rounded-full bg-rose-500/80" />
                       <span className="size-2.5 rounded-full bg-amber-500/80" />
                       <span className="size-2.5 rounded-full bg-emerald-500/80" />
                     </div>
-                    <span className="text-slate-300 font-semibold truncate max-w-sm">
+                    <span className={FIRMWARE_THEME.terminal.title}>
                       {f.file_path || 'extracted_rootfs_trace'}
                     </span>
                   </div>
 
                   {f.line_number && (
-                    <span className="px-2 py-0.5 rounded bg-slate-800 text-indigo-300 text-[10px] font-mono shrink-0">
+                    <span className={FIRMWARE_THEME.terminal.badge}>
                       Line {f.line_number}
                     </span>
                   )}
                 </div>
 
-                <pre className="p-4 font-mono text-xs leading-relaxed overflow-x-auto text-[#79c0ff] m-0 selection:bg-indigo-500/40">
+                <pre className={FIRMWARE_THEME.terminal.pre}>
                   <code>{f.evidence_snippet}</code>
                 </pre>
               </div>
@@ -176,13 +268,13 @@ export function FindingItemCard({
 
           {/* Remediation Guidance Card */}
           {f.remediation && (
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 overflow-hidden shadow-xs">
-              <div className="px-4 py-2.5 bg-emerald-500/10 border-b border-emerald-500/20 flex items-center justify-between gap-3">
+            <div className={FIRMWARE_THEME.remediation.container}>
+              <div className={FIRMWARE_THEME.remediation.header}>
                 <div className="flex items-center gap-2">
                   <div className="size-6 rounded-md bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
                     <ShieldCheck size={14} strokeWidth={2.5} />
                   </div>
-                  <span className="font-mono font-bold text-xs text-emerald-700 dark:text-emerald-400 tracking-wide uppercase">
+                  <span className={FIRMWARE_THEME.remediation.title}>
                     Remediation &amp; Mitigation Guidance
                   </span>
                 </div>
@@ -194,8 +286,8 @@ export function FindingItemCard({
                 >
                   {copiedId === `rem-${f.id}` ? (
                     <>
-                      <Check size={12} className="text-emerald-400" />
-                      <span className="text-emerald-400">Copied</span>
+                      <Check size={12} className="text-emerald-500" />
+                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">Copied</span>
                     </>
                   ) : (
                     <>
@@ -206,8 +298,8 @@ export function FindingItemCard({
                 </button>
               </div>
 
-              <div className="p-4 bg-[var(--bg-card)]">
-                <p className="text-xs sm:text-[13px] text-[var(--text-primary)] font-normal leading-relaxed m-0 whitespace-pre-wrap">
+              <div className={FIRMWARE_THEME.remediation.body}>
+                <p className={FIRMWARE_THEME.remediation.bodyText}>
                   {f.remediation}
                 </p>
               </div>

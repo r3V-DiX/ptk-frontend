@@ -14,6 +14,7 @@ import { API_ENDPOINTS } from '@/config/api.config';
 import type { BulkScanReport } from '@/lib/types';
 import type {
   GenerateReportData,
+  GenerateReportOptions,
   GenerateReportResponse,
   ReportFormat,
   ReportStatusData,
@@ -23,7 +24,7 @@ import type {
 } from '../types';
 import { getScan, getScanFindings } from '@/features/scans/services/scans.service';
 
-export type { ReportFormat, ReportFinding, ScanReportData } from '../types';
+export type { ReportFormat, ReportFinding, ScanReportData, GenerateReportOptions } from '../types';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // V2 ASYNCHRONOUS REPORT METHODS
@@ -31,16 +32,19 @@ export type { ReportFormat, ReportFinding, ScanReportData } from '../types';
 
 /**
  * Queue or reuse an asynchronous report generation job on the backend Celery pipeline.
+ * Supports customizable options (template, min_severity, include_evidence, client_name).
  * Does NOT perform synchronous rendering in the HTTP handler.
  */
 export async function generateReport(
   scanId: string,
-  format: ReportFormat = 'html'
+  format: ReportFormat = 'html',
+  options?: GenerateReportOptions
 ): Promise<GenerateReportData> {
   const endpoint = API_ENDPOINTS.REPORTS_V2.GENERATE(scanId);
+  const body = options ? { format, ...options } : undefined;
   const response = await ptkClient.post<GenerateReportResponse>(
     endpoint,
-    undefined,
+    body,
     {
       params: { format },
     }

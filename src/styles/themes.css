@@ -246,6 +246,29 @@
   --admin-info-bg:      var(--color-info-bg);
   --admin-info-text:    var(--color-info-text);
   --admin-info-border:  rgba(59, 130, 246, 0.30);
+
+  /* ── Firmware & Threat Intelligence Specific Tokens ───────── */
+  --firmware-panel-threat-bg:      rgba(244, 63, 94, 0.05);
+  --firmware-panel-threat-border:  rgba(244, 63, 94, 0.22);
+  --firmware-panel-threat-title:   #FB7185;
+  --firmware-panel-stat-bg:        var(--bg-elevated);
+  --firmware-panel-stat-border:    var(--border-subtle);
+  --firmware-panel-stat-label:     var(--text-muted);
+  --firmware-panel-stat-val:       var(--text-primary);
+
+  --firmware-remedy-bg:            rgba(16, 185, 129, 0.06);
+  --firmware-remedy-border:        rgba(16, 185, 129, 0.25);
+  --firmware-remedy-header-bg:     rgba(16, 185, 129, 0.12);
+  --firmware-remedy-header-border: rgba(16, 185, 129, 0.20);
+  --firmware-remedy-header-text:   #34D399;
+  --firmware-remedy-body-bg:       var(--bg-card);
+  --firmware-remedy-body-text:     var(--text-primary);
+
+  --firmware-cisa-active-text:     #FB7185;
+  --firmware-cisa-inactive-text:   var(--text-secondary);
+  --firmware-epss-high-text:       #FB7185;
+  --firmware-epss-med-text:        #FBBF24;
+  --firmware-epss-low-text:        #818CF8;
 }
 
 
@@ -482,6 +505,29 @@
   --admin-info-bg:      var(--color-info-bg);
   --admin-info-text:    var(--color-info-text);
   --admin-info-border:  rgba(37, 99, 235, 0.30);
+
+  /* ── Firmware & Threat Intelligence Specific Tokens (Light High-Contrast) ── */
+  --firmware-panel-threat-bg:      #FFF1F2;   /* Rose-50 with clear tint */
+  --firmware-panel-threat-border:  #FECDD3;   /* Rose-200 clear border */
+  --firmware-panel-threat-title:   #BE123C;   /* Rose-700 high contrast readable text */
+  --firmware-panel-stat-bg:        #FFFFFF;   /* Crisp white stat card */
+  --firmware-panel-stat-border:    #E2E8F0;   /* Slate-200 boundary */
+  --firmware-panel-stat-label:     #475569;   /* Slate-600 readable small label */
+  --firmware-panel-stat-val:       #0F172A;   /* Slate-900 high contrast value */
+
+  --firmware-remedy-bg:            #F0FDF4;   /* Emerald-50 */
+  --firmware-remedy-border:        #A7F3D0;   /* Emerald-200 */
+  --firmware-remedy-header-bg:     #D1FAE5;   /* Emerald-100 */
+  --firmware-remedy-header-border: #6EE7B7;   /* Emerald-300 */
+  --firmware-remedy-header-text:   #065F46;   /* Emerald-800 deep legible text */
+  --firmware-remedy-body-bg:       #FFFFFF;   /* Crisp white background */
+  --firmware-remedy-body-text:     #1E293B;   /* Slate-800 readable body text */
+
+  --firmware-cisa-active-text:     #BE123C;   /* Rose-700 */
+  --firmware-cisa-inactive-text:   #334155;   /* Slate-700 */
+  --firmware-epss-high-text:       #B91C1C;   /* Red-700 */
+  --firmware-epss-med-text:        #B45309;   /* Amber-700 */
+  --firmware-epss-low-text:        #4338CA;   /* Indigo-700 */
 }
 
 

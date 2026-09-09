@@ -97,16 +97,16 @@ export function UploadMetadataFields({
       </div>
 
       {/* ── Auto-Audit Toggle Strip ──────────────────────────── */}
-      <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60">
+      <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-2xs">
         <div className="flex items-center gap-2.5">
-          <div className="size-6 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+          <div className="size-6 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
             <Sparkles size={14} />
           </div>
           <div>
-            <span className="text-xs font-semibold text-[var(--text-primary)] block">
+            <span className="text-xs font-bold text-[var(--text-primary)] block">
               Trigger Deep Security Audit Immediately
             </span>
-            <span className="text-[10px] text-[var(--text-muted)] font-mono">
+            <span className="text-[10px] text-[var(--text-secondary)] font-mono">
               Extracts rootfs, executes checksec, indexes CVEs, and discovers secrets
             </span>
           </div>
@@ -120,7 +120,7 @@ export function UploadMetadataFields({
             disabled={uploading}
             className="sr-only peer"
           />
-          <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+          <div className="w-9 h-5 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
         </label>
       </div>
     </>
