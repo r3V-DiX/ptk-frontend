@@ -15,7 +15,7 @@ interface FirmwareScoreGaugeProps {
 export function FirmwareScoreGauge({
   score = 100.0,
   grade = 'A+',
-  postureStatus = 'Hardened Leader',
+  postureStatus,
   riskScore = 0.0,
   size = 'md',
   showRiskCompanion = true,
@@ -129,11 +129,11 @@ export function FirmwareScoreGauge({
             cy={config.dimension / 2}
             r={config.radius}
             fill="none"
-            stroke="currentColor"
+            stroke="var(--border-strong)"
             strokeWidth={config.strokeWidth}
             strokeDasharray={`${arcLength} ${circumference}`}
             strokeLinecap="round"
-            className="text-[var(--bg-elevated)] opacity-60"
+            className="opacity-70 dark:opacity-80"
           />
 
           {/* Active Score Arc */}

@@ -19,7 +19,7 @@
  */
 
 import { useRef, useState } from 'react';
-import { FileText, FileCode, Table as TableIcon, Copy, ExternalLink, ArrowRight } from 'lucide-react';
+import { FileText, FileCode, Table as TableIcon, Copy, ExternalLink, ArrowRight, Share2 } from 'lucide-react';
 import { ContextMenu } from '@/components/ui/ptk/overlays/ContextMenu';
 import type { ReportFormat } from '../types';
 
@@ -45,6 +45,7 @@ export interface ReportActionsMenuProps {
   canView: boolean;
   onView: () => void;
   onDownload: (format: ReportFormat) => void;
+  onShare?: () => void;
   downloadingFormats?: ReportFormat[];
 }
 
@@ -54,6 +55,7 @@ export function ReportActionsMenu({
   canView,
   onView,
   onDownload,
+  onShare,
   downloadingFormats = [],
 }: ReportActionsMenuProps) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
@@ -76,6 +78,17 @@ export function ReportActionsMenu({
       disabled: !canView,
       onClick: onView,
     },
+    ...(onShare
+      ? [
+          {
+            id: 'share',
+            label: 'Share Report…',
+            icon: <Share2 size={13} className="text-emerald-400" aria-hidden="true" />,
+            disabled: !canView,
+            onClick: onShare,
+          },
+        ]
+      : []),
     ...(availableFormats.length > 0 ? ['sep' as const] : []),
     ...availableFormats.map((fmt) => ({
       id: `download-${fmt}`,

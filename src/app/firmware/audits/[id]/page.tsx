@@ -247,7 +247,7 @@ export default function FirmwareAuditDetailPage() {
   );
 
   return (
-    <div className="flex flex-col gap-6 w-full pb-20">
+    <div className="flex flex-col gap-4 sm:gap-5 w-full pb-16">
       {/* ── 1. Top Hero Header Card ────────────────────────────────────── */}
       <FirmwareAuditHeader
         audit={audit}

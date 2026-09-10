@@ -45,7 +45,7 @@ export function NotificationBell() {
     limit: 50,
   });
 
-  const notifications: Notification[] = listData?.items ?? [];
+  const notifications: Notification[] = useMemo(() => listData?.items ?? [], [listData?.items]);
 
   // Mutations
   const markReadMutation = useMarkNotificationRead();
@@ -105,7 +105,13 @@ export function NotificationBell() {
       case 'invites':
         return notifications.filter((n) => {
           const t = String(n.type || '').toLowerCase();
-          return t.includes('org') || t.includes('invite') || t.includes('member');
+          return (
+            t.includes('org') ||
+            t.includes('invite') ||
+            t.includes('member') ||
+            t.includes('plan') ||
+            t.includes('quota')
+          );
         });
       default:
         return notifications;

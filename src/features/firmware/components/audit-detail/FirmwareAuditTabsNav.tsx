@@ -43,8 +43,7 @@ export function FirmwareAuditTabsNav({
     id: AuditDetailTab;
     label: string;
     icon: React.ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
-    badge?: string | number | null;
-    badgeVariant?: 'primary' | 'secondary' | 'sparkle';
+    badge?: number | null;
   }> = [
     {
       id: 'scoring',
@@ -55,22 +54,18 @@ export function FirmwareAuditTabsNav({
       id: 'insights',
       label: 'AI Intelligence',
       icon: Sparkles,
-      badge: 'Bedrock',
-      badgeVariant: 'sparkle',
     },
     {
       id: 'findings',
       label: 'Findings & Secrets',
       icon: ShieldAlert,
       badge: counts.findings,
-      badgeVariant: 'secondary',
     },
     {
       id: 'tree',
       label: 'Filesystem Explorer',
       icon: FolderTree,
       badge: counts.unpackedFiles,
-      badgeVariant: 'secondary',
     },
     {
       id: 'entropy',
@@ -82,29 +77,27 @@ export function FirmwareAuditTabsNav({
       label: 'Exploit Mitigations',
       icon: ShieldCheck,
       badge: counts.mitigations,
-      badgeVariant: 'secondary',
     },
     {
       id: 'sbom',
       label: 'SBOM Packages',
       icon: Package,
       badge: counts.sbomPackages,
-      badgeVariant: 'secondary',
     },
     {
       id: 'logs',
       label: 'Execution Logs',
       icon: Terminal,
       badge: counts.executionLogs,
-      badgeVariant: 'secondary',
     },
   ];
 
   return (
-    <div className="w-full sticky top-16 z-20 backdrop-blur-md bg-[var(--bg-background)]/85 py-1">
+    <div className="w-full sticky top-16 z-20 backdrop-blur-md bg-[var(--bg-background)]/90 py-1">
       <nav
-        aria-label="Firmware Audit Navigation Tabs"
-        className="flex items-center gap-1.5 p-1.5 bg-[var(--bg-card)]/95 rounded-2xl border border-[var(--border-default)] shadow-xs overflow-x-auto no-scrollbar scrollbar-none"
+        role="tablist"
+        aria-label="Firmware Audit Navigation"
+        className="w-full p-1 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs grid grid-cols-2 sm:grid-cols-4 gap-1"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -113,37 +106,32 @@ export function FirmwareAuditTabsNav({
           return (
             <button
               key={tab.id}
+              role="tab"
               type="button"
+              aria-selected={isActive}
               onClick={() => onTabChange(tab.id)}
-              className={`flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 text-xs font-mono font-bold rounded-xl transition-all cursor-pointer select-none shrink-0 ${
+              className={`w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer select-none whitespace-nowrap min-w-0 ${
                 isActive
-                  ? 'bg-gradient-to-r from-indigo-500 via-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25 ring-1 ring-white/10'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/70'
+                  ? 'bg-indigo-500/15 text-indigo-400 font-bold border border-indigo-500/30 shadow-xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]/70 border border-transparent'
               }`}
             >
               <Icon
-                size={15}
-                strokeWidth={2.2}
-                className={
-                  isActive
-                    ? tab.id === 'insights'
-                      ? 'text-amber-300'
-                      : 'text-white'
-                    : tab.id === 'insights'
-                    ? 'text-indigo-400'
-                    : 'text-[var(--text-muted)]'
-                }
+                size={14}
+                strokeWidth={isActive ? 2.2 : 1.8}
+                className={`shrink-0 transition-colors ${
+                  isActive ? 'text-indigo-400' : 'text-[var(--text-muted)]'
+                }`}
               />
-              <span className="whitespace-nowrap">{tab.label}</span>
+
+              <span className="truncate">{tab.label}</span>
 
               {tab.badge !== undefined && tab.badge !== null && (
                 <span
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold leading-none ${
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold leading-none shrink-0 transition-colors ${
                     isActive
-                      ? 'bg-white/20 text-white'
-                      : tab.badgeVariant === 'sparkle'
-                      ? 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30'
-                      : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                      ? 'bg-indigo-500/25 text-indigo-300 border border-indigo-500/40'
+                      : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-default)]'
                   }`}
                 >
                   {tab.badge}

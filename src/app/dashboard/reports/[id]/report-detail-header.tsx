@@ -4,7 +4,7 @@
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, FileText, Clock, Globe, Shield } from 'lucide-react';
+import { ArrowLeft, FileText, Clock, Shield, Share2 } from 'lucide-react';
 import ReportsExportButtons from '../ReportsExportButtons';
 import { fmtDate } from './report-components';
 import { getToolDisplayName } from '@/lib/config/tools';
@@ -18,6 +18,7 @@ interface ReportDetailHeaderProps {
   totalFindings: number;
   downloading: Record<string, boolean>;
   onDownload: (e: React.MouseEvent, sid: string, format: 'html' | 'pdf' | 'docx' | 'csv' | 'json') => Promise<void>;
+  onShare?: () => void;
 }
 
 export function ReportDetailHeader({
@@ -29,6 +30,7 @@ export function ReportDetailHeader({
   totalFindings,
   downloading,
   onDownload,
+  onShare,
 }: ReportDetailHeaderProps) {
   const router = useRouter();
   const isCompleted = status?.toLowerCase() === 'completed' || status?.toLowerCase() === 'ready';
@@ -99,8 +101,18 @@ export function ReportDetailHeader({
             </div>
           </div>
 
-          {/* Export Action Controls */}
-          <div className="flex items-center gap-3 self-start lg:self-auto shrink-0">
+          {/* Export & Share Action Controls */}
+          <div className="flex items-center gap-2.5 self-start lg:self-auto shrink-0 flex-wrap">
+            {onShare && (
+              <button
+                type="button"
+                onClick={onShare}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/25 transition-all cursor-pointer shadow-2xs"
+              >
+                <Share2 size={14} />
+                <span>Share Deliverable</span>
+              </button>
+            )}
             <ReportsExportButtons scanId={scanId} downloading={downloading} onDownload={onDownload} />
           </div>
         </div>

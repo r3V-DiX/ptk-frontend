@@ -21,12 +21,12 @@ import type { ReportListItem, ReportsListPagination, ReportFormat } from '../typ
 const COLUMNS = ['Target / Assessment', 'Findings', 'Severity', 'Generated', 'Status', 'Actions'];
 
 export const REPORT_COLUMN_CLASSES = {
-  target: 'w-[36%] min-w-[240px] text-left',
-  findings: 'w-[10%] min-w-[80px] text-center',
-  severity: 'w-[20%] min-w-[160px] text-left',
-  generated: 'w-[12%] min-w-[100px] text-left',
-  status: 'w-[10%] min-w-[90px] text-left',
-  actions: 'w-[12%] min-w-[105px] text-right',
+  target: 'w-[32%] min-w-[220px] text-left',
+  findings: 'w-[10%] min-w-[75px] text-center',
+  severity: 'w-[18%] min-w-[150px] text-left',
+  generated: 'w-[12%] min-w-[95px] text-left',
+  status: 'w-[10%] min-w-[85px] text-left',
+  actions: 'w-[18%] min-w-[150px] text-right',
 };
 
 function SkeletonRow() {
@@ -52,6 +52,8 @@ export interface ReportsTableProps {
   onPageChange: (page: number) => void;
   onView: (scanId: string) => void;
   onDownload: (scanId: string, format: ReportFormat) => void;
+  onShare?: (scanId: string) => void;
+  onQuickPreview?: (item: ReportListItem) => void;
   downloadingKeys: Record<string, boolean>;
   /** True when a non-default search/source filter is active — changes the
    * empty-state copy from "no reports yet" to "no matches". */
@@ -73,6 +75,8 @@ export function ReportsTable({
   onPageChange,
   onView,
   onDownload,
+  onShare,
+  onQuickPreview,
   downloadingKeys,
   hasActiveQuery,
   onClearQuery,
@@ -227,6 +231,8 @@ export function ReportsTable({
                 item={item}
                 onView={onView}
                 onDownload={onDownload}
+                onShare={onShare}
+                onQuickPreview={onQuickPreview}
                 downloadingKeys={downloadingKeys}
               />
             ))}

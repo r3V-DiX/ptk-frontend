@@ -79,6 +79,17 @@ const STATUS_CFG: Record<ToolStatus, {
     },
 };
 
+function normalizeToolStatus(rawStatus: string | undefined): ToolStatus {
+    if (!rawStatus) return 'pending';
+    const s = rawStatus.toLowerCase();
+    if (s === 'completed' || s === 'complete' || s === 'success' || s === 'done') return 'done';
+    if (s === 'running') return 'running';
+    if (s === 'failed' || s === 'error') return 'failed';
+    if (s === 'timed_out' || s === 'timeout' || s === 'timedout') return 'timed_out';
+    if (s === 'cancelled' || s === 'canceled') return 'cancelled';
+    return 'pending';
+}
+
 function deriveStages(
     tools: string[],
     toolStatuses: Record<string, ToolStatus> | undefined,
@@ -87,17 +98,17 @@ function deriveStages(
 ): Stage[] {
     const currentIdx = currentTool ? tools.indexOf(currentTool) : -1;
     return tools.map((tool, idx) => {
-        let status: ToolStatus = toolStatuses?.[tool] ?? 'pending';
-        if (!toolStatuses) {
+        let rawStatus: string | undefined = toolStatuses?.[tool];
+        if (!rawStatus && !toolStatuses) {
             if (scanStatus === 'completed') {
-                status = 'done';
+                rawStatus = 'done';
             } else if (tool === currentTool) {
-                status = 'running';
+                rawStatus = 'running';
             } else if (currentIdx >= 0 && idx < currentIdx) {
-                status = 'done';
+                rawStatus = 'done';
             }
         }
-        return { tool, status };
+        return { tool, status: normalizeToolStatus(rawStatus) };
     });
 }
 
@@ -136,7 +147,7 @@ export function ScanPipeline({ tools, toolStatuses, currentTool, scanStatus, com
             {/* Stage list */}
             <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {stages.map((stage, idx) => {
-                    const cfg = STATUS_CFG[stage.status];
+                    const cfg = STATUS_CFG[stage.status] ?? STATUS_CFG.pending;
                     const isLast = idx === stages.length - 1;
                     return (
                         <div key={stage.tool} style={{ display: 'flex', gap: compact ? 8 : 10 }}>

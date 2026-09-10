@@ -182,13 +182,38 @@ export { listReports, getReportsSummary } from './reports-list.service';
 
 function _urlMatchesFormat(url: string, format: string): boolean {
   if (!url) return false;
+  const targetFmt = format.toLowerCase().trim();
   try {
-    const pathname = new URL(url, 'https://dummy.local').pathname.toLowerCase();
-    return pathname.endsWith(`.${format.toLowerCase()}`);
+    const parsed = new URL(url, 'https://dummy.local');
+    const paramFmt = parsed.searchParams.get('format');
+    if (paramFmt && paramFmt.toLowerCase() === targetFmt) return true;
+    return parsed.pathname.toLowerCase().endsWith(`.${targetFmt}`);
   } catch {
     const clean = url.split('?')[0].toLowerCase();
-    return clean.endsWith(`.${format.toLowerCase()}`);
+    return clean.endsWith(`.${targetFmt}`);
   }
+}
+
+async function _downloadBlobAndSave(scanId: string, format: ReportFormat, filename: string): Promise<void> {
+  let res;
+  try {
+    res = await ptkClient.get(`/api/v2/scans/${encodeURIComponent(scanId)}/download`, {
+      params: { format },
+      responseType: 'blob',
+      timeout: 120_000,
+    });
+  } catch (err: any) {
+    await _extractAndThrowBlobError(err);
+  }
+
+  if (!res) {
+    throw new Error('Download failed: server did not return a response');
+  }
+
+  const disposition = res.headers['content-disposition'] ?? '';
+  const match = disposition.match(/filename="?([^";\s]+)"?/);
+  const resolvedFilename = match ? match[1] : filename;
+  _triggerDownload(res.data, resolvedFilename, res.headers['content-type']);
 }
 
 /**
@@ -202,39 +227,24 @@ export async function downloadReport(
 ): Promise<void> {
   const filename = `report_${scanId.slice(-8)}.${format}`;
 
-  // 1. If a ready presigned URL matching the exact format is already available
+  // 1. If a ready report URL matching the exact format is already passed in
   if (
     reportUrl &&
     format !== 'csv' &&
     format !== 'json' &&
-    (reportUrl.startsWith('http://') || reportUrl.startsWith('https://')) &&
     _urlMatchesFormat(reportUrl, format)
   ) {
-    _triggerDirectUrlDownload(reportUrl, filename);
+    if (reportUrl.startsWith('http://') || reportUrl.startsWith('https://')) {
+      _triggerDirectUrlDownload(reportUrl, filename);
+    } else {
+      await _downloadBlobAndSave(scanId, format, filename);
+    }
     return;
   }
 
-  // 2. Direct CSV/JSON exports: they stream immediately from the server
+  // 2. Direct CSV/JSON exports: stream immediately from the server via blob
   if (format === 'csv' || format === 'json') {
-    let res;
-    try {
-      res = await ptkClient.get(`/api/v2/scans/${encodeURIComponent(scanId)}/download`, {
-        params: { format },
-        responseType: 'blob',
-        timeout: 120_000,
-      });
-    } catch (err: any) {
-      await _extractAndThrowBlobError(err);
-    }
-
-    if (!res) {
-      throw new Error('Download failed: server did not return a response');
-    }
-
-    const disposition = res.headers['content-disposition'] ?? '';
-    const match = disposition.match(/filename="?([^";\s]+)"?/);
-    const resolvedFilename = match ? match[1] : filename;
-    _triggerDownload(res.data, resolvedFilename, res.headers['content-type']);
+    await _downloadBlobAndSave(scanId, format, filename);
     return;
   }
 
@@ -242,7 +252,11 @@ export async function downloadReport(
   try {
     const initialStatus = await getReportStatus(scanId, format);
     if (initialStatus.has_report && initialStatus.report_url && _urlMatchesFormat(initialStatus.report_url, format)) {
-      _triggerDirectUrlDownload(initialStatus.report_url, filename);
+      if (initialStatus.report_url.startsWith('http://') || initialStatus.report_url.startsWith('https://')) {
+        _triggerDirectUrlDownload(initialStatus.report_url, filename);
+      } else {
+        await _downloadBlobAndSave(scanId, format, filename);
+      }
       return;
     }
   } catch {
@@ -252,7 +266,11 @@ export async function downloadReport(
   // Trigger or reuse queue job for the specified format
   const genData = await generateReport(scanId, format);
   if (genData.report_url && genData.status === 'READY' && _urlMatchesFormat(genData.report_url, format)) {
-    _triggerDirectUrlDownload(genData.report_url, filename);
+    if (genData.report_url.startsWith('http://') || genData.report_url.startsWith('https://')) {
+      _triggerDirectUrlDownload(genData.report_url, filename);
+    } else {
+      await _downloadBlobAndSave(scanId, format, filename);
+    }
     return;
   }
 
@@ -266,7 +284,11 @@ export async function downloadReport(
       const pollStatus = await getReportStatus(scanId, format);
       const s = (pollStatus.status || '').toUpperCase();
       if (s === 'READY' && pollStatus.report_url && _urlMatchesFormat(pollStatus.report_url, format)) {
-        _triggerDirectUrlDownload(pollStatus.report_url, filename);
+        if (pollStatus.report_url.startsWith('http://') || pollStatus.report_url.startsWith('https://')) {
+          _triggerDirectUrlDownload(pollStatus.report_url, filename);
+        } else {
+          await _downloadBlobAndSave(scanId, format, filename);
+        }
         return;
       }
       if (s === 'FAILED') {
@@ -432,3 +454,53 @@ function _triggerDownload(blob: Blob, filename: string, contentType?: string) {
   a.remove();
   window.URL.revokeObjectURL(url);
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SHORT SHAREABLE LINKS (V2)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface ReportShareItem {
+  id: string;
+  token: string;
+  short_url: string;
+  format: string;
+  is_active: boolean;
+  is_password_protected: boolean;
+  views_count: number;
+  expires_at: string | null;
+  last_accessed_at: string | null;
+  created_at: string | null;
+  created_by?: string;
+}
+
+export async function createReportShareLink(
+  scanId: string,
+  options: {
+    format?: 'html' | 'pdf';
+    expiresInDays?: number;
+    password?: string;
+  } = {}
+): Promise<{
+  token: string;
+  short_url: string;
+  format: string;
+  is_password_protected: boolean;
+  expires_at: string | null;
+}> {
+  const res = await ptkClient.post(`/api/v2/scans/${encodeURIComponent(scanId)}/share`, {
+    format: options.format || 'html',
+    expires_in_days: options.expiresInDays ?? 7,
+    password: options.password || undefined,
+  });
+  return res.data?.data ?? res.data;
+}
+
+export async function getScanReportShares(scanId: string): Promise<ReportShareItem[]> {
+  const res = await ptkClient.get(`/api/v2/scans/${encodeURIComponent(scanId)}/shares`);
+  return res.data?.data?.shares ?? [];
+}
+
+export async function revokeReportShareLink(token: string): Promise<void> {
+  await ptkClient.delete(`/api/v2/reports/share/${encodeURIComponent(token)}`);
+}
+

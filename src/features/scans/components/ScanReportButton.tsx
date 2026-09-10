@@ -3,7 +3,7 @@
 // Unified Pentoolkit V2 Asynchronous Report Action (FE-V2-REPORTS-1)
 
 import React, { useState, useEffect, useRef } from 'react';
-import { FileText, Loader2, Download, ChevronDown, Table, Lock, AlertCircle, RefreshCw, FileCode, Sliders } from 'lucide-react';
+import { FileText, Loader2, Download, ChevronDown, Table, Lock, AlertCircle, RefreshCw, FileCode, Sliders, Share2 } from 'lucide-react';
 import { useReportStatus } from '@/features/reports/hooks/use-report-status';
 import { useReportProgress } from '@/features/reports/hooks/use-report-progress';
 import { useGenerateReport } from '@/features/reports/hooks/use-generate-report';
@@ -11,6 +11,7 @@ import { downloadReport } from '@/features/reports/services/reports.service';
 import type { ReportFormat } from '@/features/reports/types';
 import { useEntitlement, useQuota } from '@/features/entitlements/hooks/use-organization-policy';
 import { GenerateReportModal } from '@/features/reports/components/GenerateReportModal';
+import { ShareReportModal } from '@/features/reports/components/ShareReportModal';
 
 interface ScanReportButtonProps {
     scanId:   string;
@@ -23,6 +24,7 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
     const [actionError, setActionError]       = useState<string | null>(null);
     const [dropdownOpen, setDropdownOpen]     = useState(false);
     const [modalOpen, setModalOpen]           = useState(false);
+    const [shareModalOpen, setShareModalOpen] = useState(false);
     const dropdownRef                         = useRef<HTMLDivElement>(null);
 
     // V2 Authoritative Lifecycle Polling & Mutation
@@ -326,7 +328,40 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
                         })}
 
                         {/* Customize & Advanced Options trigger */}
-                        <div style={{ padding: '4px', borderTop: '1px solid var(--border-subtle)', backgroundColor: 'var(--bg-subtle)' }}>
+                        <div style={{ padding: '4px', borderTop: '1px solid var(--border-subtle)', backgroundColor: 'var(--bg-subtle)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            <button
+                                onClick={() => {
+                                    setDropdownOpen(false);
+                                    setShareModalOpen(true);
+                                }}
+                                style={{
+                                    width: '100%',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: 6,
+                                    padding: '6px 10px',
+                                    fontSize: 11,
+                                    fontWeight: 600,
+                                    fontFamily: 'var(--font-sans)',
+                                    color: 'var(--text-primary)',
+                                    backgroundColor: 'transparent',
+                                    border: '1px solid var(--border-default)',
+                                    borderRadius: 'var(--radius-xs)',
+                                    cursor: 'pointer',
+                                    transition: 'all var(--transition-fast)',
+                                }}
+                                onMouseEnter={(e) => {
+                                    (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-surface)';
+                                }}
+                                onMouseLeave={(e) => {
+                                    (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
+                                }}
+                            >
+                                <Share2 size={12} color="var(--accent-primary)" />
+                                <span>Share Short Link...</span>
+                            </button>
+
                             <button
                                 onClick={() => {
                                     setDropdownOpen(false);
@@ -363,6 +398,15 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
                     </div>
                 )}
             </div>
+
+            {/* Share Report Modal */}
+            {shareModalOpen && (
+                <ShareReportModal
+                    isOpen={shareModalOpen}
+                    scanId={scanId}
+                    onClose={() => setShareModalOpen(false)}
+                />
+            )}
 
             {/* Generate Report Modal with pre-selected scan */}
             {modalOpen && (

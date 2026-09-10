@@ -12,7 +12,7 @@
  * the new backend endpoint exists to avoid (see the Chunk 2A/2B reports).
  */
 
-import { Globe } from 'lucide-react';
+import { Globe, Eye, Download, Loader2 } from 'lucide-react';
 import { TableRow, TableCell } from '@/components/ui/Table';
 import { relativeTime, formatDateTime } from '@/lib/utils/time';
 import { getPresetInfo } from '@/app/dashboard/reports/shared';
@@ -42,10 +42,19 @@ export interface ReportsTableRowProps {
   item: ReportListItem;
   onView: (scanId: string) => void;
   onDownload: (scanId: string, format: ReportFormat) => void;
+  onShare?: (scanId: string) => void;
+  onQuickPreview?: (item: ReportListItem) => void;
   downloadingKeys: Record<string, boolean>;
 }
 
-export function ReportsTableRow({ item, onView, onDownload, downloadingKeys }: ReportsTableRowProps) {
+export function ReportsTableRow({
+  item,
+  onView,
+  onDownload,
+  onShare,
+  onQuickPreview,
+  downloadingKeys,
+}: ReportsTableRowProps) {
   // The one rule that governs View/Download availability everywhere in
   // this row: a usable artifact exists iff latest_ready_report is present
   // — never latest_status === 'READY'. A failed regeneration over an
@@ -121,6 +130,59 @@ export function ReportsTableRow({ item, onView, onDownload, downloadingKeys }: R
       {/* Actions */}
       <TableCell className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.actions}`} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-end gap-1.5">
+          {/* Quick 1-Click Download Button */}
+          {hasUsableArtifact && (
+            <button
+              type="button"
+              disabled={downloadingFormats.length > 0}
+              onClick={() => {
+                const primaryFormat: ReportFormat = item.available_formats.includes('pdf')
+                  ? 'pdf'
+                  : item.available_formats.includes('html')
+                  ? 'html'
+                  : item.available_formats[0] ?? 'html';
+                onDownload(item.scan_id, primaryFormat);
+              }}
+              title={
+                item.available_formats.includes('pdf')
+                  ? 'Quick Download PDF'
+                  : item.available_formats.includes('html')
+                  ? 'Quick Download HTML'
+                  : 'Download Report'
+              }
+              aria-label="Quick download report"
+              className="inline-flex items-center gap-1.5 h-7.5 px-2.5 rounded-lg text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 dark:text-amber-400 border border-amber-500/25 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs whitespace-nowrap"
+            >
+              {downloadingFormats.length > 0 ? (
+                <Loader2 size={12} className="animate-spin text-amber-500" />
+              ) : (
+                <Download size={12} strokeWidth={2.4} />
+              )}
+              <span>
+                {downloadingFormats.length > 0
+                  ? 'Saving…'
+                  : item.available_formats.includes('pdf')
+                  ? 'PDF'
+                  : 'Export'}
+              </span>
+            </button>
+          )}
+
+          {/* Quick Preview Eye Button */}
+          {onQuickPreview && (
+            <button
+              type="button"
+              disabled={!hasUsableArtifact}
+              onClick={() => onQuickPreview(item)}
+              title="Quick Preview"
+              aria-label="Quick preview of report"
+              className="inline-flex items-center justify-center size-7.5 rounded-lg bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
+            >
+              <Eye size={13} aria-hidden="true" />
+            </button>
+          )}
+
+          {/* View Report Details */}
           <button
             type="button"
             disabled={!hasUsableArtifact}
@@ -129,12 +191,15 @@ export function ReportsTableRow({ item, onView, onDownload, downloadingKeys }: R
           >
             View
           </button>
+
+          {/* More actions: other formats, copy link, share */}
           <ReportActionsMenu
             scanId={item.scan_id}
             availableFormats={item.available_formats}
             canView={hasUsableArtifact}
             onView={() => onView(item.scan_id)}
             onDownload={(fmt) => onDownload(item.scan_id, fmt)}
+            onShare={onShare ? () => onShare(item.scan_id) : undefined}
             downloadingFormats={downloadingFormats}
           />
         </div>

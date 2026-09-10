@@ -15,7 +15,7 @@ interface Props {
 export default function ToastNotification({ notification, onDismiss }: Props) {
   const timerRef   = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [progress, setProgress] = useState(100);
-  const startRef   = useRef<number>(Date.now());
+  const startRef   = useRef<number>(0);
   const rafRef     = useRef<number>(0);
 
   useEffect(() => {
@@ -40,10 +40,41 @@ export default function ToastNotification({ notification, onDismiss }: Props) {
     };
   }, [notification.id, onDismiss]);
 
-  const isSuccess   = notification.type === 'scan_completed';
-  const Icon        = isSuccess ? CheckCircle2 : XCircle;
-  const accentColor = isSuccess ? '#22c55e' : '#ef4444';
-  const iconBg      = isSuccess ? 'rgba(34,197,94,0.12)' : 'rgba(239,68,68,0.12)';
+  const type = String(notification.type || '').toLowerCase();
+  const sev = String(notification.severity || '').toLowerCase();
+
+  let Icon = CheckCircle2;
+  let accentColor = '#22c55e';
+  let iconBg = 'rgba(34,197,94,0.12)';
+
+  if (type === 'critical_finding' || sev === 'critical') {
+    Icon = XCircle;
+    accentColor = '#ef4444';
+    iconBg = 'rgba(239,68,68,0.15)';
+  } else if (type === 'scan_failed' || sev === 'error') {
+    Icon = XCircle;
+    accentColor = '#ef4444';
+    iconBg = 'rgba(239,68,68,0.12)';
+  } else if (type.includes('blocked') || sev === 'warning') {
+    Icon = XCircle;
+    accentColor = '#f59e0b';
+    iconBg = 'rgba(245,158,11,0.14)';
+  } else if (type === 'scan_completed' || sev === 'success') {
+    Icon = CheckCircle2;
+    accentColor = '#22c55e';
+    iconBg = 'rgba(34,197,94,0.12)';
+  } else {
+    Icon = CheckCircle2;
+    accentColor = '#38bdf8';
+    iconBg = 'rgba(56,189,248,0.12)';
+  }
+
+  const scanId =
+    notification.scan_id ||
+    (notification.meta?.scan_id as string | undefined) ||
+    (notification.resource_type === 'scan' ? notification.resource_id : null);
+
+  const isReport = type.includes('report') || notification.resource_type === 'report';
 
   return (
     <div
@@ -125,9 +156,9 @@ export default function ToastNotification({ notification, onDismiss }: Props) {
               {notification.body}
             </p>
           )}
-          {notification.scan_id && (
+          {scanId ? (
             <Link
-              href={`/dashboard/scans/${notification.scan_id}`}
+              href={`/dashboard/scans/${scanId}`}
               onClick={onDismiss}
               style={{
                 display:        'inline-flex',
@@ -143,7 +174,25 @@ export default function ToastNotification({ notification, onDismiss }: Props) {
             >
               View scan →
             </Link>
-          )}
+          ) : isReport ? (
+            <Link
+              href="/dashboard/reports"
+              onClick={onDismiss}
+              style={{
+                display:        'inline-flex',
+                alignItems:     'center',
+                marginTop:      7,
+                fontSize:       11,
+                fontWeight:     600,
+                color:          accentColor,
+                fontFamily:     'var(--font-sans)',
+                textDecoration: 'none',
+                letterSpacing:  '0.01em',
+              }}
+            >
+              View reports →
+            </Link>
+          ) : null}
         </div>
 
         {/* Close */}

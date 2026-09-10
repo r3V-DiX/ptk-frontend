@@ -16,11 +16,16 @@ export enum NotificationType {
   SCAN_FAILED = 'scan_failed',
   CRITICAL_FINDING = 'critical_finding',
 
-  // Organization lifecycle
+  // Organization & Billing lifecycle
   ORG_INVITE_SENT = 'org_invite_sent',
   ORG_INVITE_ACCEPTED = 'org_invite_accepted',
   ORG_MEMBER_JOINED = 'org_member_joined',
   ORG_MEMBER_REMOVED = 'org_member_removed',
+  ORG_PLAN_UPDATED = 'org_plan_updated',
+  ORG_QUOTA_UPDATED = 'org_quota_updated',
+
+  // Scheduled scan lifecycle
+  SCHEDULED_SCAN_BLOCKED = 'scheduled_scan_blocked',
 
   // Administrative Announcements
   SYSTEM_ANNOUNCEMENT = 'system_announcement',

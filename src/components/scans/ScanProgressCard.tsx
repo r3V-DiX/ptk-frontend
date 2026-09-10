@@ -35,7 +35,11 @@ const TOOL_STATUS_STYLES: Record<ToolStatus, { bg: string; color: string; border
 };
 
 function ToolStatusPill({ tool, status }: { tool: string; status: ToolStatus }) {
-  const s = TOOL_STATUS_STYLES[status];
+  // Fall back to the 'pending' style for any status value the backend sends
+  // that isn't in TOOL_STATUS_STYLES (e.g. a future/new status word) instead
+  // of crashing the page — this pill is not worth taking down the whole
+  // scans dashboard over.
+  const s = TOOL_STATUS_STYLES[status] ?? TOOL_STATUS_STYLES.pending;
   return (
     <span
       title={status === 'timed_out' ? 'Tool timed out — partial results may be available' : undefined}
@@ -94,7 +98,7 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
 
   // Show AI animation when the backend sentinel is set — independent of isActive
   // so a slow poll cycle doesn't miss the window.
-  const isAiMerging = currentTool === '__ai_merging__';
+  const isAiMerging = currentTool === '__ai_merging__' || currentTool === 'AI Finding Consolidation' || currentTool === 'Consolidating Findings';
 
   const handleCancel = async () => {
     if (cancelling) return;

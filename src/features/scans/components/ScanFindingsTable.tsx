@@ -17,6 +17,7 @@ import {
     FilterX,
     ChevronDown,
     ShieldCheck,
+    Download,
 } from 'lucide-react';
 import FindingSeverityBadge from '@/components/findings/FindingSeverityBadge';
 import FindingStatusBadge   from '@/components/findings/FindingStatusBadge';
@@ -42,7 +43,12 @@ const OWASP_TAB_ITEMS = [
 
 function hasAIRemediation(f: Finding): boolean {
     const raw = f.ai_remediation as Record<string, unknown> | null;
-    return !!(raw && typeof raw.text === 'string' && !raw.__error__);
+    if (raw && !raw.__error__) {
+        if (typeof raw.text === 'string' && raw.text.trim()) return true;
+        if (Array.isArray(raw.steps) && raw.steps.length > 0) return true;
+        if (typeof raw.what_it_means === 'string' && raw.what_it_means.trim()) return true;
+    }
+    return false;
 }
 
 interface ColumnVisibility {
@@ -424,6 +430,36 @@ export function ScanFindingsTable({
         }
     };
 
+    const handleExportCsv = useCallback(() => {
+        if (displayFindings.length === 0) return;
+        const headers = ['Title', 'Severity', 'Status', 'Tool', 'CVSS', 'CVE', 'OWASP'];
+        const escapeCsv = (str: string | number | undefined | null) => {
+            if (str == null) return '""';
+            const s = String(str).replace(/"/g, '""');
+            return `"${s}"`;
+        };
+        const rows = displayFindings.map(f => [
+            escapeCsv(f.title),
+            escapeCsv(f.effective_severity || f.severity),
+            escapeCsv(f.status),
+            escapeCsv(f.tool),
+            escapeCsv(f.cvss_score),
+            escapeCsv(Array.isArray(f.cve_ids) ? f.cve_ids.join('; ') : ''),
+            escapeCsv(f.owasp_category || ''),
+        ].join(','));
+
+        const csvContent = [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        link.setAttribute('download', `findings_${new Date().toISOString().slice(0, 10)}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }, [displayFindings]);
+
     const excludedCount = findings.filter(f => f.excluded).length;
 
     return (
@@ -568,6 +604,19 @@ export function ScanFindingsTable({
                         >
                             {isFullWidth ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
                             <span className="hidden md:inline">{isFullWidth ? 'Split View' : 'Full Width'}</span>
+                        </button>
+                    )}
+
+                    {/* Export CSV button */}
+                    {displayFindings.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={handleExportCsv}
+                            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
+                            title={`Export ${displayFindings.length} findings as CSV`}
+                        >
+                            <Download size={13} />
+                            <span className="hidden sm:inline">Export CSV</span>
                         </button>
                     )}
 
@@ -852,17 +901,48 @@ export function ScanFindingsTable({
                     ) : currentStatus === 'completed' ? (() => {
                         const summary = deriveExecutionSummary(currentStatus, toolStatuses, tools ?? []);
                         const txt = coverageZeroFindingsText(summary);
+                        const isCleanPass = summary.coverage === 'complete';
                         return (
-                            <>
-                                <p className={`text-sm font-bold m-0 ${summary.coverage === 'no_success' ? 'text-[var(--sev-high-text)]' : summary.coverage === 'partial' ? 'text-[var(--status-warning)]' : 'text-[var(--text-muted)]'}`}>
-                                    {txt.primary}
-                                </p>
-                                {txt.secondary && (
-                                    <p className="text-xs text-[var(--text-muted)] mt-1.5 max-w-md mx-auto m-0">
-                                        {txt.secondary}
+                            <div className="flex flex-col items-center justify-center gap-3 py-6 max-w-md mx-auto">
+                                <div className={`size-12 rounded-2xl flex items-center justify-center shadow-xs ${
+                                    isCleanPass
+                                        ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/25'
+                                        : summary.coverage === 'no_success'
+                                        ? 'bg-[var(--status-error-bg)] text-[var(--danger)] border border-[var(--danger-border)]'
+                                        : 'bg-[var(--warning-dim)] text-[var(--status-warning)] border border-[var(--warning-border)]'
+                                }`}>
+                                    <ShieldCheck size={26} strokeWidth={2.2} />
+                                </div>
+                                <div className="text-center">
+                                    <p className={`text-base font-bold m-0 ${
+                                        summary.coverage === 'no_success'
+                                            ? 'text-[var(--sev-high-text)]'
+                                            : summary.coverage === 'partial'
+                                            ? 'text-[var(--status-warning)]'
+                                            : 'text-[var(--text-primary)]'
+                                    }`}>
+                                        {isCleanPass ? 'Clean Assessment · Zero Findings Detected' : txt.primary}
                                     </p>
+                                    <p className="text-xs text-[var(--text-muted)] mt-1.5 leading-relaxed m-0">
+                                        {isCleanPass
+                                            ? `All ${tools?.length ?? 0} configured security assessment modules completed execution without discovering exploitable vulnerabilities or policy violations.`
+                                            : txt.secondary}
+                                    </p>
+                                </div>
+                                {isCleanPass && tools && tools.length > 0 && (
+                                    <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
+                                        {tools.map((t) => (
+                                            <span
+                                                key={t}
+                                                className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                                            >
+                                                <span className="size-1.5 rounded-full bg-emerald-500 inline-block" />
+                                                {getToolDisplayName(t)}
+                                            </span>
+                                        ))}
+                                    </div>
                                 )}
-                            </>
+                            </div>
                         );
                     })() : (
                         <p className="text-sm text-[var(--text-muted)] font-semibold m-0">
@@ -871,8 +951,8 @@ export function ScanFindingsTable({
                     )}
                 </div>
             ) : (
-                <div className="w-full overflow-hidden">
-                    <table className="w-full text-left border-collapse table-auto">
+                <div className="w-full overflow-x-auto scrollbar-thin">
+                    <table className="w-full text-left border-collapse table-auto min-w-[700px] lg:min-w-full">
                         <thead>
                             <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
                                 <th className="px-3 sm:px-3.5 py-2.5 text-[10px] sm:text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap w-[90px]">

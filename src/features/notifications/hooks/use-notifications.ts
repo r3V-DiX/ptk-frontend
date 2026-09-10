@@ -21,12 +21,12 @@ export const notificationKeys = {
 };
 
 export function useNotifications(options: ListNotificationsOptions = {}) {
-  const orgId = orgStore.getOrgId() ?? '';
+  const orgId = orgStore.getOrgId() || 'personal';
 
   return useQuery<NotificationListResponse, Error>({
     queryKey: notificationKeys.list(orgId, options),
     queryFn: () => notificationsService.listNotifications(options),
-    enabled: Boolean(orgId),
+    enabled: true,
     staleTime: 10_000,
     retry: 1,
     retryDelay: 3_000,

@@ -80,8 +80,8 @@ export function FirmwareAuditHeader({
     switch (status) {
       case 'completed':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-xs shadow-emerald-500/10">
-            <span className="size-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/80 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-2xs">
+            <span className="size-1.5 rounded-full bg-emerald-400 shadow-xs shadow-emerald-400/80 animate-pulse" />
             Audit Complete
           </span>
         );
@@ -89,15 +89,15 @@ export function FirmwareAuditHeader({
       case 'analyzing':
       case 'pending':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 shadow-xs shadow-indigo-500/10">
-            <span className="size-2 rounded-full bg-indigo-400 shadow-sm shadow-indigo-400/80 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 shadow-2xs">
+            <span className="size-1.5 rounded-full bg-indigo-400 shadow-xs shadow-indigo-400/80 animate-pulse" />
             <span className="capitalize">{audit?.current_stage || status}...</span>
           </span>
         );
       case 'failed':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-xs shadow-rose-500/10">
-            <span className="size-2 rounded-full bg-rose-400 shadow-sm shadow-rose-400/80" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs">
+            <span className="size-1.5 rounded-full bg-rose-400 shadow-xs shadow-rose-400/80" />
             Audit Failed
           </span>
         );
@@ -107,98 +107,99 @@ export function FirmwareAuditHeader({
   };
 
   return (
-    <div className="space-y-4 w-full">
-      {/* ── 1. Top Hero Header Card ────────────────────────────────────── */}
-      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 lg:p-7 shadow-xs relative overflow-hidden flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+    <div className="space-y-3 w-full">
+      {/* ── 1. Top Compact Header Card ─────────────────────────────────── */}
+      <div className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] px-4 py-3 sm:px-5 sm:py-3.5 shadow-xs relative overflow-hidden flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="space-y-3 min-w-0 relative z-10">
+        <div className="space-y-1.5 min-w-0 relative z-10">
           {/* Back & Breadcrumb Line */}
-          <div className="flex items-center gap-2 text-xs font-mono text-[var(--text-muted)]">
+          <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)]">
             <Link
               href="/firmware/audits"
               className="inline-flex items-center gap-1 hover:text-indigo-400 transition-colors"
             >
-              <ArrowLeft size={13} />
+              <ArrowLeft size={12} />
               <span>Audits</span>
             </Link>
             <span>/</span>
-            <span className="text-[var(--text-secondary)] font-semibold truncate max-w-xs sm:max-w-md">
+            <span className="text-[var(--text-secondary)] font-medium truncate max-w-xs sm:max-w-md">
               {deviceTitle}
             </span>
           </div>
 
-          {/* Main Device Identity Headline */}
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div className="size-11 sm:size-12 rounded-2xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-700 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0 border border-white/10">
-              <Cpu size={22} strokeWidth={2.4} />
+          {/* Main Identity Row */}
+          <div className="flex items-center gap-3">
+            <div className="size-9 sm:size-10 rounded-xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-700 text-white shadow-sm shadow-indigo-500/25 flex items-center justify-center shrink-0 border border-white/10">
+              <Cpu size={18} strokeWidth={2.2} />
             </div>
 
-            <div className="min-w-0">
-              <div className="flex items-center gap-3 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-primary)] m-0 truncate">
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] m-0 truncate">
                   {deviceTitle}
                 </h1>
                 {getStatusBadge(audit?.status)}
               </div>
 
-              <div className="flex items-center gap-2 text-xs font-mono text-[var(--text-muted)] mt-1 truncate">
-                <FileCode size={13} className="text-indigo-400 shrink-0" />
-                <span className="text-[var(--text-secondary)] font-semibold truncate">{targetFilename}</span>
-                <span>·</span>
-                <span>{formatFileSize(asset?.file_size)}</span>
+              {/* Compact Unified Metadata Strip */}
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)]">
+                <span className="inline-flex items-center gap-1 text-[var(--text-secondary)] font-medium">
+                  <FileCode size={12} className="text-indigo-400 shrink-0" />
+                  <span className="truncate max-w-[160px] sm:max-w-[200px]">{targetFilename}</span>
+                  <span className="text-[var(--text-muted)] font-normal">· {formatFileSize(asset?.file_size)}</span>
+                </span>
+
+                <span className="text-[var(--border-default)]">·</span>
+
+                <button
+                  type="button"
+                  onClick={() => handleCopy(auditId, 'audit_id')}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
+                  title="Click to copy Audit ID"
+                >
+                  <span className="text-[var(--text-muted)]">ID:</span>
+                  <span className="text-indigo-400 font-semibold">{auditId.slice(0, 14)}...</span>
+                  {copiedField === 'audit_id' ? <Check size={11} className="text-emerald-400" /> : <Copy size={10} />}
+                </button>
+
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)] shadow-2xs">
+                  <Cpu size={11} className="text-[var(--text-muted)]" />
+                  <span>{asset?.architecture || 'Auto-Detect Arch'}</span>
+                  {asset?.endianness && <span className="text-[var(--text-muted)]">({asset.endianness})</span>}
+                </span>
+
+                {asset?.sha256 && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(asset.sha256, 'sha256')}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
+                    title="Click to copy SHA-256 Checksum"
+                  >
+                    <span className="text-[var(--text-muted)]">SHA:</span>
+                    <span className="truncate max-w-[80px] sm:max-w-[100px]">{asset.sha256.slice(0, 12)}...</span>
+                    {copiedField === 'sha256' ? <Check size={11} className="text-emerald-400" /> : <Copy size={10} />}
+                  </button>
+                )}
+
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-muted)] shadow-2xs">
+                  <Clock size={11} />
+                  <span>{audit?.duration_seconds ? `${audit.duration_seconds.toFixed(1)}s runtime` : 'Real-time'}</span>
+                </span>
               </div>
             </div>
           </div>
-
-          {/* Metadata Chips Strip */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => handleCopy(auditId, 'audit_id')}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
-              title="Click to copy Audit ID"
-            >
-              <span className="text-[var(--text-muted)]">ID:</span>
-              <span className="text-indigo-400 font-semibold">{auditId.slice(0, 16)}...</span>
-              {copiedField === 'audit_id' ? <Check size={12} className="text-emerald-400" /> : <Copy size={11} />}
-            </button>
-
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-secondary)] shadow-2xs">
-              <Cpu size={12} className="text-[var(--text-muted)]" />
-              <span>{asset?.architecture || 'Auto-Detect Arch'}</span>
-              {asset?.endianness && <span className="text-[var(--text-muted)]">({asset.endianness})</span>}
-            </span>
-
-            {asset?.sha256 && (
-              <button
-                type="button"
-                onClick={() => handleCopy(asset.sha256, 'sha256')}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
-                title="Click to copy SHA-256 Checksum"
-              >
-                <span className="text-[var(--text-muted)]">SHA:</span>
-                <span className="truncate max-w-[100px] sm:max-w-[130px]">{asset.sha256}</span>
-                {copiedField === 'sha256' ? <Check size={12} className="text-emerald-400" /> : <Copy size={11} />}
-              </button>
-            )}
-
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-muted)] shadow-2xs">
-              <Clock size={12} />
-              <span>{audit?.duration_seconds ? `${audit.duration_seconds.toFixed(1)}s runtime` : 'Real-time'}</span>
-            </span>
-          </div>
         </div>
 
-        {/* Top Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto shrink-0 relative z-10">
+        {/* Compact Action Buttons */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0 self-start lg:self-center relative z-10">
           <button
             type="button"
             onClick={onOpenCopilot}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-bold rounded-xl border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 hover:text-indigo-300 transition-all shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-medium rounded-lg border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 hover:text-indigo-300 transition-all shadow-2xs cursor-pointer"
             title="Open Interactive Firmware Copilot"
           >
-            <Sparkles size={14} className="text-indigo-400" />
+            <Sparkles size={13} className="text-indigo-400" />
             <span>Ask Copilot</span>
           </button>
 
@@ -206,12 +207,12 @@ export function FirmwareAuditHeader({
             type="button"
             onClick={onRefresh}
             disabled={auditLoading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-medium rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer disabled:opacity-50"
             title="Refresh Audit Telemetry"
           >
             <RefreshCw
-              size={14}
-              strokeWidth={2.4}
+              size={13}
+              strokeWidth={2.2}
               className={auditLoading ? 'animate-spin text-indigo-500' : 'text-[var(--text-muted)]'}
             />
             <span>Refresh</span>
@@ -221,10 +222,10 @@ export function FirmwareAuditHeader({
             <button
               type="button"
               onClick={onDownloadRootfs}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-medium rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all shadow-2xs cursor-pointer"
               title="Download unpacked rootfs bundle (.tar.gz)"
             >
-              <Download size={14} strokeWidth={2.2} />
+              <Download size={13} strokeWidth={2} />
               <span>RootFS Bundle</span>
             </button>
           )}
@@ -232,9 +233,9 @@ export function FirmwareAuditHeader({
           <button
             type="button"
             onClick={onOpenReport}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-mono font-bold rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-mono font-medium rounded-lg bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white shadow-sm shadow-indigo-500/20 transition-all cursor-pointer"
           >
-            <FileText size={14} strokeWidth={2.2} />
+            <FileText size={13} strokeWidth={2} />
             <span>Executive Report</span>
           </button>
         </div>

@@ -22,6 +22,24 @@ function redactSensitive(obj: unknown): unknown {
   if (!obj || typeof obj !== 'object') return obj;
   if (Array.isArray(obj)) return obj.map(redactSensitive);
 
+  if (obj instanceof Error) {
+    const errObj: Record<string, unknown> = {
+      name: obj.name,
+      message: obj.message,
+      stack: obj.stack,
+    };
+    for (const [key, val] of Object.entries(obj)) {
+      if (SENSITIVE_KEYS.has(key.toLowerCase())) {
+        errObj[key] = '[REDACTED]';
+      } else if (typeof val === 'object' && val !== null) {
+        errObj[key] = redactSensitive(val);
+      } else {
+        errObj[key] = val;
+      }
+    }
+    return errObj;
+  }
+
   const redacted: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(obj as Record<string, unknown>)) {
     if (SENSITIVE_KEYS.has(key.toLowerCase())) {

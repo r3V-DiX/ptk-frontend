@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import Link from 'next/link';
-import { ArrowLeft, CalendarClock, Layers, Clock, ShieldAlert, Sparkles, ShieldCheck, Activity, Terminal, Flame } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Layers, Clock, ShieldAlert, Sparkles, ShieldCheck, Activity, Terminal, Flame, ArrowRight, Target } from 'lucide-react';
 import { enterIn } from '@/lib/animations';
 import { useScanDetail }  from '@/features/scans/hooks/use-scan-detail';
 import { useScanActions } from '@/features/scans/hooks/use-scan-actions';
@@ -184,6 +184,7 @@ export default function ScanDetailPage() {
                     currentPhase={scanData?.current_phase ?? scan?.current_phase ?? null}
                     phases={scanData?.phases ?? scan?.phases ?? null}
                     tools={tools} startedAt={scan.started_at} findingsCount={findings.length}
+                    durationSeconds={scan.duration_seconds}
                 />
             </div>
 
@@ -195,7 +196,50 @@ export default function ScanDetailPage() {
                     toolCount={tools.length}
                     severityFilter={severityFilter}
                     onSeverityFilter={setSeverityFilter}
+                    isCompleted={isCompleted}
+                    toolStatuses={toolStatuses as Record<string, string> | undefined}
                 />
+
+                {/* Post-Scan Next Steps & Workflow Strip (surfaced globally on completion) */}
+                {isCompleted && (
+                    <div className="mt-3 flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xs flex-wrap">
+                        <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                                Next Actions:
+                            </span>
+                            <span className="text-xs text-[var(--text-secondary)] font-medium hidden md:inline">
+                                Explore target attack surface or automate assessment
+                            </span>
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            {scan.target_id && (
+                                <Link
+                                    href={`/dashboard/targets/${scan.target_id}`}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all no-underline shadow-2xs"
+                                >
+                                    <Target size={13} />
+                                    <span>Target Profile</span>
+                                </Link>
+                            )}
+                            {findings.length > 0 && (
+                                <Link
+                                    href={`/dashboard/findings?scan_id=${scanId}`}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all no-underline shadow-2xs"
+                                >
+                                    <ShieldAlert size={13} />
+                                    <span>Findings Console</span>
+                                </Link>
+                            )}
+                            <Link
+                                href={`/dashboard/scheduled-scans/new?target=${encodeURIComponent(scan.target)}&tools=${encodeURIComponent(tools.join(','))}`}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--accent-subtle)] hover:bg-[var(--accent-primary)] hover:text-white border border-[var(--accent-border)] text-[var(--accent-primary-text)] transition-all no-underline shadow-2xs"
+                            >
+                                <CalendarClock size={13} />
+                                <span>Schedule Recurring</span>
+                            </Link>
+                        </div>
+                    </div>
+                )}
             </div>
 
             {/* ══ WORKSPACE TABS NAVIGATION ══════════════════════════════ */}

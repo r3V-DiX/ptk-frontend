@@ -24,7 +24,7 @@ export const FIRMWARE_THEME = {
     header: 'px-3.5 py-2 bg-[#161b22] border-b border-slate-700/70 flex items-center justify-between text-[11px] font-mono text-slate-300',
     title: 'text-slate-200 font-semibold truncate max-w-sm',
     badge: 'px-2 py-0.5 rounded bg-slate-800 text-indigo-300 text-[10px] font-mono shrink-0 border border-slate-700',
-    pre: 'p-4 font-mono text-xs leading-relaxed overflow-x-auto text-[#79c0ff] m-0 selection:bg-indigo-500/40',
+    pre: 'p-4 font-mono text-xs leading-relaxed overflow-x-auto overflow-y-auto max-h-[380px] text-[#79c0ff] m-0 selection:bg-indigo-500/40 scrollbar-thin',
   },
 
   // Remediation Card

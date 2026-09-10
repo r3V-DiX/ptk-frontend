@@ -29,6 +29,7 @@ interface Insights {
   critical_findings: FindingAnalysis[];
   high_findings:     FindingAnalysis[];
   medium_summary:    string | null;
+  low_summary?:      string | null;
   priority_actions:  string[];
   positive_notes:    string | null;
   generated_at?:     string;
@@ -333,15 +334,24 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
 
   // ── Derived ────────────────────────────────────────────────────────────────
 
-  const { hasCritical, hasHigh, hasMedium, isUsable } = useMemo(() => ({
+  const isStringValid = (str?: string | null) => {
+    if (!str) return false;
+    const trimmed = str.trim().toLowerCase();
+    return trimmed !== '' && trimmed !== 'null' && trimmed !== 'none' && trimmed !== 'n/a';
+  };
+
+  const { hasCritical, hasHigh, hasMedium, hasLow, isUsable } = useMemo(() => ({
     hasCritical: (insights?.critical_findings?.length ?? 0) > 0,
     hasHigh:     (insights?.high_findings?.length ?? 0) > 0,
-    hasMedium:   !!(insights?.medium_summary),
+    hasMedium:   isStringValid(insights?.medium_summary),
+    hasLow:      isStringValid(insights?.low_summary),
     isUsable: !!insights && (
-      !!insights.summary ||
+      isStringValid(insights.summary) ||
       (insights.critical_findings?.length ?? 0) > 0 ||
       (insights.high_findings?.length ?? 0) > 0 ||
-      (insights.priority_actions?.length ?? 0) > 0
+      (insights.priority_actions?.length ?? 0) > 0 ||
+      isStringValid(insights.medium_summary) ||
+      isStringValid(insights.low_summary)
     ),
   }), [insights]);
 
@@ -669,8 +679,24 @@ export default function ScanInsightsCard({ scanId, initialInsights }: Props) {
             </div>
           )}
 
-          {/* 7. Positive notes */}
-          {insights.positive_notes && (
+          {/* 7. Low summary */}
+          {hasLow && (
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-default)' }}>
+              <p style={{
+                fontSize: 11, fontWeight: 600, textTransform: 'uppercase',
+                letterSpacing: '0.06em', color: 'var(--sev-low-text)',
+                margin: '0 0 10px',
+              }}>
+                Low Severity & Hardening Observations
+              </p>
+              <p style={{ fontSize: 12, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
+                {insights.low_summary}
+              </p>
+            </div>
+          )}
+
+          {/* 8. Positive notes */}
+          {isStringValid(insights.positive_notes) && (
             <div style={{
               padding: '14px 24px',
               borderBottom: '1px solid var(--border-default)',

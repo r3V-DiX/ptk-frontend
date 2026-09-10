@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowSquareOut, Terminal } from '@phosphor-icons/react';
+import { ArrowSquareOut, Terminal, TextAlignLeft, Code, Check } from '@phosphor-icons/react';
 import { Finding, formatDate } from '@/features/findings/services/findings.service';
 import { AIAnalysisPanel } from '@/components/investigation/AIAnalysisPanel';
 import { FindingDetailModalHeader, FindingDetailTab } from './FindingDetailModalHeader';
@@ -11,6 +11,7 @@ import { extractReferencesAndResources } from './detail/finding-references';
 import { FindingCopyButton, FindingSection } from './detail/FindingCopyButton';
 import { FindingOverviewTab } from './detail/FindingOverviewTab';
 import { FindingReferencesTab } from './detail/FindingReferencesTab';
+import { generateCurlCommand } from '@/lib/utils/curl-reproducer';
 
 interface Props {
   finding: Finding;
@@ -25,6 +26,7 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
   const [statusError, setStatusError] = useState<string | null>(null);
   const [saveOk, setSaveOk] = useState(false);
   const [activeTab, setActiveTab] = useState<FindingDetailTab>('overview');
+  const [wrapEvidence, setWrapEvidence] = useState(true);
   const trapRef = useFocusTrap(true);
   const titleId = 'finding-modal-title';
 
@@ -35,6 +37,7 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
       : null;
 
   const references = useMemo(() => extractReferencesAndResources(finding), [finding]);
+  const curlCmd = useMemo(() => generateCurlCommand(finding), [finding]);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -134,16 +137,70 @@ export default function FindingDetailModal({ finding, onClose, onStatusChange }:
             />
           )}
 
-          {activeTab === 'evidence' && finding.evidence && (
-            <FindingSection
-              icon={<Terminal size={14} weight="bold" />}
-              title="Raw Evidence &amp; Proof of Concept"
-              action={<FindingCopyButton text={finding.evidence} label="Copy Full Evidence" />}
-            >
-              <pre className="font-mono text-xs leading-relaxed p-3 sm:p-4 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg text-[var(--text-primary)] whitespace-pre-wrap break-all overflow-x-auto m-0 max-h-[520px]">
-                {finding.evidence}
-              </pre>
-            </FindingSection>
+          {activeTab === 'evidence' && (
+            <div className="flex flex-col gap-4">
+              {/* 1-Click Terminal Reproduction when cURL command can be generated */}
+              {curlCmd && (
+                <FindingSection
+                  icon={<Code size={14} weight="bold" />}
+                  title="1-Click Terminal Reproduction"
+                  action={<FindingCopyButton text={curlCmd} label="Copy cURL" />}
+                  accent
+                >
+                  <pre
+                    className="font-mono text-xs leading-relaxed p-3 bg-[var(--bg-elevated)] border border-[var(--accent-border)] rounded-lg text-[var(--accent-primary-text)] whitespace-pre-wrap break-all overflow-x-auto overflow-y-auto max-h-[160px] m-0"
+                    style={{
+                      scrollbarWidth: 'thin',
+                      scrollbarColor: 'var(--accent-border) transparent',
+                    }}
+                  >
+                    {curlCmd}
+                  </pre>
+                </FindingSection>
+              )}
+
+              {/* Raw Scanner Output & Evidence */}
+              {finding.evidence ? (
+                <FindingSection
+                  icon={<Terminal size={14} weight="bold" />}
+                  title="Raw Evidence & Proof of Concept"
+                  action={
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setWrapEvidence((prev) => !prev)}
+                        title={wrapEvidence ? 'Disable line wrap (enable horizontal scroll)' : 'Wrap long lines'}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-md border transition-all cursor-pointer shadow-2xs ${
+                          wrapEvidence
+                            ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border-[var(--accent-border)]'
+                            : 'bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border-[var(--border-default)]'
+                        }`}
+                      >
+                        <TextAlignLeft size={12} weight={wrapEvidence ? 'bold' : 'regular'} />
+                        <span>{wrapEvidence ? 'Wrapped' : 'No Wrap'}</span>
+                      </button>
+                      <FindingCopyButton text={finding.evidence} label="Copy Full Evidence" />
+                    </div>
+                  }
+                >
+                  <pre
+                    className={`font-mono text-xs leading-relaxed p-3 sm:p-4 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg text-[var(--text-primary)] overflow-x-auto overflow-y-auto m-0 max-h-[460px] sm:max-h-[520px] select-text transition-all ${
+                      wrapEvidence ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
+                    }`}
+                    style={{
+                      scrollbarWidth: 'thin',
+                      scrollbarColor: 'var(--border-strong) var(--bg-elevated)',
+                    }}
+                  >
+                    {finding.evidence}
+                  </pre>
+                </FindingSection>
+              ) : (
+                <div className="p-8 text-center text-xs text-[var(--text-muted)] bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl">
+                  No raw evidence or scanner trace recorded for this finding.
+                </div>
+              )}
+            </div>
           )}
 
           {activeTab === 'references' && <FindingReferencesTab references={references} />}

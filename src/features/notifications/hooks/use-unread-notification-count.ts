@@ -14,12 +14,12 @@ import { notificationKeys } from './use-notifications';
 import type { UnreadCountResponse } from '../types';
 
 export function useUnreadNotificationCount() {
-  const orgId = orgStore.getOrgId() ?? '';
+  const orgId = orgStore.getOrgId() || 'personal';
 
   return useQuery<UnreadCountResponse, Error>({
     queryKey: notificationKeys.unreadCount(orgId),
     queryFn: () => notificationsService.getUnreadCount(),
-    enabled: Boolean(orgId),
+    enabled: true,
     refetchOnWindowFocus: true,
     staleTime: 10_000,
   });

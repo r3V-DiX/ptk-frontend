@@ -15,6 +15,7 @@ import {
   Copy,
   Flame,
   ArrowSquareOut,
+  TextAlignLeft,
 } from '@phosphor-icons/react';
 import type { Finding } from '@/lib/types/index';
 import { findingsAPI } from '@/features/findings/services/findings.service';
@@ -98,6 +99,7 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
   const [copiedCurl, setCopiedCurl] = useState(false);
   const [cveExploits, setCveExploits] = useState<ExploitItem[]>([]);
   const [selectedExploit, setSelectedExploit] = useState<ExploitItem | null>(null);
+  const [wrapEvidence, setWrapEvidence] = useState(true);
 
   const rawMeta = (finding.meta_info || (finding as any).metadata || {}) as Record<string, any>;
   const exploitIntel = rawMeta.exploit_intel;
@@ -262,17 +264,40 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
               <div>
                 <div
                   style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
                     marginBottom: 6,
-                    fontSize: 11,
-                    fontWeight: 700,
-                    color: 'var(--text-muted)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
                   }}
                 >
-                  Raw Scanner Output & Evidence
+                  <div
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: 'var(--text-muted)',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.05em',
+                    }}
+                  >
+                    Raw Scanner Output & Evidence
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setWrapEvidence((prev) => !prev)}
+                    title={wrapEvidence ? 'Disable line wrap (enable horizontal scroll)' : 'Wrap long lines'}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-md border transition-all cursor-pointer shadow-2xs ${
+                      wrapEvidence
+                        ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border-[var(--accent-border)]'
+                        : 'bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border-[var(--border-default)]'
+                    }`}
+                  >
+                    <TextAlignLeft size={12} weight={wrapEvidence ? 'bold' : 'regular'} />
+                    <span>{wrapEvidence ? 'Wrapped' : 'No Wrap'}</span>
+                  </button>
                 </div>
                 <pre
+                  className="scrollbar-thin select-text"
                   style={{
                     background: 'var(--bg-base)',
                     border: '1px solid var(--border-default)',
@@ -283,11 +308,13 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
                     color: 'var(--text-primary)',
                     lineHeight: 1.6,
                     overflowX: 'auto',
-                    whiteSpace: 'pre-wrap',
-                    wordBreak: 'break-all',
-                    maxHeight: 350,
                     overflowY: 'auto',
+                    whiteSpace: wrapEvidence ? 'pre-wrap' : 'pre',
+                    wordBreak: wrapEvidence ? 'break-all' : 'normal',
+                    maxHeight: 480,
                     margin: 0,
+                    scrollbarWidth: 'thin',
+                    scrollbarColor: 'var(--border-strong) var(--bg-base)',
                   }}
                 >
                   {finding.evidence}

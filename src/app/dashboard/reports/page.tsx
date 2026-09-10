@@ -13,6 +13,8 @@ import { ReportsStats } from '@/features/reports/components/ReportsStats';
 import { ReportsAnalytics } from '@/features/reports/components/ReportsAnalytics';
 import { ReportsToolbar } from '@/features/reports/components/ReportsToolbar';
 import { GenerateReportModal } from '@/features/reports/components/GenerateReportModal';
+import { ShareReportModal } from '@/features/reports/components/ShareReportModal';
+import { ReportQuickPreviewDrawer } from '@/features/reports/components/ReportQuickPreviewDrawer';
 import { ReportsTable } from '@/features/reports/components/ReportsTable';
 import { useAuth } from '@/contexts/auth-context';
 import { listScans } from '@/features/scans/services/scans.service';
@@ -25,6 +27,7 @@ import {
   type ReportFormat,
   type ReportStatus,
   type ReportsSummaryRange,
+  type ReportListItem,
 } from '@/features/reports/types';
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -37,6 +40,8 @@ export default function ReportsPage() {
   const [query, setQuery] = useState<Partial<ReportsListQuery>>({ ...DEFAULT_REPORTS_LIST_QUERY });
   const [summaryRange, setSummaryRange] = useState<ReportsSummaryRange>(DEFAULT_REPORTS_SUMMARY_RANGE);
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
+  const [sharingScanId, setSharingScanId] = useState<string | null>(null);
+  const [previewItem, setPreviewItem] = useState<ReportListItem | null>(null);
   const [downloading, setDownloading] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -226,6 +231,8 @@ export default function ReportsPage() {
         onPageChange={handlePageChange}
         onView={handleView}
         onDownload={handleDownload}
+        onShare={(scanId) => setSharingScanId(scanId)}
+        onQuickPreview={(item) => setPreviewItem(item)}
         downloadingKeys={downloading}
         hasActiveQuery={hasActiveQuery}
         onClearQuery={clearAllCriteria}
@@ -235,7 +242,26 @@ export default function ReportsPage() {
         hasCompletedScans={hasCompletedScans}
       />
 
-      {/* 6. Generate Report Modal */}
+      {/* 6. Quick Preview Drawer */}
+      <ReportQuickPreviewDrawer
+        reportItem={previewItem}
+        onClose={() => setPreviewItem(null)}
+        onShare={(scanId) => {
+          setPreviewItem(null);
+          setSharingScanId(scanId);
+        }}
+      />
+
+      {/* 7. Share Report Modal */}
+      {sharingScanId && (
+        <ShareReportModal
+          isOpen={Boolean(sharingScanId)}
+          scanId={sharingScanId}
+          onClose={() => setSharingScanId(null)}
+        />
+      )}
+
+      {/* 8. Generate Report Modal */}
       <GenerateReportModal
         isOpen={isGenerateModalOpen}
         onClose={() => setIsGenerateModalOpen(false)}

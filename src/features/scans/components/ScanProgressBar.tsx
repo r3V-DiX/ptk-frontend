@@ -2,8 +2,9 @@
 // src/features/scans/components/ScanProgressBar.tsx
 
 import React from 'react';
-import { Clock, AlertCircle, Timer, CheckCircle2, XCircle, TimerOff } from 'lucide-react';
+import { Clock, AlertCircle, Timer, CheckCircle2, XCircle, TimerOff, ShieldCheck } from 'lucide-react';
 import type { ToolStatus } from '@/features/scans/hooks/use-scan-polling';
+import { getToolDisplayName } from '@/lib/config/tools';
 
 interface PhaseInfo {
     status?: string;
@@ -23,9 +24,10 @@ interface Props {
     tools?:          string[];
     startedAt?:      string | null;
     findingsCount?:  number;
+    durationSeconds?: number | null;
 }
 
-export function ScanProgressBar({ currentStatus, currentProgress, currentTool, toolStatuses, scanMode, currentPhase, phases, tools = [], startedAt, findingsCount = 0 }: Props) {
+export function ScanProgressBar({ currentStatus, currentProgress, currentTool, toolStatuses, scanMode, currentPhase, phases, tools = [], startedAt, findingsCount = 0, durationSeconds }: Props) {
     const [nowMs, setNowMs] = React.useState(0);
     const [secondsSinceUpdate, setSecondsSinceUpdate] = React.useState(0);
     React.useEffect(() => {
@@ -37,6 +39,42 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
         }, 1000);
         return () => clearInterval(id);
     }, [currentProgress, currentTool]);
+
+    // ── Completion Milestone Banner ─────────────────────────────────────────
+    if (currentStatus === 'completed') {
+        const successfulTools = tools.filter(t => !toolStatuses || toolStatuses[t] === 'done').length;
+        const durationFormatted = durationSeconds != null
+            ? (Math.floor(durationSeconds / 60) > 0 ? `${Math.floor(durationSeconds / 60)}m ${Math.round(durationSeconds % 60)}s` : `${Math.round(durationSeconds)}s`)
+            : (startedAt ? `${Math.max(1, Math.round((Date.now() - new Date(startedAt).getTime()) / 1000))}s` : '—');
+
+        return (
+            <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--status-success-bg)] border border-[var(--status-success-border)] flex-wrap">
+                <div className="flex items-center gap-2.5">
+                    <div className="size-7 rounded-lg bg-[var(--status-success)] text-white flex items-center justify-center shrink-0 shadow-2xs">
+                        <CheckCircle2 size={16} strokeWidth={2.5} />
+                    </div>
+                    <div>
+                        <div className="text-xs sm:text-sm font-bold text-[var(--status-success)] flex items-center gap-2">
+                            <span>Scan Completed Successfully</span>
+                            <span className="text-[11px] font-mono font-bold px-2 py-0.2 rounded-md bg-[var(--bg-card)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+                                {durationFormatted}
+                            </span>
+                        </div>
+                        <div className="text-[11px] text-[var(--text-secondary)] font-medium mt-0.5">
+                            {successfulTools} of {tools.length} security {tools.length === 1 ? 'module' : 'modules'} finished · {findingsCount} {findingsCount === 1 ? 'finding' : 'findings'} consolidated
+                        </div>
+                    </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold text-[var(--status-success)] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--status-success-border)] shadow-2xs">
+                        <ShieldCheck size={13} />
+                        <span>Analysis Ready</span>
+                    </span>
+                </div>
+            </div>
+        );
+    }
 
     if (currentStatus !== 'running' && currentStatus !== 'queued' && currentStatus !== 'initializing' && currentStatus !== 'cancelling') return null;
 
@@ -60,7 +98,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
 
     const currentToolIdx = currentTool ? tools.indexOf(currentTool) : -1;
 
-    const isAIMerging = currentTool === '__ai_merging__';
+    const isAIMerging = currentTool === '__ai_merging__' || currentTool === 'AI Finding Consolidation' || currentTool === 'Consolidating Findings';
 
     return (
         <div>
@@ -173,7 +211,11 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                    Scan in progress
+                    {currentTool && !isAIMerging
+                        ? <>Scanning: <strong style={{ color: 'var(--text-primary)' }}>{getToolDisplayName(currentTool)}</strong></>
+                        : isAIMerging
+                        ? <>Consolidating findings...</>
+                        : 'Scan in progress'}
                 </span>
                 {currentProgress !== undefined && (
                     <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent-primary)', fontFamily: 'var(--font-sans)' }}>
@@ -209,8 +251,9 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
             {tools.length > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 12 }}>
                     {tools.map((tool, idx) => {
+                        const displayName = getToolDisplayName(tool);
                         const ts: ToolStatus = toolStatuses?.[tool]
-                            ?? (tool === currentTool ? 'running' : (currentToolIdx >= 0 && idx < currentToolIdx ? 'done' : 'pending'));
+                            ?? (tool === currentTool || displayName === currentTool ? 'running' : (currentToolIdx >= 0 && idx < currentToolIdx ? 'done' : 'pending'));
 
                         if (ts === 'running') return (
                             <div key={tool} style={{
@@ -226,7 +269,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                                     <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', backgroundColor: 'var(--accent-primary)', animation: 'spb-ping 1s ease-out infinite', opacity: 0.5 }} />
                                     <span style={{ position: 'relative', width: 7, height: 7, borderRadius: '50%', backgroundColor: 'var(--accent-primary)', display: 'block' }} />
                                 </span>
-                                {tool}
+                                {displayName}
                                 <span style={{ width: 10, height: 10, borderRadius: '50%', border: '1.5px solid var(--accent-primary)', borderTopColor: 'transparent', animation: 'spb-spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }} />
                             </div>
                         );
@@ -242,7 +285,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                                 fontFamily: 'var(--font-sans)',
                             }}>
                                 <CheckCircle2 size={12} style={{ flexShrink: 0 }} />
-                                {tool}
+                                {displayName}
                             </div>
                         );
 
@@ -257,12 +300,12 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                                 fontFamily: 'var(--font-sans)',
                             }}>
                                 <XCircle size={12} style={{ flexShrink: 0 }} />
-                                {tool}
+                                {displayName}
                             </div>
                         );
 
                         if (ts === 'timed_out') return (
-                            <div key={tool} title="Tool timed out — partial results may be available" style={{
+                            <div key={tool} title="Module timed out — partial results may be available" style={{
                                 display: 'inline-flex', alignItems: 'center', gap: 5,
                                 padding: '3px 9px', borderRadius: 'var(--radius-pill)',
                                 backgroundColor: 'var(--sev-medium-bg)',
@@ -272,7 +315,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                                 fontFamily: 'var(--font-sans)',
                             }}>
                                 <TimerOff size={12} style={{ flexShrink: 0 }} />
-                                {tool}
+                                {displayName}
                             </div>
                         );
 
@@ -287,7 +330,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                                 fontFamily: 'var(--font-sans)',
                             }}>
                                 <span style={{ width: 7, height: 7, borderRadius: '50%', border: '1px solid var(--border-default)', display: 'inline-block', flexShrink: 0 }} />
-                                {tool}
+                                {displayName}
                             </div>
                         );
                     })}

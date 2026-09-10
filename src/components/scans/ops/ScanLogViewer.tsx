@@ -152,7 +152,12 @@ export function ScanLogViewer({ scan, toolStatuses, scanStatus, maxHeight = 380 
     const containerRef = useRef<HTMLDivElement>(null);
     const bottomRef = useRef<HTMLDivElement>(null);
 
-    const tools = scan.tools ?? scan.tools_used ?? [];
+    const tools = useMemo(() => {
+        const base = scan.tools ?? scan.tools_used ?? [];
+        const fromRaw = Object.keys(rawLogs?.raw_outputs || {});
+        const fromErrors = Object.keys(rawLogs?.tool_errors || {});
+        return Array.from(new Set([...base, ...fromRaw, ...fromErrors]));
+    }, [scan.tools, scan.tools_used, rawLogs]);
 
     // Fetch real logs from backend
     const fetchLogs = useCallback(async () => {

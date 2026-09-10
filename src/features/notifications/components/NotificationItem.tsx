@@ -14,10 +14,14 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  Clock,
+  CreditCard,
   FileCheck,
   FileText,
   FileX,
+  Layers3,
   ShieldAlert,
+  Sparkles,
   Trash2,
   UserPlus,
   Users,
@@ -47,6 +51,24 @@ function getNotificationVisuals(notification: Notification) {
         color: sev === 'security' ? '#ef4444' : sev === 'maintenance' ? '#f59e0b' : '#a855f7',
         bg: sev === 'security' ? 'rgba(239, 68, 68, 0.14)' : sev === 'maintenance' ? 'rgba(245, 158, 11, 0.14)' : 'rgba(168, 85, 247, 0.14)',
       };
+    case 'org_plan_updated':
+      return {
+        icon: Sparkles,
+        color: sev === 'info' ? 'var(--accent-primary, #38bdf8)' : 'var(--status-success, #4ade80)',
+        bg: 'var(--accent-subtle, rgba(56, 189, 248, 0.12))',
+      };
+    case 'org_quota_updated':
+      return {
+        icon: CreditCard,
+        color: 'var(--status-warning, #fbbf24)',
+        bg: 'var(--status-warning-bg, rgba(251, 191, 36, 0.12))',
+      };
+    case 'scheduled_scan_blocked':
+      return {
+        icon: Clock,
+        color: 'var(--status-warning, #fbbf24)',
+        bg: 'var(--status-warning-bg, rgba(251, 191, 36, 0.12))',
+      };
     case 'report_ready':
       return {
         icon: FileCheck,
@@ -66,6 +88,17 @@ function getNotificationVisuals(notification: Notification) {
         bg: 'var(--status-warning-bg, rgba(251, 191, 36, 0.12))',
       };
     case 'scan_completed':
+      if (
+        notification.resource_type === 'bulk_scan' ||
+        notification.meta?.bulk_scan_id ||
+        notification.meta?.batch_id
+      ) {
+        return {
+          icon: Layers3,
+          color: 'var(--status-info, #818cf8)',
+          bg: 'rgba(129, 140, 248, 0.14)',
+        };
+      }
       return {
         icon: CheckCircle2,
         color: 'var(--status-success, #4ade80)',
@@ -140,8 +173,19 @@ export function NotificationItem({
     notification.resource_type === 'announcement' ||
     !!notification.meta?.announcement_id;
 
+  const isBulkScan =
+    notification.resource_type === 'bulk_scan' ||
+    Boolean(notification.meta?.bulk_scan_id) ||
+    Boolean(notification.meta?.batch_id);
+
+  const bulkScanId =
+    (notification.resource_type === 'bulk_scan' ? notification.resource_id : null) ||
+    (notification.meta?.bulk_scan_id as string | undefined) ||
+    (notification.meta?.batch_id as string | undefined) ||
+    null;
+
   const scanId =
-    !isAnnouncement
+    !isAnnouncement && !isBulkScan
       ? notification.scan_id ||
         (notification.meta?.scan_id as string | undefined) ||
         (notification.resource_type === 'scan' ? notification.resource_id : null)
@@ -164,6 +208,15 @@ export function NotificationItem({
     notification.type === 'org_member_joined' ||
     notification.type === 'org_member_removed';
 
+  const isBillingNotification =
+    notification.type === 'org_plan_updated' ||
+    notification.type === 'org_quota_updated' ||
+    notification.resource_type === 'billing_plan';
+
+  const isScheduledScan =
+    notification.type === 'scheduled_scan_blocked' ||
+    notification.resource_type === 'scheduled_scan';
+
   const handleClick = () => {
     if (!notification.read) {
       onMarkRead(notification.id);
@@ -181,8 +234,23 @@ export function NotificationItem({
     // Safe navigation
     if (inviteUrl) {
       router.push(inviteUrl);
+    } else if (isBulkScan) {
+      if (bulkScanId) {
+        router.push(`/dashboard/scans/bulk/${encodeURIComponent(bulkScanId)}`);
+      } else {
+        router.push('/dashboard/bulk-scans');
+      }
     } else if (scanId) {
       router.push(`/dashboard/scans/${encodeURIComponent(scanId)}`);
+    } else if (isScheduledScan) {
+      const scheduleId = notification.resource_id || notification.meta?.scheduled_scan_id;
+      if (scheduleId) {
+        router.push(`/dashboard/scheduled-scans/${encodeURIComponent(String(scheduleId))}`);
+      } else {
+        router.push('/dashboard/scheduled-scans');
+      }
+    } else if (isBillingNotification) {
+      router.push('/dashboard/billing');
     } else if (isReportNotification) {
       router.push('/dashboard/reports');
     } else if (isOrgNotification) {
@@ -210,7 +278,17 @@ export function NotificationItem({
         borderBottom: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.04))',
         borderLeft: notification.read ? '3px solid transparent' : `3px solid ${color}`,
         backgroundColor: notification.read ? 'transparent' : 'var(--bg-subtle, rgba(255, 255, 255, 0.02))',
-        cursor: scanId || isOrgNotification || isReportNotification ? 'pointer' : 'default',
+        cursor:
+          scanId ||
+          isBulkScan ||
+          isOrgNotification ||
+          isReportNotification ||
+          isScheduledScan ||
+          isBillingNotification ||
+          inviteUrl ||
+          isAnnouncement
+            ? 'pointer'
+            : 'default',
         position: 'relative',
       }}
     >
@@ -357,6 +435,42 @@ export function NotificationItem({
               }}
             >
               View scan →
+            </span>
+          )}
+          {isBulkScan && (
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 500,
+                color: 'var(--accent-primary, #818cf8)',
+                textDecoration: 'none',
+              }}
+            >
+              View batch →
+            </span>
+          )}
+          {isScheduledScan && !scanId && (
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 500,
+                color: 'var(--accent-primary, #38bdf8)',
+                textDecoration: 'none',
+              }}
+            >
+              View schedule →
+            </span>
+          )}
+          {isBillingNotification && (
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 500,
+                color: 'var(--accent-primary, #38bdf8)',
+                textDecoration: 'none',
+              }}
+            >
+              View billing →
             </span>
           )}
           {isOrgNotification && (

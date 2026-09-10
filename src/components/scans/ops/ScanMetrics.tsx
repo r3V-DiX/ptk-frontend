@@ -98,6 +98,8 @@ interface ScanMetricsGridProps {
     toolCount?:       number;
     severityFilter?:  string;
     onSeverityFilter?: (sev: string) => void;
+    isCompleted?:     boolean;
+    toolStatuses?:    Record<string, string> | null;
 }
 
 function formatDuration(s: number): string {
@@ -108,7 +110,7 @@ function formatDuration(s: number): string {
 
 const SEV_ORDER = ['critical', 'high', 'medium', 'low', 'info'] as const;
 
-export function ScanMetricsGrid({ findings, findingsLoading, durationSeconds, toolCount, severityFilter, onSeverityFilter }: ScanMetricsGridProps) {
+export function ScanMetricsGrid({ findings, findingsLoading, durationSeconds, toolCount, severityFilter, onSeverityFilter, isCompleted = false, toolStatuses }: ScanMetricsGridProps) {
     const counts = findings.reduce((acc, f) => {
         acc[f.severity] = (acc[f.severity] ?? 0) + 1;
         return acc;
@@ -116,6 +118,13 @@ export function ScanMetricsGrid({ findings, findingsLoading, durationSeconds, to
 
     const total = findings.length;
     const critHigh = (counts.critical ?? 0) + (counts.high ?? 0);
+
+    // Compute passed modules when finished
+    let engineSub = toolCount ? `${toolCount} Engines` : undefined;
+    if (isCompleted && toolStatuses && toolCount) {
+        const passedCount = Object.values(toolStatuses).filter(s => s === 'completed').length;
+        engineSub = `${passedCount}/${toolCount} Finished`;
+    }
 
     return (
         <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 sm:p-5 shadow-xs flex flex-col gap-3">
@@ -129,9 +138,9 @@ export function ScanMetricsGrid({ findings, findingsLoading, durationSeconds, to
                     loading={findingsLoading}
                 />
                 <MetricCard
-                    label="Active Modules"
+                    label={isCompleted ? "Completed Modules" : "Active Modules"}
                     value={toolCount ?? 0}
-                    sub={toolCount ? `${toolCount} Engines` : undefined}
+                    sub={engineSub}
                     color="var(--accent-primary)"
                 />
                 <MetricCard

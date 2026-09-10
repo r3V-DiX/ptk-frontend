@@ -14,6 +14,7 @@ import {
   Shield,
   Stack as Layers,
   Wrench,
+  TextAlignLeft,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/auth-context';
 import type { Finding } from '@/lib/types/index';
@@ -73,15 +74,37 @@ function Section({ title, icon, children, defaultOpen = true, accent }: {
 
 function EvidenceSection({ finding }: { finding: Finding }) {
     const [collapsed, setCollapsed] = useState(false);
+    const [wrapEvidence, setWrapEvidence] = useState(true);
     const evidence = finding.evidence ?? null;
 
     return (
         <Section title="Evidence" icon={<Code size={13} />} defaultOpen={!!evidence}>
             {evidence ? (
                 <div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
                         <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>Captured output</span>
-                        <div style={{ display: 'flex', gap: 6 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <button
+                                type="button"
+                                onClick={() => setWrapEvidence(v => !v)}
+                                title={wrapEvidence ? 'Disable line wrap (horizontal scroll)' : 'Wrap lines'}
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 3,
+                                    height: 22,
+                                    padding: '0 7px',
+                                    fontSize: 10,
+                                    color: wrapEvidence ? 'var(--accent-primary-text)' : 'var(--text-muted)',
+                                    background: wrapEvidence ? 'var(--accent-subtle)' : 'transparent',
+                                    border: `1px solid ${wrapEvidence ? 'var(--accent-border)' : 'var(--border-default)'}`,
+                                    borderRadius: 'var(--radius-sm)',
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                <TextAlignLeft size={10} weight={wrapEvidence ? 'bold' : 'regular'} />
+                                <span>{wrapEvidence ? 'Wrapped' : 'No Wrap'}</span>
+                            </button>
                             <button onClick={() => setCollapsed(v => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 22, padding: '0 7px', fontSize: 10, color: 'var(--text-muted)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', background: 'transparent', cursor: 'pointer' }}>
                                 {collapsed ? <ChevronRight size={10} /> : <ChevronDown size={10} />}
                                 {collapsed ? 'Expand' : 'Collapse'}
@@ -90,7 +113,27 @@ function EvidenceSection({ finding }: { finding: Finding }) {
                         </div>
                     </div>
                     {!collapsed && (
-                        <pre style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', padding: '10px 12px', fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-primary)', lineHeight: 1.6, overflowX: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-all', maxHeight: 260, overflowY: 'auto', margin: 0 }}>
+                        <pre
+                            className="scrollbar-thin select-text"
+                            style={{
+                                background: 'var(--bg-primary)',
+                                border: '1px solid var(--border-default)',
+                                borderRadius: 'var(--radius-sm)',
+                                padding: '10px 12px',
+                                fontFamily: 'var(--font-mono)',
+                                fontSize: 10,
+                                color: 'var(--text-primary)',
+                                lineHeight: 1.6,
+                                overflowX: 'auto',
+                                overflowY: 'auto',
+                                whiteSpace: wrapEvidence ? 'pre-wrap' : 'pre',
+                                wordBreak: wrapEvidence ? 'break-all' : 'normal',
+                                maxHeight: 380,
+                                margin: 0,
+                                scrollbarWidth: 'thin',
+                                scrollbarColor: 'var(--border-strong) var(--bg-primary)',
+                            }}
+                        >
                             {evidence}
                         </pre>
                     )}

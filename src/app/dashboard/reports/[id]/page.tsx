@@ -12,6 +12,7 @@ import {
   downloadReport,
   type ScanReportData,
 } from '@/features/reports/services/reports.service';
+import { ShareReportModal } from '@/features/reports/components/ShareReportModal';
 import { RawOutputViewer } from './report-components';
 import { ReportDetailHeader } from './report-detail-header';
 import { ReportDetailTargetIntel } from './report-detail-target-intel';
@@ -31,6 +32,7 @@ export default function ReportDetailPage() {
   const [downloading, setDownloading] = useState<Record<string, boolean>>({});
   const [activeTab, setActiveTab] = useState<'overview' | 'findings' | 'raw' | 'ai'>('overview');
   const [severityFilter, setSeverityFilter] = useState<string>('all');
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
 
   const fetchReport = useCallback(async () => {
     setLoading(true);
@@ -160,6 +162,7 @@ export default function ReportDetailPage() {
         totalFindings={totalFindings}
         downloading={downloading}
         onDownload={handleDownload}
+        onShare={() => setIsShareModalOpen(true)}
       />
 
       {/* 2. Target Security Profile & Posture Intel */}
@@ -237,6 +240,13 @@ export default function ReportDetailPage() {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         <ScanInsightsCard scanId={scanId} initialInsights={(report.ai_insights as any) ?? null} />
       )}
+
+      {/* Share Report Modal */}
+      <ShareReportModal
+        isOpen={isShareModalOpen}
+        scanId={scanId}
+        onClose={() => setIsShareModalOpen(false)}
+      />
     </div>
   );
 }
