@@ -19,7 +19,7 @@
  */
 
 import { useRef, useState } from 'react';
-import { FileText, FileCode, Table as TableIcon, Copy, ExternalLink, ArrowRight, Share2 } from 'lucide-react';
+import { FileText, FileCode, Table as TableIcon, Copy, ExternalLink, ArrowRight, Share2, FilePlus } from 'lucide-react';
 import { ContextMenu } from '@/components/ui/ptk/overlays/ContextMenu';
 import type { ReportFormat } from '../types';
 
@@ -46,6 +46,7 @@ export interface ReportActionsMenuProps {
   onView: () => void;
   onDownload: (format: ReportFormat) => void;
   onShare?: () => void;
+  onGenerateDeliverable?: () => void;
   downloadingFormats?: ReportFormat[];
 }
 
@@ -56,6 +57,7 @@ export function ReportActionsMenu({
   onView,
   onDownload,
   onShare,
+  onGenerateDeliverable,
   downloadingFormats = [],
 }: ReportActionsMenuProps) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
@@ -78,6 +80,16 @@ export function ReportActionsMenu({
       disabled: !canView,
       onClick: onView,
     },
+    ...(onGenerateDeliverable
+      ? [
+          {
+            id: 'generate-deliverable',
+            label: 'Generate Deliverable…',
+            icon: <FilePlus size={13} className="text-indigo-400" aria-hidden="true" />,
+            onClick: onGenerateDeliverable,
+          },
+        ]
+      : []),
     ...(onShare
       ? [
           {

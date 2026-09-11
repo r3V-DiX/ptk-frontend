@@ -20,12 +20,64 @@ const CODE_MESSAGES: Partial<Record<string, string>> = {
     'Scan not found.',
   [ErrorCodes.SCAN_CANNOT_CANCEL]:
     'This scan cannot be cancelled in its current state.',
+  [ErrorCodes.SCAN_INVALID_TOOL]:
+    'One or more selected security tools are invalid or unavailable.',
+  [ErrorCodes.SCAN_INVALID_TARGET]:
+    'The specified scan target is invalid or unreachable.',
+  [ErrorCodes.SCAN_NOT_COMPLETE]:
+    'This scan has not completed yet.',
+  [ErrorCodes.BULK_NOT_FOUND]:
+    'Bulk scan not found.',
+  [ErrorCodes.BULK_LIMIT_EXCEEDED]:
+    'The number of targets exceeds the allowed limit for bulk scanning.',
+  [ErrorCodes.BULK_CANNOT_CANCEL]:
+    'This bulk scan cannot be cancelled in its current state.',
+  [ErrorCodes.BULK_NOT_COMPLETE]:
+    'The bulk scan is still in progress.',
   [ErrorCodes.FINDING_NOT_FOUND]:
     'Finding not found.',
+  [ErrorCodes.FINDING_NO_CHANGES]:
+    'No updates provided for this finding.',
+  [ErrorCodes.REPORT_NOT_READY]:
+    'The requested report deliverable is still generating. Please check back shortly.',
+  [ErrorCodes.REPORT_NOT_FOUND]:
+    'Report deliverable not found.',
+  [ErrorCodes.REPORT_FORMAT_INVALID]:
+    'The requested report export format is not supported.',
+  [ErrorCodes.REPORT_GENERATE_FAILED]:
+    'Failed to generate the report deliverable. Please try again.',
+  [ErrorCodes.SCHEDULE_NOT_FOUND]:
+    'Scheduled scan not found.',
+  [ErrorCodes.SCHEDULE_LIMIT]:
+    'You have reached the maximum number of active scheduled scans.',
+  [ErrorCodes.SCHEDULE_INVALID_CRON]:
+    'The specified recurrence cron schedule expression is invalid.',
+  [ErrorCodes.INTERNAL_ERROR]:
+    'An unexpected server error occurred. Our team has been notified.',
   [ErrorCodes.RATE_LIMITED]:
     'Too many requests. Please wait a moment and try again.',
+  [ErrorCodes.WORKSPACE_ORG_MISMATCH]:
+    'The selected workspace belongs to a different organization.',
+  [ErrorCodes.CONFLICT]:
+    'The request could not be completed due to a conflict with the current resource state.',
+  [ErrorCodes.CONCURRENCY_ERROR]:
+    'The operation encountered a concurrent modification conflict. Please retry.',
+  [ErrorCodes.ORGANIZATION_ALREADY_ARCHIVED]:
+    'This organization has already been archived.',
+  [ErrorCodes.CANNOT_DELETE_PERSONAL_WORKSPACE]:
+    'Personal workspaces cannot be deleted.',
+  [ErrorCodes.IDEMPOTENCY_KEY_CONFLICT]:
+    'This idempotency key was previously used with different parameters.',
+  [ErrorCodes.MEMBER_NOT_FOUND]:
+    'Organization membership not found.',
+  [ErrorCodes.DOMAIN_CLAIMED]:
+    'This domain is already claimed by an organization.',
+  [ErrorCodes.DOMAIN_INVALID]:
+    'The specified domain name is invalid.',
   NETWORK_ERROR:
     'Network error. Check your connection and try again.',
+  TIMEOUT_ERROR:
+    'Request timed out. The server took too long to respond. Please try again.',
 
   // ── Auth V2 (FI-A3.0) — app/api/v2/auth/deps.py _ERROR_MAP ────────────────
   [V2ErrorCodes.ACCOUNT_LOCKED]:
@@ -130,20 +182,22 @@ export interface ExtractedApiError {
   message: string | null;
   request_id: string | null;
   status_code: number | null;
+  errors: Array<{ field: string; message: string }> | null;
 }
 
 export function extractApiErrorDetails(err: unknown): ExtractedApiError {
   if (!err || typeof err !== 'object') {
-    return { code: null, detail: null, message: null, request_id: null, status_code: null };
+    return { code: null, detail: null, message: null, request_id: null, status_code: null, errors: null };
   }
 
   const e = err as Record<string, unknown>;
 
-  const code       = (e.error as Record<string, unknown> | undefined)?.code as string | undefined;
-  const detail     = (e.error as Record<string, unknown> | undefined)?.detail as string | undefined;
-  const msg        = e.message as string | undefined;
-  const request_id = (e.meta as Record<string, unknown> | undefined)?.request_id as string | undefined;
+  const code        = (e.error as Record<string, unknown> | undefined)?.code as string | undefined;
+  const detail      = (e.error as Record<string, unknown> | undefined)?.detail as string | undefined;
+  const msg         = e.message as string | undefined;
+  const request_id  = (e.meta as Record<string, unknown> | undefined)?.request_id as string | undefined;
   const status_code = (e.error as Record<string, unknown> | undefined)?.status_code as number | undefined;
+  const errors      = (e.error as Record<string, unknown> | undefined)?.errors as Array<{ field: string; message: string }> | undefined;
 
   return {
     code: code ?? null,
@@ -151,5 +205,6 @@ export function extractApiErrorDetails(err: unknown): ExtractedApiError {
     message: msg ?? null,
     request_id: request_id ?? null,
     status_code: status_code ?? null,
+    errors: errors ?? null,
   };
 }

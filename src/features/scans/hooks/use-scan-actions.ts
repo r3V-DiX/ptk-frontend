@@ -70,8 +70,8 @@ export function useScanActions(
             setFindings(prev => prev.map(f => f.id === updated.id ? updated : f));
             if (selectedFinding?.id === id) setSelectedFinding(prev => prev ? { ...prev, status } : null);
             return { success: true };
-        } catch (err: any) {
-            const msg = err?.response?.data?.detail ?? err?.message ?? 'Failed to update status';
+        } catch (err: unknown) {
+            const msg = extractApiError(err, 'Failed to update finding status');
             return { success: false, error: msg };
         }
     };

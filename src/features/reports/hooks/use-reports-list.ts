@@ -47,8 +47,17 @@ export function useReportsList(
     queryKey: REPORTS_LIST_QUERY_KEYS.list(effectiveOrgId || 'personal', resolvedQuery),
     queryFn: () => listReports(resolvedQuery),
     enabled: options?.enabled ?? true,
-    staleTime: 15_000,
+    staleTime: 5_000,
     refetchOnWindowFocus: false,
+    refetchInterval: (query) => {
+      // If any report row is currently RUNNING or QUEUED, poll every 3 seconds
+      // until it reaches a terminal state (READY, FAILED, BLOCKED).
+      const items = query.state.data?.items;
+      if (items && items.some((item) => item.latest_status === 'RUNNING' || item.latest_status === 'QUEUED')) {
+        return 3_000;
+      }
+      return false;
+    },
   });
 
   return {

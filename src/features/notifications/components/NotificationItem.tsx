@@ -93,10 +93,38 @@ function getNotificationVisuals(notification: Notification) {
         notification.meta?.bulk_scan_id ||
         notification.meta?.batch_id
       ) {
+        if (sev === 'warning' || sev === 'error') {
+          return {
+            icon: Layers3,
+            color: 'var(--status-warning, #fbbf24)',
+            bg: 'var(--status-warning-bg, rgba(251, 191, 36, 0.12))',
+          };
+        }
         return {
           icon: Layers3,
           color: 'var(--status-info, #818cf8)',
           bg: 'rgba(129, 140, 248, 0.14)',
+        };
+      }
+      if (sev === 'critical') {
+        return {
+          icon: AlertTriangle,
+          color: 'var(--sev-critical-text, #f87171)',
+          bg: 'var(--sev-critical-bg, rgba(248, 113, 113, 0.15))',
+        };
+      }
+      if (sev === 'warning') {
+        return {
+          icon: ShieldAlert,
+          color: 'var(--status-warning, #fbbf24)',
+          bg: 'var(--status-warning-bg, rgba(251, 191, 36, 0.12))',
+        };
+      }
+      if (sev === 'info') {
+        return {
+          icon: CheckCircle2,
+          color: 'var(--status-info, #38bdf8)',
+          bg: 'var(--status-info-bg, rgba(56, 189, 248, 0.12))',
         };
       }
       return {

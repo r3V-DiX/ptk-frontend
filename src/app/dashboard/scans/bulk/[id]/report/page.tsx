@@ -13,6 +13,7 @@ import FindingDetailModal from '@/components/findings/FindingDetailModal';
 import { BulkReportHeader, BulkReport } from './bulk-report-header';
 import { BulkReportFindings, TargetSummary } from './bulk-report-findings';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
+import { extractApiError } from '@/lib/utils/api-error';
 
 const SEVERITY_WEIGHT: Record<string, number> = { critical: 5, high: 4, medium: 3, low: 2, info: 1 };
 
@@ -132,8 +133,8 @@ function BulkScanReportContent({ bulkId }: { bulkId: string }) {
         setSelectedFinding((prev) => (prev ? { ...prev, status } : null));
       }
       return { success: true };
-    } catch (err) {
-      return { success: false, error: err instanceof Error ? err.message : 'Failed' };
+    } catch (err: unknown) {
+      return { success: false, error: extractApiError(err, 'Failed to update finding status') };
     }
   };
 

@@ -13,6 +13,8 @@ import {
 import { useFirmwareStats, useFirmwareAssets } from '@/features/firmware/hooks/useFirmware';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
 import type { FirmwareAsset } from '@/features/firmware/types';
+import { useToast } from '@/contexts/toast-context';
+import { logger } from '@/lib/utils/logger';
 import {
   ShieldCheck,
   Cpu,
@@ -30,8 +32,10 @@ export default function FirmwareDashboardPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [assetToDelete, setAssetToDelete] = useState<FirmwareAsset | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const { stats, loading: statsLoading, refetch: refetchStats } = useFirmwareStats();
-  const { assets, loading: assetsLoading, refetch: refetchAssets } = useFirmwareAssets();
+  const { stats, loading: statsLoading, error: statsError, refetch: refetchStats } = useFirmwareStats();
+  const { assets, loading: assetsLoading, error: assetsError, refetch: refetchAssets } = useFirmwareAssets();
+
+  const toast = useToast();
 
   const handleRefresh = () => {
     refetchStats();
@@ -46,8 +50,10 @@ export default function FirmwareDashboardPage() {
       } else {
         handleRefresh();
       }
-    } catch {
-      // Ignored
+    } catch (err: unknown) {
+      const errMsg = err && typeof err === 'object' && 'message' in err ? String((err as any).message) : 'Failed to launch audit';
+      toast?.error('Audit Launch Failed', errMsg);
+      logger.error('Failed to launch firmware audit', { assetId, err });
     }
   };
 
@@ -61,10 +67,13 @@ export default function FirmwareDashboardPage() {
     try {
       setIsDeleting(true);
       await firmwareService.deleteAsset(assetToDelete.id);
+      toast?.success('Asset Deleted', `Successfully deleted ${assetToDelete.filename}`);
       setAssetToDelete(null);
       handleRefresh();
-    } catch {
-      // Ignored
+    } catch (err: unknown) {
+      const errMsg = err && typeof err === 'object' && 'message' in err ? String((err as any).message) : 'Failed to delete asset';
+      toast?.error('Delete Failed', errMsg);
+      logger.error('Failed to delete firmware asset', { assetId: assetToDelete.id, err });
     } finally {
       setIsDeleting(false);
     }
@@ -259,12 +268,25 @@ export default function FirmwareDashboardPage() {
           </span>
         </div>
 
-        <FirmwareAssetTable
-          assets={assets}
-          loading={assetsLoading}
-          onRunAudit={handleRunAudit}
-          onDelete={handlePromptDelete}
-        />
+        {assetsError ? (
+          <div className="p-8 rounded-2xl border border-rose-500/20 bg-rose-500/10 text-center space-y-3">
+            <p className="text-xs text-rose-300 font-medium m-0">{assetsError}</p>
+            <button
+              type="button"
+              onClick={refetchAssets}
+              className="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/20 hover:bg-rose-500/30 text-xs font-semibold text-rose-200 transition-colors cursor-pointer"
+            >
+              Retry Loading Firmware Images
+            </button>
+          </div>
+        ) : (
+          <FirmwareAssetTable
+            assets={assets}
+            loading={assetsLoading}
+            onRunAudit={handleRunAudit}
+            onDelete={handlePromptDelete}
+          />
+        )}
       </section>
 
       {/* ── 6. Upload Drawer Modal ─────────────────────────────────────── */}

@@ -15,17 +15,20 @@ import {
 } from 'lucide-react';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
 import { FirmwareEmptyState, FirmwareUploadModal } from '@/features/firmware/components';
+import { logger } from '@/lib/utils/logger';
 import type { FirmwareAudit, FirmwareAsset } from '@/features/firmware/types';
 
 export default function FirmwareAuditsPage() {
   const [audits, setAudits] = useState<FirmwareAudit[]>([]);
   const [assets, setAssets] = useState<Map<string, FirmwareAsset>>(new Map());
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
 
   const fetchAudits = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const [auditsData, assetsData] = await Promise.all([
         firmwareService.listAudits(),
         firmwareService.listAssets().catch(() => []),
@@ -36,8 +39,10 @@ export default function FirmwareAuditsPage() {
         assetMap.set(ast.id, ast);
       }
       setAssets(assetMap);
-    } catch {
-      // Ignored
+    } catch (err: any) {
+      const errMsg = err?.message || 'Failed to load firmware audits. Please try again.';
+      setLoadError(errMsg);
+      logger.error('[FirmwareAudits] Failed to fetch audits', { err });
     } finally {
       setLoading(false);
     }
@@ -114,8 +119,19 @@ export default function FirmwareAuditsPage() {
         </button>
       </div>
 
-      {/* ── 2. Audits Table or Empty State ─────────────────────────────── */}
-      {!loading && audits.length === 0 ? (
+      {/* ── 2. Error State, Audits Table or Empty State ───────────────── */}
+      {loadError ? (
+        <div className="p-8 rounded-2xl border border-rose-500/20 bg-rose-500/10 text-center space-y-3">
+          <p className="text-xs text-rose-300 font-medium m-0">{loadError}</p>
+          <button
+            type="button"
+            onClick={fetchAudits}
+            className="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/20 hover:bg-rose-500/30 text-xs font-semibold text-rose-200 transition-colors cursor-pointer"
+          >
+            Retry Loading Audits
+          </button>
+        </div>
+      ) : !loading && audits.length === 0 ? (
         <FirmwareEmptyState
           icon={Activity}
           title="No Audits Recorded"

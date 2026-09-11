@@ -12,7 +12,7 @@
  * the new backend endpoint exists to avoid (see the Chunk 2A/2B reports).
  */
 
-import { Globe, Eye, Download, Loader2 } from 'lucide-react';
+import { Globe, Eye, Download, Loader2, FileText, FileCode, Table as TableIcon } from 'lucide-react';
 import { TableRow, TableCell } from '@/components/ui/Table';
 import { relativeTime, formatDateTime } from '@/lib/utils/time';
 import { getPresetInfo } from '@/app/dashboard/reports/shared';
@@ -44,6 +44,7 @@ export interface ReportsTableRowProps {
   onDownload: (scanId: string, format: ReportFormat) => void;
   onShare?: (scanId: string) => void;
   onQuickPreview?: (item: ReportListItem) => void;
+  onGenerateDeliverable?: (scanId: string) => void;
   downloadingKeys: Record<string, boolean>;
 }
 
@@ -53,6 +54,7 @@ export function ReportsTableRow({
   onDownload,
   onShare,
   onQuickPreview,
+  onGenerateDeliverable,
   downloadingKeys,
 }: ReportsTableRowProps) {
   // The one rule that governs View/Download availability everywhere in
@@ -86,22 +88,30 @@ export function ReportsTableRow({
       }`}
       onClick={() => hasUsableArtifact && onView(item.scan_id)}
     >
-      {/* Target / Assessment (Primary Identity with Globe Icon) */}
+      {/* Target / Assessment (Primary Identity with Globe Icon & Timestamp) */}
       <TableCell className={`py-3 px-4 sm:px-5 ${REPORT_COLUMN_CLASSES.target}`}>
         <div className="flex items-center gap-3">
-          <div className="size-7 sm:size-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] flex items-center justify-center shrink-0 shadow-2xs group-hover:border-indigo-500/30 group-hover:text-indigo-400 transition-colors">
-            <Globe size={14} strokeWidth={2} />
+          <div className="size-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] flex items-center justify-center shrink-0 shadow-2xs group-hover:border-indigo-500/30 group-hover:text-indigo-400 transition-colors">
+            <Globe size={15} strokeWidth={2} />
           </div>
           <div className="min-w-0">
-            <div className="font-bold text-xs sm:text-[13px] text-[var(--text-primary)] group-hover:text-indigo-400 transition-colors duration-150 truncate max-w-[280px]">
+            <div className="font-bold text-xs sm:text-[13px] text-[var(--text-primary)] group-hover:text-indigo-400 transition-colors duration-150 truncate max-w-[270px]">
               {item.target.display_name}
             </div>
             <div className="text-[11px] text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 truncate">
-              <span className="font-normal text-[var(--text-secondary)]">{preset.label}</span>
+              <span className="font-medium text-[var(--text-secondary)]">{preset.label}</span>
               <span className="text-[var(--text-faint)]">&bull;</span>
               <span className={item.source === 'scheduled' ? 'text-indigo-400 font-medium' : 'text-[var(--text-muted)]'}>
                 {sourceLabel}
               </span>
+              {generatedAt && (
+                <>
+                  <span className="text-[var(--text-faint)]">&bull;</span>
+                  <span title={formatDateTime(generatedAt)} className="text-[var(--text-muted)]">
+                    {relativeTime(generatedAt)}
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -117,9 +127,55 @@ export function ReportsTableRow({
         <ReportSeverityBreakdown severity={item.severity} />
       </TableCell>
 
-      {/* Generated */}
-      <TableCell className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.generated}`} title={generatedAt ? formatDateTime(generatedAt) : undefined}>
-        <span className="text-xs text-[var(--text-muted)]">{relativeTime(generatedAt)}</span>
+      {/* Artifacts (Interactive 1-Click Format Badges) */}
+      <TableCell className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.artifacts}`} onClick={(e) => e.stopPropagation()}>
+        {item.available_formats.length > 0 ? (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {item.available_formats.map((fmt) => {
+              const busy = Boolean(downloadingKeys[`${item.scan_id}-${fmt}`]);
+              const isPdf = fmt === 'pdf';
+              const isHtml = fmt === 'html';
+              const isCsv = fmt === 'csv';
+
+              const badgeColorClass = isPdf
+                ? 'bg-amber-500/10 text-amber-500 dark:text-amber-400 border-amber-500/25 hover:bg-amber-500/20'
+                : isHtml
+                ? 'bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 border-indigo-500/25 hover:bg-indigo-500/20'
+                : isCsv
+                ? 'bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 border-emerald-500/25 hover:bg-emerald-500/20'
+                : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-default)] hover:bg-[var(--bg-hover)]';
+
+              return (
+                <button
+                  key={fmt}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onDownload(item.scan_id, fmt)}
+                  title={`Download ${fmt.toUpperCase()} report deliverable`}
+                  aria-label={`Download ${fmt.toUpperCase()} deliverable`}
+                  className={`inline-flex items-center gap-1 h-6 px-2 rounded-md text-[10px] font-bold font-mono border transition-all cursor-pointer shadow-2xs uppercase ${badgeColorClass} disabled:opacity-50`}
+                >
+                  {busy ? (
+                    <Loader2 size={10} className="animate-spin" />
+                  ) : isPdf ? (
+                    <FileText size={10} strokeWidth={2.5} />
+                  ) : isHtml ? (
+                    <FileCode size={10} strokeWidth={2.5} />
+                  ) : isCsv ? (
+                    <TableIcon size={10} strokeWidth={2.5} />
+                  ) : (
+                    <Download size={10} strokeWidth={2.5} />
+                  )}
+                  <span>{fmt}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <span className="text-[11px] text-[var(--text-muted)] italic">
+            {hasUsableArtifact ? 'Ready' : 'Pending…'}
+          </span>
+        )}
       </TableCell>
 
       {/* Status */}
@@ -130,69 +186,63 @@ export function ReportsTableRow({
       {/* Actions */}
       <TableCell className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.actions}`} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-end gap-1.5">
-          {/* Quick 1-Click Download Button */}
-          {hasUsableArtifact && (
-            <button
-              type="button"
-              disabled={downloadingFormats.length > 0}
-              onClick={() => {
-                const primaryFormat: ReportFormat = item.available_formats.includes('pdf')
-                  ? 'pdf'
-                  : item.available_formats.includes('html')
-                  ? 'html'
-                  : item.available_formats[0] ?? 'html';
-                onDownload(item.scan_id, primaryFormat);
-              }}
-              title={
-                item.available_formats.includes('pdf')
-                  ? 'Quick Download PDF'
-                  : item.available_formats.includes('html')
-                  ? 'Quick Download HTML'
-                  : 'Download Report'
-              }
-              aria-label="Quick download report"
-              className="inline-flex items-center gap-1.5 h-7.5 px-2.5 rounded-lg text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 dark:text-amber-400 border border-amber-500/25 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs whitespace-nowrap"
-            >
-              {downloadingFormats.length > 0 ? (
-                <Loader2 size={12} className="animate-spin text-amber-500" />
-              ) : (
-                <Download size={12} strokeWidth={2.4} />
-              )}
-              <span>
-                {downloadingFormats.length > 0
-                  ? 'Saving…'
-                  : item.available_formats.includes('pdf')
-                  ? 'PDF'
-                  : 'Export'}
-              </span>
-            </button>
-          )}
-
           {/* Quick Preview Eye Button */}
           {onQuickPreview && (
             <button
               type="button"
               disabled={!hasUsableArtifact}
               onClick={() => onQuickPreview(item)}
-              title="Quick Preview"
-              aria-label="Quick preview of report"
-              className="inline-flex items-center justify-center size-7.5 rounded-lg bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
+              title="Quick Peek preview: view executive summary & top findings"
+              aria-label="Quick peek preview of report"
+              className="inline-flex items-center justify-center size-8 rounded-lg bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
             >
-              <Eye size={13} aria-hidden="true" />
+              <Eye size={14} aria-hidden="true" />
             </button>
           )}
+
+          {/* 1-Click PDF Download Button */}
+          {(() => {
+            const isPdfBusy = Boolean(downloadingKeys[`${item.scan_id}-pdf`]);
+            const isPdfReady =
+              hasUsableArtifact &&
+              (item.available_formats.length === 0 || item.available_formats.includes('pdf'));
+
+            return (
+              <button
+                type="button"
+                disabled={!isPdfReady || isPdfBusy}
+                onClick={() => onDownload(item.scan_id, 'pdf')}
+                title={
+                  !hasUsableArtifact
+                    ? 'Report deliverable pending or generating'
+                    : !isPdfReady
+                    ? 'PDF format not generated for this assessment'
+                    : '1-Click Download PDF Deliverable'
+                }
+                aria-label="1-Click Download PDF Deliverable"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-bold bg-[var(--bg-card)] hover:bg-amber-500/10 text-amber-500 dark:text-amber-400 border border-[var(--border-default)] hover:border-amber-500/30 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
+              >
+                {isPdfBusy ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <FileText size={12} strokeWidth={2.5} />
+                )}
+                <span>↓ PDF</span>
+              </button>
+            );
+          })()}
 
           {/* View Report Details */}
           <button
             type="button"
             disabled={!hasUsableArtifact}
             onClick={() => onView(item.scan_id)}
-            className="inline-flex items-center gap-1.5 h-7.5 px-2.5 rounded-lg text-xs font-semibold bg-[var(--bg-card)] hover:bg-[var(--accent-primary)] group-hover:border-[var(--accent-border)] text-[var(--text-secondary)] hover:text-white border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[var(--bg-card)] disabled:hover:text-[var(--text-secondary)] whitespace-nowrap shadow-2xs"
+            className="inline-flex items-center justify-center h-8 px-3 rounded-lg text-xs font-semibold bg-[var(--bg-card)] hover:bg-[var(--accent-primary)] group-hover:border-[var(--accent-border)] text-[var(--text-secondary)] hover:text-white border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[var(--bg-card)] disabled:hover:text-[var(--text-secondary)] whitespace-nowrap shadow-2xs"
           >
             View
           </button>
 
-          {/* More actions: other formats, copy link, share */}
+          {/* More actions: other formats, copy link, share, generate deliverable */}
           <ReportActionsMenu
             scanId={item.scan_id}
             availableFormats={item.available_formats}
@@ -200,6 +250,9 @@ export function ReportsTableRow({
             onView={() => onView(item.scan_id)}
             onDownload={(fmt) => onDownload(item.scan_id, fmt)}
             onShare={onShare ? () => onShare(item.scan_id) : undefined}
+            onGenerateDeliverable={
+              onGenerateDeliverable ? () => onGenerateDeliverable(item.scan_id) : undefined
+            }
             downloadingFormats={downloadingFormats}
           />
         </div>

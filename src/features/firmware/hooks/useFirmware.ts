@@ -6,6 +6,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useWebSocket } from '@/contexts/websocket-context';
+import { logger } from '@/lib/utils/logger';
 import { firmwareService } from '../services/firmware.service';
 import type {
   FirmwareAsset,
@@ -188,12 +189,14 @@ export function useFirmwareAudit(auditId?: string, options: { poll?: boolean; st
           eventSource?.close();
         });
 
-        eventSource.onerror = () => {
+        eventSource.onerror = (err) => {
+          logger.warn('[Firmware] SSE connection failed, falling back to REST polling', { auditId, err });
           setIsStreaming(false);
           eventSource?.close();
           startPollingFallback();
         };
-      } catch {
+      } catch (err) {
+        logger.warn('[Firmware] Failed to initialize SSE stream, falling back to REST polling', { auditId, err });
         setIsStreaming(false);
         startPollingFallback();
       }
@@ -265,8 +268,8 @@ export function useFirmwareEntropy(auditId?: string) {
       setLoading(true);
       const data = await firmwareService.getEntropy(auditId);
       setEntropy(data);
-    } catch {
-      // Ignored
+    } catch (err) {
+      logger.warn('[Firmware] Failed to load entropy data', { auditId, err });
     } finally {
       setLoading(false);
     }
@@ -289,8 +292,8 @@ export function useFirmwareFindings(auditId?: string) {
       setLoading(true);
       const data = await firmwareService.getFindings(auditId);
       setFindings(data);
-    } catch {
-      // Ignored
+    } catch (err) {
+      logger.warn('[Firmware] Failed to load findings data', { auditId, err });
     } finally {
       setLoading(false);
     }
@@ -313,8 +316,8 @@ export function useFirmwareMitigations(auditId?: string) {
       setLoading(true);
       const data = await firmwareService.getMitigations(auditId);
       setMitigations(data);
-    } catch {
-      // Ignored
+    } catch (err) {
+      logger.warn('[Firmware] Failed to load mitigations data', { auditId, err });
     } finally {
       setLoading(false);
     }
@@ -337,8 +340,8 @@ export function useFirmwareSbom(auditId?: string) {
       setLoading(true);
       const data = await firmwareService.getSbom(auditId);
       setSbom(data);
-    } catch {
-      // Ignored
+    } catch (err) {
+      logger.warn('[Firmware] Failed to load SBOM data', { auditId, err });
     } finally {
       setLoading(false);
     }

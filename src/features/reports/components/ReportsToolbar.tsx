@@ -3,7 +3,7 @@
 // Authoritative Pentoolkit V2 Reports Search, Source Tabs, Filters & Sort Bar
 
 import React, { useRef, useState, useEffect } from 'react';
-import { Search, X, ChevronDown, ArrowUpDown, Check } from 'lucide-react';
+import { Search, X, ChevronDown, ArrowUpDown, Check, FilePlus } from 'lucide-react';
 import { ReportFilters } from './ReportFilters';
 import { ActiveReportFilters } from './ActiveReportFilters';
 import type {
@@ -43,6 +43,7 @@ interface ReportsToolbarProps {
   onRemoveFormat: () => void;
   onRemoveDate: () => void;
   activeAdvancedCount: number;
+  onGenerateReport?: () => void;
 }
 
 export function ReportsToolbar({
@@ -57,6 +58,7 @@ export function ReportsToolbar({
   onRemoveFormat,
   onRemoveDate,
   activeAdvancedCount,
+  onGenerateReport,
 }: ReportsToolbarProps) {
   const [sortOpen, setSortOpen] = useState(false);
   const sortRef = useRef<HTMLDivElement>(null);
@@ -173,6 +175,19 @@ export function ReportsToolbar({
               </div>
             )}
           </div>
+
+          {/* Primary Toolbar Action: Generate Report CTA */}
+          {onGenerateReport && (
+            <button
+              type="button"
+              onClick={onGenerateReport}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-bold text-white bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] transition-all duration-150 cursor-pointer shadow-md shadow-indigo-500/20 active:scale-[0.98] shrink-0"
+              title="Generate a new executive or technical report"
+            >
+              <FilePlus size={14} strokeWidth={2.5} />
+              <span>Generate Report</span>
+            </button>
+          )}
         </div>
       </div>
 

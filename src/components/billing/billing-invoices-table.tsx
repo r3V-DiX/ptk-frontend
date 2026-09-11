@@ -8,6 +8,7 @@ import { Receipt, CreditCard, ArrowClockwise, DownloadSimple, SpinnerGap } from 
 interface BillingInvoicesTableProps {
   invoices: any[];
   loadingInvoices: boolean;
+  invoicesError?: string | null;
   downloadingId: string | null;
   onRefreshInvoices: () => Promise<void>;
   onDownloadInvoice: (paymentId: string) => Promise<void>;
@@ -16,6 +17,7 @@ interface BillingInvoicesTableProps {
 export function BillingInvoicesTable({
   invoices,
   loadingInvoices,
+  invoicesError,
   downloadingId,
   onRefreshInvoices,
   onDownloadInvoice,
@@ -44,7 +46,24 @@ export function BillingInvoicesTable({
         </button>
       </div>
 
-      {invoices.length === 0 ? (
+      {invoicesError ? (
+        <div className="p-8 text-center rounded-xl bg-rose-500/10 border border-rose-500/20 space-y-3">
+          <CreditCard size={32} className="mx-auto text-rose-400" />
+          <h4 className="text-sm font-bold text-rose-300 m-0">Failed to Load Payment Records</h4>
+          <p className="text-xs text-[var(--text-muted)] m-0 max-w-sm mx-auto">
+            {invoicesError}
+          </p>
+          <button
+            type="button"
+            onClick={onRefreshInvoices}
+            disabled={loadingInvoices}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/20 hover:bg-rose-500/30 text-xs font-semibold text-rose-200 transition-colors cursor-pointer"
+          >
+            <ArrowClockwise size={13} className={loadingInvoices ? 'animate-spin' : ''} />
+            <span>Try Again</span>
+          </button>
+        </div>
+      ) : invoices.length === 0 ? (
         <div className="p-12 text-center rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2">
           <CreditCard size={32} className="mx-auto text-[var(--text-muted)] opacity-60" />
           <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">No Payment Records Yet</h4>

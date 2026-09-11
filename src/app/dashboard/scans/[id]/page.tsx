@@ -297,7 +297,7 @@ export default function ScanDetailPage() {
                 )}
 
                 {/* Tab 3: Exploit Intelligence */}
-                {findings.length > 0 && (
+                {(isCompleted || findings.length > 0) && (
                     <button
                         type="button"
                         onClick={() => handleTabChange('exploits')}
@@ -309,6 +309,17 @@ export default function ScanDetailPage() {
                     >
                         <Flame size={15} className={`shrink-0 ${activeTab === 'exploits' ? 'text-amber-200' : 'text-amber-400'}`} />
                         <span>Exploit Intelligence</span>
+                        <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-all ${
+                                activeTab === 'exploits'
+                                    ? 'bg-white/20 text-white'
+                                    : findings.length === 0
+                                    ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                                    : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                            }`}
+                        >
+                            {findings.length === 0 ? 'Verified' : 'Intel'}
+                        </span>
                     </button>
                 )}
 

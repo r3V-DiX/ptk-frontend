@@ -245,6 +245,7 @@ export default function ReportDetailPage() {
       <ShareReportModal
         isOpen={isShareModalOpen}
         scanId={scanId}
+        target={report?.target}
         onClose={() => setIsShareModalOpen(false)}
       />
     </div>

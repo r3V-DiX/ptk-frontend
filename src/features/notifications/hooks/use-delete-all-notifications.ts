@@ -28,11 +28,9 @@ export function useDeleteAllNotifications() {
   >({
     mutationFn: () => notificationsService.deleteAllNotifications(),
     onMutate: async () => {
-      const orgId = orgStore.getOrgId() ?? '';
+      const orgId = orgStore.getOrgId() || 'personal';
       await queryClient.cancelQueries({ queryKey: notificationKeys.all });
-      if (orgId) {
-        await queryClient.cancelQueries({ queryKey: notificationKeys.unreadCount(orgId) });
-      }
+      await queryClient.cancelQueries({ queryKey: notificationKeys.unreadCount(orgId) });
 
       // Snapshot previous data
       const previousLists = queryClient.getQueriesData<NotificationListResponse>({
@@ -68,13 +66,13 @@ export function useDeleteAllNotifications() {
           queryClient.setQueryData(key, data);
         }
       }
-      const orgId = orgStore.getOrgId() ?? '';
+      const orgId = orgStore.getOrgId() || 'personal';
       if (context?.previousCount !== undefined) {
         queryClient.setQueryData(notificationKeys.unreadCount(orgId), context.previousCount);
       }
     },
     onSettled: () => {
-      const orgId = orgStore.getOrgId() ?? '';
+      const orgId = orgStore.getOrgId() || 'personal';
       queryClient.invalidateQueries({ queryKey: notificationKeys.all });
       queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount(orgId) });
       queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] });

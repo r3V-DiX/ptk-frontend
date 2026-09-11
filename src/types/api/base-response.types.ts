@@ -43,10 +43,16 @@ export interface ResponseMeta {
 // ERROR DETAIL
 // ─────────────────────────────────────────────────────────────────────────────
 
+export interface ValidationErrorItem {
+  field:   string   // path or parameter name, e.g. "email" or "body.target"
+  message: string   // validation error message
+}
+
 export interface ErrorDetail {
   code:        string   // machine-readable e.g. "SCAN_NOT_FOUND"
   detail:      string   // developer-facing explanation
   status_code: number   // HTTP status code
+  errors?:     ValidationErrorItem[] | null // per-field validation failure breakdown
 }
 
 
@@ -130,6 +136,20 @@ export const ErrorCodes = {
   INTERNAL_ERROR:        'INTERNAL_ERROR',
   NOT_FOUND:             'NOT_FOUND',
   BAD_REQUEST:           'BAD_REQUEST',
+  CONFLICT:              'CONFLICT',
+  CONCURRENCY_ERROR:     'CONCURRENCY_ERROR',
+
+  // Workspace & Org
+  WORKSPACE_ORG_MISMATCH:         'WORKSPACE_ORG_MISMATCH',
+  ORGANIZATION_UNAVAILABLE:       'ORGANIZATION_UNAVAILABLE',
+  ORGANIZATION_ALREADY_ARCHIVED:  'ORGANIZATION_ALREADY_ARCHIVED',
+  CANNOT_DELETE_PERSONAL_WORKSPACE:'CANNOT_DELETE_PERSONAL_WORKSPACE',
+  IDEMPOTENCY_KEY_CONFLICT:       'IDEMPOTENCY_KEY_CONFLICT',
+  MEMBER_NOT_FOUND:               'MEMBER_NOT_FOUND',
+  MEMBERSHIP_NOT_FOUND:           'MEMBER_NOT_FOUND',
+  DOMAIN_CLAIMED:                 'DOMAIN_CLAIMED',
+  DOMAIN_ALREADY_CLAIMED:         'DOMAIN_CLAIMED',
+  DOMAIN_INVALID:                 'DOMAIN_INVALID',
 } as const
 
 export type ErrorCode = typeof ErrorCodes[keyof typeof ErrorCodes]

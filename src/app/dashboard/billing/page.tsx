@@ -18,6 +18,7 @@ import { OrderReviewModal, SuccessModal } from '@/components/billing/billing-mod
 import { BILLING_FAQS } from '@/components/billing/billing-data';
 import { useBillingPlans } from '@/features/billing/hooks/use-billing-plans';
 import { useCurrency } from '@/contexts/currency-context';
+import { extractApiError } from '@/lib/utils/api-error';
 
 export default function PlansAndBillingPage() {
   const { isPlatformAdmin } = useAuth();
@@ -42,6 +43,7 @@ export default function PlansAndBillingPage() {
 
   const [invoices, setInvoices] = useState<any[]>([]);
   const [loadingInvoices, setLoadingInvoices] = useState(false);
+  const [invoicesError, setInvoicesError] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const planTier = (policy?.plan?.tier ?? 'FREE').toUpperCase();
@@ -76,14 +78,19 @@ export default function PlansAndBillingPage() {
 
   const fetchInvoices = useCallback(async () => {
     setLoadingInvoices(true);
+    setInvoicesError(null);
     try {
       const orgId = isOrgWorkspace ? policy?.organization_id : undefined;
       const res = await ptkClient.get('/api/v2/billing/invoices', {
         params: orgId ? { organization_id: orgId } : undefined,
       });
       setInvoices(res.data?.data?.items || []);
-    } catch {
+    } catch (err: unknown) {
       setInvoices([]);
+      const msg = err && typeof err === 'object' && 'message' in err
+        ? String((err as any).message)
+        : 'Failed to load invoices. Please try again.';
+      setInvoicesError(msg);
     } finally {
       setLoadingInvoices(false);
     }
@@ -141,8 +148,8 @@ export default function PlansAndBillingPage() {
       a.download = `invoice-${paymentId}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch {
-      toastError('Invoice generation is processing. Please try again shortly.');
+    } catch (err: unknown) {
+      toastError('Download Failed', extractApiError(err, 'Failed to download invoice. Please try again.'));
     } finally {
       setDownloadingId(null);
     }
@@ -194,6 +201,7 @@ export default function PlansAndBillingPage() {
       <BillingInvoicesTable
         invoices={invoices}
         loadingInvoices={loadingInvoices}
+        invoicesError={invoicesError}
         downloadingId={downloadingId}
         onRefreshInvoices={fetchInvoices}
         onDownloadInvoice={handleDownloadInvoice}

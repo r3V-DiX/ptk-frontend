@@ -18,26 +18,26 @@ import { Skeleton } from '@/components/ui/design-system/metrics';
 import { ReportsTableRow } from './ReportsTableRow';
 import type { ReportListItem, ReportsListPagination, ReportFormat } from '../types';
 
-const COLUMNS = ['Target / Assessment', 'Findings', 'Severity', 'Generated', 'Status', 'Actions'];
+const COLUMNS = ['Target / Assessment', 'Findings', 'Severity', 'Artifacts', 'Status', 'Actions'];
 
 export const REPORT_COLUMN_CLASSES = {
-  target: 'w-[32%] min-w-[220px] text-left',
-  findings: 'w-[10%] min-w-[75px] text-center',
-  severity: 'w-[18%] min-w-[150px] text-left',
-  generated: 'w-[12%] min-w-[95px] text-left',
-  status: 'w-[10%] min-w-[85px] text-left',
-  actions: 'w-[18%] min-w-[150px] text-right',
+  target: 'w-[28%] min-w-[200px] text-left',
+  findings: 'w-[8%] min-w-[65px] text-center',
+  severity: 'w-[16%] min-w-[140px] text-left',
+  artifacts: 'w-[16%] min-w-[125px] text-left',
+  status: 'w-[10%] min-w-[80px] text-left',
+  actions: 'w-[22%] min-w-[190px] text-right',
 };
 
 function SkeletonRow() {
   return (
     <TableRow>
-      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.target}`}><Skeleton width={180} height={14} /><div className="mt-1.5"><Skeleton width={120} height={11} /></div></td>
-      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.findings}`}><div className="flex justify-end"><Skeleton width={32} height={12} /></div></td>
-      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.severity}`}><Skeleton width={140} height={12} /></td>
-      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.generated}`}><Skeleton width={70} height={12} /></td>
-      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.status}`}><Skeleton width={60} height={12} /></td>
-      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.actions}`}><div className="flex justify-end"><Skeleton width={80} height={28} radius={8} /></div></td>
+      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.target}`}><Skeleton width={170} height={14} /><div className="mt-1.5"><Skeleton width={110} height={11} /></div></td>
+      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.findings}`}><div className="flex justify-center"><Skeleton width={28} height={12} /></div></td>
+      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.severity}`}><Skeleton width={130} height={12} /></td>
+      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.artifacts}`}><div className="flex gap-1"><Skeleton width={38} height={20} radius={6} /><Skeleton width={42} height={20} radius={6} /></div></td>
+      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.status}`}><Skeleton width={55} height={12} /></td>
+      <td className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.actions}`}><div className="flex justify-end gap-1.5"><Skeleton width={28} height={28} radius={8} /><Skeleton width={56} height={28} radius={8} /><Skeleton width={45} height={28} radius={8} /><Skeleton width={28} height={28} radius={8} /></div></td>
     </TableRow>
   );
 }
@@ -60,6 +60,7 @@ export interface ReportsTableProps {
   hasActiveQuery: boolean;
   onClearQuery: () => void;
   onGenerateReport?: () => void;
+  onGenerateDeliverable?: (scanId: string) => void;
   hasOtherOrgs?: boolean;
   orgName?: string;
   hasCompletedScans?: boolean;
@@ -81,6 +82,7 @@ export function ReportsTable({
   hasActiveQuery,
   onClearQuery,
   onGenerateReport,
+  onGenerateDeliverable,
   hasOtherOrgs = false,
   orgName,
   hasCompletedScans = false,
@@ -106,7 +108,7 @@ export function ReportsTable({
     );
   }
 
-  const columnKeys = ['target', 'findings', 'severity', 'generated', 'status', 'actions'] as const;
+  const columnKeys = ['target', 'findings', 'severity', 'artifacts', 'status', 'actions'] as const;
 
   return (
     <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] overflow-hidden shadow-xs">
@@ -233,6 +235,7 @@ export function ReportsTable({
                 onDownload={onDownload}
                 onShare={onShare}
                 onQuickPreview={onQuickPreview}
+                onGenerateDeliverable={onGenerateDeliverable}
                 downloadingKeys={downloadingKeys}
               />
             ))}

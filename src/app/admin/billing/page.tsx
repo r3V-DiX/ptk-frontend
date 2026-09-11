@@ -39,6 +39,7 @@ import type {
 } from '@/features/platform-admin/types';
 import { useToast } from '@/contexts/toast-context';
 import { ptkClient } from '@/lib/api/client';
+import { extractApiError } from '@/lib/utils/api-error';
 
 export default function AdminBillingPage() {
   const { success: toastSuccess, error: toastError } = useToast();
@@ -117,8 +118,8 @@ export default function AdminBillingPage() {
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
       toastSuccess('Official PDF Tax Invoice downloaded.');
-    } catch {
-      toastError('Unable to generate invoice PDF.');
+    } catch (err: unknown) {
+      toastError('Download Failed', extractApiError(err, 'Unable to generate invoice PDF. Please try again.'));
     } finally {
       setDownloadingId(null);
     }

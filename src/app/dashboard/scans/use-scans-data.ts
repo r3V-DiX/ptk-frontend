@@ -7,6 +7,7 @@ import { ptkClient } from '@/lib/api/client';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
+import { logger } from '@/lib/utils/logger';
 import { useEntitlement, useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import {
   isActiveStatus,
@@ -147,8 +148,8 @@ export function useScansData() {
         setBulks((prev) => [...prev, ...bMore.filter((b: BulkScan) => !prev.find((p) => p.id === b.id))]);
         setBulksTotal(bRes.total);
       }
-    } catch {
-      // ignore
+    } catch (err) {
+      logger.warn('[ScansData] Failed to load more scans', { err });
     } finally {
       setLoadingMore(false);
     }
@@ -197,8 +198,8 @@ export function useScansData() {
       if (freshBulks.length > 0) {
         setBulks((prev) => mergeInto(prev, freshBulks));
       }
-    } catch {
-      // ignore
+    } catch (err) {
+      logger.warn('[ScansData] Polling update failed', { err });
     }
   }, [success, toastError, canBulk]);
 

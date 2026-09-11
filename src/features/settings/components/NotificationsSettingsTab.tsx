@@ -44,12 +44,12 @@ export function NotificationsSettingsTab({
                     <>
                         <Row
                             label="Scan complete notification"
-                            sub="Receive an instant email when a manually triggered vulnerability scan finishes."
+                            sub="Receive email and in-app alerts when a manually triggered vulnerability scan finishes."
                             control={<Toggle checked={prefs?.manual_complete ?? true} onChange={(v) => onToggle('manual_complete', v)} disabled={saving} />}
                         />
                         <Row
                             label="Scan failed notification"
-                            sub="Receive an alert email when a manually triggered scan encounters errors or fails."
+                            sub="Receive email and in-app alerts when a manually triggered scan encounters errors or fails."
                             control={<Toggle checked={prefs?.manual_failed ?? true} onChange={(v) => onToggle('manual_failed', v)} disabled={saving} />}
                             last
                         />
@@ -64,12 +64,12 @@ export function NotificationsSettingsTab({
                     <>
                         <Row
                             label="Scheduled scan complete"
-                            sub="Receive an email summary whenever a background cron scan finishes running."
+                            sub="Receive email and in-app summaries whenever a background cron scan finishes running."
                             control={<Toggle checked={prefs?.scheduled_complete ?? true} onChange={(v) => onToggle('scheduled_complete', v)} disabled={saving} />}
                         />
                         <Row
                             label="Scheduled scan failed"
-                            sub="Receive immediate alerts if an automated recurring scan encounters execution errors."
+                            sub="Receive email and in-app alerts if an automated recurring scan encounters execution errors."
                             control={<Toggle checked={prefs?.scheduled_failed ?? true} onChange={(v) => onToggle('scheduled_failed', v)} disabled={saving} />}
                             last
                         />
@@ -77,7 +77,7 @@ export function NotificationsSettingsTab({
                 )}
             </Card>
 
-            <Card icon={<Shield size={16} />} title="Finding Severity Filter" subtitle="Filter email alerts so you are only notified for critical findings">
+            <Card icon={<Shield size={16} />} title="Finding Severity Filter" subtitle="Filter scan alerts so you are only notified for findings meeting your minimum severity">
                 <div className="py-1">
                     {loading ? <Skel w="160px" h="30px" /> : <SeverityPicker value={prefs?.min_severity ?? null} onChange={onSeverity} />}
                 </div>

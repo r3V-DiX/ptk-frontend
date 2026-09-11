@@ -5,6 +5,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { ptkClient as apiClient } from '@/lib/api/client';
 import { useWebSocket } from '@/contexts/websocket-context';
+import { extractApiError } from '@/lib/utils/api-error';
 
 export type ScanStatus =
     | 'queued'
@@ -167,7 +168,7 @@ export function useScanPolling({
                 setTimeout(() => onFailedRef.current?.(data), 200);
             }
         } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : 'Failed to fetch scan status');
+            setError(extractApiError(err, 'Failed to fetch scan status'));
         }
     }, [scanId, stopPolling]);
 

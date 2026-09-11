@@ -16,6 +16,8 @@ import {
 import { useUnreadNotificationCount } from '@/features/notifications/hooks/use-unread-notification-count';
 import { useMarkNotificationRead } from '@/features/notifications/hooks/use-mark-notification-read';
 import { useMarkAllNotificationsRead } from '@/features/notifications/hooks/use-mark-all-notifications-read';
+import { useDeleteNotification } from '@/features/notifications/hooks/use-delete-notification';
+import { useDeleteAllNotifications } from '@/features/notifications/hooks/use-delete-all-notifications';
 import { useWebSocket } from '@/contexts/websocket-context';
 import { orgStore } from '@/lib/store/orgStore';
 import type { Notification, NotificationListResponse, UnreadCountResponse } from '@/features/notifications/types';
@@ -28,7 +30,7 @@ export function useNotifications() {
   const initialLoadRef = useRef(true);
   const queryClient = useQueryClient();
   const { isConnected, subscribe } = useWebSocket();
-  const orgId = orgStore.getOrgId() ?? '';
+  const orgId = orgStore.getOrgId() || 'personal';
 
   const { data: countData } = useUnreadNotificationCount();
   const unread_count = countData?.unread_count ?? 0;
@@ -119,6 +121,8 @@ export function useNotifications() {
 
   const markReadMutation = useMarkNotificationRead();
   const markAllReadMutation = useMarkAllNotificationsRead();
+  const deleteMutation = useDeleteNotification();
+  const deleteAllMutation = useDeleteAllNotifications();
 
   const markRead = useCallback(
     async (ids?: string[]) => {
@@ -139,14 +143,14 @@ export function useNotifications() {
 
   const deleteNotification = useCallback(
     async (id: string) => {
-      await markReadMutation.mutateAsync(id);
+      await deleteMutation.mutateAsync(id);
     },
-    [markReadMutation]
+    [deleteMutation]
   );
 
   const deleteAll = useCallback(async () => {
-    await markAllReadMutation.mutateAsync();
-  }, [markAllReadMutation]);
+    await deleteAllMutation.mutateAsync();
+  }, [deleteAllMutation]);
 
   return {
     notifications,

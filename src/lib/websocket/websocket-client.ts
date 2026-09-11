@@ -10,6 +10,7 @@
  */
 
 import { getApiBaseUrl } from '@/lib/api/client';
+import { logger } from '@/lib/utils/logger';
 
 type MessageHandler = (data: any) => void;
 type ConnectionStateListener = (isConnected: boolean) => void;
@@ -103,7 +104,7 @@ export class PentoolkitWebSocket {
             this.handlers.get('*')?.forEach((fn) => fn(payload));
           }
         } catch (err) {
-          console.debug('[WS] Parse error or non-JSON frame:', err);
+          logger.warn('[WS] Parse error or non-JSON frame', err);
         }
       };
 
@@ -115,11 +116,12 @@ export class PentoolkitWebSocket {
         }
       };
 
-      this.ws.onerror = () => {
+      this.ws.onerror = (event) => {
+        logger.warn('[WS] Socket error encountered', event);
         this.notifyState(false);
       };
     } catch (err) {
-      console.debug('[WS] Connection error:', err);
+      logger.warn('[WS] Connection error', err);
       this.scheduleReconnect();
     }
   }

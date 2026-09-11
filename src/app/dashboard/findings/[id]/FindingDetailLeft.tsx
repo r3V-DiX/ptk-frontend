@@ -24,6 +24,8 @@ import { ExploitCodeModal } from '@/features/exploits/components/ExploitCodeModa
 import { AIAnalysisPanel } from '@/components/investigation/AIAnalysisPanel';
 import FindingCommentsPanel from '@/components/findings/FindingCommentsPanel';
 import { generateCurlCommand } from '@/lib/utils/curl-reproducer';
+import { useToast } from '@/contexts/toast-context';
+import { logger } from '@/lib/utils/logger';
 
 interface Props {
   finding: Finding;
@@ -100,6 +102,7 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
   const [cveExploits, setCveExploits] = useState<ExploitItem[]>([]);
   const [selectedExploit, setSelectedExploit] = useState<ExploitItem | null>(null);
   const [wrapEvidence, setWrapEvidence] = useState(true);
+  const toast = useToast();
 
   const rawMeta = (finding.meta_info || (finding as any).metadata || {}) as Record<string, any>;
   const exploitIntel = rawMeta.exploit_intel;
@@ -145,6 +148,10 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
       await findingsAPI.update(findingId, { notes });
       setNotesSaved(true);
       setTimeout(() => setNotesSaved(false), 1500);
+    } catch (err: unknown) {
+      const errMsg = err && typeof err === 'object' && 'message' in err ? String((err as any).message) : 'Failed to save notes';
+      toast?.error('Failed to save notes', errMsg);
+      logger.error('Failed to save finding notes', { findingId, err });
     } finally {
       setSavingNotes(false);
     }

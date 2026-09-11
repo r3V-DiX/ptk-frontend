@@ -1,10 +1,10 @@
 'use client';
 // src/features/targets/components/OverviewTab.tsx
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Play } from 'lucide-react';
+import { Play, AlertTriangle, RotateCcw } from 'lucide-react';
 import ScoreArc from '@/components/ui/ScoreArc';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ToolPill from '@/components/ui/ToolPill';
@@ -12,6 +12,7 @@ import { ptkClient } from '@/lib/api/client';
 import { useToast } from '@/contexts/toast-context';
 import type { Finding } from '@/lib/types';
 import { timeAgo } from '@/lib/utils/time';
+import { extractApiError } from '@/lib/utils/api-error';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     backgroundColor: 'var(--bg-card)',
@@ -96,10 +97,13 @@ const SEV_HEX: Record<string, string> = {
 function TopIssuesCard({ targetId, onViewFindings }: { targetId: string; onViewFindings?: () => void }) {
     const [findings, setFindings] = useState<Finding[]>([]);
     const [loading, setLoading] = useState(true);
+    const [fetchError, setFetchError] = useState<string | null>(null);
     const [updating, setUpdating] = useState<string | null>(null);
     const { error: toastError } = useToast();
 
-    useEffect(() => {
+    const fetchFindings = useCallback(() => {
+        setLoading(true);
+        setFetchError(null);
         ptkClient.get(`/api/v2/targets/${targetId}/findings`, {
             params: { limit: 5, status: 'open', ordering: 'severity' },
         })
@@ -108,23 +112,29 @@ function TopIssuesCard({ targetId, onViewFindings }: { targetId: string; onViewF
                 const items: Finding[] = Array.isArray(raw) ? raw : (raw?.items ?? raw?.findings ?? []);
                 setFindings(items.slice(0, 5));
             })
-            .catch(() => {})
+            .catch(err => {
+                setFetchError(extractApiError(err, 'Failed to load top issues for this target.'));
+            })
             .finally(() => setLoading(false));
     }, [targetId]);
+
+    useEffect(() => {
+        fetchFindings();
+    }, [fetchFindings]);
 
     const handleAction = async (id: string, status: 'accepted_risk' | 'fixed') => {
         setUpdating(id);
         try {
             await ptkClient.patch(`/api/v2/findings/${id}`, { status });
             setFindings(prev => prev.filter(f => f.id !== id));
-        } catch {
-            toastError('Action failed', 'Could not update finding status. Please try again.');
+        } catch (err: unknown) {
+            toastError('Action failed', extractApiError(err, 'Could not update finding status. Please try again.'));
         } finally {
             setUpdating(null);
         }
     };
 
-    if (!loading && findings.length === 0) return null;
+    if (!loading && !fetchError && findings.length === 0) return null;
 
     return (
         <div style={card({ overflow: 'hidden' })}>
@@ -145,6 +155,42 @@ function TopIssuesCard({ targetId, onViewFindings }: { targetId: string; onViewF
             {loading ? (
                 <div style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {[0, 1, 2].map(i => <div key={i} className="ptk-skeleton" style={{ height: 40, borderRadius: 'var(--radius-sm)' }} />)}
+                </div>
+            ) : fetchError ? (
+                <div style={{
+                    padding: '16px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <AlertTriangle size={16} className="text-[var(--sev-high-text)] shrink-0" />
+                        <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--font-sans)' }}>
+                            {fetchError}
+                        </span>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={fetchFindings}
+                        style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
+                            padding: '4px 10px',
+                            fontSize: 11,
+                            fontWeight: 600,
+                            borderRadius: 'var(--radius-sm)',
+                            border: '1px solid var(--border-default)',
+                            backgroundColor: 'var(--bg-card)',
+                            color: 'var(--text-primary)',
+                            cursor: 'pointer',
+                        }}
+                    >
+                        <RotateCcw size={12} />
+                        Retry
+                    </button>
                 </div>
             ) : (
                 findings.map((f, i) => {

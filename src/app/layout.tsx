@@ -10,12 +10,20 @@ import { ToastProvider } from '@/contexts/toast-context';
 import { WebSocketProvider } from '@/contexts/websocket-context';
 import { CurrencyProvider } from '@/contexts/currency-context';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
+import { TelemetryInitializer } from '@/components/TelemetryInitializer';
 // globals.css already @imports themes.css — don't import themes.css here too
 import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Pentoolkit',
   description: 'Security scanning platform',
+  icons: {
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+    ],
+    shortcut: '/icon.svg',
+    apple: '/icon.svg',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -47,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <WebSocketProvider>
                     <DialogProvider>
                       <ToastProvider>
+                        <TelemetryInitializer />
                         {children}
                         <OfflineBanner />
                       </ToastProvider>

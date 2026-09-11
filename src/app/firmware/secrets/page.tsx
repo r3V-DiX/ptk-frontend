@@ -17,10 +17,12 @@ export default function SecretsPage() {
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [findings, setFindings] = useState<FirmwareFinding[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
 
   const loadData = useCallback(() => {
     setLoading(true);
+    setLoadError(null);
     Promise.all([
       firmwareService.listAudits({ status: 'completed' }),
       firmwareService.listAssets().catch(() => []),
@@ -34,10 +36,11 @@ export default function SecretsPage() {
           setSelectedAuditId('');
         }
       })
-      .catch(() => {
+      .catch((err) => {
         setAudits([]);
         setAssets([]);
         setSelectedAuditId('');
+        setLoadError(err?.message || 'Failed to load firmware audits. Please try again.');
       })
       .finally(() => {
         setLoading(false);
@@ -117,7 +120,18 @@ export default function SecretsPage() {
       </div>
 
       {/* Findings List Section or Empty State */}
-      {selectedAuditId ? (
+      {loadError ? (
+        <div className="p-8 rounded-2xl border border-rose-500/20 bg-rose-500/10 text-center space-y-3">
+          <p className="text-xs text-rose-300 font-medium m-0">{loadError}</p>
+          <button
+            type="button"
+            onClick={loadData}
+            className="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/20 hover:bg-rose-500/30 text-xs font-semibold text-rose-200 transition-colors cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      ) : selectedAuditId ? (
         <FirmwareFindingsList findings={findings} loading={loading} />
       ) : loading ? (
         <div className="p-12 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)] font-mono flex items-center justify-center gap-2">

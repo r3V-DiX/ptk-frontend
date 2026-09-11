@@ -34,14 +34,19 @@ export interface AuthLogEvent {
   stage: AuthLogStage;
 }
 
+import { logger } from '@/lib/utils/logger';
+
 /**
- * Logs one structured auth event to the console. `console.error` matches the
- * severity of every current call site (failures); if a non-failure event is
- * ever logged through this helper, pass a lower-severity console fn at the
- * call site rather than widening this function's behavior.
+ * Logs one structured auth event to the logger/telemetry pipeline.
  */
 export function logAuthEvent(fields: AuthLogEvent): void {
-  console.error('[auth]', JSON.stringify({ timestamp: new Date().toISOString(), ...fields }));
+  logger.error(`[auth] ${fields.event}`, {
+    endpoint: fields.endpoint,
+    status: fields.status,
+    error_code: fields.error_code,
+    request_id: fields.request_id,
+    stage: fields.stage,
+  });
 }
 
 export interface ContextLogEvent {
@@ -60,5 +65,12 @@ export interface ContextLogEvent {
  * Never logs secrets, raw tokens, cookies, passwords, or OTPs.
  */
 export function logContextError(fields: ContextLogEvent): void {
-  console.error('[context]', JSON.stringify({ timestamp: new Date().toISOString(), ...fields }));
+  logger.error(`[context] ${fields.domain}.${fields.operation}`, {
+    error_code: fields.error_code,
+    status: fields.status,
+    request_id: fields.request_id,
+    active_org_id: fields.active_org_id,
+    active_workspace_id: fields.active_workspace_id,
+    route: fields.route,
+  });
 }

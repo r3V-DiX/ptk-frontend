@@ -8,6 +8,7 @@ import { useToast } from '@/contexts/toast-context';
 import { downloadReport } from '@/features/reports/services/reports.service';
 import { useReportsSummary } from '@/features/reports/hooks/use-reports-summary';
 import { useReportsList } from '@/features/reports/hooks/use-reports-list';
+import { useReportsRealtime } from '@/features/reports/hooks/use-reports-realtime';
 import { ReportsHeader } from '@/features/reports/components/ReportsHeader';
 import { ReportsStats } from '@/features/reports/components/ReportsStats';
 import { ReportsAnalytics } from '@/features/reports/components/ReportsAnalytics';
@@ -40,6 +41,7 @@ export default function ReportsPage() {
   const [query, setQuery] = useState<Partial<ReportsListQuery>>({ ...DEFAULT_REPORTS_LIST_QUERY });
   const [summaryRange, setSummaryRange] = useState<ReportsSummaryRange>(DEFAULT_REPORTS_SUMMARY_RANGE);
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
+  const [generateScanId, setGenerateScanId] = useState<string | undefined>(undefined);
   const [sharingScanId, setSharingScanId] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<ReportListItem | null>(null);
   const [downloading, setDownloading] = useState<Record<string, boolean>>({});
@@ -70,6 +72,7 @@ export default function ReportsPage() {
   } = useReportsSummary(summaryRange);
 
   const { user, activeOrgId } = useAuth();
+  const { isConnected: isWsLive } = useReportsRealtime({ orgId: activeOrgId });
   const [hasCompletedScans, setHasCompletedScans] = useState(false);
 
   useEffect(() => {
@@ -187,6 +190,7 @@ export default function ReportsPage() {
         onRefresh={handleRefreshAll}
         isRefreshing={listRefreshing || isLoading || summaryRefreshing}
         onGenerateReport={() => setIsGenerateModalOpen(true)}
+        isLive={isWsLive}
       />
 
       {/* 2. Summary Stat Cards */}
@@ -218,6 +222,10 @@ export default function ReportsPage() {
         onRemoveFormat={() => setQuery((q) => ({ ...q, format: undefined, offset: 0 }))}
         onRemoveDate={() => setQuery((q) => ({ ...q, dateFrom: undefined, dateTo: undefined, offset: 0 }))}
         activeAdvancedCount={activeAdvancedCount}
+        onGenerateReport={() => {
+          setGenerateScanId(undefined);
+          setIsGenerateModalOpen(true);
+        }}
       />
 
       {/* 5. Reports Table */}
@@ -236,7 +244,14 @@ export default function ReportsPage() {
         downloadingKeys={downloading}
         hasActiveQuery={hasActiveQuery}
         onClearQuery={clearAllCriteria}
-        onGenerateReport={() => setIsGenerateModalOpen(true)}
+        onGenerateReport={() => {
+          setGenerateScanId(undefined);
+          setIsGenerateModalOpen(true);
+        }}
+        onGenerateDeliverable={(scanId) => {
+          setGenerateScanId(scanId);
+          setIsGenerateModalOpen(true);
+        }}
         hasOtherOrgs={hasOtherOrgs}
         orgName={orgName}
         hasCompletedScans={hasCompletedScans}
@@ -250,6 +265,11 @@ export default function ReportsPage() {
           setPreviewItem(null);
           setSharingScanId(scanId);
         }}
+        onGenerateDeliverable={(scanId) => {
+          setPreviewItem(null);
+          setGenerateScanId(scanId);
+          setIsGenerateModalOpen(true);
+        }}
       />
 
       {/* 7. Share Report Modal */}
@@ -257,6 +277,7 @@ export default function ReportsPage() {
         <ShareReportModal
           isOpen={Boolean(sharingScanId)}
           scanId={sharingScanId}
+          target={reports.find((r) => r.scan_id === sharingScanId)?.target?.display_name}
           onClose={() => setSharingScanId(null)}
         />
       )}
@@ -264,7 +285,11 @@ export default function ReportsPage() {
       {/* 8. Generate Report Modal */}
       <GenerateReportModal
         isOpen={isGenerateModalOpen}
-        onClose={() => setIsGenerateModalOpen(false)}
+        initialScanId={generateScanId}
+        onClose={() => {
+          setIsGenerateModalOpen(false);
+          setGenerateScanId(undefined);
+        }}
         onSuccess={() => {
           refreshList();
           refreshSummary();

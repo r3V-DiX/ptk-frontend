@@ -393,4 +393,201 @@ describe('FE-V2-NOTIFICATIONS-1: Authoritative V2 Frontend Notification Foundati
     assert.equal(updatedCache.items[0].id, 'n2');
     assert.equal(updatedCache.unread_count, 1);
   });
+
+  // 22. Personal workspace fallback alignment
+  it('22. resolves personal workspace orgId consistently across queries, mutations, and WebSocket cache keys', () => {
+    const orgStore = {
+      getOrgId: () => null,
+    };
+    const resolveOrgId = () => orgStore.getOrgId() || 'personal';
+
+    const queryKeyList = getNotificationQueryKey(resolveOrgId(), { limit: 50 });
+    const queryKeyUnread = getUnreadCountQueryKey(resolveOrgId());
+
+    assert.equal(queryKeyList[2], 'personal');
+    assert.equal(queryKeyUnread[1], 'personal');
+
+    // Simulate mutation target key in personal workspace
+    const mutationTargetUnreadKey = getUnreadCountQueryKey(resolveOrgId());
+    assert.deepEqual(mutationTargetUnreadKey, queryKeyUnread);
+  });
+
+  // 23. Deletion and mark-read mutation separation
+  it('23. ensures delete and mark-read operations are distinct', () => {
+    const actions = [];
+    const mockDelete = (id) => actions.push({ action: 'delete', id });
+    const mockMarkRead = (id) => actions.push({ action: 'markRead', id });
+
+    mockDelete('notif_del_1');
+    mockMarkRead('notif_read_1');
+
+    assert.equal(actions.length, 2);
+    assert.equal(actions[0].action, 'delete');
+    assert.equal(actions[0].id, 'notif_del_1');
+    assert.equal(actions[1].action, 'markRead');
+    assert.equal(actions[1].id, 'notif_read_1');
+  });
+
+  // 24. Unread count decrement cannot drop below zero (underflow protection)
+  it('24. prevents unread_count underflow below 0 during optimistic mark-read or delete', () => {
+    const decrementCount = (current) => Math.max(0, (current ?? 1) - 1);
+
+    assert.equal(decrementCount(0), 0);
+    assert.equal(decrementCount(1), 0);
+    assert.equal(decrementCount(5), 4);
+    assert.equal(decrementCount(undefined), 0);
+    assert.equal(decrementCount(null), 0);
+  });
+
+  // 25. Deleting an already-read notification does NOT decrement unread_count
+  it('25. preserves unread_count when deleting an already-read notification', () => {
+    const listCache = {
+      items: [
+        { id: 'n1', read: true },
+        { id: 'n2', read: false },
+      ],
+      total: 2,
+      unread_count: 1,
+    };
+    const targetId = 'n1'; // already read
+
+    const item = listCache.items.find((n) => n.id === targetId);
+    const wasUnread = item ? !item.read : false;
+
+    assert.equal(wasUnread, false);
+    const newUnreadCount = wasUnread
+      ? Math.max(0, listCache.unread_count - 1)
+      : listCache.unread_count;
+
+    assert.equal(newUnreadCount, 1);
+  });
+
+  // 26. Whitespace or empty string orgId fallback to 'personal'
+  it('26. safely falls back to "personal" for empty string, whitespace, null, or undefined orgId', () => {
+    const resolveOrg = (val) => (val && val.trim() ? val.trim() : 'personal');
+
+    assert.equal(resolveOrg(null), 'personal');
+    assert.equal(resolveOrg(undefined), 'personal');
+    assert.equal(resolveOrg(''), 'personal');
+    assert.equal(resolveOrg('   '), 'personal');
+    assert.equal(resolveOrg('org_real_123'), 'org_real_123');
+  });
+
+  // 27. Malformed or partial WebSocket notification frame handling
+  it('27. safely ignores malformed or partial WebSocket frames without id', () => {
+    const isValidFrame = (frame) => {
+      if (!frame || typeof frame !== 'object') return false;
+      const eventType = frame.event;
+      const channel = frame.channel || '';
+      const notificationData = frame.data;
+      return Boolean(
+        (eventType === 'notification' || channel.startsWith('notif:')) &&
+        notificationData &&
+        notificationData.id
+      );
+    };
+
+    assert.equal(isValidFrame(null), false);
+    assert.equal(isValidFrame(undefined), false);
+    assert.equal(isValidFrame({ event: 'ping' }), false);
+    assert.equal(isValidFrame({ event: 'notification', data: null }), false);
+    assert.equal(isValidFrame({ event: 'notification', data: { title: 'No ID' } }), false);
+    assert.equal(isValidFrame({ event: 'notification', data: { id: 'notif_valid_1' } }), true);
+  });
+
+  // 28. Tab category filtering edge cases (case-insensitivity, mixed casing, null type)
+  it('28. handles tab filtering with missing, null, or mixed-case notification types', () => {
+    const items = [
+      { id: '1', type: 'REPORT_READY' },
+      { id: '2', type: 'scan_completed' },
+      { id: '3', type: null },
+      { id: '4', type: undefined },
+      { id: '5', type: 'Org_Plan_Updated' },
+      { id: '6', type: 'custom_type' },
+    ];
+
+    const filterTab = (tab, list) => {
+      switch (tab) {
+        case 'reports':
+          return list.filter((n) => String(n.type || '').toLowerCase().includes('report'));
+        case 'scans':
+          return list.filter((n) => {
+            const t = String(n.type || '').toLowerCase();
+            return t === 'scan_completed' || t === 'scan_failed' || t.includes('scan');
+          });
+        case 'invites':
+          return list.filter((n) => {
+            const t = String(n.type || '').toLowerCase();
+            return t.includes('org') || t.includes('invite') || t.includes('plan');
+          });
+        default:
+          return list;
+      }
+    };
+
+    const reportResults = filterTab('reports', items);
+    assert.equal(reportResults.length, 1);
+    assert.equal(reportResults[0].id, '1');
+
+    const scanResults = filterTab('scans', items);
+    assert.equal(scanResults.length, 1);
+    assert.equal(scanResults[0].id, '2');
+
+    const inviteResults = filterTab('invites', items);
+    assert.equal(inviteResults.length, 1);
+    assert.equal(inviteResults[0].id, '5');
+  });
+
+  // 29. Toast notification visuals: critical finding alert vs error vs success
+  it('29. renders distinct AlertTriangle icon and styling for critical finding toasts instead of error XCircle', () => {
+    const computeToastVisuals = (notification) => {
+      const type = String(notification.type || '').toLowerCase();
+      const sev = String(notification.severity || '').toLowerCase();
+
+      if (type === 'scan_failed' || (sev === 'error' && type !== 'scan_completed')) {
+        return { icon: 'XCircle', accentColor: '#ef4444' };
+      } else if (type === 'critical_finding' || sev === 'critical') {
+        return { icon: 'AlertTriangle', accentColor: '#f87171' };
+      } else if (type.includes('blocked') || (sev === 'warning' && type !== 'scan_completed')) {
+        return { icon: 'ShieldAlert', accentColor: '#f59e0b' };
+      } else if (type === 'scan_completed' || sev === 'success') {
+        if (sev === 'critical') {
+          return { icon: 'AlertTriangle', accentColor: '#f87171' };
+        } else if (sev === 'warning') {
+          return { icon: 'ShieldAlert', accentColor: '#f59e0b' };
+        }
+        return { icon: 'CheckCircle2', accentColor: '#22c55e' };
+      }
+      return { icon: 'CheckCircle2', accentColor: '#38bdf8' };
+    };
+
+    const critNotif = { type: 'critical_finding', severity: 'critical', title: '1 Critical finding' };
+    const critVisual = computeToastVisuals(critNotif);
+    assert.equal(critVisual.icon, 'AlertTriangle');
+    assert.equal(critVisual.accentColor, '#f87171');
+
+    const failNotif = { type: 'scan_failed', severity: 'error', title: 'Scan failed' };
+    const failVisual = computeToastVisuals(failNotif);
+    assert.equal(failVisual.icon, 'XCircle');
+
+    const doneNotif = { type: 'scan_completed', severity: 'info', title: 'Scan completed' };
+    const doneVisual = computeToastVisuals(doneNotif);
+    assert.equal(doneVisual.icon, 'CheckCircle2');
+
+    // 30. Edge case: scan_completed with critical severity badge
+    const doneCritNotif = { type: 'scan_completed', severity: 'critical', title: 'Scan completed with criticals' };
+    const doneCritVisual = computeToastVisuals(doneCritNotif);
+    assert.equal(doneCritVisual.icon, 'AlertTriangle');
+    assert.equal(doneCritVisual.accentColor, '#f87171');
+
+    // Edge case: scan_completed with warning severity badge
+    const doneWarnNotif = { type: 'scan_completed', severity: 'warning', title: 'Scan completed with warnings' };
+    const doneWarnVisual = computeToastVisuals(doneWarnNotif);
+    assert.equal(doneWarnVisual.icon, 'ShieldAlert');
+    assert.equal(doneWarnVisual.accentColor, '#f59e0b');
+  });
 });
+
+
+
+

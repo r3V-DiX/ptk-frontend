@@ -76,6 +76,15 @@ const nextConfig: NextConfig = {
     // Reduce Webpack heap footprint when using Webpack
     webpackMemoryOptimizations: true,
   },
+  async rewrites() {
+    const backendUrl = (process.env.NEXT_PUBLIC_PTK_URL || 'http://localhost:8000').replace(/\/$/, '');
+    return [
+      {
+        source: '/r/:token*',
+        destination: `${backendUrl}/r/:token*`,
+      },
+    ];
+  },
   async headers() {
     return [
       {

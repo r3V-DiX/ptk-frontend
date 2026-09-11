@@ -8,6 +8,7 @@ import ToolPill from '@/components/ui/ToolPill';
 import type { Finding } from '@/features/findings/services/findings.service';
 import { timeAgo } from '@/lib/utils/time';
 import { Search, X, ShieldAlert, ChevronLeft, ChevronRight, Filter, AlertCircle, Clock } from 'lucide-react';
+import { extractApiError } from '@/lib/utils/api-error';
 
 function SeverityBadge({ severity }: { severity: string }) {
     const sev = severity?.toLowerCase() || 'info';
@@ -78,7 +79,7 @@ export function FindingsTab({ targetId }: FindingsTabProps) {
             if (selected?.id === id) setSelected(prev => prev ? { ...prev, status } : null);
             return { success: true };
         } catch (e: unknown) {
-            const msg = e instanceof Error ? e.message : 'Failed';
+            const msg = extractApiError(e, 'Failed to update finding status');
             return { success: false, error: msg };
         }
     };

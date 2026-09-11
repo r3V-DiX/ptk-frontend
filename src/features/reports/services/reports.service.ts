@@ -473,6 +473,20 @@ export interface ReportShareItem {
   created_by?: string;
 }
 
+export interface ReportShareAccessLogItem {
+  id: string;
+  share_id: string;
+  token: string;
+  scan_id: string;
+  org_id: string;
+  ip_address: string;
+  user_agent: string | null;
+  referer: string | null;
+  status_code: number;
+  status_text: string | null;
+  created_at: string | null;
+}
+
 export async function createReportShareLink(
   scanId: string,
   options: {
@@ -492,15 +506,49 @@ export async function createReportShareLink(
     expires_in_days: options.expiresInDays ?? 7,
     password: options.password || undefined,
   });
-  return res.data?.data ?? res.data;
+  // ptkClient automatically unwraps response.data = { ...body.data }
+  const data = res.data?.data ?? res.data;
+  return data;
 }
 
 export async function getScanReportShares(scanId: string): Promise<ReportShareItem[]> {
   const res = await ptkClient.get(`/api/v2/scans/${encodeURIComponent(scanId)}/shares`);
-  return res.data?.data?.shares ?? [];
+  // Handle both auto-unwrapped { shares: [...] } and raw Axios response { data: { data: { shares: [...] } } }
+  const shares = res.data?.shares ?? res.data?.data?.shares ?? (Array.isArray(res.data) ? res.data : []);
+  return shares;
 }
 
-export async function revokeReportShareLink(token: string): Promise<void> {
-  await ptkClient.delete(`/api/v2/reports/share/${encodeURIComponent(token)}`);
+export async function revokeReportShareLink(token: string, permanent: boolean = false): Promise<void> {
+  await ptkClient.delete(`/api/v2/reports/share/${encodeURIComponent(token)}`, {
+    params: permanent ? { permanent: true } : undefined,
+  });
+}
+
+export async function getScanShareAccessLogs(
+  scanId: string,
+  token?: string
+): Promise<{ logs: ReportShareAccessLogItem[]; total_count: number }> {
+  const params: Record<string, string> = {};
+  if (token) params.token = token;
+  const res = await ptkClient.get(`/api/v2/scans/${encodeURIComponent(scanId)}/shares/logs`, {
+    params,
+  });
+  const data = res.data?.data ?? res.data;
+  return {
+    logs: data?.logs ?? [],
+    total_count: data?.total_count ?? (data?.logs?.length || 0),
+  };
+}
+
+export async function getSingleShareAccessLogs(
+  token: string
+): Promise<{ token: string; views_count: number; logs: ReportShareAccessLogItem[] }> {
+  const res = await ptkClient.get(`/api/v2/reports/share/${encodeURIComponent(token)}/logs`);
+  const data = res.data?.data ?? res.data;
+  return {
+    token: data?.token ?? token,
+    views_count: data?.views_count ?? 0,
+    logs: data?.logs ?? [],
+  };
 }
 

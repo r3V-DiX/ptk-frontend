@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, XCircle, X } from 'lucide-react';
+import { CheckCircle2, XCircle, AlertTriangle, ShieldAlert, X } from 'lucide-react';
 import type { AppNotification } from '@/hooks/use-notifications';
 
 const AUTO_DISMISS_MS = 5000;
@@ -47,22 +47,32 @@ export default function ToastNotification({ notification, onDismiss }: Props) {
   let accentColor = '#22c55e';
   let iconBg = 'rgba(34,197,94,0.12)';
 
-  if (type === 'critical_finding' || sev === 'critical') {
-    Icon = XCircle;
-    accentColor = '#ef4444';
-    iconBg = 'rgba(239,68,68,0.15)';
-  } else if (type === 'scan_failed' || sev === 'error') {
+  if (type === 'scan_failed' || (sev === 'error' && type !== 'scan_completed')) {
     Icon = XCircle;
     accentColor = '#ef4444';
     iconBg = 'rgba(239,68,68,0.12)';
-  } else if (type.includes('blocked') || sev === 'warning') {
-    Icon = XCircle;
+  } else if (type === 'critical_finding' || sev === 'critical') {
+    Icon = AlertTriangle;
+    accentColor = '#f87171';
+    iconBg = 'rgba(248,113,113,0.16)';
+  } else if (type.includes('blocked') || (sev === 'warning' && type !== 'scan_completed')) {
+    Icon = ShieldAlert;
     accentColor = '#f59e0b';
     iconBg = 'rgba(245,158,11,0.14)';
   } else if (type === 'scan_completed' || sev === 'success') {
-    Icon = CheckCircle2;
-    accentColor = '#22c55e';
-    iconBg = 'rgba(34,197,94,0.12)';
+    if (sev === 'critical') {
+      Icon = AlertTriangle;
+      accentColor = '#f87171';
+      iconBg = 'rgba(248,113,113,0.16)';
+    } else if (sev === 'warning') {
+      Icon = ShieldAlert;
+      accentColor = '#f59e0b';
+      iconBg = 'rgba(245,158,11,0.14)';
+    } else {
+      Icon = CheckCircle2;
+      accentColor = '#22c55e';
+      iconBg = 'rgba(34,197,94,0.12)';
+    }
   } else {
     Icon = CheckCircle2;
     accentColor = '#38bdf8';

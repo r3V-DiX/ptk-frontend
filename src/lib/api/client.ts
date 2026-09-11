@@ -5,6 +5,7 @@ import axios, { AxiosError, AxiosResponse } from "axios";
 import type { ErrorResponse } from "@/types/api/base-response.types";
 import { orgStore } from "@/lib/store/orgStore";
 import { sessionStore } from "@/lib/store/sessionStore";
+import { logger } from "@/lib/utils/logger";
 
 
 // ============================================
@@ -167,16 +168,24 @@ function createClient(baseURL: string) {
         return Promise.reject(Object.assign(errorResponse, { _url: error.config?.url || '' }));
       }
 
-      // Network error
+      // Network / Timeout error
       if (error.request) {
+        const isTimeout =
+          error.code === 'ECONNABORTED' ||
+          (typeof error.message === 'string' && error.message.toLowerCase().includes('timeout'));
+
         const networkError: ErrorResponse = {
           success: false,
           data: null,
-          message: "Network error. Please check your connection.",
+          message: isTimeout
+            ? "Request timed out. Please try again."
+            : "Network error. Please check your connection.",
           error: {
-            code: "NETWORK_ERROR",
-            detail: "No response received from server.",
-            status_code: 0,
+            code: isTimeout ? "TIMEOUT_ERROR" : "NETWORK_ERROR",
+            detail: isTimeout
+              ? "The server took too long to respond."
+              : "No response received from server.",
+            status_code: isTimeout ? 408 : 0,
           },
           meta: {
             timestamp: new Date().toISOString(),
@@ -184,7 +193,10 @@ function createClient(baseURL: string) {
             pagination: null,
           },
         };
-        console.error("[API Client] Network Error:", error.message);
+        logger.error(`[API Client] ${isTimeout ? 'Timeout' : 'Network'} Error: ${error.message}`, {
+          url: error.config?.url,
+          method: error.config?.method,
+        });
         return Promise.reject(networkError);
       }
 
@@ -204,7 +216,11 @@ function createClient(baseURL: string) {
           pagination: null,
         },
       };
-      console.error("[API Client] Unknown Error:", error);
+      logger.error(`[API Client] Unknown Error: ${error.message || 'An unexpected error occurred'}`, {
+        url: error.config?.url,
+        method: error.config?.method,
+        error,
+      });
       return Promise.reject(unknownError);
     }
   );
