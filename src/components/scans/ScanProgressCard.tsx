@@ -96,9 +96,9 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
   const toolStatuses   = getToolStatuses(scanData?.progress);
   const tools          = scanData?.tools_used ?? [];
 
-  // Show AI animation when the backend sentinel is set — independent of isActive
-  // so a slow poll cycle doesn't miss the window.
-  const isAiMerging = currentTool === '__ai_merging__' || currentTool === 'AI Finding Consolidation' || currentTool === 'Consolidating Findings';
+  // Show AI animation when the backend sentinel is set — only if active and not cancelling
+  const isAiMerging = (currentStatus === 'running' || currentStatus === 'initializing') &&
+    (currentTool === '__ai_merging__' || currentTool === 'AI Finding Consolidation' || currentTool === 'Consolidating Findings');
 
   const handleCancel = async () => {
     if (cancelling) return;
@@ -109,6 +109,19 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
       // Polling will pick up the new status automatically
     } catch (err: unknown) {
       setActionError(extractApiError(err, 'Failed to cancel scan'));
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  const handleForceCancel = async () => {
+    if (cancelling) return;
+    setCancelling(true);
+    setActionError(null);
+    try {
+      await ptkClient.post(`/api/v2/scans/${scanId}/force-cancel`);
+    } catch (err: unknown) {
+      setActionError(extractApiError(err, 'Failed to force stop scan'));
     } finally {
       setCancelling(false);
     }
@@ -128,8 +141,9 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
     }
   };
 
+  const isCancelling = currentStatus === 'cancelling';
   const canCancel = currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing';
-  const canDelete = currentStatus === 'queued' || currentStatus === 'cancelled' || currentStatus === 'failed' || currentStatus === 'timeout';
+  const canDelete = currentStatus === 'queued' || currentStatus === 'cancelled' || currentStatus === 'failed' || currentStatus === 'timeout' || currentStatus === 'cancelling';
 
   return (
     <div
@@ -151,6 +165,42 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
 
         <div className="flex items-center gap-2 flex-shrink-0">
           <ScanStatusBadge status={currentStatus} />
+
+          {/* Force Cancel button if stuck in cancelling */}
+          {isCancelling && (
+            <button
+              onClick={handleForceCancel}
+              disabled={cancelling}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-bold transition-all disabled:opacity-40"
+              style={{
+                color: 'var(--danger)',
+                backgroundColor: 'var(--danger-dim)',
+                border: '1px solid var(--danger-border)',
+              }}
+              title="Force terminate stuck scan"
+            >
+              {cancelling ? (
+                <span
+                  className="w-2.5 h-2.5 rounded-full animate-spin inline-block flex-shrink-0"
+                  style={{
+                    borderTopWidth: '1px', borderRightWidth: '1px',
+                    borderBottomWidth: '1px', borderLeftWidth: '1px',
+                    borderTopStyle: 'solid', borderRightStyle: 'solid',
+                    borderBottomStyle: 'solid', borderLeftStyle: 'solid',
+                    borderTopColor: 'transparent',
+                    borderRightColor: 'var(--danger)',
+                    borderBottomColor: 'var(--danger)',
+                    borderLeftColor: 'var(--danger)',
+                  }}
+                />
+              ) : (
+                <svg width="9" height="9" viewBox="0 0 9 9" fill="none">
+                  <path d="M1 1l7 7M8 1L1 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+              )}
+              Force Stop
+            </button>
+          )}
 
           {/* Cancel button — for running or queued */}
           {canCancel && (
@@ -194,7 +244,7 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
             </button>
           )}
 
-          {/* Delete button — for queued, cancelled, failed */}
+          {/* Delete button — for queued, cancelled, failed, or stuck cancelling */}
           {canDelete && !canCancel && (
             <button
               onClick={() => setShowDeleteConfirm(true)}
@@ -205,6 +255,7 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
                 backgroundColor: 'transparent',
                 border: '1px solid var(--border-default)',
               }}
+              title="Delete scan"
               onMouseEnter={e => {
                 const el = e.currentTarget as HTMLElement;
                 el.style.color = 'var(--danger)';

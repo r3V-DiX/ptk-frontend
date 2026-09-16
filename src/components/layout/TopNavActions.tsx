@@ -8,6 +8,7 @@ import { Search, ChevronDown, User, Settings, LogOut, Plus, CreditCard, Building
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
 import { useNotificationContext } from '@/contexts/notification-context';
+import { useWebSocket } from '@/contexts/websocket-context';
 import { useShellStore } from '@/lib/store/shellStore';
 import { ACTION_ITEMS } from '@/lib/shell/palette-items';
 import ThemeToggle from '@/components/ui/ThemeToggle';
@@ -18,18 +19,45 @@ import WorkspaceSwitcher from '@/components/shell/WorkspaceSwitcher';
 import { CreateOrgModal } from '@/components/shell/CreateOrgModal';
 
 // ─── SessionStatus ─────────────────────────────────────────────────────────────
-// Feeds off the shared notification SSE connection (single instance) — the
-// green dot means the realtime stream is alive, not that an HTTP call was made.
+// Feeds off the shared WebSocket telemetry connection (single instance) — the
+// status reflects live connectivity, reconnection with backoff, or offline fallback.
 
 function SessionStatus() {
-  const { isConnected } = useNotificationContext();
+  const { isConnected, status, state } = useWebSocket();
+  const isReconnecting = status === 'reconnecting';
+  const isAuthError = status === 'auth_error';
+
+  const label = isConnected
+    ? 'LIVE'
+    : isReconnecting
+    ? 'SYNCING'
+    : isAuthError
+    ? 'AUTH ERR'
+    : 'OFFLINE';
+
+  const title = isConnected
+    ? 'Realtime security telemetry connected'
+    : isReconnecting
+    ? `Reconnecting to realtime telemetry (attempt ${state.reconnectAttempts})...`
+    : isAuthError
+    ? 'Authentication failed on realtime stream'
+    : 'Realtime telemetry offline (REST polling active)';
+
+  const dotColor = isConnected
+    ? 'bg-[var(--status-success)] animate-pulse'
+    : isReconnecting
+    ? 'bg-amber-400 animate-pulse'
+    : isAuthError
+    ? 'bg-rose-500'
+    : 'bg-[var(--text-muted)]';
+
   return (
     <div
-      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-secondary)] shadow-2xs cursor-default select-none"
-      title={isConnected ? 'Realtime security telemetry connected' : 'Realtime telemetry offline'}
+      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-secondary)] shadow-2xs cursor-default select-none transition-colors"
+      title={title}
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${isConnected ? 'bg-[var(--status-success)] animate-pulse' : 'bg-[var(--text-muted)]'}`} aria-hidden="true" />
-      <span className="font-bold text-[10px] uppercase tracking-wider">{isConnected ? 'LIVE' : 'OFFLINE'}</span>
+      <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
+      <span className="font-bold text-[10px] uppercase tracking-wider">{label}</span>
     </div>
   );
 }

@@ -30,167 +30,176 @@ export function ScansMetrics({
   const failurePct = total > 0 ? Math.round((failed / total) * 100) : 0;
 
   return (
-    <section aria-labelledby="scans-overview-title" className="space-y-4">
+    <section aria-labelledby="scans-overview-title" className="space-y-2.5">
       <div className="flex items-center justify-between px-0.5">
         <h2
           id="scans-overview-title"
-          className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2"
+          className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2"
         >
-          <span className="size-2 rounded-full bg-indigo-500" />
+          <span className="size-1.5 rounded-full bg-indigo-500" />
           Scan Execution Telemetry &amp; Fleet Overview
         </h2>
-        <span className="text-xs font-mono text-[var(--text-muted)] hidden sm:inline">
+        <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">
           Live Operational Status
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-4.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {/* Card 1: Total Scans */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
-                <Radar size={18} strokeWidth={2.2} />
+        <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xs flex flex-col justify-between hover:border-indigo-500/40 transition-all">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="size-7 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
+                <Radar size={14} strokeWidth={2.2} />
               </div>
-              <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">Total Scans</span>
-                <span className="text-xs text-[var(--text-muted)]">All operations</span>
-              </div>
+              <span className="text-xs font-semibold text-[var(--text-secondary)] truncate">Total Scans</span>
             </div>
-            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+            <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
               100%
             </span>
           </div>
 
-          <div className="pt-1">
-            <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
+          <div className="mt-2.5 mb-1.5 flex items-baseline justify-between">
+            <div className="text-2xl font-bold font-mono tracking-tight text-[var(--text-primary)] tabular-nums">
               {total}
             </div>
+            <span className="text-[11px] font-mono text-[var(--text-muted)]">
+              {total} total
+            </span>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Enqueued</span>
-            <span className="text-[var(--text-secondary)] font-semibold">{total} Total</span>
+          <div className="h-1 w-full bg-[var(--bg-elevated)] rounded-full overflow-hidden">
+            <div className="h-full bg-indigo-500 rounded-full w-full" />
           </div>
         </div>
 
         {/* Card 2: Completed */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition-all">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center">
-                <CheckCircle2 size={18} strokeWidth={2.2} />
+        <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xs flex flex-col justify-between hover:border-emerald-500/40 transition-all">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="size-7 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0">
+                <CheckCircle2 size={14} strokeWidth={2.2} />
               </div>
-              <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">Completed</span>
-                <span className="text-xs text-[var(--text-muted)]">Finished audits</span>
-              </div>
+              <span className="text-xs font-semibold text-[var(--text-secondary)] truncate">Completed</span>
             </div>
-            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
               {successPct}%
             </span>
           </div>
 
-          <div className="pt-1">
-            <div className="text-3xl sm:text-[34px] font-black tracking-tight text-emerald-400 tabular-nums">
+          <div className="mt-2.5 mb-1.5 flex items-baseline justify-between">
+            <div className="text-2xl font-bold font-mono tracking-tight text-emerald-400 tabular-nums">
               {completed}
             </div>
+            <span className="text-[11px] font-mono text-emerald-500/80 font-medium">
+              ● {completed} done
+            </span>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Success Rate</span>
-            <span className="text-emerald-400 font-bold">● {completed} done</span>
+          <div className="h-1 w-full bg-[var(--bg-elevated)] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+              style={{ width: `${successPct}%` }}
+            />
           </div>
         </div>
 
         {/* Card 3: In Progress */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-amber-500/40 transition-all">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/25 flex items-center justify-center">
-                <Activity size={18} strokeWidth={2.2} />
+        <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xs flex flex-col justify-between hover:border-amber-500/40 transition-all">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="size-7 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0">
+                <Activity size={14} strokeWidth={2.2} />
               </div>
-              <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">In Progress</span>
-                <span className="text-xs text-[var(--text-muted)]">Scanning workers</span>
-              </div>
+              <span className="text-xs font-semibold text-[var(--text-secondary)] truncate">In Progress</span>
             </div>
-            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20">
+            <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded shrink-0 ${
+              running > 0
+                ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30 animate-pulse'
+                : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-default)]'
+            }`}>
               {running > 0 ? 'ACTIVE' : 'IDLE'}
             </span>
           </div>
 
-          <div className="pt-1">
-            <div className={`text-3xl sm:text-[34px] font-black tracking-tight tabular-nums ${running > 0 ? 'text-amber-400' : 'text-[var(--text-primary)]'}`}>
+          <div className="mt-2.5 mb-1.5 flex items-baseline justify-between">
+            <div className={`text-2xl font-bold font-mono tracking-tight tabular-nums ${running > 0 ? 'text-amber-400' : 'text-[var(--text-primary)]'}`}>
               {running}
             </div>
-          </div>
-
-          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Workers</span>
-            <span className={running > 0 ? 'text-amber-400 font-bold animate-pulse' : 'text-[var(--text-secondary)]'}>
+            <span className={`text-[11px] font-mono ${running > 0 ? 'text-amber-400 font-semibold' : 'text-[var(--text-muted)]'}`}>
               {running > 0 ? `${running} running` : '0 workers'}
             </span>
+          </div>
+
+          <div className="h-1 w-full bg-[var(--bg-elevated)] rounded-full overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${running > 0 ? 'bg-amber-500 w-full animate-pulse' : 'bg-transparent w-0'}`}
+            />
           </div>
         </div>
 
         {/* Card 4: Queued */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-sky-500/40 transition-all">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-md shadow-sky-500/25 flex items-center justify-center">
-                <Clock size={18} strokeWidth={2.2} />
+        <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xs flex flex-col justify-between hover:border-sky-500/40 transition-all">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="size-7 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20 flex items-center justify-center shrink-0">
+                <Clock size={14} strokeWidth={2.2} />
               </div>
-              <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">Queued</span>
-                <span className="text-xs text-[var(--text-muted)]">Pending dispatch</span>
-              </div>
+              <span className="text-xs font-semibold text-[var(--text-secondary)] truncate">Queued</span>
             </div>
-            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-400 border border-sky-500/20">
-              {queued > 0 ? 'QUEUED' : '0 PENDING'}
+            <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 shrink-0">
+              {queued > 0 ? `${queued} PENDING` : '0 PENDING'}
             </span>
           </div>
 
-          <div className="pt-1">
-            <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
+          <div className="mt-2.5 mb-1.5 flex items-baseline justify-between">
+            <div className="text-2xl font-bold font-mono tracking-tight text-[var(--text-primary)] tabular-nums">
               {queued}
             </div>
+            <span className="text-[11px] font-mono text-[var(--text-muted)]">
+              {queued} in queue
+            </span>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Queue Status</span>
-            <span className="text-[var(--text-secondary)] font-semibold">{queued} in queue</span>
+          <div className="h-1 w-full bg-[var(--bg-elevated)] rounded-full overflow-hidden">
+            <div
+              className={`h-full bg-sky-500 rounded-full transition-all duration-500 ${queued > 0 ? 'w-full' : 'w-0'}`}
+            />
           </div>
         </div>
 
         {/* Card 5: Failed / Error */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-rose-500/40 transition-all">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-md shadow-rose-500/25 flex items-center justify-center">
-                <AlertOctagon size={18} strokeWidth={2.2} />
+        <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xs flex flex-col justify-between hover:border-rose-500/40 transition-all col-span-2 sm:col-span-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="size-7 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center shrink-0">
+                <AlertOctagon size={14} strokeWidth={2.2} />
               </div>
-              <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">Failed / Error</span>
-                <span className="text-xs text-[var(--text-muted)]">Aborted scans</span>
-              </div>
+              <span className="text-xs font-semibold text-[var(--text-secondary)] truncate">Failed</span>
             </div>
-            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-400 border border-rose-500/20">
-              {failurePct}%
+            <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded shrink-0 ${
+              failed > 0
+                ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+            }`}>
+              {failed > 0 ? `${failurePct}%` : '0%'}
             </span>
           </div>
 
-          <div className="pt-1">
-            <div className={`text-3xl sm:text-[34px] font-black tracking-tight tabular-nums ${failed > 0 ? 'text-rose-400' : 'text-[var(--text-primary)]'}`}>
+          <div className="mt-2.5 mb-1.5 flex items-baseline justify-between">
+            <div className={`text-2xl font-bold font-mono tracking-tight tabular-nums ${failed > 0 ? 'text-rose-400' : 'text-[var(--text-primary)]'}`}>
               {failed}
             </div>
-          </div>
-
-          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Error Status</span>
-            <span className={failed > 0 ? 'text-rose-400 font-bold' : 'text-emerald-500 font-bold'}>
+            <span className={`text-[11px] font-mono ${failed > 0 ? 'text-rose-400 font-medium' : 'text-emerald-500 font-medium'}`}>
               {failed > 0 ? `● ${failed} failed` : '● 0 errors'}
             </span>
+          </div>
+
+          <div className="h-1 w-full bg-[var(--bg-elevated)] rounded-full overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${failed > 0 ? 'bg-rose-500' : 'bg-emerald-500'}`}
+              style={{ width: `${failed > 0 ? Math.max(failurePct, 8) : 100}%` }}
+            />
           </div>
         </div>
       </div>

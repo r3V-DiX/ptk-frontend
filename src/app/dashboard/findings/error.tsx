@@ -12,7 +12,7 @@ export default function FindingsErrorBoundary({
   reset: () => void;
 }) {
   useEffect(() => {
-    logger.error('[FindingsSectionError]', error);
+    logger.error('[FindingsSectionError]', error, { digest: error.digest });
   }, [error]);
 
   return (

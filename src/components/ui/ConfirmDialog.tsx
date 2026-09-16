@@ -40,6 +40,7 @@ interface Props {
   title: string;
   message: string;
   detail?: string;
+  error?: string | null;
   confirmLabel?: string;
   cancelLabel?: string;
   danger?: boolean;
@@ -56,6 +57,7 @@ export default function ConfirmDialog({
   title,
   message,
   detail,
+  error,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   danger = false,
@@ -209,6 +211,14 @@ export default function ConfirmDialog({
             )}
           </div>
         </div>
+
+        {/* ── Optional Error Banner ──────────────────────────────────── */}
+        {error && (
+          <div className="p-3.5 rounded-2xl border border-rose-500/30 bg-rose-500/15 text-rose-300 text-xs flex items-center gap-2.5 animate-in fade-in duration-200">
+            <AlertOctagon size={16} className="text-rose-400 shrink-0" />
+            <span className="font-semibold leading-relaxed">{error}</span>
+          </div>
+        )}
 
         {/* ── 3. Structured Details Grid (e.g. Schedule Details) ──────── */}
         {structuredDetails?.target && (

@@ -14,6 +14,8 @@ import {
   ComplianceKpiCards,
   ComplianceFrameworkCard,
 } from '@/features/firmware/components';
+import { extractApiError } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import type {
   FirmwareAsset,
   FirmwareAudit,
@@ -26,6 +28,8 @@ export default function FirmwareCompliancePage() {
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [complianceMatrix, setComplianceMatrix] = useState<FirmwareComplianceMatrix | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [complianceError, setComplianceError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [selectedFrameworkId, setSelectedFrameworkId] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -36,6 +40,7 @@ export default function FirmwareCompliancePage() {
   // 1. Fetch completed audits and assets on mount
   const loadData = () => {
     setLoading(true);
+    setLoadError(null);
     Promise.all([
       firmwareService.listAudits({ status: 'completed' }),
       firmwareService.listAssets().catch(() => []),
@@ -49,10 +54,11 @@ export default function FirmwareCompliancePage() {
           setSelectedAuditId('');
         }
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         setAudits([]);
         setAssets([]);
         setSelectedAuditId('');
+        setLoadError(extractApiError(err, 'Failed to load firmware audits. Please try again.'));
       })
       .finally(() => {
         setLoading(false);
@@ -70,13 +76,16 @@ export default function FirmwareCompliancePage() {
       return;
     }
     setLoading(true);
+    setComplianceError(null);
     firmwareService
       .getCompliance(auditId)
       .then((data: FirmwareComplianceMatrix) => {
         setComplianceMatrix(data);
+        setComplianceError(null);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         setComplianceMatrix(null);
+        setComplianceError(extractApiError(err, 'Failed to evaluate regulatory compliance matrix. Please try again.'));
       })
       .finally(() => {
         setLoading(false);
@@ -187,7 +196,14 @@ export default function FirmwareCompliancePage() {
         </div>
       </div>
 
-      {!loading && audits.length === 0 ? (
+      {loadError ? (
+        <ErrorRetryBanner
+          error={loadError}
+          title="Failed to load firmware audits"
+          onRetry={loadData}
+          retryLabel="Retry Loading Audits"
+        />
+      ) : !loading && audits.length === 0 ? (
         <FirmwareEmptyState
           icon={ShieldCheck}
           title="No Completed Audits Found"
@@ -197,6 +213,18 @@ export default function FirmwareCompliancePage() {
         />
       ) : (
         <>
+          {complianceError && (
+            <ErrorRetryBanner
+              error={complianceError}
+              title="Failed to evaluate regulatory compliance"
+              onRetry={() => {
+                if (selectedAuditId) fetchCompliance(selectedAuditId);
+                else loadData();
+              }}
+              retryLabel="Retry Evaluation"
+            />
+          )}
+
           {/* ── 2. KPI Score Cards ────────────────────────────────────────── */}
           <ComplianceKpiCards complianceMatrix={complianceMatrix} loading={loading} />
 

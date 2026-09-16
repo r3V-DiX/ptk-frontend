@@ -30,6 +30,7 @@ interface FirmwareConfirmModalProps {
   cancelLabel?: string;
   variant?: 'danger' | 'warning' | 'info';
   consequences?: string[];
+  error?: string | null;
 }
 
 const DEFAULT_CONSEQUENCES = [
@@ -54,6 +55,7 @@ export function FirmwareConfirmModal({
   cancelLabel = 'Cancel',
   variant = 'danger',
   consequences = DEFAULT_CONSEQUENCES,
+  error,
 }: FirmwareConfirmModalProps) {
   const isDanger = variant === 'danger';
   const isWarning = variant === 'warning';
@@ -124,6 +126,14 @@ export function FirmwareConfirmModal({
           {description}
         </p>
       </div>
+
+      {/* ── Optional Error Banner ───────────────────────────────────── */}
+      {error && (
+        <div className="p-3.5 rounded-2xl border border-rose-500/30 bg-rose-500/15 text-rose-300 text-xs flex items-center gap-2.5 animate-in fade-in duration-200">
+          <AlertTriangle size={16} className="text-rose-400 shrink-0" />
+          <span className="font-semibold leading-relaxed">{error}</span>
+        </div>
+      )}
 
       {/* ── 3. Structured Consequences Checklist ────────────────────── */}
       {consequences && consequences.length > 0 && (

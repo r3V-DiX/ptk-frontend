@@ -13,7 +13,7 @@ export default function AdminErrorBoundary({
   reset: () => void;
 }) {
   useEffect(() => {
-    logger.error('[AdminSectionError]', error);
+    logger.error('[AdminSectionError]', error, { digest: error.digest });
   }, [error]);
 
   return (

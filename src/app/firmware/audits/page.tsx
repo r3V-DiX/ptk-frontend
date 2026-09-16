@@ -16,6 +16,8 @@ import {
 import { firmwareService } from '@/features/firmware/services/firmware.service';
 import { FirmwareEmptyState, FirmwareUploadModal } from '@/features/firmware/components';
 import { logger } from '@/lib/utils/logger';
+import { extractApiError } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import type { FirmwareAudit, FirmwareAsset } from '@/features/firmware/types';
 
 export default function FirmwareAuditsPage() {
@@ -39,8 +41,8 @@ export default function FirmwareAuditsPage() {
         assetMap.set(ast.id, ast);
       }
       setAssets(assetMap);
-    } catch (err: any) {
-      const errMsg = err?.message || 'Failed to load firmware audits. Please try again.';
+    } catch (err: unknown) {
+      const errMsg = extractApiError(err, 'Failed to load firmware audits. Please try again.');
       setLoadError(errMsg);
       logger.error('[FirmwareAudits] Failed to fetch audits', { err });
     } finally {
@@ -121,16 +123,12 @@ export default function FirmwareAuditsPage() {
 
       {/* ── 2. Error State, Audits Table or Empty State ───────────────── */}
       {loadError ? (
-        <div className="p-8 rounded-2xl border border-rose-500/20 bg-rose-500/10 text-center space-y-3">
-          <p className="text-xs text-rose-300 font-medium m-0">{loadError}</p>
-          <button
-            type="button"
-            onClick={fetchAudits}
-            className="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/20 hover:bg-rose-500/30 text-xs font-semibold text-rose-200 transition-colors cursor-pointer"
-          >
-            Retry Loading Audits
-          </button>
-        </div>
+        <ErrorRetryBanner
+          error={loadError}
+          title="Failed to load firmware audits"
+          onRetry={fetchAudits}
+          retryLabel="Retry Loading Audits"
+        />
       ) : !loading && audits.length === 0 ? (
         <FirmwareEmptyState
           icon={Activity}

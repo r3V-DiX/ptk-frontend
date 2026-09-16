@@ -40,42 +40,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
         return () => clearInterval(id);
     }, [currentProgress, currentTool]);
 
-    // ── Completion Milestone Banner ─────────────────────────────────────────
-    if (currentStatus === 'completed') {
-        const successfulTools = tools.filter(t => !toolStatuses || toolStatuses[t] === 'done').length;
-        const durationFormatted = durationSeconds != null
-            ? (Math.floor(durationSeconds / 60) > 0 ? `${Math.floor(durationSeconds / 60)}m ${Math.round(durationSeconds % 60)}s` : `${Math.round(durationSeconds)}s`)
-            : (startedAt ? `${Math.max(1, Math.round((Date.now() - new Date(startedAt).getTime()) / 1000))}s` : '—');
-
-        return (
-            <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--status-success-bg)] border border-[var(--status-success-border)] flex-wrap">
-                <div className="flex items-center gap-2.5">
-                    <div className="size-7 rounded-lg bg-[var(--status-success)] text-white flex items-center justify-center shrink-0 shadow-2xs">
-                        <CheckCircle2 size={16} strokeWidth={2.5} />
-                    </div>
-                    <div>
-                        <div className="text-xs sm:text-sm font-bold text-[var(--status-success)] flex items-center gap-2">
-                            <span>Scan Completed Successfully</span>
-                            <span className="text-[11px] font-mono font-bold px-2 py-0.2 rounded-md bg-[var(--bg-card)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-                                {durationFormatted}
-                            </span>
-                        </div>
-                        <div className="text-[11px] text-[var(--text-secondary)] font-medium mt-0.5">
-                            {successfulTools} of {tools.length} security {tools.length === 1 ? 'module' : 'modules'} finished · {findingsCount} {findingsCount === 1 ? 'finding' : 'findings'} consolidated
-                        </div>
-                    </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-bold text-[var(--status-success)] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--status-success-border)] shadow-2xs">
-                        <ShieldCheck size={13} />
-                        <span>Analysis Ready</span>
-                    </span>
-                </div>
-            </div>
-        );
-    }
-
+    // Live scan progress states (running, queued, initializing, cancelling)
     if (currentStatus !== 'running' && currentStatus !== 'queued' && currentStatus !== 'initializing' && currentStatus !== 'cancelling') return null;
 
     const isAdaptive = scanMode === 'adaptive';

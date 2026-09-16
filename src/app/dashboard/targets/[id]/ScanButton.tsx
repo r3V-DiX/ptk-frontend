@@ -7,6 +7,9 @@ import { Play, ChevronDown } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { getPreset } from '@/components/new-scan/components/PresetPicker';
 import PresetModal from '@/components/scans/PresetModal';
+import { useToast } from '@/contexts/toast-context';
+import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
+import { logger } from '@/lib/utils/logger';
 
 interface ScanButtonProps {
     targetHost: string;
@@ -22,6 +25,7 @@ export function ScanButton({
     targetHost, targetId, isGroup, childHosts, childCount, defaultPreset, onPresetSaved,
 }: ScanButtonProps) {
     const router = useRouter();
+    const toast = useToast();
     const [showModal, setShowModal] = useState(false);
     const [scanning,  setScanning]  = useState(false);
 
@@ -49,11 +53,15 @@ export function ScanButton({
                 router.push('/dashboard/scans');
             }
             onPresetSaved(defaultPreset!);
-        } catch {
+        } catch (err) {
             setScanning(false);
+            const msg = extractApiError(err, 'Failed to launch quick scan.');
+            const details = extractApiErrorDetails(err);
+            logger.error('[ScanButton] One-click scan launch failed', { targetId, defaultPreset, error: details });
+            toast.error(msg, undefined, details.request_id ?? undefined);
             setShowModal(true);
         }
-    }, [hasPreset, isGroup, targetId, defaultPreset, router, onPresetSaved, scanning]);
+    }, [hasPreset, isGroup, targetId, defaultPreset, router, onPresetSaved, scanning, toast]);
 
     if (isGroup) {
         return (

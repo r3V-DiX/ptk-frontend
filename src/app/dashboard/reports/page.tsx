@@ -19,6 +19,7 @@ import { ReportQuickPreviewDrawer } from '@/features/reports/components/ReportQu
 import { ReportsTable } from '@/features/reports/components/ReportsTable';
 import { useAuth } from '@/contexts/auth-context';
 import { listScans } from '@/features/scans/services/scans.service';
+import { extractApiError } from '@/lib/utils/api-error';
 import {
   DEFAULT_REPORTS_LIST_QUERY,
   DEFAULT_REPORTS_SUMMARY_RANGE,
@@ -155,8 +156,7 @@ export default function ReportsPage() {
       await downloadReport(scanId, format);
       success(`${format.toUpperCase()} report downloaded`);
     } catch (err: unknown) {
-      const e = err as { error?: { detail?: string }; message?: string };
-      toastError(e?.error?.detail ?? e?.message ?? 'Download failed');
+      toastError(extractApiError(err, 'Failed to download report deliverable. Please try again.'));
     } finally {
       setDownloading((prev) => ({ ...prev, [key]: false }));
     }

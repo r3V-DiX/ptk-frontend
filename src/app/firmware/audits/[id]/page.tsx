@@ -30,6 +30,8 @@ import {
   type AuditDetailTab,
   type SeverityFilterType,
 } from '@/features/firmware/components';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
+import { logger } from '@/lib/utils/logger';
 
 function normalizeTab(tabParam?: string | null): AuditDetailTab {
   if (!tabParam) return 'scoring';
@@ -179,14 +181,15 @@ export default function FirmwareAuditDetailPage() {
     [auditId, router, searchParams]
   );
 
-  const { audit, loading: auditLoading, isStreaming, connectionMode, refetch: refetchAudit } = useFirmwareAudit(auditId, { poll: true, stream: true });
-  const { entropy, loading: entropyLoading, refetch: refetchEntropy } = useFirmwareEntropy(auditId);
-  const { findings, loading: findingsLoading, refetch: refetchFindings } = useFirmwareFindings(auditId);
-  const { mitigations, loading: mitigationsLoading, refetch: refetchMitigations } = useFirmwareMitigations(auditId);
-  const { sbom, loading: sbomLoading, refetch: refetchSbom } = useFirmwareSbom(auditId);
+  const { audit, loading: auditLoading, error: auditError, isStreaming, connectionMode, refetch: refetchAudit } = useFirmwareAudit(auditId, { poll: true, stream: true });
+  const { entropy, loading: entropyLoading, error: entropyError, refetch: refetchEntropy } = useFirmwareEntropy(auditId);
+  const { findings, loading: findingsLoading, error: findingsError, refetch: refetchFindings } = useFirmwareFindings(auditId);
+  const { mitigations, loading: mitigationsLoading, error: mitigationsError, refetch: refetchMitigations } = useFirmwareMitigations(auditId);
+  const { sbom, loading: sbomLoading, error: sbomError, refetch: refetchSbom } = useFirmwareSbom(auditId);
   const {
     insights,
     loading: insightsLoading,
+    error: insightsError,
     regenerating: insightsRegenerating,
     regenerate: regenerateInsights,
     refetch: refetchInsights,
@@ -229,7 +232,7 @@ export default function FirmwareAuditDetailPage() {
       const newAudit = await firmwareService.launchAudit(audit.asset_id, audit.profile || 'deep');
       router.push(`/firmware/audits/${newAudit.id}`);
     } catch (err) {
-      console.error('Failed to rerun firmware audit:', err);
+      logger.error('Failed to rerun firmware audit', { auditId, assetId: audit?.asset_id, err });
     } finally {
       setReRunning(false);
     }
@@ -249,6 +252,15 @@ export default function FirmwareAuditDetailPage() {
   return (
     <div className="flex flex-col gap-4 sm:gap-5 w-full pb-16">
       {/* ── 1. Top Hero Header Card ────────────────────────────────────── */}
+      {auditError && (
+        <ErrorRetryBanner
+          error={auditError}
+          title="Failed to load firmware audit"
+          onRetry={refetchAudit}
+          retryLabel="Retry Loading Audit"
+        />
+      )}
+
       <FirmwareAuditHeader
         audit={audit}
         asset={asset}
@@ -300,26 +312,44 @@ export default function FirmwareAuditDetailPage() {
           )}
 
           {activeTab === 'insights' && (
-            <FirmwareAIInsightsView
-              insights={insights}
-              loading={insightsLoading}
-              regenerating={insightsRegenerating}
-              onRegenerate={regenerateInsights}
-              onOpenCopilot={(prompt) => {
-                setCopilotInitialPrompt(prompt);
-                setIsCopilotOpen(true);
-              }}
-            />
+            insightsError && !insights ? (
+              <ErrorRetryBanner
+                error={insightsError}
+                title="Failed to load AI security insights"
+                onRetry={refetchInsights}
+                retryLabel="Retry Loading Insights"
+              />
+            ) : (
+              <FirmwareAIInsightsView
+                insights={insights}
+                loading={insightsLoading}
+                regenerating={insightsRegenerating}
+                onRegenerate={regenerateInsights}
+                onOpenCopilot={(prompt) => {
+                  setCopilotInitialPrompt(prompt);
+                  setIsCopilotOpen(true);
+                }}
+              />
+            )
           )}
 
           {activeTab === 'findings' && (
-            <FirmwareFindingsList
-              findings={findings}
-              loading={findingsLoading}
-              initialSeverity={findingSeverity}
-              onSeverityChange={(sev) => updateTabUrl('findings', { severity: sev })}
-              onInspectFile={(path) => updateTabUrl('tree', { path })}
-            />
+            findingsError && findings.length === 0 ? (
+              <ErrorRetryBanner
+                error={findingsError}
+                title="Failed to load firmware findings"
+                onRetry={refetchFindings}
+                retryLabel="Retry Loading Findings"
+              />
+            ) : (
+              <FirmwareFindingsList
+                findings={findings}
+                loading={findingsLoading}
+                initialSeverity={findingSeverity}
+                onSeverityChange={(sev) => updateTabUrl('findings', { severity: sev })}
+                onInspectFile={(path) => updateTabUrl('tree', { path })}
+              />
+            )
           )}
 
           {activeTab === 'tree' && (
@@ -331,15 +361,42 @@ export default function FirmwareAuditDetailPage() {
           )}
 
           {activeTab === 'entropy' && (
-            <FirmwareEntropyChart entropyData={entropy} loading={entropyLoading} />
+            entropyError && !entropy ? (
+              <ErrorRetryBanner
+                error={entropyError}
+                title="Failed to load entropy analysis"
+                onRetry={refetchEntropy}
+                retryLabel="Retry Loading Entropy"
+              />
+            ) : (
+              <FirmwareEntropyChart entropyData={entropy} loading={entropyLoading} />
+            )
           )}
 
           {activeTab === 'mitigations' && (
-            <FirmwareMitigationsTable mitigations={mitigations} loading={mitigationsLoading} />
+            mitigationsError && mitigations.length === 0 ? (
+              <ErrorRetryBanner
+                error={mitigationsError}
+                title="Failed to load binary mitigations"
+                onRetry={refetchMitigations}
+                retryLabel="Retry Loading Mitigations"
+              />
+            ) : (
+              <FirmwareMitigationsTable mitigations={mitigations} loading={mitigationsLoading} />
+            )
           )}
 
           {activeTab === 'sbom' && (
-            <FirmwareSbomTable auditId={auditId} packages={sbom} loading={sbomLoading} />
+            sbomError && sbom.length === 0 ? (
+              <ErrorRetryBanner
+                error={sbomError}
+                title="Failed to load SBOM components"
+                onRetry={refetchSbom}
+                retryLabel="Retry Loading SBOM"
+              />
+            ) : (
+              <FirmwareSbomTable auditId={auditId} packages={sbom} loading={sbomLoading} />
+            )
           )}
 
           {activeTab === 'logs' && (

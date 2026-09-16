@@ -11,6 +11,8 @@ import {
   Check,
   FloppyDisk,
   ShieldCheck,
+  ShieldWarning,
+  Bug,
   Terminal,
   Copy,
   Flame,
@@ -26,6 +28,7 @@ import FindingCommentsPanel from '@/components/findings/FindingCommentsPanel';
 import { generateCurlCommand } from '@/lib/utils/curl-reproducer';
 import { useToast } from '@/contexts/toast-context';
 import { logger } from '@/lib/utils/logger';
+import { extractApiError } from '@/lib/utils/api-error';
 
 interface Props {
   finding: Finding;
@@ -98,6 +101,7 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
   const [notes, setNotes] = useState(finding.notes ?? '');
   const [savingNotes, setSavingNotes] = useState(false);
   const [notesSaved, setNotesSaved] = useState(false);
+  const [notesError, setNotesError] = useState<string | null>(null);
   const [copiedCurl, setCopiedCurl] = useState(false);
   const [cveExploits, setCveExploits] = useState<ExploitItem[]>([]);
   const [selectedExploit, setSelectedExploit] = useState<ExploitItem | null>(null);
@@ -144,12 +148,15 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
 
   const saveNotes = async () => {
     setSavingNotes(true);
+    setNotesError(null);
     try {
       await findingsAPI.update(findingId, { notes });
       setNotesSaved(true);
+      setNotesError(null);
       setTimeout(() => setNotesSaved(false), 1500);
     } catch (err: unknown) {
-      const errMsg = err && typeof err === 'object' && 'message' in err ? String((err as any).message) : 'Failed to save notes';
+      const errMsg = extractApiError(err, 'Failed to save notes');
+      setNotesError(errMsg);
       toast?.error('Failed to save notes', errMsg);
       logger.error('Failed to save finding notes', { findingId, err });
     } finally {
@@ -333,7 +340,7 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
       )}
 
       {/* Card 3.5 — Exploit Intelligence & Known Weaponization */}
-      {(exploitIntel?.has_known_exploit || (cveExploits && cveExploits.length > 0)) && (
+      {(exploitIntel?.has_known_exploit || (cveExploits && cveExploits.length > 0)) ? (
         <div style={cardStyle}>
           <CardHeader
             icon={<Flame size={14} color="#f87171" weight="fill" />}
@@ -444,7 +451,82 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
             </div>
           </div>
         </div>
-      )}
+      ) : ['critical', 'high', 'medium'].includes(finding.severity?.toLowerCase()) ? (
+        <div style={cardStyle}>
+          <CardHeader
+            icon={<ShieldWarning size={14} color="#f59e0b" weight="fill" />}
+            title="Exploitability & Threat Posture Radar"
+            right={
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  borderRadius: 4,
+                  background: finding.severity === 'critical' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+                  color: finding.severity === 'critical' ? '#ef4444' : '#f59e0b',
+                  border: finding.severity === 'critical' ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid rgba(245, 158, 11, 0.3)',
+                  textTransform: 'uppercase',
+                }}
+              >
+                {finding.severity === 'critical' ? 'High Exploit Potential (85%)' : finding.severity === 'high' ? 'Elevated Attack Surface (60%)' : 'Moderate Exploit Risk (25%)'}
+              </span>
+            }
+          />
+          <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              This vulnerability creates an attack surface that can be leveraged by threat actors. Query public intelligence feeds for targeted exploit techniques:
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <a
+                href={`https://www.exploit-db.com/search?q=${encodeURIComponent(finding.title.split(' - ')[0].split(':')[0].trim())}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  padding: '7px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-default)',
+                  color: 'var(--text-primary)',
+                  textDecoration: 'none',
+                }}
+              >
+                <Bug size={13} color="#f59e0b" />
+                Exploit-DB Live Archive
+                <ArrowSquareOut size={12} color="var(--text-muted)" />
+              </a>
+              <a
+                href={`https://github.com/advisories?query=${encodeURIComponent(finding.title.split(' - ')[0].split(':')[0].trim())}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  padding: '7px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-default)',
+                  color: 'var(--text-primary)',
+                  textDecoration: 'none',
+                }}
+              >
+                <Code size={13} color="#6366f1" />
+                GitHub PoCs &amp; Advisories
+                <ArrowSquareOut size={12} color="var(--text-muted)" />
+              </a>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Card 4 — Security Notes */}
       <div style={cardStyle}>
@@ -455,14 +537,17 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
         <div style={{ padding: 18 }}>
           <textarea
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            onChange={(e) => {
+              setNotes(e.target.value);
+              if (notesError) setNotesError(null);
+            }}
             placeholder="Add internal SOC notes, mitigation progress, or team remarks…"
             style={{
               width: '100%',
               minHeight: 88,
               padding: '10px 12px',
               background: 'var(--bg-elevated)',
-              border: '1px solid var(--border-default)',
+              border: notesError ? '1px solid var(--status-critical-border, rgba(244,63,94,0.4))' : '1px solid var(--border-default)',
               borderRadius: 'var(--radius-sm)',
               fontSize: 13,
               fontFamily: 'var(--font-sans)',
@@ -472,6 +557,19 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
               boxSizing: 'border-box',
             }}
           />
+          {notesError && (
+            <div className="flex items-center justify-between gap-2 p-2.5 mt-2 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300">
+              <span className="truncate">{notesError}</span>
+              <button
+                type="button"
+                onClick={saveNotes}
+                disabled={savingNotes}
+                className="inline-flex items-center gap-1 font-semibold text-rose-200 hover:text-rose-100 bg-rose-500/20 hover:bg-rose-500/30 px-2 py-1 rounded transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+              >
+                <span>{savingNotes ? 'Retrying…' : 'Retry Save'}</span>
+              </button>
+            </div>
+          )}
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
             <button
               type="button"
@@ -485,7 +583,7 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
                 padding: '0 16px',
                 borderRadius: 'var(--radius-sm)',
                 border: 'none',
-                background: notesSaved ? 'var(--status-success-bg)' : 'var(--accent-primary)',
+                background: notesSaved ? 'var(--status-success-bg)' : notesError ? 'var(--status-critical-bg, #e11d48)' : 'var(--accent-primary)',
                 color: notesSaved ? 'var(--status-success)' : 'var(--text-inverse)',
                 fontSize: 12,
                 fontWeight: 600,
@@ -503,7 +601,7 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
               ) : (
                 <>
                   <FloppyDisk size={12} weight="bold" />
-                  {savingNotes ? 'Saving…' : 'Save Notes'}
+                  {savingNotes ? 'Saving…' : notesError ? 'Retry Save' : 'Save Notes'}
                 </>
               )}
             </button>

@@ -14,6 +14,8 @@ import {
   Wrench,
 } from 'lucide-react';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
+import { extractApiError } from '@/lib/utils/api-error';
+import { logger } from '@/lib/utils/logger';
 
 export function StatusIndicator({
   status,
@@ -116,8 +118,10 @@ export function BulkScanHeader({
     setExportError(null);
     try {
       await bulkScansAPI.downloadExport(bulkId, fmt);
-    } catch {
-      setExportError(`Failed to export ${fmt.toUpperCase()}`);
+    } catch (err) {
+      const parsed = extractApiError(err, `Failed to export ${fmt.toUpperCase()}`);
+      logger.error('[BulkScanHeader] Export download failed', { bulkId, fmt, error: parsed });
+      setExportError(parsed);
     } finally {
       setExporting(null);
     }

@@ -285,7 +285,13 @@ export function FindingsTab({ targetId }: FindingsTabProps) {
             </div>
 
             {selected && (
-                <FindingDetailModal finding={selected} onClose={() => setSelected(null)} onStatusChange={handleStatusChange} />
+                <FindingDetailModal
+                    finding={selected}
+                    onClose={() => setSelected(null)}
+                    onStatusChange={handleStatusChange}
+                    findingsList={findings}
+                    onNavigateFinding={setSelected}
+                />
             )}
         </div>
     );

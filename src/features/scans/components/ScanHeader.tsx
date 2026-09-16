@@ -2,7 +2,7 @@
 // src/features/scans/components/ScanHeader.tsx
 
 import React from 'react';
-import { Trash2, RefreshCw, FileText, AlertTriangle } from 'lucide-react';
+import { Trash2, RefreshCw, FileText, AlertTriangle, CalendarClock } from 'lucide-react';
 import ScanStatusBadge from '@/components/scans/ScanStatusBadge';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Link from 'next/link';
@@ -27,14 +27,16 @@ interface Props {
     rescanError?:         string | null;
     onDismissRescanError?: () => void;
     hasReport?:           boolean;
+    durationSeconds?:     number | null;
     onCancelClick:        () => void;
+    onForceCancelClick?:  () => void;
     onDeleteClick:        () => void;
     onRescan:             () => void;
 }
 
 export default function ScanHeader({
     scanId, target, targetId, preset, tools, currentStatus,
-    cancelling, rescanning, rescanError, onDismissRescanError, hasReport, onCancelClick, onDeleteClick, onRescan,
+    cancelling, rescanning, rescanError, onDismissRescanError, hasReport, durationSeconds, onCancelClick, onForceCancelClick, onDeleteClick, onRescan,
 }: Props) {
     const [actionError, setActionError] = React.useState<string | null>(null);
 
@@ -60,7 +62,7 @@ export default function ScanHeader({
                         </h1>
                     )}
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                         {preset && preset !== 'custom' && (
                             <span className="px-2.5 py-1 rounded-full bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-xs font-bold text-[var(--accent-primary-text)] inline-flex items-center gap-1.5 shadow-2xs">
                                 <span>{PRESET_ICONS[preset] ?? '⚡'}</span>
@@ -68,11 +70,30 @@ export default function ScanHeader({
                             </span>
                         )}
                         <ScanStatusBadge status={currentStatus} />
+                        {durationSeconds != null && durationSeconds > 0 && isCompleted && (
+                            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)] shadow-2xs">
+                                {Math.floor(durationSeconds / 60) > 0
+                                    ? `${Math.floor(durationSeconds / 60)}m ${Math.round(durationSeconds % 60)}s`
+                                    : `${Math.round(durationSeconds)}s`}
+                            </span>
+                        )}
                     </div>
                 </div>
 
                 {/* Action buttons */}
                 <div className="scan-header-actions flex items-center gap-2 flex-wrap self-start md:self-auto">
+                    {currentStatus === 'cancelling' && onForceCancelClick && (
+                        <button
+                            type="button"
+                            onClick={onForceCancelClick}
+                            disabled={cancelling}
+                            className="inline-flex items-center justify-center gap-1.5 h-9 px-3 text-xs font-bold rounded-xl border border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical)] hover:text-white transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                            title="Force stop stuck scan"
+                        >
+                            {cancelling ? 'Stopping...' : '⚡ Force Stop'}
+                        </button>
+                    )}
+
                     {(currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing') && (
                         <button
                             type="button"
@@ -87,12 +108,24 @@ export default function ScanHeader({
                     <button
                         type="button"
                         onClick={onDeleteClick}
-                        disabled={currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing' || currentStatus === 'cancelling'}
+                        disabled={currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing'}
                         className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--sev-critical-bg)] hover:border-[var(--sev-critical-border)] text-[var(--text-secondary)] hover:text-[var(--sev-critical-text)] transition-all cursor-pointer shadow-2xs disabled:opacity-40"
                     >
                         <Trash2 size={13} />
                         <span>Delete</span>
                     </button>
+
+                    {/* Schedule Recurring Scan quick link */}
+                    {isCompleted && target && (
+                        <Link
+                            href={`/dashboard/scheduled-scans/new?target=${encodeURIComponent(target)}&tools=${encodeURIComponent(tools.join(','))}`}
+                            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all no-underline shadow-2xs"
+                            title="Schedule automated recurring scans for this target"
+                        >
+                            <CalendarClock size={13} />
+                            <span className="hidden sm:inline">Schedule</span>
+                        </Link>
+                    )}
 
                     {(isCompleted || isCancelledOrFailed) && target && (
                         <button

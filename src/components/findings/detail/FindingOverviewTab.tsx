@@ -1,119 +1,535 @@
 'use client';
+// src/components/findings/detail/FindingOverviewTab.tsx
+// 2-Column Responsive Finding Overview Layout matching the new design specification
 
-import React from 'react';
-import { Tag, Info, Sparkle } from '@phosphor-icons/react';
-import type { Finding } from '@/features/findings/services/findings.service';
-import { AIAnalysisPanel } from '@/components/investigation/AIAnalysisPanel';
-import { FindingSection } from './FindingCopyButton';
-import { FindingMetaChips } from './FindingMetaChips';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import {
+  FileText,
+  ShieldCheck,
+  CheckCircle2,
+  ExternalLink,
+  Tag as TagIcon,
+  Layers,
+  Sparkles,
+  Copy,
+  Check,
+  RotateCcw,
+  Loader2,
+} from 'lucide-react';
+import type { Finding, RemediationResult } from '@/features/findings/services/findings.service';
+import { formatDate, findingsAPI } from '@/features/findings/services/findings.service';
+import { getToolDisplayName } from '@/lib/config/tools';
+import { extractReferencesAndResources } from './finding-references';
+
+interface Props {
+  finding: Finding;
+  existingRemediation?: RemediationResult | null;
+  currentStatus?: Finding['status'];
+  onStatusChange?: (status: Finding['status']) => void;
+  updating?: boolean;
+  onOpenRemediationTab?: () => void;
+}
+
+const STATUS_OPTIONS: { value: Finding['status']; label: string }[] = [
+  { value: 'open', label: 'Open' },
+  { value: 'fixed', label: 'Fixed' },
+  { value: 'accepted_risk', label: 'Accepted Risk' },
+  { value: 'false_positive', label: 'False Positive' },
+];
 
 export function FindingOverviewTab({
   finding,
   existingRemediation,
-  hasRemediationLoaded,
-}: {
-  finding: Finding;
-  existingRemediation: any;
-  hasRemediationLoaded: boolean;
-}) {
+  currentStatus = finding.status,
+  onStatusChange,
+  updating = false,
+  onOpenRemediationTab,
+}: Props) {
   const cleanDescription = (finding.description || '').trim();
 
-  const hasSecurityIds = Boolean(
-    (finding.cve_ids || []).some((c) => Boolean(c && typeof c === 'string' && c.trim().length > 0)) ||
-    (finding.cvss_score != null && !isNaN(Number(finding.cvss_score))) ||
-    (finding.cwe_id && typeof finding.cwe_id === 'string' && finding.cwe_id.trim().length > 0) ||
-    (finding.owasp_category && typeof finding.owasp_category === 'string' && finding.owasp_category.trim().length > 0) ||
-    (finding.cvss_vector && typeof finding.cvss_vector === 'string' && finding.cvss_vector.trim().length > 0)
+  // AI Streaming Remediation State
+  const [liveRemediation, setLiveRemediation] = useState<RemediationResult | null>(existingRemediation || null);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [streamError, setStreamError] = useState<string | null>(null);
+  const [copiedSteps, setCopiedSteps] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Sync remediation when navigating between findings (React official pattern)
+  const [prevFindingId, setPrevFindingId] = useState(finding.id);
+  if (finding.id !== prevFindingId) {
+    setPrevFindingId(finding.id);
+    setLiveRemediation(existingRemediation || null);
+    setIsStreaming(false);
+    setStreamError(null);
+  }
+
+  // Abort any in-flight stream when finding changes or component unmounts
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
+    };
+  }, [finding.id]);
+
+  // Trigger on-demand AI Remediation Stream
+  const handleGenerateAiRemediation = useCallback(async (force = false) => {
+    if (isStreaming) return;
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setIsStreaming(true);
+    setStreamError(null);
+
+    try {
+      await findingsAPI.streamRemediation(
+        finding.id,
+        {
+          onComplete: (rem) => {
+            if (controller.signal.aborted) return;
+            setLiveRemediation(rem as RemediationResult);
+            setIsStreaming(false);
+          },
+          onError: async (errMsg) => {
+            if (controller.signal.aborted) return;
+            try {
+              const fallbackRem = await findingsAPI.getRemediation(finding.id);
+              if (!controller.signal.aborted && fallbackRem) {
+                setLiveRemediation(fallbackRem as RemediationResult);
+                setIsStreaming(false);
+                return;
+              }
+            } catch {
+              // fallback failed
+            }
+            setStreamError(errMsg);
+            setIsStreaming(false);
+          },
+        },
+        controller.signal,
+        { force }
+      );
+    } catch (err: unknown) {
+      if (!controller.signal.aborted && (err as Error)?.name !== 'AbortError') {
+        try {
+          const fallbackRem = await findingsAPI.getRemediation(finding.id);
+          if (!controller.signal.aborted && fallbackRem) {
+            setLiveRemediation(fallbackRem as RemediationResult);
+            setIsStreaming(false);
+            return;
+          }
+        } catch {
+          // ignore
+        }
+        setStreamError((err as Error)?.message || 'Failed to stream remediation');
+      }
+      setIsStreaming(false);
+    }
+  }, [finding.id, isStreaming]);
+
+  // Extract structured mitigation steps from live or existing remediation
+  const activeRemediation = liveRemediation || existingRemediation;
+  const hasRemediation = Boolean(
+    activeRemediation && (
+      activeRemediation.what_it_means ||
+      (activeRemediation.steps && activeRemediation.steps.length > 0) ||
+      activeRemediation.verify ||
+      activeRemediation.text
+    )
   );
 
+  const mitigationSteps = useMemo<string[]>(() => {
+    if (activeRemediation?.steps && Array.isArray(activeRemediation.steps)) {
+      const valid = (activeRemediation.steps as string[]).filter((s: string): s is string => typeof s === 'string' && s.trim().length > 0);
+      if (valid.length > 0) return valid;
+    }
+    if (activeRemediation?.text && typeof activeRemediation.text === 'string' && activeRemediation.text.trim()) {
+      const lines = activeRemediation.text.split('\n').map((l: string) => l.trim()).filter((l: string) => l.length > 0);
+      if (lines.length > 0) return lines;
+    }
+    if (activeRemediation?.what_it_means && typeof activeRemediation.what_it_means === 'string' && activeRemediation.what_it_means.trim()) {
+      return [activeRemediation.what_it_means.trim()];
+    }
+    return [
+      `Review server configuration and enforcement settings for ${getToolDisplayName(finding.tool)}.`,
+      'Apply standard least-privilege defense headers and authentication policies.',
+      'Re-scan target to verify remediation effectiveness.',
+    ];
+  }, [activeRemediation, finding.tool]);
+
+  // Copy all steps helper
+  const handleCopySteps = async () => {
+    const textToCopy = mitigationSteps.map((s: string, idx: number) => `${idx + 1}. ${s}`).join('\n');
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(textToCopy);
+        setCopiedSteps(true);
+        setTimeout(() => setCopiedSteps(false), 2000);
+      }
+    } catch {
+      // ignore clipboard error
+    }
+  };
+
+  // Copy individual field helper
+  const handleCopyField = async (fieldName: string, value: string) => {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        setCopiedField(fieldName);
+        setTimeout(() => setCopiedField(null), 1500);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  // Extract external reference links
+  const references = useMemo(() => extractReferencesAndResources(finding), [finding]);
+
+  // Build tags list
+  const tags = useMemo(() => {
+    const list: string[] = [];
+    if (finding.tool) list.push(finding.tool.toLowerCase());
+    if (finding.owasp_category) list.push(finding.owasp_category.split(':')[0].toLowerCase());
+    if (finding.cwe_id) list.push(finding.cwe_id.toLowerCase());
+    if (Array.isArray(finding.cve_ids)) {
+      finding.cve_ids.forEach((c) => {
+        if (c && typeof c === 'string' && c.trim()) list.push(c.trim().toLowerCase());
+      });
+    }
+    if (Array.isArray(finding.compliance_tags)) {
+      finding.compliance_tags.forEach((t) => {
+        if (t?.name) list.push(t.name.toLowerCase());
+      });
+    }
+    return Array.from(new Set(list));
+  }, [finding]);
+
+  // Technical metadata
+  const target = finding.target || finding.scan_info?.target || '–';
+  const toolName = getToolDisplayName(finding.tool);
+  const meta = (finding.meta_info || {}) as Record<string, unknown>;
+  const rawPort = meta.port != null ? meta.port : (meta.ports != null ? meta.ports : (meta.endpoint ? 'HTTP(S)' : null));
+  const portFormatted = Array.isArray(rawPort) ? rawPort.join(', ') : rawPort != null ? String(rawPort) : null;
+  const rawProtocol = meta.protocol || meta.scheme || (meta.url ? 'HTTPS' : null);
+  const protocolFormatted = rawProtocol ? String(rawProtocol).toUpperCase() : null;
+
   return (
-    <>
-      {/* 1. Integrated Vulnerability Context Card (Description + Identifiers) */}
-      {(cleanDescription.length > 0 || hasSecurityIds) && (
-        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 shadow-2xs flex flex-col gap-3">
-          {/* Top bar with Identifiers */}
-          {hasSecurityIds && (
-            <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-[var(--border-subtle)] flex-wrap">
-              <div className="flex items-center gap-1.5 text-[var(--text-muted)]">
-                <Tag size={13} weight="bold" />
-                <span className="text-[10px] font-bold uppercase tracking-wider">Security Metrics &amp; IDs</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <FindingMetaChips finding={finding} inline />
-              </div>
-            </div>
-          )}
-
-          {/* Description */}
-          {cleanDescription.length > 0 && (
-            <div>
-              <div className="flex items-center gap-1.5 mb-1.5 text-[var(--text-muted)]">
-                <Info size={13} weight="bold" />
-                <span className="text-[10px] font-bold uppercase tracking-wider">Vulnerability Overview</span>
-              </div>
-              <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--text-primary)] m-0 whitespace-pre-wrap">
-                {cleanDescription}
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 2. AI Remediation Fix Plan (Scrollable Container) */}
-      <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--bg-card)] shadow-2xs overflow-hidden flex flex-col">
-        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[var(--accent-border)] bg-[color-mix(in_srgb,var(--accent-primary)_4%,transparent)] flex-shrink-0">
-          <Sparkle size={14} weight="fill" className="text-[var(--accent-primary)]" />
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            AI Remediation &amp; Fix Plan
-          </span>
-          <span className="ml-auto text-[10px] font-mono text-[var(--text-muted)] flex items-center gap-1.5 font-medium">
-            {hasRemediationLoaded ? (
-              <span className="inline-flex items-center gap-1 text-[var(--status-success)] font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)]" />
-                Analysis Ready
-              </span>
-            ) : (
-              'On-Demand · Zero-Token'
-            )}
-          </span>
-        </div>
-        <div
-          className="px-4 py-4 overflow-y-auto max-h-[320px] sm:max-h-[380px] overscroll-contain"
-          style={{
-            scrollbarWidth: 'thin',
-            scrollbarColor: 'var(--border-default) transparent',
-          }}
-        >
-          <AIAnalysisPanel findingId={finding.id} initialData={existingRemediation} compact />
-        </div>
-      </div>
-
-      {/* 3. Analyst Notes */}
-      {finding.notes && (
-        <FindingSection icon={<Info size={14} />} title="Analyst Notes">
-          <p className="text-xs sm:text-[13px] leading-relaxed m-0 text-[var(--text-secondary)] whitespace-pre-wrap">
-            {finding.notes}
+    <div className="flex flex-col lg:grid lg:grid-cols-12 gap-5">
+      {/* ── LEFT COLUMN: Description, Mitigations & External Links (col-span-7) ── */}
+      <div className="lg:col-span-7 flex flex-col gap-4">
+        {/* 1. Description Card */}
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-2xs flex flex-col gap-2.5">
+          <div className="flex items-center gap-2 text-[var(--text-primary)]">
+            <FileText size={16} className="text-indigo-400" />
+            <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider m-0 text-[var(--text-primary)]">
+              Description
+            </h3>
+          </div>
+          <p className="text-xs sm:text-[13.5px] leading-relaxed text-[var(--text-secondary)] m-0 whitespace-pre-wrap">
+            {cleanDescription || 'No detailed vulnerability description provided for this finding.'}
           </p>
-        </FindingSection>
-      )}
+        </div>
 
-      {/* 4. Compliance Frameworks */}
-      {finding.compliance_tags && finding.compliance_tags.length > 0 && (
-        <FindingSection icon={<Tag size={14} />} title="Compliance Frameworks">
-          <div className="flex flex-wrap gap-2">
-            {finding.compliance_tags.map((tag, i) => (
-              <span
-                key={i}
-                className="px-2.5 py-1 text-xs font-semibold rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]"
-                title={tag.title || tag.name}
+        {/* 2. Recommended Mitigations Summary Card */}
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-2xs flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 text-[var(--text-primary)]">
+              <ShieldCheck size={16} className="text-emerald-400" />
+              <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider m-0 text-[var(--text-primary)]">
+                Recommended Mitigations
+              </h3>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {hasRemediation && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                  <Sparkles size={11} className="text-emerald-400" /> {activeRemediation?.model ? `AI Fix (${activeRemediation.model})` : 'AI Verified'}
+                </span>
+              )}
+
+              <button
+                type="button"
+                onClick={handleCopySteps}
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] rounded-md transition-all cursor-pointer shadow-2xs"
+                title="Copy all mitigation steps to clipboard"
               >
-                {tag.framework && <span className="opacity-60 mr-1">{tag.framework}·</span>}
-                {tag.name}
-              </span>
+                {copiedSteps ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                <span>{copiedSteps ? 'Copied Steps' : 'Copy All'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleGenerateAiRemediation(true)}
+                disabled={isStreaming}
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] hover:border-[var(--border-strong)] disabled:opacity-50 disabled:cursor-not-allowed rounded-md transition-all cursor-pointer shadow-2xs"
+                title="Re-analyze with LLM to generate fresh remediation steps"
+              >
+                {isStreaming ? (
+                  <Loader2 size={12} className="animate-spin text-emerald-400" />
+                ) : (
+                  <RotateCcw size={12} className="text-[var(--text-secondary)]" />
+                )}
+                <span>{isStreaming ? 'Generating...' : hasRemediation ? 'Re-analyze' : 'Generate AI Fix'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* AI Explanation / Context if available */}
+          {activeRemediation?.what_it_means && (
+            <div className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] leading-relaxed">
+              <span className="font-semibold text-[var(--text-primary)] block mb-1">Impact Overview:</span>
+              {activeRemediation.what_it_means}
+            </div>
+          )}
+
+          {/* Quick Steps List */}
+          <div className="flex flex-col gap-2.5">
+            {mitigationSteps.slice(0, 3).map((step: string, i: number) => (
+              <div key={i} className="flex items-start gap-2.5 text-xs sm:text-[13px] leading-relaxed">
+                <CheckCircle2
+                  size={16}
+                  className="text-emerald-500 shrink-0 mt-0.5"
+                  strokeWidth={2.2}
+                />
+                <span className="text-[var(--text-primary)]">{step}</span>
+              </div>
             ))}
           </div>
-        </FindingSection>
-      )}
-    </>
+
+          {/* Direct CTA link to full dedicated AI Fix Tab */}
+          {onOpenRemediationTab && (
+            <div className="mt-1 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3 bg-[var(--bg-elevated)] -mx-4 -mb-4 sm:-mx-5 sm:-mb-5 p-3 sm:p-4 rounded-b-xl border-t border-[var(--border-default)]">
+              <div className="flex items-center gap-2">
+                <Sparkles size={14} className="text-emerald-400 shrink-0" />
+                <span className="text-xs text-[var(--text-secondary)] font-medium">
+                  {hasRemediation
+                    ? 'Complete multi-step configuration guide, DNS scripts & verification commands available.'
+                    : 'Generate complete configuration playbooks, scripts & test vectors with AI.'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenRemediationTab}
+                className="px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
+              >
+                {hasRemediation ? 'Open Full Playbook ↗' : 'Generate Full Fix ↗'}
+              </button>
+            </div>
+          )}
+
+          {streamError && (
+            <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-400">
+              {streamError}
+            </div>
+          )}
+        </div>
+
+        {/* 3. Related External Resources */}
+        {references.length > 0 && (
+          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-2xs flex flex-col gap-3">
+            <div className="flex items-center gap-2 text-[var(--text-primary)]">
+              <Layers size={16} className="text-sky-400" />
+              <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider m-0 text-[var(--text-primary)]">
+                Related External Resources
+              </h3>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {references.slice(0, 6).map((ref) => (
+                <a
+                  key={ref.id}
+                  href={ref.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] text-[var(--text-primary)] hover:border-[var(--accent-border)] transition-all no-underline shadow-2xs"
+                >
+                  <span className="text-indigo-400 font-mono text-[11px] font-bold">{ref.badge}</span>
+                  <ExternalLink size={12} className="text-[var(--text-muted)]" />
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ── RIGHT COLUMN: Technical Details & Tags (col-span-5) ──────── */}
+      <div className="lg:col-span-5 flex flex-col gap-4">
+        {/* 1. Technical Details Table Card */}
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-2xs flex flex-col gap-3">
+          <div className="flex items-center gap-2 text-[var(--text-primary)] pb-2 border-b border-[var(--border-subtle)]">
+            <TagIcon size={15} className="text-indigo-400" />
+            <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider m-0 text-[var(--text-primary)]">
+              Technical Details
+            </h3>
+          </div>
+
+          <div className="flex flex-col divide-y divide-[var(--border-subtle)] text-xs">
+            {/* Affected Asset with Copy */}
+            <div className="py-2.5 flex items-center justify-between gap-3">
+              <span className="text-[var(--text-muted)] font-medium shrink-0">Affected Asset</span>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="font-mono font-semibold text-[var(--text-primary)] truncate max-w-[180px]" title={target}>
+                  {target}
+                </span>
+                {target !== '–' && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopyField('target', target)}
+                    className="size-5 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-all cursor-pointer shrink-0"
+                    title="Copy target asset"
+                  >
+                    {copiedField === 'target' ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Service / Scanner Module */}
+            <div className="py-2.5 flex items-center justify-between gap-3">
+              <span className="text-[var(--text-muted)] font-medium shrink-0">Service / Module</span>
+              <span className="font-semibold text-[var(--text-primary)] px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+                {toolName}
+              </span>
+            </div>
+
+            {/* Protocol */}
+            {protocolFormatted && (
+              <div className="py-2.5 flex items-center justify-between gap-3">
+                <span className="text-[var(--text-muted)] font-medium shrink-0">Protocol</span>
+                <span className="font-mono font-semibold text-[var(--text-primary)]">{protocolFormatted}</span>
+              </div>
+            )}
+
+            {/* Port */}
+            {portFormatted && (
+              <div className="py-2.5 flex items-center justify-between gap-3">
+                <span className="text-[var(--text-muted)] font-medium shrink-0">Port</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono font-semibold text-[var(--text-primary)]">{portFormatted}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyField('port', portFormatted)}
+                    className="size-5 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-all cursor-pointer"
+                    title="Copy port"
+                  >
+                    {copiedField === 'port' ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* OWASP Category */}
+            {finding.owasp_category && (
+              <div className="py-2.5 flex items-center justify-between gap-3">
+                <span className="text-[var(--text-muted)] font-medium shrink-0">OWASP</span>
+                <span className="font-mono font-bold text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] px-2 py-0.5 rounded border border-[var(--accent-border)]">
+                  {finding.owasp_category.split(':')[0]}
+                </span>
+              </div>
+            )}
+
+            {/* CWE ID */}
+            {finding.cwe_id && (
+              <div className="py-2.5 flex items-center justify-between gap-3">
+                <span className="text-[var(--text-muted)] font-medium shrink-0">CWE ID</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono font-semibold text-[var(--text-primary)]">
+                    {finding.cwe_id.toUpperCase().startsWith('CWE-') ? finding.cwe_id.toUpperCase() : `CWE-${finding.cwe_id}`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyField('cwe', finding.cwe_id!)}
+                    className="size-5 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-all cursor-pointer"
+                    title="Copy CWE ID"
+                  >
+                    {copiedField === 'cwe' ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* CVSS Score */}
+            {finding.cvss_score != null && finding.cvss_score > 0 && (
+              <div className="py-2.5 flex items-center justify-between gap-3">
+                <span className="text-[var(--text-muted)] font-medium shrink-0">CVSS Score</span>
+                <span className="font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                  {Number(finding.cvss_score).toFixed(1)}
+                </span>
+              </div>
+            )}
+
+            {/* First Seen & Occurrences */}
+            <div className="py-2.5 flex items-center justify-between gap-3">
+              <span className="text-[var(--text-muted)] font-medium shrink-0">First Seen</span>
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-[var(--text-secondary)]">
+                  {formatDate(finding.first_seen || finding.created_at)}
+                </span>
+                {finding.occurrence_count > 1 && (
+                  <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                    ×{finding.occurrence_count}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Dynamic Status Dropdown Selector */}
+            <div className="py-2.5 flex items-center justify-between gap-3">
+              <span className="text-[var(--text-muted)] font-medium shrink-0">Status</span>
+              {onStatusChange ? (
+                <div className="relative">
+                  <select
+                    value={currentStatus}
+                    onChange={(e) => onStatusChange(e.target.value as Finding['status'])}
+                    disabled={updating}
+                    className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
+                  >
+                    {STATUS_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <span className="font-semibold capitalize text-[var(--text-primary)]">
+                  {(currentStatus || 'open').replace('_', ' ')}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* 2. Security Tags Card */}
+        {tags.length > 0 && (
+          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-2xs flex flex-col gap-3">
+            <div className="flex items-center gap-2 text-[var(--text-primary)]">
+              <TagIcon size={15} className="text-[var(--text-muted)]" />
+              <h3 className="text-xs font-bold uppercase tracking-wider m-0 text-[var(--text-muted)]">
+                Tags &amp; Taxonomy
+              </h3>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="px-2.5 py-1 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-secondary)] font-medium hover:border-[var(--accent-border)] transition-all cursor-default"
+                >
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

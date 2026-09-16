@@ -15,6 +15,8 @@ import { firmwareService } from '@/features/firmware/services/firmware.service';
 import type { FirmwareAsset } from '@/features/firmware/types';
 import { useToast } from '@/contexts/toast-context';
 import { logger } from '@/lib/utils/logger';
+import { extractApiError } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import {
   ShieldCheck,
   Cpu,
@@ -32,6 +34,7 @@ export default function FirmwareDashboardPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [assetToDelete, setAssetToDelete] = useState<FirmwareAsset | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const { stats, loading: statsLoading, error: statsError, refetch: refetchStats } = useFirmwareStats();
   const { assets, loading: assetsLoading, error: assetsError, refetch: refetchAssets } = useFirmwareAssets();
 
@@ -51,7 +54,7 @@ export default function FirmwareDashboardPage() {
         handleRefresh();
       }
     } catch (err: unknown) {
-      const errMsg = err && typeof err === 'object' && 'message' in err ? String((err as any).message) : 'Failed to launch audit';
+      const errMsg = extractApiError(err, 'Failed to launch firmware audit');
       toast?.error('Audit Launch Failed', errMsg);
       logger.error('Failed to launch firmware audit', { assetId, err });
     }
@@ -60,18 +63,21 @@ export default function FirmwareDashboardPage() {
   const handlePromptDelete = (assetId: string) => {
     const target = assets.find((a) => a.id === assetId) || { id: assetId, filename: 'firmware.bin' } as FirmwareAsset;
     setAssetToDelete(target);
+    setDeleteError(null);
   };
 
   const handleConfirmDelete = async () => {
     if (!assetToDelete) return;
     try {
       setIsDeleting(true);
+      setDeleteError(null);
       await firmwareService.deleteAsset(assetToDelete.id);
       toast?.success('Asset Deleted', `Successfully deleted ${assetToDelete.filename}`);
       setAssetToDelete(null);
       handleRefresh();
     } catch (err: unknown) {
-      const errMsg = err && typeof err === 'object' && 'message' in err ? String((err as any).message) : 'Failed to delete asset';
+      const errMsg = extractApiError(err, 'Failed to delete firmware asset');
+      setDeleteError(errMsg);
       toast?.error('Delete Failed', errMsg);
       logger.error('Failed to delete firmware asset', { assetId: assetToDelete.id, err });
     } finally {
@@ -111,7 +117,16 @@ export default function FirmwareDashboardPage() {
       </div>
 
       {/* ── 3. Posture & Telemetry Cards (Admin Health Style) ─────────── */}
-      <FirmwareKpiCards stats={stats} loading={statsLoading} />
+      {statsError ? (
+        <ErrorRetryBanner
+          error={statsError}
+          title="Failed to load fleet posture metrics"
+          onRetry={refetchStats}
+          retryLabel="Retry Loading Metrics"
+        />
+      ) : (
+        <FirmwareKpiCards stats={stats} loading={statsLoading} />
+      )}
 
       {/* ── 3b. Fleet Grade Distribution Strip ─────────────────────────── */}
       {stats && (
@@ -269,16 +284,12 @@ export default function FirmwareDashboardPage() {
         </div>
 
         {assetsError ? (
-          <div className="p-8 rounded-2xl border border-rose-500/20 bg-rose-500/10 text-center space-y-3">
-            <p className="text-xs text-rose-300 font-medium m-0">{assetsError}</p>
-            <button
-              type="button"
-              onClick={refetchAssets}
-              className="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/20 hover:bg-rose-500/30 text-xs font-semibold text-rose-200 transition-colors cursor-pointer"
-            >
-              Retry Loading Firmware Images
-            </button>
-          </div>
+          <ErrorRetryBanner
+            error={assetsError}
+            title="Failed to load firmware inventory"
+            onRetry={handleRefresh}
+            retryLabel="Retry Loading Firmware Images"
+          />
         ) : (
           <FirmwareAssetTable
             assets={assets}
@@ -298,9 +309,10 @@ export default function FirmwareDashboardPage() {
 
       <FirmwareConfirmModal
         open={!!assetToDelete}
-        onClose={() => setAssetToDelete(null)}
+        onClose={() => { setAssetToDelete(null); setDeleteError(null); }}
         onConfirm={handleConfirmDelete}
         isPending={isDeleting}
+        error={deleteError}
         title="Delete Firmware Binary & Audits"
         description="Permanently delete this firmware image from the secure vault. All associated rootfs workspaces, checksec mitigations, CVE SBOM records, and compliance evaluation findings will also be purged."
         itemName={assetToDelete?.original_filename || assetToDelete?.filename}
@@ -311,5 +323,3 @@ export default function FirmwareDashboardPage() {
     </div>
   );
 }
-
-

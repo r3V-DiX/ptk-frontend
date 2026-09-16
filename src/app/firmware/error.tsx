@@ -13,7 +13,7 @@ export default function FirmwareErrorBoundary({
   reset: () => void;
 }) {
   useEffect(() => {
-    logger.error('[FirmwareSectionError]', error);
+    logger.error('[FirmwareSectionError]', error, { digest: error.digest });
   }, [error]);
 
   return (

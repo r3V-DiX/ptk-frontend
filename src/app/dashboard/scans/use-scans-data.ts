@@ -8,6 +8,7 @@ import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service'
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/contexts/toast-context';
 import { logger } from '@/lib/utils/logger';
+import { extractApiError } from '@/lib/utils/api-error';
 import { useEntitlement, useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import {
   isActiveStatus,
@@ -58,6 +59,7 @@ export function useScansData() {
 
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const prevStatuses = useRef<Record<string, string>>({});
+  const consecutivePollFailures = useRef<number>(0);
   const { success, error: toastError } = useToast();
   const { isEntitled: canBulk } = useEntitlement('bulk_scans');
   const { data: policy } = useOrganizationPolicy();
@@ -114,8 +116,10 @@ export function useScansData() {
       for (const s of sItems) snapshot[s.id] = s.status;
       for (const b of bItems) snapshot[b.id] = b.status;
       prevStatuses.current = snapshot;
-    } catch {
-      setLoadError('Failed to load scans. Check your connection and try again.');
+    } catch (err: unknown) {
+      const errMsg = extractApiError(err, 'Failed to load scans. Check your connection and try again.');
+      setLoadError(errMsg);
+      logger.error('[ScansData] Failed to fetch initial scans', { err });
     } finally {
       setLoading(false);
     }
@@ -198,15 +202,23 @@ export function useScansData() {
       if (freshBulks.length > 0) {
         setBulks((prev) => mergeInto(prev, freshBulks));
       }
+      consecutivePollFailures.current = 0;
     } catch (err) {
-      logger.warn('[ScansData] Polling update failed', { err });
+      consecutivePollFailures.current += 1;
+      logger.warn('[ScansData] Polling update failed', {
+        consecutiveFailures: consecutivePollFailures.current,
+        err,
+      });
     }
   }, [success, toastError, canBulk]);
 
   useEffect(() => {
     const hasActive = singles.some((s) => isActiveStatus(s.status)) || bulks.some((b) => isActiveStatus(b.status));
+    const isBackingOff = consecutivePollFailures.current >= 3;
+    const intervalMs = hasActive ? (isBackingOff ? 12000 : 4000) : 20000;
+
     if (pollRef.current) clearInterval(pollRef.current);
-    pollRef.current = setInterval(pollLatest, hasActive ? 4000 : 20000);
+    pollRef.current = setInterval(pollLatest, intervalMs);
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
     };

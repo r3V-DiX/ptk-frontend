@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Package, Info } from 'lucide-react';
+import { Package, Info, AlertTriangle } from 'lucide-react';
 import {
   FirmwareSbomTable,
   AuditSelector,
@@ -9,6 +9,8 @@ import {
   FirmwareUploadModal,
 } from '@/features/firmware/components';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
+import { extractApiError } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import type { FirmwareAudit, FirmwareAsset, FirmwareSBOMPackage } from '@/features/firmware/types';
 
 export default function SbomPage() {
@@ -18,6 +20,7 @@ export default function SbomPage() {
   const [packages, setPackages] = useState<FirmwareSBOMPackage[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [sbomError, setSbomError] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
 
   const loadData = useCallback(() => {
@@ -40,7 +43,7 @@ export default function SbomPage() {
         setAudits([]);
         setAssets([]);
         setSelectedAuditId('');
-        setLoadError(err?.message || 'Failed to load software bill of materials (SBOM). Please try again.');
+        setLoadError(extractApiError(err, 'Failed to load software bill of materials (SBOM). Please try again.'));
       })
       .finally(() => {
         setLoading(false);
@@ -51,24 +54,30 @@ export default function SbomPage() {
     loadData();
   }, [loadData]);
 
-  useEffect(() => {
+  const loadSbom = useCallback(() => {
     if (!selectedAuditId) {
       setPackages([]);
       return;
     }
     setLoading(true);
+    setSbomError(null);
     firmwareService
       .getSbom(selectedAuditId)
       .then((res) => {
         setPackages(res);
       })
-      .catch(() => {
+      .catch((err) => {
         setPackages([]);
+        setSbomError(extractApiError(err, 'Failed to load SBOM components for this audit. Please try again.'));
       })
       .finally(() => {
         setLoading(false);
       });
   }, [selectedAuditId]);
+
+  useEffect(() => {
+    loadSbom();
+  }, [loadSbom]);
 
   return (
     <div className="flex flex-col gap-6 w-full pb-20">
@@ -113,16 +122,19 @@ export default function SbomPage() {
 
       {/* Table Section, Error State or Empty State */}
       {loadError ? (
-        <div className="p-8 rounded-2xl border border-rose-500/20 bg-rose-500/10 text-center space-y-3">
-          <p className="text-xs text-rose-300 font-medium m-0">{loadError}</p>
-          <button
-            type="button"
-            onClick={loadData}
-            className="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/20 hover:bg-rose-500/30 text-xs font-semibold text-rose-200 transition-colors cursor-pointer"
-          >
-            Retry Loading SBOM
-          </button>
-        </div>
+        <ErrorRetryBanner
+          error={loadError}
+          title="Failed to load firmware audits"
+          onRetry={loadData}
+          retryLabel="Retry Loading Audits"
+        />
+      ) : sbomError ? (
+        <ErrorRetryBanner
+          error={sbomError}
+          title="Failed to load SBOM components"
+          onRetry={loadSbom}
+          retryLabel="Retry Loading SBOM"
+        />
       ) : selectedAuditId ? (
         <FirmwareSbomTable auditId={selectedAuditId} packages={packages} loading={loading} />
       ) : loading ? (

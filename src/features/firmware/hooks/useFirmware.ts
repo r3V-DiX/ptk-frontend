@@ -7,6 +7,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useWebSocket } from '@/contexts/websocket-context';
 import { logger } from '@/lib/utils/logger';
+import { extractApiError } from '@/lib/utils/api-error';
 import { firmwareService } from '../services/firmware.service';
 import type {
   FirmwareAsset,
@@ -31,11 +32,12 @@ export function useFirmwareStats() {
   const fetchStats = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       const data = await firmwareService.getStats();
       setStats(data);
       setError(null);
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || 'Failed to load stats');
+    } catch (err: unknown) {
+      setError(extractApiError(err, 'Failed to load firmware stats.'));
     } finally {
       setLoading(false);
     }
@@ -56,11 +58,12 @@ export function useFirmwareAssets(filters?: { vendor?: string; architecture?: st
   const fetchAssets = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       const data = await firmwareService.listAssets(filters);
       setAssets(data);
       setError(null);
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || 'Failed to load firmware assets');
+    } catch (err: unknown) {
+      setError(extractApiError(err, 'Failed to load firmware assets.'));
     } finally {
       setLoading(false);
     }
@@ -88,8 +91,8 @@ export function useFirmwareAudit(auditId?: string, options: { poll?: boolean; st
       const data = await firmwareService.getAudit(auditId);
       setAudit(data);
       setError(null);
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || 'Failed to load audit');
+    } catch (err: unknown) {
+      setError(extractApiError(err, 'Failed to load firmware audit.'));
     } finally {
       setLoading(false);
     }
@@ -143,14 +146,18 @@ export function useFirmwareAudit(auditId?: string, options: { poll?: boolean; st
           try {
             const snapshot = JSON.parse(event.data);
             setAudit((prev) => (prev ? { ...prev, ...snapshot } : snapshot));
-          } catch {}
+          } catch (err) {
+            logger.warn('[Firmware] Failed to parse SSE snapshot frame', { auditId, err });
+          }
         });
 
         eventSource.addEventListener('stage_change', (event: MessageEvent) => {
           try {
             const data = JSON.parse(event.data);
             setAudit((prev) => (prev ? { ...prev, ...data } : prev));
-          } catch {}
+          } catch (err) {
+            logger.warn('[Firmware] Failed to parse SSE stage_change frame', { auditId, err });
+          }
         });
 
         eventSource.addEventListener('log', (event: MessageEvent) => {
@@ -164,14 +171,17 @@ export function useFirmwareAudit(auditId?: string, options: { poll?: boolean; st
                 execution_logs: [...existingLogs, logEntry],
               };
             });
-          } catch {}
+          } catch (err) {
+            logger.warn('[Firmware] Failed to parse SSE log frame', { auditId, err });
+          }
         });
 
         eventSource.addEventListener('completed', (event: MessageEvent) => {
           try {
             const data = JSON.parse(event.data);
             setAudit((prev) => (prev ? { ...prev, ...data, status: 'completed' } : prev));
-          } catch {
+          } catch (err) {
+            logger.warn('[Firmware] Failed to parse SSE completed frame, fetching audit via REST', { auditId, err });
             fetchAudit();
           }
           setIsStreaming(false);
@@ -182,7 +192,8 @@ export function useFirmwareAudit(auditId?: string, options: { poll?: boolean; st
           try {
             const data = JSON.parse(event.data);
             setAudit((prev) => (prev ? { ...prev, ...data, status: 'failed' } : prev));
-          } catch {
+          } catch (err) {
+            logger.warn('[Firmware] Failed to parse SSE failed frame, fetching audit via REST', { auditId, err });
             fetchAudit();
           }
           setIsStreaming(false);
@@ -261,14 +272,19 @@ export function useFirmwareAudit(auditId?: string, options: { poll?: boolean; st
 export function useFirmwareEntropy(auditId?: string) {
   const [entropy, setEntropy] = useState<FirmwareEntropyData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchEntropy = useCallback(async () => {
     if (!auditId) return;
     try {
       setLoading(true);
+      setError(null);
       const data = await firmwareService.getEntropy(auditId);
       setEntropy(data);
-    } catch (err) {
+      setError(null);
+    } catch (err: unknown) {
+      const msg = extractApiError(err, 'Failed to load entropy analysis.');
+      setError(msg);
       logger.warn('[Firmware] Failed to load entropy data', { auditId, err });
     } finally {
       setLoading(false);
@@ -279,20 +295,25 @@ export function useFirmwareEntropy(auditId?: string) {
     fetchEntropy();
   }, [fetchEntropy]);
 
-  return { entropy, loading, refetch: fetchEntropy };
+  return { entropy, loading, error, refetch: fetchEntropy };
 }
 
 export function useFirmwareFindings(auditId?: string) {
   const [findings, setFindings] = useState<FirmwareFinding[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchFindings = useCallback(async () => {
     if (!auditId) return;
     try {
       setLoading(true);
+      setError(null);
       const data = await firmwareService.getFindings(auditId);
       setFindings(data);
-    } catch (err) {
+      setError(null);
+    } catch (err: unknown) {
+      const msg = extractApiError(err, 'Failed to load firmware findings.');
+      setError(msg);
       logger.warn('[Firmware] Failed to load findings data', { auditId, err });
     } finally {
       setLoading(false);
@@ -303,20 +324,25 @@ export function useFirmwareFindings(auditId?: string) {
     fetchFindings();
   }, [fetchFindings]);
 
-  return { findings, loading, refetch: fetchFindings };
+  return { findings, loading, error, refetch: fetchFindings };
 }
 
 export function useFirmwareMitigations(auditId?: string) {
   const [mitigations, setMitigations] = useState<FirmwareBinaryMitigation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchMitigations = useCallback(async () => {
     if (!auditId) return;
     try {
       setLoading(true);
+      setError(null);
       const data = await firmwareService.getMitigations(auditId);
       setMitigations(data);
-    } catch (err) {
+      setError(null);
+    } catch (err: unknown) {
+      const msg = extractApiError(err, 'Failed to load binary mitigations.');
+      setError(msg);
       logger.warn('[Firmware] Failed to load mitigations data', { auditId, err });
     } finally {
       setLoading(false);
@@ -327,20 +353,25 @@ export function useFirmwareMitigations(auditId?: string) {
     fetchMitigations();
   }, [fetchMitigations]);
 
-  return { mitigations, loading, refetch: fetchMitigations };
+  return { mitigations, loading, error, refetch: fetchMitigations };
 }
 
 export function useFirmwareSbom(auditId?: string) {
   const [sbom, setSbom] = useState<FirmwareSBOMPackage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchSbom = useCallback(async () => {
     if (!auditId) return;
     try {
       setLoading(true);
+      setError(null);
       const data = await firmwareService.getSbom(auditId);
       setSbom(data);
-    } catch (err) {
+      setError(null);
+    } catch (err: unknown) {
+      const msg = extractApiError(err, 'Failed to load software bill of materials (SBOM).');
+      setError(msg);
       logger.warn('[Firmware] Failed to load SBOM data', { auditId, err });
     } finally {
       setLoading(false);
@@ -351,7 +382,7 @@ export function useFirmwareSbom(auditId?: string) {
     fetchSbom();
   }, [fetchSbom]);
 
-  return { sbom, loading, refetch: fetchSbom };
+  return { sbom, loading, error, refetch: fetchSbom };
 }
 
 export function useFirmwareFilesystemTree(auditId?: string) {
@@ -363,11 +394,12 @@ export function useFirmwareFilesystemTree(auditId?: string) {
     if (!auditId) return;
     try {
       setLoading(true);
+      setError(null);
       const data = await firmwareService.getFilesystemTree(auditId);
       setTree(data);
       setError(null);
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || 'Failed to load filesystem tree');
+    } catch (err: unknown) {
+      setError(extractApiError(err, 'Failed to load filesystem tree.'));
     } finally {
       setLoading(false);
     }
@@ -392,11 +424,12 @@ export function useFirmwareFileContent(auditId?: string, filePath?: string) {
     }
     try {
       setLoading(true);
+      setError(null);
       const data = await firmwareService.getFileContent(auditId, filePath);
       setFileData(data);
       setError(null);
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || 'Failed to read file content');
+    } catch (err: unknown) {
+      setError(extractApiError(err, 'Failed to read file content.'));
       setFileData(null);
     } finally {
       setLoading(false);
@@ -428,13 +461,14 @@ export function useFirmwareFileHex(
       }
       try {
         setLoading(true);
+        setError(null);
         const curOffset = customOffset !== undefined ? customOffset : offset;
         const curLength = customLength !== undefined ? customLength : length;
         const data = await firmwareService.getFileHex(auditId, filePath, curOffset, curLength);
         setHexData(data);
         setError(null);
-      } catch (err: any) {
-        setError(err?.response?.data?.detail || err?.message || 'Failed to read hex dump');
+      } catch (err: unknown) {
+        setError(extractApiError(err, 'Failed to read hex dump.'));
         setHexData(null);
       } finally {
         setLoading(false);
@@ -468,13 +502,14 @@ export function useFirmwareFileDisassembly(
       }
       try {
         setLoading(true);
+        setError(null);
         const curOffset = customOffset !== undefined ? customOffset : offset;
         const curLimit = customLimit !== undefined ? customLimit : limit;
         const data = await firmwareService.getFileDisassembly(auditId, filePath, curOffset, curLimit);
         setDisasmData(data);
         setError(null);
-      } catch (err: any) {
-        setError(err?.response?.data?.detail || err?.message || 'Failed to disassemble file');
+      } catch (err: unknown) {
+        setError(extractApiError(err, 'Failed to disassemble file.'));
         setDisasmData(null);
       } finally {
         setLoading(false);
@@ -493,15 +528,18 @@ export function useFirmwareFileDisassembly(
 export function useFirmwareWorkspaceStatus(auditId?: string) {
   const [status, setStatus] = useState<WorkspaceStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchStatus = useCallback(async () => {
     if (!auditId) return;
     try {
       setLoading(true);
+      setError(null);
       const data = await firmwareService.getWorkspaceStatus(auditId);
       setStatus(data);
-    } catch {
-      // Ignored
+      setError(null);
+    } catch (err: unknown) {
+      setError(extractApiError(err, 'Failed to load workspace status.'));
     } finally {
       setLoading(false);
     }
@@ -511,7 +549,7 @@ export function useFirmwareWorkspaceStatus(auditId?: string) {
     fetchStatus();
   }, [fetchStatus]);
 
-  return { status, loading, refetch: fetchStatus };
+  return { status, loading, error, refetch: fetchStatus };
 }
 
 export function useFirmwareAIInsights(auditId?: string, enabled = true) {
@@ -524,11 +562,12 @@ export function useFirmwareAIInsights(auditId?: string, enabled = true) {
     if (!auditId || !enabled) return;
     try {
       setLoading(true);
+      setError(null);
       const data = await firmwareService.getAIInsights(auditId);
       setInsights(data);
       setError(null);
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || 'Failed to load AI insights');
+    } catch (err: unknown) {
+      setError(extractApiError(err, 'Failed to load AI insights.'));
     } finally {
       setLoading(false);
     }
@@ -538,11 +577,12 @@ export function useFirmwareAIInsights(auditId?: string, enabled = true) {
     if (!auditId) return;
     try {
       setRegenerating(true);
+      setError(null);
       const data = await firmwareService.regenerateAIInsights(auditId);
       setInsights(data);
       setError(null);
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || 'Failed to regenerate AI insights');
+    } catch (err: unknown) {
+      setError(extractApiError(err, 'Failed to regenerate AI insights.'));
     } finally {
       setRegenerating(false);
     }

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useToast } from '@/contexts/toast-context';
 import { useFindings } from '@/features/findings/hooks/use-findings';
 import { ptkClient } from '@/lib/api/client';
+import { logger } from '@/lib/utils/logger';
 import type { Finding } from '@/lib/types/index';
 import type { StatusTab, SeverityFilter } from '../FindingsFiltersBar';
 
@@ -68,13 +69,17 @@ export function useFindingsPageState() {
         const d = res.data as any;
         if (d?.top_targets) setAllTargets(d.top_targets.map((t: any) => t.target));
       })
-      .catch(() => {});
+      .catch((err) => {
+        logger.warn('[FindingsPageState] Failed to fetch summary targets for filter dropdown', { err });
+      });
     ptkClient
       .get('/api/v2/findings/tools')
       .then((res) => {
         if (Array.isArray(res.data)) setAllTools(res.data as string[]);
       })
-      .catch(() => {});
+      .catch((err) => {
+        logger.warn('[FindingsPageState] Failed to fetch tools for filter dropdown', { err });
+      });
   }, []);
 
   const syncURL = useCallback(
@@ -219,12 +224,21 @@ export function useFindingsPageState() {
     setBatchLoading(true);
     try {
       const ids = Array.from(selectedIds);
-      await Promise.all(ids.map((id) => updateFinding(id, { status })));
-      toast.success(`Updated ${ids.length} findings to ${status}`);
-      setSelectedIds(new Set());
+      const results = await Promise.allSettled(ids.map((id) => updateFinding(id, { status })));
+      const succeeded = results.filter((r) => r.status === 'fulfilled').length;
+      const failed = results.filter((r) => r.status === 'rejected').length;
+
+      if (failed === 0) {
+        toast.success(`Updated ${succeeded} findings to ${status}`);
+        setSelectedIds(new Set());
+      } else if (succeeded > 0) {
+        toast.warning(`Updated ${succeeded} findings, but ${failed} failed to update`);
+      } else {
+        toast.error('Failed to update findings');
+      }
       fetchFindings();
     } catch {
-      toast.error('Failed to update some findings');
+      toast.error('Failed to update findings');
     } finally {
       setBatchLoading(false);
     }

@@ -29,6 +29,8 @@ import {
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { InquiryStatus } from '@/features/platform-admin/types';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
+import { logger } from '@/lib/utils/logger';
 
 function InquiryStatusBadge({ status }: { status: InquiryStatus | string }) {
   const s = (status || 'NEW').toUpperCase();
@@ -117,8 +119,11 @@ function AdminInquiriesContent() {
       await deleteMutation.mutateAsync(inquiryId);
       toast.success('Inquiry record deleted');
       refetch();
-    } catch {
-      toast.error('Failed to delete inquiry');
+    } catch (err) {
+      const msg = extractApiError(err, 'Failed to delete inquiry');
+      const details = extractApiErrorDetails(err);
+      logger.error('[AdminInquiries] Failed to delete inquiry record', { inquiryId, error: details });
+      toast.error(msg, undefined, details.request_id ?? undefined);
     }
   };
 

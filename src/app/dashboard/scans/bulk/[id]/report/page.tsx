@@ -208,6 +208,8 @@ function BulkScanReportContent({ bulkId }: { bulkId: string }) {
           finding={selectedFinding}
           onClose={() => setSelectedFinding(null)}
           onStatusChange={handleStatusChange}
+          findingsList={findings}
+          onNavigateFinding={setSelectedFinding}
         />
       )}
     </div>

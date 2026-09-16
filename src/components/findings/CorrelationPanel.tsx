@@ -3,6 +3,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { findingsAPI, type CorrelationResponse, type SystemicIssue } from '@/features/findings/services/findings.service';
+import { logger } from '@/lib/utils/logger';
 
 const SEV_STYLE: Record<string, { color: string; bg: string; border: string }> = {
     critical: { color: 'var(--sev-critical-text)', bg: 'var(--sev-critical-bg)',  border: 'var(--sev-critical-border)' },
@@ -80,8 +81,9 @@ export default function CorrelationPanel() {
         try {
             const res = await findingsAPI.getCorrelation(force);
             setData(res);
-        } catch {
-            // silently fail — correlation is non-critical
+        } catch (err) {
+            // Silently degrade UI since correlation is non-critical, but log structured diagnostic
+            logger.warn('[CorrelationPanel] Non-critical correlation fetch failed', { err });
         } finally {
             setLoading(false);
             setRefreshing(false);

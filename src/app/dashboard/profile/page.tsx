@@ -12,6 +12,7 @@ import { ProfileEditForm } from './profile-edit-form';
 import { ProfileAuthMethods } from './profile-auth-methods';
 import { ProfilePrivacyRights, type ConsentStatus, type PrivacyRequest } from './profile-privacy-rights';
 import { ProfileSessionManagement } from './profile-session-management';
+import { logger } from '@/lib/utils/logger';
 
 export default function ProfilePage() {
   const { user, refreshUser } = useAuth();
@@ -40,8 +41,9 @@ export default function ProfilePage() {
       } else {
         setPrivacyReqs([]);
       }
-    } catch {
+    } catch (err) {
       // Privacy section fails gracefully without blocking profile management
+      logger.warn('[ProfilePage] Failed to fetch privacy settings and requests', { err });
     } finally {
       setPrivacyLoading(false);
     }

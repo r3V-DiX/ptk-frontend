@@ -123,8 +123,37 @@ function createClient(baseURL: string) {
       return response;
     },
     (error: AxiosError) => {
+      // ── Request Cancellation (AbortController / CanceledError) ───────────────
+      if (axios.isCancel(error) || error.name === 'CanceledError' || error.code === 'ERR_CANCELED') {
+        const canceledError: ErrorResponse = {
+          success: false,
+          data: null,
+          message: "Request was cancelled",
+          error: {
+            code: "REQUEST_CANCELLED",
+            detail: "Request was cancelled by client.",
+            status_code: 499,
+          },
+          meta: {
+            timestamp: new Date().toISOString(),
+            request_id: null,
+            pagination: null,
+          },
+        };
+        return Promise.reject(Object.assign(canceledError, { _url: error.config?.url || '', isCancel: true }));
+      }
+
       if (error.response) {
         const data = error.response.data as Record<string, unknown> | unknown;
+        const respHeaders = error.response.headers as Record<string, unknown> | undefined;
+        const headerReqId =
+          (respHeaders?.['x-request-id'] as string | undefined) ||
+          (respHeaders?.['X-Request-Id'] as string | undefined) ||
+          (respHeaders?.['X-Request-ID'] as string | undefined) ||
+          (respHeaders?.['x-correlation-id'] as string | undefined) ||
+          (respHeaders?.['x-amzn-trace-id'] as string | undefined) ||
+          (respHeaders?.['cf-ray'] as string | undefined) ||
+          (error.config?.headers?.['X-Request-ID'] as string | undefined);
 
         // If backend says to clear the session (stale / fingerprint mismatch /
         // hijacked session), fire global event so useAuth redirects to /login.
@@ -138,25 +167,44 @@ function createClient(baseURL: string) {
         if (data && typeof data === "object" && (data as Record<string, unknown>).success === false && (data as Record<string, unknown>).error) {
           const errorData = data as Record<string, unknown> & { _url?: string; meta?: { request_id?: string } };
           errorData._url = error.config?.url || '';
-          const headerReqId = error.response.headers?.['x-request-id'] as string | undefined;
           if (headerReqId && errorData.meta && !errorData.meta.request_id) {
             errorData.meta.request_id = headerReqId;
           }
+          const errorDetail = errorData.error as Record<string, unknown> | undefined;
+          const status = error.response.status;
+          const url = error.config?.url || '';
+          const method = error.config?.method?.toUpperCase() || 'GET';
+          const isExpectedAuth = status === 401 && (url.includes('/auth/me') || url.includes('/auth/session'));
+
+          if (!isExpectedAuth) {
+            logger.error(`[API Error] ${method} ${url} (${status})`, {
+              url,
+              method,
+              status_code: status,
+              code: errorDetail?.code,
+              detail: errorDetail?.detail || errorData.message,
+              request_id: errorData.meta?.request_id || headerReqId,
+            });
+          }
+
           return Promise.reject(errorData as unknown as ErrorResponse);
         }
 
         // Fallback — normalize into ErrorResponse shape
-        const responseData = data as Record<string, unknown> | undefined;
-        const meta = responseData?.meta as Record<string, unknown> | undefined;
-        const requestId = (meta?.request_id as string | undefined) ?? error.response.headers?.['x-request-id'] ?? null;
+        const responseData = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+        const meta = responseData.meta as Record<string, unknown> | undefined;
+        const requestId = (meta?.request_id as string | undefined) ?? headerReqId ?? null;
+        const errorsList = Array.isArray(responseData.errors) ? responseData.errors : null;
+
         const errorResponse: ErrorResponse = {
           success: false,
           data: null,
-          message: (responseData?.message as string) || (responseData?.detail as string) || (responseData?.error as string) || "An error occurred",
+          message: (responseData.message as string) || (responseData.detail as string) || (responseData.error as string) || "An error occurred",
           error: {
-            code: (responseData?.code as string) || "API_ERROR",
-            detail: (responseData?.detail as string) || (responseData?.message as string) || (responseData?.error as string) || "An error occurred",
+            code: (responseData.code as string) || "API_ERROR",
+            detail: (responseData.detail as string) || (responseData.message as string) || (responseData.error as string) || "An error occurred",
             status_code: error.response.status,
+            errors: errorsList as ErrorResponse['error']['errors'],
           },
           meta: {
             timestamp: new Date().toISOString(),
@@ -165,6 +213,22 @@ function createClient(baseURL: string) {
           },
         };
 
+        const status = error.response.status;
+        const url = error.config?.url || '';
+        const method = error.config?.method?.toUpperCase() || 'GET';
+        const isExpectedAuth = status === 401 && (url.includes('/auth/me') || url.includes('/auth/session'));
+
+        if (!isExpectedAuth) {
+          logger.error(`[API Error] ${method} ${url} (${status})`, {
+            url,
+            method,
+            status_code: status,
+            code: errorResponse.error.code,
+            detail: errorResponse.error.detail,
+            request_id: requestId,
+          });
+        }
+
         return Promise.reject(Object.assign(errorResponse, { _url: error.config?.url || '' }));
       }
 
@@ -172,7 +236,10 @@ function createClient(baseURL: string) {
       if (error.request) {
         const isTimeout =
           error.code === 'ECONNABORTED' ||
+          error.code === 'ETIMEDOUT' ||
           (typeof error.message === 'string' && error.message.toLowerCase().includes('timeout'));
+
+        const clientReqId = (error.config?.headers?.['X-Request-ID'] as string | undefined) || null;
 
         const networkError: ErrorResponse = {
           success: false,
@@ -189,15 +256,16 @@ function createClient(baseURL: string) {
           },
           meta: {
             timestamp: new Date().toISOString(),
-            request_id: null,
+            request_id: clientReqId,
             pagination: null,
           },
         };
         logger.error(`[API Client] ${isTimeout ? 'Timeout' : 'Network'} Error: ${error.message}`, {
           url: error.config?.url,
           method: error.config?.method,
+          request_id: clientReqId,
         });
-        return Promise.reject(networkError);
+        return Promise.reject(Object.assign(networkError, { _url: error.config?.url || '' }));
       }
 
       // Unknown error
@@ -221,14 +289,21 @@ function createClient(baseURL: string) {
         method: error.config?.method,
         error,
       });
-      return Promise.reject(unknownError);
+      return Promise.reject(Object.assign(unknownError, { _url: error.config?.url || '' }));
     }
   );
 
   // ── Request Interceptor ───────────────────────────────────────────────────
 
   client.interceptors.request.use(
-    (config) => config,
+    (config) => {
+      // Ensure outgoing requests carry a client tracing ID if not already provided
+      if (!config.headers['X-Request-ID'] && !config.headers['x-request-id']) {
+        const generatedId = `req_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+        config.headers['X-Request-ID'] = generatedId;
+      }
+      return config;
+    },
     (error) => Promise.reject(error)
   );
 
@@ -272,7 +347,6 @@ const AUTH_PATH_PREFIXES = ['/api/v2/auth', '/api/v2/sessions'];
 // V2 endpoints are bearer-token authenticated. The token comes from
 // sessionStore.getBearerToken() — the real access_token delivered by the
 // completion routes since FI-A3.1 (never the session_id, see sessionStore docs).
-const V2_PATH_PREFIX = '/api/v2';
 
 // Inject bearer token into authClient when present
 authClient.interceptors.request.use((config) => {

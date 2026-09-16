@@ -87,6 +87,7 @@ import { PlanStep } from './PlanStep';
 import { useOnboardingPlans } from './plans';
 import { useOnboardingStore } from './onboardingStore';
 import { useConsent } from '@/contexts/consent-context';
+import { logger } from '@/lib/utils/logger';
 import {
   ONBOARDING_ORGS_KEY,
   ONBOARDING_SESSION_KEY,
@@ -290,7 +291,7 @@ export function OnboardingGate({ children }: OnboardingGateProps) {
           void queryClient.invalidateQueries({ queryKey: ONBOARDING_ORGS_KEY });
         }
       } catch (err) {
-        console.warn('[OnboardingGate] Could not persist plan to organization:', err);
+        logger.warn('[OnboardingGate] Could not persist plan to organization', { err });
       }
       completeOnboarding(currentIdentityId);
     },

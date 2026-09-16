@@ -26,12 +26,18 @@ import {
   FirmwareReportStats,
   FirmwareReportModal,
 } from '@/features/firmware/components';
+import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
+import { logger } from '@/lib/utils/logger';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import type { FirmwareAudit, FirmwareAsset } from '@/features/firmware/types';
 
 export default function ReportsPage() {
+  const toast = useToast();
   const [audits, setAudits] = useState<FirmwareAudit[]>([]);
   const [assets, setAssets] = useState<FirmwareAsset[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [selectedGrade, setSelectedGrade] = useState<string>('ALL');
   const [selectedArch, setSelectedArch] = useState<string>('ALL');
@@ -45,6 +51,7 @@ export default function ReportsPage() {
 
   const loadData = () => {
     setLoading(true);
+    setLoadError(null);
     Promise.all([
       firmwareService.listAudits({ status: 'completed' }),
       firmwareService.listAssets().catch(() => []),
@@ -54,8 +61,11 @@ export default function ReportsPage() {
         setAssets(assetsRes);
         setLoading(false);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
+        setAudits([]);
+        setAssets([]);
         setLoading(false);
+        setLoadError(extractApiError(err, 'Failed to load completed firmware reports. Please try again.'));
       });
   };
 
@@ -81,8 +91,11 @@ export default function ReportsPage() {
     try {
       setDownloading((prev) => ({ ...prev, [key]: true }));
       await firmwareService.downloadReport(auditId, format);
-    } catch (err) {
-      console.error('Failed to download report:', err);
+      toast?.success('Report Download Started', `Downloading ${format.toUpperCase()} report deliverable.`);
+    } catch (err: unknown) {
+      logger.error('Failed to download firmware report deliverable', { auditId, format, err });
+      const msg = extractApiError(err, 'Failed to download report deliverable');
+      toast?.error('Download Failed', msg);
     } finally {
       setDownloading((prev) => ({ ...prev, [key]: false }));
     }
@@ -93,8 +106,11 @@ export default function ReportsPage() {
     try {
       setDownloading((prev) => ({ ...prev, [key]: true }));
       await firmwareService.downloadReportBundle(auditId);
-    } catch (err) {
-      console.error('Failed to download report bundle:', err);
+      toast?.success('Bundle Download Started', 'Downloading all report formats as ZIP bundle.');
+    } catch (err: unknown) {
+      logger.error('Failed to download firmware report bundle', { auditId, err });
+      const msg = extractApiError(err, 'Failed to download report bundle');
+      toast?.error('Download Failed', msg);
     } finally {
       setDownloading((prev) => ({ ...prev, [key]: false }));
     }
@@ -109,8 +125,11 @@ export default function ReportsPage() {
         // Small pause between multiple browser downloads
         await new Promise((resolve) => setTimeout(resolve, 300));
       }
-    } catch (err) {
-      console.error('Failed batch bundle download:', err);
+      toast?.success('All Bundles Downloaded', `Successfully downloaded bundles for ${audits.length} audits.`);
+    } catch (err: unknown) {
+      logger.error('Failed to complete download of all firmware report bundles', { count: audits.length, err });
+      const msg = extractApiError(err, 'Failed to complete download of all report bundles');
+      toast?.error('Bulk Download Failed', msg);
     } finally {
       setDownloadingAll(false);
     }
@@ -307,8 +326,15 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      {/* ── 3. Reports Table Card or Empty State ───────────────────────── */}
-      {!loading && audits.length === 0 ? (
+      {/* ── 3. Reports Table Card, Error State, or Empty State ───────────────────────── */}
+      {loadError ? (
+        <ErrorRetryBanner
+          error={loadError}
+          title="Failed to load completed firmware reports"
+          onRetry={loadData}
+          retryLabel="Retry Loading Reports"
+        />
+      ) : !loading && audits.length === 0 ? (
         <FirmwareEmptyState
           icon={FileText}
           title="No Completed Reports Found"

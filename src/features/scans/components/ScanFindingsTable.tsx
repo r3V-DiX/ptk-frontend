@@ -22,7 +22,6 @@ import {
 import FindingSeverityBadge from '@/components/findings/FindingSeverityBadge';
 import FindingStatusBadge   from '@/components/findings/FindingStatusBadge';
 import { type Finding } from '@/features/findings/services/findings.service';
-import { toggleFindingExclusion } from '@/features/scans/services/scans.service';
 import { deriveExecutionSummary, coverageZeroFindingsText } from '@/lib/utils/execution-coverage';
 import { getToolDisplayName } from '@/lib/config/tools';
 import { SEV_ORDER, SEVERITY_CONFIG, type SevKey } from '@/lib/utils/severity';
@@ -57,7 +56,6 @@ interface ColumnVisibility {
     cvss: boolean;
     cve: boolean;
     status: boolean;
-    report: boolean;
 }
 
 const DEFAULT_COLUMNS: ColumnVisibility = {
@@ -66,7 +64,6 @@ const DEFAULT_COLUMNS: ColumnVisibility = {
     cvss: true,
     cve: true,
     status: true,
-    report: true,
 };
 
 interface Props {
@@ -85,76 +82,6 @@ interface Props {
     onExclusionChange: (findingId: string, excluded: boolean) => void;
     isFullWidth?:      boolean;
     onToggleFullWidth?: () => void;
-}
-
-function ExclusionToggle({ finding, onExclusionChange }: {
-    finding: Finding;
-    onExclusionChange: (id: string, excluded: boolean) => void;
-}) {
-    const [pending, setPending] = useState(false);
-    const excluded = finding.excluded_from_report ?? finding.excluded ?? false;
-
-    const handleClick = useCallback(async (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (pending) return;
-        const next = !excluded;
-        setPending(true);
-        // Optimistic update
-        onExclusionChange(finding.id, next);
-        try {
-            await toggleFindingExclusion(finding.id, next);
-        } catch {
-            // Revert on error
-            onExclusionChange(finding.id, excluded);
-        } finally {
-            setPending(false);
-        }
-    }, [finding.id, excluded, pending, onExclusionChange]);
-
-    const includedStyle: React.CSSProperties = {
-        fontSize:        10,
-        padding:         '2.5px 7px',
-        borderRadius:    'var(--radius-sm)',
-        border:          '1px solid var(--success-border)',
-        color:           'var(--status-success)',
-        backgroundColor: 'var(--status-success-bg)',
-        cursor:          pending ? 'wait' : 'pointer',
-        fontFamily:      'var(--font-sans)',
-        fontWeight:      600,
-        opacity:         pending ? 0.6 : 1,
-        transition:      'all var(--transition-fast)',
-        flexShrink:      0,
-        whiteSpace:      'nowrap',
-        display:         'inline-block',
-    };
-
-    const excludedStyle: React.CSSProperties = {
-        fontSize:        10,
-        padding:         '2.5px 7px',
-        borderRadius:    'var(--radius-sm)',
-        border:          '1px solid var(--border-default)',
-        color:           'var(--text-muted)',
-        backgroundColor: 'var(--bg-elevated)',
-        cursor:          pending ? 'wait' : 'pointer',
-        fontFamily:      'var(--font-sans)',
-        fontWeight:      600,
-        opacity:         pending ? 0.6 : 1,
-        transition:      'all var(--transition-fast)',
-        flexShrink:      0,
-        whiteSpace:      'nowrap',
-        display:         'inline-block',
-    };
-
-    return (
-        <button
-            type="button"
-            onClick={handleClick}
-            style={excluded ? excludedStyle : includedStyle}
-            title={excluded ? 'Click to include in report' : 'Click to exclude from report'}
-        >
-            {excluded ? 'Excluded' : 'In Report'}
-        </button>
-    );
 }
 
 export function ScanFindingsTable({
@@ -569,7 +496,6 @@ export function ScanFindingsTable({
                                     { key: 'cvss'   as const, label: 'CVSS Score' },
                                     { key: 'cve'    as const, label: 'CVE ID' },
                                     { key: 'status' as const, label: 'Status' },
-                                    { key: 'report' as const, label: 'Report Inclusion' },
                                 ].map(({ key, label }) => {
                                     const active = columns[key];
                                     return (
@@ -986,11 +912,6 @@ export function ScanFindingsTable({
                                         STATUS
                                     </th>
                                 )}
-                                {columns.report && (
-                                    <th className="px-3 sm:px-3.5 py-2.5 text-[10px] sm:text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap text-center w-[85px]">
-                                        REPORT
-                                    </th>
-                                )}
                                 <th className="px-2 sm:px-3 py-2.5 text-right w-[36px]"></th>
                             </tr>
                         </thead>
@@ -1166,13 +1087,6 @@ export function ScanFindingsTable({
                                         {columns.status && (
                                             <td className="hidden sm:table-cell px-3 sm:px-3.5 py-2.5 sm:py-3 whitespace-nowrap align-middle">
                                                 <FindingStatusBadge status={finding.status} size="sm" />
-                                            </td>
-                                        )}
-
-                                        {/* Report Exclusion Column */}
-                                        {columns.report && (
-                                            <td className="px-3 sm:px-3.5 py-2.5 sm:py-3 whitespace-nowrap text-center align-middle">
-                                                <ExclusionToggle finding={finding} onExclusionChange={onExclusionChange} />
                                             </td>
                                         )}
 

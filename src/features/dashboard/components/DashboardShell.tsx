@@ -14,6 +14,7 @@ import { dashboardService } from '@/features/dashboard/services/dashboard.servic
 import { ONBOARDING_SESSION_KEY } from '@/features/onboarding/onboardingTypes';
 import { sessionStore } from '@/lib/store/sessionStore';
 import { ptkClient } from '@/lib/api/client';
+import { logger } from '@/lib/utils/logger';
 import { DashboardSkeleton, DashboardEmpty, DashboardNoWorkspace } from './DashboardSkeleton';
 import { DashboardHero } from './DashboardHero';
 import { QuickActions } from './QuickActions';
@@ -98,7 +99,7 @@ export function DashboardShell() {
     // the card below stays generic — never silently drop it.
     if (err) {
       const e = err as { error?: { code?: string; status_code?: number }; meta?: { request_id?: string | null } };
-      console.error('[dashboard] load failed', {
+      logger.error('[dashboard] load failed', {
         code: e?.error?.code ?? null,
         status: e?.error?.status_code ?? null,
         request_id: e?.meta?.request_id ?? null,

@@ -47,6 +47,18 @@ export function NotificationBell() {
 
   const notifications: Notification[] = useMemo(() => listData?.items ?? [], [listData?.items]);
 
+  // Compute unread count directly from the loaded notifications list
+  const unreadListCount = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
+
+  // Effective unread count: when notification list is loaded, unreadListCount is authoritative;
+  // otherwise fallback to polled unreadCount from backend.
+  const effectiveUnreadCount = useMemo(() => {
+    if (listData && Array.isArray(listData.items)) {
+      return unreadListCount;
+    }
+    return unreadCount;
+  }, [listData, unreadListCount, unreadCount]);
+
   // Mutations
   const markReadMutation = useMarkNotificationRead();
   const markAllReadMutation = useMarkAllNotificationsRead();
@@ -122,7 +134,7 @@ export function NotificationBell() {
     { id: 'all', label: 'All' },
     {
       id: 'unread',
-      label: `Unread${unreadCount > 0 ? ` (${unreadCount})` : ''}`,
+      label: `Unread${effectiveUnreadCount > 0 ? ` (${effectiveUnreadCount})` : ''}`,
     },
     { id: 'reports', label: 'Reports' },
     { id: 'scans', label: 'Scans' },
@@ -134,7 +146,7 @@ export function NotificationBell() {
   };
 
   const handleMarkAllRead = () => {
-    if (unreadCount > 0 && !markAllReadMutation.isPending) {
+    if (effectiveUnreadCount > 0 && !markAllReadMutation.isPending) {
       markAllReadMutation.mutate();
     }
   };
@@ -155,15 +167,15 @@ export function NotificationBell() {
       <button
         className={open ? 'sh-icon-btn sh-icon-btn--active' : 'sh-icon-btn'}
         onClick={() => setOpen((v) => !v)}
-        aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+        aria-label={`Notifications${effectiveUnreadCount > 0 ? `, ${effectiveUnreadCount} unread` : ''}`}
         aria-expanded={open}
       >
         <span className="sh-bell-icon" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
           <Bell size={16} strokeWidth={1.75} />
         </span>
-        {unreadCount > 0 && (
+        {effectiveUnreadCount > 0 && (
           <span className="sh-notif-badge">
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {effectiveUnreadCount > 99 ? '99+' : effectiveUnreadCount}
           </span>
         )}
       </button>
@@ -193,16 +205,16 @@ export function NotificationBell() {
                 <span className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
                   Notifications
                 </span>
-                {unreadCount > 0 && (
+                {effectiveUnreadCount > 0 && (
                   <span className="text-[10px] font-bold font-mono text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] rounded-full px-2 py-0.5">
-                    {unreadCount} new
+                    {effectiveUnreadCount} new
                   </span>
                 )}
               </div>
 
               {/* Action Buttons: Mark All Read & Clear All */}
               <div className="flex items-center gap-1.5 sm:gap-2">
-                {unreadCount > 0 && (
+                {effectiveUnreadCount > 0 && (
                   <button
                     className="sh-notif-btn sh-notif-btn--mark-read text-xs"
                     onClick={handleMarkAllRead}

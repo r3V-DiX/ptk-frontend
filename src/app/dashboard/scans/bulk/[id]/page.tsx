@@ -12,6 +12,9 @@ import { bulkScansAPI, BulkScanDetail } from '@/features/bulk-scans/services/bul
 import FindingDetailModal from '@/components/findings/FindingDetailModal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
+import { useToast } from '@/contexts/toast-context';
+import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
+import { logger } from '@/lib/utils/logger';
 
 import { BulkScanHeader } from './bulk-scan-header';
 import { BulkScanMetrics } from './bulk-scan-metrics';
@@ -38,6 +41,7 @@ export default function BulkScanDetailPage() {
 }
 
 function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
+  const toast = useToast();
   const [bulk, setBulk] = useState<BulkScanDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [findings, setFindings] = useState<Finding[]>([]);
@@ -73,7 +77,9 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
     try {
       const res = await bulkScansAPI.getFindings(bulkId);
       setFindings(res.items || []);
-    } catch {
+    } catch (err) {
+      const parsed = extractApiError(err, 'Failed to load batch findings');
+      logger.error('[BulkScanDetail] Failed to fetch findings', { bulkId, error: parsed });
       setFindingsError(true);
     } finally {
       setFindLoading(false);
@@ -105,7 +111,8 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
           fetchBulk();
           fetchFindings();
         }
-      } catch {
+      } catch (err) {
+        logger.warn('[BulkScanDetail] Background status poll error', { bulkId, err });
         fetchBulk();
       }
     }, 4000);
@@ -121,22 +128,29 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         setSelectedFinding((prev) => (prev ? { ...prev, status } : null));
       }
       return { success: true };
-    } catch (err: any) {
-      const msg = err?.response?.data?.detail ?? err?.message ?? 'Failed to update status';
-      return { success: false, error: msg };
+    } catch (err: unknown) {
+      const parsed = extractApiError(err, 'Failed to update status');
+      logger.error('[BulkScanDetail] Failed to update finding status', { findingId: id, status, error: parsed });
+      return { success: false, error: parsed };
     }
   };
 
   const handleCancel = async () => {
     setIsCancelling(true);
+    setActionError(null);
     try {
       await bulkScansAPI.cancel(bulkId);
+      toast.success('Bulk scan cancellation requested');
       fetchBulk();
-    } catch {
-      setActionError('Failed to cancel bulk scan execution');
+      setShowCancelConfirm(false);
+    } catch (err) {
+      const msg = extractApiError(err, 'Failed to cancel bulk scan execution');
+      const details = extractApiErrorDetails(err);
+      logger.error('[BulkScanDetail] Failed to cancel bulk scan execution', { bulkId, error: details });
+      setActionError(msg);
+      toast.error(msg, undefined, details.request_id ?? undefined);
     } finally {
       setIsCancelling(false);
-      setShowCancelConfirm(false);
     }
   };
 
@@ -315,6 +329,8 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
           finding={selectedFinding}
           onClose={() => setSelectedFinding(null)}
           onStatusChange={handleStatusChange}
+          findingsList={findings}
+          onNavigateFinding={setSelectedFinding}
         />
       )}
 

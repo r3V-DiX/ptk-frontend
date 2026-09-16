@@ -5,6 +5,7 @@
  */
 
 import { ptkClient } from '@/lib/api/client';
+import { logger } from '@/lib/utils/logger';
 
 export interface RazorpayOptions {
   key: string;
@@ -167,7 +168,7 @@ export async function initiateRazorpayCheckout({
             await onSuccess(verifyData);
           }
         } catch (err: any) {
-          console.error('[Razorpay Verify Error]:', err);
+          logger.error('[Razorpay Verify Error]', { err });
           const msg =
             err?.response?.data?.detail ||
             err?.response?.data?.message ||
@@ -193,7 +194,7 @@ export async function initiateRazorpayCheckout({
     const rzp = new window.Razorpay(options);
     rzp.open();
   } catch (err: any) {
-    console.error('[Razorpay Checkout Launcher Error]:', err);
+    logger.error('[Razorpay Checkout Launcher Error]', { err });
     const msg =
       err?.response?.data?.detail ||
       err?.response?.data?.error?.message ||

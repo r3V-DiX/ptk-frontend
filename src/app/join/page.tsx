@@ -9,6 +9,8 @@ import { useAuth } from '@/features/auth/hooks/use-auth';
 import { orgService } from '@/features/orgs/services/org.service';
 import { orgStore } from '@/lib/store/orgStore';
 import { sessionStore } from '@/lib/store/sessionStore';
+import { logger } from '@/lib/utils/logger';
+import { extractApiError } from '@/lib/utils/api-error';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -217,12 +219,10 @@ function JoinPageInner() {
       sessionStore.applyContext({ active_org_id: result.org_id });
       setState('success');
     } catch (err: unknown) {
-      const detail =
-        (err as any)?.error?.detail ??
-        (err as any)?.message ??
-        'Failed to accept invitation. Please try again.';
+      const detail = extractApiError(err, 'Failed to accept invitation. Please try again.');
       setErrMsg(detail);
       setState('error');
+      logger.error('[JoinPage] Failed to accept invitation', { err });
     }
   };
 
@@ -233,20 +233,18 @@ function JoinPageInner() {
       await orgService.declineInvitation(token);
       setState('declined');
     } catch (err: unknown) {
-      const detail =
-        (err as any)?.error?.detail ??
-        (err as any)?.message ??
-        'Failed to decline invitation.';
+      const detail = extractApiError(err, 'Failed to decline invitation.');
       setErrMsg(detail);
       setState('error');
+      logger.error('[JoinPage] Failed to decline invitation', { err });
     }
   };
 
   const handleSwitchToInvitedEmail = async () => {
     try {
       await logout();
-    } catch {
-      // ignore
+    } catch (err) {
+      logger.warn('[JoinPage] Best-effort logout failed during email switch', { err });
     }
     const invitedEmail = preview?.target_email || preview?.email;
     const returnParam = encodeURIComponent(`/join?token=${token}`);
@@ -257,8 +255,8 @@ function JoinPageInner() {
   const handleSwitchAccount = async () => {
     try {
       await logout();
-    } catch {
-      // ignore
+    } catch (err) {
+      logger.warn('[JoinPage] Best-effort logout failed during account switch', { err });
     }
     const returnParam = encodeURIComponent(`/join?token=${token}`);
     router.push(`/login?redirect=${returnParam}`);

@@ -25,6 +25,7 @@ import { ScorecardTab } from './tabs/ScorecardTab';
 import { RemediationTab } from './tabs/RemediationTab';
 import { MitigationsTab } from './tabs/MitigationsTab';
 import { ComplianceTab } from './tabs/ComplianceTab';
+import { logger } from '@/lib/utils/logger';
 
 interface FirmwareReportModalProps {
   auditId: string | null;
@@ -114,7 +115,7 @@ export function FirmwareReportModal({
         setLoading(false);
       })
       .catch((err) => {
-        console.error('Failed to load full report data:', err);
+        logger.error('Failed to load full report data', { auditId, err });
         setLoading(false);
       });
   }, [open, auditId]);
@@ -141,7 +142,7 @@ export function FirmwareReportModal({
       setDownloading((prev) => ({ ...prev, [format]: true }));
       await firmwareService.downloadReport(auditId, format);
     } catch (err) {
-      console.error('Report export failed:', err);
+      logger.error('Report export failed', { auditId, format, err });
     } finally {
       setDownloading((prev) => ({ ...prev, [format]: false }));
     }
@@ -153,7 +154,7 @@ export function FirmwareReportModal({
       setDownloading((prev) => ({ ...prev, bundle: true }));
       await firmwareService.downloadReportBundle(auditId);
     } catch (err) {
-      console.error('Report bundle export failed:', err);
+      logger.error('Report bundle export failed', { auditId, err });
     } finally {
       setDownloading((prev) => ({ ...prev, bundle: false }));
     }

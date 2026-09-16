@@ -13,6 +13,7 @@ import { ScansMetrics } from './scans-metrics';
 import { ScansQuotaBanner } from './scans-quota-banner';
 import { ScansFilterToolbar } from './scans-filter-toolbar';
 import { ScansTableContainer } from './scans-table-container';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 export default function ScansPage() {
   const {
@@ -85,16 +86,11 @@ export default function ScansPage() {
 
       {/* Load error */}
       {loadError && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs sm:text-sm shadow-2xs flex items-center justify-between">
-          <span>{loadError}</span>
-          <button
-            type="button"
-            onClick={fetchInitial}
-            className="text-rose-400 hover:text-rose-200 font-bold underline cursor-pointer"
-          >
-            Retry
-          </button>
-        </div>
+        <ErrorRetryBanner
+          error={loadError}
+          title="Failed to load scans"
+          onRetry={fetchInitial}
+        />
       )}
 
       {/* Active running scans */}

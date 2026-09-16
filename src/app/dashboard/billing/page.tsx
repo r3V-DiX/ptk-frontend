@@ -87,10 +87,7 @@ export default function PlansAndBillingPage() {
       setInvoices(res.data?.data?.items || []);
     } catch (err: unknown) {
       setInvoices([]);
-      const msg = err && typeof err === 'object' && 'message' in err
-        ? String((err as any).message)
-        : 'Failed to load invoices. Please try again.';
-      setInvoicesError(msg);
+      setInvoicesError(extractApiError(err, 'Failed to load invoices. Please try again.'));
     } finally {
       setLoadingInvoices(false);
     }

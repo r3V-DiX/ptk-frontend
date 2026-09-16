@@ -12,6 +12,8 @@ import { BulkScansMetrics } from './bulk-scans-metrics';
 import { BulkScansFilterBar } from './bulk-scans-filter-bar';
 import { BulkScansTable } from './bulk-scans-table';
 import { BulkScansLockedPreview } from './bulk-scans-locked-preview';
+import { extractApiError } from '@/lib/utils/api-error';
+import { logger } from '@/lib/utils/logger';
 
 export function BulkScansPage() {
   const { isEntitled, isLoading } = useEntitlement('bulk_scans');
@@ -48,8 +50,10 @@ function BulkScansContent() {
       setBulkScans(res.items || []);
       setFetchError('');
       setTotal(res.total || 0);
-    } catch {
-      setFetchError('Failed to load bulk scans telemetry.');
+    } catch (err) {
+      const parsed = extractApiError(err, 'Failed to load bulk scans telemetry.');
+      logger.error('[BulkScans] Failed to fetch bulk scans list', { error: parsed });
+      setFetchError(parsed);
     } finally {
       setLoading(false);
     }
@@ -66,13 +70,21 @@ function BulkScansContent() {
     return () => clearInterval(t);
   }, [bulkScans, fetchBulkScans]);
 
-  const activeCount = bulkScans.filter((b) => b.status === 'running' || b.status === 'queued').length;
+  const runningCount = bulkScans.filter((b) => b.status === 'running').length;
+  const queuedCount = bulkScans.filter((b) => b.status === 'queued').length;
+  const activeCount = runningCount + queuedCount;
   const completedCount = bulkScans.filter((b) => b.status === 'completed').length;
   const failedCount = bulkScans.filter((b) => b.status === 'failed').length;
-  const totalFindings = bulkScans.reduce((s, b) => s + (b.total_findings ?? 0), 0);
 
   const filtered = bulkScans.filter((b) => {
-    if (statusFilter !== 'all' && b.status?.toLowerCase() !== statusFilter.toLowerCase()) return false;
+    if (statusFilter !== 'all') {
+      const s = (b.status || '').toLowerCase();
+      if (statusFilter === 'running') {
+        if (s !== 'running' && s !== 'queued' && s !== 'initializing') return false;
+      } else if (s !== statusFilter.toLowerCase()) {
+        return false;
+      }
+    }
     if (search.trim()) {
       const q = search.toLowerCase();
       const matchTarget = b.parent_target?.toLowerCase().includes(q);
@@ -86,18 +98,19 @@ function BulkScansContent() {
     <div className="p-4 sm:p-6 space-y-6 animate-fadeUp pb-20">
       {/* 1. Header with Title & Action Controls */}
       <BulkScansHeader
-        total={total}
+        total={total || bulkScans.length}
         activeCount={activeCount}
         loading={loading}
         onRefresh={fetchBulkScans}
       />
 
-      {/* 2. Telemetry Cards (4 Distinct Bold Cards) */}
+      {/* 2. Telemetry Cards (5-Card Fleet Overview) */}
       <BulkScansMetrics
-        total={total}
-        activeCount={activeCount}
-        completedCount={completedCount}
-        totalFindings={totalFindings}
+        total={total || bulkScans.length}
+        completed={completedCount}
+        running={runningCount}
+        queued={queuedCount}
+        failed={failedCount}
       />
 
       {/* 3. Search & Filter Bar */}

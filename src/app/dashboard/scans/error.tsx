@@ -12,7 +12,7 @@ export default function ScansErrorBoundary({
   reset: () => void;
 }) {
   useEffect(() => {
-    logger.error('[ScansSectionError]', error);
+    logger.error('[ScansSectionError]', error, { digest: error.digest });
   }, [error]);
 
   return (

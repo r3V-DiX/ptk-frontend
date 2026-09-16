@@ -28,6 +28,7 @@ import { getPresetInfo } from '@/app/dashboard/reports/shared';
 import { ReportDeliverableTypeCards } from './ReportDeliverableTypeCards';
 import { GenerateReportFormatCards } from './GenerateReportFormatCards';
 import { GenerateReportSummarySidebar } from './GenerateReportSummarySidebar';
+import { logger } from '@/lib/utils/logger';
 import type { ReportFormat, ReportTemplate } from '../types';
 
 export interface GenerateReportModalProps {
@@ -140,7 +141,7 @@ export function GenerateReportModal({
           }
         }
       } catch (err) {
-        console.error('Failed to load completed scans:', err);
+        logger.error('Failed to load completed scans', { err });
       } finally {
         if (mounted) setIsLoadingScans(false);
       }

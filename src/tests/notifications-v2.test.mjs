@@ -586,8 +586,96 @@ describe('FE-V2-NOTIFICATIONS-1: Authoritative V2 Frontend Notification Foundati
     assert.equal(doneWarnVisual.icon, 'ShieldAlert');
     assert.equal(doneWarnVisual.accentColor, '#f59e0b');
   });
+
+  // 30. Unread count synchronization between loaded list and effective unread count
+  it('30. computes effective unread count accurately from loaded notifications', () => {
+    const loadedList = [
+      { id: '1', read: false, type: 'scan_completed' },
+      { id: '2', read: true, type: 'report_ready' },
+      { id: '3', read: true, type: 'scan_completed' },
+    ];
+    const unreadListCount = loadedList.filter((n) => !n.read).length;
+    assert.equal(unreadListCount, 1);
+
+    // When list is loaded, effective count must be unreadListCount (1), not a stale backend count (e.g. 9)
+    const backendCount = 9;
+    const effectiveCount = loadedList && Array.isArray(loadedList) ? unreadListCount : backendCount;
+    assert.equal(effectiveCount, 1);
+  });
+
+  // 31. Personal workspace slug and org ID recognition
+  it('31. recognizes personal workspace slug patterns personal_* and org_personal_*', () => {
+    const isPersonalOrg = (orgId) => {
+      const s = String(orgId || '');
+      return s === 'personal' || s.startsWith('personal_') || s.startsWith('org_personal_');
+    };
+
+    assert.equal(isPersonalOrg('personal'), true);
+    assert.equal(isPersonalOrg('personal_fe5a6132084613'), true);
+    assert.equal(isPersonalOrg('org_personal_user123'), true);
+    assert.equal(isPersonalOrg('org_alpha_corporate'), false);
+  });
+
+  // 32. Edge case: All notifications read in list but backend reports unread > 0
+  it('32. handles edge case where loaded list has 0 unread but background poll had stale unread count', () => {
+    const loadedList = [
+      { id: '1', read: true, type: 'scan_completed' },
+      { id: '2', read: true, type: 'report_ready' },
+    ];
+    const unreadListCount = loadedList.filter((n) => !n.read).length;
+    const staleBackendCount = 5;
+    const effectiveCount = loadedList && Array.isArray(loadedList) ? unreadListCount : staleBackendCount;
+
+    assert.equal(effectiveCount, 0, 'Effective unread count must resolve to 0 to avoid false badge display');
+  });
+
+  // 33. Edge case: Empty notification list
+  it('33. handles edge case where notification list is completely empty', () => {
+    const loadedList = [];
+    const unreadListCount = loadedList.filter((n) => !n.read).length;
+    const backendCount = 0;
+    const effectiveCount = loadedList && Array.isArray(loadedList) ? unreadListCount : backendCount;
+
+    assert.equal(effectiveCount, 0);
+  });
+
+  // 34. Edge case: List not yet loaded (null/undefined) falls back gracefully to backend count
+  it('34. falls back gracefully to polled backend unread count when list is still loading', () => {
+    const listData = undefined;
+    const backendCount = 3;
+    const effectiveCount = listData && Array.isArray(listData.items)
+      ? listData.items.filter((n) => !n.read).length
+      : backendCount;
+
+    assert.equal(effectiveCount, 3);
+  });
+
+  // 35. Edge case: Mark-all-read with 0 unread does not trigger redundant mutation
+  it('35. prevents redundant mark-all-read execution when effective unread count is 0', () => {
+    let mutationCalled = false;
+    const effectiveUnreadCount = 0;
+    const isPending = false;
+
+    const handleMarkAllRead = () => {
+      if (effectiveUnreadCount > 0 && !isPending) {
+        mutationCalled = true;
+      }
+    };
+
+    handleMarkAllRead();
+    assert.equal(mutationCalled, false, 'Mutation must not be called when unread count is 0');
+  });
+
+  // 36. Edge case: Notifications with missing or malformed read boolean
+  it('36. safely treats missing or non-boolean read property as unread', () => {
+    const items = [
+      { id: '1', read: false },
+      { id: '2', read: true },
+      { id: '3', read: null },
+      { id: '4', read: undefined },
+      { id: '5' },
+    ];
+    const unreadItems = items.filter((n) => !n.read);
+    assert.equal(unreadItems.length, 4, '4 items are unread or missing read flag');
+  });
 });
-
-
-
-

@@ -8,14 +8,16 @@
  */
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
-import { wsClient, PentoolkitWebSocket } from '@/lib/websocket/websocket-client';
+import { wsClient, PentoolkitWebSocket, type WebSocketConnectionStatus, type WebSocketState } from '@/lib/websocket/websocket-client';
 import { sessionStore } from '@/lib/store/sessionStore';
 import { orgStore } from '@/lib/store/orgStore';
 
 import { useAuth } from '@/contexts/auth-context';
 
-interface WebSocketContextValue {
+export interface WebSocketContextValue {
   isConnected: boolean;
+  status: WebSocketConnectionStatus;
+  state: WebSocketState;
   subscribe: (channel: string, handler: (data: any) => void) => () => void;
   send: (data: any) => boolean;
   client: PentoolkitWebSocket;
@@ -24,10 +26,13 @@ interface WebSocketContextValue {
 const WebSocketContext = createContext<WebSocketContextValue | null>(null);
 
 export function WebSocketProvider({ children }: { children: React.ReactNode }) {
-  const [isConnected, setIsConnected] = useState<boolean>(false);
+  const [wsState, setWsState] = useState<WebSocketState>(wsClient.getState());
   const auth = useAuth();
 
   useEffect(() => {
+    // Register token provider so reconnect attempts always get the latest valid token
+    wsClient.setTokenProvider(() => auth.sessionToken || sessionStore.getBearerToken());
+
     const token = auth.sessionToken || sessionStore.getBearerToken();
     const orgId = auth.activeOrgId || orgStore.getOrgId() || undefined;
 
@@ -37,8 +42,12 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
       wsClient.disconnect();
     }
 
-    const unsubState = wsClient.onStateChange((connected) => {
-      setIsConnected(connected);
+    const unsubState = wsClient.onStateChange((_, state) => {
+      if (state) {
+        setWsState(state);
+      } else {
+        setWsState(wsClient.getState());
+      }
     });
 
     return () => {
@@ -59,12 +68,14 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(
     () => ({
-      isConnected,
+      isConnected: wsState.isConnected,
+      status: wsState.status,
+      state: wsState,
       subscribe,
       send,
       client: wsClient,
     }),
-    [isConnected, subscribe, send]
+    [wsState, subscribe, send]
   );
 
   return (
@@ -74,12 +85,15 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function useWebSocket() {
+export function useWebSocket(): WebSocketContextValue {
   const context = useContext(WebSocketContext);
   if (!context) {
     // Fallback if rendered outside provider: provide safe no-op interface
+    const state = wsClient.getState();
     return {
       isConnected: wsClient.isConnected(),
+      status: state.status,
+      state,
       subscribe: (channel: string, handler: (data: any) => void) =>
         wsClient.subscribe(channel, handler),
       send: (data: any) => wsClient.send(data),

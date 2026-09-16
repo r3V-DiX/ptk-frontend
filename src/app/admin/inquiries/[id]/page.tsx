@@ -39,6 +39,8 @@ import {
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { PlatformContactInquiry, InquiryStatus } from '@/features/platform-admin/types';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
+import { logger } from '@/lib/utils/logger';
 
 function formatTimestamp(isoString?: string | null): { formatted: string; full: string } {
   if (!isoString) return { formatted: '—', full: 'No timestamp' };
@@ -109,8 +111,11 @@ export default function AdminInquiryDetailPage({ params }: { params: Promise<{ i
       });
       toast.success(`Lead status updated to ${newStatus}`);
       refetch();
-    } catch {
-      toast.error('Failed to update status');
+    } catch (err) {
+      const msg = extractApiError(err, 'Failed to update status');
+      const details = extractApiErrorDetails(err);
+      logger.error('[AdminInquiry] Failed to update inquiry status', { id: inquiry.id, status: newStatus, error: details });
+      toast.error(msg, undefined, details.request_id ?? undefined);
     }
   };
 
@@ -124,8 +129,11 @@ export default function AdminInquiryDetailPage({ params }: { params: Promise<{ i
       });
       toast.success('Internal security notes saved');
       refetch();
-    } catch {
-      toast.error('Failed to save notes');
+    } catch (err) {
+      const msg = extractApiError(err, 'Failed to save notes');
+      const details = extractApiErrorDetails(err);
+      logger.error('[AdminInquiry] Failed to save admin notes', { id: inquiry.id, error: details });
+      toast.error(msg, undefined, details.request_id ?? undefined);
     } finally {
       setIsSavingNotes(false);
     }
@@ -138,8 +146,11 @@ export default function AdminInquiryDetailPage({ params }: { params: Promise<{ i
       await deleteMutation.mutateAsync(inquiry.id);
       toast.success('Inquiry record deleted');
       router.push('/admin/inquiries');
-    } catch {
-      toast.error('Failed to delete inquiry');
+    } catch (err) {
+      const msg = extractApiError(err, 'Failed to delete inquiry');
+      const details = extractApiErrorDetails(err);
+      logger.error('[AdminInquiry] Failed to delete inquiry', { id: inquiry.id, error: details });
+      toast.error(msg, undefined, details.request_id ?? undefined);
     }
   };
 

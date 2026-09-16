@@ -36,6 +36,16 @@ export function useScanActions(
         } finally { setCancelling(false); }
     };
 
+    const handleForceCancel = async () => {
+        setCancelling(true);
+        try {
+            await ptkClient.post(`/api/v2/scans/${scanId}/force-cancel`);
+            fetchScan();
+        } catch (err: unknown) {
+            setActionError(extractApiError(err, 'Failed to force stop scan.'));
+        } finally { setCancelling(false); }
+    };
+
     const handleDelete = async () => {
         try {
             await ptkClient.delete(`/api/v2/scans/${scanId}`);
@@ -86,7 +96,7 @@ export function useScanActions(
         showDeleteConfirm, setShowDeleteConfirm,
         showNmapModal, setShowNmapModal,
         selectedFinding, setSelectedFinding,
-        handleCancel, handleDelete, handleRescan,
+        handleCancel, handleForceCancel, handleDelete, handleRescan,
         handleStatusChange, handleToggleExclusion,
         dismissActionError: () => setActionError(null),
         dismissRescanError: () => setRescanError(null),

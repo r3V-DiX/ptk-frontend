@@ -11,6 +11,7 @@ import {
   paginateAssets,
   groupAssets,
 } from '../lib/query-adapter';
+import { logger } from '@/lib/utils/logger';
 
 interface UseAssetsOptions {
   initialPage?: number;
@@ -119,7 +120,7 @@ export function useAssets(options: UseAssetsOptions = {}): UseAssetsReturn {
       setAllAssets(result.assets);
     } catch (err) {
       setError('Failed to load assets');
-      console.error('[useAssets] Fetch error:', err);
+      logger.error('[useAssets] Fetch error', { err });
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);

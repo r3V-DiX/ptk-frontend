@@ -2,6 +2,7 @@
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { logger } from '@/lib/utils/logger';
+import { extractApiError } from '@/lib/utils/api-error';
 
 interface Props {
   children: ReactNode;
@@ -12,7 +13,7 @@ interface Props {
 
 interface State {
   hasError: boolean;
-  error: Error | null;
+  error: unknown;
 }
 
 export class FeatureErrorBoundary extends Component<Props, State> {
@@ -21,18 +22,25 @@ export class FeatureErrorBoundary extends Component<Props, State> {
     error: null,
   };
 
-  public static getDerivedStateFromError(error: Error): State {
+  public static getDerivedStateFromError(error: unknown): State {
     return { hasError: true, error };
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    logger.error('[FeatureErrorBoundary caught error]', error, errorInfo);
+    const err = error instanceof Error ? error : new Error(String(error || 'Unknown rendering error'));
+    logger.error('[FeatureErrorBoundary caught error]', err, {
+      componentStack: errorInfo?.componentStack,
+    });
   }
 
   private handleReset = () => {
     this.setState({ hasError: false, error: null });
-    if (this.props.onReset) {
-      this.props.onReset();
+    try {
+      if (this.props.onReset) {
+        this.props.onReset();
+      }
+    } catch {
+      // Safe fallback if onReset callback throws
     }
   };
 
@@ -73,7 +81,7 @@ export class FeatureErrorBoundary extends Component<Props, State> {
             </button>
           </div>
           <p style={{ fontSize: '0.8rem', color: '#cbd5e1', margin: 0 }}>
-            {this.props.fallbackMessage || this.state.error?.message || 'An unexpected rendering error occurred in this section.'}
+            {this.props.fallbackMessage || (this.state.error ? extractApiError(this.state.error, 'An unexpected rendering error occurred in this section.') : 'An unexpected rendering error occurred in this section.')}
           </p>
         </div>
       );

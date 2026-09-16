@@ -26,6 +26,8 @@ import FindingDetailLeft from './FindingDetailLeft';
 import FindingDetailRight from './FindingDetailRight';
 import { useToast } from '@/contexts/toast-context';
 import { getToolDisplayName } from '@/lib/config/tools';
+import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
+import { logger } from '@/lib/utils/logger';
 
 function SkeletonBlock({ h, w }: { h: number; w: string }) {
   return (
@@ -81,9 +83,12 @@ export default function FindingDetailPage() {
       toast.success(`Finding status set to ${newStatus.replace('_', ' ')}`);
       setTimeout(() => setJustUpdated(null), 1200);
       setFinding((prev) => (prev ? { ...prev, status: newStatus } : prev));
-    } catch {
-      setStatusError('Failed to update status.');
-      toast.error('Failed to update status.');
+    } catch (err) {
+      const msg = extractApiError(err, 'Failed to update status.');
+      const details = extractApiErrorDetails(err);
+      logger.error('[FindingDetail] Failed to update finding status', { findingId, status: newStatus, error: details });
+      setStatusError(msg);
+      toast.error(msg, undefined, details.request_id ?? undefined);
     } finally {
       setUpdating(false);
     }
@@ -98,7 +103,7 @@ export default function FindingDetailPage() {
       toast.success('Finding summary copied to clipboard');
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      /* ignore */
+      toast.error('Failed to copy to clipboard.');
     }
   };
 

@@ -10,12 +10,13 @@ interface Toast {
     type: ToastType;
     title: string;
     message?: string;
+    requestId?: string;
 }
 
 interface ToastContextValue {
-    toast: (type: ToastType, title: string, message?: string) => void;
+    toast: (type: ToastType, title: string, message?: string, requestId?: string) => void;
     success: (title: string, message?: string) => void;
-    error:   (title: string, message?: string) => void;
+    error:   (title: string, message?: string, requestId?: string) => void;
     warning: (title: string, message?: string) => void;
     info:    (title: string, message?: string) => void;
 }
@@ -48,14 +49,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         setToasts(prev => prev.filter(t => t.id !== id));
     }, []);
 
-    const toast = useCallback((type: ToastType, title: string, message?: string) => {
+    const toast = useCallback((type: ToastType, title: string, message?: string, requestId?: string) => {
         const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-        setToasts(prev => [...prev.slice(-4), { id, type, title, message }]);
+        setToasts(prev => [...prev.slice(-4), { id, type, title, message, requestId }]);
         timers.current[id] = setTimeout(() => dismiss(id), AUTO_DISMISS_MS);
     }, [dismiss]);
 
     const success = useCallback((t: string, m?: string) => toast('success', t, m), [toast]);
-    const error   = useCallback((t: string, m?: string) => toast('error',   t, m), [toast]);
+    const error   = useCallback((t: string, m?: string, reqId?: string) => toast('error', t, m, reqId), [toast]);
     const warning = useCallback((t: string, m?: string) => toast('warning', t, m), [toast]);
     const info    = useCallback((t: string, m?: string) => toast('info',    t, m), [toast]);
 
@@ -138,6 +139,17 @@ function ToastContainer({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id
                                     lineHeight: 1.4,
                                 }}>
                                     {t.message}
+                                </div>
+                            )}
+                            {t.requestId && (
+                                <div style={{
+                                    fontSize: 10,
+                                    fontFamily: 'monospace',
+                                    color: 'var(--text-muted)',
+                                    marginTop: 4,
+                                    opacity: 0.8,
+                                }}>
+                                    ID: {t.requestId.slice(0, 8)}...
                                 </div>
                             )}
                         </div>

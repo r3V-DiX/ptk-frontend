@@ -46,6 +46,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  compiler: {
+    removeConsole: !isDev ? { exclude: ['error', 'warn'] } : false,
+  },
   logging: {
     fetches: {
       fullUrl: false,

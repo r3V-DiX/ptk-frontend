@@ -10,6 +10,8 @@ import { useToast } from '@/contexts/toast-context';
 import { API } from '@/config/api.config';
 import { DeleteConfirmModal } from './_components';
 import { LogoutConfirmModal } from '@/components/ui/GlobalModals';
+import { extractApiError } from '@/lib/utils/api-error';
+import { logger } from '@/lib/utils/logger';
 
 interface ProfileSessionManagementProps {
   deletePending: boolean;
@@ -34,8 +36,10 @@ export function ProfileSessionManagement({
     setLoggingOutAll(true);
     try {
       await logoutFromAllDevices();
-    } catch {
-      toastError('Failed to logout from all devices');
+    } catch (err) {
+      const parsed = extractApiError(err, 'Failed to logout from all devices');
+      logger.error('[ProfileSession] Failed to logout from all devices', { error: parsed });
+      toastError(parsed);
       setLoggingOutAll(false);
     }
   };
@@ -46,9 +50,10 @@ export function ProfileSessionManagement({
       await ptkClient.post(API.PRIVACY_V2.REQUESTS.DEACTIVATE, {});
       success('Account deactivated. You will now be signed out.');
       await logoutFromAllDevices();
-    } catch (e: unknown) {
-      const ex = e as { error?: { detail?: string }; message?: string };
-      toastError(ex?.error?.detail ?? ex?.message ?? 'Failed to deactivate account.');
+    } catch (err: unknown) {
+      const parsed = extractApiError(err, 'Failed to deactivate account.');
+      logger.error('[ProfileSession] Failed to deactivate account', { error: parsed });
+      toastError(parsed);
       setDeactivating(false);
     }
   };
@@ -64,12 +69,13 @@ export function ProfileSessionManagement({
         'Account deletion scheduled. Your data will be permanently erased after a 45-day grace period.'
       );
       await onDeletionRequested();
-    } catch (e: unknown) {
-      const ex = e as { error?: { detail?: string }; message?: string };
-      toastError(ex?.error?.detail ?? ex?.message ?? 'Failed to schedule deletion.');
+      setShowDeleteModal(false);
+    } catch (err: unknown) {
+      const parsed = extractApiError(err, 'Failed to schedule deletion.');
+      logger.error('[ProfileSession] Failed to schedule deletion request', { error: parsed });
+      toastError(parsed);
     } finally {
       setSubmittingDelete(false);
-      setShowDeleteModal(false);
     }
   };
 

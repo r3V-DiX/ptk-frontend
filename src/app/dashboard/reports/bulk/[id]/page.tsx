@@ -7,6 +7,8 @@ import { ArrowLeft } from 'lucide-react';
 import { getBulkReport, downloadBulkReport } from '@/features/reports/services/reports.service';
 import type { BulkScanReport, FindingSeverity } from '@/lib/types';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
+import { logger } from '@/lib/utils/logger';
 
 const card: React.CSSProperties = {
     backgroundColor: 'var(--bg-card)',
@@ -75,13 +77,15 @@ export default function BulkReportPage() {
         try {
             setReport(await getBulkReport(bulkId));
         } catch (err: unknown) {
-            const e = err as { error?: { status_code?: number } };
-            const status = e?.error?.status_code;
+            const details = extractApiErrorDetails(err);
+            const msg = extractApiError(err, 'Failed to load bulk report.');
+            logger.error('[BulkReport] Failed to fetch bulk report', { bulkId, error: details });
+            const status = details.status_code;
             setError(
                 status === 404 ? 'Bulk scan not found.' :
                 status === 409 ? 'Report not available yet — scan may still be running.' :
                 status === 403 ? 'Not authorized.' :
-                'Failed to load bulk report.'
+                msg
             );
         } finally {
             setLoading(false);
@@ -95,8 +99,10 @@ export default function BulkReportPage() {
         try {
             await downloadBulkReport(bulkId, format);
             success(`${format.toUpperCase()} export ready`);
-        } catch {
-            toastError(`Failed to export ${format.toUpperCase()}`);
+        } catch (err: unknown) {
+            const parsed = extractApiError(err, `Failed to export ${format.toUpperCase()}`);
+            logger.error('[BulkReport] Export download failed', { bulkId, format, error: parsed });
+            toastError(parsed);
         } finally {
             setExportLoading(null);
         }

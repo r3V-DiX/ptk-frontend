@@ -12,6 +12,7 @@ import { orgStore } from '@/lib/store/orgStore';
 import { initiateRazorpayCheckout } from '@/lib/razorpay';
 import { useToast } from '@/contexts/toast-context';
 import { useCurrency } from '@/contexts/currency-context';
+import { logger } from '@/lib/utils/logger';
 import type { OnboardingPlan } from '@/features/onboarding/onboardingTypes';
 
 export default function OnboardingPlansPage() {
@@ -56,7 +57,7 @@ export default function OnboardingPlansPage() {
             targetOrgId = items[0]?.organization?.id || items[0]?.id || items[0]?.org_id;
           }
         } catch (orgErr) {
-          console.warn('[OnboardingPlansPage] Failed to list orgs:', orgErr);
+          logger.warn('[OnboardingPlansPage] Failed to list orgs', { orgErr });
         }
       }
 
@@ -70,7 +71,7 @@ export default function OnboardingPlansPage() {
             sessData?.data?.organization?.id ||
             sessData?.data?.context?.organization_id;
         } catch (sessErr) {
-          console.warn('[OnboardingPlansPage] Failed to fetch session:', sessErr);
+          logger.warn('[OnboardingPlansPage] Failed to fetch session', { sessErr });
         }
       }
 
@@ -118,7 +119,7 @@ export default function OnboardingPlansPage() {
       completeOnboarding(currentIdentityId);
       router.push('/dashboard');
     } catch (err: any) {
-      console.warn('[OnboardingPlansPage] Warning during plan assignment:', err);
+      logger.warn('[OnboardingPlansPage] Warning during plan assignment', { err });
       completeOnboarding(currentIdentityId);
       router.push('/dashboard');
     } finally {

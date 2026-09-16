@@ -5,6 +5,7 @@ import { API_ENDPOINTS } from '@/config/api.config';
 import { orgStore } from '@/lib/store/orgStore';
 import { sessionStore } from '@/lib/store/sessionStore';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
+import { logger } from '@/lib/utils/logger';
 
 import type { V2Membership } from '@/features/auth/types/v2';
 
@@ -134,7 +135,7 @@ function mapUser(raw: unknown): UserProfile {
     }
     const user = raw as RawUser;
     if (!user.id) {
-        console.error('[auth.service] mapUser: raw.id missing. Raw:', raw);
+        logger.error('[auth.service] mapUser: raw.id missing', { raw });
         throw new Error('User data is malformed — missing id field');
     }
     return {
@@ -244,14 +245,14 @@ class AuthService {
         if (sessionId) {
             try {
                 await authServiceV2.revokeV2Session(sessionId);
-            } catch {
-                // Best-effort
+            } catch (err) {
+                logger.warn('[AuthService] Best-effort session revocation failed', { sessionId, err });
             }
         } else if (identityId) {
             try {
                 await authServiceV2.revokeAllV2Sessions(identityId);
-            } catch {
-                // Best-effort
+            } catch (err) {
+                logger.warn('[AuthService] Best-effort identity sessions revocation failed', { identityId, err });
             }
         }
 
@@ -271,8 +272,8 @@ class AuthService {
         if (identityId) {
             try {
                 await authServiceV2.revokeAllV2Sessions(identityId);
-            } catch {
-                // Best-effort
+            } catch (err) {
+                logger.warn('[AuthService] Best-effort revokeAllV2Sessions failed', { identityId, err });
             }
         }
 

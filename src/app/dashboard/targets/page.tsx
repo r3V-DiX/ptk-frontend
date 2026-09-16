@@ -22,7 +22,9 @@ import { useTargetSelection } from '@/components/targets/hooks/useTargetSelectio
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/contexts/auth-context';
 import { extractApiError } from '@/lib/utils/api-error';
+import { logger } from '@/lib/utils/logger';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 export default function TargetsPage() {
     const router = useRouter();
@@ -78,8 +80,10 @@ export default function TargetsPage() {
             const raw = res.data?.data ?? res.data;
             const items: ApiTarget[] = Array.isArray(raw) ? raw : (raw?.items ?? []);
             setApiTargets(items);
-        } catch {
-            setError('Failed to load targets');
+        } catch (err) {
+            const parsed = extractApiError(err, 'Failed to load targets');
+            logger.error('[TargetsPage] Failed to fetch targets list', { error: parsed });
+            setError(parsed);
         } finally {
             setLoading(false);
         }
@@ -295,13 +299,11 @@ export default function TargetsPage() {
             )}
 
             {error && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', borderRadius: 'var(--radius-sm)', fontSize: 12, color: 'var(--sev-high-text)', fontFamily: 'var(--font-sans)' }}>
-                    <AlertTriangle size={14} />
-                    <span>{error}</span>
-                    <button onClick={() => fetchAll()} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent-primary)', fontSize: 12, fontWeight: 600, fontFamily: 'var(--font-sans)' }}>
-                        Retry
-                    </button>
-                </div>
+                <ErrorRetryBanner
+                    error={error}
+                    title="Failed to load target inventory"
+                    onRetry={() => fetchAll()}
+                />
             )}
 
             {loading && apiTargets.length === 0 && (
@@ -396,7 +398,7 @@ export default function TargetsPage() {
                 open={!!singleDeleteId}
                 title="Delete target"
                 message={`Remove "${apiTargets.find(t => t.id === singleDeleteId)?.host ?? singleDeleteId}" from your inventory? Scans and findings are preserved.`}
-                detail={singleDeleteError ?? undefined}
+                error={singleDeleteError}
                 confirmLabel={singleDeleting ? 'Deleting…' : 'Delete'}
                 variant="danger"
                 onConfirm={handleSingleDelete}

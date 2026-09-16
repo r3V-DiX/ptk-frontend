@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Key, Info } from 'lucide-react';
+import { Key, Info, AlertTriangle } from 'lucide-react';
 import {
   FirmwareFindingsList,
   AuditSelector,
@@ -9,15 +9,18 @@ import {
   FirmwareUploadModal,
 } from '@/features/firmware/components';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
+import { extractApiError } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import type { FirmwareAudit, FirmwareAsset, FirmwareFinding } from '@/features/firmware/types';
 
-export default function SecretsPage() {
+export default function FirmwareSecretsPage() {
   const [audits, setAudits] = useState<FirmwareAudit[]>([]);
   const [assets, setAssets] = useState<FirmwareAsset[]>([]);
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [findings, setFindings] = useState<FirmwareFinding[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [findingsError, setFindingsError] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
 
   const loadData = useCallback(() => {
@@ -40,7 +43,7 @@ export default function SecretsPage() {
         setAudits([]);
         setAssets([]);
         setSelectedAuditId('');
-        setLoadError(err?.message || 'Failed to load firmware audits. Please try again.');
+        setLoadError(extractApiError(err, 'Failed to load firmware audits. Please try again.'));
       })
       .finally(() => {
         setLoading(false);
@@ -51,12 +54,13 @@ export default function SecretsPage() {
     loadData();
   }, [loadData]);
 
-  useEffect(() => {
+  const loadFindings = useCallback(() => {
     if (!selectedAuditId) {
       setFindings([]);
       return;
     }
     setLoading(true);
+    setFindingsError(null);
     firmwareService
       .getFindings(selectedAuditId)
       .then((res) => {
@@ -70,13 +74,18 @@ export default function SecretsPage() {
         );
         setFindings(secretFindings);
       })
-      .catch(() => {
+      .catch((err) => {
         setFindings([]);
+        setFindingsError(extractApiError(err, 'Failed to load secret findings for this audit. Please try again.'));
       })
       .finally(() => {
         setLoading(false);
       });
   }, [selectedAuditId]);
+
+  useEffect(() => {
+    loadFindings();
+  }, [loadFindings]);
 
   return (
     <div className="flex flex-col gap-6 w-full pb-20">
@@ -121,16 +130,18 @@ export default function SecretsPage() {
 
       {/* Findings List Section or Empty State */}
       {loadError ? (
-        <div className="p-8 rounded-2xl border border-rose-500/20 bg-rose-500/10 text-center space-y-3">
-          <p className="text-xs text-rose-300 font-medium m-0">{loadError}</p>
-          <button
-            type="button"
-            onClick={loadData}
-            className="px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/20 hover:bg-rose-500/30 text-xs font-semibold text-rose-200 transition-colors cursor-pointer"
-          >
-            Retry
-          </button>
-        </div>
+        <ErrorRetryBanner
+          error={loadError}
+          title="Failed to load firmware audits"
+          onRetry={loadData}
+        />
+      ) : findingsError ? (
+        <ErrorRetryBanner
+          error={findingsError}
+          title="Failed to load secret findings"
+          onRetry={loadFindings}
+          retryLabel="Retry Loading Findings"
+        />
       ) : selectedAuditId ? (
         <FirmwareFindingsList findings={findings} loading={loading} />
       ) : loading ? (

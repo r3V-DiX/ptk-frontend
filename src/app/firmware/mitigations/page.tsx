@@ -9,6 +9,8 @@ import {
   FirmwareUploadModal,
 } from '@/features/firmware/components';
 import { firmwareService } from '@/features/firmware/services/firmware.service';
+import { extractApiError } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import type { FirmwareAudit, FirmwareAsset, FirmwareBinaryMitigation } from '@/features/firmware/types';
 
 export default function MitigationsPage() {
@@ -17,10 +19,13 @@ export default function MitigationsPage() {
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [mitigations, setMitigations] = useState<FirmwareBinaryMitigation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [mitigationsError, setMitigationsError] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
 
   const loadData = useCallback(() => {
     setLoading(true);
+    setLoadError(null);
     Promise.all([
       firmwareService.listAudits({ status: 'completed' }),
       firmwareService.listAssets().catch(() => []),
@@ -34,10 +39,11 @@ export default function MitigationsPage() {
           setSelectedAuditId('');
         }
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         setAudits([]);
         setAssets([]);
         setSelectedAuditId('');
+        setLoadError(extractApiError(err, 'Failed to load firmware audits. Please try again.'));
       })
       .finally(() => {
         setLoading(false);
@@ -48,24 +54,30 @@ export default function MitigationsPage() {
     loadData();
   }, [loadData]);
 
-  useEffect(() => {
+  const loadMitigations = useCallback(() => {
     if (!selectedAuditId) {
       setMitigations([]);
       return;
     }
     setLoading(true);
+    setMitigationsError(null);
     firmwareService
       .getMitigations(selectedAuditId)
       .then((res) => {
         setMitigations(res);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         setMitigations([]);
+        setMitigationsError(extractApiError(err, 'Failed to load compiler mitigations for this audit. Please try again.'));
       })
       .finally(() => {
         setLoading(false);
       });
   }, [selectedAuditId]);
+
+  useEffect(() => {
+    loadMitigations();
+  }, [loadMitigations]);
 
   return (
     <div className="flex flex-col gap-6 w-full pb-20">
@@ -108,8 +120,22 @@ export default function MitigationsPage() {
         </div>
       </div>
 
-      {/* Table Section or Empty State */}
-      {selectedAuditId ? (
+      {/* Table Section, Error State, or Empty State */}
+      {loadError ? (
+        <ErrorRetryBanner
+          error={loadError}
+          title="Failed to load firmware audits"
+          onRetry={loadData}
+          retryLabel="Retry Loading Audits"
+        />
+      ) : mitigationsError ? (
+        <ErrorRetryBanner
+          error={mitigationsError}
+          title="Failed to load mitigations"
+          onRetry={loadMitigations}
+          retryLabel="Retry Loading Mitigations"
+        />
+      ) : selectedAuditId ? (
         <FirmwareMitigationsTable mitigations={mitigations} loading={loading} />
       ) : loading ? (
         <div className="p-12 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)] font-mono flex items-center justify-center gap-2">

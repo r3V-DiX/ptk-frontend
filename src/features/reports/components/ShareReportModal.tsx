@@ -40,6 +40,7 @@ import {
   type ReportShareItem,
   type ReportShareAccessLogItem,
 } from '../services/reports.service';
+import { logger } from '@/lib/utils/logger';
 
 interface ShareReportModalProps {
   isOpen: boolean;
@@ -140,7 +141,7 @@ export function ShareReportModal({ isOpen, scanId, target, onClose }: ShareRepor
       setShares(items);
     } catch (err: unknown) {
       const e = err as { response?: { data?: { detail?: string } }; message?: string };
-      console.error('Failed to load report shares:', err);
+      logger.error('Failed to load report shares', { scanId, err });
       setErrorMessage(e?.response?.data?.detail || e?.message || 'Failed to load active share links');
     } finally {
       setLoadingShares(false);
@@ -156,7 +157,7 @@ export function ShareReportModal({ isOpen, scanId, target, onClose }: ShareRepor
       setAccessLogs(res.logs || []);
     } catch (err: unknown) {
       const e = err as { response?: { data?: { detail?: string } }; message?: string };
-      console.error('Failed to load scan share access logs:', err);
+      logger.error('Failed to load scan share access logs', { scanId, err });
       setLogsError(e?.response?.data?.detail || e?.message || 'Failed to load access logs');
     } finally {
       setLoadingLogs(false);

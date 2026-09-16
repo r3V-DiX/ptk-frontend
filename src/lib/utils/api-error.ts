@@ -10,10 +10,43 @@
  *   catch (err) { setError(extractApiError(err)) }
  */
 
-import { ErrorCodes, V2ErrorCodes } from '@/types/api/base-response.types';
+import { ErrorCodes, V2ErrorCodes, type ValidationErrorItem } from '@/types/api/base-response.types';
 
 /** Map backend error codes to friendly user-facing messages. */
 const CODE_MESSAGES: Partial<Record<string, string>> = {
+  // ── Transport & Client Synthetic ──────────────────────────────────────────
+  [ErrorCodes.NETWORK_ERROR]:
+    'Network error. Check your connection and try again.',
+  [ErrorCodes.TIMEOUT_ERROR]:
+    'Request timed out. The server took too long to respond. Please try again.',
+  [ErrorCodes.UNKNOWN_ERROR]:
+    'An unexpected error occurred. Please try again.',
+
+  // ── General & HTTP Codes ──────────────────────────────────────────────────
+  [ErrorCodes.UNAUTHORIZED]:
+    'You are not authenticated. Please sign in to continue.',
+  [ErrorCodes.FORBIDDEN]:
+    'You do not have permission to perform this action.',
+  [ErrorCodes.SESSION_INVALID]:
+    'Your session is invalid or has expired. Please sign in again.',
+  [ErrorCodes.ACCOUNT_INACTIVE]:
+    'Your account is inactive. Please contact support.',
+  [ErrorCodes.NOT_FOUND]:
+    'The requested resource was not found.',
+  [ErrorCodes.BAD_REQUEST]:
+    'Invalid request parameters. Please verify and try again.',
+  [ErrorCodes.VALIDATION_ERROR]:
+    'Please correct the highlighted errors and try again.',
+  [ErrorCodes.INTERNAL_ERROR]:
+    'An unexpected server error occurred. Our team has been notified.',
+  [ErrorCodes.RATE_LIMITED]:
+    'Too many requests. Please wait a moment and try again.',
+  [ErrorCodes.CONFLICT]:
+    'The request could not be completed due to a conflict with the current resource state.',
+  [ErrorCodes.CONCURRENCY_ERROR]:
+    'The operation encountered a concurrent modification conflict. Please retry.',
+
+  // ── Scans ─────────────────────────────────────────────────────────────────
   [ErrorCodes.SCAN_ACTIVE]:
     'This scan is still active. Cancel it first, then delete.',
   [ErrorCodes.SCAN_NOT_FOUND]:
@@ -26,6 +59,8 @@ const CODE_MESSAGES: Partial<Record<string, string>> = {
     'The specified scan target is invalid or unreachable.',
   [ErrorCodes.SCAN_NOT_COMPLETE]:
     'This scan has not completed yet.',
+
+  // ── Bulk scans ────────────────────────────────────────────────────────────
   [ErrorCodes.BULK_NOT_FOUND]:
     'Bulk scan not found.',
   [ErrorCodes.BULK_LIMIT_EXCEEDED]:
@@ -34,6 +69,8 @@ const CODE_MESSAGES: Partial<Record<string, string>> = {
     'This bulk scan cannot be cancelled in its current state.',
   [ErrorCodes.BULK_NOT_COMPLETE]:
     'The bulk scan is still in progress.',
+
+  // ── Findings & Reports ────────────────────────────────────────────────────
   [ErrorCodes.FINDING_NOT_FOUND]:
     'Finding not found.',
   [ErrorCodes.FINDING_NO_CHANGES]:
@@ -46,22 +83,20 @@ const CODE_MESSAGES: Partial<Record<string, string>> = {
     'The requested report export format is not supported.',
   [ErrorCodes.REPORT_GENERATE_FAILED]:
     'Failed to generate the report deliverable. Please try again.',
+
+  // ── Scheduled scans ───────────────────────────────────────────────────────
   [ErrorCodes.SCHEDULE_NOT_FOUND]:
     'Scheduled scan not found.',
   [ErrorCodes.SCHEDULE_LIMIT]:
     'You have reached the maximum number of active scheduled scans.',
   [ErrorCodes.SCHEDULE_INVALID_CRON]:
     'The specified recurrence cron schedule expression is invalid.',
-  [ErrorCodes.INTERNAL_ERROR]:
-    'An unexpected server error occurred. Our team has been notified.',
-  [ErrorCodes.RATE_LIMITED]:
-    'Too many requests. Please wait a moment and try again.',
+
+  // ── Workspace & Organization ──────────────────────────────────────────────
   [ErrorCodes.WORKSPACE_ORG_MISMATCH]:
     'The selected workspace belongs to a different organization.',
-  [ErrorCodes.CONFLICT]:
-    'The request could not be completed due to a conflict with the current resource state.',
-  [ErrorCodes.CONCURRENCY_ERROR]:
-    'The operation encountered a concurrent modification conflict. Please retry.',
+  [ErrorCodes.ORGANIZATION_UNAVAILABLE]:
+    'This organization is not available.',
   [ErrorCodes.ORGANIZATION_ALREADY_ARCHIVED]:
     'This organization has already been archived.',
   [ErrorCodes.CANNOT_DELETE_PERSONAL_WORKSPACE]:
@@ -74,10 +109,16 @@ const CODE_MESSAGES: Partial<Record<string, string>> = {
     'This domain is already claimed by an organization.',
   [ErrorCodes.DOMAIN_INVALID]:
     'The specified domain name is invalid.',
-  NETWORK_ERROR:
-    'Network error. Check your connection and try again.',
-  TIMEOUT_ERROR:
-    'Request timed out. The server took too long to respond. Please try again.',
+  [ErrorCodes.REQUEST_CANCELLED]:
+    'The request was cancelled.',
+  ['PLAN_LIMIT_EXCEEDED']:
+    'You have reached your current plan limit. Please upgrade to continue.',
+  ['QUOTA_EXCEEDED']:
+    'You have exceeded your account quota limit for this resource.',
+  ['CONSENT_REQUIRED']:
+    'Updated terms and consent confirmation is required to proceed.',
+  ['CONSENT_OUTDATED']:
+    'Your consent terms are outdated. Please review and confirm the latest terms.',
 
   // ── Auth V2 (FI-A3.0) — app/api/v2/auth/deps.py _ERROR_MAP ────────────────
   [V2ErrorCodes.ACCOUNT_LOCKED]:
@@ -92,8 +133,6 @@ const CODE_MESSAGES: Partial<Record<string, string>> = {
     'Your session was revoked. Please sign in again.',
   [V2ErrorCodes.SESSION_EXPIRED]:
     'Your session has expired. Please sign in again.',
-  [V2ErrorCodes.SESSION_INVALID]:
-    'Your session is no longer valid. Please sign in again.',
   [V2ErrorCodes.SESSION_NOT_FOUND]:
     'Session not found. Please sign in again.',
   [V2ErrorCodes.VERIFICATION_NOT_FOUND]:
@@ -120,8 +159,6 @@ const CODE_MESSAGES: Partial<Record<string, string>> = {
     'This sign-in provider is not supported.',
   [V2ErrorCodes.SUBJECT_ALREADY_LINKED]:
     'This account is already linked to another sign-in provider.',
-  [V2ErrorCodes.ORGANIZATION_UNAVAILABLE]:
-    'This organization is not available.',
   [V2ErrorCodes.WORKSPACE_UNAVAILABLE]:
     'This workspace is not available.',
   [V2ErrorCodes.ORGANIZATION_NOT_IN_MEMBERSHIPS]:
@@ -132,49 +169,25 @@ const CODE_MESSAGES: Partial<Record<string, string>> = {
     'This feature is not enabled for your workspace.',
   [V2ErrorCodes.JOIN_DECISION_ERROR]:
     'We could not determine how to join your organization. Contact support.',
-
-  };
+};
 
 /**
  * Look up a curated, user-facing message for a backend error code from the
  * central CODE_MESSAGES map. Returns undefined when the code is unknown, so
  * callers can fall back to the raw detail/message.
+ * Normalized to handle lowercase, mixed-case, or trimmed codes.
  */
 export function getCuratedErrorMessage(code: string | null | undefined): string | undefined {
-  if (!code) return undefined;
-  return CODE_MESSAGES[code];
+  if (!code || typeof code !== 'string') return undefined;
+  const trimmed = code.trim();
+  if (!trimmed) return undefined;
+  const upper = trimmed.toUpperCase();
+  return CODE_MESSAGES[upper] || CODE_MESSAGES[trimmed];
 }
 
 /**
- * Extract a user-facing error string from a ptkClient rejection.
- * Falls back to `fallback` if no structured message is available.
- */
-export function extractApiError(
-  err: unknown,
-  fallback = 'An unexpected error occurred.',
-): string {
-  if (!err || typeof err !== 'object') return fallback;
-
-  const e = err as Record<string, unknown>;
-
-  // Structured ErrorResponse from ptkClient — check code first
-  const code   = (e.error as Record<string, unknown> | undefined)?.code as string | undefined;
-  const detail = (e.error as Record<string, unknown> | undefined)?.detail as string | undefined;
-  const msg    = e.message as string | undefined;
-
-  const curated = getCuratedErrorMessage(code);
-  if (curated) return curated;
-  if (detail) return detail;
-  if (msg)    return msg;
-
-  return fallback;
-}
-
-/**
- * Extract full error details from a ptkClient rejection.
- * Returns an object with code, detail, message, request_id, and status_code.
- * Use this when you need to preserve the backend error code and request_id
- * for logging or debugging, rather than collapsing to a generic message.
+ * Extract full error details from any error thrown by ptkClient, authClient, or raw AxiosError.
+ * Returns an object with code, detail, message, request_id, status_code, and errors list.
  */
 export interface ExtractedApiError {
   code: string | null;
@@ -182,29 +195,336 @@ export interface ExtractedApiError {
   message: string | null;
   request_id: string | null;
   status_code: number | null;
-  errors: Array<{ field: string; message: string }> | null;
+  errors: ValidationErrorItem[] | null;
 }
 
 export function extractApiErrorDetails(err: unknown): ExtractedApiError {
-  if (!err || typeof err !== 'object') {
+  if (!err) {
+    return { code: null, detail: null, message: null, request_id: null, status_code: null, errors: null };
+  }
+
+  // Primitive string error
+  if (typeof err === 'string') {
+    const trimmed = err.trim();
+    return {
+      code: null,
+      detail: trimmed || null,
+      message: trimmed || null,
+      request_id: null,
+      status_code: null,
+      errors: null,
+    };
+  }
+
+  if (typeof err !== 'object') {
     return { code: null, detail: null, message: null, request_id: null, status_code: null, errors: null };
   }
 
   const e = err as Record<string, unknown>;
+  const response = e.response as Record<string, unknown> | undefined;
+  const responseData = (response?.data && typeof response.data === 'object' ? response.data : undefined) as Record<string, unknown> | undefined;
+  const errorObj = (e.error && typeof e.error === 'object' ? e.error : undefined) as Record<string, unknown> | undefined;
+  const respErrorObj = (responseData?.error && typeof responseData.error === 'object' ? responseData.error : undefined) as Record<string, unknown> | undefined;
 
-  const code        = (e.error as Record<string, unknown> | undefined)?.code as string | undefined;
-  const detail      = (e.error as Record<string, unknown> | undefined)?.detail as string | undefined;
-  const msg         = e.message as string | undefined;
-  const request_id  = (e.meta as Record<string, unknown> | undefined)?.request_id as string | undefined;
-  const status_code = (e.error as Record<string, unknown> | undefined)?.status_code as number | undefined;
-  const errors      = (e.error as Record<string, unknown> | undefined)?.errors as Array<{ field: string; message: string }> | undefined;
+  // Code resolution
+  const code =
+    (errorObj?.code as string | undefined) ||
+    (respErrorObj?.code as string | undefined) ||
+    (responseData?.code as string | undefined) ||
+    (typeof e.code === 'string' ? e.code : undefined) ||
+    null;
+
+  // Detail resolution (strictly strings, guarding against FastAPI array details)
+  const detail =
+    (typeof errorObj?.detail === 'string' ? errorObj.detail : undefined) ||
+    (typeof respErrorObj?.detail === 'string' ? respErrorObj.detail : undefined) ||
+    (typeof responseData?.detail === 'string' ? responseData.detail : undefined) ||
+    (typeof e.detail === 'string' ? e.detail : undefined) ||
+    null;
+
+  // Message resolution (including string errors e.g. { error: "Invalid token" })
+  const stringError =
+    (typeof e.error === 'string' ? e.error : undefined) ||
+    (typeof responseData?.error === 'string' ? responseData.error : undefined);
+
+  const msg =
+    (typeof e.message === 'string' ? e.message : undefined) ||
+    stringError ||
+    (typeof responseData?.message === 'string' ? responseData.message : undefined) ||
+    (typeof errorObj?.message === 'string' ? errorObj.message : undefined) ||
+    (typeof respErrorObj?.message === 'string' ? respErrorObj.message : undefined) ||
+    null;
+
+  // Request ID resolution (case-insensitive header inspection)
+  const meta = (e.meta || responseData?.meta) as Record<string, unknown> | undefined;
+  const respHeaders = response?.headers as Record<string, unknown> | undefined;
+  const headerReqId =
+    (respHeaders?.['x-request-id'] as string | undefined) ||
+    (respHeaders?.['X-Request-Id'] as string | undefined) ||
+    (respHeaders?.['X-Request-ID'] as string | undefined);
+
+  const request_id =
+    (typeof e.request_id === 'string' ? e.request_id : undefined) ||
+    (typeof e.requestId === 'string' ? e.requestId : undefined) ||
+    (typeof e._requestId === 'string' ? e._requestId : undefined) ||
+    (typeof meta?.request_id === 'string' ? meta.request_id : undefined) ||
+    (typeof meta?.requestId === 'string' ? meta.requestId : undefined) ||
+    headerReqId ||
+    null;
+
+  // Status code resolution (preserve 0 for network offline)
+  const status_code =
+    (typeof errorObj?.status_code === 'number' ? errorObj.status_code : undefined) ??
+    (typeof respErrorObj?.status_code === 'number' ? respErrorObj.status_code : undefined) ??
+    (typeof response?.status === 'number' ? response.status : undefined) ??
+    (typeof e.statusCode === 'number' ? e.statusCode : undefined) ??
+    (typeof e.status_code === 'number' ? e.status_code : undefined) ??
+    (typeof errorObj?.statusCode === 'number' ? errorObj.statusCode : undefined) ??
+    null;
+
+  // Validation errors resolution (including FastAPI 422 [{ loc, msg }] arrays in detail)
+  const rawErrors =
+    errorObj?.errors ||
+    respErrorObj?.errors ||
+    responseData?.errors ||
+    e.errors ||
+    (Array.isArray(errorObj?.detail) ? errorObj?.detail : undefined) ||
+    (Array.isArray(respErrorObj?.detail) ? respErrorObj?.detail : undefined) ||
+    (Array.isArray(responseData?.detail) ? responseData?.detail : undefined) ||
+    (Array.isArray(e.detail) ? e.detail : undefined);
+
+  let errors: ValidationErrorItem[] | null = null;
+  if (Array.isArray(rawErrors)) {
+    errors = rawErrors.map((item) => {
+      if (typeof item === 'string') {
+        return { field: '', message: item };
+      }
+      if (item && typeof item === 'object') {
+        const itemObj = item as Record<string, unknown>;
+        let field = '';
+        if (Array.isArray(itemObj.loc)) {
+          field = itemObj.loc
+            .filter((p) => p !== 'body' && p !== 'query' && p !== 'path' && p !== 'header')
+            .map((p) => (typeof p === 'number' ? `[${p}]` : String(p)))
+            .join('.')
+            .replace(/\.\[/g, '[');
+        } else if (typeof itemObj.field === 'string') {
+          field = itemObj.field;
+        } else if (typeof itemObj.loc === 'string') {
+          field = itemObj.loc;
+        }
+
+        const message = String(itemObj.message || itemObj.msg || itemObj.detail || '');
+        return { field, message };
+      }
+      return { field: '', message: String(item) };
+    });
+  } else if (rawErrors && typeof rawErrors === 'object') {
+    errors = Object.entries(rawErrors as Record<string, unknown>).map(([field, val]) => {
+      const message = Array.isArray(val) ? val.join(', ') : String(val || '');
+      return { field, message };
+    });
+  }
 
   return {
-    code: code ?? null,
-    detail: detail ?? null,
-    message: msg ?? null,
-    request_id: request_id ?? null,
+    code,
+    detail: detail?.trim() || null,
+    message: msg?.trim() || null,
+    request_id,
     status_code: status_code ?? null,
-    errors: errors ?? null,
+    errors,
   };
+}
+
+/** Status code fallback messages for when backend sends no detailed body (e.g. proxy 502/503/504). */
+const HTTP_STATUS_MESSAGES: Record<number, string> = {
+  400: 'Bad request. Please verify the provided details.',
+  401: 'You are not authenticated. Please sign in to continue.',
+  403: 'You do not have permission to perform this action.',
+  404: 'The requested resource was not found.',
+  408: 'Request timed out. The server took too long to respond. Please try again.',
+  413: 'The uploaded file or payload exceeds the allowed size limit.',
+  422: 'Validation error. Please verify the provided data.',
+  429: 'Too many requests. Please wait a moment and try again.',
+  499: 'Request was cancelled.',
+  500: 'An unexpected server error occurred. Our team has been notified.',
+  502: 'Bad gateway. The upstream service is temporarily unreachable.',
+  503: 'Service is temporarily unavailable. Please try again shortly.',
+  504: 'Gateway timeout. Upstream service took too long to respond.',
+};
+
+/**
+ * Detects whether an error message is technical, a stack trace, database query,
+ * or raw internal exception rather than a safe user-facing message.
+ */
+export function isTechnicalOrUnsafeMessage(msg: string | null | undefined): boolean {
+  if (!msg || typeof msg !== 'string') return true;
+  const str = msg.trim();
+  if (!str) return true;
+
+  // Generic unhelpful placeholders
+  if (
+    str === 'An error occurred' ||
+    str === 'Internal Server Error' ||
+    str === 'Error' ||
+    str === 'null' ||
+    str === 'undefined'
+  ) {
+    return true;
+  }
+
+  // Bare SCREAMING_SNAKE_CASE single codes without punctuation or lowercase letters (e.g. UNKNOWN_ERROR, INTERNAL_SERVER_ERROR)
+  if (/^[A-Z0-9_]{3,}$/.test(str)) {
+    return true;
+  }
+
+  // Python stack traces and file paths
+  if (
+    str.includes('Traceback (most recent call last)') ||
+    str.includes('File "/') ||
+    str.includes('site-packages') ||
+    (/\.py"?,\s+line\s+\d+/i.test(str))
+  ) {
+    return true;
+  }
+
+  // Raw Python / database / framework exception patterns
+  const technicalKeywords = [
+    'OperationalError',
+    'IntegrityError',
+    'ProgrammingError',
+    'DatabaseError',
+    'DataError',
+    'InterfaceError',
+    'SQLAlchemyError',
+    'psycopg2',
+    'asyncpg',
+    'PostgresError',
+    'KeyError:',
+    'TypeError:',
+    'ValueError:',
+    'AttributeError:',
+    'IndexError:',
+    'AssertionError:',
+    'NameError:',
+    'ZeroDivisionError',
+    'SyntaxError:',
+    'RuntimeError:',
+    'UnboundLocalError:',
+    'Starlette',
+    'FastAPI',
+    'pydantic_core',
+    'ValidationError:',
+    'ConnectionRefusedError',
+    'ECONNREFUSED',
+    'ECONNRESET',
+    'ETIMEDOUT',
+    'ERR_FAILED',
+  ];
+
+  if (technicalKeywords.some((keyword) => str.includes(keyword))) {
+    return true;
+  }
+
+  // Raw SQL queries, statements, or syntax errors (avoid false positives on plain English phrases like "Please select a target from the list")
+  const sqlPatterns = [
+    /\bSELECT\s+\*\s+FROM\b/i,
+    /\bSELECT\s+[a-zA-Z0-9_,\s.`"']+\s+FROM\s+["'`]?[a-zA-Z0-9_.]+(?:\s+(?:WHERE|JOIN|LEFT|RIGHT|INNER|OUTER|GROUP\s+BY|ORDER\s+BY|HAVING|LIMIT|OFFSET|UNION)\b|[;`"']|$)/i,
+    /\bINSERT\s+INTO\s+["'`]?\w+["'`]?\s*(?:\(VALUES|\(|\bDEFAULT\s+VALUES\b)/i,
+    /\bUPDATE\s+["'`]?\w+["'`]?\s+SET\s+\w+\s*=/i,
+    /\bDELETE\s+FROM\s+["'`]?\w+["'`]?\s+(?:WHERE\b|;|$)/i,
+    /\b(DROP|ALTER|TRUNCATE)\s+TABLE\s+["'`]?\w+["'`]?/i,
+    /\b(syntax error at or near|column "[^"]+" does not exist|relation "[^"]+" does not exist|table "[^"]+" does not exist|could not connect to server|duplicate key value violates unique constraint)\b/i,
+  ];
+
+  if (sqlPatterns.some((pattern) => pattern.test(str))) {
+    return true;
+  }
+
+  // Python dict/object reprs or memory addresses e.g. <User object at 0x7f8...> or {'detail': ...}
+  if (/^<.*?at 0x[0-9a-fA-F]+>/.test(str) || /^\{['"].*?['"]\s*:/.test(str)) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Extract a user-facing error string from any error.
+ * Priority:
+ *   1. Curated message for error code (via CODE_MESSAGES) or numeric HTTP code
+ *   2. First validation error message (if code === VALIDATION_ERROR or errors list present)
+ *   3. detail string (when safe and non-technical)
+ *   4. message string (when safe and non-technical)
+ *   5. Curated HTTP status code message
+ *   6. fallback default string
+ */
+export function extractApiError(
+  err: unknown,
+  fallback = 'An unexpected error occurred.',
+): string {
+  if (err === null || err === undefined) return fallback;
+
+  if (typeof err === 'string') {
+    return isTechnicalOrUnsafeMessage(err) ? fallback : err.trim();
+  }
+
+  if (typeof err !== 'object') return fallback;
+
+  const details = extractApiErrorDetails(err);
+
+  // 1. Curated code message (except VALIDATION_ERROR when specific field errors are present)
+  if (details.code && (details.code !== ErrorCodes.VALIDATION_ERROR || !details.errors?.length)) {
+    const curated = getCuratedErrorMessage(details.code);
+    if (curated) return curated;
+    const numericCode = parseInt(details.code, 10);
+    if (!isNaN(numericCode) && HTTP_STATUS_MESSAGES[numericCode]) {
+      return HTTP_STATUS_MESSAGES[numericCode];
+    }
+  }
+
+  // 2. Specific validation error breakdown
+  if (details.errors && details.errors.length > 0) {
+    const firstErr = details.errors[0];
+    if (firstErr.message && !isTechnicalOrUnsafeMessage(firstErr.message)) {
+      return firstErr.field ? `${firstErr.field}: ${firstErr.message}` : firstErr.message;
+    }
+  }
+
+  // 3. Backend detail (skip technical/unsafe strings or generic placeholders)
+  if (details.detail && !isTechnicalOrUnsafeMessage(details.detail)) {
+    return details.detail;
+  }
+
+  // 4. Backend / transport message (skip technical/unsafe strings or generic placeholders)
+  if (details.message && !isTechnicalOrUnsafeMessage(details.message)) {
+    return details.message;
+  }
+
+  // 5. HTTP status code curated message (e.g. 502/503/504/413)
+  if (typeof details.status_code === 'number' && HTTP_STATUS_MESSAGES[details.status_code]) {
+    return HTTP_STATUS_MESSAGES[details.status_code];
+  }
+
+  return fallback;
+}
+
+/**
+ * Extract a map of { fieldName: errorMessage } from validation errors.
+ * Useful for binding to form error states (e.g. React Hook Form, custom form state).
+ */
+export function extractValidationErrors(err: unknown): Record<string, string> {
+  const details = extractApiErrorDetails(err);
+  const result: Record<string, string> = {};
+  if (Array.isArray(details.errors)) {
+    for (const item of details.errors) {
+      if (item && item.message) {
+        const key = item.field || 'general';
+        if (!result[key]) {
+          result[key] = item.message;
+        }
+      }
+    }
+  }
+  return result;
 }

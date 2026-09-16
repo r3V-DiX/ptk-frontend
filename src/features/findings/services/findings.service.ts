@@ -131,7 +131,7 @@ export const findingsAPI = {
         const res   = await ptkClient.get(`/api/v2/findings${query}`);
         // ptkClient interceptor flattens { success, data, meta.pagination }
         // into { items: Finding[], total, limit, offset } before this runs.
-        return res.data as any;
+        return res.data as unknown as PaginatedFindings;
     },
 
     getByScan: async (scanId: string): Promise<Finding[]> => {
@@ -194,14 +194,19 @@ export const findingsAPI = {
     ): Promise<void> => {
         const baseUrl = getApiBaseUrl();
         const token = sessionStore.getBearerToken();
-        const orgId = orgStore.getOrgId();
+        const orgId = sessionStore.getActiveOrgId() || orgStore.getOrgId();
 
         const headers: Record<string, string> = {
             'Content-Type': 'application/json',
             'Accept': 'text/event-stream',
         };
         if (token) headers['Authorization'] = `Bearer ${token}`;
-        if (orgId) headers['X-Organization-ID'] = orgId;
+        if (orgId && orgId !== 'personal') {
+            headers['X-Org-ID'] = orgId;
+            headers['X-Organization-ID'] = orgId;
+        } else {
+            headers['X-Org-ID'] = 'personal';
+        }
 
         const query = options?.force ? '?force=true' : '';
 
@@ -209,6 +214,7 @@ export const findingsAPI = {
             const response = await fetch(`${baseUrl}/api/v2/findings/${encodeURIComponent(findingId)}/remediation/stream${query}`, {
                 method: 'POST',
                 headers,
+                credentials: 'include',
                 signal,
             });
 
@@ -261,11 +267,11 @@ export const findingsAPI = {
                     }
                 }
             }
-        } catch (err: any) {
-            if (err?.name === 'AbortError') {
+        } catch (err: unknown) {
+            if ((err as Error)?.name === 'AbortError') {
                 return;
             }
-            callbacks.onError?.(err?.message || 'Stream read error');
+            callbacks.onError?.((err as Error)?.message || 'Stream read error');
         }
     },
 

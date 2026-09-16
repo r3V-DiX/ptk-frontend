@@ -14,6 +14,7 @@ import { PlanEntitlementsCard } from './plan-entitlements-card';
 import { PlanInvoicesTable } from './plan-invoices-table';
 import { useBillingPlans } from '@/features/billing/hooks/use-billing-plans';
 import { useCurrency } from '@/contexts/currency-context';
+import { extractApiError } from '@/lib/utils/api-error';
 
 export function PlanAndQuotasTab() {
   const { data: policy, refetch } = useOrganizationPolicy();
@@ -73,16 +74,20 @@ export function PlanAndQuotasTab() {
 
   const [invoices, setInvoices] = useState<any[]>([]);
   const [loadingInvoices, setLoadingInvoices] = useState(false);
+  const [invoicesError, setInvoicesError] = useState<string | null>(null);
 
   const fetchInvoices = useCallback(async () => {
     setLoadingInvoices(true);
+    setInvoicesError(null);
     try {
       const orgId = isOrgWorkspace ? policy?.organization_id : undefined;
       const res = await ptkClient.get('/api/v2/billing/invoices', {
         params: orgId ? { organization_id: orgId } : undefined,
       });
       setInvoices(res.data?.data?.items || []);
-    } catch {
+    } catch (err: unknown) {
+      const errMsg = extractApiError(err, 'Failed to load payment transactions');
+      setInvoicesError(errMsg);
       setInvoices([]);
     } finally {
       setLoadingInvoices(false);
@@ -157,6 +162,7 @@ export function PlanAndQuotasTab() {
       <PlanInvoicesTable
         invoices={invoices}
         loadingInvoices={loadingInvoices}
+        invoicesError={invoicesError}
         onRefreshInvoices={fetchInvoices}
       />
     </div>
