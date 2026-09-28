@@ -40,6 +40,7 @@ import type {
 import { useToast } from '@/contexts/toast-context';
 import { ptkClient } from '@/lib/api/client';
 import { extractApiError } from '@/lib/utils/api-error';
+import { formatOrgName } from '@/lib/utils/string';
 
 export default function AdminBillingPage() {
   const { success: toastSuccess, error: toastError } = useToast();
@@ -570,7 +571,7 @@ export default function AdminBillingPage() {
                             ) : (
                               <User size={16} className="text-[var(--text-muted)] shrink-0" />
                             )}
-                            <span className="truncate font-medium">{tx.org_name}</span>
+                            <span className="truncate font-medium">{formatOrgName(tx.org_name)}</span>
                           </div>
                         </td>
 
@@ -773,7 +774,7 @@ export default function AdminBillingPage() {
                         <td className="px-6 py-4.5">
                           <div className="flex flex-col">
                             <span className="text-sm font-semibold text-[var(--text-primary)]">
-                              {log.org_name || 'Personal Workspace'}
+                              {formatOrgName(log.org_name) || 'Personal Workspace'}
                             </span>
                             {log.org_id && !log.org_id.startsWith('org_personal_') && (
                               <span className="text-xs font-mono text-[var(--text-muted)]">{log.org_id}</span>
@@ -872,7 +873,7 @@ export default function AdminBillingPage() {
                 </div>
                 <div>
                   <span className="text-xs uppercase font-bold text-[var(--text-muted)] block">Workspace</span>
-                  <strong className="text-[var(--text-primary)] text-sm block truncate mt-0.5">{selectedTransaction.org_name}</strong>
+                  <strong className="text-[var(--text-primary)] text-sm block truncate mt-0.5">{formatOrgName(selectedTransaction.org_name)}</strong>
                 </div>
                 <div>
                   <span className="text-xs uppercase font-bold text-[var(--text-muted)] block">Plan Tier</span>
@@ -995,7 +996,7 @@ export default function AdminBillingPage() {
                 <div>
                   <span className="text-xs uppercase font-bold text-[var(--text-muted)] block">Target Workspace</span>
                   <strong className="text-indigo-400 text-sm block truncate mt-0.5">
-                    {selectedLog.org_name || 'Personal Workspace'}
+                    {formatOrgName(selectedLog.org_name) || 'Personal Workspace'}
                   </strong>
                 </div>
                 <div>

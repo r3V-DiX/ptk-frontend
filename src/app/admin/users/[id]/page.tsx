@@ -53,6 +53,7 @@ import type { PlatformUserSession, PlatformUserAuthLog, PlatformUserRecentScan }
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
+import { formatOrgName } from '@/lib/utils/string';
 
 const LOGS_PER_PAGE = 20;
 const SCANS_PER_PAGE = 10;
@@ -746,7 +747,7 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
                               href={`/admin/organizations/${mem.org_id}`}
                               className="font-bold text-[13px] text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition"
                             >
-                              {mem.org_name || mem.org_slug || mem.org_id}
+                              {formatOrgName(mem.org_name) || mem.org_slug || mem.org_id}
                             </Link>
                             {mem.org_slug && (
                               <div className="text-[11px] font-mono text-[var(--text-muted)]">{mem.org_slug}</div>

@@ -13,10 +13,40 @@ export const PUBLIC_EMAIL_DOMAINS = new Set([
   'yandex.com', 'fastmail.com', 'gmx.net',
 ]);
 
+export const TOP_DISPOSABLE_DOMAINS = new Set([
+  'mailinator.com', '10minutemail.com', 'temp-mail.org', 'tempmail.com',
+  'guerrillamail.com', 'guerrillamail.biz', 'guerrillamail.net', 'guerrillamail.org',
+  'sharklasers.com', 'grr.la', 'trashmail.com', 'trashmail.net', 'trashmail.org',
+  'yopmail.com', 'yopmail.fr', 'yopmail.net', 'dispostable.com', 'getairmail.com',
+  'throwawaymail.com', 'mohmal.com', 'burnermail.io', 'inboxkitten.com',
+  'nada.ltd', 'getnada.com', 'crazymailing.com', 'tempail.com',
+  'generator.email', 'emailondeck.com', 'mytemp.email', 'tempmail.ninja',
+  'fakemailgenerator.com', 'fakeinbox.com', 'meltmail.com', 'spambog.com',
+  'spambox.us', 'maildrop.cc', '1secmail.com', '1secmail.net', '1secmail.org',
+  'armyspy.com', 'cuvox.de', 'dayrep.com', 'fleckens.hu', 'gustr.com',
+  'jourrapide.com', 'rppkn.com', 'superrito.com', 'teleworm.us',
+  'bullbaby.com', 'guidemaxima.com', 'tempmail.lol',
+]);
+
+export function isDisposableDomain(domain: string): boolean {
+  const d = domain.trim().toLowerCase();
+  if (TOP_DISPOSABLE_DOMAINS.has(d)) return true;
+  const parts = d.split('.');
+  if (parts.length > 2) {
+    const root = parts.slice(-2).join('.');
+    if (TOP_DISPOSABLE_DOMAINS.has(root)) return true;
+  }
+  return false;
+}
+
 export function validateEmail(value: string): string | null {
   const trimmed = value.trim();
   if (!trimmed) return 'Enter your email.';
   if (!EMAIL_RE.test(trimmed)) return 'Enter a valid email address.';
+  const domain = trimmed.split('@')[1]?.toLowerCase() ?? '';
+  if (isDisposableDomain(domain)) {
+    return 'Temporary or disposable email addresses are not permitted. Please use a permanent email.';
+  }
   return null;
 }
 

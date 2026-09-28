@@ -2,13 +2,18 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { isDisposableDomain } from '../register/RegisterShared';
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function validateEmail(value: string): string | null {
   const trimmed = value.trim();
-  if (!trimmed) return 'Enter your business email.';
+  if (!trimmed) return 'Enter your email.';
   if (!EMAIL_RE.test(trimmed)) return 'Enter a valid email address.';
+  const domain = trimmed.split('@')[1]?.toLowerCase() ?? '';
+  if (isDisposableDomain(domain)) {
+    return 'Temporary or disposable email addresses cannot be used.';
+  }
   return null;
 }
 

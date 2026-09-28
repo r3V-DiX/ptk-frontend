@@ -43,6 +43,7 @@ import { useOnboardingPlans } from '@/features/onboarding/plans';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
+import { formatOrgName } from '@/lib/utils/string';
 
 function StatusIndicator({
   status,
@@ -291,7 +292,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
           reason: statusReason.trim() || undefined,
         },
       });
-      success(`Organization "${org.name}" status updated successfully.`);
+      success(`Organization "${formatOrgName(org.name)}" status updated successfully.`);
       setShowStatusModal(false);
       setStatusReason('');
       refetch();
@@ -495,6 +496,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
     limits?.scans_per_month?.override != null;
 
   const currentOwnerId = org.owner?.id || org.owner_id;
+  const cleanOrgName = formatOrgName(org.name);
   const activeMembersForTransfer = (org.members || []).filter(
     (m) => m.status === 'ACTIVE' && m.user_id !== currentOwnerId
   );
@@ -530,12 +532,12 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
                   : 'bg-gradient-to-br from-indigo-500 to-violet-600 shadow-indigo-500/25'
               }`}
             >
-              {(org.name?.[0] || 'O').toUpperCase()}
+              {(cleanOrgName?.[0] || 'O').toUpperCase()}
             </div>
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="text-2xl sm:text-[28px] font-black tracking-tight text-[var(--text-primary)] m-0">
-                  {org.name}
+                  {cleanOrgName}
                 </h1>
                 {isPersonal ? (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 shadow-2xs">
@@ -1004,8 +1006,8 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
                               return org.owner.full_name;
                             }
                             if (mem.email) return mem.email.split('@')[0];
-                            if (org.name && org.name.includes("'s Workspace")) {
-                              return org.name.replace("'s Workspace", "").trim();
+                            if (cleanOrgName && cleanOrgName.includes("'s Workspace")) {
+                              return cleanOrgName.replace("'s Workspace", "").trim();
                             }
                             return 'Workspace Member';
                           })()}
@@ -1173,7 +1175,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
                   Transfer Organization Ownership
                 </h3>
                 <p className="text-xs text-[var(--text-muted)] mt-1 m-0">
-                  Atomically reassign tenant ownership for <strong className="text-[var(--text-primary)]">{org.name}</strong>.
+                  Atomically reassign tenant ownership for <strong className="text-[var(--text-primary)]">{cleanOrgName}</strong>.
                 </p>
               </div>
             </div>
@@ -1383,7 +1385,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
                   Manage Organization Quotas
                 </h3>
                 <p className="text-xs text-[var(--text-muted)] mt-1 m-0">
-                  Configure custom resource limits for <strong className="text-[var(--text-primary)]">{org.name}</strong> (Tier: {org.plan}).
+                  Configure custom resource limits for <strong className="text-[var(--text-primary)]">{cleanOrgName}</strong> (Tier: {org.plan}).
                 </p>
               </div>
             </div>
@@ -1508,7 +1510,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
           <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl text-[var(--text-primary)]">
             <div className="flex items-start justify-between">
               <div>
-                <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] m-0">Change Plan for {org.name}</h3>
+                <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] m-0">Change Plan for {cleanOrgName}</h3>
                 <p className="text-xs text-[var(--text-muted)] mt-1 m-0">
                   Select {isPersonal ? 'individual' : 'organization'} subscription plan for this tenant.
                 </p>
@@ -1600,7 +1602,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       {showAddMember && (
         <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
           <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-[var(--text-primary)]">
-            <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] m-0">Add Member to {org.name}</h3>
+            <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] m-0">Add Member to {cleanOrgName}</h3>
             <form onSubmit={handleAddMember} className="space-y-4 text-xs">
               <div>
                 <label className="block text-[var(--text-secondary)] font-bold mb-1">User Email</label>
@@ -1652,7 +1654,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
         title={confirmDialog.action === 'remove' ? 'Remove Organization Member' : 'Change Member Role'}
         message={
           confirmDialog.action === 'remove'
-            ? `Are you sure you want to remove ${confirmDialog.member?.name || confirmDialog.member?.email || 'this member'} from ${org.name}?`
+            ? `Are you sure you want to remove ${confirmDialog.member?.name || confirmDialog.member?.email || 'this member'} from ${cleanOrgName}?`
             : `Change role of ${confirmDialog.member?.name || confirmDialog.member?.email || 'this member'} to ${confirmDialog.newRole?.toUpperCase()}?`
         }
         confirmLabel={confirmDialog.action === 'remove' ? 'Remove Member' : 'Confirm Role'}

@@ -36,6 +36,7 @@ import type { PlatformOrganization } from '@/features/platform-admin/types';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
+import { formatOrgName } from '@/lib/utils/string';
 
 function StatusIndicator({
   status,
@@ -175,13 +176,13 @@ function AdminOrganizationsPageContent() {
           orgId: org.id,
           payload: { is_active: false, reason: 'Administrative suspension via Platform Admin Console' },
         });
-        showInfo(`Organization "${org.name}" suspended`);
+        showInfo(`Organization "${formatOrgName(org.name)}" suspended`);
       } else if (confirmDialog.action === 'activate') {
         await updateStatusMutation.mutateAsync({
           orgId: org.id,
           payload: { is_active: true, reason: 'Administrative reactivation via Platform Admin Console' },
         });
-        success(`Organization "${org.name}" reactivated`);
+        success(`Organization "${formatOrgName(org.name)}" reactivated`);
       } else if (confirmDialog.action === 'plan' && confirmDialog.newPlan) {
         await updatePlanMutation.mutateAsync({
           orgId: org.id,
@@ -648,7 +649,8 @@ function AdminOrganizationsPageContent() {
                   const isEnterprise = planUpper === 'ENTERPRISE';
                   const isPro = planUpper === 'PRO';
                   const isTeam = planUpper === 'TEAM';
-                  const initial = (org.name?.[0] || 'O').toUpperCase();
+                  const cleanName = formatOrgName(org.name);
+                  const initial = (cleanName?.[0] || 'O').toUpperCase();
                   const isPersonal = Boolean(org.is_personal || org.workspace_type === 'PERSONAL' || org.slug?.startsWith('personal_'));
 
                   return (
@@ -676,7 +678,7 @@ function AdminOrganizationsPageContent() {
                           </div>
                           <div className="min-w-0">
                             <div className="font-extrabold text-sm sm:text-base text-[var(--text-primary)] group-hover:text-indigo-400 transition flex items-center gap-1.5">
-                              <span className="truncate max-w-[260px]">{org.name}</span>
+                              <span className="truncate max-w-[260px]">{cleanName}</span>
                               <ExternalLink size={13} className="text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                             </div>
                             <div className="text-xs text-[var(--text-muted)] font-mono font-medium truncate max-w-[260px] mt-0.5">
@@ -715,7 +717,7 @@ function AdminOrganizationsPageContent() {
                         ) : (
                           <div className="min-w-0 max-w-[220px]">
                             <div className="font-medium text-xs text-[var(--text-secondary)] truncate">
-                              {org.name.includes("'s Workspace") ? org.name.replace("'s Workspace", "").trim() : (org.owner?.email ? org.owner.email.split('@')[0] : 'Platform Tenant')}
+                              {cleanName.includes("'s Workspace") ? cleanName.replace("'s Workspace", "").trim() : (org.owner?.email ? org.owner.email.split('@')[0] : 'Platform Tenant')}
                             </div>
                             {org.owner?.email && (
                               <div className="text-xs text-[var(--text-muted)] truncate font-mono mt-0.5">
@@ -898,8 +900,8 @@ function AdminOrganizationsPageContent() {
         title={confirmDialog.action === 'suspend' ? 'Suspend Organization' : 'Reactivate Organization'}
         message={
           confirmDialog.action === 'suspend'
-            ? `Are you sure you want to suspend tenant "${confirmDialog.org?.name}"? All members of this organization will immediately lose access to scanner execution and reporting capabilities.`
-            : `Reactivate tenant access for "${confirmDialog.org?.name}"? All members will regain normal entitlement execution access.`
+            ? `Are you sure you want to suspend tenant "${formatOrgName(confirmDialog.org?.name)}"? All members of this organization will immediately lose access to scanner execution and reporting capabilities.`
+            : `Reactivate tenant access for "${formatOrgName(confirmDialog.org?.name)}"? All members will regain normal entitlement execution access.`
         }
         confirmLabel={confirmDialog.action === 'suspend' ? 'Suspend Tenant' : 'Reactivate Tenant'}
         danger={confirmDialog.action === 'suspend'}

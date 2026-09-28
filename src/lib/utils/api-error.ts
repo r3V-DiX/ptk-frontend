@@ -151,6 +151,8 @@ const CODE_MESSAGES: Partial<Record<string, string>> = {
     'Please enter a valid email address.',
   [V2ErrorCodes.PUBLIC_EMAIL_REJECTED]:
     'This email provider is not allowed. Use a work email address.',
+  [V2ErrorCodes.DISPOSABLE_EMAIL_REJECTED]:
+    'Temporary or disposable email addresses are not permitted. Please use a permanent email address.',
   [V2ErrorCodes.ACCOUNT_ALREADY_EXISTS]:
     'An account already exists for this email. Try signing in.',
   [V2ErrorCodes.INVALID_ACCOUNT_TYPE]:
