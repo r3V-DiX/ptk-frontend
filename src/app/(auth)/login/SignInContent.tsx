@@ -100,13 +100,13 @@ export function SignInContent() {
         setNotice(
           res.provider === 'google'
             ? {
-                title: 'Use Google sign-in',
-                message: `${email.trim()} is registered with Google. Use Continue with Google below.`,
-              }
+              title: 'Use Google sign-in',
+              message: `${email.trim()} is registered with Google. Use Continue with Google below.`,
+            }
             : {
-                title: 'Use a provider to sign in',
-                message: 'This email uses a sign-in provider. Use the matching button below.',
-              },
+              title: 'Use a provider to sign in',
+              message: 'This email uses a sign-in provider. Use the matching button below.',
+            },
         );
         return;
       }
@@ -176,6 +176,13 @@ export function SignInContent() {
       <AuthContent>
         <AuthPanel className="w-full">
           <div className="flex flex-col">
+            <Link
+              href="/"
+              className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition-colors hover:text-indigo-600"
+            >
+              <span aria-hidden="true">←</span>
+              Back to Home
+            </Link>
             {/* Header */}
             <div className="text-center mb-6">
               <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900">
@@ -236,11 +243,10 @@ export function SignInContent() {
                     if (fieldErrors.email) setFieldErrors((f) => ({ ...f, email: undefined }));
                   }}
                   disabled={isSubmitting}
-                  className={`h-11 w-full rounded-lg border bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-all focus:outline-none focus:ring-4 focus:ring-indigo-500/10 ${
-                    fieldErrors.email
+                  className={`h-11 w-full rounded-lg border bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-all focus:outline-none focus:ring-4 focus:ring-indigo-500/10 ${fieldErrors.email
                       ? 'border-red-500 focus:border-red-500'
                       : 'border-slate-200 focus:border-indigo-600'
-                  }`}
+                    }`}
                 />
                 {fieldErrors.email ? (
                   <p className="text-xs text-red-500 mt-0.5">{fieldErrors.email}</p>
@@ -282,7 +288,7 @@ export function SignInContent() {
                 disabled={microsoftLoading || isSubmitting}
                 loading={microsoftLoading}
               />
-              <GitHubButton 
+              <GitHubButton
                 disabled
                 title="GitHub sign-in is disabled."
               />
