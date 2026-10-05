@@ -43,6 +43,9 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
     // Live scan progress states (running, queued, initializing, cancelling)
     if (currentStatus !== 'running' && currentStatus !== 'queued' && currentStatus !== 'initializing' && currentStatus !== 'cancelling') return null;
 
+    const isRunning  = currentStatus === 'running' || currentStatus === 'initializing';
+    const isQueued   = currentStatus === 'queued';
+    const isCancelling = currentStatus === 'cancelling';
     const isAdaptive = scanMode === 'adaptive';
     const phase1     = phases?.[0];
     const phase2     = phases?.[1];
@@ -174,42 +177,178 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                 </div>
             )}
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                    {currentTool && !isAIMerging
-                        ? <>Scanning: <strong style={{ color: 'var(--text-primary)' }}>{getToolDisplayName(currentTool)}</strong></>
-                        : isAIMerging
-                        ? <>Consolidating findings...</>
-                        : 'Scan in progress'}
-                </span>
-                {currentProgress !== undefined && (
-                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent-primary)', fontFamily: 'var(--font-sans)' }}>
-                        {pct}%
+            {/* Running Status, Current Step, and Real Progress Percentage */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 9 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                    {isRunning && (
+                        <span style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 5,
+                            padding: '2px 8px', borderRadius: 'var(--radius-pill)',
+                            backgroundColor: 'var(--status-success-bg, rgba(34, 197, 94, 0.12))',
+                            border: '1px solid var(--success-border, rgba(34, 197, 94, 0.3))',
+                            color: 'var(--status-success, #22c55e)',
+                            fontSize: 11, fontWeight: 700, letterSpacing: '0.04em',
+                            textTransform: 'uppercase', flexShrink: 0,
+                        }}>
+                            <span style={{ position: 'relative', display: 'inline-flex', width: 6, height: 6, flexShrink: 0 }}>
+                                <span style={{
+                                    position: 'absolute', inset: 0, borderRadius: '50%',
+                                    backgroundColor: 'var(--status-success, #22c55e)',
+                                    animation: 'spb-ping 1.4s ease-out infinite', opacity: 0.6,
+                                }} />
+                                <span style={{
+                                    position: 'relative', width: 6, height: 6, borderRadius: '50%',
+                                    backgroundColor: 'var(--status-success, #22c55e)', display: 'block',
+                                }} />
+                            </span>
+                            Running
+                        </span>
+                    )}
+                    {isQueued && (
+                        <span style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 5,
+                            padding: '2px 8px', borderRadius: 'var(--radius-pill)',
+                            backgroundColor: 'var(--bg-elevated)',
+                            border: '1px solid var(--border-default)',
+                            color: 'var(--text-muted)',
+                            fontSize: 11, fontWeight: 700, letterSpacing: '0.04em',
+                            textTransform: 'uppercase', flexShrink: 0,
+                        }}>
+                            Queued
+                        </span>
+                    )}
+                    {isCancelling && (
+                        <span style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 5,
+                            padding: '2px 8px', borderRadius: 'var(--radius-pill)',
+                            backgroundColor: 'var(--status-error-bg)',
+                            border: '1px solid var(--danger-border)',
+                            color: 'var(--status-error)',
+                            fontSize: 11, fontWeight: 700, letterSpacing: '0.04em',
+                            textTransform: 'uppercase', flexShrink: 0,
+                        }}>
+                            Stopping...
+                        </span>
+                    )}
+
+                    {/* Current scanning step / message */}
+                    <span style={{
+                        fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)',
+                        fontFamily: 'var(--font-sans)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                    }}>
+                        {currentTool && !isAIMerging
+                            ? <>Scanning: <strong style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{getToolDisplayName(currentTool)}</strong></>
+                            : isAIMerging
+                            ? <>Consolidating findings & deduplicating vulnerabilities...</>
+                            : isQueued
+                            ? <>Awaiting available scan worker slot...</>
+                            : <>Scan actively running...</>}
                     </span>
+                </div>
+
+                {/* Real progress percentage */}
+                {currentProgress !== undefined && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                        <span style={{
+                            fontSize: 14, fontWeight: 800, color: 'var(--accent-primary)',
+                            fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+                            letterSpacing: '-0.02em',
+                        }}>
+                            {pct}%
+                        </span>
+                    </div>
                 )}
             </div>
 
+            {/* Active Real Progress Bar */}
             <div
                 role="progressbar"
                 aria-valuenow={pct}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-label={`Scan progress: ${pct}%`}
-                style={{ width: '100%', height: 6, borderRadius: 'var(--radius-pill)', overflow: 'hidden', backgroundColor: 'var(--bg-elevated)', marginBottom: 14 }}>
-                <div style={{
-                    height: '100%',
+                style={{
+                    width: '100%',
+                    height: 8,
                     borderRadius: 'var(--radius-pill)',
-                    width: `${pct || 5}%`,
-                    background: 'linear-gradient(90deg, var(--accent-primary) 0%, var(--accent-secondary) 100%)',
-                    transition: 'width 0.8s ease',
+                    backgroundColor: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-subtle)',
+                    boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.25)',
                     position: 'relative',
                     overflow: 'hidden',
-                }}>
-                    <div style={{
-                        position: 'absolute', inset: 0,
-                        background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.18) 50%, transparent 100%)',
-                        animation: 'spb-shimmer 1.8s ease-in-out infinite',
-                    }} />
+                    marginBottom: 14,
+                }}
+            >
+                {/* Ambient radar sweep across the entire track while scanning */}
+                {isRunning && (
+                    <div
+                        style={{
+                            position: 'absolute',
+                            inset: 0,
+                            background: 'linear-gradient(90deg, transparent 0%, rgba(99, 102, 241, 0.12) 50%, transparent 100%)',
+                            animation: 'spb-radar-sweep 2.8s ease-in-out infinite',
+                            pointerEvents: 'none',
+                        }}
+                    />
+                )}
+
+                {/* Progress Fill tracking actual pct */}
+                <div
+                    style={{
+                        height: '100%',
+                        borderRadius: 'var(--radius-pill)',
+                        width: `${Math.max(pct, isRunning ? 3 : 0)}%`,
+                        background: 'linear-gradient(90deg, var(--accent-primary) 0%, #4f46e5 55%, #818cf8 100%)',
+                        boxShadow: isRunning ? '0 0 10px rgba(99, 102, 241, 0.4)' : 'none',
+                        transition: 'width 0.8s cubic-bezier(0.4, 0, 0.2, 1)',
+                        position: 'relative',
+                        overflow: 'hidden',
+                    }}
+                >
+                    {/* Active scanning stream (forward moving energy pattern) */}
+                    {isRunning && (
+                        <div
+                            style={{
+                                position: 'absolute',
+                                inset: 0,
+                                backgroundImage: 'repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.15) 0px, rgba(255, 255, 255, 0.15) 8px, transparent 8px, transparent 16px)',
+                                backgroundSize: '24px 24px',
+                                animation: 'spb-stream 1.2s linear infinite',
+                                pointerEvents: 'none',
+                            }}
+                        />
+                    )}
+
+                    {/* Live light shimmer pass */}
+                    {isRunning && (
+                        <div
+                            style={{
+                                position: 'absolute',
+                                inset: 0,
+                                background: 'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.3) 50%, transparent 100%)',
+                                animation: 'spb-shimmer 2s ease-in-out infinite',
+                                pointerEvents: 'none',
+                            }}
+                        />
+                    )}
+
+                    {/* Active scanner head / leading edge glow */}
+                    {isRunning && pct < 100 && (
+                        <div
+                            style={{
+                                position: 'absolute',
+                                right: 0,
+                                top: 0,
+                                bottom: 0,
+                                width: 4,
+                                backgroundColor: '#ffffff',
+                                borderRadius: 'var(--radius-pill)',
+                                boxShadow: '0 0 8px 2px #818cf8, 0 0 12px 3px rgba(99, 102, 241, 0.7), 0 0 2px #ffffff',
+                                animation: 'spb-head-pulse 1.2s ease-in-out infinite alternate',
+                                pointerEvents: 'none',
+                            }}
+                        />
+                    )}
                 </div>
             </div>
 
@@ -344,13 +483,25 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
             </div>
 
             <style>{`
+                @keyframes spb-stream {
+                    0%   { background-position: 0 0; }
+                    100% { background-position: 24px 0; }
+                }
                 @keyframes spb-shimmer {
                     0%   { transform: translateX(-100%); }
                     100% { transform: translateX(200%); }
                 }
+                @keyframes spb-radar-sweep {
+                    0%   { transform: translateX(-100%); }
+                    100% { transform: translateX(300%); }
+                }
+                @keyframes spb-head-pulse {
+                    0%   { opacity: 0.75; transform: scaleY(0.85); }
+                    100% { opacity: 1; transform: scaleY(1.1); }
+                }
                 @keyframes spb-ping {
-                    0%   { transform: scale(1);   opacity: 0.5; }
-                    100% { transform: scale(2.2); opacity: 0; }
+                    0%   { transform: scale(1);   opacity: 0.6; }
+                    100% { transform: scale(2.4); opacity: 0; }
                 }
                 @keyframes spb-spin {
                     to { transform: rotate(360deg); }

@@ -256,17 +256,6 @@ export default function ScanFindingsWorkspace({
                         )}
                     </button>
 
-                    {/* Export CSV */}
-                    <button
-                        type="button"
-                        onClick={handleExportCsv}
-                        disabled={displayFindings.length === 0}
-                        className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-40"
-                    >
-                        <Download size={14} />
-                        <span className="hidden sm:inline">Export CSV</span>
-                    </button>
-
                     {/* Refresh */}
                     <button
                         type="button"

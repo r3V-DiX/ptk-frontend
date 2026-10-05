@@ -3,7 +3,7 @@
 
 export const mono: React.CSSProperties = { fontFamily: "'JetBrains Mono', 'Fira Code', monospace" };
 
-export const TABLE_COLS = 'minmax(180px, 1.2fr) 90px 130px 1.4fr 140px 120px 44px';
+export const TABLE_COLS = 'minmax(180px, 1.2fr) 90px 130px 1.2fr minmax(160px, 1.3fr) 120px 44px';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -28,6 +28,7 @@ export interface SingleScan {
     tool_statuses?:        Record<string, string> | null;
     ai_insights?:          unknown | null;
     findings_by_severity?: Record<string, number> | null;
+    findings_preview?:     Array<{ title: string; severity: string }> | null;
 }
 
 export interface BulkScan {

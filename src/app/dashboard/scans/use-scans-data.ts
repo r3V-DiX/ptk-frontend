@@ -49,13 +49,6 @@ export function useScansData() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | ScanCategory>('all');
   const [refreshing, setRefreshing] = useState(false);
-  const [scanStats, setScanStats] = useState<{
-    total: number;
-    completed: number;
-    failed: number;
-    queued: number;
-    running: number;
-  } | null>(null);
 
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const prevStatuses = useRef<Record<string, string>>({});
@@ -81,22 +74,10 @@ export function useScansData() {
       const bulkReq = canBulk
         ? bulkScansAPI.list({ limit: PAGE_SIZE, offset: 0 }).catch(() => null)
         : Promise.resolve(null);
-      const [sRes, bRes, statsRes] = await Promise.all([
+      const [sRes, bRes] = await Promise.all([
         ptkClient.get('/api/v2/scans', { params: { limit: PAGE_SIZE, offset: 0 } }),
         bulkReq,
-        ptkClient.get('/api/v2/scans/stats/summary').catch(() => null),
       ]);
-      if (statsRes) {
-        const sd = statsRes.data?.data ?? statsRes.data;
-        if (sd?.scans)
-          setScanStats({
-            total: sd.scans.total ?? 0,
-            completed: sd.scans.completed ?? 0,
-            failed: sd.scans.failed ?? 0,
-            queued: sd.scans.queued ?? 0,
-            running: sd.scans.running ?? 0,
-          });
-      }
       const sRaw = sRes.data?.data ?? sRes.data;
       const sItems: SingleScan[] = (Array.isArray(sRaw) ? sRaw : sRaw?.items ?? []).map(normaliseSingle);
       setSingles(sItems.filter((s: SingleScan) => !s.bulk_scan_id));
@@ -265,7 +246,32 @@ export function useScansData() {
   const activeBulks = bulks.filter((b) => isActiveStatus(b.status));
   const totalActive = activeSingles.length + activeBulks.length;
 
-  const completedCount = unified.filter((r) => r.single?.status === 'completed' || r.bulk?.status === 'completed').length;
+  const scanStats = useMemo(() => {
+    const completed = unified.filter(
+      (r) => r.single?.status === 'completed' || r.bulk?.status === 'completed'
+    ).length;
+    const failed = unified.filter((r) => {
+      const s = r.single?.status ?? r.bulk?.status;
+      return s === 'failed' || s === 'timeout' || s === 'error';
+    }).length;
+    const running =
+      activeSingles.filter((s) => s.status !== 'queued').length +
+      activeBulks.filter((b) => b.status !== 'queued').length;
+    const queued =
+      activeSingles.filter((s) => s.status === 'queued').length +
+      activeBulks.filter((b) => b.status === 'queued').length;
+    const total = unified.length + totalActive;
+
+    return {
+      total,
+      completed,
+      failed,
+      queued,
+      running,
+    };
+  }, [unified, activeSingles, activeBulks, totalActive]);
+
+  const completedCount = scanStats.completed;
   const runningCount = totalActive;
 
   const counts = useMemo(

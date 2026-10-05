@@ -125,7 +125,14 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                             {tools.slice(0, 2).map(t => <ToolPill key={t} name={t} />)}
                             {tools.length > 2 && <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>+{tools.length - 2}</span>}
                         </div>
-                        <FindingsPills count={findings} />
+                        <FindingsPills
+                            count={findings}
+                            status={b.status}
+                            isBulk
+                            totalTargets={b.total_targets}
+                            completedTargets={b.completed_targets}
+                            compact
+                        />
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-muted)' }}>
                         <span>{relativeTime(b.started_at ?? b.created_at)}</span>
@@ -156,7 +163,15 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                         {tools.slice(0, 3).map(t => <ToolPill key={t} name={t} />)}
                         {tools.length > 3 && <span style={{ fontSize: 11, color: 'var(--text-muted)', alignSelf: 'center' }}>+{tools.length - 3}</span>}
                     </div>
-                    <div><FindingsPills count={findings} /></div>
+                    <div>
+                        <FindingsPills
+                            count={findings}
+                            status={b.status}
+                            isBulk
+                            totalTargets={b.total_targets}
+                            completedTargets={b.completed_targets}
+                        />
+                    </div>
                     <div>
                         <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{relativeTime(b.started_at ?? b.created_at)}</div>
                         <div style={{ marginTop: 2 }}>
@@ -228,7 +243,14 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                     </button>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <FindingsPills count={findings} bySev={bySev} />
+                    <FindingsPills
+                        count={findings}
+                        bySev={bySev}
+                        status={s.status}
+                        findingsPreview={s.findings_preview}
+                        aiInsights={s.ai_insights}
+                        compact
+                    />
                     {coverageBadge}
                     <span style={{ color: 'var(--border-strong)', fontSize: 10 }}>·</span>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)', ...mono }}>{calcDuration(s.started_at, s.completed_at)}</span>
@@ -271,8 +293,16 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                     {tools.length === 0 && <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>—</span>}
                 </div>
 
-                {/* FINDINGS — proportional mini-bar + dot counts */}
-                <div><FindingsPills count={findings} bySev={bySev} /></div>
+                {/* FINDINGS — meaningful posture badge + mini-bar + readable breakdown */}
+                <div>
+                    <FindingsPills
+                        count={findings}
+                        bySev={bySev}
+                        status={s.status}
+                        findingsPreview={s.findings_preview}
+                        aiInsights={s.ai_insights}
+                    />
+                </div>
 
                 {/* STARTED */}
                 <div>
