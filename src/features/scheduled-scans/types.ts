@@ -16,6 +16,14 @@ export interface SeveritySummary {
   info: number;
 }
 
+export interface ActiveExecutionInfo {
+  type: 'bulk' | 'single';
+  id: string;
+  status: string;
+  progress_percent: number;
+  started_at: string | null;
+}
+
 export interface ScheduledScanV2 {
   id: string;
   org_id: string;
@@ -25,6 +33,7 @@ export interface ScheduledScanV2 {
   targets?: string[] | null;
   target_count?: number | null;
   target_group_id: string | null;
+  target_group_name?: string | null;
   tools: string[];
   options: Record<string, unknown> | null;
   preset_key: string | null;
@@ -38,6 +47,9 @@ export interface ScheduledScanV2 {
   next_run_at: string | null;
   last_run_at: string | null;
   last_scan_id: string | null;
+  last_bulk_scan_id?: string | null;
+  active_execution?: ActiveExecutionInfo | null;
+  upcoming_runs?: string[];
   run_count: number;
   created_at: string | null;
   updated_at: string | null;

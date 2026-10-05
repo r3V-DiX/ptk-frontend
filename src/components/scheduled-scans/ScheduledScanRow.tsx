@@ -46,6 +46,19 @@ export function statusInfo(scan: ScheduledScan) {
   const { label: nextLabel, isOverdue, isSoon } = formatNextRun(scan.next_run_at);
   const today = isDueToday(scan.next_run_at);
 
+  if (scan.active_execution) {
+    const pct = scan.active_execution.progress_percent ?? 0;
+    return {
+      nextLabel,
+      urgent: false,
+      today: false,
+      color: 'var(--brand-primary)',
+      label: `In Progress (${pct}%)`,
+      badgeClass: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30',
+      dotClass: 'bg-indigo-400 shadow-sm shadow-indigo-400/50 animate-pulse',
+    };
+  }
+
   if (!scan.is_active) {
     return {
       nextLabel,
@@ -148,13 +161,25 @@ export function ScheduledScanRow({
           <span className={`size-2 rounded-full ${dotClass}`} />
           <span>{label}</span>
         </span>
+        {scan.active_execution && (
+          <div className="mt-1">
+            <Link
+              href={scan.active_execution.type === 'bulk' ? `/dashboard/scans/bulk/${scan.active_execution.id}` : `/dashboard/scans/${scan.active_execution.id}`}
+              onClick={(e) => e.stopPropagation()}
+              className="text-[11px] font-medium text-indigo-400 hover:text-indigo-300 underline inline-flex items-center gap-1"
+            >
+              <RefreshCw size={10} className="animate-spin" />
+              Live Scan →
+            </Link>
+          </div>
+        )}
       </td>
 
       {/* Target Hostname */}
       <td className="px-6 py-4.5 max-w-[260px]">
         <div className="flex items-center gap-2.5">
           <div className="size-7 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center shrink-0">
-            {scan.targets && scan.targets.length > 0 ? <Layers size={14} /> : <Globe size={14} />}
+            {scan.target_group_id || (scan.targets && scan.targets.length > 0) ? <Layers size={14} /> : <Globe size={14} />}
           </div>
           <div>
             <Link
@@ -162,9 +187,11 @@ export function ScheduledScanRow({
               onClick={(e) => e.stopPropagation()}
               className="font-mono text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate hover:text-indigo-400 group-hover:text-indigo-400 transition-colors block no-underline"
             >
-              {scan.targets && scan.targets.length > 0
+              {scan.target_group_name
+                ? `${scan.target_group_name} (${scan.target_count ?? 0} hosts)`
+                : scan.targets && scan.targets.length > 0
                 ? `${scan.targets.length} Targets (Bulk)`
-                : (scan.target ?? (scan.target_group_id ? 'Group Scan' : '—'))}
+                : (scan.target ?? (scan.target_group_id ? `Group Scan (${scan.target_count ?? 0} hosts)` : '—'))}
             </Link>
             {scan.label && (
               <div className="text-xs text-[var(--text-muted)] truncate mt-0.5 font-sans">

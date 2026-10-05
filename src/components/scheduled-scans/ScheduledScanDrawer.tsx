@@ -24,6 +24,7 @@ interface SeveritySummary {
 
 interface HistoryItem {
   scan_id:          string;
+  is_bulk?:         boolean;
   status:           string;
   target:           string;
   started_at:       string | null;
@@ -172,10 +173,13 @@ function DrawerHistory({ scheduledScanId }: { scheduledScanId: string }) {
       {items.map((item, idx) => {
         const sevPairs = Object.entries(item.severity_summary)
           .filter(([k, v]) => v > 0 && k in SEV_COLORS);
+        const isBulk = Boolean(item.is_bulk || item.scan_id.startsWith('bulk_') || item.scan_id.startsWith('bulk:'));
+        const cleanId = item.scan_id.replace(/^bulk:/, '');
+        const scanUrl = isBulk ? `/dashboard/scans/bulk/${cleanId}` : `/dashboard/scans/${cleanId}`;
         return (
           <Link
             key={item.scan_id}
-            href={`/dashboard/scans/${item.scan_id}`}
+            href={scanUrl}
             style={{
               display:         'flex', alignItems: 'center', gap: 10,
               padding:         '8px 10px', borderRadius: 'var(--radius-sm)',
@@ -322,6 +326,16 @@ export function ScheduledScanDrawer({ scan, onClose }: DrawerProps) {
                     );
                   })()}
                 </div>
+                {scan.active_execution && (
+                  <div style={{ marginTop: 8 }}>
+                    <Link
+                      href={scan.active_execution.type === 'bulk' ? `/dashboard/scans/bulk/${scan.active_execution.id}` : `/dashboard/scans/${scan.active_execution.id}`}
+                      style={{ fontSize: 12, fontWeight: 600, color: 'var(--brand-primary)', textDecoration: 'underline' }}
+                    >
+                      View Live Scan in Progress →
+                    </Link>
+                  </div>
+                )}
               </div>
               <button
                 onClick={onClose}
@@ -348,9 +362,26 @@ export function ScheduledScanDrawer({ scan, onClose }: DrawerProps) {
               <Section title="Configuration">
                 <MetaRow
                   icon={<Target size={14} />}
-                  label={scan.targets && scan.targets.length > 0 ? `Targets (${scan.targets.length})` : scan.target ? 'Target' : 'Target Group'}
+                  label={
+                    scan.target_group_name
+                      ? `Target Group (${scan.target_count ?? 0} hosts)`
+                      : scan.targets && scan.targets.length > 0
+                      ? `Targets (${scan.targets.length})`
+                      : scan.target
+                      ? 'Target'
+                      : `Target Group (${scan.target_count ?? 0} hosts)`
+                  }
                   value={
-                    scan.targets && scan.targets.length > 0 ? (
+                    scan.target_group_name ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                        <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 13 }}>
+                          {scan.target_group_name}
+                        </span>
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                          {scan.target_count ?? 0} child targets in group
+                        </span>
+                      </div>
+                    ) : scan.targets && scan.targets.length > 0 ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                         <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 13 }}>
                           {scan.targets.length} Targets (Bulk Scan)
@@ -484,9 +515,16 @@ export function ScheduledScanDrawer({ scan, onClose }: DrawerProps) {
                     { label: 'Total Runs',  value: scan.run_count },
                     { label: 'Last Run',    value: scan.last_run_at ? timeAgo(scan.last_run_at) : 'Never' },
                     { label: 'Next Run',    value: scan.is_active ? formatNextRun(scan.next_run_at).label : '—' },
-                    { label: 'Last Scan',   value: scan.last_scan_id ? (
+                    { label: 'Last Scan',   value: scan.last_bulk_scan_id ? (
                       <Link
-                        href={`/dashboard/scans/${scan.last_scan_id}`}
+                        href={`/dashboard/scans/bulk/${scan.last_bulk_scan_id.replace(/^bulk:/, '')}`}
+                        style={{ color: 'var(--accent-primary)', textDecoration: 'none', fontFamily: 'var(--font-sans)', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 3 }}
+                      >
+                        View <ExternalLink size={10} />
+                      </Link>
+                    ) : scan.last_scan_id ? (
+                      <Link
+                        href={`/dashboard/scans/${scan.last_scan_id.replace(/^bulk:/, '')}`}
                         style={{ color: 'var(--accent-primary)', textDecoration: 'none', fontFamily: 'var(--font-sans)', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 3 }}
                       >
                         View <ExternalLink size={10} />
@@ -515,6 +553,42 @@ export function ScheduledScanDrawer({ scan, onClose }: DrawerProps) {
                   <NotifyPill on={scan.notify_on_failure} labelOn="On failure" labelOff="No failure alert" />
                 </div>
               </Section>
+
+              {/* Upcoming Occurrences */}
+              {scan.upcoming_runs && scan.upcoming_runs.length > 0 && (
+                <Section title="Upcoming Occurrences">
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {scan.upcoming_runs.map((runIso, idx) => {
+                      const d = new Date(runIso);
+                      const isFirst = idx === 0;
+                      return (
+                        <div
+                          key={runIso}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '6px 10px',
+                            borderRadius: 'var(--radius-sm)',
+                            backgroundColor: isFirst ? 'rgba(99,102,241,0.1)' : 'var(--bg-elevated)',
+                            border: `1px solid ${isFirst ? 'rgba(99,102,241,0.3)' : 'var(--border-subtle)'}`,
+                            fontSize: 11,
+                            fontFamily: 'var(--font-mono)',
+                          }}
+                        >
+                          <span style={{ color: isFirst ? 'var(--brand-primary)' : 'var(--text-secondary)' }}>
+                            {isFirst ? 'Next: ' : `#${idx + 1}: `}
+                            {d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+                          </span>
+                          <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                            {d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Section>
+              )}
 
               {/* Run history */}
               <Section title={`Recent Runs${scan.run_count > 0 ? ` (${Math.min(scan.run_count, 10)} shown)` : ''}`}>

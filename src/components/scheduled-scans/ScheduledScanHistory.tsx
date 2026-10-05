@@ -178,10 +178,15 @@ export default function ScheduledScanHistory({ scheduledScanId, onRunNow, isTrig
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
               {items.map((item) => {
-                const isBulk = Boolean(item.is_bulk || item.scan_id?.startsWith('bulk_'));
+                const rawId = item.scan_id || '';
+                const isBulk = Boolean(item.is_bulk || rawId.startsWith('bulk_') || rawId.startsWith('bulk:'));
+                const cleanId = rawId.replace(/^bulk:/, '');
                 const scanUrl = isBulk
-                  ? `/dashboard/scans/bulk/${item.scan_id}`
-                  : `/dashboard/scans/${item.scan_id}`;
+                  ? `/dashboard/scans/bulk/${cleanId}`
+                  : `/dashboard/scans/${cleanId}`;
+                const reportUrl = isBulk
+                  ? `/dashboard/scans/bulk/${cleanId}/report`
+                  : `/dashboard/reports/${cleanId}`;
                 const sev = item.severity_summary || { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
                 const totalFindings = item.findings_count || 0;
 
@@ -199,7 +204,7 @@ export default function ScheduledScanHistory({ scheduledScanId, onRunNow, isTrig
                         {formatTimestamp(item.started_at || item.created_at || null)}
                       </Link>
                       <span className="font-mono text-[10px] text-[var(--text-muted)] truncate block max-w-[120px]">
-                        {item.scan_id}
+                        {cleanId}
                       </span>
                     </td>
 
@@ -273,13 +278,25 @@ export default function ScheduledScanHistory({ scheduledScanId, onRunNow, isTrig
 
                     {/* 6. Action Button */}
                     <td className="py-3.5 px-4 sm:px-5 text-right whitespace-nowrap">
-                      <Link
-                        href={scanUrl}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[11px] font-bold text-indigo-400 transition-colors shadow-2xs group-hover:border-indigo-500/30"
-                      >
-                        <span>View Results</span>
-                        <ArrowRight size={12} />
-                      </Link>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Link
+                          href={scanUrl}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[11px] font-bold text-indigo-400 transition-colors shadow-2xs group-hover:border-indigo-500/30"
+                        >
+                          <span>Results</span>
+                          <ArrowRight size={12} />
+                        </Link>
+                        {item.status?.toUpperCase() === 'COMPLETED' && (
+                          <Link
+                            href={reportUrl}
+                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-[11px] font-bold text-purple-400 transition-colors shadow-2xs"
+                            title="View Generated Report"
+                          >
+                            <span>Report</span>
+                            <ExternalLink size={11} />
+                          </Link>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );

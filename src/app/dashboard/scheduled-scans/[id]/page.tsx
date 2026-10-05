@@ -30,6 +30,7 @@ import {
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scans/types';
+import { useScheduledScansRealtime } from '@/features/scheduled-scans/hooks/use-scheduled-scans-realtime';
 import ScheduledScanHistory from '@/components/scheduled-scans/ScheduledScanHistory';
 import { describeLocal } from '@/components/scheduled-scans/CronPreview';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
@@ -82,6 +83,10 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
     fetchScan();
   }, [fetchScan]);
 
+  useScheduledScansRealtime(id, useCallback(() => {
+    fetchScan();
+  }, [fetchScan]));
+
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 3500);
@@ -98,10 +103,12 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
       setToast({ type: 'success', message: 'Scan successfully triggered!' });
       if (scanId) {
         setTimeout(() => {
-          if (scanId.startsWith('bulk_')) {
-            router.push(`/dashboard/scans/bulk/${scanId}`);
+          const isBulk = scanId.startsWith('bulk:') || scanId.startsWith('bulk_');
+          const cleanId = scanId.replace(/^bulk:/, '');
+          if (isBulk) {
+            router.push(`/dashboard/scans/bulk/${cleanId}`);
           } else {
-            router.push(`/dashboard/scans/${scanId}`);
+            router.push(`/dashboard/scans/${cleanId}`);
           }
         }, 1200);
       }
@@ -198,20 +205,30 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
   }
 
   const rawTargets = (scan as any).targets as string[] | undefined;
-  const isBulk = Boolean((rawTargets && rawTargets.length > 0) || (scan as any).is_bulk);
+  const isBulk = Boolean(
+    (rawTargets && rawTargets.length > 0) ||
+    (scan as any).is_bulk ||
+    scan.target_group_id
+  );
   const targetsList: string[] = isBulk && rawTargets && rawTargets.length > 0
     ? rawTargets
     : scan.target
     ? [scan.target]
     : [];
-  const targetCount = targetsList.length;
+  const targetCount = scan.target_count ?? (targetsList.length || 1);
 
   const cronDescription = scan.cron_description || describeLocal(scan.cron_expression);
 
   const recipientEmails: string[] = (scan as any).recipient_emails ||
     (scan.options && Array.isArray((scan.options as any).recipient_emails) ? (scan.options as any).recipient_emails : []);
 
-  const displayTitle = scan.label || (isBulk ? `Fleet Scan (${targetCount} Targets)` : scan.target);
+  const displayTitle = scan.label || (
+    scan.target_group_name
+      ? `${scan.target_group_name} (${targetCount} hosts)`
+      : isBulk
+      ? `Fleet Scan (${targetCount} Targets)`
+      : scan.target
+  );
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
@@ -256,6 +273,38 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
           </button>
         </div>
       </div>
+
+      {/* ── Active Execution Live Banner ── */}
+      {scan.active_execution && (
+        <div className="p-4 sm:p-5 rounded-3xl border border-indigo-500/30 bg-indigo-500/10 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in duration-300">
+          <div className="flex items-center gap-3.5">
+            <div className="size-10 rounded-2xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center shrink-0">
+              <Loader2 size={20} className="animate-spin text-indigo-400" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                  <span className="size-1.5 rounded-full bg-indigo-400 animate-pulse" />
+                  Live Execution Active
+                </span>
+                <span className="text-xs font-mono font-bold text-indigo-200">
+                  {scan.active_execution.progress_percent}% Complete
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] m-0 mt-1">
+                This scheduled scan is currently running ({scan.active_execution.type === 'bulk' ? 'Fleet Bulk Scan' : 'Single Target Scan'}).
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href={scan.active_execution.type === 'bulk' ? `/dashboard/scans/bulk/${scan.active_execution.id}` : `/dashboard/scans/${scan.active_execution.id}`}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-sm whitespace-nowrap"
+          >
+            <span>View Live Scan Console →</span>
+          </Link>
+        </div>
+      )}
 
       {/* ── Hero Header Card ── */}
       <div className="p-5 sm:p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -633,6 +682,44 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
               </div>
             </div>
           </div>
+
+          {/* Upcoming Recurrence Forecast Card */}
+          {scan.upcoming_runs && scan.upcoming_runs.length > 0 && (
+            <div className="p-5 sm:p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-3">
+              <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+                <Calendar className="text-indigo-400" size={15} />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0">
+                  Upcoming Recurrence Forecast
+                </h3>
+              </div>
+              <div className="space-y-2">
+                {scan.upcoming_runs.map((runIso, idx) => {
+                  const runDate = new Date(runIso);
+                  const isFirst = idx === 0;
+                  return (
+                    <div
+                      key={runIso}
+                      className={cn(
+                        'p-2.5 rounded-xl border flex items-center justify-between text-xs font-mono',
+                        isFirst
+                          ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300'
+                          : 'bg-[var(--bg-elevated)]/60 border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                      )}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className={cn('size-1.5 rounded-full', isFirst ? 'bg-indigo-400 animate-pulse' : 'bg-[var(--text-muted)]')} />
+                        <span>{isFirst ? 'Next: ' : `#${idx + 1}: `}</span>
+                        <span>{runDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+                      </div>
+                      <span className="font-bold">
+                        {runDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

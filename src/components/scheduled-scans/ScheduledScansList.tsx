@@ -5,6 +5,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scans/types';
+import { useScheduledScansRealtime } from '@/features/scheduled-scans/hooks/use-scheduled-scans-realtime';
 import { useToast } from '@/contexts/toast-context';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 
@@ -90,6 +91,12 @@ function ScheduledScansListContent() {
     fetchScans();
   }, [fetchScans]);
 
+  const handleRealtimeEvent = useCallback(() => {
+    fetchScans(true);
+  }, [fetchScans]);
+
+  useScheduledScansRealtime(null, handleRealtimeEvent);
+
   useEffect(() => {
     pollRef.current = setInterval(() => fetchScans(true), 60_000);
     return () => {
@@ -149,7 +156,13 @@ function ScheduledScansListContent() {
       toastSuccess('Scan triggered', `${target} — scan queued`);
       const scanId = res?.scan_id;
       if (scanId) {
-        setScans((prev) => (prev.map((s) => (s.id === id ? { ...s, last_scan_id: scanId } : s))));
+        const isBulk = scanId.startsWith('bulk:') || scanId.startsWith('bulk_');
+        const cleanId = scanId.replace(/^bulk:/, '');
+        setScans((prev) => (prev.map((s) => (s.id === id ? {
+          ...s,
+          last_scan_id: isBulk ? s.last_scan_id : cleanId,
+          last_bulk_scan_id: isBulk ? cleanId : s.last_bulk_scan_id,
+        } : s))));
       }
     } catch (e: unknown) {
       const msg =
