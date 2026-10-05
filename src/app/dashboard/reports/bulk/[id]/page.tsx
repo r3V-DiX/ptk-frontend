@@ -59,7 +59,8 @@ type TabKey = 'overview' | 'by-target' | 'all-findings';
 export default function BulkReportPage() {
     const params = useParams();
     const router = useRouter();
-    const bulkId = params.id as string;
+    const rawId = params.id as string;
+    const bulkId = rawId ? rawId.replace(/^bulk:/, '') : '';
     const { success, error: toastError } = useToast();
 
     const [report, setReport] = useState<BulkScanReport | null>(null);

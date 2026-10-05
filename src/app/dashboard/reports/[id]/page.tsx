@@ -57,8 +57,13 @@ export default function ReportDetailPage() {
   }, [scanId]);
 
   useEffect(() => {
+    if (scanId && (scanId.startsWith('bulk_') || scanId.startsWith('bulk:'))) {
+      const cleanId = scanId.replace(/^bulk:/, '');
+      router.replace(`/dashboard/reports/bulk/${cleanId}`);
+      return;
+    }
     fetchReport();
-  }, [fetchReport]);
+  }, [scanId, router, fetchReport]);
 
   const handleDownload = async (
     e: React.MouseEvent,

@@ -153,7 +153,7 @@ export default function ScanHeader({
                         <ScanReportButton scanId={scanId} compact />
                     )}
 
-                    {isCompleted && hasReport && (
+                    {isCompleted && (
                         <Link
                             href={`/dashboard/reports/${scanId}`}
                             className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary)] hover:text-white transition-all no-underline shadow-2xs"
