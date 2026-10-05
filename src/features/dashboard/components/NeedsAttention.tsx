@@ -86,7 +86,7 @@ function ColumnHead({
 
 function ColumnFoot({ href, label }: { href: string; label: string }) {
   return (
-    <div className="mt-3 border-t border-border pt-2.5">
+    <div className="mt-auto border-t border-border pt-2.5">
       <Link
         href={href}
         className="group/foot inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)] no-underline transition-opacity hover:underline"
@@ -139,7 +139,7 @@ function SeverityFeed() {
   }
 
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul className="flex flex-col gap-0.5 overflow-y-auto max-h-[170px]">
       {findings.map((f) => {
         const critical = f.severity === 'critical';
         return (
@@ -180,7 +180,7 @@ function FailedFeed({ failed }: { failed: RecentScanItem[] }) {
     );
   }
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul className="flex flex-col gap-0.5 overflow-y-auto max-h-[170px]">
       {failed.map((s) => (
         <li key={s.id}>
           <Link href={`/dashboard/scans/${s.id}`} className={ROW_CLS}>
@@ -237,7 +237,7 @@ function AssetFeed() {
   }
 
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul className="flex flex-col gap-0.5 overflow-y-auto max-h-[170px]">
       {assets.map((a) => (
         <li key={a.id}>
           <Link href={`/dashboard/targets/${a.id}`} className={ROW_CLS}>
@@ -271,24 +271,31 @@ export function NeedsAttention({ failedScans, openFindings, atRiskCount, classNa
       title="Needs attention"
       subtitle="What requires action right now"
       actions={<MoreLink href="/dashboard/findings?severity=critical" label="Review all" />}
-      className={cn('motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] [animation-delay:120ms]', className)}
+      className={cn('motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] [animation-delay:120ms] h-[340px] flex flex-col', className)}
+      bodyClassName="flex-1 min-h-0 flex flex-col"
     >
-      <div className="grid gap-6 md:grid-cols-3 md:gap-0 md:divide-x md:divide-border">
-        <div className="min-w-0 md:pr-5">
-          <ColumnHead icon={<AlertTriangle size={13} strokeWidth={2} className="text-[var(--sev-critical-text)]" />} label="Open findings" count={openFindings} tone="critical" />
-          <SeverityFeed />
+      <div className="grid h-full gap-6 md:grid-cols-3 md:gap-0 md:divide-x md:divide-border">
+        <div className="flex flex-col justify-between min-w-0 md:pr-5">
+          <div className="min-h-0">
+            <ColumnHead icon={<AlertTriangle size={13} strokeWidth={2} className="text-[var(--sev-critical-text)]" />} label="Open findings" count={openFindings} tone="critical" />
+            <SeverityFeed />
+          </div>
           <ColumnFoot href="/dashboard/findings?severity=critical" label="critical findings" />
         </div>
 
-        <div className="min-w-0 md:px-5">
-          <ColumnHead icon={<XCircle size={13} strokeWidth={2} className="text-[var(--sev-critical-text)]" />} label="Failed scans" count={failed.length} tone="critical" />
-          <FailedFeed failed={failed} />
+        <div className="flex flex-col justify-between min-w-0 md:px-5">
+          <div className="min-h-0">
+            <ColumnHead icon={<XCircle size={13} strokeWidth={2} className="text-[var(--sev-critical-text)]" />} label="Failed scans" count={failed.length} tone="critical" />
+            <FailedFeed failed={failed} />
+          </div>
           <ColumnFoot href="/dashboard/scans" label="scans" />
         </div>
 
-        <div className="min-w-0 md:pl-5">
-          <ColumnHead icon={<ShieldAlert size={13} strokeWidth={2} className="text-[var(--sev-high-text)]" />} label="At-risk assets" count={atRiskCount} tone="high" />
-          <AssetFeed />
+        <div className="flex flex-col justify-between min-w-0 md:pl-5">
+          <div className="min-h-0">
+            <ColumnHead icon={<ShieldAlert size={13} strokeWidth={2} className="text-[var(--sev-high-text)]" />} label="At-risk assets" count={atRiskCount} tone="high" />
+            <AssetFeed />
+          </div>
           <ColumnFoot href="/dashboard/targets" label="targets" />
         </div>
       </div>

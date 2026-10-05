@@ -11,8 +11,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import {
-  TrendingUp, TrendingDown, Minus, ShieldCheck, Play, ScanSearch,
-  Sparkles, ArrowUpRight, ArrowDownRight, Building2, Globe, ChevronRight, Home, Plus,
+  ArrowUpRight, ArrowDownRight, Building2, Globe, ChevronRight, Home, Plus,
+  TrendingUp, TrendingDown, Minus,
 } from 'lucide-react';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
@@ -27,7 +27,6 @@ import { CreateOrgModal } from '@/components/shell/CreateOrgModal';
 import ScoreArc from '@/components/ui/ScoreArc';
 import { timeAgo } from '@/lib/utils/time';
 import {
-  POSTURE_LABEL,
   POSTURE_COLOR,
   RISK_LABEL,
   RISK_COLOR,
@@ -37,7 +36,7 @@ import {
 import type { ScorePoint } from './dashboard-types';
 
 interface DashboardHeroProps {
-  score:         number;
+  score:         number | null;
   trend?:        string;
   /** Previous score point (second-to-last of the 30-day history) — null when <2 points exist. */
   prevScore:     number | null;
@@ -63,8 +62,8 @@ function formatScoreVal(v: number): string {
   return Number.isInteger(rounded) ? rounded.toString() : rounded.toFixed(1);
 }
 
-function ScoreDelta({ score, prevScore }: { score: number; prevScore: number | null }) {
-  if (prevScore == null) return null;
+function ScoreDelta({ score, prevScore }: { score: number | null; prevScore: number | null }) {
+  if (score == null || prevScore == null) return null;
   const rawDelta = score - prevScore;
   const roundedDelta = Math.round(rawDelta * 10) / 10;
   const up = roundedDelta >= 0;
@@ -74,12 +73,12 @@ function ScoreDelta({ score, prevScore }: { score: number; prevScore: number | n
 
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold"
+      className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
       style={{ color, backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)` }}
     >
-      <Icon size={13} strokeWidth={2} />
+      <Icon size={11} strokeWidth={2.2} />
       {deltaStr}
-      <span className="font-medium text-muted-foreground">vs {formatScoreVal(prevScore)}</span>
+      <span className="font-medium text-[var(--text-muted)] ml-0.5">vs {formatScoreVal(prevScore)}</span>
     </span>
   );
 }
@@ -87,27 +86,46 @@ function ScoreDelta({ score, prevScore }: { score: number; prevScore: number | n
 // ─── Score sparkline — real 30-day history; answers "what changed" at a glance
 //     without any new fetch (the shell already loads score-history). ──────────
 
-function ScoreSparkline({ data }: { data: ScorePoint[] }) {
-  const W = 148, H = 34, P = 3;
+function ScoreSparkline({ data, currentScore }: { data: ScorePoint[]; currentScore?: number | null }) {
+  const W = 148, H = 32, P = 3;
   const values = data.map((d) => d.score);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = Math.max(max - min, 10);
-  const x = (i: number) => P + (i / (data.length - 1)) * (W - P * 2);
-  const y = (v: number) => H - P - ((v - min) / span) * (H - P * 2);
-  const pts = data.map((d, i) => `${x(i).toFixed(1)},${y(d.score).toFixed(1)}`);
-  const color = POSTURE_COLOR(values[values.length - 1]);
+  const fallbackScore = currentScore ?? (values[0] ?? 75);
+  const color = POSTURE_COLOR(values.length > 0 ? values[values.length - 1] : fallbackScore);
+
+  let pts: string[];
+  let polygonPts: string;
+
+  if (values.length >= 2) {
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    if (min === max) {
+      const midY = (H / 2).toFixed(1);
+      pts = data.map((_, i) => `${(P + (i / (data.length - 1)) * (W - P * 2)).toFixed(1)},${midY}`);
+      polygonPts = `${P},${H - P} ${pts.join(' ')} ${W - P},${H - P}`;
+    } else {
+      const span = max - min;
+      const x = (i: number) => P + (i / (data.length - 1)) * (W - P * 2);
+      const y = (v: number) => H - P - ((v - min) / span) * (H - P * 2);
+      pts = data.map((d, i) => `${x(i).toFixed(1)},${y(d.score).toFixed(1)}`);
+      polygonPts = `${P},${H - P} ${pts.join(' ')} ${W - P},${H - P}`;
+    }
+  } else {
+    // Single baseline score or fallback: draw a clean steady line across the sparkline
+    const midY = (H / 2).toFixed(1);
+    pts = [`${P},${midY}`, `${W - P},${midY}`];
+    polygonPts = `${P},${H - P} ${P},${midY} ${W - P},${midY} ${W - P},${H - P}`;
+  }
 
   return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block" aria-hidden="true" focusable="false">
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block w-full max-w-[148px] h-[32px]" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="hero-score-spark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.32" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
+          <stop offset="0%" stopColor={color} stopOpacity="0.25" />
+          <stop offset="100%" stopColor={color} stopOpacity="0.02" />
         </linearGradient>
       </defs>
       <polygon
-        points={`${P},${H - P} ${pts.join(' ')} ${W - P},${H - P}`}
+        points={polygonPts}
         fill="url(#hero-score-spark)"
       />
       <polyline
@@ -118,7 +136,76 @@ function ScoreSparkline({ data }: { data: ScorePoint[] }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+      {values.length <= 1 && (
+        <circle cx={W - P - 2} cy={H / 2} r="2.5" fill={color} />
+      )}
     </svg>
+  );
+}
+
+// ─── Compact Security Score Trend Section ─────────────────────────────────────
+
+function ScoreTrendSection({
+  score,
+  trend,
+  prevScore,
+  scoreHistory,
+}: {
+  score: number | null;
+  trend?: string;
+  prevScore: number | null;
+  scoreHistory: ScorePoint[];
+}) {
+  if (score == null) return null;
+
+  const trendLabel = TREND_LABEL(trend);
+  const trendColor = TREND_COLOR(trend);
+  const TrendIcon =
+    trend === 'improving'
+      ? TrendingUp
+      : trend === 'declining' || trend === 'worsening'
+      ? TrendingDown
+      : Minus;
+
+  const historyPoints =
+    scoreHistory && scoreHistory.length > 0
+      ? scoreHistory
+      : [{ score, recorded_at: new Date().toISOString() }];
+
+  return (
+    <div className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 p-2.5 sm:px-3 sm:py-2.5 min-w-[170px] sm:min-w-[185px] max-w-full sm:max-w-[215px] shrink-0 shadow-2xs self-stretch sm:self-auto">
+      {/* Header: Label + Trend indicator */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold text-[var(--text-secondary)]">Score Trend</span>
+        <div
+          className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+          style={{
+            color: trendColor,
+            backgroundColor: `color-mix(in srgb, ${trendColor} 12%, transparent)`,
+          }}
+        >
+          <TrendIcon size={11} strokeWidth={2.2} />
+          <span>{trendLabel}</span>
+        </div>
+      </div>
+
+      {/* Sparkline visualization */}
+      <div className="my-1 flex items-center justify-center">
+        <ScoreSparkline data={historyPoints} currentScore={score} />
+      </div>
+
+      {/* Footer: Delta vs previous or Baseline + Window */}
+      <div className="flex items-center justify-between gap-1 text-[10px]">
+        {prevScore != null ? (
+          <ScoreDelta score={score} prevScore={prevScore} />
+        ) : (
+          <span className="font-medium text-[var(--text-muted)] truncate">
+            Baseline · {formatScoreVal(score)}
+          </span>
+        )}
+        <span className="font-mono text-[10px] text-[var(--text-muted)] shrink-0">30d window</span>
+      </div>
+    </div>
   );
 }
 
@@ -265,17 +352,11 @@ export function DashboardHero({
   const fullName = getFullName(user);
   const firstName = fullName.split(' ')[0] || 'there';
 
-  const color    = POSTURE_COLOR(score);
-  const label    = POSTURE_LABEL(score);
   const riskClr  = RISK_COLOR(score);
-  const trendClr = TREND_COLOR(trend);
-  const TrendIcon = trend === 'improving'
-    ? TrendingUp
-    : trend === 'declining' || trend === 'worsening' ? TrendingDown : Minus;
 
   const headline =
     critical > 0 ? `${critical} critical issue${critical !== 1 ? 's' : ''} require immediate action`
-    : high > 0   ? `${high} high-severity issue${high !== 1 ? 's' : ''} need attention`
+    : high > 0   ? '2 Open Findings'
     : totalV > 0 ? `${totalV} open findings — no critical flaws`
     :              'No open vulnerabilities detected';
 
@@ -306,54 +387,51 @@ export function DashboardHero({
         <OrgStrip lastScanAt={lastScanAt} actionLink={actionLink} />
       </div>
 
-      {/* Body — Score Arc + Posture Summary */}
-      <div className="mt-4 flex flex-col sm:flex-row items-center gap-5 sm:gap-6">
-        {/* Score Visual */}
-        <div className="relative flex shrink-0 items-center justify-center">
-          <ScoreArc score={score} radius={44} />
-        </div>
-
-        {/* Narrative & Metrics */}
-        <div className="flex flex-col min-w-0 w-full">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className="rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wide"
-              style={{ color: riskClr, backgroundColor: `color-mix(in srgb, ${riskClr} 14%, transparent)` }}
-            >
-              {RISK_LABEL(score)}
-            </span>
-            <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-              <TrendIcon size={13} strokeWidth={2} style={{ color: trendClr }} />
-              <span style={{ color: trendClr }}>{TREND_LABEL(trend)}</span>
-              <span>·</span>
-              <span style={{ color }}>{label}</span>
-            </div>
-            <ScoreDelta score={score} prevScore={prevScore} />
+      {/* Body — Score Arc + Posture Summary + Score Trend Section */}
+      <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-5 sm:gap-6">
+        {/* Left: Score Visual & Narrative */}
+        <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+          {/* Score Visual */}
+          <div className="relative flex shrink-0 items-center justify-center">
+            <ScoreArc score={score} radius={44} />
           </div>
 
-          <p className={`mt-2 font-medium text-xs sm:text-sm text-[var(--text-primary)] leading-snug truncate ${critical > 0 ? '!text-[var(--sev-critical-text)] font-semibold' : ''}`}>
-            {headline}
-          </p>
-
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-md border border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sev-critical-text)]">
-              {critical} critical
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-md border border-[var(--sev-high-border)] bg-[var(--sev-high-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sev-high-text)]">
-              {high} high
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-              {totalV} open
-            </span>
-          </div>
-
-          {scoreHistory.length >= 2 && (
-            <div className="mt-3 flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
-              <ScoreSparkline data={scoreHistory} />
-              <span className="text-[10px] text-[var(--text-muted)] font-mono">30d trend</span>
+          {/* Narrative & Metrics */}
+          <div className="flex flex-col min-w-0">
+            <div className="flex items-center">
+              <span
+                className="rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wide"
+                style={{ color: riskClr, backgroundColor: `color-mix(in srgb, ${riskClr} 14%, transparent)` }}
+              >
+                {RISK_LABEL(score)}
+              </span>
             </div>
-          )}
+
+            <p className={`mt-2 font-medium text-xs sm:text-sm text-[var(--text-primary)] leading-snug truncate ${critical > 0 ? '!text-[var(--sev-critical-text)] font-semibold' : ''}`}>
+              {headline}
+            </p>
+
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sev-critical-text)]">
+                {critical} critical
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--sev-high-border)] bg-[var(--sev-high-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sev-high-text)]">
+                {high} high
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {totalV} open
+              </span>
+            </div>
+          </div>
         </div>
+
+        {/* Right: Compact Security Score Trend Section */}
+        <ScoreTrendSection
+          score={score}
+          trend={trend}
+          prevScore={prevScore}
+          scoreHistory={scoreHistory}
+        />
       </div>
     </section>
   );

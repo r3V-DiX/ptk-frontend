@@ -36,10 +36,10 @@ export function DashboardShell() {
   const { user, activeOrgId, activeWorkspaceId } = useAuth();
   const fullName = getFullName(user);
 
-  const [data, setData]         = useState<ExtendedDashboardData | null>(null);
-  const [targets, setTargets]   = useState<DashboardTarget[]>([]);
+  const [data, setData] = useState<ExtendedDashboardData | null>(null);
+  const [targets, setTargets] = useState<DashboardTarget[]>([]);
   const [scoreHistory, setScoreHistory] = useState<ScorePoint[]>([]);
-  const [status, setStatus]     = useState<FetchStatus>('loading');
+  const [status, setStatus] = useState<FetchStatus>('loading');
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // V2-CONTEXT-BOOTSTRAP — GET /api/v2/targets 404s WORKSPACE_NOT_FOUND
@@ -153,13 +153,16 @@ export function DashboardShell() {
     );
   }
 
-  const vuln      = data?.vulnerability_stats;
-  const scans     = data?.scan_stats;
-  const insights  = data?.quick_insights;
-  const totalV    = vuln?.total_vulnerabilities ?? 0;
-  const critical  = vuln?.by_severity?.critical ?? 0;
-  const high      = vuln?.by_severity?.high ?? 0;
-  const score     = Math.round(insights?.security_score ?? 0);
+  const vuln = data?.vulnerability_stats;
+  const scans = data?.scan_stats;
+  const insights = data?.quick_insights;
+  const totalV = vuln?.total_vulnerabilities ?? 0;
+  const critical = vuln?.by_severity?.critical ?? 0;
+  const high = vuln?.by_severity?.high ?? 0;
+  const hasCompletedScans = (scans?.completed_scans ?? 0) > 0;
+  const score = hasCompletedScans && insights?.security_score != null
+    ? Math.round(insights.security_score)
+    : null;
 
   if ((scans?.total_scans ?? 0) === 0 && targets.length === 0) {
     return (
@@ -168,7 +171,7 @@ export function DashboardShell() {
         totalTargets={targets.length}
         totalScans={scans?.total_scans ?? 0}
         criticalFindings={critical}
-        securityScore={score}
+        securityScore={score ?? 0}
       />
     );
   }
