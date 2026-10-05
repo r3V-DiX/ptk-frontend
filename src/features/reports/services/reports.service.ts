@@ -225,6 +225,12 @@ export async function downloadReport(
   format: ReportFormat,
   reportUrl?: string | null
 ): Promise<void> {
+  if (scanId?.startsWith('bulk_') || scanId?.startsWith('bulk:')) {
+    const cleanId = scanId.replace(/^bulk:/, '');
+    const bulkFmt = format === 'csv' ? 'csv' : 'html';
+    return downloadBulkReport(cleanId, bulkFmt);
+  }
+
   const filename = `report_${scanId.slice(-8)}.${format}`;
 
   // 1. If a ready report URL matching the exact format is already passed in
@@ -357,19 +363,21 @@ export async function getScanReport(scanId: string): Promise<ScanReportData> {
         : null,
   }));
 
+  const scanSev = (scan as any).findings_by_severity;
   const severityCounts = {
-    critical: 0,
-    high: 0,
-    medium: 0,
-    low: 0,
-    info: 0,
+    critical: typeof scanSev?.critical === 'number' ? scanSev.critical : 0,
+    high: typeof scanSev?.high === 'number' ? scanSev.high : 0,
+    medium: typeof scanSev?.medium === 'number' ? scanSev.medium : 0,
+    low: typeof scanSev?.low === 'number' ? scanSev.low : 0,
+    info: typeof scanSev?.info === 'number' ? scanSev.info : 0,
   };
 
   const findingsByTool: Record<string, ReportFinding[]> = {};
+  const useComputedSev = !scanSev || Object.values(severityCounts).every((v) => v === 0);
 
   for (const finding of findingsList) {
     const sev = finding.severity?.toLowerCase() as keyof typeof severityCounts;
-    if (sev in severityCounts) {
+    if (useComputedSev && sev in severityCounts) {
       severityCounts[sev] += 1;
     }
     const tool = finding.tool || 'unknown';
@@ -388,7 +396,7 @@ export async function getScanReport(scanId: string): Promise<ScanReportData> {
     status: scan.status,
     preset: (scan as any).preset ?? null,
     scan_mode: (scan as any).scan_mode ?? null,
-    findings_count: findingsList.length,
+    findings_count: (scan as any).findings_count ?? findingsRes.total ?? findingsList.length,
     created_at: scan.created_at,
     started_at: scan.started_at,
     completed_at: scan.completed_at,
