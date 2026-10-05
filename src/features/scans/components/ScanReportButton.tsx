@@ -3,6 +3,7 @@
 // Unified Pentoolkit V2 Asynchronous Report Action (FE-V2-REPORTS-1)
 
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { FileText, Loader2, Download, ChevronDown, Table, Lock, AlertCircle, RefreshCw, FileCode, Sliders, Share2 } from 'lucide-react';
 import { useReportStatus } from '@/features/reports/hooks/use-report-status';
 import { useReportProgress } from '@/features/reports/hooks/use-report-progress';
@@ -29,7 +30,6 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
 
     // V2 Authoritative Lifecycle Polling & Mutation
     const {
-        reportStatus,
         isQueued,
         isRunning,
         isReady,
@@ -41,12 +41,9 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
 
     // Real-time progress stream — active while job is QUEUED or RUNNING
     const {
-        stage: progressStage,
         percent: progressPercent,
         message: progressMessage,
         isStreaming,
-        streamError,
-        reset: resetProgress,
     } = useReportProgress(scanId, isProcessing);
 
     const generateMutation = useGenerateReport();
@@ -90,18 +87,12 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
 
     const handleMainClick = () => {
         if (isProcessing) return;
-        if (isReady && reportUrl) {
-            handleSelectAndGenerate(selectedFormat);
-        } else if (isFailed) {
-            handleSelectAndGenerate(selectedFormat);
-        } else {
-            setDropdownOpen((o) => !o);
-        }
+        handleSelectAndGenerate(selectedFormat);
     };
 
-    const h  = compact ? 32 : 34;
-    const fs = compact ? 12 : 13;
-    const px = compact ? 10 : 14;
+    const h  = 36;
+    const fs = 12;
+    const px = compact ? 12 : 14;
 
     const busy = isProcessing || generateMutation.isPending || downloading;
 
@@ -150,8 +141,8 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
     ];
 
     // Label for main button based on lifecycle
-    let buttonLabel = 'Generate Report';
-    let buttonIcon  = <FileText size={13} />;
+    let buttonLabel = 'Download Report';
+    let buttonIcon  = <Download size={13} />;
 
     if (downloading) {
         buttonLabel = `Downloading ${selectedFormat.toUpperCase()}...`;
@@ -256,6 +247,38 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
                             minWidth: 210, overflow: 'hidden',
                         }}
                     >
+                        {/* Interactive Report View */}
+                        <Link
+                            href={`/dashboard/reports/${scanId}`}
+                            onClick={() => setDropdownOpen(false)}
+                            style={{
+                                width: '100%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                padding: '9px 14px',
+                                fontSize: 12,
+                                fontFamily: 'var(--font-sans)',
+                                color: 'var(--text-primary)',
+                                textDecoration: 'none',
+                                backgroundColor: 'transparent',
+                                borderBottom: '1px solid var(--border-subtle)',
+                                fontWeight: 600,
+                            }}
+                            onMouseEnter={(e) => {
+                                (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--bg-elevated)';
+                            }}
+                            onMouseLeave={(e) => {
+                                (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
+                            }}
+                        >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <FileText size={12} color="var(--accent-primary)" />
+                                <span>View Interactive Report</span>
+                            </div>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>↗</span>
+                        </Link>
+
                         {/* Quota Banner if present */}
                         {quota && quota.limit !== null && (
                             <div

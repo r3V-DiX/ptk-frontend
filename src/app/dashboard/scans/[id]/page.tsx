@@ -219,6 +219,11 @@ export default function ScanDetailPage() {
                 severityFilter={severityFilter}
                 onSeverityFilter={setSeverityFilter}
                 isCompleted={isCompleted}
+                onViewFindings={() => {
+                    handleTabChange('findings');
+                    const el = document.getElementById('findings-workspace');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                }}
             />
 
             {/* ══ WORKSPACE TABS NAVIGATION ══════════════════════════════ */}
@@ -234,7 +239,7 @@ export default function ScanDetailPage() {
 
             {/* ══ TAB 1: FINDINGS & VULNERABILITIES WORKSPACE (Full-Width) ══ */}
             {activeTab === 'findings' && (
-                <div className="w-full flex flex-col gap-4 min-w-0" style={enterIn('slide-up', 250, 40)}>
+                <div id="findings-workspace" className="w-full flex flex-col gap-4 min-w-0" style={enterIn('slide-up', 250, 40)}>
                     {currentStatus === 'running' && (
                         <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
                             <ScanLiveFindings

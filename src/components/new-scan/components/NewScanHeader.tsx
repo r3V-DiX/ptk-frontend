@@ -5,13 +5,11 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Crosshair, Layers, Clock } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { type ScanMode } from './ModeSwitcher';
 import { cn } from '@/lib/cn';
 
 const MODES: { id: ScanMode; label: string; icon: React.ElementType }[] = [
-  { id: 'single', label: 'Single Target', icon: Crosshair },
-  { id: 'bulk', label: 'Bulk Manifest', icon: Layers },
   { id: 'schedule', label: 'Schedule', icon: Clock },
 ];
 

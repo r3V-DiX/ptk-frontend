@@ -1,10 +1,9 @@
 'use client';
 // src/features/scans/components/ScanHeader.tsx
 
-import React from 'react';
-import { Trash2, RefreshCw, FileText, AlertTriangle, CalendarClock } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Trash2, RefreshCw, AlertTriangle, CalendarClock, MoreHorizontal } from 'lucide-react';
 import ScanStatusBadge from '@/components/scans/ScanStatusBadge';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Link from 'next/link';
 import { ScanReportButton } from './ScanReportButton';
 
@@ -36,12 +35,26 @@ interface Props {
 
 export default function ScanHeader({
     scanId, target, targetId, preset, tools, currentStatus,
-    cancelling, rescanning, rescanError, onDismissRescanError, hasReport, durationSeconds, onCancelClick, onForceCancelClick, onDeleteClick, onRescan,
+    cancelling, rescanning, rescanError, onDismissRescanError, onCancelClick, onForceCancelClick, onDeleteClick, onRescan,
 }: Props) {
-    const [actionError, setActionError] = React.useState<string | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null);
+    const [moreOpen, setMoreOpen]       = useState(false);
+    const moreRef                       = useRef<HTMLDivElement>(null);
 
     const isCompleted         = currentStatus === 'completed';
     const isCancelledOrFailed = currentStatus === 'cancelled' || currentStatus === 'failed' || currentStatus === 'timeout';
+
+    // Click outside handler for the "⋯" dropdown menu
+    useEffect(() => {
+        if (!moreOpen) return;
+        const handleClickOutside = (e: MouseEvent) => {
+            if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+                setMoreOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [moreOpen]);
 
     return (
         <div className="flex flex-col gap-3">
@@ -70,17 +83,11 @@ export default function ScanHeader({
                             </span>
                         )}
                         <ScanStatusBadge status={currentStatus} />
-                        {durationSeconds != null && durationSeconds > 0 && isCompleted && (
-                            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)] shadow-2xs">
-                                {Math.floor(durationSeconds / 60) > 0
-                                    ? `${Math.floor(durationSeconds / 60)}m ${Math.round(durationSeconds % 60)}s`
-                                    : `${Math.round(durationSeconds)}s`}
-                            </span>
-                        )}
+                        {/* Requirement 9: Duplicate duration chip removed. Bottom meta row in ScanRiskOverviewCard remains unchanged. */}
                     </div>
                 </div>
 
-                {/* Action buttons */}
+                {/* Action buttons (Requirement 5, 6, 11) */}
                 <div className="scan-header-actions flex items-center gap-2 flex-wrap self-start md:self-auto">
                     {currentStatus === 'cancelling' && onForceCancelClick && (
                         <button
@@ -105,34 +112,13 @@ export default function ScanHeader({
                         </button>
                     )}
 
-                    <button
-                        type="button"
-                        onClick={onDeleteClick}
-                        disabled={currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing'}
-                        className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--sev-critical-bg)] hover:border-[var(--sev-critical-border)] text-[var(--text-secondary)] hover:text-[var(--sev-critical-text)] transition-all cursor-pointer shadow-2xs disabled:opacity-40"
-                    >
-                        <Trash2 size={13} />
-                        <span>Delete</span>
-                    </button>
-
-                    {/* Schedule Recurring Scan quick link */}
-                    {isCompleted && target && (
-                        <Link
-                            href={`/dashboard/scheduled-scans/new?target=${encodeURIComponent(target)}&tools=${encodeURIComponent(tools.join(','))}`}
-                            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all no-underline shadow-2xs"
-                            title="Schedule automated recurring scans for this target"
-                        >
-                            <CalendarClock size={13} />
-                            <span className="hidden sm:inline">Schedule</span>
-                        </Link>
-                    )}
-
+                    {/* Scan Again: visible on sm+ screens, collapses into "⋯" on small screens */}
                     {(isCompleted || isCancelledOrFailed) && target && (
                         <button
                             type="button"
                             onClick={onRescan}
                             disabled={rescanning}
-                            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                            className="hidden sm:inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
                             title={preset && preset !== 'custom' ? `Scan again with ${PRESET_LABELS[preset] ?? preset}` : 'Re-scan with same tools'}
                         >
                             {rescanning ? (
@@ -149,19 +135,74 @@ export default function ScanHeader({
                         </button>
                     )}
 
+                    {/* Merged Download Report Button (retains dropdown arrow and handlers) */}
                     {isCompleted && (
                         <ScanReportButton scanId={scanId} compact />
                     )}
 
-                    {isCompleted && (
-                        <Link
-                            href={`/dashboard/reports/${scanId}`}
-                            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary)] hover:text-white transition-all no-underline shadow-2xs"
+                    {/* "⋯" Dropdown Menu for Delete and Schedule (plus mobile Scan Again) */}
+                    <div ref={moreRef} className="relative inline-flex">
+                        <button
+                            type="button"
+                            onClick={() => setMoreOpen((v) => !v)}
+                            aria-expanded={moreOpen}
+                            aria-label="More actions"
+                            className="inline-flex items-center justify-center size-9 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/40"
                         >
-                            <FileText size={13} />
-                            <span>View Report</span>
-                        </Link>
-                    )}
+                            <MoreHorizontal size={15} />
+                        </button>
+
+                        {moreOpen && (
+                            <div className="absolute right-0 top-full mt-1.5 z-50 min-w-[210px] rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xl p-1.5 flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100">
+                                {/* Collapsed Scan Again on small screens */}
+                                {(isCompleted || isCancelledOrFailed) && target && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setMoreOpen(false);
+                                            onRescan();
+                                        }}
+                                        disabled={rescanning}
+                                        className="sm:hidden flex items-center gap-2.5 w-full px-3 py-2 text-xs font-semibold rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors text-left cursor-pointer disabled:opacity-50"
+                                    >
+                                        <RefreshCw size={13} className={rescanning ? 'animate-spin' : ''} />
+                                        <span>{preset && preset !== 'custom' ? 'Scan Again' : 'Re-scan'}</span>
+                                    </button>
+                                )}
+
+                                {/* Schedule recurring scan */}
+                                {isCompleted && target && (
+                                    <Link
+                                        href={`/dashboard/scheduled-scans/new?target=${encodeURIComponent(target)}&tools=${encodeURIComponent(tools.join(','))}`}
+                                        onClick={() => setMoreOpen(false)}
+                                        className="flex items-center gap-2.5 w-full px-3 py-2 text-xs font-semibold rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors text-left no-underline cursor-pointer"
+                                    >
+                                        <CalendarClock size={13} className="text-[var(--text-muted)]" />
+                                        <span>Schedule Recurring Scan</span>
+                                    </Link>
+                                )}
+
+                                {/* Divider */}
+                                {(isCompleted || isCancelledOrFailed) && (
+                                    <div className="h-px bg-[var(--border-subtle)] my-0.5" />
+                                )}
+
+                                {/* Delete in RED — triggers existing confirmation flow */}
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setMoreOpen(false);
+                                        onDeleteClick();
+                                    }}
+                                    disabled={currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing'}
+                                    className="flex items-center gap-2.5 w-full px-3 py-2 text-xs font-semibold rounded-lg text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors text-left cursor-pointer disabled:opacity-40"
+                                >
+                                    <Trash2 size={13} />
+                                    <span>Delete Scan</span>
+                                </button>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 

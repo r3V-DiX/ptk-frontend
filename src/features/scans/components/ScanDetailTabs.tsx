@@ -38,7 +38,7 @@ export default function ScanDetailTabs({
                 }`}
             >
                 <ShieldAlert size={15} className="shrink-0" />
-                <span className="truncate">Findings &amp; Vulns</span>
+                <span className="truncate">Findings &amp; Issues</span>
                 <span
                     className={`px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-mono font-bold shrink-0 transition-all ${
                         activeTab === 'findings'
@@ -62,7 +62,7 @@ export default function ScanDetailTabs({
                     }`}
                 >
                     <Sparkles size={15} className="shrink-0" />
-                    <span className="truncate">AI Briefing</span>
+                    <span className="truncate">AI Summary</span>
                     {hasAiInsights ? (
                         <span className="size-2 rounded-full bg-amber-300 animate-pulse shrink-0" />
                     ) : (
@@ -91,7 +91,7 @@ export default function ScanDetailTabs({
                     }`}
                 >
                     <Flame size={15} className={`shrink-0 ${activeTab === 'exploits' ? 'text-amber-200' : 'text-amber-400'}`} />
-                    <span className="truncate">Exploit Intel</span>
+                    <span className="truncate">Exploit Threats</span>
                     <span
                         className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-mono font-bold shrink-0 transition-all ${
                             activeTab === 'exploits'
@@ -131,7 +131,7 @@ export default function ScanDetailTabs({
                 </button>
             )}
 
-            {/* Tab 5: Engines & Logs */}
+            {/* Tab 5: Technical Logs & Engines */}
             <button
                 type="button"
                 onClick={() => onTabChange('ops')}
@@ -145,7 +145,7 @@ export default function ScanDetailTabs({
                     size={15}
                     className={`shrink-0 ${currentStatus === 'running' ? 'text-amber-300 animate-spin' : ''}`}
                 />
-                <span className="truncate">Engines &amp; Logs</span>
+                <span className="truncate">Technical Logs</span>
                 {currentStatus === 'running' ? (
                     <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-slate-950 font-mono shadow-2xs animate-pulse shrink-0">
                         Live

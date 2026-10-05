@@ -26,7 +26,8 @@ import { PresetPicker, getPreset, PRIMARY_PROFILES } from './components/PresetPi
 import { useScanPresets } from '@/features/scans/hooks/use-scan-presets';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
 import { useQuota, useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
-import TargetStep from './components/TargetStep';
+import TargetStep, { classifyTarget } from './components/TargetStep';
+import { extractApiErrorDetails } from '@/lib/utils/api-error';
 import ToolsStep from './components/ToolsStep';
 import NewScanHeader from './components/NewScanHeader';
 import StepBar from './components/StepBar';
@@ -282,7 +283,35 @@ export default function NewScanForm() {
         return;
       }
     } catch (err: any) {
-      setSubmitError(err?.response?.data?.message || err?.message || 'Failed to initiate scan.');
+      const details = extractApiErrorDetails(err);
+      let errorMsg =
+        details.detail ||
+        details.message ||
+        err?.response?.data?.message ||
+        err?.message ||
+        'Failed to initiate scan.';
+
+      if (details.detail && details.detail.includes('targets are invalid')) {
+        const targetReasonRegex = /['"]target['"]:\s*['"]([^'"]+)['"],\s*['"]reason['"]:\s*['"]([^'"]+)['"]/g;
+        const matches = Array.from(details.detail.matchAll(targetReasonRegex));
+        if (matches.length > 0) {
+          const count = matches.length;
+          const preview = matches.slice(0, 3).map((m) => `"${m[1]}" (${m[2]})`).join(', ');
+          const more = count > 3 ? ` and ${count - 3} more` : '';
+          errorMsg = `One or more targets are invalid (${count}): ${preview}${more}. Please return to the Target step to fix or remove invalid entries before launching.`;
+        } else {
+          errorMsg = `${details.detail}. Please return to the Target step to fix invalid entries before launching.`;
+        }
+      } else if (details.errors && details.errors.length > 0) {
+        const firstErr = details.errors[0];
+        const fieldPrefix = firstErr.field ? `${firstErr.field}: ` : '';
+        errorMsg = `${fieldPrefix}${firstErr.message || 'Validation failed.'}. Please review your inputs before launching.`;
+      }
+
+      setSubmitError(errorMsg);
+      if (errorMsg.toLowerCase().includes('target')) {
+        setTargetError(errorMsg);
+      }
     } finally {
       setLoading(false);
     }
@@ -302,6 +331,40 @@ export default function NewScanForm() {
         setTargetError('Please provide at least one target to continue.');
         return;
       }
+
+      if (mode === 'bulk' || currentTargetList.length > 1) {
+        if (mode === 'bulk' && currentTargetList.length < 2) {
+          setTargetError(
+            'Multiple (Bulk) scan mode requires at least 2 targets. Please enter 2 or more targets (one per line) or switch to Single target mode.'
+          );
+          return;
+        }
+
+        if (mode === 'bulk' && currentTargetList.length > 500) {
+          setTargetError(
+            `Maximum 500 targets allowed per bulk scan (${currentTargetList.length} provided). Please reduce the target count before continuing.`
+          );
+          return;
+        }
+
+        const invalidTargets = currentTargetList.filter((t) => !classifyTarget(t)?.isValid);
+        if (invalidTargets.length > 0) {
+          const count = invalidTargets.length;
+          if (count === 1) {
+            setTargetError(
+              `Invalid target format: "${invalidTargets[0]}". Each target must be a valid domain, IP address, CIDR range, or URL. Please fix or remove this entry before continuing.`
+            );
+          } else {
+            const preview = invalidTargets.slice(0, 3).map((t) => `"${t}"`).join(', ');
+            const more = count > 3 ? ` and ${count - 3} more` : '';
+            setTargetError(
+              `${count} invalid targets detected: ${preview}${more}. Each target must be a valid domain, IP address, CIDR range, or URL. Please fix or remove invalid entries before continuing.`
+            );
+          }
+          return;
+        }
+      }
+
       setTargetError(null);
       setStep(mode === 'schedule' ? 1 : presetStepIdx);
       return;
@@ -386,6 +449,47 @@ export default function NewScanForm() {
     <div className="flex flex-col gap-4 w-full pb-4">
       {/* ── 1. Page Header (Matching Image) ── */}
       <NewScanHeader mode={mode} onModeChange={handleModeChange} />
+
+      {/* Quota Exceeded Alert Banner */}
+      {isQuotaExceeded && (
+        <div className="w-full rounded-2xl border border-red-500/30 dark:border-red-500/40 bg-[var(--bg-card)] p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
+          <div className="flex items-start sm:items-center gap-3.5">
+            <div className="size-10 rounded-xl bg-red-500/15 text-red-500 dark:text-red-400 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+              <WarningCircle size={22} weight="fill" />
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0">
+                  {isDailyExceeded ? 'Daily Scan Limit Reached' : 'Monthly Scan Limit Reached'}
+                </h3>
+                <span className="px-2.5 py-0.5 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 font-mono text-xs font-bold">
+                  {isDailyExceeded
+                    ? `${dailyQuota?.used ?? 0} / ${dailyQuota?.limit ?? 0} scans`
+                    : `${monthlyQuota?.used ?? 0} / ${monthlyQuota?.limit ?? 0} scans`}
+                </span>
+              </div>
+              <p className="text-xs text-[var(--text-muted)] m-0 leading-relaxed">
+                {isDailyExceeded
+                  ? `You have reached your limit of ${dailyQuota?.used ?? 0} / ${dailyQuota?.limit ?? 0} scans for today. Daily quota resets at 00:00 UTC. Upgrade your plan for higher or unlimited scan capacity.`
+                  : `You have reached your limit of ${monthlyQuota?.used ?? 0} / ${monthlyQuota?.limit ?? 0} scans for this billing cycle. Monthly quota resets on the 1st of next month. Upgrade your plan for higher scan limits.`}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5 self-end sm:self-center shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setQuotaModalType(isDailyExceeded ? 'daily_scans' : 'monthly_scans');
+                setQuotaModalOpen(true);
+              }}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white text-xs font-bold shadow-xs cursor-pointer transition-all flex items-center gap-1.5"
+            >
+              <Sparkle size={14} weight="fill" />
+              <span>Upgrade Plan</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Near Quota Warning Banner */}
       {isNearDailyQuota && !isQuotaExceeded && (
