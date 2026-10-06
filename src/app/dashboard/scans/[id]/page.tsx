@@ -3,12 +3,13 @@
 // Scan Workspace — Sprint 5.2 information architecture.
 // Layout: Breadcrumbs → Unified Command Card (Header + Progress + 3-KPI & 5-Sev Grid) → Workspace Tabs
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import Link from 'next/link';
-import { ArrowLeft, Layers, Clock } from 'lucide-react';
+import { ArrowLeft, Layers, Clock, Building2 } from 'lucide-react';
 import { enterIn } from '@/lib/animations';
+import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import { useScanDetail } from '@/features/scans/hooks/use-scan-detail';
 import { useScanActions } from '@/features/scans/hooks/use-scan-actions';
 import ScanDetailPageModals from '@/features/scans/components/ScanDetailPageModals';
@@ -29,13 +30,35 @@ import {
     ScanLiveFindings,
 } from '@/components/scans/ops';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import NotFound from '@/app/not-found';
+import { useAccountMismatch } from '@/features/auth/hooks/useAccountMismatch';
+import { AccountMismatchBanner, AccountMismatchNotFoundCard } from '@/features/auth/components';
 
 export default function ScanDetailPage() {
     const params = useParams();
     const scanId = params.id as string;
     const detail = useScanDetail(scanId);
     const actions = useScanActions(scanId, detail.scan, detail.setFindings, detail.fetchScan);
+    const { switchOrg, activeOrg } = useOrgs();
+    const [showSwitchOrgModal, setShowSwitchOrgModal] = useState(false);
+    const hasPromptedMismatch = React.useRef(false);
+    const {
+        hasAccountMismatch,
+        targetEmail,
+        currentEmail,
+        isSwitching,
+        isDismissed,
+        dismiss,
+        handleSwitchAccount,
+    } = useAccountMismatch();
+
+    useEffect(() => {
+        if (detail.scan?.org_mismatch && !hasPromptedMismatch.current) {
+            hasPromptedMismatch.current = true;
+            setShowSwitchOrgModal(true);
+        }
+    }, [detail.scan?.org_mismatch]);
     
     // Sync tab with URL parameter on initialization
     const [activeTab, setActiveTab] = useState<ScanWorkspaceTab>(() => {
@@ -72,8 +95,10 @@ export default function ScanDetailPage() {
         showCancelConfirm, setShowCancelConfirm,
         showDeleteConfirm, setShowDeleteConfirm,
         showNmapModal, setShowNmapModal,
+        showRescanChoiceModal, setShowRescanChoiceModal,
         selectedFinding, setSelectedFinding,
         handleCancel, handleForceCancel, handleDelete, handleRescan,
+        handleRescanInScanOrg, handleRescanInActiveOrg,
         handleStatusChange, handleToggleExclusion,
         dismissActionError, dismissRescanError,
     } = actions;
@@ -105,11 +130,63 @@ export default function ScanDetailPage() {
                 </div>
             );
         }
+        if (scanFetchError === 'forbidden') {
+            if (hasAccountMismatch && targetEmail && currentEmail) {
+                return (
+                    <AccountMismatchNotFoundCard
+                        targetEmail={targetEmail}
+                        currentEmail={currentEmail}
+                        isSwitching={isSwitching}
+                        onSwitchAccount={handleSwitchAccount}
+                        title="Access Denied"
+                        description="You do not have permission to view this scan with your current account."
+                    />
+                );
+            }
+            return (
+                <div className="max-w-2xl mx-auto py-16 space-y-4">
+                    <ErrorRetryBanner
+                        error="You do not have permission to view this scan in your current organization context."
+                        title="Access Denied"
+                        onRetry={() => detail.fetchScan()}
+                        retryLabel="Retry"
+                    />
+                    <div className="text-center">
+                        <Link href="/dashboard/scans" className="text-xs font-semibold text-[var(--accent-primary)] hover:underline">
+                            ← Back to Scans
+                        </Link>
+                    </div>
+                </div>
+            );
+        }
+        if (hasAccountMismatch && targetEmail && currentEmail) {
+            return (
+                <AccountMismatchNotFoundCard
+                    targetEmail={targetEmail}
+                    currentEmail={currentEmail}
+                    isSwitching={isSwitching}
+                    onSwitchAccount={handleSwitchAccount}
+                />
+            );
+        }
         return <NotFound />;
     }
 
+
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingBottom: 40 }}>
+
+            {/* ── Account Mismatch Notification Banner ── */}
+            {hasAccountMismatch && !isDismissed && targetEmail && currentEmail && (
+                <AccountMismatchBanner
+                    targetEmail={targetEmail}
+                    currentEmail={currentEmail}
+                    isSwitching={isSwitching}
+                    onSwitchAccount={handleSwitchAccount}
+                    onDismiss={dismiss}
+                />
+            )}
 
             {/* ── Breadcrumb ────────────────────────────────────────────── */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', ...enterIn('fade-in', 200) }}>
@@ -150,6 +227,28 @@ export default function ScanDetailPage() {
                     </>
                 )}
             </div>
+
+            {/* ── Context Mismatch Banner ─────────────────────────────── */}
+            {scan.org_mismatch && (
+                <div
+                    style={enterIn('slide-down', 200)}
+                    className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-sm shadow-xs"
+                >
+                    <div className="flex items-center gap-2.5">
+                        <Building2 size={16} className="text-amber-400 shrink-0" />
+                        <span>
+                            This scan belongs to <strong>{scan.org_name || (scan.is_personal ? 'Personal Workspace' : 'another workspace')}</strong>.
+                        </span>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setShowSwitchOrgModal(true)}
+                        className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition-colors cursor-pointer"
+                    >
+                        Switch to {scan.org_name || (scan.is_personal ? 'Personal Workspace' : 'Workspace')}
+                    </button>
+                </div>
+            )}
 
             {/* ── Nmap banner ─────────────────────────────────────────── */}
             {showNmapBanner && (
@@ -328,7 +427,32 @@ export default function ScanDetailPage() {
                 showDeleteConfirm={showDeleteConfirm}
                 onCloseDeleteConfirm={() => setShowDeleteConfirm(false)}
                 onConfirmDelete={() => { setShowDeleteConfirm(false); handleDelete(); }}
+                showRescanChoiceModal={showRescanChoiceModal}
+                onCloseRescanChoiceModal={() => setShowRescanChoiceModal(false)}
+                onRescanInScanOrg={handleRescanInScanOrg}
+                onRescanInActiveOrg={handleRescanInActiveOrg}
+                scanOrgName={scan.org_name || (scan.is_personal ? 'Personal Workspace' : undefined)}
+                activeOrgName={activeOrg?.name || 'Personal Workspace'}
+                rescanning={rescanning}
             />
+
+            {/* ── Switch Workspace Profile Modal ───────────────────────── */}
+            {scan && (
+                <ConfirmDialog
+                    open={showSwitchOrgModal}
+                    title="Switch Workspace Profile"
+                    message={`This scan belongs to ${scan.org_name || (scan.is_personal ? 'Personal Workspace' : 'another profile')}.`}
+                    detail={`Your active workspace is currently "${activeOrg?.name || 'Personal Workspace'}". Switch to ${scan.org_name || 'the scan’s workspace'} to access reports, insights, and run actions under the appropriate profile.`}
+                    confirmLabel={`Switch to ${scan.org_name || (scan.is_personal ? 'Personal Workspace' : 'Workspace')}`}
+                    cancelLabel="Stay in Current Profile"
+                    variant="info"
+                    onConfirm={() => {
+                        setShowSwitchOrgModal(false);
+                        switchOrg(scan.is_personal ? null : (scan.org_id ?? null));
+                    }}
+                    onCancel={() => setShowSwitchOrgModal(false)}
+                />
+            )}
         </div>
     );
 }

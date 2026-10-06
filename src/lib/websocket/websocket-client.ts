@@ -30,6 +30,7 @@ export interface WebSocketState {
   lastError?: string | null;
   closeCode?: number | null;
   closeReason?: string | null;
+  latencyMs?: number | null;
 }
 
 export type MessageHandler = (data: any) => void;
@@ -52,6 +53,9 @@ export class PentoolkitWebSocket {
   private maxReconnectAttempts = 10;
   private reconnectTimeout: NodeJS.Timeout | null = null;
   private pingInterval: NodeJS.Timeout | null = null;
+  private pongTimeout: NodeJS.Timeout | null = null;
+  private lastPingSentAt: number | null = null;
+  private visibilityHandlerAttached = false;
   private explicitClose = false;
   private currentState: WebSocketState = {
     status: 'disconnected',
@@ -60,6 +64,7 @@ export class PentoolkitWebSocket {
     lastError: null,
     closeCode: null,
     closeReason: null,
+    latencyMs: null,
   };
 
   constructor(baseUrl?: string) {
@@ -77,6 +82,31 @@ export class PentoolkitWebSocket {
       const wsBase = fallbackUrl.replace(/^http/, 'ws');
       this.url = `${wsBase.replace(/\/$/, '')}/api/v2/ws`;
     }
+
+    this.setupVisibilityListener();
+  }
+
+  private setupVisibilityListener(): void {
+    if (typeof document === 'undefined' || this.visibilityHandlerAttached) return;
+    this.visibilityHandlerAttached = true;
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (!this.isConnected() && !this.explicitClose && this.currentState.status !== 'auth_error') {
+          logger.info('[WS] Tab returned to visible state while disconnected. Triggering immediate reconnect.');
+          if (this.reconnectTimeout) {
+            clearTimeout(this.reconnectTimeout);
+            this.reconnectTimeout = null;
+          }
+          if (this.token) {
+            this.connect(this.token, this.orgId || undefined);
+          }
+        } else if (this.isConnected()) {
+          // Send an immediate keepalive ping to verify socket liveness after background sleep
+          this.sendPing();
+        }
+      }
+    });
   }
 
   public setTokenProvider(provider: TokenProvider | null): void {
@@ -91,11 +121,49 @@ export class PentoolkitWebSocket {
     return Boolean(this.ws && this.ws.readyState === WebSocket.OPEN);
   }
 
+  /**
+   * Seamlessly hot-swap session token without disconnecting or dropping active subscriptions.
+   * Dispatches `{ action: 'refresh_token', token: newToken }`.
+   */
+  public async refreshToken(newToken: string): Promise<boolean> {
+    if (!newToken) return false;
+    this.token = newToken;
+
+    if (!this.isConnected()) {
+      return false;
+    }
+
+    return new Promise<boolean>((resolve) => {
+      const timeout = setTimeout(() => {
+        this.unsubscribe('__internal_token_refresh__', handler);
+        resolve(false);
+      }, 5000);
+
+      const handler = (payload: any) => {
+        if (payload?.event === 'token_refreshed') {
+          clearTimeout(timeout);
+          this.unsubscribe('__internal_token_refresh__', handler);
+          logger.info('[WS] Successfully refreshed session token in-place');
+          resolve(true);
+        } else if (payload?.code === 'AUTH_REFRESH_FAILED') {
+          clearTimeout(timeout);
+          this.unsubscribe('__internal_token_refresh__', handler);
+          logger.warn('[WS] Failed to refresh session token in-place', payload);
+          resolve(false);
+        }
+      };
+
+      this.subscribe('__internal_token_refresh__', handler);
+      this.send({ action: 'refresh_token', token: newToken });
+    });
+  }
+
   public async connect(
     tokenOrProvider?: string | TokenProvider,
     orgId?: string
   ): Promise<void> {
     if (typeof window === 'undefined') return;
+    this.setupVisibilityListener();
 
     if (typeof tokenOrProvider === 'function') {
       this.tokenProvider = tokenOrProvider;
@@ -118,10 +186,10 @@ export class PentoolkitWebSocket {
     this.url = `${wsBase.replace(/\/$/, '')}/api/v2/ws`;
 
     const params = new URLSearchParams();
-    if (this.token) params.set('token', this.token);
     if (orgId) params.set('org_id', orgId);
 
-    const fullUrl = `${this.url}?${params.toString()}`;
+    const queryString = params.toString();
+    const fullUrl = queryString ? `${this.url}?${queryString}` : this.url;
 
     // If socket is already open with the same credentials and URL, do nothing
     if (
@@ -155,28 +223,83 @@ export class PentoolkitWebSocket {
       this.ws = new WebSocket(fullUrl);
 
       this.ws.onopen = () => {
-        this.reconnectAttempts = 0;
-        this.updateState({
-          status: 'connected',
-          isConnected: true,
-          reconnectAttempts: 0,
-          lastError: null,
-          closeCode: null,
-          closeReason: null,
-        });
-        this.startHeartbeat();
+        if (this.token) {
+          // Send First-Frame Authentication frame over secure upgraded connection
+          // Eliminates sensitive JWT tokens from HTTP URL query logs (Burp Suite, proxies, browser history)
+          this.send({
+            action: 'auth',
+            token: this.token,
+            org_id: this.orgId || undefined,
+          });
+        } else {
+          // Unauthenticated or default connection fallback
+          this.reconnectAttempts = 0;
+          this.updateState({
+            status: 'connected',
+            isConnected: true,
+            reconnectAttempts: 0,
+            lastError: null,
+            closeCode: null,
+            closeReason: null,
+            latencyMs: null,
+          });
+          this.startHeartbeat();
 
-        // Resubscribe active channels after connection / reconnection
-        this.handlers.forEach((_, ch) => {
-          if (ch !== '*' && !ch.startsWith('notif:')) {
-            this.send({ action: 'subscribe', channel: ch });
-          }
-        });
+          this.handlers.forEach((_, ch) => {
+            if (ch !== '*' && !ch.startsWith('notif:')) {
+              this.send({ action: 'subscribe', channel: ch });
+            }
+          });
+        }
       };
 
       this.ws.onmessage = (event: MessageEvent) => {
         try {
           const payload = JSON.parse(event.data);
+          const eventType = payload.event || payload.action || '';
+
+          // 1. First-Frame Handshake Acknowledgement from Server
+          if (eventType === 'connected') {
+            this.reconnectAttempts = 0;
+            this.updateState({
+              status: 'connected',
+              isConnected: true,
+              reconnectAttempts: 0,
+              lastError: null,
+              closeCode: null,
+              closeReason: null,
+              latencyMs: null,
+            });
+            this.startHeartbeat();
+
+            // Resubscribe active channels after connection / reconnection
+            this.handlers.forEach((_, ch) => {
+              if (ch !== '*' && !ch.startsWith('notif:')) {
+                this.send({ action: 'subscribe', channel: ch });
+              }
+            });
+            return;
+          }
+
+          // 2. Intercept Pong keepalive response (reset watchdog and compute round-trip latency)
+          if (eventType === 'pong') {
+            if (this.pongTimeout) {
+              clearTimeout(this.pongTimeout);
+              this.pongTimeout = null;
+            }
+            const latency = this.lastPingSentAt ? Date.now() - this.lastPingSentAt : null;
+            this.updateState({ latencyMs: latency });
+            return;
+          }
+
+          // 3. Intercept Hot-Swap Token Refresh Acknowledgement
+          if (eventType === 'token_refreshed' || payload.code === 'AUTH_REFRESH_FAILED') {
+            if (this.handlers.has('__internal_token_refresh__')) {
+              this.handlers.get('__internal_token_refresh__')?.forEach((fn) => fn(payload));
+            }
+            return;
+          }
+
           const channel = payload.channel;
           const data = payload.data !== undefined ? payload.data : payload;
 
@@ -233,8 +356,14 @@ export class PentoolkitWebSocket {
           code === 4401 ||
           code === 4003 ||
           code === 4403 ||
+          (code === 1008 &&
+            (reason.toLowerCase().includes('auth') ||
+              reason.toLowerCase().includes('session') ||
+              reason.toLowerCase().includes('token') ||
+              reason.toLowerCase().includes('origin'))) ||
           reason.toLowerCase().includes('auth') ||
-          reason.toLowerCase().includes('token');
+          reason.toLowerCase().includes('token') ||
+          reason.toLowerCase().includes('session');
 
         if (isAuthError) {
           logger.warn(
@@ -247,6 +376,21 @@ export class PentoolkitWebSocket {
             closeCode: code,
             closeReason: reason,
             lastError: reason || 'Authentication failed on WebSocket endpoint',
+          });
+          return;
+        }
+
+        if (code === 1009) {
+          logger.error(
+            '[WS] Connection closed with RFC 6455 1009 (Message Too Big). Payload exceeded frame limit.',
+            { code, reason }
+          );
+          this.updateState({
+            status: 'disconnected',
+            isConnected: false,
+            closeCode: code,
+            closeReason: reason,
+            lastError: reason || 'WebSocket frame exceeded maximum allowed payload size',
           });
           return;
         }
@@ -324,19 +468,27 @@ export class PentoolkitWebSocket {
     }
 
     return () => {
-      this.handlers.get(cleanChannel)?.delete(handler);
-      if (this.handlers.get(cleanChannel)?.size === 0) {
-        this.handlers.delete(cleanChannel);
-        if (
-          this.ws &&
-          this.ws.readyState === WebSocket.OPEN &&
-          cleanChannel !== '*' &&
-          !cleanChannel.startsWith('notif:')
-        ) {
-          this.send({ action: 'unsubscribe', channel: cleanChannel });
-        }
-      }
+      this.unsubscribe(cleanChannel, handler);
     };
+  }
+
+  public unsubscribe(channel: string, handler: MessageHandler): void {
+    if (!channel || typeof channel !== 'string' || !channel.trim()) {
+      return;
+    }
+    const cleanChannel = channel.trim();
+    this.handlers.get(cleanChannel)?.delete(handler);
+    if (this.handlers.get(cleanChannel)?.size === 0) {
+      this.handlers.delete(cleanChannel);
+      if (
+        this.ws &&
+        this.ws.readyState === WebSocket.OPEN &&
+        cleanChannel !== '*' &&
+        !cleanChannel.startsWith('notif:')
+      ) {
+        this.send({ action: 'unsubscribe', channel: cleanChannel });
+      }
+    }
   }
 
   public onStateChange(listener: ConnectionStateListener): () => void {
@@ -360,12 +512,35 @@ export class PentoolkitWebSocket {
     return false;
   }
 
+  public sendPing(): void {
+    if (this.isConnected()) {
+      this.lastPingSentAt = Date.now();
+      this.send({ action: 'ping', timestamp: this.lastPingSentAt });
+
+      // Start Pong Watchdog: if no response within 10s, force close dead socket and trigger reconnect
+      if (this.pongTimeout) {
+        clearTimeout(this.pongTimeout);
+      }
+      this.pongTimeout = setTimeout(() => {
+        logger.warn(
+          '[WS] Heartbeat pong timeout (no response within 10s). Marking connection as zombie and forcing reconnect.'
+        );
+        this.stopHeartbeat();
+        if (this.ws) {
+          try {
+            this.ws.close(4000, 'Heartbeat pong timeout');
+          } catch {
+            // Safe ignore
+          }
+        }
+      }, 10000);
+    }
+  }
+
   private startHeartbeat(): void {
     this.stopHeartbeat();
     this.pingInterval = setInterval(() => {
-      if (this.isConnected()) {
-        this.send({ action: 'ping', timestamp: Date.now() });
-      }
+      this.sendPing();
     }, 25000);
   }
 
@@ -373,6 +548,10 @@ export class PentoolkitWebSocket {
     if (this.pingInterval) {
       clearInterval(this.pingInterval);
       this.pingInterval = null;
+    }
+    if (this.pongTimeout) {
+      clearTimeout(this.pongTimeout);
+      this.pongTimeout = null;
     }
   }
 
@@ -385,8 +564,15 @@ export class PentoolkitWebSocket {
       return;
     }
 
-    const jitter = Math.random() * 1000;
-    const delay = Math.min(1000 * 2 ** this.reconnectAttempts + jitter, 30000);
+    // Always clear any pending reconnect timer to avoid concurrent/duplicate reconnection attempts
+    if (this.reconnectTimeout) {
+      clearTimeout(this.reconnectTimeout);
+      this.reconnectTimeout = null;
+    }
+
+    // Proportional exponential backoff with full jitter (50% - 100% spread)
+    const baseDelay = Math.min(1000 * Math.pow(1.5, this.reconnectAttempts), 30000);
+    const delay = Math.round(baseDelay * (0.5 + Math.random() * 0.5));
     this.reconnectAttempts++;
 
     this.updateState({

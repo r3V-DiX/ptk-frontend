@@ -6,7 +6,21 @@
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { name, email, company, phone, service, target, message, consent } = body;
+    const {
+      name,
+      email,
+      company,
+      phone,
+      service,
+      target,
+      message,
+      consent,
+      honeypot,
+      turnstile_token,
+      'cf-turnstile-response': cfTurnstileResponse,
+    } = body;
+
+    const token = turnstile_token || cfTurnstileResponse || null;
 
     // 2. Input validation
     if (!name || typeof name !== 'string' || !name.trim()) {
@@ -37,6 +51,7 @@ export async function POST(req: Request) {
       phone: phone ? String(phone).trim() : 'N/A',
       service: service || 'General',
       target: target ? String(target).trim() : 'N/A',
+      hasTurnstileToken: Boolean(token),
       ip: clientIp,
       receivedAt: new Date().toISOString(),
     });
@@ -79,7 +94,9 @@ export async function POST(req: Request) {
       target: target ? String(target).trim() : null,
       message: message.trim(),
       consent: Boolean(consent),
-      honeypot: null,
+      honeypot: honeypot || null,
+      turnstile_token: token,
+      'cf-turnstile-response': token,
     });
 
     for (const url of targetUrls) {

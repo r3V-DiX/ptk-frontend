@@ -4,6 +4,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ptkClient } from '@/lib/api/client';
+import { orgStore } from '@/lib/store/orgStore';
+import { sessionStore } from '@/lib/store/sessionStore';
 import {
     useScanPolling,
     resolveProgress,
@@ -45,6 +47,10 @@ export interface ScanDetail {
     scan_mode?:        string | null;
     current_phase?:    number | null;
     phases?:           any[] | null;
+    org_id?:           string | null;
+    org_name?:         string | null;
+    is_personal?:      boolean;
+    org_mismatch?:     boolean;
 }
 
 function extractSubdomains(findings: Finding[]): string[] {
@@ -90,9 +96,12 @@ export function useScanDetail(scanId: string) {
             setScan(normalized);
             return normalized;
         } catch (err: any) {
-            const status = err?.response?.status ?? 0;
+            const status = err?.error?.status_code ?? err?.response?.status ?? 0;
             if (status === 404) {
                 setScanFetchError('not_found');
+                return null;
+            } else if (status === 403) {
+                setScanFetchError('forbidden');
                 return null;
             } else {
                 try {
@@ -102,8 +111,8 @@ export function useScanDetail(scanId: string) {
                     setScan(normalized);
                     return normalized;
                 } catch (err2: any) {
-                    const s2 = err2?.response?.status ?? 0;
-                    setScanFetchError(s2 === 404 ? 'not_found' : 'load_error');
+                    const s2 = err2?.error?.status_code ?? err2?.response?.status ?? 0;
+                    setScanFetchError(s2 === 404 ? 'not_found' : s2 === 403 ? 'forbidden' : 'load_error');
                     return null;
                 }
             }
@@ -132,6 +141,19 @@ export function useScanDetail(scanId: string) {
 
     useEffect(() => {
         let isMounted = true;
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            const orgParam = params.get('org');
+            const orgIdParam = params.get('org_id');
+            if (orgParam === 'personal' && sessionStore.getActiveOrgId() !== null) {
+                sessionStore.applyContext({ active_org_id: null, active_workspace_id: null });
+                orgStore.setOrgId(null);
+                orgStore.setWorkspaceId(null);
+            } else if (orgIdParam && orgIdParam !== sessionStore.getActiveOrgId()) {
+                sessionStore.applyContext({ active_org_id: orgIdParam });
+                orgStore.setOrgId(orgIdParam);
+            }
+        }
         fetchScan().then((fetched) => {
             if (isMounted && fetched) {
                 fetchFindings();

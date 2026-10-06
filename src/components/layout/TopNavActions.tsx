@@ -36,7 +36,7 @@ function SessionStatus() {
     : 'OFFLINE';
 
   const title = isConnected
-    ? 'Realtime security telemetry connected'
+    ? `Realtime security telemetry connected${typeof state.latencyMs === 'number' ? ` (${state.latencyMs}ms)` : ''}`
     : isReconnecting
     ? `Reconnecting to realtime telemetry (attempt ${state.reconnectAttempts})...`
     : isAuthError

@@ -52,7 +52,7 @@ export default function AdminDashboardPage() {
     refetch: refetchHealth,
     dataUpdatedAt: healthUpdatedAt,
   } = usePlatformHealth({
-    refetchInterval: autoRefresh ? (isWsLive ? 60_000 : 15_000) : false,
+    refetchInterval: autoRefresh ? (isWsLive ? false : 15_000) : false,
   });
 
   const {
@@ -71,16 +71,16 @@ export default function AdminDashboardPage() {
     refetch: refetchPlans,
   } = usePlatformPlans();
 
-  // Auto-polling interval for non-health queries
+  // Auto-polling interval for non-health queries (only active during offline fallback)
   useEffect(() => {
-    if (!autoRefresh) return;
+    if (!autoRefresh || isWsLive) return;
     const interval = setInterval(() => {
       refetchOverview();
       refetchLogs();
       refetchTools();
-    }, 15_000);
+    }, 30_000);
     return () => clearInterval(interval);
-  }, [autoRefresh, refetchOverview, refetchLogs, refetchTools]);
+  }, [autoRefresh, isWsLive, refetchOverview, refetchLogs, refetchTools]);
 
   const handleManualRefresh = async () => {
     await Promise.all([

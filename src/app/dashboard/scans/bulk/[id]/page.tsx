@@ -5,8 +5,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { Layers3, AlertTriangle, ArrowLeft, RefreshCw } from 'lucide-react';
+import { Layers3, AlertTriangle, ArrowLeft, RefreshCw, Building2 } from 'lucide-react';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
+import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import { Finding, findingsAPI } from '@/features/findings/services/findings.service';
 import { bulkScansAPI, BulkScanDetail } from '@/features/bulk-scans/services/bulk-scans.service';
 import FindingDetailModal from '@/components/findings/FindingDetailModal';
@@ -21,6 +22,8 @@ import { BulkScanMetrics } from './bulk-scan-metrics';
 import { BulkScanSeverityCards } from './bulk-scan-severity-cards';
 import { BulkScanTargets, ChildScan } from './bulk-scan-targets';
 import { BulkScanFindings } from './bulk-scan-findings';
+import { useAccountMismatch } from '@/features/auth/hooks/useAccountMismatch';
+import { AccountMismatchBanner, AccountMismatchNotFoundCard } from '@/features/auth/components';
 
 export default function BulkScanDetailPage() {
   const params = useParams();
@@ -42,6 +45,18 @@ export default function BulkScanDetailPage() {
 
 function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
   const toast = useToast();
+  const { switchOrg, activeOrg } = useOrgs();
+  const [showSwitchOrgModal, setShowSwitchOrgModal] = useState(false);
+  const hasPromptedMismatch = React.useRef(false);
+  const {
+    hasAccountMismatch,
+    targetEmail,
+    currentEmail,
+    isSwitching,
+    isDismissed,
+    dismiss,
+    handleSwitchAccount,
+  } = useAccountMismatch();
   const [bulk, setBulk] = useState<BulkScanDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [findings, setFindings] = useState<Finding[]>([]);
@@ -54,6 +69,13 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
   const [isCancelling, setIsCancelling] = useState(false);
   const [bulkFetchError, setBulkFetchError] = useState(false);
   const [findingsError, setFindingsError] = useState(false);
+
+  useEffect(() => {
+    if (bulk?.org_mismatch && !hasPromptedMismatch.current) {
+      hasPromptedMismatch.current = true;
+      setShowSwitchOrgModal(true);
+    }
+  }, [bulk?.org_mismatch]);
 
   const fetchBulk = useCallback(async () => {
     setBulkFetchError(false);
@@ -197,6 +219,17 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
   }
 
   if (!bulk) {
+    if (hasAccountMismatch && targetEmail && currentEmail) {
+      return (
+        <AccountMismatchNotFoundCard
+          targetEmail={targetEmail}
+          currentEmail={currentEmail}
+          isSwitching={isSwitching}
+          onSwitchAccount={handleSwitchAccount}
+          title="Bulk Scan Not Found in Current Account"
+        />
+      );
+    }
     return (
       <div className="w-full max-w-lg mx-auto my-24 p-8 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs text-center space-y-4">
         <div className="size-12 rounded-2xl bg-[var(--bg-elevated)] text-[var(--text-muted)] flex items-center justify-center mx-auto shadow-2xs">
@@ -232,6 +265,36 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
 
   return (
     <div className="flex flex-col gap-6 w-full pb-20">
+      {/* ── Account Mismatch Notification Banner ── */}
+      {hasAccountMismatch && !isDismissed && targetEmail && currentEmail && (
+        <AccountMismatchBanner
+          targetEmail={targetEmail}
+          currentEmail={currentEmail}
+          isSwitching={isSwitching}
+          onSwitchAccount={handleSwitchAccount}
+          onDismiss={dismiss}
+        />
+      )}
+
+      {/* Context Mismatch Banner */}
+      {bulk.org_mismatch && (
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-sm shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <Building2 size={16} className="text-amber-400 shrink-0" />
+            <span>
+              This bulk scan belongs to <strong>{bulk.org_name || (bulk.is_personal ? 'Personal Workspace' : 'another workspace')}</strong>.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowSwitchOrgModal(true)}
+            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition-colors cursor-pointer"
+          >
+            Switch to {bulk.org_name || (bulk.is_personal ? 'Personal Workspace' : 'Workspace')}
+          </button>
+        </div>
+      )}
+
       {/* Optional action error alert */}
       {actionError && (
         <div className="p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-300 text-xs shadow-2xs flex items-center justify-between">
@@ -343,6 +406,24 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         onConfirm={handleCancel}
         onCancel={() => setShowCancelConfirm(false)}
       />
+
+      {/* Switch Workspace Profile Modal */}
+      {bulk && (
+        <ConfirmDialog
+          open={showSwitchOrgModal}
+          title="Switch Workspace Profile"
+          message={`This bulk scan belongs to ${bulk.org_name || (bulk.is_personal ? 'Personal Workspace' : 'another profile')}.`}
+          detail={`Your active workspace is currently "${activeOrg?.name || 'Personal Workspace'}". Switch to ${bulk.org_name || 'the scan’s workspace'} to access reports, insights, and run actions under the appropriate profile.`}
+          confirmLabel={`Switch to ${bulk.org_name || (bulk.is_personal ? 'Personal Workspace' : 'Workspace')}`}
+          cancelLabel="Stay in Current Profile"
+          variant="info"
+          onConfirm={() => {
+            setShowSwitchOrgModal(false);
+            switchOrg(bulk.is_personal ? null : (bulk.org_id ?? null));
+          }}
+          onCancel={() => setShowSwitchOrgModal(false)}
+        />
+      )}
     </div>
   );
 }

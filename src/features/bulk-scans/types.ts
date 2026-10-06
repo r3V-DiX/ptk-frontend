@@ -9,6 +9,9 @@ export interface BulkScanItem {
     id: string;
     user_id?: string;
     org_id?: string;
+    org_name?: string | null;
+    is_personal?: boolean;
+    org_mismatch?: boolean;
     created_by?: string;
     status: BulkScanStatus | string;
     total_targets: number;

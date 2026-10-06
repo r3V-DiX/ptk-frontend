@@ -175,7 +175,7 @@ export default function AdminScheduledScansPage() {
       limit,
       offset: page * limit,
     },
-    { refetchInterval: autoRefresh ? (isWsLive ? 60_000 : 15_000) : false }
+    { refetchInterval: autoRefresh ? (isWsLive ? false : 15_000) : false }
   );
 
   // 2. Query fleet statistics & telemetry
@@ -184,7 +184,7 @@ export default function AdminScheduledScansPage() {
     refetch: refetchStats,
     isFetching: isStatsFetching,
   } = usePlatformScheduledScansStats({
-    refetchInterval: autoRefresh ? (isWsLive ? 60_000 : 15_000) : false,
+    refetchInterval: autoRefresh ? (isWsLive ? false : 15_000) : false,
   });
 
   // 3. Query system health
@@ -193,7 +193,7 @@ export default function AdminScheduledScansPage() {
     refetch: refetchHealth,
     isFetching: isHealthFetching,
   } = usePlatformHealth({
-    refetchInterval: autoRefresh ? (isWsLive ? 60_000 : 15_000) : false,
+    refetchInterval: autoRefresh ? (isWsLive ? false : 15_000) : false,
   });
 
   // 3b. Query scheduler SLA, 24h capacity timeline, and failure analytics
@@ -202,7 +202,7 @@ export default function AdminScheduledScansPage() {
     refetch: refetchAnalytics,
     isFetching: isAnalyticsFetching,
   } = usePlatformSchedulerAnalytics({
-    refetchInterval: autoRefresh ? (isWsLive ? 90_000 : 30_000) : false,
+    refetchInterval: autoRefresh ? (isWsLive ? false : 30_000) : false,
   });
 
   // 3c. Query dynamic runtime scheduler configuration

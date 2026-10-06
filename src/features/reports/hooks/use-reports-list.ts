@@ -18,6 +18,7 @@ import { listReports } from '../services/reports.service';
 import type { ReportsListQuery, ReportsListResponse } from '../types';
 import { DEFAULT_REPORTS_LIST_QUERY } from '../types';
 import { sessionStore } from '@/lib/store/sessionStore';
+import { useWebSocket } from '@/contexts/websocket-context';
 
 export const REPORTS_LIST_QUERY_KEYS = {
   list: (orgId: string, query: Partial<ReportsListQuery>) =>
@@ -40,6 +41,7 @@ export function useReportsList(
   query: Partial<ReportsListQuery> = {},
   options?: UseReportsListOptions
 ) {
+  const { isConnected } = useWebSocket();
   const effectiveOrgId = options?.orgId !== undefined ? options.orgId : (sessionStore.getActiveOrgId() ?? 'personal');
   const resolvedQuery: Partial<ReportsListQuery> = { ...DEFAULT_REPORTS_LIST_QUERY, ...query };
 
@@ -50,7 +52,10 @@ export function useReportsList(
     staleTime: 5_000,
     refetchOnWindowFocus: false,
     refetchInterval: (query) => {
-      // If any report row is currently RUNNING or QUEUED, poll every 3 seconds
+      // Zero HTTP polling when WebSocket is connected (useReportsRealtime pushes invalidations)
+      if (isConnected) return false;
+
+      // Offline fallback: if any report row is currently RUNNING or QUEUED, poll every 3 seconds
       // until it reaches a terminal state (READY, FAILED, BLOCKED).
       const items = query.state.data?.items;
       if (items && items.some((item) => item.latest_status === 'RUNNING' || item.latest_status === 'QUEUED')) {

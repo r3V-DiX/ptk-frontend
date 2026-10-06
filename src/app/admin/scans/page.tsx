@@ -137,7 +137,7 @@ export default function AdminScansPage() {
       limit,
       offset: page * limit,
     },
-    { refetchInterval: autoRefresh ? (isWsLive ? 60_000 : 10_000) : false }
+    { refetchInterval: autoRefresh ? (isWsLive ? false : 10_000) : false }
   );
 
   // 2. Health & Queue telemetry query
@@ -146,7 +146,7 @@ export default function AdminScansPage() {
     refetch: refetchHealth,
     isFetching: isHealthFetching,
   } = usePlatformHealth({
-    refetchInterval: autoRefresh ? 15_000 : false,
+    refetchInterval: autoRefresh ? (isWsLive ? false : 15_000) : false,
   });
 
   const isFetching = isScansFetching || isHealthFetching;

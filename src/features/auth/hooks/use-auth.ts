@@ -55,7 +55,7 @@ export interface UseAuthReturn {
 
     // Session
     refreshUser: () => Promise<void>;
-    logout: () => Promise<void>;
+    logout: (redirectTo?: string) => Promise<void>;
     logoutFromAllDevices: () => Promise<void>;
 
     // Auth V2 session (FI-A3.0)
@@ -452,7 +452,7 @@ export function useAuth(): UseAuthReturn {
 
     // ── Logout ────────────────────────────────────────────────────────────────
 
-    const logout = useCallback(async () => {
+    const logout = useCallback(async (redirectTo?: string) => {
         try {
             await authService.logout();
         } catch {
@@ -460,10 +460,11 @@ export function useAuth(): UseAuthReturn {
         } finally {
             setUser(null);
             syncSession();
+            const targetUrl = redirectTo || '/login';
             if (typeof window !== 'undefined') {
-                window.location.href = '/login';
+                window.location.href = targetUrl;
             } else {
-                router.push('/login');
+                router.push(targetUrl);
             }
         }
     }, [router, syncSession]);

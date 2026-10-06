@@ -43,11 +43,34 @@ export interface PostAuthUser {
   role?: string | null;
 }
 
+/**
+ * Validates that an explicit redirect is a safe internal relative path.
+ * Rejects:
+ * - Protocol schemes (http:, https:, javascript:, data:, etc.)
+ * - Protocol-relative paths (//evil.com)
+ * - Windows-style path separators (/\ or \\)
+ * - Control characters / newlines (CRLF injection)
+ */
+export function isSafeRelativeRedirect(redirect?: string | null): boolean {
+  if (!redirect || typeof redirect !== 'string') return false;
+  const trimmed = redirect.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
+    return false;
+  }
+  // Reject schemes and control characters
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) || /[\r\n\t]/.test(trimmed)) {
+    return false;
+  }
+  return true;
+}
+
 export function resolvePostAuthDestination(
   user: PostAuthUser,
   explicitRedirect?: string | null,
 ): string {
-  if (explicitRedirect) return explicitRedirect;
+  if (explicitRedirect && isSafeRelativeRedirect(explicitRedirect)) {
+    return explicitRedirect.trim();
+  }
   if (user.role === 'ADMIN') return '/admin/dashboard';
 
   const identityId = sessionStore.getIdentityId();

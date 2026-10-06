@@ -34,6 +34,8 @@ import {
   useTestBroadcast,
   useRestartWebSocketListener,
 } from '@/features/platform-admin/hooks/use-platform-admin';
+import { useAdminLiveHealth } from '@/features/platform-admin/hooks/use-admin-live-stream';
+import { useWebSocket } from '@/contexts/websocket-context';
 import { useToast } from '@/contexts/toast-context';
 import type { OperationalAlert } from '@/features/platform-admin/types';
 
@@ -92,13 +94,17 @@ export default function AdminHealthPage() {
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [showTechDetails, setShowTechDetails] = useState(false);
 
+  const { isConnected: isWsLive } = useWebSocket();
+  // Mount live WebSocket health stream to reconcile health cache in real-time
+  useAdminLiveHealth();
+
   const toast = useToast();
   const { data: health, isLoading, isFetching, refetch, dataUpdatedAt } = usePlatformHealth({
-    refetchInterval: autoRefresh ? 15_000 : false,
+    refetchInterval: autoRefresh ? (isWsLive ? false : 15_000) : false,
   });
 
   const { data: wsStats } = useWebSocketStats({
-    refetchInterval: autoRefresh ? 15_000 : false,
+    refetchInterval: autoRefresh ? (isWsLive ? 60_000 : 15_000) : false,
   });
 
   const testBroadcastMutation = useTestBroadcast();

@@ -10,6 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getReportStatus } from '../services/reports.service';
 import type { ReportStatusData } from '../types';
 import { sessionStore } from '@/lib/store/sessionStore';
+import { useWebSocket } from '@/contexts/websocket-context';
 
 export const REPORT_QUERY_KEYS = {
   status: (orgId: string, scanId: string) => ['report-status', orgId, scanId] as const,
@@ -26,6 +27,7 @@ export function useReportStatus(
   options?: UseReportStatusOptions
 ) {
   const queryClient = useQueryClient();
+  const { isConnected, subscribe } = useWebSocket();
   const effectiveOrgId = (orgId ?? sessionStore.getActiveOrgId()) || '';
   const pollInterval = options?.refetchIntervalMs ?? 2500;
   const previousStatusRef = useRef<string | null>(null);
@@ -47,13 +49,17 @@ export function useReportStatus(
     ),
     refetchInterval: (queryState) => {
       const data = queryState.state.data;
-      if (!data) return pollInterval;
-      // Poll exclusively while in active processing states
-      if (data.status === 'QUEUED' || data.status === 'RUNNING') {
-        return pollInterval;
-      }
-      // Stop polling on terminal states (READY, FAILED, BLOCKED, NONE)
-      return false;
+      const isProcessing = data?.status === 'QUEUED' || data?.status === 'RUNNING';
+
+      // Zero polling when idle or in terminal states (READY, FAILED, BLOCKED, NONE)
+      if (!isProcessing) return false;
+
+      // When WebSocket is connected, push events drive invalidation instantly.
+      // A gentle 10s safety fallback while active guarantees it never hangs on dropped packets.
+      if (isConnected) return 10_000;
+
+      // Offline fallback: poll actively at pollInterval (2500ms)
+      return pollInterval;
     },
     staleTime: 1000,
     refetchOnWindowFocus: false,
@@ -68,6 +74,67 @@ export function useReportStatus(
   });
 
   const currentStatus = query.data?.status;
+
+  // Real-time WebSocket lifecycle subscription for active report generation
+  useEffect(() => {
+    if (!isConnected || !scanId) return;
+
+    const handlePayload = (payload: any) => {
+      const data = payload?.data || payload;
+      const eventType = data?.event || data?.type;
+      const targetScanId = data?.scan_id || data?.scanId || data?.id;
+
+      if (
+        (eventType === 'report:status_changed' ||
+          eventType === 'report:ready' ||
+          eventType === 'report:failed') &&
+        (!targetScanId || targetScanId === scanId)
+      ) {
+        queryClient.invalidateQueries({
+          queryKey: REPORT_QUERY_KEYS.status(effectiveOrgId, scanId),
+        });
+      }
+    };
+
+    const unsubScan = subscribe(`scan:${scanId}`, handlePayload);
+    const unsubOrg = effectiveOrgId ? subscribe(`org:${effectiveOrgId}`, handlePayload) : () => {};
+
+    return () => {
+      unsubScan();
+      unsubOrg();
+    };
+  }, [isConnected, scanId, effectiveOrgId, subscribe, queryClient]);
+
+  // Reconnect Resynchronization
+  const wasConnectedRef = useRef(isConnected);
+  useEffect(() => {
+    if (!wasConnectedRef.current && isConnected && scanId) {
+      queryClient.invalidateQueries({
+        queryKey: REPORT_QUERY_KEYS.status(effectiveOrgId, scanId),
+      });
+    }
+    wasConnectedRef.current = isConnected;
+  }, [isConnected, scanId, effectiveOrgId, queryClient]);
+
+  // Tab visibility wake-up: re-sync if returning to tab while job was processing
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (
+        typeof document !== 'undefined' &&
+        document.visibilityState === 'visible' &&
+        scanId &&
+        (currentStatus === 'QUEUED' || currentStatus === 'RUNNING')
+      ) {
+        queryClient.invalidateQueries({
+          queryKey: REPORT_QUERY_KEYS.status(effectiveOrgId, scanId),
+        });
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+      return () => document.removeEventListener('visibilitychange', handleVisibility);
+    }
+  }, [scanId, effectiveOrgId, currentStatus, queryClient]);
 
   // React to status transitions to READY
   useEffect(() => {

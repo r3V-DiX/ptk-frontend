@@ -27,6 +27,9 @@ export interface ActiveExecutionInfo {
 export interface ScheduledScanV2 {
   id: string;
   org_id: string;
+  org_name?: string | null;
+  is_personal?: boolean;
+  org_mismatch?: boolean;
   user_id: string;
   label: string | null;
   target: string | null;

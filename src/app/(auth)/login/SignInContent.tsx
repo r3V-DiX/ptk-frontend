@@ -30,7 +30,7 @@ export function SignInContent() {
   const { user, isAuthenticated, isLoading } = useAuth();
 
   // Credentials form
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => searchParams.get('email')?.trim() || '');
   const [fieldErrors, setFieldErrors] = useState<{ email?: string }>({});
 
   // Flow state
@@ -52,6 +52,10 @@ export function SignInContent() {
     if (searchParams.get('expired') === 'true') setSessionExpired(true);
     if (searchParams.get('registered') === 'true') setSuccessMsg('Account created. Sign in to continue.');
     if (searchParams.get('error')) setSubmitError('Sign-in failed. Please try again.');
+    const emailParam = searchParams.get('email');
+    if (emailParam && emailParam.trim()) {
+      setEmail(emailParam.trim());
+    }
   }, [searchParams]);
 
   // ── Already authenticated bounce ───────

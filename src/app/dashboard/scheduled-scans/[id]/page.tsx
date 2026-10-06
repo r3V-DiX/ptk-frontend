@@ -26,8 +26,11 @@ import {
   Sliders,
   Calendar,
   Sparkles,
+  Building2,
 } from 'lucide-react';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
+import { useOrgs } from '@/features/orgs/hooks/useOrgs';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scans/types';
 import { useScheduledScansRealtime } from '@/features/scheduled-scans/hooks/use-scheduled-scans-realtime';
@@ -35,6 +38,8 @@ import ScheduledScanHistory from '@/components/scheduled-scans/ScheduledScanHist
 import { describeLocal } from '@/components/scheduled-scans/CronPreview';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 import { cn } from '@/lib/cn';
+import { useAccountMismatch } from '@/features/auth/hooks/useAccountMismatch';
+import { AccountMismatchBanner, AccountMismatchNotFoundCard } from '@/features/auth/components';
 
 export default function ScheduledScanDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -53,6 +58,18 @@ export default function ScheduledScanDetailPage() {
 
 function ScheduledScanDetailContent({ id }: { id: string }) {
   const router = useRouter();
+  const { switchOrg, activeOrg } = useOrgs();
+  const [showSwitchOrgModal, setShowSwitchOrgModal] = useState(false);
+  const hasPromptedMismatch = React.useRef(false);
+  const {
+    hasAccountMismatch,
+    targetEmail,
+    currentEmail,
+    isSwitching,
+    isDismissed,
+    dismiss,
+    handleSwitchAccount,
+  } = useAccountMismatch();
 
   const [scan, setScan] = useState<ScheduledScan | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,6 +81,13 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
   const [copiedTarget, setCopiedTarget] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  useEffect(() => {
+    if (scan?.org_mismatch && !hasPromptedMismatch.current) {
+      hasPromptedMismatch.current = true;
+      setShowSwitchOrgModal(true);
+    }
+  }, [scan?.org_mismatch]);
 
   useSetBreadcrumb(id, (scan?.label ?? scan?.target) || undefined);
 
@@ -185,6 +209,19 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
   }
 
   if (error || !scan) {
+    if (hasAccountMismatch && targetEmail && currentEmail) {
+      return (
+        <AccountMismatchNotFoundCard
+          targetEmail={targetEmail}
+          currentEmail={currentEmail}
+          isSwitching={isSwitching}
+          onSwitchAccount={handleSwitchAccount}
+          title="Scheduled Scan Not Found in Current Account"
+          backHref="/dashboard/scheduled-scans"
+          backLabel="Back to Scheduled Scans"
+        />
+      );
+    }
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3 text-center px-4">
         <div className="size-12 rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center shadow-2xs">
@@ -273,6 +310,36 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
           </button>
         </div>
       </div>
+
+      {/* ── Account Mismatch Notification Banner ── */}
+      {hasAccountMismatch && !isDismissed && targetEmail && currentEmail && (
+        <AccountMismatchBanner
+          targetEmail={targetEmail}
+          currentEmail={currentEmail}
+          isSwitching={isSwitching}
+          onSwitchAccount={handleSwitchAccount}
+          onDismiss={dismiss}
+        />
+      )}
+
+      {/* ── Context Mismatch Banner ── */}
+      {scan.org_mismatch && (
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-sm shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <Building2 size={16} className="text-amber-400 shrink-0" />
+            <span>
+              This scheduled scan belongs to <strong>{scan.org_name || (scan.is_personal ? 'Personal Workspace' : 'another workspace')}</strong>.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowSwitchOrgModal(true)}
+            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition-colors cursor-pointer"
+          >
+            Switch to {scan.org_name || (scan.is_personal ? 'Personal Workspace' : 'Workspace')}
+          </button>
+        </div>
+      )}
 
       {/* ── Active Execution Live Banner ── */}
       {scan.active_execution && (
@@ -768,6 +835,24 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── Switch Workspace Profile Modal ── */}
+      {scan && (
+        <ConfirmDialog
+          open={showSwitchOrgModal}
+          title="Switch Workspace Profile"
+          message={`This scheduled scan belongs to ${scan.org_name || (scan.is_personal ? 'Personal Workspace' : 'another profile')}.`}
+          detail={`Your active workspace is currently "${activeOrg?.name || 'Personal Workspace'}". Switch to ${scan.org_name || 'the schedule’s workspace'} to access execution history and modify this schedule under the appropriate profile.`}
+          confirmLabel={`Switch to ${scan.org_name || (scan.is_personal ? 'Personal Workspace' : 'Workspace')}`}
+          cancelLabel="Stay in Current Profile"
+          variant="info"
+          onConfirm={() => {
+            setShowSwitchOrgModal(false);
+            switchOrg(scan.is_personal ? null : (scan.org_id ?? null));
+          }}
+          onCancel={() => setShowSwitchOrgModal(false)}
+        />
       )}
     </div>
   );

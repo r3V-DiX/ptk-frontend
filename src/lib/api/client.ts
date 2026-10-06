@@ -376,12 +376,14 @@ ptkClient.interceptors.request.use((config) => {
   const isAuthLoginPath = AUTH_PATH_PREFIXES.some((prefix) => url.startsWith(prefix));
 
   if (!isAuthLoginPath) {
-    const orgId = sessionStore.getActiveOrgId() || orgStore.getOrgId();
     config.headers = config.headers ?? {};
-    if (orgId && orgId !== 'personal') {
-      config.headers['X-Org-ID'] = orgId;
-    } else {
-      config.headers['X-Org-ID'] = 'personal';
+    if (!config.headers['X-Org-ID']) {
+      const orgId = sessionStore.getActiveOrgId() || orgStore.getOrgId();
+      if (orgId && orgId !== 'personal') {
+        config.headers['X-Org-ID'] = orgId;
+      } else {
+        config.headers['X-Org-ID'] = 'personal';
+      }
     }
   }
 

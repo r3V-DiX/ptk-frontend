@@ -92,7 +92,7 @@ export function usePlatformHealth(options?: { refetchInterval?: number | false }
     queryKey: platformAdminKeys.health(),
     queryFn: () => platformAdminAPI.health.get(),
     staleTime: 10_000,
-    refetchInterval: options?.refetchInterval ?? 30_000,
+    refetchInterval: options?.refetchInterval ?? false,
   });
 }
 
@@ -104,7 +104,7 @@ export function useWebSocketStats(options?: { refetchInterval?: number | false }
     queryKey: platformAdminKeys.websocketStats(),
     queryFn: () => platformAdminAPI.websocket.getStats(),
     staleTime: 10_000,
-    refetchInterval: options?.refetchInterval ?? 15_000,
+    refetchInterval: options?.refetchInterval ?? false,
   });
 }
 
@@ -135,11 +135,11 @@ export function useRestartWebSocketListener() {
 /**
  * Fetch Docker runtime status, runner images, and tool mappings.
  */
-export function useRunnersHealth() {
+export function useRunnersHealth(options?: { refetchInterval?: number | false }) {
   return useQuery({
     queryKey: platformAdminKeys.runnersHealth(),
     queryFn: () => platformAdminAPI.health.getRunnersHealth(),
-    refetchInterval: 15_000,
+    refetchInterval: options?.refetchInterval ?? false,
   });
 }
 
@@ -642,7 +642,7 @@ export function usePlatformScans(params?: import('../types').PlatformScanListPar
     queryKey: platformAdminKeys.scans((params ?? {}) as Record<string, unknown>),
     queryFn: () => platformAdminAPI.scans.list(params),
     staleTime: 10_000,
-    refetchInterval: options?.refetchInterval ?? 15_000,
+    refetchInterval: options?.refetchInterval ?? false,
   });
 }
 
@@ -657,7 +657,7 @@ export function usePlatformScheduledScans(
     queryKey: platformAdminKeys.scheduledScans((params ?? {}) as Record<string, unknown>),
     queryFn: () => platformAdminAPI.scheduledScans.list(params),
     staleTime: 15_000,
-    refetchInterval: options?.refetchInterval ?? 20_000,
+    refetchInterval: options?.refetchInterval ?? false,
   });
 }
 
@@ -688,7 +688,7 @@ export function usePlatformScheduledScansStats(options?: { refetchInterval?: num
     queryKey: platformAdminKeys.scheduledScansStats(),
     queryFn: () => platformAdminAPI.scheduledScans.getStats(),
     staleTime: 15_000,
-    refetchInterval: options?.refetchInterval ?? 20_000,
+    refetchInterval: options?.refetchInterval ?? false,
   });
 }
 
@@ -707,7 +707,7 @@ export function usePlatformSchedulerAnalytics(options?: {
     queryKey: platformAdminKeys.scheduledScansAnalytics({ window_hours, sla_target_seconds }),
     queryFn: () => platformAdminAPI.scheduledScans.getAnalytics(window_hours, sla_target_seconds),
     staleTime: 30_000,
-    refetchInterval: options?.refetchInterval ?? 30_000,
+    refetchInterval: options?.refetchInterval ?? false,
   });
 }
 
@@ -991,7 +991,7 @@ export function usePlatformPrivacyRequests(
     queryKey: platformAdminKeys.privacyRequests((params ?? {}) as Record<string, unknown>),
     queryFn: () => platformAdminAPI.privacy.list(params),
     staleTime: 15_000,
-    refetchInterval: options?.refetchInterval ?? 30_000,
+    refetchInterval: options?.refetchInterval ?? false,
   });
 }
 

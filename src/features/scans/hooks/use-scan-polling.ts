@@ -134,6 +134,12 @@ export function useScanPolling({
     const activeRef = useRef(false);
     const onCompleteRef = useRef(onComplete);
     const onFailedRef = useRef(onFailed);
+    const terminalFiredRef = useRef(false);
+
+    useEffect(() => {
+        // Reset terminal callback guard when tracking a new scan
+        terminalFiredRef.current = false;
+    }, [scanId]);
 
     useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
     useEffect(() => { onFailedRef.current = onFailed; }, [onFailed]);
@@ -162,10 +168,16 @@ export function useScanPolling({
 
             if (COMPLETE_STATUSES.has(data.status)) {
                 stopPolling();
-                setTimeout(() => onCompleteRef.current?.(data), 800);
+                if (!terminalFiredRef.current) {
+                    terminalFiredRef.current = true;
+                    setTimeout(() => onCompleteRef.current?.(data), 800);
+                }
             } else if (FAILED_STATUSES.has(data.status)) {
                 stopPolling();
-                setTimeout(() => onFailedRef.current?.(data), 200);
+                if (!terminalFiredRef.current) {
+                    terminalFiredRef.current = true;
+                    setTimeout(() => onFailedRef.current?.(data), 200);
+                }
             }
         } catch (err: unknown) {
             setError(extractApiError(err, 'Failed to fetch scan status'));
@@ -218,10 +230,16 @@ export function useScanPolling({
 
             if (COMPLETE_STATUSES.has(normalizedStatus)) {
                 stopPolling();
-                setTimeout(() => onCompleteRef.current?.(data), 800);
+                if (!terminalFiredRef.current) {
+                    terminalFiredRef.current = true;
+                    setTimeout(() => onCompleteRef.current?.(data), 800);
+                }
             } else if (FAILED_STATUSES.has(normalizedStatus)) {
                 stopPolling();
-                setTimeout(() => onFailedRef.current?.(data), 200);
+                if (!terminalFiredRef.current) {
+                    terminalFiredRef.current = true;
+                    setTimeout(() => onFailedRef.current?.(data), 200);
+                }
             }
         });
 
@@ -230,14 +248,29 @@ export function useScanPolling({
         };
     }, [scanId, subscribe, stopPolling]);
 
+    // Tab visibility wake-up: re-sync status when user returns to backgrounded tab
+    useEffect(() => {
+        const handleVisibilityChange = () => {
+            if (typeof document !== 'undefined' && document.visibilityState === 'visible' && scanId && !terminalFiredRef.current) {
+                fetchStatus();
+            }
+        };
+        if (typeof document !== 'undefined') {
+            document.addEventListener('visibilitychange', handleVisibilityChange);
+            return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+        }
+    }, [scanId, fetchStatus]);
+
     const startPolling = useCallback(() => {
         if (activeRef.current || !scanId) return;
         activeRef.current = true;
         fetchStatus();
 
-        // If WebSocket is connected, use slow heartbeat (15s) for reconciliation; otherwise poll at intervalMs
-        const pollDelay = isConnected ? Math.max(intervalMs * 4, 15000) : intervalMs;
-        intervalRef.current = setInterval(fetchStatus, pollDelay);
+        // When WebSocket is connected, live progress is streamed over WS (scan:${scanId}).
+        // Only run the recurring polling timer if WebSocket is offline/disconnected.
+        if (!isConnected) {
+            intervalRef.current = setInterval(fetchStatus, intervalMs);
+        }
     }, [scanId, intervalMs, isConnected, fetchStatus]);
 
     useEffect(() => {

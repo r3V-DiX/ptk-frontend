@@ -5,6 +5,7 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import FindingDetailModal from '@/components/findings/FindingDetailModal';
 import NmapBulkModal from '@/features/scans/components/NmapBulkModal';
+import RescanChoiceModal from '@/features/scans/components/RescanChoiceModal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import type { Finding } from '@/features/findings/services/findings.service';
 
@@ -24,6 +25,13 @@ interface Props {
     showDeleteConfirm: boolean;
     onCloseDeleteConfirm: () => void;
     onConfirmDelete: () => void;
+    showRescanChoiceModal?: boolean;
+    onCloseRescanChoiceModal?: () => void;
+    onRescanInScanOrg?: () => void;
+    onRescanInActiveOrg?: () => void;
+    scanOrgName?: string;
+    activeOrgName?: string;
+    rescanning?: boolean;
 }
 
 export default function ScanDetailPageModals({
@@ -42,6 +50,13 @@ export default function ScanDetailPageModals({
     showDeleteConfirm,
     onCloseDeleteConfirm,
     onConfirmDelete,
+    showRescanChoiceModal,
+    onCloseRescanChoiceModal,
+    onRescanInScanOrg,
+    onRescanInActiveOrg,
+    scanOrgName,
+    activeOrgName,
+    rescanning,
 }: Props) {
     const router = useRouter();
 
@@ -84,6 +99,18 @@ export default function ScanDetailPageModals({
                 onConfirm={onConfirmDelete}
                 onCancel={onCloseDeleteConfirm}
             />
+            {showRescanChoiceModal && (
+                <RescanChoiceModal
+                    open={showRescanChoiceModal}
+                    scanTarget={target}
+                    scanOrgName={scanOrgName || 'Personal Workspace'}
+                    activeOrgName={activeOrgName || 'Personal Workspace'}
+                    loading={rescanning}
+                    onClose={onCloseRescanChoiceModal || (() => {})}
+                    onRescanInScanOrg={onRescanInScanOrg || (() => {})}
+                    onRescanInActiveOrg={onRescanInActiveOrg || (() => {})}
+                />
+            )}
         </>
     );
 }

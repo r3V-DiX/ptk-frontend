@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useWebSocket } from '@/contexts/websocket-context';
 import { platformAdminKeys } from './use-platform-admin';
@@ -15,6 +15,35 @@ import type {
   RunnerTestResult,
   PlatformRunnersHealth,
 } from '../types';
+
+/**
+ * Helper hook for reconnect and tab visibility resynchronization.
+ * In real-time dashboards with paused polling, when the WebSocket connection
+ * reconnects after an outage or the tab becomes visible after background sleep,
+ * triggers query cache invalidations to catch up on missed server events.
+ */
+function useReconnectAndVisibilitySync(isConnected: boolean, onSync: () => void) {
+  const wasConnectedRef = useRef(isConnected);
+
+  useEffect(() => {
+    if (!wasConnectedRef.current && isConnected) {
+      onSync();
+    }
+    wasConnectedRef.current = isConnected;
+  }, [isConnected, onSync]);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible' && isConnected) {
+        onSync();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+      return () => document.removeEventListener('visibilitychange', handleVisibility);
+    }
+  }, [isConnected, onSync]);
+}
 
 export interface ScanProgressFrame {
   event?: string;
@@ -159,6 +188,13 @@ export function useAdminLiveScans() {
     };
   }, [isConnected, subscribe, queryClient]);
 
+  const syncScans = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['platform-admin', 'scans'] });
+    queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+    queryClient.invalidateQueries({ queryKey: platformAdminKeys.health() });
+  }, [queryClient]);
+  useReconnectAndVisibilitySync(isConnected, syncScans);
+
   return {
     isConnected,
     isLive: isConnected,
@@ -195,6 +231,11 @@ export function useAdminLiveHealth() {
       unsubscribe();
     };
   }, [isConnected, subscribe, queryClient]);
+
+  const syncHealth = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: platformAdminKeys.health() });
+  }, [queryClient]);
+  useReconnectAndVisibilitySync(isConnected, syncHealth);
 
   return {
     isConnected,
@@ -324,6 +365,11 @@ export function useAdminLiveAuditLogs() {
       unsubscribe();
     };
   }, [isConnected, subscribe, queryClient]);
+
+  const syncAuditLogs = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['platform-admin', 'audit-logs'] });
+  }, [queryClient]);
+  useReconnectAndVisibilitySync(isConnected, syncAuditLogs);
 
   return {
     isConnected,
@@ -463,6 +509,13 @@ export function useAdminLiveScheduler() {
     };
   }, [isConnected, subscribe, queryClient]);
 
+  const syncScheduler = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['platform-admin', 'scheduled-scans'] });
+    queryClient.invalidateQueries({ queryKey: platformAdminKeys.scheduledScansStats() });
+    queryClient.invalidateQueries({ queryKey: platformAdminKeys.health() });
+  }, [queryClient]);
+  useReconnectAndVisibilitySync(isConnected, syncScheduler);
+
   return {
     isConnected,
     isLive: isConnected,
@@ -517,6 +570,12 @@ export function useAdminLiveRunners() {
       unsubscribe();
     };
   }, [isConnected, subscribe, queryClient]);
+
+  const syncRunners = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: platformAdminKeys.runnersHealth() });
+    queryClient.invalidateQueries({ queryKey: platformAdminKeys.tools() });
+  }, [queryClient]);
+  useReconnectAndVisibilitySync(isConnected, syncRunners);
 
   return {
     isConnected,
@@ -672,6 +731,11 @@ export function useAdminLiveAnnouncements() {
     };
   }, [isConnected, subscribe, queryClient]);
 
+  const syncAnnouncements = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['platform-admin', 'announcements'] });
+  }, [queryClient]);
+  useReconnectAndVisibilitySync(isConnected, syncAnnouncements);
+
   return {
     isConnected,
     isLive: isConnected,
@@ -815,6 +879,13 @@ export function useAdminLiveFirmware() {
       unsubscribe();
     };
   }, [isConnected, subscribe, queryClient]);
+
+  const syncFirmware = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['platform-admin', 'firmware'] });
+    queryClient.invalidateQueries({ queryKey: platformAdminKeys.firmwareOverview() });
+    queryClient.invalidateQueries({ queryKey: platformAdminKeys.overview() });
+  }, [queryClient]);
+  useReconnectAndVisibilitySync(isConnected, syncFirmware);
 
   return {
     isConnected,
