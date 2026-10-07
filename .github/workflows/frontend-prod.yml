@@ -71,6 +71,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_PTK_URL=https://pentoolkit.com
             NEXT_PUBLIC_API_URL=https://pentoolkit.com
+            NEXT_PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAAFPOLA69R-ccC9fv
             NODE_ENV=production
           cache-from: type=gha
           cache-to: type=gha,mode=max

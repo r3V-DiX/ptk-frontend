@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Mail,
@@ -18,6 +18,29 @@ import {
 } from 'lucide-react';
 import { FadeUp } from './motion';
 import { getApiBaseUrl } from '@/lib/api/client';
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        container: string | HTMLElement,
+        options: {
+          sitekey: string;
+          action?: string;
+          cData?: string;
+          callback?: (token: string) => void;
+          'error-callback'?: () => void;
+          'expired-callback'?: () => void;
+          theme?: 'light' | 'dark' | 'auto';
+          size?: 'normal' | 'flexible' | 'compact';
+        }
+      ) => string;
+      reset: (widgetId?: string) => void;
+      remove: (widgetId?: string) => void;
+      getResponse: (widgetId?: string) => string | undefined;
+    };
+  }
+}
 
 const SERVICE_OPTIONS = [
   'Enterprise Attack Surface Monitoring',
@@ -38,10 +61,94 @@ export default function ContactSection() {
     target: '',
     message: '',
     consent: false,
+    honeypot: '',
   });
+
+  const [turnstileToken, setTurnstileToken] = useState<string>('');
+  const turnstileWidgetId = useRef<string | null>(null);
+  const turnstileContainerRef = useRef<HTMLDivElement>(null);
 
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
+
+  const resetTurnstile = () => {
+    setTurnstileToken('');
+    if (turnstileWidgetId.current && typeof window !== 'undefined' && window.turnstile) {
+      try {
+        window.turnstile.reset(turnstileWidgetId.current);
+      } catch (err) {
+        console.warn('[Turnstile] Reset failed:', err);
+      }
+    }
+  };
+
+  useEffect(() => {
+    let isMounted = true;
+    const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAFPOLA69R-ccC9fv';
+    if (!siteKey) return;
+
+    const renderWidget = () => {
+      if (!isMounted || !turnstileContainerRef.current || !window.turnstile) return;
+      if (turnstileWidgetId.current) {
+        try {
+          window.turnstile.remove(turnstileWidgetId.current);
+        } catch {}
+        turnstileWidgetId.current = null;
+      }
+      turnstileContainerRef.current.innerHTML = '';
+      try {
+        const id = window.turnstile.render(turnstileContainerRef.current, {
+          sitekey: siteKey,
+          action: 'contact',
+          theme: 'auto',
+          callback: (token: string) => {
+            if (isMounted) setTurnstileToken(token);
+          },
+          'expired-callback': () => {
+            if (isMounted) setTurnstileToken('');
+          },
+          'error-callback': () => {
+            if (isMounted) setTurnstileToken('');
+          },
+        });
+        turnstileWidgetId.current = id;
+      } catch (err) {
+        console.warn('[Turnstile] Render failed:', err);
+      }
+    };
+
+    if (typeof window !== 'undefined') {
+      if (window.turnstile) {
+        renderWidget();
+      } else {
+        const scriptId = 'cloudflare-turnstile-script';
+        let script = document.getElementById(scriptId) as HTMLScriptElement | null;
+        if (!script) {
+          script = document.createElement('script');
+          script.id = scriptId;
+          script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+          script.async = true;
+          script.defer = true;
+          script.onload = () => {
+            if (isMounted) renderWidget();
+          };
+          document.head.appendChild(script);
+        } else {
+          script.addEventListener('load', renderWidget);
+        }
+      }
+    }
+
+    return () => {
+      isMounted = false;
+      if (turnstileWidgetId.current && typeof window !== 'undefined' && window.turnstile) {
+        try {
+          window.turnstile.remove(turnstileWidgetId.current);
+        } catch {}
+        turnstileWidgetId.current = null;
+      }
+    };
+  }, [status]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,19 +158,30 @@ export default function ContactSection() {
       return;
     }
 
+    if (!turnstileToken) {
+      setStatus('error');
+      setErrorMessage('Please complete the security verification challenge.');
+      return;
+    }
+
     setStatus('loading');
     setErrorMessage('');
 
     try {
       const backendUrl = getApiBaseUrl();
       let res: Response | null = null;
+      const submissionPayload = {
+        ...formData,
+        turnstile_token: turnstileToken,
+        'cf-turnstile-response': turnstileToken,
+      };
 
       // 1. Attempt direct backend V2 endpoint first (same origin/port as client API calls)
       try {
         const directRes = await fetch(`${backendUrl}/api/v2/contact/inquiry`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(formData),
+          body: JSON.stringify(submissionPayload),
         });
         res = directRes;
       } catch {
@@ -75,16 +193,20 @@ export default function ContactSection() {
         res = await fetch('/api/contact', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(formData),
+          body: JSON.stringify(submissionPayload),
         });
       }
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error?.detail || data.error || data.message || data.detail || 'Failed to submit inquiry.');
+        if (res.status === 429) {
+          throw new Error('You have submitted multiple inquiries recently. Please wait a few minutes before submitting again.');
+        }
+        throw new Error(data.error?.detail || data.error?.message || data.error || data.message || data.detail || 'Failed to submit inquiry.');
       }
 
       setStatus('success');
+      resetTurnstile();
       setFormData({
         name: '',
         email: '',
@@ -94,8 +216,10 @@ export default function ContactSection() {
         target: '',
         message: '',
         consent: false,
+        honeypot: '',
       });
     } catch (err: unknown) {
+      resetTurnstile();
       setStatus('error');
       setErrorMessage(
         err instanceof Error
@@ -234,7 +358,10 @@ export default function ContactSection() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => setStatus('idle')}
+                  onClick={() => {
+                    setStatus('idle');
+                    resetTurnstile();
+                  }}
                   style={{
                     padding: '8px 18px',
                     borderRadius: 'var(--mk-radius-sm)',
@@ -500,6 +627,21 @@ export default function ContactSection() {
                     and Indian DPDP Act 2023.
                   </span>
                 </label>
+
+                {/* Honeypot field for spam bot deterrence */}
+                <div style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, overflow: 'hidden' }} aria-hidden="true">
+                  <input
+                    tabIndex={-1}
+                    autoComplete="new-password"
+                    value={formData.honeypot}
+                    onChange={(e) => setFormData({ ...formData, honeypot: e.target.value })}
+                  />
+                </div>
+
+                {/* Cloudflare Turnstile Bot Verification */}
+                <div style={{ minHeight: 65, display: 'flex', alignItems: 'center' }}>
+                  <div ref={turnstileContainerRef} id="cf-turnstile-container" />
+                </div>
 
                 {/* Submit Action */}
                 <button
