@@ -20,6 +20,7 @@ import { SubdomainsTab }    from '@/features/targets/components/SubdomainsTab';
 import { FindingsTab }      from '@/features/targets/components/FindingsTab';
 import { ScansTab }         from '@/features/targets/components/ScansTab';
 import { AttackSurfaceTab } from '@/features/targets/components/AttackSurfaceTab';
+import { TargetCredentialsTab } from '@/features/targets/components/TargetCredentialsTab';
 import {
     AssetIntelligenceTab,
     AssetRiskPanel,
@@ -116,6 +117,7 @@ function TargetDetailPageContent() {
     const [deleteError,  setDeleteError] = useState('');
     const [editOpen,     setEditOpen]    = useState(false);
     const [scanModalOpen, setScanModalOpen] = useState(false);
+    const [credsCount,   setCredsCount]   = useState<number | undefined>(undefined);
 
     useSetBreadcrumb(targetId, target?.host);
 
@@ -136,6 +138,9 @@ function TargetDetailPageContent() {
             .then(r => { if (!cancelled) setScans(r.data?.items ?? []); })
             .catch(() => { if (!cancelled) setScansError(true); })
             .finally(() => { if (!cancelled) setScansLoading(false); });
+        ptkClient.get(`/api/v2/targets/${targetId}/credentials`)
+            .then(r => { if (!cancelled) setCredsCount(r.data?.total ?? r.data?.items?.length ?? 0); })
+            .catch(() => { /* silent fallback */ });
         return () => { cancelled = true; };
     }, [targetId]);
 
@@ -197,6 +202,7 @@ function TargetDetailPageContent() {
             { key: 'findings',      label: 'Findings',      badge: stats?.open_findings  },
             { key: 'scans',         label: 'Scans',         badge: stats?.total_scans    },
             { key: 'surface',       label: 'Attack Surface' },
+            { key: 'credentials',   label: 'Auth & Roles',  badge: credsCount            },
             { key: 'intelligence',  label: 'Intelligence'   },
             { key: 'risk',          label: 'Risk'           },
             { key: 'timeline',      label: 'Timeline'       },
@@ -246,6 +252,7 @@ function TargetDetailPageContent() {
                 {tab === 'findings'    && <FindingsTab targetId={targetId} />}
                 {tab === 'scans'       && <ScansTab scans={scans} loading={scansLoading} error={scansError} onRetry={refreshScans} />}
                 {tab === 'surface'     && <AttackSurfaceTab targetId={targetId} />}
+                {tab === 'credentials' && <TargetCredentialsTab targetId={targetId} targetHost={target.host} onCountChange={setCredsCount} />}
                 {tab === 'intelligence' && <AssetIntelligenceTab targetId={targetId} />}
                 {tab === 'risk'        && <IntelRiskTabWrapper targetId={targetId} />}
                 {tab === 'timeline'    && <IntelTimelineTabWrapper targetId={targetId} />}

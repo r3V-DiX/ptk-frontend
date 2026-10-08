@@ -25,7 +25,7 @@ function scoreToGrade(score: number): { grade: string; color: string; bg: string
     return { grade: 'F', color: '#DC2626', bg: 'rgba(220,38,38,0.10)' };
 }
 
-export type Tab = 'overview' | 'subdomains' | 'findings' | 'scans' | 'surface' | 'intelligence' | 'risk' | 'timeline' | 'ai-summary';
+export type Tab = 'overview' | 'subdomains' | 'findings' | 'scans' | 'surface' | 'credentials' | 'intelligence' | 'risk' | 'timeline' | 'ai-summary';
 
 export interface TabDef {
     key: Tab;
