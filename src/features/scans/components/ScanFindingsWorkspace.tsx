@@ -198,7 +198,7 @@ export default function ScanFindingsWorkspace({
             {/* ── Search & Controls Toolbar ─────────────────────────────── */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                 {/* Search Bar */}
-                <div className="relative flex-1 max-w-md">
+                <div className="relative flex-1 max-w-lg">
                     <Search
                         size={15}
                         className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
@@ -208,13 +208,13 @@ export default function ScanFindingsWorkspace({
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search findings, CVEs, OWASP, modules..."
-                        className="w-full h-10 pl-9 pr-9 text-xs sm:text-sm bg-[var(--bg-card)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none transition-all shadow-2xs"
+                        className="w-full h-10 pl-9 pr-9 text-xs sm:text-sm bg-[var(--bg-card)] border border-[var(--border-subtle)] focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-primary)]/15 rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none transition-all shadow-2xs"
                     />
                     {searchQuery && (
                         <button
                             type="button"
                             onClick={() => setSearchQuery('')}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                         >
                             <X size={14} />
                         </button>
@@ -230,7 +230,7 @@ export default function ScanFindingsWorkspace({
                             if (groupMode === 'priority') setGroupMode('severity');
                             else if (groupMode === 'severity') setGroupMode('priority');
                         }}
-                        className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold shadow-2xs transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold shadow-2xs transition-all cursor-pointer active:scale-[0.98]"
                         title="Toggle Grouping Mode"
                     >
                         <Layers size={14} className="text-[var(--accent-primary)]" />
@@ -241,10 +241,10 @@ export default function ScanFindingsWorkspace({
                     <button
                         type="button"
                         onClick={() => setShowFilters(!showFilters)}
-                        className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border text-xs font-semibold shadow-2xs transition-all cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border text-xs font-semibold shadow-2xs transition-all cursor-pointer active:scale-[0.98] ${
                             showFilters || activeFilterCount > 0
-                                ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-[var(--text-primary)] font-bold'
-                                : 'border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                                ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] font-bold'
+                                : 'border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                         }`}
                     >
                         <Filter size={14} />
@@ -260,7 +260,7 @@ export default function ScanFindingsWorkspace({
                     <button
                         type="button"
                         onClick={onRefresh}
-                        className="size-10 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center shadow-2xs transition-all cursor-pointer shrink-0"
+                        className="size-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center shadow-2xs transition-all cursor-pointer shrink-0 active:scale-[0.98]"
                         title="Refresh findings"
                     >
                         <RotateCcw size={14} className={findingsLoading ? 'animate-spin' : ''} />
@@ -411,13 +411,25 @@ export default function ScanFindingsWorkspace({
                         if (items.length === 0) return null;
                         return (
                             <div key={sev} className="flex flex-col gap-3">
-                                <div className="flex items-center gap-2 py-1 px-1">
-                                    <span className="text-sm font-bold capitalize text-[var(--text-primary)]">
-                                        {sev} Severity
-                                    </span>
-                                    <span className="font-mono text-xs font-semibold text-[var(--text-muted)]">
-                                        ({items.length})
-                                    </span>
+                                <div className="flex items-center justify-between gap-3 pt-2 pb-1 px-1">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        <span
+                                            className="size-2 rounded-full shrink-0"
+                                            style={{
+                                                backgroundColor:
+                                                    sev === 'critical' ? 'var(--sev-critical, #dc2626)' :
+                                                    sev === 'high' ? 'var(--sev-high, #ea580c)' :
+                                                    sev === 'medium' ? 'var(--sev-medium, #d97706)' :
+                                                    sev === 'low' ? 'var(--sev-low, #2563eb)' : 'var(--sev-info, #6b7280)',
+                                            }}
+                                        />
+                                        <span className="text-sm font-bold capitalize text-[var(--text-primary)] tracking-tight">
+                                            {sev} Severity
+                                        </span>
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+                                            {items.length} {items.length === 1 ? (sev === 'info' ? 'notice' : 'issue') : (sev === 'info' ? 'notices' : 'issues')}
+                                        </span>
+                                    </div>
                                 </div>
                                 <div className="flex flex-col gap-2.5">
                                     {items.map(f => (

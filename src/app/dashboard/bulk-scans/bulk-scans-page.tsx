@@ -131,7 +131,7 @@ function BulkScansContent() {
         bulkScans={bulkScans}
         filtered={filtered}
         onRetry={fetchBulkScans}
-        onRowClick={(id) => router.push(`/dashboard/scans/bulk/${encodeURIComponent(id)}`)}
+        onRowClick={(id) => router.push(`/dashboard/bulk-scans/${encodeURIComponent(id)}`)}
       />
     </div>
   );

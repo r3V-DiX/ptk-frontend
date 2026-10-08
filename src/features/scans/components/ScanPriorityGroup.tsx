@@ -53,26 +53,32 @@ export default function ScanPriorityGroup({ groupId, findings, onSelectFinding }
 
     return (
         <div className="flex flex-col gap-3">
-            {/* Group Header */}
-            <div className="flex items-center gap-3 py-2 px-1">
-                <div
-                    className="size-8 rounded-lg flex items-center justify-center shrink-0 border border-current/20 shadow-2xs"
-                    style={{ backgroundColor: config.iconBg, color: config.iconColor }}
-                >
-                    {config.icon}
-                </div>
-                <div className="flex flex-col">
-                    <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-[var(--text-primary)]">
+            {/* Clean Section Divider & Header */}
+            <div className="flex items-center justify-between gap-3 pt-2 pb-1 px-1">
+                <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                        className="size-7 rounded-lg flex items-center justify-center shrink-0 shadow-2xs"
+                        style={{ backgroundColor: config.iconBg, color: config.iconColor }}
+                    >
+                        {config.icon}
+                    </div>
+                    <div className="flex items-baseline gap-2 min-w-0 flex-wrap">
+                        <span className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
                             {config.title}
                         </span>
-                        <span className="font-mono text-xs font-semibold text-[var(--text-muted)]">
+                        <span
+                            className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold"
+                            style={{
+                                backgroundColor: config.iconBg,
+                                color: config.iconColor,
+                            }}
+                        >
                             {findings.length} {findings.length === 1 ? 'issue' : 'issues'}
                         </span>
+                        <span className="text-xs text-[var(--text-muted)] hidden sm:inline">
+                            · {config.subtitle}
+                        </span>
                     </div>
-                    <span className="text-xs text-[var(--text-muted)]">
-                        {config.subtitle}
-                    </span>
                 </div>
             </div>
 

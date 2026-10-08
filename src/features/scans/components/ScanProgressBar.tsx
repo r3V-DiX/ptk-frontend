@@ -2,7 +2,7 @@
 // src/features/scans/components/ScanProgressBar.tsx
 
 import React from 'react';
-import { Clock, AlertCircle, Timer, CheckCircle2, XCircle, TimerOff, ShieldCheck } from 'lucide-react';
+import { Clock, AlertCircle, Timer, CheckCircle2, XCircle, TimerOff, ShieldCheck, Loader2 } from 'lucide-react';
 import type { ToolStatus } from '@/features/scans/hooks/use-scan-polling';
 import { getToolDisplayName } from '@/lib/config/tools';
 
@@ -104,7 +104,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                         <span style={{ fontSize: 11, fontWeight: 600, color: '#c084fc', fontFamily: 'var(--font-sans)' }}>AI Processing</span>
-                        <span style={{ width: 10, height: 10, borderRadius: '50%', border: '1.5px solid #c084fc', borderTopColor: 'transparent', animation: 'spb-spin 0.7s linear infinite', display: 'inline-block' }} />
+                        <Loader2 size={12} className="animate-spin text-[#c084fc]" />
                     </div>
                 </div>
             )}
@@ -285,8 +285,8 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                         style={{
                             position: 'absolute',
                             inset: 0,
-                            background: 'linear-gradient(90deg, transparent 0%, rgba(99, 102, 241, 0.12) 50%, transparent 100%)',
-                            animation: 'spb-radar-sweep 2.8s ease-in-out infinite',
+                            background: 'linear-gradient(90deg, transparent 0%, rgba(99, 102, 241, 0.25) 50%, transparent 100%)',
+                            animation: 'spb-radar-sweep 2.2s ease-in-out infinite',
                             pointerEvents: 'none',
                         }}
                     />
@@ -298,41 +298,43 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                         height: '100%',
                         borderRadius: 'var(--radius-pill)',
                         width: `${Math.max(pct, isRunning ? 3 : 0)}%`,
-                        background: 'linear-gradient(90deg, var(--accent-primary) 0%, #4f46e5 55%, #818cf8 100%)',
-                        boxShadow: isRunning ? '0 0 10px rgba(99, 102, 241, 0.4)' : 'none',
+                        background: 'linear-gradient(90deg, var(--accent-primary, #6366f1) 0%, #4f46e5 50%, #818cf8 100%)',
+                        boxShadow: isRunning ? '0 0 12px rgba(99, 102, 241, 0.55)' : 'none',
                         transition: 'width 0.8s cubic-bezier(0.4, 0, 0.2, 1)',
                         position: 'relative',
                         overflow: 'hidden',
                     }}
                 >
-                    {/* Active scanning stream (forward moving energy pattern) */}
+                    {/* Active live barber-pole moving stream (high contrast striped energy pattern) */}
                     {isRunning && (
                         <div
                             style={{
                                 position: 'absolute',
                                 inset: 0,
-                                backgroundImage: 'repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.15) 0px, rgba(255, 255, 255, 0.15) 8px, transparent 8px, transparent 16px)',
-                                backgroundSize: '24px 24px',
-                                animation: 'spb-stream 1.2s linear infinite',
+                                backgroundImage: 'repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.3) 10px, transparent 10px, transparent 20px)',
+                                backgroundSize: '28px 28px',
+                                animation: 'spb-stream 0.75s linear infinite',
                                 pointerEvents: 'none',
                             }}
                         />
                     )}
 
-                    {/* Live light shimmer pass */}
+                    {/* High-visibility continuously traveling laser shimmer sweep */}
                     {isRunning && (
                         <div
                             style={{
                                 position: 'absolute',
-                                inset: 0,
-                                background: 'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.3) 50%, transparent 100%)',
-                                animation: 'spb-shimmer 2s ease-in-out infinite',
+                                top: 0,
+                                bottom: 0,
+                                width: '50%',
+                                background: 'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.6) 50%, transparent 100%)',
+                                animation: 'spb-shimmer 1.4s ease-in-out infinite',
                                 pointerEvents: 'none',
                             }}
                         />
                     )}
 
-                    {/* Active scanner head / leading edge glow */}
+                    {/* Active scanner head / leading edge glow beacon */}
                     {isRunning && pct < 100 && (
                         <div
                             style={{
@@ -340,11 +342,11 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                                 right: 0,
                                 top: 0,
                                 bottom: 0,
-                                width: 4,
+                                width: 6,
                                 backgroundColor: '#ffffff',
                                 borderRadius: 'var(--radius-pill)',
-                                boxShadow: '0 0 8px 2px #818cf8, 0 0 12px 3px rgba(99, 102, 241, 0.7), 0 0 2px #ffffff',
-                                animation: 'spb-head-pulse 1.2s ease-in-out infinite alternate',
+                                boxShadow: '0 0 10px 3px #818cf8, 0 0 18px 5px rgba(99, 102, 241, 0.85), 0 0 3px #ffffff',
+                                animation: 'spb-head-pulse 0.9s ease-in-out infinite alternate',
                                 pointerEvents: 'none',
                             }}
                         />
@@ -374,7 +376,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                                     <span style={{ position: 'relative', width: 7, height: 7, borderRadius: '50%', backgroundColor: 'var(--accent-primary)', display: 'block' }} />
                                 </span>
                                 {displayName}
-                                <span style={{ width: 10, height: 10, borderRadius: '50%', border: '1.5px solid var(--accent-primary)', borderTopColor: 'transparent', animation: 'spb-spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }} />
+                                <Loader2 size={11} className="animate-spin text-[var(--accent-primary)] shrink-0" />
                             </div>
                         );
 
@@ -453,7 +455,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                                 <span style={{ position: 'relative', width: 7, height: 7, borderRadius: '50%', backgroundColor: '#c084fc', display: 'block' }} />
                             </span>
                             AI Deduplication
-                            <span style={{ width: 10, height: 10, borderRadius: '50%', border: '1.5px solid #c084fc', borderTopColor: 'transparent', animation: 'spb-spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }} />
+                            <Loader2 size={11} className="animate-spin text-[#c084fc] shrink-0" />
                         </div>
                     )}
                 </div>
@@ -485,22 +487,22 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
             <style>{`
                 @keyframes spb-stream {
                     0%   { background-position: 0 0; }
-                    100% { background-position: 24px 0; }
+                    100% { background-position: 28px 0; }
                 }
                 @keyframes spb-shimmer {
-                    0%   { transform: translateX(-100%); }
-                    100% { transform: translateX(200%); }
+                    0%   { transform: translateX(-150%); }
+                    100% { transform: translateX(250%); }
                 }
                 @keyframes spb-radar-sweep {
                     0%   { transform: translateX(-100%); }
                     100% { transform: translateX(300%); }
                 }
                 @keyframes spb-head-pulse {
-                    0%   { opacity: 0.75; transform: scaleY(0.85); }
-                    100% { opacity: 1; transform: scaleY(1.1); }
+                    0%   { opacity: 0.6; transform: scaleY(0.8); }
+                    100% { opacity: 1; transform: scaleY(1.2); }
                 }
                 @keyframes spb-ping {
-                    0%   { transform: scale(1);   opacity: 0.6; }
+                    0%   { transform: scale(1);   opacity: 0.7; }
                     100% { transform: scale(2.4); opacity: 0; }
                 }
                 @keyframes spb-spin {

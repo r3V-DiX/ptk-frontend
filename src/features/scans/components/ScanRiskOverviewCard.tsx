@@ -15,6 +15,7 @@ import {
     Cpu,
     Activity,
     Info,
+    Loader2,
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -63,6 +64,9 @@ function InfoTooltip({
                 }}
                 onKeyDown={(e) => {
                     if (e.key === 'Escape') setOpen(false);
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.stopPropagation();
+                    }
                 }}
                 className="inline-flex items-center justify-center size-3.5 rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] focus:text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-primary)] cursor-help transition-colors"
             >
@@ -206,7 +210,6 @@ export default function ScanRiskOverviewCard({
                 title: `${counts.high} High-severity issue${counts.high > 1 ? 's' : ''} need attention`,
                 subtitlePrefix: `Significant `,
                 subtitleSuffix: ` were detected that should be resolved promptly.`,
-                badge: 'Review Needed',
                 badgeStyle: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20',
             };
         }
@@ -355,91 +358,252 @@ export default function ScanRiskOverviewCard({
         : `What Needs Attention (${issuesLabel})`;
 
     return (
-        <div className="w-full bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col gap-5 transition-all">
-            {/* ══ ROW 1: RISK SCORE (1) & OVERALL RESULT (2) ══════════════ */}
-            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
-                {/* ── Priority 1: Risk Score ─────────────────────────── */}
-                <div className="flex items-center gap-4 shrink-0">
-                    <div className="relative w-20 h-20 sm:w-22 sm:h-22 shrink-0 flex items-center justify-center">
-                        <svg className="w-20 h-20 sm:w-22 sm:h-22 -rotate-90" viewBox="0 0 88 88">
-                            <circle
-                                cx="44"
-                                cy="44"
-                                r={radius}
-                                stroke="var(--bg-elevated, #EEF1F5)"
-                                strokeWidth="7"
-                                fill="none"
-                            />
-                            <circle
-                                cx="44"
-                                cy="44"
-                                r={radius}
-                                stroke={scoreGrade.color}
-                                strokeWidth="7"
-                                fill="none"
-                                strokeLinecap="round"
-                                strokeDasharray={circumference}
-                                strokeDashoffset={strokeDashoffset}
-                                className="transition-all duration-1000 ease-out"
-                            />
-                        </svg>
-                        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                            <span className="font-mono text-xl sm:text-2xl font-black leading-none text-[var(--text-primary)]">
-                                {findingsLoading || score == null ? '–' : score}
+        <div className="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col gap-6 transition-all">
+            {/* ══ ROW 1: RISK SCORE (1), OVERALL RESULT (2) & RECOMMENDED ACTION (3) ══════════════ */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
+                {/* ── Card 1: Security Posture Score ─────────────────── */}
+                <div className="lg:col-span-4 xl:col-span-3.5 flex flex-col justify-between p-4.5 rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-subtle)] gap-3 shadow-2xs">
+                    <div className="flex flex-col gap-1.5 min-w-0">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                                Security Score
                             </span>
-                            <span className="text-[10px] font-semibold text-[var(--text-muted)] mt-0.5">
-                                / 100
-                            </span>
-                        </div>
-                    </div>
-
-                    <div className="flex flex-col gap-1 max-w-[220px]">
-                        <div className="flex items-center gap-1.5">
                             <span
-                                className="size-2 rounded-full shrink-0"
-                                style={{ backgroundColor: scoreGrade.color }}
-                            />
-                            <span
-                                className="text-sm font-black tracking-tight"
-                                style={{ color: scoreGrade.color }}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                                style={{
+                                    backgroundColor: `${scoreGrade.color}15`,
+                                    color: scoreGrade.color,
+                                }}
                             >
+                                <span
+                                    className="size-1.5 rounded-full shrink-0"
+                                    style={{ backgroundColor: scoreGrade.color }}
+                                />
                                 {scoreGrade.grade}
                             </span>
                         </div>
-                        <span className="text-[11px] text-[var(--text-muted)] font-medium">
-                            Security score (higher = safer)
-                        </span>
-                        <span className="text-xs text-[var(--text-muted)] leading-relaxed">
+                        <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0 leading-snug line-clamp-2">
                             {scoreGrade.desc}
+                        </h2>
+                        <p className="text-xs text-[var(--text-secondary)] m-0 leading-relaxed">
+                            Security score (higher = safer)
+                        </p>
+                    </div>
+
+                    {/* Bottom: Score Gauge & Value Telemetry */}
+                    <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border-subtle)]">
+                        <div className="flex items-center gap-2.5">
+                            <div className="relative size-8 shrink-0 flex items-center justify-center">
+                                {!isCompleted || score == null ? (
+                                    <svg className="size-8 animate-spin" viewBox="0 0 88 88" style={{ animationDuration: '2s' }}>
+                                        <circle
+                                            cx="44"
+                                            cy="44"
+                                            r={36}
+                                            stroke="var(--bg-elevated, #EEF1F5)"
+                                            strokeWidth="8"
+                                            fill="none"
+                                        />
+                                        <circle
+                                            cx="44"
+                                            cy="44"
+                                            r={36}
+                                            stroke="var(--accent-primary, #6366f1)"
+                                            strokeWidth="8"
+                                            fill="none"
+                                            strokeLinecap="round"
+                                            strokeDasharray="60 170"
+                                        />
+                                    </svg>
+                                ) : (
+                                    <svg className="size-8 -rotate-90" viewBox="0 0 88 88">
+                                        <circle
+                                            cx="44"
+                                            cy="44"
+                                            r={36}
+                                            stroke="var(--bg-elevated, #EEF1F5)"
+                                            strokeWidth="8"
+                                            fill="none"
+                                        />
+                                        <circle
+                                            cx="44"
+                                            cy="44"
+                                            r={36}
+                                            stroke={scoreGrade.color}
+                                            strokeWidth="8"
+                                            fill="none"
+                                            strokeLinecap="round"
+                                            strokeDasharray={2 * Math.PI * 36}
+                                            strokeDashoffset={(2 * Math.PI * 36) - ((2 * Math.PI * 36) * Math.min(100, Math.max(0, score ?? 0))) / 100}
+                                            className="transition-all duration-1000 ease-out"
+                                        />
+                                    </svg>
+                                )}
+                                <div className="absolute inset-0 flex items-center justify-center">
+                                    {!isCompleted || score == null ? (
+                                        <Loader2 className="size-3.5 text-[var(--accent-primary)] animate-spin" />
+                                    ) : (
+                                        <span className="font-mono text-[10px] font-black leading-none text-[var(--text-primary)]">
+                                            {score}
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="flex items-baseline gap-1">
+                                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                                    Score:
+                                </span>
+                                <span className="font-mono text-xs font-bold text-[var(--text-primary)]">
+                                    {findingsLoading || score == null ? '–' : score}
+                                </span>
+                                <span className="text-[10px] font-medium text-[var(--text-muted)]">
+                                    / 100
+                                </span>
+                            </div>
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] shadow-2xs transition-all cursor-default">
+                            <span className="relative flex size-1.5 shrink-0">
+                                {!isCompleted && (
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-primary)] opacity-75" />
+                                )}
+                                <span
+                                    className="relative inline-flex size-1.5 rounded-full"
+                                    style={{ backgroundColor: !isCompleted ? 'var(--accent-primary)' : scoreGrade.color }}
+                                />
+                            </span>
+                            <span>{scoreGrade.status}</span>
                         </span>
                     </div>
                 </div>
 
-                {/* ── Priority 2: Overall Scan Result ─────────────────── */}
-                <div className="flex-1 w-full lg:max-w-xl flex flex-col gap-1.5 lg:pl-6 lg:border-l border-[var(--border-subtle)]">
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                            Overall Scan Result
-                        </span>
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${resultHeadline.badgeStyle}`}>
-                            {resultHeadline.badge}
-                        </span>
+                {/* ── Card 2: Overall Scan Result ───────────────────── */}
+                <div className="lg:col-span-4 xl:col-span-4.5 flex flex-col justify-between p-4.5 rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-subtle)] gap-3 shadow-2xs">
+                    <div className="flex flex-col gap-1.5">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                                Overall Scan Result
+                            </span>
+                            {resultHeadline.badge && (
+                                <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${resultHeadline.badgeStyle}`}>
+                                    {resultHeadline.badge}
+                                </span>
+                            )}
+                        </div>
+                        <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0 leading-snug">
+                            {resultHeadline.title}
+                        </h2>
+                        {/* Requirement 2: Natural paragraph flow preserves space ("Significant vulnerabilities"). Tooltip term uses same font weight/color as surrounding text. */}
+                        <p className="text-xs text-[var(--text-secondary)] m-0 leading-relaxed">
+                            {resultHeadline.subtitlePrefix}
+                            vulnerabilities
+                            <InfoTooltip text="Weak spots in your website that attackers could misuse" className="ml-1" />
+                            {resultHeadline.subtitleSuffix}
+                        </p>
                     </div>
-                    <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0 leading-snug">
-                        {resultHeadline.title}
-                    </h2>
-                    {/* Requirement 2: Natural paragraph flow preserves space ("Significant vulnerabilities"). Tooltip term uses same font weight/color as surrounding text. */}
-                    <p className="text-xs text-[var(--text-secondary)] m-0 leading-relaxed">
-                        {resultHeadline.subtitlePrefix}
-                        vulnerabilities
-                        <InfoTooltip text="Weak spots in your website that attackers could misuse" className="ml-1" />
-                        {resultHeadline.subtitleSuffix}
-                    </p>
+
+                    {/* Concrete Telemetry Badges (Minimal, No Orange, Interactive with Hover Effects) */}
+                    <div className="flex items-center gap-2 pt-2 border-t border-[var(--border-subtle)] flex-wrap">
+                        <button
+                            type="button"
+                            onClick={() => onSeverityFilter && onSeverityFilter('all')}
+                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--border-default)] shadow-2xs hover:shadow-xs transition-all cursor-pointer select-none active:scale-[0.98]"
+                            title="Show all issues"
+                        >
+                            <span className="font-mono font-bold text-[var(--text-primary)]">{issuesCount}</span>
+                            <span>{issuesCount === 1 ? 'issue' : 'issues'}</span>
+                        </button>
+                        {counts.high > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => onSeverityFilter && onSeverityFilter('high')}
+                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--border-default)] shadow-2xs hover:shadow-xs transition-all cursor-pointer select-none active:scale-[0.98]"
+                                title="Filter by High Priority findings"
+                            >
+                                <span className="font-mono font-bold text-[var(--text-primary)]">{counts.high}</span>
+                                <span>High Priority</span>
+                            </button>
+                        )}
+                        {counts.crit > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => onSeverityFilter && onSeverityFilter('critical')}
+                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--border-default)] shadow-2xs hover:shadow-xs transition-all cursor-pointer select-none active:scale-[0.98]"
+                                title="Filter by Critical findings"
+                            >
+                                <span className="font-mono font-bold text-[var(--text-primary)]">{counts.crit}</span>
+                                <span>Critical</span>
+                            </button>
+                        )}
+                        {noticesCount > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => onSeverityFilter && onSeverityFilter('info')}
+                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--border-default)] shadow-2xs hover:shadow-xs transition-all cursor-pointer select-none active:scale-[0.98]"
+                                title="Filter by Informational notices"
+                            >
+                                <span className="font-mono font-bold">{noticesCount}</span>
+                                <span>{noticesCount === 1 ? 'notice' : 'notices'}</span>
+                            </button>
+                        )}
+                    </div>
+                </div>
+
+                {/* ── Card 3: Recommended Remediation Action ──────────── */}
+                <div className="md:col-span-2 lg:col-span-4 xl:col-span-4 flex flex-col justify-between p-4.5 rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-subtle)] gap-3 shadow-2xs">
+                    <div className="flex flex-col gap-1.5 min-w-0">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                                Recommended Action
+                            </span>
+                            <div className="size-6 rounded-md bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+                                {React.createElement(recommendedAction.icon, {
+                                    size: 13,
+                                    className: recommendedAction.iconColor,
+                                    strokeWidth: 2.2,
+                                })}
+                            </div>
+                        </div>
+
+                        <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0 leading-snug">
+                            {recommendedAction.hasRemediate ? (
+                                <span className="inline-flex items-center">
+                                    <span>Remediate</span>
+                                    <InfoTooltip text="Fix the problem" className="ml-1 mr-1" />
+                                    <span>{recommendedAction.titleSuffix}</span>
+                                </span>
+                            ) : (
+                                <span>{recommendedAction.titleSuffix}</span>
+                            )}
+                        </h2>
+
+                        <p className="text-xs text-[var(--text-secondary)] m-0 leading-relaxed line-clamp-2">
+                            {recommendedAction.desc}
+                        </p>
+                    </div>
+
+                    {recommendedAction.actionLabel && (
+                        recommendedAction.actionHref ? (
+                            <Link
+                                href={recommendedAction.actionHref}
+                                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-[var(--accent-primary)] hover:opacity-95 text-white shadow-2xs transition-all no-underline cursor-pointer active:scale-[0.98]"
+                            >
+                                <span>{recommendedAction.actionLabel}</span>
+                            </Link>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={handleActionClick}
+                                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-[var(--accent-primary)] hover:opacity-95 text-white shadow-2xs transition-all cursor-pointer active:scale-[0.98]"
+                            >
+                                <span>{recommendedAction.actionLabel}</span>
+                            </button>
+                        )
+                    )}
                 </div>
             </div>
 
-            {/* ══ ROW 2: WHAT NEEDS ATTENTION (3) — SEVERITY CARDS ═══════ */}
-            <div className="flex flex-col gap-2.5 pt-1">
+            {/* ══ ROW 2: WHAT NEEDS ATTENTION (SEVERITY CARDS) ═══════════ */}
+            <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
                         <ShieldAlert size={14} className="text-[var(--accent-primary)]" />
@@ -465,11 +629,10 @@ export default function ScanRiskOverviewCard({
                             count: counts.crit,
                             urgencyTag: 'Fix First',
                             explanation: 'Immediate severe threat that could lead to full system takeover',
-                            borderColor: 'border-red-500/30',
+                            dotColor: 'bg-red-500',
+                            textColor: 'text-red-500 dark:text-red-400',
+                            borderColor: 'border-red-500/20',
                             activeBorder: 'border-red-500 ring-2 ring-red-500/20',
-                            bg: 'bg-red-500/10',
-                            text: 'text-red-500 dark:text-red-400',
-                            badgeStyle: 'bg-red-100 dark:bg-red-500/15 text-red-800 dark:text-red-300 border border-red-500/20',
                         },
                         {
                             key: 'high',
@@ -477,11 +640,10 @@ export default function ScanRiskOverviewCard({
                             count: counts.high,
                             urgencyTag: 'Action Needed',
                             explanation: 'Significant flaw that could allow unauthorized access or data loss',
-                            borderColor: 'border-orange-500/30',
+                            dotColor: 'bg-orange-500',
+                            textColor: 'text-orange-500 dark:text-orange-400',
+                            borderColor: 'border-orange-500/20',
                             activeBorder: 'border-orange-500 ring-2 ring-orange-500/20',
-                            bg: 'bg-orange-500/10',
-                            text: 'text-orange-500 dark:text-orange-400',
-                            badgeStyle: 'bg-orange-100 dark:bg-orange-500/15 text-orange-800 dark:text-orange-300 border border-orange-500/20',
                         },
                         {
                             key: 'medium',
@@ -489,12 +651,10 @@ export default function ScanRiskOverviewCard({
                             count: counts.med,
                             urgencyTag: 'Plan Fix',
                             explanation: 'Security weakness that could be combined with other flaws to compromise your site',
-                            borderColor: 'border-amber-500/30',
+                            dotColor: 'bg-amber-500',
+                            textColor: 'text-amber-600 dark:text-amber-400',
+                            borderColor: 'border-amber-500/20',
                             activeBorder: 'border-amber-500 ring-2 ring-amber-500/20',
-                            bg: 'bg-amber-500/10',
-                            text: 'text-amber-700 dark:text-amber-400',
-                            // Requirement 1: Light tinted background + dark text of same hue meeting WCAG AA (4.5:1)
-                            badgeStyle: 'bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/20',
                         },
                         {
                             key: 'low',
@@ -502,46 +662,36 @@ export default function ScanRiskOverviewCard({
                             count: counts.low,
                             urgencyTag: 'Minor',
                             explanation: 'Minor issue or configuration hygiene flaw with low direct impact',
-                            borderColor: 'border-blue-500/30',
+                            dotColor: 'bg-blue-500',
+                            textColor: 'text-blue-600 dark:text-blue-400',
+                            borderColor: 'border-blue-500/20',
                             activeBorder: 'border-blue-500 ring-2 ring-blue-500/20',
-                            bg: 'bg-blue-500/10',
-                            text: 'text-blue-700 dark:text-blue-400',
-                            // Requirement 1: Light tinted background + dark text of same hue meeting WCAG AA (4.5:1)
-                            badgeStyle: 'bg-blue-100 dark:bg-blue-500/15 text-blue-800 dark:text-blue-300 border border-blue-500/20',
                         },
                         {
                             key: 'info',
                             label: 'Info',
                             count: counts.info,
-                            // Requirement 4: Pluralization on badge label
                             urgencyTag: counts.info === 1 ? 'Notice' : 'Notices',
                             explanation: 'Informational discovery or observation with no direct security impact',
-                            borderColor: 'border-slate-500/30',
+                            dotColor: 'bg-slate-400',
+                            textColor: 'text-slate-600 dark:text-slate-400',
+                            borderColor: 'border-slate-500/20',
                             activeBorder: 'border-slate-500 ring-2 ring-slate-500/20',
-                            bg: 'bg-slate-500/10',
-                            text: 'text-slate-600 dark:text-slate-400',
-                            // Requirement 1: Light tinted background + dark text of same hue meeting WCAG AA (4.5:1)
-                            badgeStyle: 'bg-gray-100 dark:bg-gray-500/15 text-gray-700 dark:text-gray-300 border border-gray-500/20',
                         },
                     ].map((item) => {
                         const isSelected = severityFilter === item.key;
                         const isZero = item.count === 0;
 
-                        // Requirement 1 & 2: when count = 0, show green styling with "All clear ✓" badge
                         const cardBorder = isSelected
-                            ? item.activeBorder
-                            : isZero
-                            ? 'border-emerald-500/30 bg-emerald-500/[0.03] hover:border-emerald-500/50'
-                            : `${item.borderColor} bg-[var(--bg-elevated)]/60 hover:bg-[var(--bg-elevated)]`;
+                            ? `${item.activeBorder} bg-[var(--bg-elevated)]`
+                            : `border-[var(--border-subtle)] hover:${item.borderColor} bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)]/40`;
 
                         const countTextClass = isZero
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : item.text;
+                            ? 'text-[var(--text-muted)]'
+                            : item.textColor;
 
                         const badgeText = isZero ? 'All clear ✓' : item.urgencyTag;
-                        const badgeStyle = isZero
-                            ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20'
-                            : item.badgeStyle;
+                        const badgeStyle = 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]';
 
                         // Requirement 4: Pluralization on severity cards ("issue"/"notice" vs "issues"/"notices")
                         const countUnitLabel = item.key === 'info'
@@ -549,45 +699,74 @@ export default function ScanRiskOverviewCard({
                             : (item.count === 1 ? 'issue' : 'issues');
 
                         return (
-                            <button
+                            <div
                                 key={item.key}
-                                type="button"
+                                role="button"
+                                tabIndex={0}
                                 onClick={() => onSeverityFilter && onSeverityFilter(isSelected ? 'all' : item.key)}
-                                className={`group p-3 rounded-xl border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between gap-2 shadow-2xs hover:shadow-md hover:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/40 ${cardBorder}`}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        if (onSeverityFilter) onSeverityFilter(isSelected ? 'all' : item.key);
+                                    }
+                                }}
+                                className={`group p-3.5 rounded-xl border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between gap-3 shadow-2xs hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/40 ${cardBorder}`}
                                 title={`Click to filter by ${item.label} findings`}
                             >
                                 <div className="flex items-center justify-between gap-1">
-                                    <div className="flex items-center">
-                                        <span className="text-xs font-bold text-[var(--text-secondary)]">
+                                    <div className="flex items-center gap-1.5">
+                                        <span className={`size-2 rounded-full shrink-0 ${item.dotColor}`} />
+                                        <span className="text-xs font-semibold text-[var(--text-primary)]">
                                             {item.label}
                                         </span>
-                                        <InfoTooltip text={item.explanation} className="ml-1" />
+                                        <InfoTooltip text={item.explanation} className="ml-0.5" />
                                     </div>
-                                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${badgeStyle}`}>
+                                    <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${badgeStyle}`}>
                                         {badgeText}
                                     </span>
                                 </div>
-                                <div className="flex items-end justify-between mt-1">
-                                    <div className="flex items-baseline gap-1">
-                                        <span className={`text-xl sm:text-2xl font-black font-mono leading-none ${countTextClass}`}>
+                                <div className="flex items-baseline justify-between mt-1">
+                                    <div className="flex items-baseline gap-1.5">
+                                        <span className={`text-2xl font-bold font-mono leading-none ${countTextClass}`}>
                                             {item.count}
                                         </span>
-                                        <span className="text-[11px] text-[var(--text-muted)]">
+                                        <span className="text-xs text-[var(--text-muted)] font-medium">
                                             {countUnitLabel}
                                         </span>
                                     </div>
-                                    <span className="text-[11px] font-semibold text-[var(--text-muted)] group-hover:text-[var(--accent-primary)] flex items-center gap-0.5 transition-colors">
+                                    <span className="text-xs font-medium text-[var(--text-muted)] group-hover:text-[var(--accent-primary)] flex items-center gap-0.5 transition-colors">
                                         View →
                                     </span>
                                 </div>
-                            </button>
+                            </div>
                         );
                     })}
                 </div>
 
-                {/* Severity Proportional Bar */}
-                <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden flex shadow-inner">
-                    {counts.total === 0 ? (
+                {/* Severity Proportional Bar / Scanning Activity Bar */}
+                <div className="relative h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden flex shadow-inner">
+                    {!isCompleted ? (
+                        <div className="relative h-full w-full overflow-hidden bg-[var(--bg-elevated)]">
+                            {/* Scanning wave gradient track */}
+                            <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 via-[var(--accent-primary)]/40 to-indigo-500/20" />
+                            {/* Continuously traveling high-energy beam */}
+                            <div
+                                className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[var(--accent-primary)] to-transparent opacity-90 rounded-full"
+                                style={{
+                                    animation: 'overview-bar-stream 1.8s ease-in-out infinite',
+                                }}
+                            />
+                            {/* Moving striped stream texture */}
+                            <div
+                                className="absolute inset-0 opacity-40"
+                                style={{
+                                    backgroundImage: 'repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.4) 0px, rgba(255, 255, 255, 0.4) 6px, transparent 6px, transparent 12px)',
+                                    backgroundSize: '18px 18px',
+                                    animation: 'overview-bar-stripes 1s linear infinite',
+                                }}
+                            />
+                        </div>
+                    ) : counts.total === 0 ? (
                         <div className="h-full w-full bg-[var(--status-success)] opacity-70" />
                     ) : (
                         <>
@@ -601,82 +780,31 @@ export default function ScanRiskOverviewCard({
                 </div>
             </div>
 
-            {/* ══ ROW 3: RECOMMENDED ACTION (4) ══════════════════════════ */}
-            <div className="p-3.5 sm:p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-                <div className="flex items-start sm:items-center gap-3">
-                    <div className="size-9 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] flex items-center justify-center shrink-0 shadow-2xs mt-0.5 sm:mt-0">
-                        {React.createElement(recommendedAction.icon, {
-                            size: 18,
-                            className: recommendedAction.iconColor,
-                            strokeWidth: 2.2,
-                        })}
-                    </div>
-                    <div className="flex flex-col gap-0.5">
-                        {/* Requirement 3: "RECOMMENDED ACTION" followed by "Remediate ⓘ High-Priority Issues". Extra "· REMEDIATE ⓘ" label removed. */}
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                                RECOMMENDED ACTION
-                            </span>
-                            <span className="text-xs font-bold text-[var(--text-primary)] inline-flex items-center">
-                                {recommendedAction.hasRemediate ? (
-                                    <>
-                                        <span>Remediate</span>
-                                        <InfoTooltip text="Fix the problem" className="ml-1 mr-1" />
-                                        <span>{recommendedAction.titleSuffix}</span>
-                                    </>
-                                ) : (
-                                    <span>{recommendedAction.titleSuffix}</span>
-                                )}
-                            </span>
-                        </div>
-                        <p className="text-xs text-[var(--text-secondary)] m-0 leading-relaxed max-w-2xl">
-                            {recommendedAction.desc}
-                        </p>
-                    </div>
-                </div>
-
-                {recommendedAction.actionLabel && (
-                    recommendedAction.actionHref ? (
-                        <Link
-                            href={recommendedAction.actionHref}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover,var(--accent-primary))] text-white shadow-2xs transition-all no-underline shrink-0 self-start sm:self-center cursor-pointer"
-                        >
-                            <span>{recommendedAction.actionLabel}</span>
-                        </Link>
-                    ) : (
-                        <button
-                            type="button"
-                            onClick={handleActionClick}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover,var(--accent-primary))] text-white shadow-2xs transition-all shrink-0 self-start sm:self-center cursor-pointer"
-                        >
-                            <span>{recommendedAction.actionLabel}</span>
-                        </button>
-                    )
-                )}
-            </div>
-
             {/* ══ ROW 4: TECHNICAL DETAILS (Secondary & Non-Intrusive) ═════ */}
-            <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text-muted)]">
-                <div className="flex items-center gap-4 flex-wrap">
+            <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text-muted)]">
+                <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
                     <span className="flex items-center gap-1.5">
                         <span className="text-[var(--text-muted)] font-medium">Target:</span>
-                        <code className="font-mono font-semibold text-[var(--text-primary)] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                        <code className="font-mono font-medium text-[var(--text-primary)] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                             {target}
                         </code>
                     </span>
+                    <span className="text-[var(--border-subtle)] hidden sm:inline">·</span>
                     <span className="flex items-center gap-1.5">
                         <span className="text-[var(--text-muted)] font-medium">Profile:</span>
-                        <span className="font-semibold text-[var(--text-primary)] capitalize">
+                        <span className="font-medium text-[var(--text-primary)] capitalize">
                             {preset || 'Standard'}
                         </span>
                     </span>
+                    <span className="text-[var(--border-subtle)] hidden sm:inline">·</span>
                     <span className="flex items-center gap-1.5">
                         <Clock size={13} className="text-[var(--text-muted)] shrink-0" />
                         <span className="text-[var(--text-muted)] font-medium">Duration:</span>
-                        <span className="font-mono font-semibold text-[var(--text-primary)]">
+                        <span className="font-mono font-medium text-[var(--text-primary)]">
                             {durationFormatted}
                         </span>
                     </span>
+                    <span className="text-[var(--border-subtle)] hidden sm:inline">·</span>
                     {/* Requirement 5: "Engines ⓘ: 5 of 5 completed" with icon right after word and no space before colon */}
                     <span className="flex items-center gap-1.5">
                         <Cpu size={13} className="text-[var(--text-muted)] shrink-0" />
@@ -685,12 +813,23 @@ export default function ScanRiskOverviewCard({
                             <InfoTooltip text="Different security checks run on your site" className="ml-1 mr-0.5" />
                             <span>:</span>
                         </span>
-                        <span className="font-mono font-semibold text-[var(--text-primary)]">
+                        <span className="font-mono font-medium text-[var(--text-primary)]">
                             {completedEngines} of {totalEngines} completed
                         </span>
                     </span>
                 </div>
             </div>
+
+            <style>{`
+                @keyframes overview-bar-stream {
+                    0%   { left: -35%; }
+                    100% { left: 105%; }
+                }
+                @keyframes overview-bar-stripes {
+                    0%   { background-position: 0 0; }
+                    100% { background-position: 18px 0; }
+                }
+            `}</style>
         </div>
     );
 }

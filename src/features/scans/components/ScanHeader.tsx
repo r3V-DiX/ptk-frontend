@@ -3,13 +3,9 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Trash2, RefreshCw, AlertTriangle, CalendarClock, MoreHorizontal } from 'lucide-react';
-import ScanStatusBadge from '@/components/scans/ScanStatusBadge';
 import Link from 'next/link';
 import { ScanReportButton } from './ScanReportButton';
 
-const PRESET_ICONS: Record<string, string> = {
-    quick: '⚡', recon: '🔍', vuln: '⚑', deep: '◎', custom: '⚙',
-};
 const PRESET_LABELS: Record<string, string> = {
     quick: 'Quick Check', recon: 'Recon', vuln: 'Vulnerability Scan', deep: 'Deep Assessment', custom: 'Custom',
 };
@@ -76,13 +72,6 @@ export default function ScanHeader({
                     )}
 
                     <div className="flex items-center gap-2 flex-wrap">
-                        {preset && preset !== 'custom' && (
-                            <span className="px-2.5 py-1 rounded-full bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-xs font-bold text-[var(--accent-primary-text)] inline-flex items-center gap-1.5 shadow-2xs">
-                                <span>{PRESET_ICONS[preset] ?? '⚡'}</span>
-                                <span>{PRESET_LABELS[preset] ?? preset}</span>
-                            </span>
-                        )}
-                        <ScanStatusBadge status={currentStatus} />
                         {/* Requirement 9: Duplicate duration chip removed. Bottom meta row in ScanRiskOverviewCard remains unchanged. */}
                     </div>
                 </div>
