@@ -226,7 +226,7 @@ export default function ToolsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8 w-full min-h-full pb-20">
+    <div className="flex flex-col gap-6 pb-20">
       {/* 1. Header with Controls */}
       <ToolsHeader
         totalEnabled={totalEnabled}

@@ -32,13 +32,13 @@ export function ToolsFilterBar({
   totalFilteredTools,
 }: ToolsFilterBarProps) {
   return (
-    <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 sm:p-5 shadow-xs flex flex-col gap-4">
+    <div className="w-full rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] p-3.5 sm:p-4 shadow-2xs flex flex-col gap-3">
       {/* Top row: Search + Status Filter Pills */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         {/* Search input */}
         <div className="relative flex-1 max-w-lg w-full">
-          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
-            <Search size={16} />
+          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
+            <Search size={14} />
           </div>
           <input
             id="tools-search-input"
@@ -46,21 +46,21 @@ export function ToolsFilterBar({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search tools by name, port, CVE, or capability [Press '/' to focus]..."
-            className="w-full h-11 pl-11 pr-10 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-indigo-500 text-xs sm:text-sm font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:text-xs placeholder:font-mono outline-none transition-all shadow-2xs"
+            className="w-full h-8.5 pl-8.5 pr-8 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-indigo-500 text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:text-xs placeholder:font-mono outline-none transition-all shadow-2xs"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer p-1 bg-transparent border-none"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer p-1 bg-transparent border-none"
             >
-              <X size={15} />
+              <X size={13} />
             </button>
           )}
         </div>
 
         {/* Status filter pills */}
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs self-start md:self-auto overflow-x-auto max-w-full">
+        <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs self-start md:self-auto overflow-x-auto max-w-full">
           {[
             { id: 'all', label: 'All' },
             { id: 'active', label: 'Active' },
@@ -73,9 +73,9 @@ export function ToolsFilterBar({
                 key={f.id}
                 type="button"
                 onClick={() => setStatusFilter(f.id as FilterState)}
-                className={`inline-flex items-center gap-2 h-9 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer whitespace-nowrap border-none ${
+                className={`inline-flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap border-none ${
                   isActive
-                    ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/20'
+                    ? 'bg-indigo-600 text-white shadow-2xs'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]/60 bg-transparent'
                 }`}
               >
@@ -87,13 +87,13 @@ export function ToolsFilterBar({
       </div>
 
       {/* Bottom row: Category Chips */}
-      <div className="flex items-center gap-2 overflow-x-auto pt-3 border-t border-[var(--border-subtle)] pb-1 max-w-full">
+      <div className="flex items-center gap-1.5 overflow-x-auto pt-2.5 border-t border-[var(--border-subtle)] pb-0.5 max-w-full">
         <button
           type="button"
           onClick={() => setCategoryFilter('all')}
-          className={`px-3.5 py-1.5 text-xs sm:text-[13px] font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap border ${
+          className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap border ${
             categoryFilter === 'all'
-              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/30'
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
               : 'bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] border-[var(--border-default)]'
           }`}
         >
@@ -108,16 +108,16 @@ export function ToolsFilterBar({
               key={cat}
               type="button"
               onClick={() => setCategoryFilter(cat)}
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs sm:text-[13px] font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap border ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap border ${
                 isCatActive
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/30'
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
                   : 'bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] border-[var(--border-default)]'
               }`}
             >
               <span>{cat}</span>
               {count > 0 && (
                 <span
-                  className={`text-[11px] font-mono font-bold px-1.5 py-0.2 rounded-md ${
+                  className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-md ${
                     isCatActive ? 'bg-white/20 text-white' : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
                   }`}
                 >

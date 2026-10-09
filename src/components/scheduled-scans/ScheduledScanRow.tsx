@@ -67,7 +67,7 @@ export function statusInfo(scan: ScheduledScan) {
       color: 'var(--text-muted)',
       label: 'Paused',
       badgeClass: 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)]',
-      dotClass: 'bg-[var(--text-muted)]',
+      dotClass: 'bg-amber-500',
     };
   }
 
@@ -78,8 +78,8 @@ export function statusInfo(scan: ScheduledScan) {
       today,
       color: 'var(--danger)',
       label: 'Overdue',
-      badgeClass: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
-      dotClass: 'bg-rose-400 shadow-sm shadow-rose-400/50 animate-pulse',
+      badgeClass: 'bg-transparent text-[var(--text-primary)] border-transparent shadow-none font-medium',
+      dotClass: 'bg-amber-500',
     };
   }
 

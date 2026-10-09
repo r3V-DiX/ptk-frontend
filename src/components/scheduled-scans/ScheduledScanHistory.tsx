@@ -71,12 +71,12 @@ export default function ScheduledScanHistory({ scheduledScanId, onRunNow, isTrig
   }, [fetchHistory]);
 
   return (
-    <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
+    <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
       {/* Header */}
-      <div className="p-4 sm:p-5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/40 flex items-center justify-between gap-3">
+      <div className="p-4 sm:p-5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/30 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="size-8 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0 shadow-2xs">
-            <Clock size={16} strokeWidth={2.2} />
+          <div className="size-8 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0 shadow-2xs">
+            <Clock size={15} strokeWidth={2.2} />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -136,16 +136,16 @@ export default function ScheduledScanHistory({ scheduledScanId, onRunNow, isTrig
 
       {/* Empty State */}
       {!loading && !error && items.length === 0 && (
-        <div className="p-10 sm:p-12 text-center flex flex-col items-center justify-center space-y-3">
-          <div className="size-12 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shadow-2xs">
-            <Zap size={22} strokeWidth={2} />
+        <div className="py-7 px-4 text-center flex flex-col items-center justify-center space-y-2.5">
+          <div className="size-9 rounded-lg bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center shadow-2xs">
+            <Zap size={16} strokeWidth={2} />
           </div>
-          <div className="max-w-xs space-y-1">
-            <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">
+          <div className="max-w-xs space-y-0.5">
+            <h4 className="text-xs font-bold text-[var(--text-primary)] m-0">
               No executions yet
             </h4>
-            <p className="text-xs text-[var(--text-muted)] leading-relaxed m-0">
-              This scheduled scan has not fired yet. It will run automatically at the next scheduled time, or you can trigger it now.
+            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed m-0">
+              This scheduled scan has not fired yet. It will run at the next scheduled time, or trigger it manually.
             </p>
           </div>
           {onRunNow && (
@@ -153,9 +153,9 @@ export default function ScheduledScanHistory({ scheduledScanId, onRunNow, isTrig
               type="button"
               onClick={onRunNow}
               disabled={isTriggering}
-              className="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-md cursor-pointer disabled:opacity-50"
+              className="mt-1 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition shadow-2xs cursor-pointer disabled:opacity-50"
             >
-              <Zap size={14} />
+              <Zap size={13} />
               <span>Trigger Scan Now</span>
             </button>
           )}
