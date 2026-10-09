@@ -60,7 +60,7 @@ function EditScheduledScanContent({ id }: { id: string | undefined }) {
   );
 
   return (
-    <div className="flex flex-col" style={{ height: '100%' }}>
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
       <ScheduledScanForm existing={data} />
     </div>
   );

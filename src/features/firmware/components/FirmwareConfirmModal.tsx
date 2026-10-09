@@ -66,7 +66,7 @@ export function FirmwareConfirmModal({
       onClose={onClose}
       title={title}
       subtitle="Irreversible Cryptographic & Storage Action"
-      badgeLabel={isDanger ? 'EMERGENCY ACTION' : isWarning ? 'CONFIRMATION REQUIRED' : 'ACTION NOTICE'}
+      badgeLabel={isDanger ? 'Destructive Action' : isWarning ? 'Confirmation Required' : 'Action Notice'}
       badgeVariant={variant}
       icon={
         isDanger ? (

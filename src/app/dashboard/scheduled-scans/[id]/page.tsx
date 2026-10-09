@@ -800,42 +800,17 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
       </div>
 
       {/* ── Delete Confirmation Modal ── */}
-      {showDeleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="w-full max-w-md p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xl space-y-4">
-            <div className="size-12 rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center">
-              <Trash2 size={24} />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-[var(--text-primary)] m-0">
-                Delete Scheduled Scan?
-              </h3>
-              <p className="text-xs text-[var(--text-muted)] mt-1.5 leading-relaxed m-0">
-                Are you sure you want to permanently delete this recurring scan schedule? Existing completed scan reports and findings will remain preserved in your history.
-              </p>
-            </div>
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowDeleteConfirm(false)}
-                disabled={deleting}
-                className="px-4 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-secondary)] transition cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deleting}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-50"
-              >
-                {deleting && <Loader2 size={13} className="animate-spin" />}
-                <span>{deleting ? 'Deleting...' : 'Delete Schedule'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={showDeleteConfirm}
+        title="Delete scan schedule"
+        message="Are you sure you want to permanently delete this recurring scan schedule?"
+        detail="Existing completed scan reports and security findings will remain preserved in your history."
+        confirmLabel="Delete Schedule"
+        variant="danger"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setShowDeleteConfirm(false)}
+      />
 
       {/* ── Switch Workspace Profile Modal ── */}
       {scan && (

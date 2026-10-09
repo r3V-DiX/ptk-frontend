@@ -236,56 +236,47 @@ export function ConfirmDialog({
     <>
       <Backdrop onClick={() => { if (!loading) onCancel(); }} zIndex={1100} />
       <ModalShell zIndex={1101} maxWidth="max-w-[480px]" titleId="confirm-dialog-title">
-        <div
-          className={`h-1 w-full ${
-            variant === 'danger'
-              ? 'bg-gradient-to-r from-rose-500 to-red-600'
-              : variant === 'warning'
-              ? 'bg-gradient-to-r from-amber-400 to-orange-500'
-              : 'bg-gradient-to-r from-indigo-500 to-violet-500'
-          }`}
-        />
-
-        <div className="p-6 sm:p-7 space-y-5">
+        <div className="p-5 sm:p-6 space-y-4">
           {/* Header */}
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
               <div
-                className={`size-11 rounded-2xl flex items-center justify-center shrink-0 border ${
+                className={`size-10 rounded-xl flex items-center justify-center shrink-0 border ${
                   variant === 'danger'
-                    ? 'bg-rose-500/10 text-rose-500 border-rose-500/20 shadow-xs'
+                    ? 'bg-rose-500/10 text-rose-500 dark:text-rose-400 border-rose-500/20'
                     : variant === 'warning'
-                    ? 'bg-amber-500/10 text-amber-500 border-amber-500/20 shadow-xs'
-                    : 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20 shadow-xs'
+                    ? 'bg-amber-500/10 text-amber-500 dark:text-amber-400 border-amber-500/20'
+                    : 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
                 }`}
               >
                 {variant === 'danger' ? (
-                  <AlertOctagon size={22} strokeWidth={2.2} />
+                  <AlertOctagon size={18} strokeWidth={2.2} />
                 ) : variant === 'warning' ? (
-                  <AlertTriangle size={22} strokeWidth={2.2} />
+                  <AlertTriangle size={18} strokeWidth={2.2} />
                 ) : (
-                  <Info size={22} strokeWidth={2.2} />
+                  <Info size={18} strokeWidth={2.2} />
                 )}
               </div>
 
               <div className="space-y-1">
                 <h3
                   id="confirm-dialog-title"
-                  className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight m-0"
+                  className="text-base font-bold text-[var(--text-primary)] tracking-tight m-0"
                 >
                   {title}
                 </h3>
-                <span
-                  className={`inline-flex items-center text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${
-                    variant === 'danger'
-                      ? 'bg-rose-500/10 text-rose-500 border-rose-500/20'
-                      : variant === 'warning'
-                      ? 'bg-amber-500/10 text-amber-500 border-amber-500/20'
-                      : 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20'
-                  }`}
-                >
+                <span className="inline-flex items-center text-[10px] font-mono font-medium px-2 py-0.5 rounded-md border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+                  <span
+                    className={`size-1.5 rounded-full mr-1.5 ${
+                      variant === 'danger'
+                        ? 'bg-rose-500'
+                        : variant === 'warning'
+                        ? 'bg-amber-500'
+                        : 'bg-indigo-500'
+                    }`}
+                  />
                   {variant === 'danger'
-                    ? 'Emergency Action'
+                    ? 'Destructive Action'
                     : variant === 'warning'
                     ? 'Confirmation Required'
                     : 'Action Notice'}
@@ -297,7 +288,7 @@ export function ConfirmDialog({
               type="button"
               onClick={onCancel}
               disabled={loading}
-              className="size-8 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer disabled:opacity-40"
+              className="size-8 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer disabled:opacity-40 border border-transparent hover:border-[var(--border-default)]"
               aria-label="Close dialog"
             >
               <X size={16} />
@@ -305,10 +296,10 @@ export function ConfirmDialog({
           </div>
 
           {/* Body */}
-          <div className="space-y-3.5 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+          <div className="space-y-3 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p className="m-0 font-normal">{message}</p>
             {detail && (
-              <div className="p-3.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-start gap-2.5 text-xs text-[var(--text-muted)] font-mono">
+              <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-start gap-2.5 text-xs text-[var(--text-muted)] font-mono">
                 <span className="text-[var(--text-secondary)] shrink-0 font-bold">Note:</span>
                 <span className="leading-normal text-[var(--text-secondary)]">{detail}</span>
               </div>
@@ -316,12 +307,12 @@ export function ConfirmDialog({
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-1">
+          <div className="flex items-center justify-end gap-2.5 pt-1">
             <button
               type="button"
               onClick={onCancel}
               disabled={loading}
-              className="px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all shadow-xs cursor-pointer disabled:opacity-40"
+              className="h-9 px-4 text-xs font-semibold rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-all shadow-2xs cursor-pointer disabled:opacity-40"
             >
               {cancelLabel}
             </button>
@@ -329,17 +320,17 @@ export function ConfirmDialog({
               type="button"
               onClick={onConfirm}
               disabled={loading}
-              className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-bold rounded-xl text-white shadow-md transition-all cursor-pointer disabled:opacity-50 ${
+              className={`inline-flex items-center justify-center gap-1.5 h-9 px-4 text-xs font-semibold rounded-lg text-white shadow-2xs transition-all cursor-pointer disabled:opacity-50 ${
                 variant === 'danger'
-                  ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/25 border border-rose-500/30'
+                  ? 'bg-rose-600 hover:bg-rose-500 active:bg-rose-700 shadow-sm shadow-rose-600/20'
                   : variant === 'warning'
-                  ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/25 border border-amber-500/30'
-                  : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/25 border border-indigo-500/30'
+                  ? 'bg-amber-600 hover:bg-amber-500 active:bg-amber-700 shadow-sm shadow-amber-600/20'
+                  : 'bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 shadow-sm shadow-indigo-600/20'
               }`}
             >
               {loading ? (
                 <>
-                  <Loader2 size={14} className="animate-spin" />
+                  <Loader2 size={13} className="animate-spin" />
                   <span>Processing…</span>
                 </>
               ) : (

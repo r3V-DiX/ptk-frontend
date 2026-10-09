@@ -179,7 +179,7 @@ export const PRIMARY_PROFILES: PrimaryProfile[] = [
     timeEstimate: '~2–5 min',
     depthTag: 'FASTEST',
     icon: Zap,
-    iconColor: 'text-amber-500 bg-amber-500/10 border-amber-500/20',
+    iconColor: 'text-sky-500 bg-sky-500/10 border-sky-500/20',
     capabilities: [
       'Connectivity & web probing',
       'Headers & CORS checks',

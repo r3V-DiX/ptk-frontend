@@ -20,7 +20,7 @@ export function FindingMetaChips({ finding, inline }: { finding: Finding; inline
   const cvssSeverity =
     scoreNum >= 9 ? { color: 'var(--sev-critical-text)', bg: 'var(--sev-critical-bg)', border: 'var(--sev-critical-border)' }
     : scoreNum >= 7 ? { color: 'var(--sev-high-text)', bg: 'var(--sev-high-bg)', border: 'var(--sev-high-border)' }
-    : scoreNum >= 4 ? { color: 'var(--sev-medium-text)', bg: 'var(--sev-medium-bg)', border: 'var(--sev-medium-border)' }
+    : scoreNum >= 4 ? { color: 'var(--accent-primary-text)', bg: 'var(--accent-subtle)', border: 'var(--accent-border)' }
     : { color: 'var(--sev-low-text)', bg: 'var(--sev-low-bg)', border: 'var(--sev-low-border)' };
 
   const content = (
@@ -68,7 +68,7 @@ export function FindingMetaChips({ finding, inline }: { finding: Finding; inline
 
       {hasOwasp && (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)]">
-          <span className="opacity-75 text-[10px] font-bold uppercase text-[var(--sev-medium-text)]">OWASP</span>
+          <span className="opacity-75 text-[10px] font-bold uppercase text-[var(--accent-primary-text)]">OWASP</span>
           <span className="font-mono font-semibold">
             {finding.owasp_category!.replace(/^OWASP-?/i, '')}
           </span>

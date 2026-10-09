@@ -67,6 +67,8 @@ export default function FirmwareAssetsPage() {
         onUploadClick={() => setUploadOpen(true)}
         onRefresh={refetch}
         loading={loading}
+        assets={assets}
+        error={assetsError}
       />
 
       {assetsError ? (

@@ -19,7 +19,7 @@ export default function ZeroState({
     onImport: () => void;
 }) {
     return (
-        <div className="flex-1 w-full py-8 px-2 flex flex-col justify-center space-y-6">
+        <div className="flex-1 w-full flex flex-col justify-center space-y-6">
             <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-8 sm:p-10 shadow-xs text-center relative overflow-hidden">
                 <div className="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
                     <div className="w-16 h-16 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] mb-4 shadow-2xs">

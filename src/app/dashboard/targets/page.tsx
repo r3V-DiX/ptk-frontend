@@ -218,47 +218,47 @@ export default function TargetsPage() {
     const isFilterActive = Boolean(filters.search || filters.typeFilter || filters.riskFilter);
 
     return (
-        <div className="w-full px-4 sm:px-6 lg:px-8 py-5 pb-16 flex flex-col gap-4 font-sans animate-fadeIn">
+        <div className="flex flex-col gap-6 pb-20">
             {isTargetLimitReached && (
-                <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-amber-500/40 p-5 sm:p-6 shadow-xs relative overflow-hidden">
+                <div className="w-full rounded-xl bg-[var(--bg-card)] border border-amber-500/40 px-4 py-3.5 sm:px-5 sm:py-4 shadow-2xs relative overflow-hidden">
                     {/* Top ambient accent glow */}
                     <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
 
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div className="flex items-start gap-3">
-                            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 shadow-2xs shrink-0 mt-0.5 lg:mt-0">
-                                <AlertTriangle size={20} weight="bold" />
+                            <div className="size-8 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                <AlertTriangle size={16} weight="bold" />
                             </div>
                             <div>
-                                <div className="flex items-center gap-3 flex-wrap">
-                                    <h2 className="text-base sm:text-lg font-black tracking-tight text-[var(--text-primary)] m-0">
+                                <div className="flex items-center gap-2.5 flex-wrap">
+                                    <h2 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] m-0">
                                         Target Inventory Capacity Reached
                                     </h2>
-                                    <span className="px-3 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-xs font-bold text-[var(--text-primary)] shadow-2xs">
+                                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-[var(--text-secondary)]">
                                         {targetUsed} / {targetLimit} Targets ({planTier} Plan)
                                     </span>
                                 </div>
-                                <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1 m-0 leading-relaxed max-w-3xl">
+                                <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0 leading-relaxed max-w-3xl">
                                     You have utilized all allocated target slots on the <strong className="text-[var(--text-primary)] font-semibold">{planTier} Plan</strong>. To register new domains, IPs, or CIDR blocks, delete inactive targets or upgrade to <strong className="text-[var(--accent-primary)] font-semibold">Pro Researcher</strong> for higher capacity.
                                 </p>
                             </div>
                         </div>
 
                         {/* Action buttons */}
-                        <div className="flex items-center gap-2.5 shrink-0 self-end lg:self-center">
+                        <div className="flex items-center gap-2 shrink-0 self-end lg:self-center">
                             <Link
                                 href="/dashboard/billing"
-                                className="inline-flex items-center justify-center h-9 px-4 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all no-underline shadow-2xs cursor-pointer"
+                                className="inline-flex items-center justify-center h-8 px-3 text-xs font-semibold rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all no-underline shadow-2xs cursor-pointer"
                             >
                                 Plan Details
                             </Link>
                             <Link
                                 href="/dashboard/billing"
-                                className="inline-flex items-center justify-center gap-1.5 h-9 px-4 text-xs font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--text-inverse)] transition-all no-underline shadow-2xs cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 text-xs font-semibold rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--text-inverse)] transition-all no-underline shadow-2xs cursor-pointer"
                             >
-                                <Sparkles size={14} weight="bold" />
+                                <Sparkles size={13} weight="bold" />
                                 <span>Upgrade Plan</span>
-                                <ArrowUpRight size={13} weight="bold" />
+                                <ArrowUpRight size={12} weight="bold" />
                             </Link>
                         </div>
                     </div>
@@ -280,7 +280,7 @@ export default function TargetsPage() {
             />
 
             {!loading && apiTargets.length > 0 && (
-                <div className="flex flex-col gap-1 w-full">
+                <div className="flex flex-col gap-6 w-full">
                     <StatsStrip targets={apiTargets} activeRiskFilter={filters.riskFilter} onSelectFilter={filters.setRiskFilter} />
                     <FilterBar
                         search={filters.search}

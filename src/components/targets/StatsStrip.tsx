@@ -75,63 +75,80 @@ export default function StatsStrip({
     ];
 
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 py-1">
-            {cards.map(c => {
-                const Icon = c.icon;
-                const isSelected = activeRiskFilter === c.id && c.id !== '';
-                return (
-                    <div
-                        key={c.label}
-                        onClick={() => {
-                            if (c.id === 'risk') onSelectFilter(activeRiskFilter === 'high' ? '' : 'high');
-                            else if (c.id === 'critical') onSelectFilter(activeRiskFilter === 'critical' ? '' : 'critical');
-                            else if (c.id === '') onSelectFilter('');
-                        }}
-                        className={`p-4 rounded-2xl bg-[var(--bg-card)] border transition-all duration-200 flex items-center justify-between relative overflow-hidden shadow-2xs group ${
-                            isSelected
-                                ? 'border-[var(--accent-primary)] ring-2 ring-[var(--accent-primary)]/20 bg-[var(--bg-elevated)]'
-                                : 'border-[var(--border-default)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-elevated)]'
-                        } ${c.id ? 'cursor-pointer' : ''}`}
-                    >
-                        <div
-                            className="absolute -right-6 -bottom-6 w-24 h-24 rounded-full opacity-5 pointer-events-none transition-all group-hover:scale-125"
-                            style={{ backgroundColor: c.colorCustom || 'var(--accent-primary)' }}
-                        />
+        <section aria-labelledby="targets-overview-title" className="space-y-2.5">
+            <div className="flex items-center justify-between px-0.5">
+                <h2
+                    id="targets-overview-title"
+                    className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2"
+                >
+                    <span className="size-1.5 rounded-full bg-indigo-500" />
+                    Target Attack Surface &amp; Perimeter Risk Telemetry
+                </h2>
+                <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">
+                    Live Inventory Status
+                </span>
+            </div>
 
-                        <div className="min-w-0 flex-1 pr-2">
-                            <div className="flex items-center gap-2 mb-1">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
-                                    {c.label}
-                                </span>
-                            </div>
-                            <div
-                                className={`text-2xl sm:text-3xl font-black font-mono tracking-tight ${c.color}`}
-                                style={c.colorCustom ? { color: c.colorCustom } : undefined}
-                            >
-                                {c.value}
-                            </div>
-                            <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                                <span className="text-[11px] text-[var(--text-muted)] truncate">
-                                    {c.sub}
-                                </span>
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {cards.map(c => {
+                    const Icon = c.icon;
+                    const isSelected = activeRiskFilter === c.id && c.id !== '';
+                    return (
+                        <div
+                            key={c.label}
+                            onClick={() => {
+                                if (c.id === 'risk') onSelectFilter(activeRiskFilter === 'high' ? '' : 'high');
+                                else if (c.id === 'critical') onSelectFilter(activeRiskFilter === 'critical' ? '' : 'critical');
+                                else if (c.id === '') onSelectFilter('');
+                            }}
+                            className={`p-3.5 rounded-xl border bg-[var(--bg-card)] shadow-2xs flex flex-col justify-between hover:border-indigo-500/40 transition-all ${
+                                isSelected
+                                    ? 'border-indigo-500 ring-2 ring-indigo-500/20 bg-[var(--bg-elevated)]'
+                                    : 'border-[var(--border-default)] hover:bg-[var(--bg-elevated)]'
+                            } ${c.id ? 'cursor-pointer' : ''}`}
+                        >
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <div className="size-7 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
+                                        <Icon size={14} weight="bold" />
+                                    </div>
+                                    <span className="text-xs font-bold text-[var(--text-primary)] truncate">
+                                        {c.label}
+                                    </span>
+                                </div>
                                 <span
-                                    className="text-[9.5px] font-mono font-bold px-1.5 py-0.2 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
+                                    className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-default)] shrink-0"
                                     style={{ color: c.badgeColor }}
                                 >
                                     {c.badge}
                                 </span>
                             </div>
-                        </div>
 
-                        <div
-                            className="p-3 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:scale-105 transition-all flex-shrink-0 shadow-2xs"
-                            style={isSelected ? { color: 'var(--accent-primary)', borderColor: 'var(--accent-border)' } : undefined}
-                        >
-                            <Icon size={20} />
+                            <div className="mt-2.5 mb-1.5 flex items-baseline justify-between">
+                                <div
+                                    className={`text-2xl font-bold font-mono tracking-tight tabular-nums ${c.color}`}
+                                    style={c.colorCustom ? { color: c.colorCustom } : undefined}
+                                >
+                                    {c.value}
+                                </div>
+                                <span className="text-[11px] font-mono text-[var(--text-secondary)] font-medium">
+                                    {c.sub}
+                                </span>
+                            </div>
+
+                            <div className="h-1 w-full bg-[var(--bg-elevated)] rounded-full overflow-hidden">
+                                <div
+                                    className="h-full rounded-full transition-all duration-500"
+                                    style={{
+                                        backgroundColor: c.colorCustom || (c.id === 'critical' ? 'var(--sev-critical-text)' : c.id === 'risk' ? 'var(--sev-high-text)' : '#6366f1'),
+                                        width: '100%',
+                                    }}
+                                />
+                            </div>
                         </div>
-                    </div>
-                );
-            })}
-        </div>
+                    );
+                })}
+            </div>
+        </section>
     );
 }

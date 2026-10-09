@@ -65,13 +65,14 @@ export default function ScansPage() {
         onRefresh={handleManualRefresh}
       />
 
-      {/* 2. 5 Distinct Bold Telemetry Cards */}
+      {/* 2. 6 Distinct Bold Telemetry Cards */}
       <ScansMetrics
         total={scanStats?.total ?? totalOperations}
         completed={scanStats?.completed ?? completedCount}
         running={scanStats?.running ?? runningCount}
         queued={scanStats?.queued ?? 0}
         failed={scanStats?.failed ?? 0}
+        cancelled={scanStats?.cancelled ?? 0}
       />
 
       {/* 3. Quota Warning Banner */}

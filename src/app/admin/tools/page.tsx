@@ -462,7 +462,7 @@ export default function AdminToolsPage() {
         }
         badgeLabel={
           confirmDialog.action === 'disable'
-            ? 'EMERGENCY ACTION'
+            ? 'DEACTIVATE TOOL'
             : confirmDialog.action === 'maintenance'
             ? 'MAINTENANCE WINDOW'
             : 'FLEET ACTIVATION'

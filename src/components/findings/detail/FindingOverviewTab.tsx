@@ -547,7 +547,7 @@ export function FindingOverviewTab({
             {finding.cvss_score != null && finding.cvss_score > 0 && (
               <div className="py-2.5 flex items-center justify-between gap-3">
                 <span className="text-[var(--text-muted)] font-medium shrink-0">CVSS Score</span>
-                <span className="font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                <span className="font-mono font-bold text-[var(--text-primary)] bg-[var(--bg-elevated)] px-2.5 py-0.5 rounded-md border border-[var(--border-default)]">
                   {Number(finding.cvss_score).toFixed(1)}
                 </span>
               </div>

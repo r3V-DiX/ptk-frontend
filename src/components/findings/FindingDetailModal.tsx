@@ -2,14 +2,14 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowSquareOut, Terminal, TextAlignLeft, Code } from '@phosphor-icons/react';
+import { ArrowSquareOut, Clock } from '@phosphor-icons/react';
 import { Finding, formatDate, findingsAPI, type RemediationResult } from '@/features/findings/services/findings.service';
 import { FindingDetailModalHeader, FindingDetailTab } from './FindingDetailModalHeader';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { extractReferencesAndResources } from './detail/finding-references';
-import { FindingCopyButton, FindingSection } from './detail/FindingCopyButton';
 import { FindingOverviewTab } from './detail/FindingOverviewTab';
 import { FindingRemediationTab } from './detail/FindingRemediationTab';
+import { FindingEvidenceTab } from './detail/FindingEvidenceTab';
 import { FindingReferencesTab } from './detail/FindingReferencesTab';
 import { FindingExploitIntelTab } from './detail/FindingExploitIntelTab';
 import { ExploitCodeModal } from '@/features/exploits/components/ExploitCodeModal';
@@ -37,7 +37,6 @@ export default function FindingDetailModal({
   const [statusError, setStatusError] = useState<string | null>(null);
   const [saveOk, setSaveOk] = useState(false);
   const [activeTab, setActiveTab] = useState<FindingDetailTab>('overview');
-  const [wrapEvidence, setWrapEvidence] = useState(true);
   const [selectedExploit, setSelectedExploit] = useState<ExploitItem | null>(null);
   const trapRef = useFocusTrap(true);
   const titleId = 'finding-modal-title';
@@ -215,7 +214,7 @@ export default function FindingDetailModal({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 bg-slate-950/50 dark:bg-black/65 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-6 animate-fadeIn"
+      className="fixed inset-0 bg-slate-950/60 dark:bg-black/75 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-6 animate-fadeIn"
       style={{ zIndex: 1000 }}
     >
       <div
@@ -224,7 +223,7 @@ export default function FindingDetailModal({
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-5xl bg-[var(--bg-primary)] border border-[var(--border-default)] rounded-2xl overflow-hidden flex flex-col shadow-2xl animate-fadeUp font-sans"
+        className="w-full max-w-5xl bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl overflow-hidden flex flex-col shadow-2xl animate-fadeUp font-sans"
         style={{
           height: 'min(90vh, 860px)',
           maxHeight: 'min(90vh, 860px)',
@@ -248,7 +247,7 @@ export default function FindingDetailModal({
         />
 
         <div
-          className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 flex flex-col gap-4 bg-[var(--bg-primary)] overscroll-contain"
+          className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4 bg-[var(--bg-primary)] overscroll-contain"
           style={{
             scrollbarWidth: 'thin',
             scrollbarColor: 'var(--border-default) transparent',
@@ -277,69 +276,7 @@ export default function FindingDetailModal({
           )}
 
           {activeTab === 'evidence' && (
-            <div className="flex flex-col gap-4">
-              {/* 1-Click Terminal Reproduction when cURL command can be generated */}
-              {curlCmd && (
-                <FindingSection
-                  icon={<Code size={14} weight="bold" />}
-                  title="1-Click Terminal Reproduction"
-                  action={<FindingCopyButton text={curlCmd} label="Copy cURL" />}
-                  accent
-                >
-                  <pre
-                    className="font-mono text-xs leading-relaxed p-3 bg-[var(--bg-elevated)] border border-[var(--accent-border)] rounded-lg text-[var(--accent-primary-text)] whitespace-pre-wrap break-all overflow-x-auto overflow-y-auto max-h-[160px] m-0"
-                    style={{
-                      scrollbarWidth: 'thin',
-                      scrollbarColor: 'var(--accent-border) transparent',
-                    }}
-                  >
-                    {curlCmd}
-                  </pre>
-                </FindingSection>
-              )}
-
-              {/* Raw Scanner Output & Evidence */}
-              {finding.evidence ? (
-                <FindingSection
-                  icon={<Terminal size={14} weight="bold" />}
-                  title="Raw Evidence & Proof of Concept"
-                  action={
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setWrapEvidence((prev) => !prev)}
-                        title={wrapEvidence ? 'Disable line wrap (enable horizontal scroll)' : 'Wrap long lines'}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-md border transition-all cursor-pointer shadow-2xs ${
-                          wrapEvidence
-                            ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border-[var(--accent-border)]'
-                            : 'bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border-[var(--border-default)]'
-                        }`}
-                      >
-                        <TextAlignLeft size={12} weight={wrapEvidence ? 'bold' : 'regular'} />
-                        <span>{wrapEvidence ? 'Wrapped' : 'No Wrap'}</span>
-                      </button>
-                      <FindingCopyButton text={finding.evidence} label="Copy Full Evidence" />
-                    </div>
-                  }
-                >
-                  <pre
-                    className={`font-mono text-xs leading-relaxed p-3 sm:p-4 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg text-[var(--text-primary)] overflow-x-auto overflow-y-auto m-0 max-h-[460px] sm:max-h-[520px] select-text transition-all ${
-                      wrapEvidence ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
-                    }`}
-                    style={{
-                      scrollbarWidth: 'thin',
-                      scrollbarColor: 'var(--border-strong) var(--bg-elevated)',
-                    }}
-                  >
-                    {finding.evidence}
-                  </pre>
-                </FindingSection>
-              ) : (
-                <div className="p-8 text-center text-xs text-[var(--text-muted)] bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl">
-                  No raw evidence or scanner trace recorded for this finding.
-                </div>
-              )}
-            </div>
+            <FindingEvidenceTab finding={finding} curlCmd={curlCmd} />
           )}
 
           {activeTab === 'exploits' && (
@@ -359,9 +296,9 @@ export default function FindingDetailModal({
           )}
 
           {saveOk && currentStatus === 'fixed' && (
-            <div className="p-3 rounded-xl bg-[var(--status-success-bg)] border border-[var(--status-success-border)] flex items-center justify-between gap-3 flex-wrap">
+            <div className="p-3.5 rounded-xl bg-[var(--status-success-bg)] border border-[var(--status-success-border)] flex items-center justify-between gap-3 flex-wrap shadow-2xs">
               <span className="text-xs sm:text-sm text-[var(--status-success)] font-semibold">
-                Marked as fixed — re-scan to verify remediation.
+                Marked as fixed — re-scan target to verify remediation.
               </span>
               {finding.scan_info?.target && (
                 <button
@@ -381,29 +318,39 @@ export default function FindingDetailModal({
           )}
         </div>
 
-        <div className="px-4 sm:px-5 py-3 border-t border-[var(--border-default)] bg-[var(--bg-card)] flex items-center justify-between flex-shrink-0 flex-wrap gap-3">
+        {/* ── Footer ── */}
+        <div className="px-5 sm:px-6 py-3 border-t border-[var(--border-default)] bg-[var(--bg-card)] flex items-center justify-between flex-shrink-0 flex-wrap gap-3 select-none">
           <div className="flex items-center gap-3 flex-wrap text-xs text-[var(--text-muted)]">
-            <p className="m-0">
-              Created: {formatDate(finding.created_at)}
-              {finding.updated_at && <span> · Updated: {formatDate(finding.updated_at)}</span>}
-            </p>
+            <div className="flex items-center gap-1.5">
+              <Clock size={13} className="text-[var(--text-muted)]" />
+              <span>Created {formatDate(finding.created_at)}</span>
+              {finding.updated_at && <span>· Updated {formatDate(finding.updated_at)}</span>}
+            </div>
+
+            <span className="text-[var(--border-strong)] hidden sm:inline">|</span>
+
             <button
               type="button"
               onClick={openInFindingsWorkspace}
-              className="inline-flex items-center gap-1 bg-transparent border-none text-[var(--accent-primary-text)] hover:underline text-xs font-semibold cursor-pointer p-0"
+              className="inline-flex items-center gap-1.5 bg-transparent border-none text-[var(--accent-primary-text)] hover:underline text-xs font-semibold cursor-pointer p-0 transition-colors"
             >
-              <ArrowSquareOut size={13} />
+              <ArrowSquareOut size={13} weight="bold" />
               <span>Open in Investigation Console</span>
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-1.5 text-xs font-semibold rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs"
-          >
-            Close
-          </button>
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] text-[var(--text-muted)] hidden sm:inline">
+              Press <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-[10px]">Esc</kbd> to close
+            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-1.5 text-xs font-semibold rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs"
+            >
+              Close
+            </button>
+          </div>
         </div>
       </div>
 
@@ -417,3 +364,4 @@ export default function FindingDetailModal({
     </div>
   );
 }
+export { FindingDetailModal };

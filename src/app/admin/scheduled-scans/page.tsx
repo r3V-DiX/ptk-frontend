@@ -1705,8 +1705,8 @@ export default function AdminScheduledScansPage() {
       {/* ── 5. Confirmation Dialog: Emergency Pause / Resume ───────────────── */}
       <ConfirmDialog
         open={toggleDialog.open}
-        title={toggleDialog.scan?.is_active ? 'Emergency Pause Schedule?' : 'Resume Scheduled Scan?'}
-        badgeLabel={toggleDialog.scan?.is_active ? 'EMERGENCY ACTION' : 'RESUME SCHEDULE'}
+        title={toggleDialog.scan?.is_active ? 'Pause Schedule?' : 'Resume Scheduled Scan?'}
+        badgeLabel={toggleDialog.scan?.is_active ? 'PAUSE SCHEDULE' : 'RESUME SCHEDULE'}
         message={
           toggleDialog.scan?.is_active
             ? `Are you sure you want to perform an administrative emergency pause on recurring scan schedule (${toggleDialog.scan?.id})?`

@@ -32,37 +32,38 @@ export default function TargetHeaderCard({
     const router = useRouter();
 
     return (
-        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 sm:p-6 shadow-xs">
+        <div className="w-full rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] px-4 py-3.5 sm:px-5 sm:py-4 shadow-2xs">
             {/* Upper Row: Title + Status + Action CTAs */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
-                <div className="flex items-center gap-3">
-                    <div className="p-3 rounded-2xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] shadow-2xs">
-                        <Crosshair size={24} weight="bold" />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-3 sm:mb-3.5">
+                <div className="flex items-center gap-3 min-w-0">
+                    <div className="size-8 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
+                        <Crosshair size={16} weight="bold" />
                     </div>
-                    <div>
-                        <div className="flex items-center gap-3 flex-wrap">
-                            <h1 className="text-lg sm:text-xl font-black tracking-tight text-[var(--text-primary)] m-0">
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                            <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] m-0">
                                 Target Inventory &amp; Perimeter Scopes
                             </h1>
-                            <span className="px-3 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-xs font-bold text-[var(--text-secondary)] shadow-2xs">
-                                {targets.length} {targets.length === 1 ? 'Asset' : 'Assets'}
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-[var(--text-secondary)]">
+                                <span className="size-1.5 rounded-full bg-indigo-500" />
+                                {targets.length} Total Asset{targets.length !== 1 ? 's' : ''}
                             </span>
                         </div>
-                        <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1 m-0 leading-relaxed max-w-3xl">
+                        <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0 truncate hidden sm:block">
                             Continuous attack surface tracking, apex domains, CIDR subnets, and active vulnerability boundaries.
                         </p>
                     </div>
                 </div>
 
                 {/* Actions Group */}
-                <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto flex-wrap sm:flex-nowrap">
                     <button
                         type="button"
                         onClick={onOpenBulk}
                         title="Bulk CSV / Hostnames Import (B)"
-                        className="inline-flex items-center gap-2 h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs"
+                        className="inline-flex items-center justify-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
                     >
-                        <Upload size={14} />
+                        <Upload size={13} />
                         <span>Bulk Import</span>
                         <kbd className="hidden sm:inline-block px-1 py-0.2 rounded text-[9px] font-mono bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)]">B</kbd>
                     </button>
@@ -70,30 +71,30 @@ export default function TargetHeaderCard({
                         type="button"
                         onClick={onOpenAdd}
                         title="Add Single Target Asset (N)"
-                        className="inline-flex items-center gap-2 h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs"
+                        className="inline-flex items-center justify-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
                     >
-                        <Plus size={14} weight="bold" />
+                        <Plus size={13} weight="bold" />
                         <span>Add Target</span>
                         <kbd className="hidden sm:inline-block px-1 py-0.2 rounded text-[9px] font-mono bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)]">N</kbd>
                     </button>
                     <button
                         type="button"
                         onClick={() => router.push('/dashboard/scans/new')}
-                        className="inline-flex items-center gap-2 h-10 px-5 rounded-xl text-xs sm:text-sm font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all cursor-pointer shadow-xs"
+                        className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 text-xs font-semibold rounded-lg text-white bg-indigo-600 hover:bg-indigo-500 shadow-2xs transition-all cursor-pointer whitespace-nowrap"
                     >
-                        <Play size={13} weight="fill" />
+                        <Play size={12} weight="fill" />
                         <span>Run Scan</span>
                     </button>
                 </div>
             </div>
 
             {/* Bottom Row: Quick-Add Scanner Input + Segmented Tab Switcher */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-4 border-t border-[var(--border-subtle)]">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
                 {/* Inline Quick-Add Asset Input */}
-                <div className="flex items-center gap-2.5 max-w-xl w-full">
+                <div className="flex items-center gap-2 max-w-xl w-full">
                     <div className="relative flex-1">
-                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
-                            <Globe size={15} />
+                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
+                            <Globe size={13} />
                         </div>
                         <input
                             id="tgt-quick-add-input"
@@ -103,14 +104,14 @@ export default function TargetHeaderCard({
                             onKeyDown={(e) => { if (e.key === 'Enter') onQuickAdd(); }}
                             aria-label="Quick-add target host"
                             placeholder="Quick-add: e.g. api.example.com or 192.168.1.0/24"
-                            className="w-full h-10 pl-10 pr-4 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs sm:text-sm font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:text-xs placeholder:font-sans outline-none transition-all shadow-2xs"
+                            className="w-full h-8 pl-8 pr-3 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-indigo-500 text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:text-[11px] placeholder:font-sans outline-none transition-all shadow-2xs"
                         />
                     </div>
                     <button
                         type="button"
                         onClick={onQuickAdd}
                         disabled={quickAdding || !quickAddHost.trim()}
-                        className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shadow-2xs whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shadow-2xs whitespace-nowrap"
                     >
                         {quickAdding ? (
                             <>
@@ -119,7 +120,7 @@ export default function TargetHeaderCard({
                             </>
                         ) : (
                             <>
-                                <Plus size={14} weight="bold" />
+                                <Plus size={13} weight="bold" />
                                 <span>Add</span>
                             </>
                         )}
@@ -132,7 +133,7 @@ export default function TargetHeaderCard({
                 </div>
 
                 {/* Elevated Segmented Tab Switcher */}
-                <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs self-start md:self-auto">
+                <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs self-start md:self-auto">
                     {([
                         { key: 'all' as TabKey, label: 'All Targets', count: targets.length },
                         { key: 'groups' as TabKey, label: 'Groups & Subnets', count: groupsCount },
@@ -143,15 +144,15 @@ export default function TargetHeaderCard({
                                 key={t.key}
                                 type="button"
                                 onClick={() => onTabChange(t.key)}
-                                className={`inline-flex items-center gap-2 h-8 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                                className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap border-none ${
                                     isActive
-                                        ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-md shadow-[var(--accent-primary)]/20'
-                                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]/60'
+                                        ? 'bg-indigo-600 text-white shadow-2xs'
+                                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]/60 bg-transparent'
                                 }`}
                             >
                                 <span>{t.label}</span>
                                 <span
-                                    className={`px-2 py-0.2 rounded-full text-[10px] font-mono font-bold ${
+                                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
                                         isActive
                                             ? 'bg-white/20 text-white'
                                             : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)]'

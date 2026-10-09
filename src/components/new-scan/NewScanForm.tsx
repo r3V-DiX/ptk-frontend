@@ -619,22 +619,47 @@ export default function NewScanForm() {
         )}
 
         {/* ── 4. Floating / Sticky Action Footer ── */}
-        <div className="sticky bottom-3 z-30 p-3.5 sm:p-4 border border-[var(--border-default)] bg-[var(--bg-card)]/90 backdrop-blur-md rounded-2xl flex items-center justify-between gap-4 shadow-xl">
+        <div className="sticky bottom-3 z-30 p-3 sm:p-3.5 border border-[var(--border-default)] bg-[var(--bg-card)]/95 backdrop-blur-md rounded-2xl flex items-center justify-between gap-4 shadow-xl">
           <Link
             href="/dashboard/scans"
-            className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-primary)] transition cursor-pointer shadow-2xs"
+            className="px-4 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer shadow-2xs no-underline"
           >
             Cancel
           </Link>
+
+          {/* Central Contextual Status Badge */}
+          <div className="hidden md:flex items-center gap-2 text-xs">
+            {step === 0 ? (
+              target || targets.trim() ? (
+                <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                  <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>Target defined: <strong className="font-mono text-[var(--text-primary)]">{target || `${targets.split('\n').filter(Boolean).length} targets`}</strong></span>
+                </span>
+              ) : (
+                <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+                  <span className="size-1.5 rounded-full bg-[var(--text-muted)]" />
+                  <span>Step 1 of {steps.length}: Enter a target scope to continue</span>
+                </span>
+              )
+            ) : isPresetStep ? (
+              <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                <span>Profile: <strong className="text-[var(--accent-primary-text)] font-semibold">{scanPreset.toUpperCase()}</strong> · Step {step + 1} of {steps.length}</span>
+              </span>
+            ) : (
+              <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                <span>Step {step + 1} of {steps.length}: {steps[step]}</span>
+              </span>
+            )}
+          </div>
 
           <div className="flex items-center gap-2.5">
             {step > 0 && (
               <button
                 type="button"
                 onClick={() => setStep(step - 1)}
-                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-secondary)] transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
               >
-                <ArrowLeft size={14} />
+                <ArrowLeft size={13} />
                 <span>Back</span>
               </button>
             )}
@@ -644,10 +669,10 @@ export default function NewScanForm() {
               onClick={() => handleNext()}
               disabled={nextDisabled}
               className={cn(
-                'inline-flex items-center justify-center gap-2 rounded-xl px-5 sm:px-6 py-2 sm:py-2.5 text-xs font-bold transition-all shadow-md cursor-pointer',
+                'inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2 text-xs font-semibold transition-all shadow-2xs cursor-pointer',
                 nextDisabled
-                  ? 'border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-muted)] cursor-not-allowed opacity-50 shadow-none'
-                  : 'bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white shadow-indigo-500/25 active:scale-[0.98]'
+                  ? 'border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-muted)] cursor-not-allowed shadow-none'
+                  : 'bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] active:bg-[var(--accent-secondary)] text-white shadow-md active:scale-[0.98]'
               )}
             >
               {loading ? (
@@ -655,8 +680,8 @@ export default function NewScanForm() {
               ) : isLastStep ? (
                 <Play size={13} className="text-white shrink-0 fill-current" />
               ) : null}
-              <span className="text-white font-bold">{nextLabel}</span>
-              {!loading && !isLastStep && <ArrowRight size={14} className="text-white shrink-0" />}
+              <span className="text-white font-semibold">{nextLabel}</span>
+              {!loading && !isLastStep && <ArrowRight size={13} className="text-white shrink-0" />}
             </button>
           </div>
         </div>

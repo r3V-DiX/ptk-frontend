@@ -1,13 +1,15 @@
 'use client';
 
 import React, { useState, useMemo, useCallback } from 'react';
-import { Search, X, Check } from 'lucide-react';
+import { Search, X, Check, Wrench, SlidersHorizontal, RotateCcw, Shield } from 'lucide-react';
 import {
-  getTool, getToolDefaults,
-  type ToolDefinition, type ToolOptionField,
+  getTool,
+  getToolDefaults,
+  type ToolDefinition,
 } from '@/lib/config/tools';
 import { FieldView } from '@/components/new-scan/shared';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
+import { cn } from '@/lib/cn';
 
 interface Props {
   selectedTools: string[];
@@ -17,53 +19,74 @@ interface Props {
   getNonDefaults: (id: string) => number;
 }
 
-function ToolCard({ tool, selected, active, onToggle, onFocus }: {
-  tool: ToolDefinition; selected: boolean; active: boolean;
-  onToggle: () => void; onFocus: () => void;
+function ToolCard({
+  tool,
+  selected,
+  active,
+  onToggle,
+  onFocus,
+  nonDefaults,
+}: {
+  tool: ToolDefinition;
+  selected: boolean;
+  active: boolean;
+  onToggle: () => void;
+  onFocus: () => void;
+  nonDefaults: number;
 }) {
   return (
     <div
       onClick={onFocus}
-      style={{
-        padding: '8px 10px', borderRadius: 'var(--radius-sm)',
-        border: active
-          ? '1.5px solid var(--accent-primary)'
+      className={cn(
+        'group flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all cursor-pointer relative',
+        active
+          ? 'border-indigo-500 bg-indigo-500/5 ring-1 ring-indigo-500/20 shadow-xs'
           : selected
-            ? '1px solid var(--accent-border)'
-            : '1px solid var(--border-default)',
-        backgroundColor: active
-          ? 'var(--accent-subtle)'
-          : selected
-            ? 'var(--accent-subtle)'
-            : 'var(--bg-card)',
-        cursor: 'pointer', transition: 'all var(--transition-fast)',
-        display: 'flex', alignItems: 'center', gap: 8, userSelect: 'none',
-      }}
+          ? 'border-indigo-500/40 bg-[var(--bg-elevated)]'
+          : 'border-[var(--border-default)] bg-[var(--bg-card)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
+      )}
     >
+      {/* Checkbox */}
       <div
-        onClick={e => { e.stopPropagation(); onToggle(); }}
-        style={{
-          width: 14, height: 14, borderRadius: 'var(--radius-xs)', flexShrink: 0,
-          border: `1.5px solid ${selected ? 'var(--accent-primary)' : 'var(--border-strong)'}`,
-          backgroundColor: selected ? 'var(--accent-primary)' : 'transparent',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          cursor: 'pointer', transition: 'all var(--transition-fast)',
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggle();
         }}
+        className={cn(
+          'size-4 rounded mt-0.5 shrink-0 border flex items-center justify-center transition-colors cursor-pointer',
+          selected
+            ? 'border-indigo-500 bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-2xs'
+            : 'border-[var(--border-strong)] bg-[var(--bg-card)] hover:border-indigo-400'
+        )}
       >
-        {selected && <Check size={8} color="var(--text-inverse)" strokeWidth={2.5} />}
+        {selected && <Check size={11} strokeWidth={3} className="text-white" />}
       </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{
-          fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, margin: 0,
-          color: (active || selected) ? 'var(--accent-primary)' : 'var(--text-primary)',
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-        }}>
-          {tool.label}
-        </p>
-        <p style={{
-          fontFamily: 'var(--font-sans)', fontSize: 11, margin: 0,
-          color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-        }}>
+
+      {/* Tool Info */}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-1 mb-0.5">
+          <span
+            className={cn(
+              'text-xs sm:text-sm font-bold truncate',
+              active || selected ? 'text-indigo-500' : 'text-[var(--text-primary)]'
+            )}
+          >
+            {tool.label}
+          </span>
+          {tool.fields.length > 0 && (
+            <span
+              className={cn(
+                'px-1.5 py-0.2 rounded text-[10px] font-mono border',
+                nonDefaults > 0
+                  ? 'bg-amber-500/10 text-amber-500 border-amber-500/20'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border-default)]'
+              )}
+            >
+              {nonDefaults > 0 ? `${nonDefaults} custom` : `${tool.fields.length} opts`}
+            </span>
+          )}
+        </div>
+        <p className="text-xs text-[var(--text-muted)] line-clamp-1 leading-normal m-0">
           {tool.desc}
         </p>
       </div>
@@ -71,7 +94,13 @@ function ToolCard({ tool, selected, active, onToggle, onFocus }: {
   );
 }
 
-export default function ScheduleToolsStep({ selectedTools, options, onCheck, onFieldChange, getNonDefaults }: Props) {
+export default function ScheduleToolsStep({
+  selectedTools,
+  options,
+  onCheck,
+  onFieldChange,
+  getNonDefaults,
+}: Props) {
   const [search, setSearch] = useState('');
   const [activeToolId, setActiveToolId] = useState<string | null>(null);
   const { tools: allTools } = useActiveTools();
@@ -79,68 +108,127 @@ export default function ScheduleToolsStep({ selectedTools, options, onCheck, onF
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return allTools;
-    return allTools.filter(t =>
-      t.label.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q)
+    return allTools.filter(
+      (t) =>
+        t.label.toLowerCase().includes(q) ||
+        t.desc.toLowerCase().includes(q) ||
+        (t as any).category?.toLowerCase().includes(q)
     );
   }, [search, allTools]);
 
-  const handleToggle = useCallback((id: string) => {
-    onCheck(id);
-    if (!selectedTools.includes(id)) setActiveToolId(id);
-    else if (activeToolId === id) setActiveToolId(null);
-  }, [onCheck, selectedTools, activeToolId]);
+  const handleToggle = useCallback(
+    (id: string) => {
+      onCheck(id);
+      if (!selectedTools.includes(id)) setActiveToolId(id);
+      else if (activeToolId === id) setActiveToolId(null);
+    },
+    [onCheck, selectedTools, activeToolId]
+  );
 
-  const handleFocus = useCallback((id: string) => {
-    if (!selectedTools.includes(id)) onCheck(id);
-    setActiveToolId(id);
-  }, [onCheck, selectedTools]);
+  const handleFocus = useCallback(
+    (id: string) => {
+      if (!selectedTools.includes(id)) onCheck(id);
+      setActiveToolId(id);
+    },
+    [onCheck, selectedTools]
+  );
 
   const handleReset = () => {
     if (!activeToolId) return;
     const tool = getTool(activeToolId);
     if (!tool) return;
     const defaults = getToolDefaults(activeToolId);
-    tool.fields.forEach(f => onFieldChange(activeToolId, f.key, defaults[f.key] ?? f.default));
+    tool.fields.forEach((f) =>
+      onFieldChange(activeToolId, f.key, defaults[f.key] ?? f.default)
+    );
   };
 
-  const activeTool = activeToolId ? (allTools.find(t => t.id === activeToolId) ?? getTool(activeToolId)) : null;
+  const activeTool = activeToolId
+    ? allTools.find((t) => t.id === activeToolId) ?? getTool(activeToolId)
+    : null;
   const activeSelected = activeToolId !== null && selectedTools.includes(activeToolId);
 
   return (
-    <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
-      {/* Left — tool selection */}
-      <div style={{
-        width: '50%', display: 'flex', flexDirection: 'column',
-        borderRight: '1px solid var(--border-default)', overflow: 'hidden',
-      }}>
-        {/* Search */}
-        <div style={{
-          height: 40, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8,
-          padding: '0 14px', borderBottom: '1px solid var(--border-default)',
-          backgroundColor: 'var(--bg-card)',
-        }}>
-          <Search size={13} color="var(--text-muted)" style={{ flexShrink: 0 }} />
-          <input
-            type="text" value={search} onChange={e => setSearch(e.target.value)}
-            placeholder="Search tools..."
-            style={{
-              flex: 1, border: 'none', outline: 'none', background: 'transparent',
-              fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-primary)',
-            }}
-          />
-          {search && (
-            <button type="button" onClick={() => setSearch('')} style={{
-              background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-              color: 'var(--text-muted)', display: 'flex',
-            }}>
-              <X size={12} />
-            </button>
-          )}
+    <div className="w-full flex flex-col lg:flex-row gap-6 items-start">
+      {/* ── Left / Tool Selection Card ────────────────────────────────── */}
+      <div className="flex-1 w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col overflow-hidden">
+        {/* Header */}
+        <div className="p-5 sm:p-6 border-b border-[var(--border-default)] space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="size-2 rounded-full bg-indigo-500 shadow-sm shadow-indigo-500/50" />
+                <span className="text-xs font-semibold text-indigo-500 uppercase tracking-wider font-mono">
+                  Scanner Pipeline
+                </span>
+              </div>
+              <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)] m-0">
+                Select Security Modules
+              </h2>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-1 rounded-full text-xs font-bold font-mono bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                {selectedTools.length} of {allTools.length} selected
+              </span>
+            </div>
+          </div>
+
+          {/* Search & Bulk Selection Toolbar */}
+          <div className="flex items-center gap-3">
+            <div className="relative flex-1">
+              <Search
+                size={14}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search tools by name, category, or purpose..."
+                className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none focus:border-indigo-500 transition-colors"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  allTools.forEach((t) => {
+                    if (!selectedTools.includes(t.id)) onCheck(t.id);
+                  })
+                }
+                className="px-2.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-indigo-500 transition-colors cursor-pointer"
+              >
+                Select All
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  allTools.forEach((t) => {
+                    if (selectedTools.includes(t.id)) onCheck(t.id);
+                  })
+                }
+                className="px-2.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Tool list */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: 10, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {filtered.map(tool => (
+        {/* Tools Grid */}
+        <div className="p-4 sm:p-5 max-h-[460px] overflow-y-auto space-y-2">
+          {filtered.map((tool) => (
             <ToolCard
               key={tool.id}
               tool={tool}
@@ -148,165 +236,78 @@ export default function ScheduleToolsStep({ selectedTools, options, onCheck, onF
               active={activeToolId === tool.id}
               onToggle={() => handleToggle(tool.id)}
               onFocus={() => handleFocus(tool.id)}
+              nonDefaults={getNonDefaults(tool.id)}
             />
           ))}
-          {filtered.length === 0 && (
-            <p style={{
-              fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-muted)',
-              textAlign: 'center', padding: '20px 0',
-            }}>
-              No tools match &quot;{search}&quot;
-            </p>
-          )}
-        </div>
 
-        {/* Footer */}
-        <div style={{
-          height: 36, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10,
-          padding: '0 14px', borderTop: '1px solid var(--border-default)', backgroundColor: 'var(--bg-card)',
-        }}>
-          <span style={{
-            fontFamily: 'var(--font-sans)', fontSize: 10, textTransform: 'uppercase',
-            letterSpacing: '0.06em', color: 'var(--text-muted)',
-          }}>
-            Select:
-          </span>
-          <button type="button" onClick={() => allTools.forEach(t => { if (!selectedTools.includes(t.id)) onCheck(t.id); })} style={{
-            background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-            fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500, color: 'var(--accent-primary)',
-          }}>
-            All
-          </button>
-          <button type="button" onClick={() => allTools.forEach(t => { if (selectedTools.includes(t.id)) onCheck(t.id); })} style={{
-            background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-            fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500, color: 'var(--text-muted)',
-          }}>
-            None
-          </button>
-          {selectedTools.length > 0 && (
-            <span style={{
-              marginLeft: 'auto', fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 600,
-              padding: '2px 8px', borderRadius: 'var(--radius-pill)',
-              backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',
-            }}>
-              {selectedTools.length}
-            </span>
+          {filtered.length === 0 && (
+            <div className="py-12 text-center text-xs text-[var(--text-muted)]">
+              No scanners match &quot;{search}&quot;
+            </div>
           )}
         </div>
       </div>
 
-      {/* Right — config */}
-      <div style={{
-        width: '50%', display: 'flex', flexDirection: 'column',
-        overflow: 'hidden', backgroundColor: 'var(--bg-primary)',
-      }}>
+      {/* ── Right / Tool Parameters Inspector ─────────────────────────── */}
+      <div className="w-full lg:w-96 shrink-0 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col overflow-hidden">
         {activeSelected && activeTool ? (
-          <>
-            <div style={{
-              padding: '12px 16px', borderBottom: '1px solid var(--border-default)',
-              backgroundColor: 'var(--bg-card)', flexShrink: 0,
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            }}>
-              <div>
-                <p style={{
-                  fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 600,
-                  color: 'var(--text-primary)', margin: '0 0 2px 0',
-                }}>
-                  {activeTool.label}
-                </p>
-                <p style={{
-                  fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)', margin: 0,
-                }}>
-                  {activeTool.desc}
-                </p>
-              </div>
-              {getNonDefaults(activeToolId!) > 0 && (
-                <span style={{
-                  fontFamily: 'var(--font-sans)', fontSize: 11, padding: '2px 8px',
-                  borderRadius: 'var(--radius-sm)', border: '1px solid var(--accent-border)',
-                  color: 'var(--accent-primary)', backgroundColor: 'var(--accent-subtle)',
-                }}>
-                  {getNonDefaults(activeToolId!)} modified
+          <div className="flex flex-col h-full">
+            <div className="p-4 sm:p-5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/40 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-xs font-bold text-indigo-500 uppercase font-mono block">
+                  Configuration
                 </span>
+                <h3 className="text-sm font-bold text-[var(--text-primary)] truncate m-0">
+                  {activeTool.label}
+                </h3>
+              </div>
+
+              {activeTool.fields.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[11px] font-semibold text-[var(--text-secondary)] transition-colors cursor-pointer shrink-0"
+                  title="Reset to recommended defaults"
+                >
+                  <RotateCcw size={11} />
+                  <span>Defaults</span>
+                </button>
               )}
             </div>
-            <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+
+            <div className="p-5 max-h-[420px] overflow-y-auto space-y-4">
+              <p className="text-xs text-[var(--text-muted)] m-0 leading-relaxed">
+                {activeTool.desc}
+              </p>
+
               {activeTool.fields.length > 0 ? (
-                <>
-                  {activeTool.fields.map((field: ToolOptionField) => (
+                <div className="space-y-4 pt-2 border-t border-[var(--border-subtle)]">
+                  {activeTool.fields.map((field) => (
                     <FieldView
                       key={field.key}
                       field={field}
-                      value={(options[activeToolId!] ?? {})[field.key] !== undefined
-                        ? (options[activeToolId!] ?? {})[field.key]
-                        : field.default}
-                      onChange={(k, v) => onFieldChange(activeToolId!, k, v)}
+                      value={options[activeTool.id]?.[field.key] ?? field.default}
+                      onChange={(val) => onFieldChange(activeTool.id, field.key, val)}
                     />
                   ))}
-                  {getNonDefaults(activeToolId!) > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 4 }}>
-                      <button type="button" onClick={handleReset} style={{
-                        background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-                        fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)',
-                      }}>
-                        Reset to defaults
-                      </button>
-                    </div>
-                  )}
-                </>
+                </div>
               ) : (
-                <div style={{
-                  display: 'flex', gap: 12, padding: '14px 16px',
-                  borderRadius: 'var(--radius-sm)', border: '1px solid var(--accent-border)',
-                  backgroundColor: 'var(--accent-subtle)', marginTop: 4,
-                }}>
-                  <div style={{
-                    width: 26, height: 26, borderRadius: 'var(--radius-sm)', flexShrink: 0,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: 'var(--accent-primary)',
-                  }}>
-                    <Check size={12} color="var(--text-inverse)" strokeWidth={2.5} />
-                  </div>
-                  <div>
-                    <p style={{
-                      fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500,
-                      color: 'var(--text-primary)', marginBottom: 4,
-                    }}>
-                      No configuration needed
-                    </p>
-                    <p style={{
-                      fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6,
-                    }}>
-                      {activeTool.label} runs with optimised built-in defaults.
-                    </p>
-                  </div>
+                <div className="py-8 text-center text-xs text-[var(--text-muted)] border border-dashed border-[var(--border-default)] rounded-xl">
+                  This tool operates using authoritative zero-config optimal routines.
                 </div>
               )}
             </div>
-          </>
+          </div>
         ) : (
-          <div style={{
-            flex: 1, display: 'flex', flexDirection: 'column',
-            alignItems: 'center', justifyContent: 'center', gap: 12,
-          }}>
-            <div style={{
-              width: 48, height: 48, borderRadius: 'var(--radius-md)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              border: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)',
-            }}>
-              <Search size={18} color="var(--text-muted)" />
+          <div className="p-8 text-center space-y-3">
+            <div className="size-10 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center mx-auto">
+              <SlidersHorizontal size={20} />
             </div>
-            <p style={{
-              fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500,
-              color: 'var(--text-muted)', textAlign: 'center',
-            }}>
-              Select a tool to configure
-            </p>
-            <p style={{
-              fontFamily: 'var(--font-sans)', fontSize: 12,
-              color: 'var(--text-muted)', textAlign: 'center',
-            }}>
-              Check a tool on the left, then click to configure
+            <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">
+              Tool Parameter Inspector
+            </h4>
+            <p className="text-xs text-[var(--text-muted)] m-0 leading-relaxed">
+              Click on any security tool to inspect and customize its runtime flags and options.
             </p>
           </div>
         )}

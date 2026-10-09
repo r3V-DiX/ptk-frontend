@@ -3,13 +3,101 @@
 import React from 'react';
 import { Cpu, RefreshCw, Plus, ShieldCheck } from 'lucide-react';
 
+import type { FirmwareAsset } from '../types';
+
 interface FirmwareHeaderProps {
   onUploadClick: () => void;
   onRefresh?: () => void;
   loading?: boolean;
+  assets?: FirmwareAsset[];
+  error?: string | null;
+  statusBadge?: {
+    label: string;
+    badgeClass: string;
+    dotClass: string;
+    title?: string;
+  };
 }
 
-export function FirmwareHeader({ onUploadClick, onRefresh, loading }: FirmwareHeaderProps) {
+export function FirmwareHeader({
+  onUploadClick,
+  onRefresh,
+  loading,
+  assets,
+  error,
+  statusBadge,
+}: FirmwareHeaderProps) {
+  const resolveStatus = () => {
+    if (statusBadge) return statusBadge;
+
+    if (loading) {
+      return {
+        label: 'Loading...',
+        badgeClass: 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-default)]',
+        dotClass: 'bg-indigo-500 animate-pulse',
+        title: 'Loading firmware assets...',
+      };
+    }
+
+    if (error) {
+      return {
+        label: 'Unavailable',
+        badgeClass: 'bg-rose-500/10 text-rose-400 border border-rose-500/20',
+        dotClass: 'bg-rose-400 shadow-sm shadow-rose-400/50',
+        title: error,
+      };
+    }
+
+    if (assets !== undefined) {
+      if (assets.length === 0) {
+        return {
+          label: 'No Assets',
+          badgeClass: 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)]',
+          dotClass: 'bg-[var(--text-muted)]',
+          title: 'No firmware binary assets registered in the vault',
+        };
+      }
+
+      const auditedCount = assets.filter((a) => !!a.last_audit_id).length;
+      const unscannedCount = assets.length - auditedCount;
+
+      if (unscannedCount === 0) {
+        return {
+          label: 'Ready',
+          badgeClass: 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20',
+          dotClass: 'bg-emerald-500 shadow-sm shadow-emerald-500/50',
+          title: `${assets.length} firmware ${assets.length === 1 ? 'asset' : 'assets'} analyzed and ready`,
+        };
+      }
+
+      if (auditedCount === 0) {
+        return {
+          label: `${assets.length} Unscanned`,
+          badgeClass: 'bg-amber-500/15 text-amber-400 border border-amber-500/30',
+          dotClass: 'bg-amber-400 shadow-sm shadow-amber-400/50',
+          title: `${assets.length} firmware ${assets.length === 1 ? 'asset' : 'assets'} awaiting initial audit`,
+        };
+      }
+
+      return {
+        label: `${auditedCount}/${assets.length} Audited`,
+        badgeClass: 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30',
+        dotClass: 'bg-indigo-400 shadow-sm shadow-indigo-400/50',
+        title: `${auditedCount} of ${assets.length} firmware assets audited`,
+      };
+    }
+
+    // Default fallback if assets prop is omitted
+    return {
+      label: 'Ready',
+      badgeClass: 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20',
+      dotClass: 'bg-emerald-500 shadow-sm shadow-emerald-500/50',
+      title: 'Firmware analysis engine ready',
+    };
+  };
+
+  const status = resolveStatus();
+
   return (
     <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
       <div className="space-y-2">
@@ -21,9 +109,12 @@ export function FirmwareHeader({ onUploadClick, onRefresh, loading }: FirmwareHe
             Firmware Lab
           </h1>
 
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
-            <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50 animate-pulse" />
-            Ready
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shadow-2xs ${status.badgeClass}`}
+            title={status.title}
+          >
+            <span className={`size-2 rounded-full ${status.dotClass}`} />
+            {status.label}
           </span>
         </div>
 
