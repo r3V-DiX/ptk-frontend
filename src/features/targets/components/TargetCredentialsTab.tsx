@@ -39,7 +39,7 @@ export interface TargetCredential {
     is_baseline_role: boolean;
     is_active: boolean;
     last_validated_at: string | null;
-    validation_status: 'valid' | 'expired' | 'failed' | 'untested';
+    validation_status: 'valid' | 'expired' | 'failed' | 'untested' | 'inconclusive' | 'unreachable';
     validation_error: string | null;
     created_at: string | null;
     credentials: Record<string, any>;
@@ -65,6 +65,7 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
     const [headersRaw, setHeadersRaw] = useState('');
     const [basicUser, setBasicUser] = useState('');
     const [basicPass, setBasicPass] = useState('');
+    const [probePath, setProbePath] = useState('');
     const [isBaseline, setIsBaseline] = useState(false);
     const [saving, setSaving] = useState(false);
     const [modalError, setModalError] = useState('');
@@ -76,6 +77,9 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
         status_code?: number | null;
         message: string;
         latency_ms?: number | null;
+        validation_state?: string;
+        probe_path?: string;
+        is_protected_route?: boolean;
     }>>({});
     const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -110,7 +114,20 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                 setSaving(false);
                 return;
             }
-            payload = { token: bearerToken.trim() };
+            let clean = bearerToken.trim().replace(/^Bearer\s+/i, '');
+            let detectedUa: string | undefined = undefined;
+            if (clean.startsWith('{')) {
+                try {
+                    const parsed = JSON.parse(clean);
+                    clean = parsed.bearer_token || parsed.token || parsed.access_token || parsed.session_token || clean;
+                    detectedUa = parsed.user_agent || parsed.userAgent;
+                } catch {}
+            }
+            const currentUa = typeof navigator !== 'undefined' ? navigator.userAgent : undefined;
+            payload = {
+                token: clean,
+                user_agent: detectedUa || currentUa,
+            };
         } else if (authType === 'cookie_jar') {
             if (!cookiesRaw.trim()) {
                 setModalError('Session cookies are required.');
@@ -181,6 +198,7 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                 role_name: roleName.trim().toLowerCase(),
                 auth_type: authType,
                 payload,
+                probe_path: probePath.trim() || undefined,
                 is_baseline_role: isBaseline,
             });
 
@@ -190,6 +208,7 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
             setHeadersRaw('');
             setBasicUser('');
             setBasicPass('');
+            setProbePath('');
             setIsBaseline(false);
             await fetchCredentials();
         } catch (err) {
@@ -467,12 +486,27 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                                             {c.validation_status === 'valid' ? (
                                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#22c55e', fontSize: 11, fontWeight: 500 }}>
                                                     <CheckCircle2 style={{ width: 13, height: 13 }} />
-                                                    Active / Valid
+                                                    Confirmed Valid
+                                                </span>
+                                            ) : c.validation_status === 'inconclusive' ? (
+                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#f59e0b', fontSize: 11, fontWeight: 500 }} title="Endpoint is public; does not enforce authentication">
+                                                    <AlertTriangle style={{ width: 13, height: 13 }} />
+                                                    Inconclusive
+                                                </span>
+                                            ) : c.validation_status === 'expired' ? (
+                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#ef4444', fontSize: 11, fontWeight: 500 }} title="Token expired">
+                                                    <Clock style={{ width: 13, height: 13 }} />
+                                                    Expired Token
+                                                </span>
+                                            ) : c.validation_status === 'unreachable' ? (
+                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#ef4444', fontSize: 11, fontWeight: 500 }} title="Host unreachable">
+                                                    <XCircle style={{ width: 13, height: 13 }} />
+                                                    Unreachable
                                                 </span>
                                             ) : c.validation_status === 'failed' ? (
                                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#ef4444', fontSize: 11, fontWeight: 500 }}>
                                                     <XCircle style={{ width: 13, height: 13 }} />
-                                                    Probe Failed
+                                                    Rejected / Failed
                                                 </span>
                                             ) : (
                                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text-faint)', fontSize: 11 }}>
@@ -484,11 +518,11 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                                         {result && (
                                             <div style={{
                                                 fontSize: 10,
-                                                color: result.success ? '#22c55e' : '#ef4444',
+                                                color: result.success ? '#22c55e' : (result.validation_state === 'INCONCLUSIVE_PUBLIC' ? '#f59e0b' : '#ef4444'),
                                                 marginTop: 4,
                                                 fontFamily: 'var(--font-mono)',
                                             }}>
-                                                {result.status_code ? `HTTP ${result.status_code} (${result.latency_ms}ms)` : result.message}
+                                                {result.validation_state === 'CONFIRMED_VALID' ? `Verified on ${result.probe_path || '/'} (${result.latency_ms}ms)` : result.message}
                                             </div>
                                         )}
                                     </div>
@@ -793,6 +827,33 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                                     </div>
                                 </div>
                             )}
+
+                            {/* Protected Probe Path */}
+                            <div>
+                                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-faint)', marginBottom: 6, textTransform: 'uppercase' }}>
+                                    Protected Probe Path (Optional)
+                                </label>
+                                <input
+                                    type="text"
+                                    value={probePath}
+                                    onChange={e => setProbePath(e.target.value)}
+                                    placeholder="e.g. /api/me or /api/v1/profile"
+                                    style={{
+                                        width: '100%',
+                                        padding: '8px 12px',
+                                        backgroundColor: 'var(--bg-elevated)',
+                                        border: '1px solid var(--border-default)',
+                                        borderRadius: 'var(--radius-sm)',
+                                        color: 'var(--text-primary)',
+                                        fontSize: 12,
+                                        fontFamily: 'var(--font-mono)',
+                                        outline: 'none',
+                                    }}
+                                />
+                                <span style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginTop: 4 }}>
+                                    Optional protected endpoint to verify active session during preflight (defaults to auto-discovering /api/me).
+                                </span>
+                            </div>
 
                             {/* Baseline Toggle */}
                             <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: 'var(--text-primary)' }}>
