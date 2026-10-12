@@ -1,8 +1,8 @@
 'use client';
 // src/features/scans/components/ScanFindingCard.tsx
 
-import React from 'react';
-import { ChevronRight } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { ChevronRight, Terminal, Copy, Check, AlignLeft, ChevronDown, ChevronUp } from 'lucide-react';
 import type { Finding } from '@/features/findings/services/findings.service';
 import { getToolDisplayName } from '@/lib/config/tools';
 
@@ -79,6 +79,43 @@ function stripMarkdownPreview(raw: string): string {
         .trim();
 }
 
+/**
+ * Normalizes raw scanner evidence for clean, professional display:
+ * - Strips Markdown heading markers (e.g., "### DMARC Evidence" -> "DMARC Evidence")
+ * - Normalizes excessive consecutive blank lines to at most one empty line
+ * - Trims trailing whitespace per line
+ * - Preserves technical details, URLs, HTTP headers, DNS records, and payload traces
+ */
+function cleanEvidenceText(raw: unknown): string {
+    if (typeof raw !== 'string' || !raw.trim()) return '';
+    return raw
+        // Remove markdown heading prefixes (e.g., "# ", "## ", "### ", "#### ")
+        .replace(/^#{1,6}\s+/gm, '')
+        // Remove trailing heading hashes (e.g., " ###")
+        .replace(/\s+#{1,6}$/gm, '')
+        // Normalize 3+ newlines to max 2 newlines (one empty line)
+        .replace(/\n{3,}/g, '\n\n')
+        .split('\n')
+        .map(line => line.trimEnd())
+        .join('\n')
+        .trim();
+}
+
+/**
+ * Generates a clean, compact single-line preview string from normalized evidence,
+ * separating multiple logical lines with middle dots (" · ") so it truncates cleanly.
+ */
+function getSingleLinePreview(cleanText: string): string {
+    if (!cleanText) return '';
+    const lines = cleanText
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean);
+    if (lines.length === 0) return '';
+    if (lines.length === 1) return lines[0];
+    return lines.slice(0, 3).join(' · ');
+}
+
 // Extract quick remediation advice
 function getRemediationSnippet(finding: Finding): { type: 'Fix' | 'Note'; text: string } {
     const sev = (finding.effective_severity || finding.severity || 'info').toLowerCase();
@@ -127,6 +164,10 @@ function hasValidAiFix(finding: Finding): boolean {
 }
 
 export default function ScanFindingCard({ finding, onSelectFinding }: Props) {
+    const [copiedEvidence, setCopiedEvidence] = useState(false);
+    const [wrapEvidence, setWrapEvidence] = useState(true);
+    const [isExpanded, setIsExpanded] = useState(false);
+
     const sevKey = (finding.effective_severity || finding.severity || 'info').toLowerCase();
     const colors = SEV_COLORS[sevKey] || SEV_COLORS.info;
     const owaspTag = formatOwaspTag(finding.owasp_category);
@@ -143,10 +184,43 @@ export default function ScanFindingCard({ finding, onSelectFinding }: Props) {
         ? finding.cvss_score
         : null;
 
+    const rawEvidence = typeof finding.evidence === 'string' ? finding.evidence.trim() : '';
+    const hasEvidence = Boolean(rawEvidence);
+    const cleanEvidence = useMemo(() => cleanEvidenceText(rawEvidence), [rawEvidence]);
+    const cleanLines = useMemo(() => (cleanEvidence ? cleanEvidence.split('\n') : []), [cleanEvidence]);
+    const singleLinePreview = useMemo(() => getSingleLinePreview(cleanEvidence), [cleanEvidence]);
+    const hasMore = hasEvidence && (cleanLines.length > 1 || cleanEvidence.length > 100);
+
+    const handleCopyEvidence = async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!rawEvidence) return;
+        try {
+            if (navigator?.clipboard?.writeText) {
+                await navigator.clipboard.writeText(rawEvidence);
+                setCopiedEvidence(true);
+                setTimeout(() => setCopiedEvidence(false), 2000);
+                return;
+            }
+            const textArea = document.createElement('textarea');
+            textArea.value = rawEvidence;
+            textArea.style.position = 'fixed';
+            textArea.style.opacity = '0';
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            setCopiedEvidence(true);
+            setTimeout(() => setCopiedEvidence(false), 2000);
+        } catch {
+            /* Safely ignore clipboard failure */
+        }
+    };
+
     return (
         <div
             onClick={() => onSelectFinding(finding)}
-            className="group relative bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)]/50 border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/40 rounded-xl px-5 py-4 shadow-2xs hover:shadow-xs transition-all duration-150 cursor-pointer overflow-hidden"
+            className="group relative bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)]/50 border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/40 rounded-xl px-5 py-4 shadow-2xs hover:shadow-xs transition-all duration-150 cursor-pointer overflow-hidden flex flex-col gap-3"
             style={{
                 borderLeftWidth: '3.5px',
                 borderLeftColor: colors.bar,
@@ -256,6 +330,152 @@ export default function ScanFindingCard({ finding, onSelectFinding }: Props) {
                     />
                 </div>
             </div>
+
+            {/* ── Observed Scanner Evidence & Trace ── */}
+            {hasEvidence ? (
+                !isExpanded ? (
+                    /* ── Compact Single-Line Evidence Row (Default) ── */
+                    <div
+                        className="rounded-lg border border-[var(--border-subtle)]/70 bg-[var(--bg-elevated)]/30 hover:bg-[var(--bg-elevated)]/50 px-3 py-1.5 flex items-center justify-between gap-2.5 text-xs transition-colors cursor-pointer"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            if (hasMore) setIsExpanded(true);
+                        }}
+                        title={hasMore ? 'Click to show full evidence' : undefined}
+                    >
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <Terminal size={12} className="text-[var(--text-muted)] shrink-0" />
+                            <span className="text-[11px] font-semibold text-[var(--text-secondary)] shrink-0">
+                                Observed Evidence:
+                            </span>
+                            <span className="font-mono text-[11px] text-[var(--text-primary)] truncate min-w-0 select-text">
+                                {singleLinePreview}
+                            </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                            {hasMore && (
+                                <button
+                                    type="button"
+                                    onClick={() => setIsExpanded(true)}
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--accent-primary)] border border-[var(--border-subtle)] transition-all cursor-pointer shadow-2xs"
+                                >
+                                    <ChevronDown size={11} />
+                                    <span>Show more</span>
+                                </button>
+                            )}
+
+                            <button
+                                type="button"
+                                onClick={handleCopyEvidence}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium rounded bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] transition-all cursor-pointer shadow-2xs"
+                                title="Copy original scanner evidence to clipboard"
+                            >
+                                {copiedEvidence ? (
+                                    <>
+                                        <Check size={11} className="text-emerald-500" />
+                                        <span className="text-emerald-500 font-semibold">Copied!</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Copy size={11} />
+                                        <span>Copy Evidence</span>
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    /* ── Expanded Full Evidence Panel ── */
+                    <div
+                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] overflow-hidden shadow-2xs"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-[var(--bg-elevated)]/60 border-b border-[var(--border-subtle)]">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                                <Terminal size={12} className="text-[var(--text-muted)] shrink-0" />
+                                <span className="text-[11px] font-semibold text-[var(--text-secondary)] truncate">
+                                    Observed Scanner Evidence &amp; Trace
+                                </span>
+                                {cleanLines.length > 1 && (
+                                    <span className="text-[10px] font-mono text-[var(--text-muted)] hidden sm:inline">
+                                        ({cleanLines.length} lines)
+                                    </span>
+                                )}
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsExpanded(false)}
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--accent-primary)] border border-[var(--border-subtle)] transition-all cursor-pointer shadow-2xs"
+                                >
+                                    <ChevronUp size={11} />
+                                    <span>Show less</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setWrapEvidence((prev) => !prev)}
+                                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded border transition-all cursor-pointer shadow-2xs ${
+                                        wrapEvidence
+                                            ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border-[var(--accent-border)]'
+                                            : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                                    }`}
+                                    title={wrapEvidence ? 'Disable line wrapping' : 'Wrap long lines'}
+                                >
+                                    <AlignLeft size={11} />
+                                    <span className="hidden sm:inline">{wrapEvidence ? 'Wrap' : 'No wrap'}</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={handleCopyEvidence}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium rounded bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] transition-all cursor-pointer shadow-2xs"
+                                    title="Copy original scanner evidence to clipboard"
+                                >
+                                    {copiedEvidence ? (
+                                        <>
+                                            <Check size={11} className="text-emerald-500" />
+                                            <span className="text-emerald-500 font-semibold">Copied!</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Copy size={11} />
+                                            <span>Copy Evidence</span>
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="p-2.5 bg-[var(--bg-card)]">
+                            <pre
+                                className={`font-mono text-[11px] leading-relaxed text-[var(--text-primary)] m-0 max-h-[300px] overflow-y-auto select-text ${
+                                    wrapEvidence ? 'whitespace-pre-wrap break-words' : 'whitespace-pre overflow-x-auto'
+                                }`}
+                                style={{
+                                    scrollbarWidth: 'thin',
+                                    scrollbarColor: 'var(--border-strong) transparent',
+                                }}
+                            >
+                                {cleanEvidence}
+                            </pre>
+                        </div>
+                    </div>
+                )
+            ) : (
+                /* ── Unobtrusive Empty State ── */
+                <div
+                    className="rounded-lg border border-[var(--border-subtle)]/60 bg-[var(--bg-elevated)]/15 px-3 py-1 flex items-center gap-2 text-[11px] text-[var(--text-muted)]"
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    <Terminal size={12} className="text-[var(--text-muted)] opacity-50 shrink-0" />
+                    <span className="font-medium text-[var(--text-muted)]">
+                        Observed Evidence: <span className="opacity-70">None recorded</span>
+                    </span>
+                </div>
+            )}
         </div>
     );
 }

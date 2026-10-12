@@ -549,10 +549,10 @@ export default function ScanRiskOverviewCard({
                 </div>
 
                 {/* ── Card 3: Recommended Remediation Action ──────────── */}
-                <div className="md:col-span-2 lg:col-span-4 xl:col-span-4 flex flex-col justify-between p-4.5 rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-subtle)] gap-3 shadow-2xs">
-                    <div className="flex flex-col gap-1.5 min-w-0">
-                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="md:col-span-2 lg:col-span-4 xl:col-span-4 flex flex-col justify-between p-4.5 rounded-xl bg-[var(--bg-elevated)]/40 border border-[var(--border-subtle)] gap-3.5 shadow-2xs">
+                    <div className="flex flex-col gap-2 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
                                 Recommended Action
                             </span>
                             <div className="size-6 rounded-md bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
@@ -564,15 +564,17 @@ export default function ScanRiskOverviewCard({
                             </div>
                         </div>
 
-                        <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0 leading-snug">
+                        <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0 leading-snug flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
                             {recommendedAction.hasRemediate ? (
-                                <span className="inline-flex items-center">
-                                    <span>Remediate</span>
-                                    <InfoTooltip text="Fix the problem" className="ml-1 mr-1" />
-                                    <span>{recommendedAction.titleSuffix}</span>
-                                </span>
+                                <>
+                                    <span className="inline-flex items-center gap-1 shrink-0 align-baseline">
+                                        <span>Remediate</span>
+                                        <InfoTooltip text="Fix the problem" className="" />
+                                    </span>
+                                    <span>{recommendedAction.titleSuffix.trim()}</span>
+                                </>
                             ) : (
-                                <span>{recommendedAction.titleSuffix}</span>
+                                <span>{recommendedAction.titleSuffix.trim()}</span>
                             )}
                         </h2>
 
