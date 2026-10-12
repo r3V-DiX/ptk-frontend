@@ -100,6 +100,35 @@ export default function OnboardingRootPage() {
     router,
   ]);
 
+  if (sessionQuery.isError || orgsQuery.isError) {
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center bg-[var(--bg-app)]">
+        <div className="flex flex-col items-center gap-4 max-w-sm text-center p-6 rounded-xl border border-border bg-card shadow-sm">
+          <p className="text-sm text-foreground font-medium">Unable to load onboarding session</p>
+          <p className="text-xs text-muted-foreground">
+            {sessionQuery.error?.message || orgsQuery.error?.message || 'Please verify your network connection and ensure the backend server is running.'}
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => { sessionQuery.refetch(); orgsQuery.refetch(); }}
+              className="px-3 py-1.5 text-xs font-medium bg-[var(--accent)] text-white rounded-lg hover:opacity-90 transition-opacity"
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push('/login?expired=true')}
+              className="px-3 py-1.5 text-xs font-medium border border-border text-muted-foreground rounded-lg hover:text-foreground transition-colors"
+            >
+              Return to Login
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-[var(--bg-app)]">
       <div className="flex flex-col items-center gap-3">

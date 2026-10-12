@@ -4,7 +4,7 @@ const isDev = process.env.NODE_ENV !== 'production';
 
 // Static baseline security headers applied to all responses.
 // Dynamic, nonce-based Content-Security-Policy (CSP) is generated per-request in src/middleware.ts.
-const securityHeaders = [
+export const securityHeaders = [
   {
     key: 'X-Frame-Options',
     value: 'DENY',
@@ -29,6 +29,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  poweredByHeader: false,
   compiler: {
     removeConsole: !isDev ? { exclude: ['error', 'warn'] } : false,
   },

@@ -147,13 +147,11 @@ export function useAuth(): UseAuthReturn {
 
     const refreshUser = useCallback(async () => {
         const seq = ++refreshSeq.current;
-        // When there is no V2 session or bearer token and the current route is session-free,
+        // When there is no V2 session and the current route is session-free,
         // skip the fetch call entirely.
-        // A V2 session (sessionStore identityId AND bearerToken) refreshes the profile.
-        // If there is no bearer token, GET /api/v2/auth/me is guaranteed to fail with 401.
-        const hasBearer = Boolean(sessionStore.getBearerToken());
-        const hasIdentity = Boolean(sessionStore.getIdentityId());
-        if ((!hasBearer || !hasIdentity) && isSessionFreeRoute(pathnameRef.current)) {
+        // A V2 session (identityId + sessionId, backed by HttpOnly cookie) refreshes the profile.
+        const hasSession = sessionStore.hasSession();
+        if (!hasSession && isSessionFreeRoute(pathnameRef.current)) {
             setUser(null);
             setFeatures([]);
             setError(null);

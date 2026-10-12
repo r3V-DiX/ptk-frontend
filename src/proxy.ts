@@ -62,7 +62,7 @@ function createResponseWithCsp(request: NextRequest): NextResponse {
 // MIDDLEWARE
 // ============================================
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // ── Skip middleware for Next.js internals & static files ─────────────────
@@ -82,14 +82,10 @@ const STATIC_FILE_REGEX = /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff|woff2|
 
   // ── Check session cookie ──────────────────────────────────────────────────
 
-  // r_suite_session is set by shared-service on successful OTP/Google login.
-  // ptk_v2_auth is a client-side PRESENCE marker written by sessionStore when an
-  // Auth V2 bearer session is established (applySession) and cleared on clear().
-  // It is NOT a credential — it holds no token, the API never trusts it, and it
-  // only lets the app shell load so the client can resolve the real V2 session
-  // through the bearer token (getCurrentUser, dual-mode V2-first). Real access
-  // is always enforced by the backend.
-  const sessionCookie = request.cookies.get('r_suite_session');
+  // ptk_session (PTK-005) is the HttpOnly session cookie issued by Auth V2.
+  // r_suite_session is the legacy session cookie.
+  // ptk_v2_auth is a client-side PRESENCE marker written by sessionStore.
+  const sessionCookie = request.cookies.get('ptk_session') || request.cookies.get('r_suite_session');
   const v2PresenceCookie = request.cookies.get('ptk_v2_auth');
   const hasSession = !!sessionCookie || !!v2PresenceCookie;
 
@@ -168,6 +164,8 @@ const STATIC_FILE_REGEX = /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff|woff2|
 export const config = {
   matcher: ['/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff|woff2|ttf|eot|map|json|txt|xml|pdf)$).*)'],
 };
+
+export { proxy as middleware };
 
 /**
  * HOW THIS WORKS:

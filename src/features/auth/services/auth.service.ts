@@ -259,6 +259,7 @@ class AuthService {
         sessionStore.clear();
         orgStore.clear();
         if (typeof document !== 'undefined') {
+            document.cookie = 'ptk_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
             document.cookie = 'r_suite_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
             document.cookie = 'ptk_v2_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
         }
@@ -280,6 +281,7 @@ class AuthService {
         sessionStore.clear();
         orgStore.clear();
         if (typeof document !== 'undefined') {
+            document.cookie = 'ptk_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
             document.cookie = 'r_suite_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
             document.cookie = 'ptk_v2_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
         }

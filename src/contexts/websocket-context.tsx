@@ -36,8 +36,8 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
     const token = auth.sessionToken || sessionStore.getBearerToken();
     const orgId = auth.activeOrgId || orgStore.getOrgId() || undefined;
 
-    if (auth.isAuthenticated && token) {
-      wsClient.connect(token, orgId);
+    if (auth.isAuthenticated) {
+      wsClient.connect(token || undefined, orgId);
     } else if (!auth.isLoading && !auth.isAuthenticated) {
       wsClient.disconnect();
     }

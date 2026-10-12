@@ -108,12 +108,13 @@ function readStorage(): V2SessionState {
     const localRaw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
     if (localRaw) {
       const parsed = JSON.parse(localRaw) as Partial<V2SessionState>;
-      return { ...DEFAULT_STATE, ...parsed };
+      // PTK-005: Never restore bearer_token from localStorage
+      return { ...DEFAULT_STATE, ...parsed, bearer_token: null };
     }
     const sessionRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(STORAGE_KEY) : null;
     if (sessionRaw) {
       const parsed = JSON.parse(sessionRaw) as Partial<V2SessionState>;
-      return { ...DEFAULT_STATE, ...parsed };
+      return { ...DEFAULT_STATE, ...parsed, bearer_token: null };
     }
     return { ...DEFAULT_STATE };
   } catch {
@@ -124,7 +125,11 @@ function readStorage(): V2SessionState {
 function writeStorage(state: V2SessionState): void {
   try {
     if (typeof window === 'undefined') return;
-    const serialized = JSON.stringify(state);
+    // PTK-005: Strip bearer_token before persisting to storage.
+    // Session authentication is carried by HttpOnly session cookie,
+    // and in-memory bearer_token is kept in _state only.
+    const { bearer_token: _omitted, ...safeState } = state;
+    const serialized = JSON.stringify(safeState);
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(STORAGE_KEY, serialized);
     }
@@ -146,6 +151,24 @@ function clearAllStorage(): void {
   }
 }
 
+function scrubLegacyTokens(): void {
+  try {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw && raw.includes('"bearer_token"')) {
+      const parsed = JSON.parse(raw);
+      if (parsed.bearer_token) {
+        delete parsed.bearer_token;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+      }
+    }
+  } catch {
+    // Ignore scrub errors
+  }
+}
+
+scrubLegacyTokens();
+
 let _state: V2SessionState = readStorage();
 
 if (typeof window !== 'undefined') {
@@ -153,7 +176,8 @@ if (typeof window !== 'undefined') {
     if (event.key === STORAGE_KEY) {
       if (event.newValue) {
         try {
-          _state = { ...DEFAULT_STATE, ...JSON.parse(event.newValue) };
+          const parsed = JSON.parse(event.newValue);
+          _state = { ...DEFAULT_STATE, ...parsed, bearer_token: _state.bearer_token };
         } catch {
           _state = { ...DEFAULT_STATE };
         }
