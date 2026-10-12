@@ -1,6 +1,7 @@
 // src/app/layout.tsx
 
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { ThemeProvider } from '@/lib/theme/ThemeProvider';
 import { AuthProvider } from '@/contexts/auth-context';
 import { QueryProvider } from '@/lib/query/QueryProvider';
@@ -26,7 +27,10 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const headersList = await headers();
+  const nonce = headersList.get('x-nonce') ?? undefined;
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -41,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             light is [data-theme="light"] on <html>. This script is the only
             writer of data-theme before React hydrates. */}
         <script
+          nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var t=localStorage.getItem('ptk-theme');if(t==='system'||!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}var r=document.documentElement;if(t==='light'){r.setAttribute('data-theme','light');}else{r.removeAttribute('data-theme');}}catch(e){}})();`,
           }}

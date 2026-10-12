@@ -3,6 +3,7 @@
 
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { buildCsp } from '@/lib/csp';
 
 // ============================================
 // CONFIGURATION
@@ -32,6 +33,32 @@ const PUBLIC_ROUTES = [
 const AUTH_ROUTES = ['/login', '/register', '/register/business'];
 
 // ============================================
+// HELPERS
+// ============================================
+
+/**
+ * Generates per-request cryptographic nonce and Content-Security-Policy header,
+ * passing nonce to Server Components via request header and attaching CSP to response.
+ */
+function createResponseWithCsp(request: NextRequest): NextResponse {
+  const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
+  const isDev = process.env.NODE_ENV === 'development';
+  const csp = buildCsp({ nonce, isDev });
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('content-security-policy', csp);
+
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
+  response.headers.set('Content-Security-Policy', csp);
+  return response;
+}
+
+// ============================================
 // MIDDLEWARE
 // ============================================
 
@@ -40,13 +67,15 @@ export async function middleware(request: NextRequest) {
 
   // ── Skip middleware for Next.js internals & static files ─────────────────
 
+const STATIC_FILE_REGEX = /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff|woff2|ttf|eot|map|json|txt|xml|pdf)$/i;
+
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
     pathname.startsWith('/static') ||
     pathname.startsWith('/r/') ||
-    pathname.includes('.') ||
-    pathname === '/favicon.ico'
+    pathname === '/favicon.ico' ||
+    STATIC_FILE_REGEX.test(pathname)
   ) {
     return NextResponse.next();
   }
@@ -67,7 +96,7 @@ export async function middleware(request: NextRequest) {
   // ── Callback — always allow ───────────────────────────────────────────────
 
   if (pathname === '/callback' || pathname.startsWith('/auth/callback')) {
-    return NextResponse.next();
+    return createResponseWithCsp(request);
   }
 
   // ── Root route ────────────────────────────────────────────────────────────
@@ -80,13 +109,13 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL('/dashboard', request.url));
     }
     // Not logged in → show landing page
-    return NextResponse.next();
+    return createResponseWithCsp(request);
   }
 
   // ── Marketing / tool pages — always public ────────────────────────────────
 
   if (pathname.startsWith('/tools')) {
-    return NextResponse.next();
+    return createResponseWithCsp(request);
   }
 
   // ── Auth routes (login, register) ─────────────────────────────────────────
@@ -105,7 +134,7 @@ export async function middleware(request: NextRequest) {
   // ── Explicit public routes ────────────────────────────────────────────────
 
   if (PUBLIC_ROUTES.includes(pathname)) {
-    return NextResponse.next();
+    return createResponseWithCsp(request);
   }
 
   // ── Protected routes ──────────────────────────────────────────────────────
@@ -129,7 +158,7 @@ export async function middleware(request: NextRequest) {
 
   // Has session — allow through.
   // Client-side ProtectedRoute handles role-based access.
-  return NextResponse.next();
+  return createResponseWithCsp(request);
 }
 
 // ============================================
@@ -137,7 +166,7 @@ export async function middleware(request: NextRequest) {
 // ============================================
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)',],
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff|woff2|ttf|eot|map|json|txt|xml|pdf)$).*)'],
 };
 
 /**

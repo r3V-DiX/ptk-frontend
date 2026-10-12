@@ -16,6 +16,7 @@
 // rememberMe captured on the credentials form is threaded into applySession.
 
 import { useState } from 'react';
+import Link from 'next/link';
 
 import { useAuth } from '@/contexts/auth-context';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
@@ -142,6 +143,16 @@ export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, 
               onBack={onBack}
               backLabel="Back to sign in"
             />
+
+            <div className="pt-2 text-center text-sm text-slate-600">
+              New to Pentoolkit?{' '}
+              <Link
+                href="/register"
+                className="font-semibold text-indigo-600 hover:text-indigo-700 transition-colors hover:underline"
+              >
+                Create an account
+              </Link>
+            </div>
           </AuthSection>
         </AuthPanel>
       </AuthContent>

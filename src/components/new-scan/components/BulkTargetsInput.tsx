@@ -178,7 +178,7 @@ export default function BulkTargetsInput({
             onClear();
             setUploadName(null);
           }}
-          placeholder={'api.example.com\n192.168.1.1\n10.0.0.0/24\nauth.service.internal'}
+          placeholder={'api.example.com\nPublic IP address\n45.126.253.45/24\nauth.service.internal'}
           rows={9}
           className={cn(
             'w-full rounded-xl border bg-card p-4 font-mono text-sm leading-relaxed text-text-primary outline-none shadow-sm transition-all duration-150 placeholder:text-text-muted',
