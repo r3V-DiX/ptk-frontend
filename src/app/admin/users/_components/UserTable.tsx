@@ -78,50 +78,47 @@ export function UserTable({
   const endRecord = Math.min((page + 1) * limit, total);
 
   return (
-    <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
-      <div className="overflow-x-auto">
+    <div className="rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] overflow-hidden shadow-xs">
+      <div className="w-full min-h-[280px] overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
-          <thead className="bg-[var(--bg-elevated)]/60 border-b border-[var(--border-subtle)] text-[var(--text-muted)] uppercase text-[11px] tracking-wider font-bold">
+          <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569] uppercase text-[11px] tracking-wider font-bold">
             <tr>
-              <th className="py-3.5 px-4 sm:px-5">User &amp; Identity</th>
-              <th className="py-3.5 px-4">Status</th>
-              <th className="py-3.5 px-4">Platform Role</th>
-              <th className="py-3.5 px-4">Organizations</th>
-              <th className="py-3.5 px-4">Last Activity</th>
-              <th className="py-3.5 px-4">Registered</th>
-              <th className="py-3.5 px-4 sm:px-5 text-right">Actions</th>
+              <th className="py-3.5 px-4 sm:px-6 w-[36%] min-w-[240px]">User &amp; Identity</th>
+              <th className="py-3.5 px-4 sm:px-5 w-[14%] min-w-[110px]">Status</th>
+              <th className="py-3.5 px-4 sm:px-5 hidden sm:table-cell w-[18%] min-w-[140px]">Platform Role</th>
+              <th className="py-3.5 px-3 hidden md:table-cell w-[10%] min-w-[80px] text-center">Orgs</th>
+              <th className="py-3.5 px-4 sm:px-5 hidden lg:table-cell w-[16%] min-w-[170px]">Activity &amp; Joined</th>
+              <th className="py-3.5 px-4 sm:px-6 text-right w-[6%] min-w-[70px]">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--border-subtle)]">
+          <tbody className="divide-y divide-[#E2E8F0]">
             {isLoading ? (
               // Loading Skeleton Rows
               Array.from({ length: 6 }).map((_, idx) => (
                 <tr key={`skeleton-${idx}`} className="animate-pulse">
-                  <td className="py-4 px-4 sm:px-5">
+                  <td className="py-4 px-4 sm:px-6">
                     <div className="flex items-center gap-3">
                       <div className="size-9 rounded-xl bg-[var(--bg-elevated)]" />
                       <div className="space-y-1.5">
-                        <div className="h-3.5 w-32 rounded bg-[var(--bg-elevated)]" />
-                        <div className="h-2.5 w-44 rounded bg-[var(--bg-elevated)]" />
+                        <div className="h-3.5 w-36 rounded bg-[var(--bg-elevated)]" />
+                        <div className="h-2.5 w-48 rounded bg-[var(--bg-elevated)]" />
                       </div>
                     </div>
                   </td>
-                  <td className="py-4 px-4">
+                  <td className="py-4 px-4 sm:px-5">
                     <div className="h-6 w-20 rounded-full bg-[var(--bg-elevated)]" />
                   </td>
-                  <td className="py-4 px-4">
+                  <td className="py-4 px-4 sm:px-5 hidden sm:table-cell">
                     <div className="h-6 w-28 rounded-full bg-[var(--bg-elevated)]" />
                   </td>
-                  <td className="py-4 px-4">
-                    <div className="h-5 w-12 rounded bg-[var(--bg-elevated)]" />
+                  <td className="py-4 px-3 hidden md:table-cell text-center">
+                    <div className="h-5 w-10 mx-auto rounded bg-[var(--bg-elevated)]" />
                   </td>
-                  <td className="py-4 px-4">
+                  <td className="py-4 px-4 sm:px-5 hidden lg:table-cell">
                     <div className="h-3.5 w-24 rounded bg-[var(--bg-elevated)]" />
+                    <div className="h-2.5 w-16 rounded bg-[var(--bg-elevated)]/60 mt-1" />
                   </td>
-                  <td className="py-4 px-4">
-                    <div className="h-3.5 w-20 rounded bg-[var(--bg-elevated)]" />
-                  </td>
-                  <td className="py-4 px-4 sm:px-5 text-right">
+                  <td className="py-4 px-4 sm:px-6 text-right">
                     <div className="size-8 rounded-lg bg-[var(--bg-elevated)] ml-auto" />
                   </td>
                 </tr>
@@ -129,7 +126,7 @@ export function UserTable({
             ) : error ? (
               // Error State
               <tr>
-                <td colSpan={7} className="py-14 px-6 text-center text-rose-500">
+                <td colSpan={6} className="py-14 px-6 text-center text-rose-500">
                   <AlertTriangle size={28} className="mx-auto mb-2 text-rose-500" />
                   <p className="font-bold text-sm">Failed to load platform users</p>
                   <p className="text-xs text-[var(--text-muted)] mt-1">
@@ -147,7 +144,7 @@ export function UserTable({
             ) : users.length === 0 ? (
               // Empty State
               <tr>
-                <td colSpan={7} className="py-16 px-6 text-center text-[var(--text-muted)]">
+                <td colSpan={6} className="py-16 px-6 text-center text-[var(--text-muted)]">
                   <div className="size-12 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center mx-auto mb-3 text-[var(--text-muted)] shadow-2xs">
                     <Users size={24} />
                   </div>

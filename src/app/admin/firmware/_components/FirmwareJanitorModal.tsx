@@ -1,7 +1,5 @@
-// Path: src/app/admin/firmware/_components/FirmwareJanitorModal.tsx
-'use client';
-
-import React from 'react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 
 interface FirmwareJanitorModalProps {
@@ -17,11 +15,35 @@ export function FirmwareJanitorModal({
   onConfirm,
   loading,
 }: FirmwareJanitorModalProps) {
-  if (!open) return null;
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="w-full max-w-md p-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-2xl space-y-4">
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !loading) onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, onClose, loading]);
+
+  if (!open || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Run Storage Janitor Cycle"
+      className="fixed inset-0 z-[1000] flex items-center justify-center p-4 sm:p-6 bg-slate-950/65 backdrop-blur-md animate-in fade-in duration-200"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !loading) onClose();
+      }}
+    >
+      <div className="w-full max-w-md p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-rose-500/15 text-rose-400">
             <AlertTriangle size={24} />
@@ -59,6 +81,7 @@ export function FirmwareJanitorModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

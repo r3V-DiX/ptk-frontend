@@ -3,6 +3,7 @@
 // Authoritative Pentoolkit V2 Professional High-Fidelity Confirmation Modal
 
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import {
   AlertTriangle,
@@ -88,14 +89,20 @@ export default function ConfirmDialog({
 
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !loading) onCancel();
     };
     window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handler);
+    };
   }, [open, onCancel, loading]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   const displayMessage = structuredDetails?.warningText || message;
   const displayDetail = structuredDetails?.warningSubtext || detail;
@@ -134,13 +141,13 @@ export default function ConfirmDialog({
       ? structuredDetails.whatHappensNext
       : defaultInstructions;
 
-  return (
+  return createPortal(
     <div
       role="presentation"
       onClick={() => {
         if (!loading) onCancel();
       }}
-      className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs transition-all duration-150 animate-in fade-in"
+      className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md transition-all duration-150 animate-in fade-in"
     >
       <div
         ref={trapRef as React.Ref<HTMLDivElement>}
@@ -301,6 +308,7 @@ export default function ConfirmDialog({
           <span>This action is logged for audit and security purposes.</span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

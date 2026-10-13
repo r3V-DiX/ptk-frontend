@@ -31,6 +31,7 @@ function AdminUsersPageContent() {
 
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [search, setSearch] = useState(searchParams?.get('search') || '');
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [statusFilter, setStatusFilter] = useState<string>(searchParams?.get('status') || 'all');
   const [adminOnly, setAdminOnly] = useState(searchParams?.get('is_platform_admin') === 'true');
   const [page, setPage] = useState(0);
@@ -45,6 +46,15 @@ function AdminUsersPageContent() {
     router.replace(query ? `${pathname}?${query}` : pathname);
   };
 
+  // Debounce search input by 300ms
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      updateUrlParams(search, statusFilter, adminOnly);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   // Real global platform counters
   const { data: overview, refetch: refetchOverview, dataUpdatedAt: overviewUpdatedAt } = usePlatformOverview();
 
@@ -57,7 +67,7 @@ function AdminUsersPageContent() {
     isRefetching,
     dataUpdatedAt: usersUpdatedAt,
   } = usePlatformUsers({
-    search: search.trim() || undefined,
+    search: debouncedSearch.trim() || undefined,
     status: statusFilter !== 'all' ? statusFilter : undefined,
     is_platform_admin: adminOnly ? true : undefined,
     limit,
@@ -137,6 +147,7 @@ function AdminUsersPageContent() {
 
   const handleClearFilters = () => {
     setSearch('');
+    setDebouncedSearch('');
     setStatusFilter('all');
     setAdminOnly(false);
     setPage(0);
@@ -172,7 +183,14 @@ function AdminUsersPageContent() {
       />
 
       {/* ── 2. Directory Governance Notice Area ───────────────────────────── */}
-      <UserSecurityAlertBanner suspendedCount={globalSuspendedUsers} />
+      <UserSecurityAlertBanner
+        suspendedCount={globalSuspendedUsers}
+        onFilterSuspended={() => {
+          setStatusFilter('SUSPENDED');
+          updateUrlParams(search, 'SUSPENDED', adminOnly);
+          setPage(0);
+        }}
+      />
 
       {/* ── 3. Four Bold KPI Telemetry Cards ─────────────────────────────── */}
       <UserKpiCards
@@ -198,7 +216,6 @@ function AdminUsersPageContent() {
         totalUsers={total}
         onSearchChange={(val) => {
           setSearch(val);
-          updateUrlParams(val, statusFilter, adminOnly);
           setPage(0);
         }}
         onStatusFilterChange={(val) => {
@@ -247,8 +264,8 @@ export default function AdminUsersPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-8 text-center text-sm text-[var(--text-muted)] flex items-center justify-center gap-2">
-          <RefreshCw size={16} className="animate-spin text-indigo-500" />
+        <div className="p-8 text-center text-sm text-[#64748B] flex items-center justify-center gap-2">
+          <RefreshCw size={16} className="animate-spin text-[#5B4BDB]" />
           <span>Loading platform users directory…</span>
         </div>
       }

@@ -371,15 +371,15 @@
 }
 
 .sh-nav-link--active {
-  background:  #4F46E5;
+  background:  #5B4BDB;
   color:       #FFFFFF;
   font-weight: 700;
-  border:      1px solid #4338CA;
-  box-shadow:  0 1px 3px rgba(79, 70, 229, 0.3);
+  border:      1px solid #4938C6;
+  box-shadow:  0 1px 3px rgba(91, 75, 219, 0.35);
 }
 
 .sh-nav-link--active:hover {
-  background: #4338CA;
+  background: #4938C6;
   color:      #FFFFFF;
 }
 
