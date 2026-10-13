@@ -9,7 +9,7 @@ export type ReportStatus = 'QUEUED' | 'RUNNING' | 'READY' | 'FAILED' | 'BLOCKED'
 
 export type ReportFormat = 'html' | 'pdf' | 'csv' | 'json' | 'docx';
 
-export type ReportTemplate = 'technical' | 'executive_summary' | 'compliance';
+export type ReportTemplate = 'technical_v2' | 'technical' | 'executive_summary' | 'compliance';
 
 export type ReportSeverityFilter = 'all' | 'critical' | 'high' | 'medium' | 'low' | 'info';
 

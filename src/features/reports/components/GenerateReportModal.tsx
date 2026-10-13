@@ -59,7 +59,7 @@ export function GenerateReportModal({
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
 
   // Deliverable options
-  const [selectedTemplate, setSelectedTemplate] = useState<ReportTemplate>('technical');
+  const [selectedTemplate, setSelectedTemplate] = useState<ReportTemplate>('technical_v2');
   const [clientName, setClientName] = useState<string>('');
   const [includeExecSummary, setIncludeExecSummary] = useState(true);
   const [includeRemediation, setIncludeRemediation] = useState(true);

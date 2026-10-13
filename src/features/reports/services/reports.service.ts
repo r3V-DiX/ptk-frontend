@@ -194,6 +194,80 @@ function _urlMatchesFormat(url: string, format: string): boolean {
   }
 }
 
+/**
+ * Sanitize target domain and generate canonical report filename.
+ * Pattern: pentoolkit-{sanitized_domain}-technical-assessment-{date}.{ext}
+ */
+export function sanitizeReportFilename(
+  target?: string | null,
+  format: string = 'html',
+  dateStr?: string | null,
+  scanId?: string | null
+): string {
+  const cleanFormat = (format || 'html').toLowerCase().replace(/^\./, '').replace(/[^a-z0-9]/g, '') || 'html';
+
+  let cleanDomain = '';
+  if (target && typeof target === 'string') {
+    let raw = target.trim();
+    if (raw.includes('://')) {
+      try {
+        const u = new URL(raw);
+        raw = u.hostname || u.host || raw;
+      } catch {
+        raw = raw.replace(/^[a-z]+:\/\//i, '').replace(/[:/?#].*$/, '');
+      }
+    } else {
+      raw = raw.replace(/:\d+(?:[/?#].*)?$/, '');
+      if (raw.includes('/')) {
+        const parts = raw.split('/');
+        if (parts[0].includes('.') && !parts[0].includes('..')) {
+          raw = parts[0];
+        }
+      }
+    }
+    raw = raw.toLowerCase();
+    cleanDomain = raw.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (cleanDomain.length > 80) {
+      cleanDomain = cleanDomain.slice(0, 80).replace(/-+$/, '');
+    }
+  }
+  if (!cleanDomain) {
+    cleanDomain = scanId && scanId.length >= 8 ? `scan-${scanId.slice(-8).replace(/[^a-z0-9]+/g, '-')}` : 'target';
+  }
+
+  let validDate = '';
+  if (dateStr && typeof dateStr === 'string') {
+    const match = dateStr.match(/^\d{4}-\d{2}-\d{2}/);
+    if (match) validDate = match[0];
+  }
+  if (!validDate) {
+    validDate = new Date().toISOString().slice(0, 10);
+  }
+
+  return `pentoolkit-${cleanDomain}-technical-assessment-${validDate}.${cleanFormat}`;
+}
+
+export function parseFilenameFromDisposition(disposition?: string, fallback = ''): string {
+  if (!disposition) return fallback;
+  const utf8Match = disposition.match(/filename\*=(?:UTF-8|utf-8)''([^;\s]+)/i);
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1]);
+    } catch {
+      // fallback
+    }
+  }
+  const quotedMatch = disposition.match(/filename="([^"]+)"/i);
+  if (quotedMatch?.[1]) {
+    return quotedMatch[1].trim();
+  }
+  const unquotedMatch = disposition.match(/filename=([^;\s]+)/i);
+  if (unquotedMatch?.[1]) {
+    return unquotedMatch[1].trim();
+  }
+  return fallback;
+}
+
 async function _downloadBlobAndSave(scanId: string, format: ReportFormat, filename: string): Promise<void> {
   let res;
   try {
@@ -210,9 +284,11 @@ async function _downloadBlobAndSave(scanId: string, format: ReportFormat, filena
     throw new Error('Download failed: server did not return a response');
   }
 
-  const disposition = res.headers['content-disposition'] ?? '';
-  const match = disposition.match(/filename="?([^";\s]+)"?/);
-  const resolvedFilename = match ? match[1] : filename;
+  const disposition =
+    (typeof res.headers?.get === 'function' ? res.headers.get('content-disposition') : null) ||
+    res.headers?.['content-disposition'] ||
+    '';
+  const resolvedFilename = parseFilenameFromDisposition(disposition, filename);
   _triggerDownload(res.data, resolvedFilename, res.headers['content-type']);
 }
 
@@ -223,7 +299,9 @@ async function _downloadBlobAndSave(scanId: string, format: ReportFormat, filena
 export async function downloadReport(
   scanId: string,
   format: ReportFormat,
-  reportUrl?: string | null
+  reportUrl?: string | null,
+  target?: string | null,
+  date?: string | null
 ): Promise<void> {
   if (scanId?.startsWith('bulk_') || scanId?.startsWith('bulk:')) {
     const cleanId = scanId.replace(/^bulk:/, '');
@@ -231,7 +309,7 @@ export async function downloadReport(
     return downloadBulkReport(cleanId, bulkFmt);
   }
 
-  const filename = `report_${scanId.slice(-8)}.${format}`;
+  let filename = sanitizeReportFilename(target, format, date, scanId);
 
   // 1. If a ready report URL matching the exact format is already passed in
   if (
@@ -257,6 +335,9 @@ export async function downloadReport(
   // 3. For HTML / PDF / DOCX: Check if already ready in the specific format
   try {
     const initialStatus = await getReportStatus(scanId, format);
+    if ((initialStatus as any)?.filename) {
+      filename = (initialStatus as any).filename;
+    }
     if (initialStatus.has_report && initialStatus.report_url && _urlMatchesFormat(initialStatus.report_url, format)) {
       if (initialStatus.report_url.startsWith('http://') || initialStatus.report_url.startsWith('https://')) {
         _triggerDirectUrlDownload(initialStatus.report_url, filename);
@@ -271,6 +352,9 @@ export async function downloadReport(
 
   // Trigger or reuse queue job for the specified format
   const genData = await generateReport(scanId, format);
+  if ((genData as any)?.filename) {
+    filename = (genData as any).filename;
+  }
   if (genData.report_url && genData.status === 'READY' && _urlMatchesFormat(genData.report_url, format)) {
     if (genData.report_url.startsWith('http://') || genData.report_url.startsWith('https://')) {
       _triggerDirectUrlDownload(genData.report_url, filename);
@@ -288,6 +372,9 @@ export async function downloadReport(
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
     try {
       const pollStatus = await getReportStatus(scanId, format);
+      if ((pollStatus as any)?.filename) {
+        filename = (pollStatus as any).filename;
+      }
       const s = (pollStatus.status || '').toUpperCase();
       if (s === 'READY' && pollStatus.report_url && _urlMatchesFormat(pollStatus.report_url, format)) {
         if (pollStatus.report_url.startsWith('http://') || pollStatus.report_url.startsWith('https://')) {

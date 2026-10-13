@@ -153,7 +153,13 @@ export default function ReportsPage() {
     const key = `${scanId}-${format}`;
     setDownloading((prev) => ({ ...prev, [key]: true }));
     try {
-      await downloadReport(scanId, format);
+      const item = reports.find((r) => r.scan_id === scanId);
+      const target = item?.target?.display_name;
+      const date =
+        item?.latest_ready_report?.completed_at ||
+        item?.report?.completed_at ||
+        item?.report?.created_at;
+      await downloadReport(scanId, format, null, target, date);
       success(`${format.toUpperCase()} report downloaded`);
     } catch (err: unknown) {
       toastError(extractApiError(err, 'Failed to download report deliverable. Please try again.'));

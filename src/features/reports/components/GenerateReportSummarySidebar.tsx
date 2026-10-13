@@ -30,7 +30,7 @@ const FORMAT_META: Record<ReportFormat, { label: string; icon: React.ElementType
 export function GenerateReportSummarySidebar({
   selectedScan,
   selectedFormat,
-  selectedTemplate = 'technical',
+  selectedTemplate = 'technical_v2',
   selectedSeverity = 'All',
   includeEvidence = true,
   clientName,

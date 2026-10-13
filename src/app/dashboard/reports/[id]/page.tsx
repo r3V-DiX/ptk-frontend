@@ -74,7 +74,13 @@ export default function ReportDetailPage() {
     const key = `${sid}-${format}`;
     setDownloading((prev) => ({ ...prev, [key]: true }));
     try {
-      await downloadReport(sid, format, report?.report_url);
+      await downloadReport(
+        sid,
+        format,
+        report?.report_url,
+        report?.target,
+        report?.completed_at || report?.created_at
+      );
       success(`${format.toUpperCase()} report downloaded`);
     } catch (err: unknown) {
       const errObj = err as { message?: string; error?: { detail?: string } };

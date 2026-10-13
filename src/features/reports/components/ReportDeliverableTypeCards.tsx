@@ -33,7 +33,7 @@ export const DELIVERABLE_CARDS: DeliverableCardOption[] = [
     highlights: ['Strategic risk score', 'Critical vulnerability counts', 'Resource allocation priority'],
   },
   {
-    key: 'technical',
+    key: 'technical_v2',
     title: 'Technical Assessment',
     audience: 'DevOps & Security Engineers',
     badge: 'Recommended',
