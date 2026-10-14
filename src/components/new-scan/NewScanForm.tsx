@@ -205,7 +205,10 @@ export default function NewScanForm() {
       const filteredOptions = getFilteredOptions();
       const currentPreset = presetOverride ?? scanPreset;
 
-      if (mode === 'single') {
+      const targetList = targets.split('\n').map((t) => t.trim()).filter(Boolean);
+      const isBulk = mode === 'bulk' || (mode !== 'schedule' && targetList.length > 1);
+
+      if (mode === 'single' && !isBulk) {
         if (targetId && currentPreset !== 'adaptive') {
           const body: Record<string, unknown> = {
             preset: currentPreset === 'custom' ? 'custom' : currentPreset,
@@ -234,8 +237,7 @@ export default function NewScanForm() {
         return;
       }
 
-      if (mode === 'bulk') {
-        const targetList = targets.split('\n').map((t) => t.trim()).filter(Boolean);
+      if (isBulk) {
         const toolsToUse = isCustomPreset
           ? toolsState.selectedTools
           : resolvePresetTools(currentPreset);
@@ -332,15 +334,17 @@ export default function NewScanForm() {
         return;
       }
 
-      if (mode === 'bulk' || currentTargetList.length > 1) {
-        if (mode === 'bulk' && currentTargetList.length < 2) {
+      const isBulk = mode !== 'schedule' && (mode === 'bulk' || currentTargetList.length > 1);
+
+      if (isBulk) {
+        if (currentTargetList.length < 2) {
           setTargetError(
             'Multiple (Bulk) scan mode requires at least 2 targets. Please enter 2 or more targets (one per line) or switch to Single target mode.'
           );
           return;
         }
 
-        if (mode === 'bulk' && currentTargetList.length > 500) {
+        if (currentTargetList.length > 500) {
           setTargetError(
             `Maximum 500 targets allowed per bulk scan (${currentTargetList.length} provided). Please reduce the target count before continuing.`
           );
@@ -363,6 +367,10 @@ export default function NewScanForm() {
           }
           return;
         }
+
+        setMode('bulk');
+      } else if (mode !== 'schedule') {
+        setMode('single');
       }
 
       setTargetError(null);
@@ -537,6 +545,11 @@ export default function NewScanForm() {
               setTargetId(id);
             }}
             onSubmit={handleNext}
+            onScopeModeChange={(newScope) => {
+              if (mode !== 'schedule') {
+                setMode(newScope === 'multiple' ? 'bulk' : 'single');
+              }
+            }}
           />
         )}
 

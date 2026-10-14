@@ -182,7 +182,8 @@ export function ReviewPanel({
     ? `${targetCount} targets (${targetList.slice(0, 3).join(', ')}${targetList.length > 3 ? ` +${targetList.length - 3} more` : ''})`
     : target.trim() || 'No target provided';
 
-  const executionModeLabel = mode === 'bulk'
+  const isBulk = mode === 'bulk' || (mode !== 'schedule' && isMulti);
+  const executionModeLabel = isBulk
     ? 'Bulk Manifest'
     : mode === 'schedule'
     ? (isMulti ? 'Scheduled Bulk Scan' : 'Scheduled Recurring')

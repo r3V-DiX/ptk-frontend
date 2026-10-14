@@ -48,6 +48,7 @@ interface TargetStepProps {
   clearError: () => void;
   onTargetSelect?: (host: string, id: string) => void;
   onSubmit?: (overrideTarget?: string) => void;
+  onScopeModeChange?: (scopeMode: 'single' | 'multiple') => void;
 }
 
 export function classifyTarget(raw: string): { type: TargetType; label: string; isValid: boolean } | null {
@@ -86,6 +87,7 @@ export default function TargetStep({
   clearError,
   onTargetSelect,
   onSubmit,
+  onScopeModeChange,
 }: TargetStepProps) {
   const isMultiInitial = mode === 'bulk' || (targets.includes('\n') && targets.split('\n').filter(Boolean).length > 1);
   const [scopeMode, setScopeMode] = useState<'single' | 'multiple'>(isMultiInitial ? 'multiple' : 'single');
@@ -104,8 +106,10 @@ export default function TargetStep({
   useEffect(() => {
     if (mode === 'bulk') {
       setScopeMode('multiple');
+    } else if (mode === 'single' && !targets.includes('\n')) {
+      setScopeMode('single');
     }
-  }, [mode]);
+  }, [mode, targets]);
 
   // Load existing assets for instant search matching
   useEffect(() => {
@@ -186,6 +190,7 @@ export default function TargetStep({
       setTarget(lines[0]);
       setInputValue(lines[0]);
       setScopeMode('multiple');
+      onScopeModeChange?.('multiple');
       clearError();
     };
     reader.readAsText(file);
@@ -250,7 +255,10 @@ export default function TargetStep({
             <div className="flex items-center gap-1 p-1 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]">
               <button
                 type="button"
-                onClick={() => setScopeMode('single')}
+                onClick={() => {
+                  setScopeMode('single');
+                  onScopeModeChange?.('single');
+                }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   scopeMode === 'single'
                     ? 'bg-[var(--accent-primary)] text-white shadow-2xs'
@@ -262,7 +270,10 @@ export default function TargetStep({
               </button>
               <button
                 type="button"
-                onClick={() => setScopeMode('multiple')}
+                onClick={() => {
+                  setScopeMode('multiple');
+                  onScopeModeChange?.('multiple');
+                }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   scopeMode === 'multiple'
                     ? 'bg-[var(--accent-primary)] text-white shadow-2xs'
