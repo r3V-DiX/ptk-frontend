@@ -144,26 +144,23 @@ export const bulkScansAPI = {
 
     /**
      * Trigger file download in browser for exported report.
+     * All formats (including PDF) are fetched as a blob and saved via an
+     * anchor's `download` attribute — same pattern as the single-scan
+     * report download flow — so the file downloads instead of opening in
+     * a new tab.
      */
     async downloadExport(id: string, format: 'pdf' | 'csv' | 'json' | 'html'): Promise<void> {
-        const isBinary = format === 'csv' || format === 'html' || format === 'json';
         const res = await ptkClient.get(API.BULK_SCANS.EXPORT(id, format), {
-            responseType: isBinary ? 'blob' : undefined,
+            responseType: 'blob',
             timeout: 120_000,
         });
-
-        if (format === 'pdf') {
-            const url = typeof res.data === 'string' ? res.data : res.data?.data?.url ?? res.data?.url ?? null;
-            if (url) {
-                window.open(url, '_blank', 'noopener');
-                return;
-            }
-        }
 
         const disposition = res.headers?.['content-disposition'] ?? '';
         const match = disposition.match(/filename="?([^";\s]+)"?/);
         const filename = match ? match[1] : `bulk_${id.slice(-8)}_export.${format}`;
-        const contentType = res.headers?.['content-type'] ?? (format === 'html' ? 'text/html' : format === 'csv' ? 'text/csv' : 'application/json');
+        const contentType =
+            res.headers?.['content-type'] ??
+            (format === 'pdf' ? 'application/pdf' : format === 'html' ? 'text/html' : format === 'csv' ? 'text/csv' : 'application/json');
 
         const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: contentType });
         const objUrl = window.URL.createObjectURL(blob);
