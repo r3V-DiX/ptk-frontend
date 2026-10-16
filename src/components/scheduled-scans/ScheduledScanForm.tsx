@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft, Loader2, Clock, ArrowRight, ArrowLeft, Play, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import type { CreateScheduledScanPayload, UpdateScheduledScanPayload } from '@/features/scheduled-scans/types';
+import { targetsService, type ApiTarget } from '@/features/targets/services/targets.service';
 import { useAuth } from '@/contexts/auth-context';
 import { getTool, getToolDefaults } from '@/lib/config/tools';
 import { describeLocal } from './CronPreview';
@@ -80,15 +81,49 @@ function ScheduledScanFormContent({ existing }: Props) {
 
   const [step, setStep] = useState<StepId>(initStep);
   const [visitedMax, setVisitedMax] = useState<StepId>(isEdit ? 3 : initStep);
-  const [targetMode, setTargetMode] = useState<'single' | 'bulk'>(
-    (existing as any)?.targets && (existing as any).targets.length > 0 ? 'bulk' : 'single'
+  const [targetMode, setTargetMode] = useState<'single' | 'bulk' | 'group'>(
+    existing?.target_group_id
+      ? 'group'
+      : (existing as any)?.targets && (existing as any).targets.length > 0
+      ? 'bulk'
+      : 'single'
   );
+  const [targetGroupId, setTargetGroupId] = useState<string | null>(existing?.target_group_id ?? null);
+  const [targetGroups, setTargetGroups] = useState<ApiTarget[]>([]);
+  const [loadingGroups, setLoadingGroups] = useState(false);
   const [label, setLabel] = useState(existing?.label ?? '');
   const [target, setTarget] = useState(existing?.target ?? paramTarget);
   const [bulkTargets, setBulkTargets] = useState(
     (existing as any)?.targets ? (existing as any).targets.join('\n') : ''
   );
   const [targetError, setTargetError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const fetchGroups = async () => {
+      setLoadingGroups(true);
+      try {
+        const res = await targetsService.list({ is_group: true, limit: 100 });
+        if (mounted) {
+          setTargetGroups(res.items || []);
+        }
+      } catch (e) {
+        console.warn('Failed to load target groups for schedule form:', e);
+      } finally {
+        if (mounted) setLoadingGroups(false);
+      }
+    };
+    fetchGroups();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const selectedGroup = useMemo(
+    () => targetGroups.find((g) => g.id === targetGroupId),
+    [targetGroups, targetGroupId]
+  );
+  const selectedGroupName = selectedGroup?.name || selectedGroup?.host || (targetGroupId ?? null);
   const [selectedPreset, setPreset] = useState(initPreset);
   const [customCron, setCustomCron] = useState(
     initPreset === 'custom' ? existing?.cron_expression ?? '' : ''
@@ -144,13 +179,18 @@ function ScheduledScanFormContent({ existing }: Props) {
           setTargetError('Target domain or IP address is required');
           return;
         }
-      } else {
+      } else if (targetMode === 'bulk') {
         if (parsedBulkList.length === 0) {
           setTargetError('At least one valid target is required');
           return;
         }
         if (parsedBulkList.length > 500) {
           setTargetError('Maximum 500 targets allowed per schedule');
+          return;
+        }
+      } else {
+        if (!targetGroupId) {
+          setTargetError('Please select a target group for this schedule');
           return;
         }
       }
@@ -228,10 +268,12 @@ function ScheduledScanFormContent({ existing }: Props) {
         .filter((e: string) => e.includes('@') && e.includes('.'));
 
       const isBulk = targetMode === 'bulk';
+      const isGroup = targetMode === 'group';
       const payload: CreateScheduledScanPayload = {
         label: label.trim() || null,
-        target: isBulk ? null : target.trim(),
+        target: (isBulk || isGroup) ? null : target.trim(),
         targets: isBulk ? parsedBulkList : null,
+        target_group_id: isGroup ? targetGroupId : null,
         tools: selectedTools,
         notify_on_complete: notifyComplete,
         notify_on_failure: notifyFail,
@@ -256,7 +298,13 @@ function ScheduledScanFormContent({ existing }: Props) {
   };
 
   const nextDisabled =
-    (step === 0 && (targetMode === 'single' ? !target.trim() : parsedBulkList.length === 0)) ||
+    (step === 0 && (
+      targetMode === 'single'
+        ? !target.trim()
+        : targetMode === 'bulk'
+        ? parsedBulkList.length === 0
+        : !targetGroupId
+    )) ||
     (step === 1 && !activeCron.trim()) ||
     (step === 2 && selectedTools.length === 0) ||
     (step === 3 && loading);
@@ -334,6 +382,10 @@ function ScheduledScanFormContent({ existing }: Props) {
             setTarget={setTarget}
             bulkTargets={bulkTargets}
             setBulkTargets={setBulkTargets}
+            targetGroupId={targetGroupId}
+            setTargetGroupId={setTargetGroupId}
+            targetGroups={targetGroups}
+            loadingGroups={loadingGroups}
             error={targetError}
             setError={setTargetError}
           />
@@ -361,6 +413,7 @@ function ScheduledScanFormContent({ existing }: Props) {
             target={target}
             targetMode={targetMode}
             targetCount={parsedBulkList.length}
+            targetGroupName={selectedGroupName}
             label={label}
             activeCron={activeCron}
             selectedTools={selectedTools}
@@ -388,7 +441,7 @@ function ScheduledScanFormContent({ existing }: Props) {
         {/* Central Contextual Status Badge */}
         <div className="hidden md:flex items-center gap-2 text-xs">
           {step === 0 ? (
-            target || parsedBulkList.length > 0 ? (
+            target || parsedBulkList.length > 0 || targetGroupId ? (
               <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
                 <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 <span>
@@ -396,6 +449,8 @@ function ScheduledScanFormContent({ existing }: Props) {
                   <strong className="font-mono text-[var(--text-primary)]">
                     {targetMode === 'bulk'
                       ? `${parsedBulkList.length} targets`
+                      : targetMode === 'group'
+                      ? (selectedGroupName || 'Target Group')
                       : target}
                   </strong>
                 </span>

@@ -8,8 +8,9 @@ import { cn } from '@/lib/cn';
 
 interface Props {
   target: string;
-  targetMode?: 'single' | 'bulk';
+  targetMode?: 'single' | 'bulk' | 'group';
   targetCount?: number;
+  targetGroupName?: string | null;
   label: string;
   activeCron: string;
   selectedTools: string[];
@@ -27,6 +28,7 @@ export default function ScheduleReviewStep({
   target,
   targetMode,
   targetCount,
+  targetGroupName,
   label,
   activeCron,
   selectedTools,
@@ -170,6 +172,8 @@ export default function ScheduleReviewStep({
               <span className="font-mono text-sm font-bold text-[var(--text-primary)] block truncate">
                 {targetMode === 'bulk'
                   ? `${targetCount ?? 0} Bulk Targets Registered`
+                  : targetMode === 'group'
+                  ? `Target Group: ${targetGroupName || 'Group Scope'}`
                   : target || 'No target specified'}
               </span>
             </div>

@@ -1,18 +1,25 @@
 'use client';
 
 import React, { useRef, useEffect, useMemo } from 'react';
-import { AlertCircle, Globe, Layers, Tag } from 'lucide-react';
+import { AlertCircle, Globe, Layers, Tag, FolderGit2, Loader2, Check } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import type { ApiTarget } from '@/features/targets/services/targets.service';
+
+export type TargetMode = 'single' | 'bulk' | 'group';
 
 interface Props {
-  targetMode: 'single' | 'bulk';
-  setTargetMode: (m: 'single' | 'bulk') => void;
+  targetMode: TargetMode;
+  setTargetMode: (m: TargetMode) => void;
   label: string;
   setLabel: (v: string) => void;
   target: string;
   setTarget: (v: string) => void;
   bulkTargets: string;
   setBulkTargets: (v: string) => void;
+  targetGroupId?: string | null;
+  setTargetGroupId?: (v: string | null) => void;
+  targetGroups?: ApiTarget[];
+  loadingGroups?: boolean;
   error: string | null;
   setError: (v: string | null) => void;
 }
@@ -54,6 +61,10 @@ export default function ScheduleTargetStep({
   setTarget,
   bulkTargets,
   setBulkTargets,
+  targetGroupId,
+  setTargetGroupId,
+  targetGroups = [],
+  loadingGroups = false,
   error,
   setError,
 }: Props) {
@@ -63,7 +74,7 @@ export default function ScheduleTargetStep({
   useEffect(() => {
     if (targetMode === 'single') {
       singleInputRef.current?.focus();
-    } else {
+    } else if (targetMode === 'bulk') {
       bulkTextareaRef.current?.focus();
     }
   }, [targetMode]);
@@ -99,7 +110,7 @@ export default function ScheduleTargetStep({
     if (targetMode === 'single') {
       setTarget('api.example.com');
       setError(null);
-    } else {
+    } else if (targetMode === 'bulk') {
       setBulkTargets('api.example.com\nauth.example.com\nportal.example.com\n192.168.1.0/24');
       setError(null);
     }
@@ -120,12 +131,12 @@ export default function ScheduleTargetStep({
             Which target(s) to schedule?
           </h2>
           <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5 mb-0 leading-relaxed">
-            Configure automated recurring scans for a single host or bulk targets (100+ subdomains &amp; domains).
+            Configure automated recurring scans for a single host, ad-hoc bulk targets, or predefined Target Groups.
           </p>
         </div>
 
         {/* ── Mode Selector Cards ────────────────────────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <button
             type="button"
             onClick={() => {
@@ -133,7 +144,7 @@ export default function ScheduleTargetStep({
               setError(null);
             }}
             className={cn(
-              'group flex items-start gap-4 p-4 sm:p-4.5 rounded-xl border text-left transition-all cursor-pointer',
+              'group flex items-start gap-3.5 p-4 rounded-xl border text-left transition-all cursor-pointer',
               targetMode === 'single'
                 ? 'border-indigo-500 bg-indigo-500/5 ring-1 ring-indigo-500/20 shadow-xs'
                 : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
@@ -141,23 +152,23 @@ export default function ScheduleTargetStep({
           >
             <div
               className={cn(
-                'size-10 rounded-xl flex items-center justify-center shrink-0 transition-colors',
+                'size-9 rounded-xl flex items-center justify-center shrink-0 transition-colors',
                 targetMode === 'single'
                   ? 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20'
                   : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-default)]'
               )}
             >
-              <Globe size={18} strokeWidth={2.2} />
+              <Globe size={16} strokeWidth={2.2} />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-[var(--text-primary)]">Single Target</span>
+                <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">Single Target</span>
                 {targetMode === 'single' && (
                   <span className="size-2 rounded-full bg-indigo-500" />
                 )}
               </div>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0 leading-normal">
-                Single domain, IP address, or API URL
+              <p className="text-[11px] text-[var(--text-muted)] mt-0.5 m-0 leading-normal">
+                Single domain, IP, or URL
               </p>
             </div>
           </button>
@@ -169,7 +180,7 @@ export default function ScheduleTargetStep({
               setError(null);
             }}
             className={cn(
-              'group flex items-start gap-4 p-4 sm:p-4.5 rounded-xl border text-left transition-all cursor-pointer',
+              'group flex items-start gap-3.5 p-4 rounded-xl border text-left transition-all cursor-pointer',
               targetMode === 'bulk'
                 ? 'border-indigo-500 bg-indigo-500/5 ring-1 ring-indigo-500/20 shadow-xs'
                 : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
@@ -177,23 +188,59 @@ export default function ScheduleTargetStep({
           >
             <div
               className={cn(
-                'size-10 rounded-xl flex items-center justify-center shrink-0 transition-colors',
+                'size-9 rounded-xl flex items-center justify-center shrink-0 transition-colors',
                 targetMode === 'bulk'
                   ? 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20'
                   : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-default)]'
               )}
             >
-              <Layers size={18} strokeWidth={2.2} />
+              <Layers size={16} strokeWidth={2.2} />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-[var(--text-primary)]">Bulk Targets (100+)</span>
+                <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">Bulk Targets</span>
                 {targetMode === 'bulk' && (
                   <span className="size-2 rounded-full bg-indigo-500" />
                 )}
               </div>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0 leading-normal">
-                Scan multiple subdomains &amp; CIDRs
+              <p className="text-[11px] text-[var(--text-muted)] mt-0.5 m-0 leading-normal">
+                Ad-hoc list of hosts &amp; CIDRs
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setTargetMode('group');
+              setError(null);
+            }}
+            className={cn(
+              'group flex items-start gap-3.5 p-4 rounded-xl border text-left transition-all cursor-pointer',
+              targetMode === 'group'
+                ? 'border-indigo-500 bg-indigo-500/5 ring-1 ring-indigo-500/20 shadow-xs'
+                : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
+            )}
+          >
+            <div
+              className={cn(
+                'size-9 rounded-xl flex items-center justify-center shrink-0 transition-colors',
+                targetMode === 'group'
+                  ? 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20'
+                  : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-default)]'
+              )}
+            >
+              <FolderGit2 size={16} strokeWidth={2.2} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between">
+                <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">Target Group</span>
+                {targetMode === 'group' && (
+                  <span className="size-2 rounded-full bg-indigo-500" />
+                )}
+              </div>
+              <p className="text-[11px] text-[var(--text-muted)] mt-0.5 m-0 leading-normal">
+                Predefined scope inventory
               </p>
             </div>
           </button>
@@ -254,7 +301,7 @@ export default function ScheduleTargetStep({
               </button>
             </div>
           </div>
-        ) : (
+        ) : targetMode === 'bulk' ? (
           /* ── Bulk Targets Textarea ─────────────────────────────────── */
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
@@ -302,6 +349,76 @@ export default function ScheduleTargetStep({
               One host, domain, or CIDR per line. Up to 500 targets allowed per automated schedule.
             </p>
           </div>
+        ) : (
+          /* ── Target Group Selector ───────────────────────────────── */
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                <FolderGit2 size={13} className="text-indigo-500" />
+                <span>Select Target Scope Group</span>
+              </label>
+              {targetGroups && targetGroups.length > 0 && (
+                <span className="text-xs font-mono text-[var(--text-muted)]">
+                  {targetGroups.length} available {targetGroups.length === 1 ? 'group' : 'groups'}
+                </span>
+              )}
+            </div>
+
+            {loadingGroups ? (
+              <div className="p-8 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] flex flex-col items-center justify-center gap-2 text-[var(--text-muted)]">
+                <Loader2 size={18} className="animate-spin text-indigo-500" />
+                <span className="text-xs font-medium">Loading target groups…</span>
+              </div>
+            ) : !targetGroups || targetGroups.length === 0 ? (
+              <div className="p-6 rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-elevated)] text-center space-y-2">
+                <p className="text-xs text-[var(--text-muted)] m-0">
+                  No target groups found in this workspace. Create target groups in the Targets inventory to schedule sweeps against them.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1">
+                {targetGroups.map((g) => {
+                  const isSelected = targetGroupId === g.id;
+                  const groupTitle = g.name || g.host;
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => {
+                        setTargetGroupId?.(g.id);
+                        setError(null);
+                      }}
+                      className={cn(
+                        'flex items-center justify-between p-3.5 rounded-xl border text-left transition-all cursor-pointer',
+                        isSelected
+                          ? 'border-indigo-500 bg-indigo-500/10 ring-1 ring-indigo-500/30'
+                          : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
+                      )}
+                    >
+                      <div className="min-w-0 flex-1 pr-2">
+                        <div className="text-xs font-bold text-[var(--text-primary)] truncate">
+                          {groupTitle}
+                        </div>
+                        <div className="text-[11px] font-mono text-[var(--text-muted)] truncate mt-0.5">
+                          {g.host}
+                        </div>
+                      </div>
+                      <div className="shrink-0 flex items-center gap-1.5">
+                        {isSelected && (
+                          <span className="size-5 rounded-full bg-indigo-500 text-white flex items-center justify-center">
+                            <Check size={12} strokeWidth={3} />
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <p className="text-xs text-[var(--text-muted)] m-0">
+              Scans scheduled on a target group automatically evaluate all active member targets during execution.
+            </p>
+          </div>
         )}
 
         {/* ── Error Banner ──────────────────────────────────────────── */}
@@ -330,6 +447,8 @@ export default function ScheduleTargetStep({
             placeholder={
               targetMode === 'bulk'
                 ? 'e.g. Weekly Production Subdomains Audit (Fleet A)'
+                : targetMode === 'group'
+                ? 'e.g. Target Group Recurring Audit'
                 : 'e.g. Production API Gateway Nightly Sweep'
             }
             className="w-full px-4 py-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all shadow-2xs"

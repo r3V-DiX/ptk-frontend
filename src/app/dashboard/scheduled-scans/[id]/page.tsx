@@ -195,8 +195,11 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
       }
     } catch (err: unknown) {
       const message =
-        (err as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message ||
-        (err as { message?: string })?.message ||
+        (err as any)?.response?.data?.error?.detail ??
+        (err as any)?.response?.data?.detail ??
+        (err as any)?.response?.data?.message ??
+        (err as any)?.error?.message ??
+        (err instanceof Error ? err.message : null) ??
         'Failed to trigger scan.';
       setToast({ type: 'error', message });
     } finally {
@@ -219,7 +222,11 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
       }
     } catch (err: unknown) {
       const message =
-        (err as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message ||
+        (err as any)?.response?.data?.error?.detail ??
+        (err as any)?.response?.data?.detail ??
+        (err as any)?.response?.data?.message ??
+        (err as any)?.error?.message ??
+        (err instanceof Error ? err.message : null) ??
         'Failed to toggle schedule state.';
       setToast({ type: 'error', message });
     } finally {
@@ -235,7 +242,11 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
       router.push('/dashboard/scheduled-scans');
     } catch (err: unknown) {
       const message =
-        (err as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message ||
+        (err as any)?.response?.data?.error?.detail ??
+        (err as any)?.response?.data?.detail ??
+        (err as any)?.response?.data?.message ??
+        (err as any)?.error?.message ??
+        (err instanceof Error ? err.message : null) ??
         'Failed to delete scheduled scan.';
       setToast({ type: 'error', message });
       setDeleting(false);
@@ -523,24 +534,44 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
 
         {/* Action Toolbar */}
         <div className="flex items-center gap-2 flex-wrap shrink-0">
-          <button
-            type="button"
-            onClick={handleRunNow}
-            disabled={triggering}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition shadow-xs cursor-pointer disabled:opacity-50"
-          >
-            {triggering ? (
-              <>
-                <Loader2 size={13} className="animate-spin" />
-                <span>Triggering…</span>
-              </>
-            ) : (
-              <>
-                <Play size={13} />
-                <span>Run Now</span>
-              </>
-            )}
-          </button>
+          {(() => {
+            const isPaused = !scan?.is_active;
+            const isRunning = !!scan?.active_execution;
+            const runNowDisabled = triggering || isPaused || isRunning;
+            const runNowTitle = isPaused
+              ? 'Cannot trigger a paused schedule. Resume it first.'
+              : isRunning
+              ? `Scan is actively running (${scan?.active_execution?.progress_percent ?? 0}%)`
+              : 'Trigger scan immediately';
+
+            return (
+              <button
+                type="button"
+                onClick={handleRunNow}
+                disabled={runNowDisabled}
+                title={runNowTitle}
+                aria-label={runNowTitle}
+                className={cn(
+                  'inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-xs font-semibold transition shadow-xs',
+                  runNowDisabled
+                    ? 'bg-indigo-600/40 text-white/50 cursor-not-allowed shadow-none'
+                    : 'bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer'
+                )}
+              >
+                {triggering ? (
+                  <>
+                    <Loader2 size={13} className="animate-spin" />
+                    <span>Triggering…</span>
+                  </>
+                ) : (
+                  <>
+                    <Play size={13} />
+                    <span>Run Now</span>
+                  </>
+                )}
+              </button>
+            );
+          })()}
 
           <button
             type="button"
@@ -1041,6 +1072,8 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
           scheduledScanId={id}
           onRunNow={handleRunNow}
           isTriggering={triggering}
+          isActive={scan?.is_active}
+          hasActiveExecution={Boolean(scan?.active_execution)}
         />
       </div>
 

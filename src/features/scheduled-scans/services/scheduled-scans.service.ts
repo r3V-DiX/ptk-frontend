@@ -69,8 +69,17 @@ export const scheduledScansAPI = {
    */
   async getPresets(): Promise<ScheduledScanPresetV2[]> {
     const res = await ptkClient.get(API.SCHEDULED_SCANS.PRESETS);
-    const raw = normalizeSingle<ScheduledScanPresetV2[]>(res.data);
-    return Array.isArray(raw) ? raw : [];
+    const raw = normalizeSingle<any>(res.data);
+    if (Array.isArray(raw)) return raw;
+    if (raw && typeof raw === 'object') {
+      return Object.entries(raw).map(([key, val]: [string, any]) => ({
+        key,
+        label: val?.label ?? key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+        cron: val?.cron ?? '',
+        description: val?.description ?? '',
+      }));
+    }
+    return [];
   },
 
   /**

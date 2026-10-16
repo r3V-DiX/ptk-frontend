@@ -143,9 +143,11 @@ export function useRunScheduledScanNow() {
 
   return useMutation({
     mutationFn: (id: string) => scheduledScansAPI.runNow(id),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: scheduledScanKeys.detail(data.scheduled_scan_id) });
-      queryClient.invalidateQueries({ queryKey: scheduledScanKeys.history(data.scheduled_scan_id) });
+    onSuccess: (data, id) => {
+      const scheduleId = data?.scheduled_scan_id || id;
+      queryClient.invalidateQueries({ queryKey: scheduledScanKeys.detail(scheduleId) });
+      queryClient.invalidateQueries({ queryKey: scheduledScanKeys.history(scheduleId) });
+      queryClient.invalidateQueries({ queryKey: scheduledScanKeys.lists() });
       queryClient.invalidateQueries({ queryKey: ['scans'] });
     },
   });

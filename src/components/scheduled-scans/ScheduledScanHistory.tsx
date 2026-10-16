@@ -23,6 +23,8 @@ interface Props {
   scheduledScanId: string;
   onRunNow?: () => void;
   isTriggering?: boolean;
+  isActive?: boolean;
+  hasActiveExecution?: boolean;
 }
 
 function formatDuration(seconds: number | null): string {
@@ -46,7 +48,13 @@ function formatTimestamp(iso: string | null): string {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-export default function ScheduledScanHistory({ scheduledScanId, onRunNow, isTriggering }: Props) {
+export default function ScheduledScanHistory({
+  scheduledScanId,
+  onRunNow,
+  isTriggering,
+  isActive = true,
+  hasActiveExecution = false,
+}: Props) {
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -148,17 +156,33 @@ export default function ScheduledScanHistory({ scheduledScanId, onRunNow, isTrig
               This scheduled scan has not fired yet. It will run at the next scheduled time, or trigger it manually.
             </p>
           </div>
-          {onRunNow && (
-            <button
-              type="button"
-              onClick={onRunNow}
-              disabled={isTriggering}
-              className="mt-1 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition shadow-2xs cursor-pointer disabled:opacity-50"
-            >
-              <Zap size={13} />
-              <span>Trigger Scan Now</span>
-            </button>
-          )}
+          {onRunNow && (() => {
+            const runNowDisabled = isTriggering || !isActive || hasActiveExecution;
+            const runNowTooltip = !isActive
+              ? 'Cannot trigger a paused schedule. Resume it first.'
+              : hasActiveExecution
+              ? 'Scan is actively running'
+              : 'Trigger scan immediately';
+
+            return (
+              <button
+                type="button"
+                onClick={onRunNow}
+                disabled={runNowDisabled}
+                title={runNowTooltip}
+                aria-label={runNowTooltip}
+                className={cn(
+                  'mt-1 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-semibold transition shadow-2xs',
+                  runNowDisabled
+                    ? 'bg-indigo-600/40 text-white/50 cursor-not-allowed shadow-none'
+                    : 'bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer'
+                )}
+              >
+                <Zap size={13} />
+                <span>Trigger Scan Now</span>
+              </button>
+            );
+          })()}
         </div>
       )}
 

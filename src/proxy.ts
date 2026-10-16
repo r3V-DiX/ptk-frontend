@@ -108,9 +108,9 @@ const STATIC_FILE_REGEX = /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff|woff2|
     return createResponseWithCsp(request);
   }
 
-  // ── Marketing / tool pages — always public ────────────────────────────────
+  // ── Marketing / tool pages / public utilities — always public ────────────
 
-  if (pathname.startsWith('/tools')) {
+  if (pathname.startsWith('/tools') || pathname.startsWith('/utilities')) {
     return createResponseWithCsp(request);
   }
 

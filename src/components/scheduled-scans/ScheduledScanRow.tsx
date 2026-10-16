@@ -20,6 +20,7 @@ import { describeLocal } from './CronPreview';
 import { timeAgo } from '@/lib/utils/time';
 import type { ScheduledScan } from './types';
 import { getToolDisplayName } from '@/lib/config/tools';
+import { cn } from '@/lib/cn';
 
 export function formatNextRun(iso: string | null): { label: string; urgent: boolean; isOverdue: boolean; isSoon: boolean } {
   if (!iso) return { label: '—', urgent: false, isOverdue: false, isSoon: false };
@@ -307,15 +308,34 @@ export function ScheduledScanRow({
           </Link>
 
           {/* Trigger Scan Button */}
-          <button
-            type="button"
-            onClick={onTrigger}
-            disabled={triggering}
-            title="Run schedule immediately"
-            className="size-8 rounded-xl flex items-center justify-center text-emerald-400 hover:bg-emerald-500/10 border border-transparent hover:border-emerald-500/20 transition-all cursor-pointer disabled:opacity-40"
-          >
-            {triggering ? <RefreshCw size={14} className="animate-spin" /> : <Play size={14} />}
-          </button>
+          {(() => {
+            const isPaused = !scan.is_active;
+            const isRunning = !!scan.active_execution;
+            const triggerDisabled = triggering || isPaused || isRunning;
+            const triggerTitle = isPaused
+              ? 'Cannot trigger a paused schedule. Resume it first.'
+              : isRunning
+              ? `Scan is actively running (${scan.active_execution?.progress_percent ?? 0}%)`
+              : 'Run schedule immediately';
+
+            return (
+              <button
+                type="button"
+                onClick={onTrigger}
+                disabled={triggerDisabled}
+                title={triggerTitle}
+                aria-label={triggerTitle}
+                className={cn(
+                  'size-8 rounded-xl flex items-center justify-center border transition-all',
+                  triggerDisabled
+                    ? 'text-[var(--text-muted)] opacity-35 cursor-not-allowed border-transparent'
+                    : 'text-emerald-400 hover:bg-emerald-500/10 border-transparent hover:border-emerald-500/20 cursor-pointer'
+                )}
+              >
+                {triggering ? <RefreshCw size={14} className="animate-spin" /> : <Play size={14} />}
+              </button>
+            );
+          })()}
 
           {/* Delete Button */}
           <button
