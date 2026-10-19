@@ -30,11 +30,11 @@ export function PlanFilterBar({
   ];
 
   return (
-    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/60 p-2.5 sm:p-3 transition-colors shadow-2xs">
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/60 p-2 sm:p-2.5 transition-colors shadow-2xs">
       {/* Tier quick filter tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-        <span className="hidden md:flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider pl-1 pr-2">
-          <SlidersHorizontal size={13} />
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+        <span className="hidden md:flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider pl-1 pr-1.5">
+          <SlidersHorizontal size={12} />
           Filter:
         </span>
         {FILTER_OPTIONS.map((opt) => {
@@ -47,7 +47,7 @@ export function PlanFilterBar({
               className={cn(
                 'rounded-lg px-2.5 py-1 text-xs font-medium transition-all whitespace-nowrap cursor-pointer',
                 isActive
-                  ? 'bg-[var(--accent-primary)] text-white font-semibold shadow-xs'
+                  ? 'bg-[var(--accent-primary)] text-white font-semibold shadow-2xs'
                   : 'bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-slate-300'
               )}
             >
@@ -58,7 +58,7 @@ export function PlanFilterBar({
       </div>
 
       {/* Billing Cycle Toggle (Monthly vs Annual - Save 20%) & Currency Selector */}
-      <div className="flex items-center justify-end flex-wrap gap-3 shrink-0 pl-1">
+      <div className="flex items-center justify-end flex-wrap gap-2.5 shrink-0 pl-1">
         <div className="flex items-center gap-2">
           <span
             onClick={() => onAnnualBillingChange(false)}
@@ -80,13 +80,13 @@ export function PlanFilterBar({
             aria-label="Toggle annual billing for 20% discount"
             onClick={() => onAnnualBillingChange(!annualBilling)}
             className={cn(
-              'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]',
+              'relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]',
               annualBilling ? 'bg-[var(--accent-primary)]' : 'bg-slate-300 dark:bg-slate-700'
             )}
           >
             <span
               className={cn(
-                'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out',
+                'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out',
                 annualBilling ? 'translate-x-5' : 'translate-x-0'
               )}
             />
@@ -102,13 +102,13 @@ export function PlanFilterBar({
             )}
           >
             <span>Annual</span>
-            <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+            <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[9px] font-bold text-emerald-600 dark:text-emerald-400">
               Save 20%
             </span>
           </span>
         </div>
 
-        <div className="hidden sm:block w-px h-5 bg-slate-200 dark:bg-slate-700" />
+        <div className="hidden sm:block w-px h-4.5 bg-slate-200 dark:bg-slate-700" />
 
         <CurrencySelector variant="dropdown" align="right" />
       </div>

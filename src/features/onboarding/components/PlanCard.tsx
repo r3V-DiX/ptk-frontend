@@ -51,6 +51,9 @@ export function PlanCard({ plan, annualBilling, selected, onSelect }: PlanCardPr
     displayPeriodStr = '/ month';
   }
 
+  const displayFeatures = plan.features.slice(0, 4);
+  const extraFeaturesCount = plan.features.length - displayFeatures.length;
+
   return (
     <button
       type="button"
@@ -58,28 +61,28 @@ export function PlanCard({ plan, annualBilling, selected, onSelect }: PlanCardPr
       aria-checked={selected}
       onClick={onSelect}
       className={cn(
-        'group relative flex h-full flex-col justify-between rounded-2xl border p-5 sm:p-6 text-left transition-all duration-200 cursor-pointer',
+        'group relative flex h-full flex-col justify-between rounded-xl border p-3.5 sm:p-4 text-left transition-all duration-200 cursor-pointer',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]',
         selected
-          ? 'border-[var(--accent-primary)] bg-indigo-50/25 dark:bg-indigo-950/20 ring-2 ring-[var(--accent-primary)]/30 shadow-xl shadow-[var(--accent-primary)]/5'
+          ? 'border-[var(--accent-primary)] bg-indigo-50/40 dark:bg-indigo-950/25 ring-2 ring-[var(--accent-primary)]/30 shadow-md shadow-[var(--accent-primary)]/5'
           : plan.highlighted
-            ? 'border-indigo-400/50 bg-white dark:bg-slate-900 hover:border-indigo-500 hover:shadow-lg shadow-md shadow-indigo-500/5 hover:-translate-y-0.5'
-            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md hover:-translate-y-0.5',
+            ? 'border-indigo-400/50 bg-white dark:bg-slate-900 hover:border-indigo-500 hover:shadow-md shadow-2xs hover:-translate-y-0.5'
+            : 'border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-xs hover:-translate-y-0.5',
       )}
     >
       {plan.highlighted ? (
-        <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-3.5 py-0.5 text-[10px] font-bold text-white shadow-md uppercase tracking-wider">
+        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-3 py-0.5 text-[9px] font-bold text-white shadow-xs uppercase tracking-wider">
           Recommended
         </span>
       ) : null}
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2.5 sm:gap-3">
         {/* Top Header: Icon, Name, Radio */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span
               className={cn(
-                'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors',
+                'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors',
                 isEnterprise
                   ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/30'
                   : isPro
@@ -87,29 +90,29 @@ export function PlanCard({ plan, annualBilling, selected, onSelect }: PlanCardPr
                     : 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
               )}
             >
-              <Icon size={20} weight="bold" />
+              <Icon size={16} weight="bold" />
             </span>
 
             <div className="flex min-w-0 flex-col">
-              <p className="text-base font-bold text-slate-900 dark:text-white leading-tight">{plan.name}</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">{plan.tagline}</p>
+              <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-tight">{plan.name}</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">{plan.tagline}</p>
             </div>
           </div>
 
           {/* Radio Indicator */}
           {selected ? (
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-white shadow-xs mt-0.5">
-              <Check size={12} weight="bold" aria-hidden="true" />
+            <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-white shadow-2xs mt-0.5">
+              <Check size={11} weight="bold" aria-hidden="true" />
             </span>
           ) : (
-            <span className="h-5 w-5 shrink-0 rounded-full border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 group-hover:border-indigo-500 mt-0.5" />
+            <span className="h-4.5 w-4.5 shrink-0 rounded-full border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 group-hover:border-indigo-500 mt-0.5" />
           )}
         </div>
 
         {/* Pricing Block */}
-        <div className="pt-1">
+        <div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-mono tracking-tight">
+            <span className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white font-mono tracking-tight">
               {displayPriceStr}
             </span>
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -122,11 +125,11 @@ export function PlanCard({ plan, annualBilling, selected, onSelect }: PlanCardPr
             )}
           </div>
           {annualBilling && isPaid && basePrice > 0 ? (
-            <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 mt-1">
+            <p className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">
               Billed annually ({formatAmount(finalPriceMonthly * 12)}/yr) · Save 20%
             </p>
           ) : null}
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed line-clamp-2">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-1">
             {plan.description}
           </p>
         </div>
@@ -136,22 +139,27 @@ export function PlanCard({ plan, annualBilling, selected, onSelect }: PlanCardPr
       </div>
 
       {/* Feature checklist */}
-      <div className="mt-4 border-t border-slate-100 dark:border-slate-800 pt-3.5">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">
+      <div className="mt-3 border-t border-slate-100 dark:border-slate-800 pt-2.5">
+        <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
           Included Features
         </p>
-        <ul className="flex flex-col gap-2">
-          {plan.features.map((feature) => (
-            <li key={feature} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 leading-snug">
+        <ul className="flex flex-col gap-1.5">
+          {displayFeatures.map((feature) => (
+            <li key={feature} className="flex items-start gap-1.5 text-[11px] text-slate-700 dark:text-slate-300 leading-snug">
               <CheckCircle2
-                size={15}
+                size={13}
                 weight="bold"
                 className="mt-0.5 shrink-0 text-emerald-500"
                 aria-hidden="true"
               />
-              <span>{feature}</span>
+              <span className="line-clamp-1">{feature}</span>
             </li>
           ))}
+          {extraFeaturesCount > 0 && (
+            <li className="text-[10px] font-medium text-slate-400 dark:text-slate-500 pl-4">
+              +{extraFeaturesCount} more security capabilities
+            </li>
+          )}
         </ul>
       </div>
     </button>

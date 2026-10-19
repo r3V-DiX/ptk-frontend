@@ -50,7 +50,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           nonce={nonce}
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('ptk-theme');if(t==='system'||!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}var r=document.documentElement;if(t==='light'){r.setAttribute('data-theme','light');}else{r.removeAttribute('data-theme');}}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('ptk-theme');if(t==='system'||!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}var r=document.documentElement;if(t==='light'){r.setAttribute('data-theme','light');r.classList.remove('dark');}else{r.removeAttribute('data-theme');r.classList.add('dark');}}catch(e){}})();`,
           }}
         />
       </head>

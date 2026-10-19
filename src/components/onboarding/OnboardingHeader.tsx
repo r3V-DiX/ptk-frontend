@@ -3,8 +3,9 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Shield, ArrowLeft, SignOut as LogOut, Check } from '@phosphor-icons/react';
+import { ArrowLeft, SignOut as LogOut, Check, Sun, Moon } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/auth-context';
+import { useTheme } from '@/lib/theme/ThemeProvider';
 import { useOnboardingStore } from '@/features/onboarding/onboardingStore';
 import { LogoutConfirmModal } from '@/components/ui/GlobalModals';
 import { cn } from '@/lib/cn';
@@ -47,6 +48,7 @@ export function OnboardingHeader({
 }: OnboardingHeaderProps) {
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { resolvedTheme, toggleTheme } = useTheme();
   const { accountType } = useOnboardingStore();
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
 
@@ -85,18 +87,18 @@ export function OnboardingHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-[var(--border-default)] bg-[var(--bg-card)]/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-40 w-full border-b border-[var(--border-default)] bg-[var(--bg-card)]/90 backdrop-blur-md transition-colors">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           {/* Left: Brand + Back Action */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             {showBack && currentIdx > 0 && (
               <button
                 type="button"
                 onClick={handleBack}
                 aria-label="Go back to previous step"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] text-muted-foreground transition hover:border-[var(--border-strong)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] text-muted-foreground transition hover:border-[var(--border-strong)] hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] shadow-2xs"
               >
-                <ArrowLeft size={16} aria-hidden="true" />
+                <ArrowLeft size={15} aria-hidden="true" />
               </button>
             )}
 
@@ -104,8 +106,8 @@ export function OnboardingHeader({
               href="/"
               className="flex items-center gap-2.5 text-foreground transition hover:opacity-90 shrink-0"
             >
-              <PentoolkitBrandMark className="h-6 w-auto" />
-              <span className="font-bold tracking-tight text-sm uppercase text-foreground">
+              <PentoolkitBrandMark className="h-5 w-auto" />
+              <span className="font-bold tracking-tight text-xs uppercase text-foreground">
                 Pentoolkit
               </span>
             </Link>
@@ -122,19 +124,19 @@ export function OnboardingHeader({
                     <div className="flex items-center gap-1.5">
                       <span
                         className={cn(
-                          'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold transition-colors',
-                          done && 'bg-[var(--accent-primary)] text-primary-foreground',
-                          active && 'border-2 border-[var(--accent-primary)] text-[var(--accent-primary)] font-bold',
-                          !done && !active && 'border border-[var(--border-default)] text-muted-foreground'
+                          'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold transition-all',
+                          done && 'bg-[var(--accent-primary)] text-white shadow-2xs',
+                          active && 'border-2 border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-bold ring-2 ring-[var(--accent-primary)]/20',
+                          !done && !active && 'border border-[var(--border-default)] text-muted-foreground bg-[var(--bg-elevated)]'
                         )}
                         aria-hidden="true"
                       >
-                        {done ? <Check size={11} strokeWidth={3} /> : i + 1}
+                        {done ? <Check size={11} weight="bold" /> : i + 1}
                       </span>
                       <span
                         className={cn(
-                          'text-xs font-medium',
-                          active ? 'text-foreground font-semibold' : done ? 'text-foreground/80' : 'text-muted-foreground'
+                          'text-xs transition-colors',
+                          active ? 'text-foreground font-semibold' : done ? 'text-foreground/80 font-medium' : 'text-muted-foreground'
                         )}
                         aria-current={active ? 'step' : undefined}
                       >
@@ -142,7 +144,13 @@ export function OnboardingHeader({
                       </span>
                     </div>
                     {i < steps.length - 1 && (
-                      <span className="h-px w-3 lg:w-6 bg-[var(--border-default)]" aria-hidden="true" />
+                      <span
+                        className={cn(
+                          'h-px w-3 lg:w-6 transition-colors',
+                          done ? 'bg-[var(--accent-primary)]/60' : 'bg-[var(--border-default)]'
+                        )}
+                        aria-hidden="true"
+                      />
                     )}
                   </li>
                 );
@@ -150,10 +158,24 @@ export function OnboardingHeader({
             </ol>
           </nav>
 
-          {/* Right: User Email + Sign Out Escape Hatch */}
-          <div className="flex items-center gap-3">
+          {/* Right: Theme Toggle + User Email + Sign Out */}
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} theme`}
+              title={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} theme`}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] text-muted-foreground transition hover:border-[var(--border-strong)] hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] shadow-2xs"
+            >
+              {resolvedTheme === 'dark' ? (
+                <Sun size={15} weight="bold" className="text-amber-400" />
+              ) : (
+                <Moon size={15} weight="bold" className="text-indigo-600" />
+              )}
+            </button>
+
             {user?.email && (
-              <span className="hidden sm:inline-block max-w-[180px] truncate text-xs text-muted-foreground bg-[var(--bg-hover)] px-2.5 py-1 rounded-full border border-[var(--border-default)]">
+              <span className="hidden sm:inline-block max-w-[180px] truncate text-xs font-medium text-foreground/80 bg-[var(--bg-elevated)] px-2.5 py-1 rounded-lg border border-[var(--border-default)]">
                 {user.email}
               </span>
             )}
@@ -161,10 +183,10 @@ export function OnboardingHeader({
             <button
               type="button"
               onClick={() => setLogoutModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              className="flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-500 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 shadow-2xs"
             >
               <LogOut size={13} aria-hidden="true" />
-              <span>Sign out</span>
+              <span className="hidden xs:inline">Sign out</span>
             </button>
           </div>
         </div>
