@@ -51,8 +51,9 @@ export function PlanCard({ plan, annualBilling, selected, onSelect }: PlanCardPr
     displayPeriodStr = '/ month';
   }
 
-  const displayFeatures = plan.features.slice(0, 4);
-  const extraFeaturesCount = plan.features.length - displayFeatures.length;
+  const featuresList = Array.isArray(plan.features) ? plan.features : [];
+  const displayFeatures = featuresList.slice(0, 4);
+  const extraFeaturesCount = featuresList.length - displayFeatures.length;
 
   return (
     <button
