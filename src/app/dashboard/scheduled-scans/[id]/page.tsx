@@ -38,6 +38,7 @@ import {
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scans/types';
 import { useScheduledScansRealtime } from '@/features/scheduled-scans/hooks/use-scheduled-scans-realtime';
@@ -1078,16 +1079,23 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
       </div>
 
       {/* ── Delete Confirmation Modal ── */}
-      <ConfirmDialog
+      <ActionConfirmModal
         open={showDeleteConfirm}
+        icon={<Trash2 size={20} strokeWidth={1.5} />}
         title="Delete scan schedule"
-        message="Are you sure you want to permanently delete this recurring scan schedule?"
-        detail="Existing completed scan reports and security findings will remain preserved in your history."
+        description="Are you sure you want to permanently delete this recurring scan schedule?"
+        consequences={[
+          { icon: 'lose', text: 'The scan schedule will be permanently deleted' },
+          { icon: 'lose', text: 'Future scans will no longer run on this schedule' },
+          { icon: 'gain', text: 'Existing completed scan reports and findings will remain preserved' },
+          { icon: 'neutral', text: 'This action cannot be undone' },
+        ]}
         confirmLabel="Delete Schedule"
-        variant="danger"
+        cancelLabel="Cancel"
         loading={deleting}
         onConfirm={handleDelete}
         onCancel={() => setShowDeleteConfirm(false)}
+        onOpenChange={setShowDeleteConfirm}
       />
 
       {/* ── Switch Workspace Profile Modal ── */}

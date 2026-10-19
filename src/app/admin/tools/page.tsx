@@ -9,6 +9,9 @@ import {
   Search,
   RefreshCw,
   Radio,
+  Power,
+  AlertTriangle,
+  Clock,
 } from 'lucide-react';
 import {
   usePlatformTools,
@@ -16,7 +19,7 @@ import {
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import { useAdminLiveRunners } from '@/features/platform-admin/hooks/use-admin-live-stream';
 import type { PlatformToolConfig } from '@/features/platform-admin/types';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { useToast } from '@/contexts/toast-context';
 import { ToolKpiCards } from './_components/ToolKpiCards';
 import { ToolLimitsModal } from './_components/ToolLimitsModal';
@@ -451,8 +454,15 @@ export default function AdminToolsPage() {
       )}
 
       {/* ── 6. Confirmation Modal ────────────────────────────────────────── */}
-      <ConfirmDialog
+      <ActionConfirmModal
         open={confirmDialog.open}
+        icon={
+          confirmDialog.action === 'enable'
+            ? <Power size={20} strokeWidth={1.5} />
+            : confirmDialog.action === 'disable'
+            ? <AlertTriangle size={20} strokeWidth={1.5} />
+            : <Clock size={20} strokeWidth={1.5} />
+        }
         title={
           confirmDialog.action === 'enable'
             ? 'Enable Scanner Tool'
@@ -460,57 +470,35 @@ export default function AdminToolsPage() {
             ? 'Disable Scanner Tool'
             : 'Set Tool to Maintenance'
         }
-        badgeLabel={
-          confirmDialog.action === 'disable'
-            ? 'DEACTIVATE TOOL'
-            : confirmDialog.action === 'maintenance'
-            ? 'MAINTENANCE WINDOW'
-            : 'FLEET ACTIVATION'
-        }
-        message={
+        description={
           confirmDialog.action === 'enable'
-            ? `Re-enable scanner tool "${confirmDialog.tool?.display_name || confirmDialog.tool?.tool_id}"? Tenants will immediately be able to launch scans with this tool.`
+            ? `Re-enable scanner tool "${confirmDialog.tool?.display_name || confirmDialog.tool?.tool_id}". Tenants will immediately be able to launch scans with this tool.`
             : confirmDialog.action === 'disable'
-            ? `Disable scanner tool "${confirmDialog.tool?.display_name || confirmDialog.tool?.tool_id}"? All future scans requiring this tool will be prevented.`
-            : `Set scanner tool "${confirmDialog.tool?.display_name || confirmDialog.tool?.tool_id}" to maintenance mode? New executions will be queued or paused.`
+            ? `Disable scanner tool "${confirmDialog.tool?.display_name || confirmDialog.tool?.tool_id}". All future scans requiring this tool will be prevented.`
+            : `Set scanner tool "${confirmDialog.tool?.display_name || confirmDialog.tool?.tool_id}" to maintenance mode. New executions will be queued or paused.`
         }
-        detail={
-          confirmDialog.action === 'disable'
-            ? 'Existing running containers will terminate, and queued scans will be halted.'
-            : 'Execution concurrency and timeout parameters will remain preserved.'
-        }
-        structuredDetails={
-          confirmDialog.tool
-            ? {
-                warningTitle:
-                  confirmDialog.action === 'disable'
-                    ? 'This will immediately disable the scanner engine'
-                    : confirmDialog.action === 'maintenance'
-                    ? 'This will set the scanner to maintenance mode'
-                    : 'This will bring the scanner engine online',
-                warningText: `Are you sure you want to update operational status for scanner engine "${confirmDialog.tool.display_name || confirmDialog.tool.tool_id}"?`,
-                warningSubtext:
-                  confirmDialog.action === 'disable'
-                    ? 'This action will prevent all future scan executions using this engine.'
-                    : 'Worker dispatch channels will be updated across the cluster.',
-                sectionTitle: 'Scanner Engine Details',
-                scheduleName: confirmDialog.tool.display_name || confirmDialog.tool.tool_id,
-                scheduleSubname: confirmDialog.tool.tool_id,
-                target: confirmDialog.tool.category ? `Category: ${confirmDialog.tool.category.toUpperCase()}` : 'General Category',
-                targetCount: `${confirmDialog.tool.custom_config?.max_concurrent ?? 5} max parallel`,
-                nextRun: `Timeout: ${confirmDialog.tool.custom_config?.timeout_seconds ?? 300}s`,
-                whatHappensNext: [
-                  confirmDialog.action === 'disable'
-                    ? 'Engine becomes unavailable for tenant scans'
-                    : confirmDialog.action === 'maintenance'
-                    ? 'Engine enters maintenance queue'
-                    : 'Engine becomes available for cluster dispatches',
-                  'Celery task dispatchers update routing tables',
-                  'You can modify this status anytime',
-                ],
-                auditLogged: true,
-              }
-            : undefined
+        consequences={
+          confirmDialog.action === 'enable'
+            ? [
+                { icon: 'gain' as const, text: 'Scanner tool will be enabled and available' },
+                { icon: 'gain' as const, text: 'Tenants can immediately launch scans with this tool' },
+                { icon: 'neutral' as const, text: 'Execution concurrency parameters are preserved' },
+                { icon: 'neutral' as const, text: 'Tool status can be changed anytime' },
+              ]
+            : confirmDialog.action === 'disable'
+            ? [
+                { icon: 'lose' as const, text: 'Scanner tool will be immediately disabled' },
+                { icon: 'lose' as const, text: 'Existing running containers will terminate' },
+                { icon: 'lose' as const, text: 'Queued scans will be halted' },
+                { icon: 'lose' as const, text: 'All future scans requiring this tool will be prevented' },
+                { icon: 'neutral' as const, text: 'Tool can be re-enabled at any time' },
+              ]
+            : [
+                { icon: 'lose' as const, text: 'New scan executions will be queued or paused' },
+                { icon: 'neutral' as const, text: 'Running containers will continue to completion' },
+                { icon: 'neutral' as const, text: 'Execution concurrency parameters are preserved' },
+                { icon: 'neutral' as const, text: 'Tool can exit maintenance mode anytime' },
+              ]
         }
         confirmLabel={
           confirmDialog.action === 'enable'
@@ -519,10 +507,11 @@ export default function AdminToolsPage() {
             ? 'Disable Tool'
             : 'Set Maintenance'
         }
-        variant={confirmDialog.action === 'disable' ? 'danger' : confirmDialog.action === 'maintenance' ? 'warning' : 'info'}
+        cancelLabel="Cancel"
         loading={updateToolMutation.isPending}
         onConfirm={handleExecuteAction}
         onCancel={() => setConfirmDialog({ open: false })}
+        onOpenChange={(open) => !open && setConfirmDialog({ open: false })}
       />
     </div>
   );

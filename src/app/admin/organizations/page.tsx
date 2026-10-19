@@ -26,6 +26,7 @@ import {
   ChevronDown,
   ChevronUp,
   RotateCcw,
+  Power,
 } from 'lucide-react';
 import {
   usePlatformOrganizations,
@@ -33,7 +34,7 @@ import {
   useUpdateOrganizationPlan,
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { PlatformOrganization } from '@/features/platform-admin/types';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
 import { formatOrgName } from '@/lib/utils/string';
@@ -895,18 +896,37 @@ function AdminOrganizationsPageContent() {
         )}
       </div>
 
-      <ConfirmDialog
+      <ActionConfirmModal
         open={confirmDialog.open}
+        icon={confirmDialog.action === 'suspend' ? <Power size={20} strokeWidth={1.5} /> : <Power size={20} strokeWidth={1.5} />}
         title={confirmDialog.action === 'suspend' ? 'Suspend Organization' : 'Reactivate Organization'}
-        message={
+        description={
           confirmDialog.action === 'suspend'
-            ? `Are you sure you want to suspend tenant "${formatOrgName(confirmDialog.org?.name)}"? All members of this organization will immediately lose access to scanner execution and reporting capabilities.`
-            : `Reactivate tenant access for "${formatOrgName(confirmDialog.org?.name)}"? All members will regain normal entitlement execution access.`
+            ? `All members of "${formatOrgName(confirmDialog.org?.name)}" will lose immediate access to scanning and reporting.`
+            : `Restore full access for all members of "${formatOrgName(confirmDialog.org?.name)}" to scanning and reporting capabilities.`
+        }
+        consequences={
+          (confirmDialog.action === 'suspend'
+            ? [
+                { icon: 'lose' as const, text: 'Organization access will be suspended' },
+                { icon: 'lose' as const, text: 'Members cannot run scans or access data' },
+                { icon: 'lose' as const, text: 'Scheduled scans will pause' },
+                { icon: 'neutral' as const, text: 'All data remains accessible after reactivation' },
+                { icon: 'neutral' as const, text: 'This action can be undone' },
+              ]
+            : [
+                { icon: 'gain' as const, text: 'Organization access will be restored' },
+                { icon: 'gain' as const, text: 'Members regain full scanning capabilities' },
+                { icon: 'gain' as const, text: 'Scheduled scans will resume' },
+                { icon: 'neutral' as const, text: 'All historical data is preserved' },
+              ]
+          )
         }
         confirmLabel={confirmDialog.action === 'suspend' ? 'Suspend Tenant' : 'Reactivate Tenant'}
-        danger={confirmDialog.action === 'suspend'}
+        cancelLabel="Cancel"
         onConfirm={handleExecuteAction}
         onCancel={() => setConfirmDialog({ open: false })}
+        onOpenChange={(open) => !open && setConfirmDialog({ open: false })}
       />
     </div>
   );

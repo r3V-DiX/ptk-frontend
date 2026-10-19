@@ -6,11 +6,11 @@
 
 import React, { useEffect, useState, useCallback, Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Trash2 } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { extractApiError } from '@/lib/utils/api-error';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import EditTargetModal from '@/components/targets/EditTargetModal';
 import { enterIn } from '@/lib/animations';
 import PresetModal from '@/components/scans/PresetModal';
@@ -271,17 +271,30 @@ function TargetDetailPageContent() {
 
             {/* Delete confirm */}
             {deleteConfirm && (
-                <ConfirmDialog
+                <ActionConfirmModal
                     open={true}
+                    icon={<Trash2 size={20} strokeWidth={1.5} />}
                     title={isGroup ? 'Delete Group' : 'Delete Target'}
-                    message={isGroup
+                    description={isGroup
                         ? `Remove group "${target.host}"? Child targets will become standalone — scans and findings are preserved.`
                         : `Remove "${target.host}" from your inventory? Scans and findings are preserved.`}
-                    detail={deleteError || undefined}
+                    consequences={isGroup ? [
+                        { icon: 'lose', text: 'The target group will be permanently deleted' },
+                        { icon: 'gain', text: 'Child targets will become standalone' },
+                        { icon: 'gain', text: 'Scans and findings are preserved' },
+                        { icon: 'neutral', text: 'This action cannot be undone' },
+                    ] : [
+                        { icon: 'lose', text: 'The target will be removed from inventory' },
+                        { icon: 'gain', text: 'Scans and findings are preserved' },
+                        { icon: 'neutral', text: 'This action cannot be undone' },
+                    ]}
                     confirmLabel={deleting ? 'Deleting…' : isGroup ? 'Delete Group' : 'Delete Target'}
-                    danger={true}
+                    cancelLabel="Cancel"
+                    error={deleteError || undefined}
+                    loading={deleting}
                     onConfirm={handleDelete}
                     onCancel={() => { setDeleteConfirm(false); setDeleteError(''); }}
+                    onOpenChange={() => setDeleteConfirm(false)}
                 />
             )}
 

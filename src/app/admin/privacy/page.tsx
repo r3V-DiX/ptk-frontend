@@ -9,6 +9,9 @@ import {
   RefreshCw,
   AlertTriangle,
   Radio,
+  CheckCircle,
+  XCircle,
+  Trash2,
 } from 'lucide-react';
 import {
   usePlatformPrivacyRequests,
@@ -18,7 +21,7 @@ import {
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { PlatformPrivacyRequestItem } from '@/features/platform-admin/types';
 import { useToast } from '@/contexts/toast-context';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { PrivacyKpiCards } from './_components/PrivacyKpiCards';
 import { PrivacyTable } from './_components/PrivacyTable';
 import { PrivacyDetailModal } from './_components/PrivacyDetailModal';
@@ -279,8 +282,15 @@ export default function AdminPrivacyPage() {
       )}
 
       {/* ── 6. Confirmation Dialog ──────────────────────────────────────── */}
-      <ConfirmDialog
+      <ActionConfirmModal
         open={dialogState.open}
+        icon={
+          dialogState.action === 'approve'
+            ? <CheckCircle size={20} strokeWidth={1.5} />
+            : dialogState.action === 'reject'
+            ? <XCircle size={20} strokeWidth={1.5} />
+            : <Trash2 size={20} strokeWidth={1.5} />
+        }
         title={
           dialogState.action === 'approve'
             ? 'Approve Privacy Request'
@@ -288,54 +298,35 @@ export default function AdminPrivacyPage() {
             ? 'Reject Privacy Request'
             : 'Immediate Irreversible Erasure'
         }
-        badgeLabel={
-          dialogState.action === 'process_now'
-            ? 'STATUTORY DELETION'
-            : dialogState.action === 'reject'
-            ? 'REQUEST REJECTION'
-            : 'SLA APPROVAL'
-        }
-        message={
+        description={
           dialogState.action === 'approve'
-            ? `Approve data request for user "${dialogState.requestItem?.email}"? This will arm the statutory 45-day erasure cooling timer and dispatch the confirmation email.`
+            ? `Approve data request for user "${dialogState.requestItem?.email}". This will arm the statutory 45-day erasure cooling timer and dispatch the confirmation email.`
             : dialogState.action === 'reject'
-            ? `Reject privacy request for user "${dialogState.requestItem?.email}"? This action is terminal and will record administrative justification.`
+            ? `Reject privacy request for user "${dialogState.requestItem?.email}". This action is terminal and will record administrative justification.`
             : `WARNING: This is a DESTRUCTIVE, IRREVERSIBLE operation. Immediate erasure will permanently purge all scans, findings, targets, and consent logs for user "${dialogState.requestItem?.user_id}".`
         }
-        detail={
-          dialogState.action === 'process_now'
-            ? 'All associated personal data will be irrevocably expunged across database clusters.'
-            : 'Statutory DPDP timers and audit logs will be updated accordingly.'
-        }
-        structuredDetails={
-          dialogState.requestItem
-            ? {
-                warningTitle:
-                  dialogState.action === 'process_now'
-                    ? 'Irreversible Data Deletion Warning'
-                    : dialogState.action === 'reject'
-                    ? 'Request Rejection Warning'
-                    : 'Statutory Approval Notice',
-                warningText: `Target Data Subject: ${dialogState.requestItem.email}`,
-                warningSubtext: `Request ID: ${dialogState.requestItem.id} · Type: ${dialogState.requestItem.request_type.toUpperCase()}`,
-                sectionTitle: 'Privacy Request Parameters',
-                scheduleName: dialogState.requestItem.email,
-                scheduleSubname: `User ID: ${dialogState.requestItem.user_id}`,
-                target: `Type: ${dialogState.requestItem.request_type.toUpperCase()}`,
-                targetCount: `Status: ${dialogState.requestItem.status.toUpperCase()}`,
-                nextRun: dialogState.requestItem.due_at ? `Due: ${new Date(dialogState.requestItem.due_at).toLocaleDateString()}` : 'No SLA Set',
-                whatHappensNext: [
-                  dialogState.action === 'process_now'
-                    ? 'All user telemetry and scans are permanently expunged'
-                    : dialogState.action === 'reject'
-                    ? 'Request is closed and user is notified'
-                    : '45-day erasure cooling window is initiated',
-                  'Tamper-evident audit log entry is recorded',
-                  'Compliance register is updated',
-                ],
-                auditLogged: true,
-              }
-            : undefined
+        consequences={
+          dialogState.action === 'approve'
+            ? [
+                { icon: 'gain' as const, text: 'Privacy request will be approved' },
+                { icon: 'gain' as const, text: '45-day erasure cooling window will be initiated' },
+                { icon: 'neutral' as const, text: 'Confirmation email dispatched to user' },
+                { icon: 'neutral' as const, text: 'Statutory DPDP timers and audit logs updated' },
+              ]
+            : dialogState.action === 'reject'
+            ? [
+                { icon: 'lose' as const, text: 'Privacy request will be permanently rejected' },
+                { icon: 'lose' as const, text: 'Request is closed and cannot be reopened' },
+                { icon: 'neutral' as const, text: 'User will be notified of rejection' },
+                { icon: 'neutral' as const, text: 'Administrative justification recorded' },
+              ]
+            : [
+                { icon: 'lose' as const, text: 'ALL user data will be permanently erased' },
+                { icon: 'lose' as const, text: 'All scans, findings, and targets purged' },
+                { icon: 'lose' as const, text: 'Consent logs and personal identifiers deleted' },
+                { icon: 'lose' as const, text: 'This action is IRREVERSIBLE' },
+                { icon: 'neutral' as const, text: 'Tamper-evident audit log entry recorded' },
+              ]
         }
         confirmLabel={
           dialogState.action === 'approve'
@@ -344,10 +335,11 @@ export default function AdminPrivacyPage() {
             ? 'Confirm Rejection'
             : 'Permanently Erase User Data'
         }
-        variant={dialogState.action === 'approve' ? 'info' : 'danger'}
+        cancelLabel="Cancel"
         loading={updateMutation.isPending || processMutation.isPending}
         onConfirm={handleConfirmAction}
         onCancel={() => setDialogState({ open: false })}
+        onOpenChange={(open) => !open && setDialogState({ open: false })}
       />
     </div>
   );

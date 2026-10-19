@@ -4,12 +4,13 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Warning as AlertTriangle, Sparkle as Sparkles, ArrowSquareOut as ArrowUpRight } from '@phosphor-icons/react';
+import { Trash2 } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import type { ApiTarget } from './shared';
 import { scoreToGrade } from './shared';
 import BulkImportModal from '@/components/targets/BulkImportModal';
 import AddInventoryModal from '@/components/targets/AddInventoryModal';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import StatsStrip from '@/components/targets/StatsStrip';
 import FilterBar from '@/components/targets/FilterBar';
 import MultiSelectBar from '@/components/targets/MultiSelectBar';
@@ -383,26 +384,41 @@ export default function TargetsPage() {
                 />
             )}
 
-            <ConfirmDialog
+            <ActionConfirmModal
                 open={bulkDeleteConfirm}
+                icon={<Trash2 size={20} strokeWidth={1.5} />}
                 title="Delete targets"
-                message={`Delete ${selection.selectedIds.size} selected target${selection.selectedIds.size !== 1 ? 's' : ''}? This will remove them and all associated scan data.`}
+                description={`Delete ${selection.selectedIds.size} selected target${selection.selectedIds.size !== 1 ? 's' : ''}? This will remove them and all associated scan data.`}
+                consequences={[
+                    { icon: 'lose', text: `${selection.selectedIds.size} target${selection.selectedIds.size !== 1 ? 's' : ''} will be permanently removed` },
+                    { icon: 'lose', text: 'All associated scans and findings will be deleted' },
+                    { icon: 'neutral', text: 'This action cannot be undone' },
+                ]}
                 confirmLabel="Delete"
-                variant="danger"
+                cancelLabel="Cancel"
                 loading={bulkDeleting}
                 onConfirm={handleBulkDelete}
                 onCancel={() => setBulkDeleteConfirm(false)}
+                onOpenChange={setBulkDeleteConfirm}
             />
 
-            <ConfirmDialog
+            <ActionConfirmModal
                 open={!!singleDeleteId}
+                icon={<Trash2 size={20} strokeWidth={1.5} />}
                 title="Delete target"
-                message={`Remove "${apiTargets.find(t => t.id === singleDeleteId)?.host ?? singleDeleteId}" from your inventory? Scans and findings are preserved.`}
-                error={singleDeleteError}
+                description={`Remove "${apiTargets.find(t => t.id === singleDeleteId)?.host ?? singleDeleteId}" from your inventory? Scans and findings are preserved.`}
+                consequences={[
+                    { icon: 'lose', text: 'The target will be removed from inventory' },
+                    { icon: 'gain', text: 'Scans and findings are preserved' },
+                    { icon: 'neutral', text: 'This action cannot be undone' },
+                ]}
                 confirmLabel={singleDeleting ? 'Deleting…' : 'Delete'}
-                variant="danger"
+                cancelLabel="Cancel"
+                error={singleDeleteError}
+                loading={singleDeleting}
                 onConfirm={handleSingleDelete}
                 onCancel={() => { setSingleDeleteId(null); setSingleDeleteError(null); }}
+                onOpenChange={() => setSingleDeleteId(null)}
             />
 
             <style>{`

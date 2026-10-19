@@ -8,7 +8,7 @@ import { ArrowRight, Trash2 } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { extractApiError } from '@/lib/utils/api-error';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { StatusPill, CategoryBadge, PresetBadge, AiBadge, BulkProgressBar } from './ScanBadges';
 import { mono, relativeTime, calcDuration, TABLE_COLS } from './scans-shared';
 import type { UnifiedScan } from './scans-shared';
@@ -27,6 +27,7 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
     const [deleting,    setDeleting]    = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const [showConfirm, setShowConfirm] = useState(false);
+    const [deleteType, setDeleteType] = useState<'bulk' | 'single' | null>(null);
 
     const [isMobile, setIsMobile] = useState(false);
     useEffect(() => {
@@ -74,10 +75,10 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
     const rowStatus = item.single?.status ?? item.bulk?.status ?? '';
     const isRunning = rowStatus === 'running' || rowStatus === 'queued' || rowStatus === 'initializing' || rowStatus === 'cancelling';
 
-    const deleteBtn = () => (
+    const deleteBtn = (type: 'bulk' | 'single' = 'single') => (
         <button
             disabled={deleting}
-            onClick={e => { e.stopPropagation(); setShowConfirm(true); }}
+            onClick={e => { e.stopPropagation(); setShowConfirm(true); setDeleteType(type); }}
             style={{
                 padding: 5, background: 'none',
                 border: '1px solid var(--border-subtle)',
@@ -179,19 +180,32 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                         </div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }} onClick={e => e.stopPropagation()}>
-                        {hovered && deleteBtn()}
+                        {hovered && deleteBtn('bulk')}
                         <div style={{ width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent-primary)' }}>
                             <ArrowRight size={15} />
                         </div>
                     </div>
                 </div>
 
-                {showConfirm && createPortal(
-                    <ConfirmDialog open={showConfirm} title="Delete bulk scan"
-                        message={`Delete the bulk scan on "${target}" and all ${b.total_targets} child scans?`}
-                        detail={deleteError ?? "All findings from this bulk scan will also be deleted. This cannot be undone."}
-                        confirmLabel="Delete" variant="danger" loading={deleting}
-                        onConfirm={handleDeleteConfirmed} onCancel={() => { setShowConfirm(false); setDeleteError(null); }} />,
+                {showConfirm && deleteType === 'bulk' && createPortal(
+                    <ActionConfirmModal
+                        open={showConfirm}
+                        icon={<Trash2 size={20} strokeWidth={1.5} />}
+                        title="Delete bulk scan"
+                        description={<>Delete the bulk scan on <strong>{target}</strong> and all {b.total_targets} child scans? All findings will be deleted. This cannot be undone.</>}
+                        consequences={[
+                            { icon: 'lose', text: 'The bulk scan record and all child scan findings will be removed' },
+                            { icon: 'lose', text: 'All associated reports will be deleted' },
+                            { icon: 'neutral', text: 'This action cannot be undone' },
+                        ]}
+                        confirmLabel="Delete bulk scan"
+                        cancelLabel="Cancel"
+                        error={deleteError}
+                        loading={deleting}
+                        onConfirm={handleDeleteConfirmed}
+                        onCancel={() => { setShowConfirm(false); setDeleteError(null); setDeleteType(null); }}
+                        onOpenChange={setShowConfirm}
+                    />,
                     document.body,
                 )}
             </>
@@ -327,12 +341,30 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                 @media (max-width: 399px) { .scan-mobile-card { padding: 10px 12px !important; } }
             `}</style>
 
-            {showConfirm && createPortal(
-                <ConfirmDialog open={showConfirm} title="Delete scan"
-                    message={`Delete the scan on "${s.target}"?`}
-                    detail={deleteError ?? "All findings from this scan will also be deleted. This cannot be undone."}
-                    confirmLabel="Delete" variant="danger" loading={deleting}
-                    onConfirm={handleDeleteConfirmed} onCancel={() => { setShowConfirm(false); setDeleteError(null); }} />,
+            {showConfirm && deleteType === 'single' && createPortal(
+                <ActionConfirmModal
+                    open={showConfirm}
+                    icon={<Trash2 size={20} strokeWidth={1.75} />}
+                    title="Delete scan"
+                    description={
+                        <span>
+                            Delete the scan on <strong>{s.target}</strong>? All findings from this scan will also be deleted. This cannot be undone.
+                        </span>
+                    }
+                    consequences={[
+                        { icon: 'lose' as const, text: 'The scan record and all associated findings will be removed' },
+                        { icon: 'lose' as const, text: 'Historical reports referencing this scan will no longer display its data' },
+                        { icon: 'neutral' as const, text: 'This action cannot be undone' },
+                    ]}
+                    footnote="This action is logged for audit and security purposes."
+                    confirmLabel="Delete scan"
+                    cancelLabel="Cancel"
+                    error={deleteError}
+                    loading={deleting}
+                    onConfirm={handleDeleteConfirmed}
+                    onCancel={() => { setShowConfirm(false); setDeleteError(null); setDeleteType(null); }}
+                    onOpenChange={setShowConfirm}
+                />,
                 document.body,
             )}
         </>

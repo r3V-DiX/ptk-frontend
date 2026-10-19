@@ -6,7 +6,7 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, useEffect } from 'react';
-import { Layers, FolderArchive, ShieldAlert, Package, Server } from 'lucide-react';
+import { Layers, FolderArchive, ShieldAlert, Package, Server, Trash2, RefreshCw } from 'lucide-react';
 import {
   usePlatformFirmwareOverview,
   usePlatformFirmwareAudits,
@@ -29,7 +29,7 @@ import { FirmwareAssetsTab } from './_components/FirmwareAssetsTab';
 import { FirmwareFindingsTab } from './_components/FirmwareFindingsTab';
 import { FirmwareSbomTab } from './_components/FirmwareSbomTab';
 import { FirmwareSystemTab } from './_components/FirmwareSystemTab';
-import { FirmwareJanitorModal } from './_components/FirmwareJanitorModal';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 
 type TabType = 'audits' | 'assets' | 'findings' | 'sbom' | 'system';
 
@@ -57,6 +57,10 @@ export default function PlatformAdminFirmwarePage() {
   // Janitor Modal Confirmation
   const [janitorModalOpen, setJanitorModalOpen] = useState(false);
   const [copiedSha, setCopiedSha] = useState<string | null>(null);
+
+  // Delete Asset Modal
+  const [deleteAssetOpen, setDeleteAssetOpen] = useState(false);
+  const [assetToDelete, setAssetToDelete] = useState<{ id: string; name: string } | null>(null);
 
   // Queries
   const {
@@ -172,13 +176,18 @@ export default function PlatformAdminFirmwarePage() {
     }
   };
 
-  const handleDeleteAsset = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to permanently delete asset "${name}" and all associated audits & files?`)) {
-      return;
-    }
+  const handleDeleteAsset = (id: string, name: string) => {
+    setAssetToDelete({ id, name });
+    setDeleteAssetOpen(true);
+  };
+
+  const handleConfirmDeleteAsset = async () => {
+    if (!assetToDelete) return;
     try {
-      await deleteAsset.mutateAsync(id);
-      success(`Asset ${name} and raw blobs permanently deleted.`);
+      await deleteAsset.mutateAsync(assetToDelete.id);
+      success(`Asset ${assetToDelete.name} and raw blobs permanently deleted.`);
+      setDeleteAssetOpen(false);
+      setAssetToDelete(null);
       refetchAssets();
       refetchOverview();
     } catch (err: any) {
@@ -372,11 +381,47 @@ export default function PlatformAdminFirmwarePage() {
       )}
 
       {/* ── Confirmation Modal for Janitor ────────────────────────────────────── */}
-      <FirmwareJanitorModal
+      <ActionConfirmModal
         open={janitorModalOpen}
-        onClose={() => setJanitorModalOpen(false)}
+        icon={<RefreshCw size={20} strokeWidth={1.5} />}
+        title="Run storage janitor"
+        description="This cluster-wide storage cleanup will permanently remove expired workspaces, purge orphaned binary blobs, and clean up abandoned upload sessions."
+        consequences={[
+          { icon: 'lose', text: 'Expired workspaces will be permanently purged' },
+          { icon: 'lose', text: 'Orphaned binary blobs will be deleted' },
+          { icon: 'lose', text: 'Abandoned upload sessions will be cleaned up' },
+          { icon: 'gain', text: 'Audit deliverables and findings will remain intact' },
+        ]}
+        confirmLabel="Run Janitor"
+        cancelLabel="Cancel"
         onConfirm={handleTriggerJanitor}
+        onCancel={() => setJanitorModalOpen(false)}
+        onOpenChange={(isOpen) => !isOpen && setJanitorModalOpen(false)}
         loading={runJanitor.isPending}
+      />
+
+      {/* ── Delete Asset Confirmation Modal ────────────────────────────────────── */}
+      <ActionConfirmModal
+        open={deleteAssetOpen}
+        onOpenChange={setDeleteAssetOpen}
+        icon={<Trash2 size={20} strokeWidth={1.5} />}
+        title="Delete asset"
+        description={
+          assetToDelete
+            ? `Delete the firmware asset "${assetToDelete.name}"? All associated audits, findings, and stored binaries will be permanently removed. This cannot be undone.`
+            : 'Delete this asset?'
+        }
+        consequences={[
+          { icon: 'lose', text: 'The asset file and stored binary will be permanently deleted' },
+          { icon: 'lose', text: 'All audit records and findings associated with this asset will be removed' },
+          { icon: 'lose', text: 'SBOM data, entropy analysis, and AI insights for all audits will be deleted' },
+          { icon: 'neutral', text: 'This action cannot be undone' },
+        ]}
+        confirmLabel="Delete asset"
+        cancelLabel="Cancel"
+        onConfirm={handleConfirmDeleteAsset}
+        loading={deleteAsset.isPending}
+        onCancel={() => setDeleteAssetOpen(false)}
       />
     </div>
   );

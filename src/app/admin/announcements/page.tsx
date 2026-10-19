@@ -8,6 +8,7 @@ import {
   Users,
   RefreshCw,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import {
   usePlatformAnnouncements,
@@ -23,6 +24,7 @@ import {
 } from '@/features/platform-admin/types';
 import { useAdminLiveAnnouncements } from '@/features/platform-admin/hooks/use-admin-live-stream';
 import { useToast } from '@/contexts/toast-context';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { AnnouncementComposer } from './_components/AnnouncementComposer';
 import { AnnouncementLivePreview } from './_components/AnnouncementLivePreview';
 import { AnnouncementHistoryTable } from './_components/AnnouncementHistoryTable';
@@ -46,6 +48,8 @@ export default function AdminAnnouncementsPage() {
   // Modals & Drawers
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<PlatformAnnouncement | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [announcementToDelete, setAnnouncementToDelete] = useState<{ id: string; title: string } | null>(null);
 
   // Live WebSocket Announcement Broadcast stream
   const { isLive: isWsLive, lastEventAt } = useAdminLiveAnnouncements();
@@ -106,9 +110,17 @@ export default function AdminAnnouncementsPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDeleteClick = (id: string, title: string) => {
+    setAnnouncementToDelete({ id, title });
+    setDeleteOpen(true);
+  };
+
+  const handleDelete = async () => {
+    if (!announcementToDelete) return;
     try {
-      await deleteMutation.mutateAsync(id);
+      await deleteMutation.mutateAsync(announcementToDelete.id);
+      setDeleteOpen(false);
+      setAnnouncementToDelete(null);
       showInfo('Announcement record removed from history.');
     } catch (err: any) {
       showError(err?.message || 'Failed to delete announcement record.');
@@ -292,7 +304,7 @@ export default function AdminAnnouncementsPage() {
           setSelectedAnnouncement(a);
           window.scrollTo({ top: 120, behavior: 'smooth' });
         }}
-        onDeleteAnnouncement={handleDelete}
+        onDeleteAnnouncement={handleDeleteClick}
       />
 
       {/* Broadcast Confirmation Modal */}
@@ -308,6 +320,24 @@ export default function AdminAnnouncementsPage() {
         activeUsersCount={activeUsersCount}
         sendEmail={sendEmail}
         sendInApp={sendInApp}
+      />
+
+      {/* Delete Announcement Confirmation Modal */}
+      <ActionConfirmModal
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        icon={<Trash2 size={20} strokeWidth={1.5} />}
+        title="Delete announcement"
+        description={announcementToDelete ? `Delete the announcement "${announcementToDelete.title}" from history?` : 'Delete this announcement?'}
+        consequences={[
+          { icon: 'lose', text: 'The announcement will be permanently deleted from the system' },
+          { icon: 'neutral', text: 'This action cannot be undone' },
+        ]}
+        confirmLabel="Delete announcement"
+        cancelLabel="Cancel"
+        onConfirm={handleDelete}
+        loading={deleteMutation.isPending}
+        onCancel={() => setDeleteOpen(false)}
       />
     </div>
   );

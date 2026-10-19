@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { extractApiError } from '@/lib/utils/api-error';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
+import { useToast } from '@/contexts/toast-context';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     backgroundColor: 'var(--bg-card)',
@@ -52,6 +54,7 @@ export interface TargetCredentialsTabProps {
 }
 
 export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: TargetCredentialsTabProps) {
+    const { error: showError, success: showSuccess } = useToast();
     const [credentials, setCredentials] = useState<TargetCredential[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -82,6 +85,11 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
         is_protected_route?: boolean;
     }>>({});
     const [copiedId, setCopiedId] = useState<string | null>(null);
+
+    // Delete modal state
+    const [deleteOpen, setDeleteOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [credentialToDelete, setCredentialToDelete] = useState<{ id: string; roleName: string } | null>(null);
 
     const fetchCredentials = useCallback(async () => {
         setLoading(true);
@@ -218,13 +226,25 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
         }
     };
 
-    const handleDelete = async (id: string) => {
-        if (!confirm('Are you sure you want to remove this role credential?')) return;
+    const handleDeleteClick = (id: string, roleName: string) => {
+        setCredentialToDelete({ id, roleName });
+        setDeleteOpen(true);
+    };
+
+    const handleDelete = async () => {
+        if (!credentialToDelete) return;
+        setDeleting(true);
         try {
-            await ptkClient.delete(`/api/v2/targets/${targetId}/credentials/${id}`);
+            await ptkClient.delete(`/api/v2/targets/${targetId}/credentials/${credentialToDelete.id}`);
+            setDeleteOpen(false);
+            setCredentialToDelete(null);
+            showSuccess('Credential removed');
             await fetchCredentials();
         } catch (err) {
-            alert(extractApiError(err, 'Failed to delete credential.'));
+            const errorMsg = extractApiError(err, 'Failed to delete credential.');
+            showError(errorMsg);
+        } finally {
+            setDeleting(false);
         }
     };
 
@@ -556,7 +576,7 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                                         </button>
 
                                         <button
-                                            onClick={() => handleDelete(c.id)}
+                                            onClick={() => handleDeleteClick(c.id, c.role_name)}
                                             title="Delete role"
                                             style={{
                                                 background: 'transparent',
@@ -907,6 +927,25 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                     </div>
                 </div>
             )}
+
+            <ActionConfirmModal
+                open={deleteOpen}
+                onOpenChange={setDeleteOpen}
+                icon={<Trash2 size={20} strokeWidth={1.5} />}
+                title="Delete credential"
+                description={credentialToDelete ? `Remove the "${credentialToDelete.roleName}" credential from this target?` : 'Delete this credential?'}
+                consequences={[
+                    { icon: 'lose', text: 'The credential will be permanently removed' },
+                    { icon: 'lose', text: 'This credential cannot be used for future scans' },
+                    { icon: 'gain', text: 'Past scan results using this credential will remain' },
+                    { icon: 'neutral', text: 'This action cannot be undone' },
+                ]}
+                confirmLabel="Delete credential"
+                cancelLabel="Cancel"
+                onConfirm={handleDelete}
+                loading={deleting}
+                onCancel={() => setDeleteOpen(false)}
+            />
         </div>
     );
 }

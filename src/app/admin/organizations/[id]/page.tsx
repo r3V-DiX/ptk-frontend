@@ -25,6 +25,8 @@ import {
   AlertOctagon,
   UserCheck,
   User,
+  AlertCircle,
+  UserX,
 } from 'lucide-react';
 import {
   usePlatformOrganization,
@@ -40,7 +42,7 @@ import {
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { PlatformOrganizationMember, QuotaLimitItem } from '@/features/platform-admin/types';
 import { useOnboardingPlans } from '@/features/onboarding/plans';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
 import { formatOrgName } from '@/lib/utils/string';
@@ -1649,18 +1651,38 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
         </div>
       )}
 
-      <ConfirmDialog
+      <ActionConfirmModal
         open={confirmDialog.open}
+        icon={confirmDialog.action === 'remove' ? <UserX size={20} strokeWidth={1.5} /> : <AlertCircle size={20} strokeWidth={1.5} />}
         title={confirmDialog.action === 'remove' ? 'Remove Organization Member' : 'Change Member Role'}
-        message={
+        description={
           confirmDialog.action === 'remove'
-            ? `Are you sure you want to remove ${confirmDialog.member?.name || confirmDialog.member?.email || 'this member'} from ${cleanOrgName}?`
-            : `Change role of ${confirmDialog.member?.name || confirmDialog.member?.email || 'this member'} to ${confirmDialog.newRole?.toUpperCase()}?`
+            ? `Member will be removed from "${cleanOrgName}" and lose all access to organization data and scanning capabilities.`
+            : `Update role for ${confirmDialog.member?.name || confirmDialog.member?.email || 'this member'} to ${confirmDialog.newRole?.toUpperCase()}.`
+        }
+        consequences={
+          (confirmDialog.action === 'remove'
+            ? [
+                { icon: 'lose' as const, text: 'Member will be removed from the organization' },
+                { icon: 'lose' as const, text: 'Member will lose access to all scans and data' },
+                { icon: 'lose' as const, text: 'Any pending operations will be cancelled' },
+                { icon: 'neutral' as const, text: 'Past scans and findings remain in organization' },
+                { icon: 'neutral' as const, text: 'Member can be re-invited if needed' },
+                { icon: 'neutral' as const, text: 'This action cannot be undone without re-inviting' },
+              ]
+            : [
+                { icon: 'gain' as const, text: `Member role will change to ${confirmDialog.newRole?.toUpperCase()}` },
+                { icon: 'gain' as const, text: 'Updated permissions take effect immediately' },
+                { icon: 'neutral' as const, text: 'Member access and data remain intact' },
+                { icon: 'neutral' as const, text: 'Role can be changed again if needed' },
+              ]
+          )
         }
         confirmLabel={confirmDialog.action === 'remove' ? 'Remove Member' : 'Confirm Role'}
-        danger={confirmDialog.action === 'remove'}
+        cancelLabel="Cancel"
         onConfirm={handleExecuteMemberAction}
         onCancel={() => setConfirmDialog({ open: false })}
+        onOpenChange={(open) => !open && setConfirmDialog({ open: false })}
       />
     </div>
   );

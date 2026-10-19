@@ -5,13 +5,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { Layers3, AlertTriangle, ArrowLeft, RefreshCw, Building2 } from 'lucide-react';
+import { Layers3, AlertTriangle, ArrowLeft, RefreshCw, Building2, AlertCircle } from 'lucide-react';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import { Finding, findingsAPI } from '@/features/findings/services/findings.service';
 import { bulkScansAPI, BulkScanDetail } from '@/features/bulk-scans/services/bulk-scans.service';
 import FindingDetailModal from '@/components/findings/FindingDetailModal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 import { useToast } from '@/contexts/toast-context';
 import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
@@ -397,14 +398,22 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         />
       )}
 
-      <ConfirmDialog
+      <ActionConfirmModal
         open={showCancelConfirm}
+        icon={<AlertCircle size={20} strokeWidth={1.5} />}
         title="Cancel Bulk Scan?"
-        message="This will stop all running child scanner tasks for this batch immediately."
+        description="This will stop all running child scanner tasks for this batch immediately."
+        consequences={[
+          { icon: 'lose', text: 'All active scanner tasks in this batch will be terminated' },
+          { icon: 'gain', text: 'Findings collected so far will be preserved' },
+          { icon: 'neutral', text: 'The bulk scan can be re-run later' },
+        ]}
         confirmLabel={isCancelling ? 'Cancelling...' : 'Yes, Cancel Scan'}
-        variant="danger"
+        cancelLabel="Keep Running"
+        loading={isCancelling}
         onConfirm={handleCancel}
         onCancel={() => setShowCancelConfirm(false)}
+        onOpenChange={setShowCancelConfirm}
       />
 
       {/* Switch Workspace Profile Modal */}

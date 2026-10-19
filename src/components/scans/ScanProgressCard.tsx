@@ -2,6 +2,7 @@
 'use client';
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { Trash2 } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { extractApiError } from '@/lib/utils/api-error';
 import {
@@ -14,7 +15,7 @@ import {
 } from '@/features/scans/hooks/use-scan-polling';
 import { getToolDisplayName } from '@/lib/config/tools';
 import ScanStatusBadge from './ScanStatusBadge';
-import ConfirmDialog from '../ui/ConfirmDialog';
+import ActionConfirmModal from '../ui/ActionConfirmModal';
 
 const mono: React.CSSProperties = { fontFamily: "'JetBrains Mono', 'Fira Code', monospace" };
 
@@ -486,16 +487,22 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
         </div>
       )}
 
-      <ConfirmDialog
+      <ActionConfirmModal
         open={showDeleteConfirm}
+        icon={<Trash2 size={20} strokeWidth={1.5} />}
         title="Delete scan"
-        message="Delete this scan and all its findings?"
-        detail="This cannot be undone."
+        description="Delete this scan and all its findings? This cannot be undone."
+        consequences={[
+          { icon: 'lose', text: 'The scan record and all associated findings will be removed' },
+          { icon: 'lose', text: 'All reports generated from this scan will be deleted' },
+          { icon: 'neutral', text: 'This action cannot be undone' },
+        ]}
         confirmLabel="Delete"
-        variant="danger"
+        cancelLabel="Cancel"
         loading={deleting}
         onConfirm={() => { setShowDeleteConfirm(false); handleDelete(); }}
         onCancel={() => setShowDeleteConfirm(false)}
+        onOpenChange={setShowDeleteConfirm}
       />
 
       <style>{`

@@ -15,7 +15,7 @@ import {
   RotateCcw,
   AlertTriangle,
 } from 'lucide-react';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { orgService, type Org, type OrgMember } from '../services/org.service';
 import { orgStore } from '@/lib/store/orgStore';
 import { sessionStore } from '@/lib/store/sessionStore';
@@ -176,16 +176,23 @@ function TransferSection({ org, onUpdated }: { org: Org; onUpdated?: (org: Org) 
         </div>
       </div>
 
-      <ConfirmDialog
+      <ActionConfirmModal
         open={confirm}
+        icon={<Crown size={20} strokeWidth={1.5} />}
         title="Transfer Organization Ownership"
-        message={`Transfer primary ownership of "${org.name}" to ${selected?.user_name || selected?.user_email || newOwnerId}?`}
-        detail="Your role will be converted to Administrator. The new owner will have full authority over billing, quotas, and workspace deletion."
+        description={`Transfer primary ownership of "${org.name}" to ${selected?.user_name || selected?.user_email || newOwnerId}. Your role will be converted to Administrator.`}
+        consequences={[
+          { icon: 'gain' as const, text: 'Selected member becomes primary organization owner' },
+          { icon: 'lose' as const, text: 'You will be demoted from owner to administrator role' },
+          { icon: 'neutral' as const, text: 'New owner has full authority over billing and quotas' },
+          { icon: 'neutral' as const, text: 'You retain admin-level permissions and access' },
+        ]}
         confirmLabel="Transfer Ownership"
-        variant="warning"
+        cancelLabel="Cancel"
         loading={transferring}
         onConfirm={doTransfer}
         onCancel={() => setConfirm(false)}
+        onOpenChange={(open) => !open && setConfirm(false)}
       />
     </>
   );
@@ -272,15 +279,23 @@ function ArchiveSection({ org, onUpdated }: { org: Org; onUpdated?: (org: Org) =
         </div>
       </div>
 
-      <ConfirmDialog
+      <ActionConfirmModal
         open={confirm}
+        icon={<Archive size={20} strokeWidth={1.5} />}
         title={`Archive "${org.name}"?`}
-        message="This workspace will transition to read-only mode and all scheduled scans will be paused. You can restore it later."
+        description="This workspace will transition to read-only mode. Historical reports and scans remain accessible, but active scanning and configuration changes will pause."
+        consequences={[
+          { icon: 'lose' as const, text: 'Background scheduled scans will be immediately paused' },
+          { icon: 'lose' as const, text: 'Workspace enters read-only mode' },
+          { icon: 'neutral' as const, text: 'All historical vulnerability findings remain accessible' },
+          { icon: 'neutral' as const, text: 'Workspace can be restored to active status anytime' },
+        ]}
         confirmLabel="Archive Workspace"
-        variant="warning"
+        cancelLabel="Cancel"
         loading={archiving}
         onConfirm={doArchive}
         onCancel={() => setConfirm(false)}
+        onOpenChange={(open) => !open && setConfirm(false)}
       />
     </>
   );
@@ -374,15 +389,35 @@ function ReactivateSection({
         </div>
       </div>
 
-      <ConfirmDialog
+      <ActionConfirmModal
         open={confirm}
+        icon={<RotateCcw size={20} strokeWidth={1.5} />}
         title={isRestore ? `Restore "${org.name}"?` : `Reactivate "${org.name}"?`}
-        message={isRestore ? 'The organization will return to active operational status with full read/write access.' : 'The organization will be reactivated.'}
+        description={isRestore
+          ? `Restore this archived organization to active operational status. Members will regain full read/write access and scanning capabilities.`
+          : `Reactivate this suspended organization to restore member access and enable scanning operations.`
+        }
+        consequences={
+          isRestore
+            ? [
+                { icon: 'gain' as const, text: 'Organization will return to active operational status' },
+                { icon: 'gain' as const, text: 'Full read/write access will be restored for members' },
+                { icon: 'gain' as const, text: 'Scheduled scans will resume execution' },
+                { icon: 'neutral' as const, text: 'All historical data and findings are preserved' },
+              ]
+            : [
+                { icon: 'gain' as const, text: 'Organization access will be restored' },
+                { icon: 'gain' as const, text: 'Members regain full workspace privileges' },
+                { icon: 'gain' as const, text: 'Scanning and scheduled operations resume' },
+                { icon: 'neutral' as const, text: 'All workspace data remains intact' },
+              ]
+        }
         confirmLabel={isRestore ? 'Restore Workspace' : 'Reactivate Workspace'}
-        variant="warning"
+        cancelLabel="Cancel"
         loading={reactivating}
         onConfirm={doReactivate}
         onCancel={() => setConfirm(false)}
+        onOpenChange={(open) => !open && setConfirm(false)}
       />
     </>
   );
@@ -479,15 +514,24 @@ function DeleteSection({ org, onDeleted }: { org: Org; onDeleted: () => void }) 
         </div>
       </div>
 
-      <ConfirmDialog
+      <ActionConfirmModal
         open={confirm}
+        icon={<AlertOctagon size={20} strokeWidth={1.5} />}
         title={`Delete "${org.name}"?`}
-        message="All targets, scans, reports, and findings associated with this tenant will be deactivated. This operation cannot be easily reversed."
+        description="All monitored targets, vulnerability scans, scheduled routines, team memberships, and generated reports will be soft-deleted. This action cannot be easily reversed."
+        consequences={[
+          { icon: 'lose' as const, text: 'All monitored targets will be deactivated' },
+          { icon: 'lose' as const, text: 'All vulnerability scans and findings will be removed' },
+          { icon: 'lose' as const, text: 'Scheduled scan routines will be terminated' },
+          { icon: 'lose' as const, text: 'Team memberships will be revoked' },
+          { icon: 'neutral' as const, text: 'This operation is soft-delete; recovery may be possible' },
+        ]}
         confirmLabel="Delete Organization"
-        variant="danger"
+        cancelLabel="Cancel"
         loading={deleting}
         onConfirm={doDelete}
         onCancel={() => setConfirm(false)}
+        onOpenChange={(open) => !open && setConfirm(false)}
       />
     </>
   );
@@ -578,15 +622,23 @@ function LeaveSection({ org, onLeft }: { org: Org; onLeft: () => void }) {
         </div>
       </div>
 
-      <ConfirmDialog
+      <ActionConfirmModal
         open={confirm}
+        icon={<LogOut size={20} strokeWidth={1.5} />}
         title={`Leave "${org.name}"?`}
-        message="You will lose access to all scans and reports within this tenant. You will need a new administrator invitation to rejoin."
+        description="You will relinquish your member access to this workspace. You will need a new administrator invitation to rejoin, but your personal profile and other organization memberships remain intact."
+        consequences={[
+          { icon: 'lose' as const, text: 'You will lose access to all scans and reports in this workspace' },
+          { icon: 'lose' as const, text: 'Workspace findings and data will no longer be accessible' },
+          { icon: 'lose' as const, text: 'You will need a new invitation to rejoin' },
+          { icon: 'neutral' as const, text: 'Personal profile and other organization memberships remain intact' },
+        ]}
         confirmLabel="Confirm Leave"
-        variant="warning"
+        cancelLabel="Cancel"
         loading={leaving}
         onConfirm={doLeave}
         onCancel={() => setConfirm(false)}
+        onOpenChange={(open) => !open && setConfirm(false)}
       />
     </>
   );

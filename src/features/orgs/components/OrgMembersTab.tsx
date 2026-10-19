@@ -11,7 +11,7 @@ import {
   RotateCcw,
   Search,
 } from 'lucide-react';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { type Org, type OrgMember } from '../services/org.service';
 import {
   useOrgMembers,
@@ -643,15 +643,24 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
         </div>
       )}
 
-      <ConfirmDialog
+      <ActionConfirmModal
         open={Boolean(removeTarget)}
+        icon={<UserMinus size={20} strokeWidth={1.5} />}
         title="Remove Member Access"
-        message={`Are you sure you want to remove ${removeTarget?.user_name || removeTarget?.user_email} from ${org.name}? They will immediately lose all workspace access.`}
+        description={`Remove ${removeTarget?.user_name || removeTarget?.user_email} from ${org.name}. They will immediately lose all workspace access and cannot rejoin without a new invitation.`}
+        consequences={[
+          { icon: 'lose' as const, text: 'Member will lose organization workspace access' },
+          { icon: 'lose' as const, text: 'Scan access and permissions will be revoked' },
+          { icon: 'lose' as const, text: 'Cannot access pending operations or review findings' },
+          { icon: 'neutral' as const, text: 'Historical findings and reports remain in system' },
+          { icon: 'neutral' as const, text: 'Member can be re-invited to workspace at any time' },
+        ]}
         confirmLabel="Remove Member"
-        variant="danger"
+        cancelLabel="Cancel"
         loading={removeMemberMutation.isPending}
         onConfirm={confirmRemove}
         onCancel={() => setRemoveTarget(null)}
+        onOpenChange={(open) => !open && setRemoveTarget(null)}
       />
     </div>
   );

@@ -28,7 +28,7 @@ import {
 import type { PlatformSeverityRule } from '@/features/platform-admin/types';
 import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 
 function SeverityBadge({ severity }: { severity: string }) {
   const sev = (severity || '').toLowerCase();
@@ -599,15 +599,23 @@ export default function AdminSeverityRulesPage() {
       )}
 
       {/* ── Confirm Delete Dialog ───────────────────────────── */}
-      <ConfirmDialog
+      <ActionConfirmModal
         open={Boolean(deleteRule)}
+        icon={<Trash2 size={20} strokeWidth={1.5} />}
         title="Delete Severity Rule?"
-        message={`Are you sure you want to permanently delete severity rule "${deleteRule?.name}" (${deleteRule?.id})? This will immediately prevent future finding adjustments under this rule.`}
+        description={`Delete severity rule "${deleteRule?.name}" (${deleteRule?.id}). This will immediately prevent future finding adjustments under this rule.`}
+        consequences={[
+          { icon: 'lose' as const, text: 'Severity rule will be permanently deleted' },
+          { icon: 'lose' as const, text: 'Future findings will not be adjusted under this rule' },
+          { icon: 'lose' as const, text: 'This action cannot be undone' },
+          { icon: 'neutral' as const, text: 'Historical adjustments already applied are preserved' },
+        ]}
         confirmLabel="Confirm Delete"
-        variant="danger"
+        cancelLabel="Cancel"
         loading={deleteMutation.isPending}
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteRule(null)}
+        onOpenChange={(open) => !open && setDeleteRule(null)}
       />
     </div>
   );

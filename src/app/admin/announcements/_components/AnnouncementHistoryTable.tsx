@@ -22,7 +22,7 @@ interface AnnouncementHistoryTableProps {
   announcements: PlatformAnnouncement[];
   isLoading: boolean;
   onSelectAnnouncement: (announcement: PlatformAnnouncement) => void;
-  onDeleteAnnouncement: (id: string) => void;
+  onDeleteAnnouncement: (id: string, title: string) => void;
 }
 
 export function AnnouncementHistoryTable({
@@ -247,9 +247,7 @@ export function AnnouncementHistoryTable({
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (confirm(`Delete announcement "${item.title}" from history?`)) {
-                            onDeleteAnnouncement(item.id);
-                          }
+                          onDeleteAnnouncement(item.id, item.title);
                         }}
                         title="Delete Announcement Record"
                         className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"

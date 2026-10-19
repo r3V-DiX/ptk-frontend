@@ -7,7 +7,7 @@ import { MoreHorizontal, Pencil, Trash2, Loader2 } from 'lucide-react';
 import type { FindingComment } from '@/lib/types/index';
 import { findingsAPI } from '@/features/findings/services/findings.service';
 import { timeAgo } from '@/lib/utils/time';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -328,15 +328,21 @@ export function CommentItem({
                 )}
             </div>
 
-            <ConfirmDialog
+            <ActionConfirmModal
                 open={confirmDel}
+                icon={<Trash2 size={20} strokeWidth={1.5} />}
                 title="Delete comment?"
-                message="This comment will be permanently removed."
+                description="This comment will be permanently removed."
+                consequences={[
+                    { icon: 'lose', text: 'The comment will be permanently deleted' },
+                    { icon: 'neutral', text: 'This action cannot be undone' },
+                ]}
                 confirmLabel="Delete"
-                danger
+                cancelLabel="Cancel"
                 loading={deleting}
                 onConfirm={handleDeleteConfirm}
                 onCancel={() => setConfirmDel(false)}
+                onOpenChange={setConfirmDel}
             />
         </div>
     );

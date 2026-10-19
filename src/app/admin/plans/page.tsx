@@ -37,6 +37,8 @@ import {
   useDeletePlatformPlan,
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { PlatformPlan } from '@/features/platform-admin/types';
+import { DeactivatePlanModal } from './_components/DeactivatePlanModal';
+import { DeletePlanModal } from './_components/DeletePlanModal';
 
 // ─── Server-Authoritative Feature Gates (Enforced in ptk-backend) ─────────────
 interface CanonicalFeature {
@@ -1246,117 +1248,17 @@ export default function AdminPlansPage() {
       )}
 
       {/* ── 6. Deactivate Plan Confirmation Modal ─────────────── */}
-      {deactivatingPlan && (
-        <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-default)] shadow-2xl max-w-lg w-full p-6 space-y-4.5 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-                  <Power size={16} />
-                </div>
-                <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">
-                  Deactivate Plan: {deactivatingPlan.name}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDeactivatingPlan(null)}
-                className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-              >
-                <XCircle size={18} />
-              </button>
-            </div>
-
-            <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2 text-xs">
-              <p className="text-[var(--text-primary)] font-semibold m-0 leading-relaxed">
-                This plan will no longer be available for new assignments. Existing organizations currently using it will remain on the plan without disruption.
-              </p>
-              <div className="flex items-center gap-2 pt-2 border-t border-[var(--border-subtle)] text-[var(--text-muted)]">
-                <Building size={13} className="text-[var(--text-muted)]" />
-                <span>
-                  <strong className="font-bold text-[var(--text-primary)]">{deactivatingPlan.organizations_count ?? deactivatingPlan.active_org_count ?? 0} organizations</strong> currently use this plan.
-                </span>
-              </div>
-            </div>
-
-            {/* Default Plan Replacement Selection */}
-            {deactivatingPlan.is_default && (
-              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs space-y-2.5">
-                <div className="flex items-center gap-1.5 font-bold">
-                  <AlertTriangle size={14} className="text-amber-400" />
-                  <span>Default Plan Deactivation Guard</span>
-                </div>
-                <p className="m-0 text-amber-200/90 leading-relaxed">
-                  &quot;{deactivatingPlan.name}&quot; is currently the default plan for the <strong>{deactivatingPlan.audience}</strong> audience.
-                  Please designate an active replacement default plan before deactivating.
-                </p>
-
-                <div>
-                  <label className="block text-amber-300 font-bold mb-1">
-                    Replacement Default Plan:
-                  </label>
-                  {planList.filter((p) => p.id !== deactivatingPlan.id && p.is_active !== false && p.audience === deactivatingPlan.audience).length === 0 ? (
-                    <div className="p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] font-semibold">
-                      No other active plans exist for the {deactivatingPlan.audience} audience. Please create or activate another plan before deactivating this default.
-                    </div>
-                  ) : (
-                    <select
-                      value={replacementDefaultPlanId}
-                      onChange={(e) => setReplacementDefaultPlanId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-amber-500/30 bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium text-xs focus:outline-hidden"
-                    >
-                      {planList
-                        .filter((p) => p.id !== deactivatingPlan.id && p.is_active !== false && p.audience === deactivatingPlan.audience)
-                        .map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name} ({p.tier} · ${p.price_monthly ?? 0}/mo)
-                          </option>
-                        ))}
-                    </select>
-                  )}
-                </div>
-              </div>
-            )}
-
-            <div>
-              <label className="block text-[var(--text-secondary)] font-bold mb-1 text-xs">
-                Administrative Reason (Recorded in audit logs)
-              </label>
-              <input
-                type="text"
-                value={lifecycleReason}
-                onChange={(e) => setLifecycleReason(e.target.value)}
-                placeholder="e.g. Deprecating legacy tier in favor of Business Pro"
-                className="w-full px-3 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)] focus:outline-hidden focus:border-indigo-500 text-xs font-medium"
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
-              <button
-                type="button"
-                onClick={() => setDeactivatingPlan(null)}
-                className="px-4 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition-all cursor-pointer shadow-2xs"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDeactivate}
-                disabled={
-                  updateStatusMutation.isPending ||
-                  Boolean(
-                    deactivatingPlan.is_default &&
-                    planList.filter((p) => p.id !== deactivatingPlan.id && p.is_active !== false && p.audience === deactivatingPlan.audience).length === 0
-                  )
-                }
-                className="py-2 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-xs transition disabled:opacity-50 cursor-pointer"
-              >
-                {updateStatusMutation.isPending ? 'Deactivating...' : 'Confirm Deactivation'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <DeactivatePlanModal
+        plan={deactivatingPlan}
+        planList={planList}
+        onClose={() => setDeactivatingPlan(null)}
+        onConfirm={handleConfirmDeactivate}
+        isLoading={updateStatusMutation.isPending}
+        lifecycleReason={lifecycleReason}
+        onLifecycleReasonChange={setLifecycleReason}
+        replacementDefaultPlanId={replacementDefaultPlanId}
+        onReplacementDefaultPlanIdChange={setReplacementDefaultPlanId}
+      />
 
       {/* ── 7. Reactivate Plan Modal ──────────────────────────── */}
       {reactivatingPlan && (
@@ -1419,63 +1321,12 @@ export default function AdminPlansPage() {
       )}
 
       {/* ── 7b. Delete Plan Confirmation Modal ─────────────────── */}
-      {deletingPlan && (
-        <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-default)] shadow-2xl max-w-md w-full p-6 space-y-4.5 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
-                  <Trash2 size={16} />
-                </div>
-                <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">
-                  Delete Plan: {deletingPlan.name}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDeletingPlan(null)}
-                className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-              >
-                <XCircle size={18} />
-              </button>
-            </div>
-
-            <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs space-y-2">
-              <p className="font-semibold m-0 leading-relaxed text-rose-200">
-                Are you sure you want to permanently delete <strong className="text-white font-bold">&quot;{deletingPlan.name}&quot;</strong>?
-              </p>
-              <p className="m-0 text-rose-300/80 leading-relaxed">
-                Any organizations currently on this plan will automatically be migrated to the default Free tier for their audience.
-              </p>
-              <div className="flex items-center gap-2 pt-2 border-t border-rose-500/20 text-rose-300/90 font-medium">
-                <Building size={13} className="text-rose-400" />
-                <span>
-                  <strong className="text-white font-bold">{deletingPlan.organizations_count ?? deletingPlan.active_org_count ?? 0} organization(s)</strong> will be migrated.
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
-              <button
-                type="button"
-                onClick={() => setDeletingPlan(null)}
-                className="px-4 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition-all cursor-pointer shadow-2xs"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDelete}
-                disabled={deletePlanMutation.isPending}
-                className="py-2 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-xs transition disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
-              >
-                <Trash2 size={13} />
-                <span>{deletePlanMutation.isPending ? 'Deleting...' : 'Confirm Delete'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <DeletePlanModal
+        plan={deletingPlan}
+        onClose={() => setDeletingPlan(null)}
+        onConfirm={handleConfirmDelete}
+        isLoading={deletePlanMutation.isPending}
+      />
 
       {/* ── 8. Configure Entitlements Modal ──────────────────── */}
       {selectedPlanForEntitlements && (
