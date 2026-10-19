@@ -61,59 +61,61 @@ export function PlanStep({
   }, [plans, selectedId]);
 
   return (
-    <div className="relative w-full max-w-6xl mx-auto flex flex-col items-center gap-5 sm:gap-6 py-2 px-3 sm:px-4">
+    <div className="relative w-full max-w-5xl mx-auto flex flex-col items-center justify-between h-full gap-2 sm:gap-2.5 py-1 px-2 sm:px-4">
       {/* 1. Header Section: Tag + Title + Subtitle */}
-      <div className="flex flex-col items-center text-center gap-1.5 max-w-2xl mx-auto">
-        <div className="inline-flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
-          <List size={13} weight="bold" />
-          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest">
+      <div className="flex flex-col items-center text-center gap-0.5 max-w-xl mx-auto shrink-0">
+        <div className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400">
+          <List size={12} weight="bold" />
+          <span className="text-[10px] font-bold uppercase tracking-widest">
             PLAN & CAPACITY
           </span>
         </div>
 
-        <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-black tracking-tight text-slate-900 dark:text-white leading-tight">
+        <h1 className="text-2xl sm:text-3xl lg:text-[32px] font-black tracking-tight text-slate-900 dark:text-white leading-tight">
           Choose your <span className="text-indigo-600">plan</span>
         </h1>
 
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-lg mx-auto leading-relaxed mt-0.5">
+        <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-tight mt-0.5">
           Select the plan that fits your security assessment needs. You can upgrade, downgrade or change your plan anytime.
         </p>
       </div>
 
       {/* 2. Streamlined Billing Cycle & Currency Switcher Row */}
-      <PlanFilterBar
-        annualBilling={annualBilling}
-        onAnnualBillingChange={setAnnualBilling}
-      />
+      <div className="shrink-0 my-0.5">
+        <PlanFilterBar
+          annualBilling={annualBilling}
+          onAnnualBillingChange={setAnnualBilling}
+        />
+      </div>
 
       {error && (
-        <FormAlert variant="error" title="Error" className="w-full max-w-md py-2 text-xs">
+        <FormAlert variant="error" title="Error" className="w-full max-w-md py-1.5 text-xs">
           {error}
         </FormAlert>
       )}
 
       {/* 3. Cards Grid + 3D Shield Showcase */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-16">
-          <Loader2 size={26} className="animate-spin text-indigo-600" aria-hidden="true" />
+        <div className="flex flex-col items-center justify-center gap-2 py-8 my-auto">
+          <Loader2 size={24} className="animate-spin text-indigo-600" aria-hidden="true" />
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Loading available plans…</p>
         </div>
       ) : plans.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-10 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center bg-white dark:bg-slate-900">
-          <XCircle size={32} className="text-slate-400" />
+        <div className="flex flex-col items-center justify-center gap-2 py-6 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center bg-white dark:bg-slate-900 my-auto">
+          <XCircle size={28} className="text-slate-400" />
           <p className="text-xs font-semibold text-slate-900 dark:text-white">No plans available at this time</p>
         </div>
       ) : (
-        <div className="w-full flex items-center justify-center gap-8 lg:gap-12">
+        <div className="w-full flex items-center justify-center gap-6 lg:gap-8 my-auto min-h-0">
           {/* Plan Cards Container */}
           <div
             role="radiogroup"
             aria-label="Choose a plan"
             className={cn(
-              'grid gap-5 sm:gap-6 items-stretch w-full',
+              'grid gap-3.5 sm:gap-4 items-stretch w-full',
               plans.length === 1
                 ? 'max-w-md mx-auto grid-cols-1'
-                : 'max-w-3xl grid-cols-1 md:grid-cols-2'
+                : 'max-w-2xl lg:max-w-3xl grid-cols-1 md:grid-cols-2'
             )}
           >
             {plans.map((plan) => (
@@ -137,7 +139,9 @@ export function PlanStep({
       )}
 
       {/* 4. Bottom Trust Indicators Footer */}
-      <PlanTrustFooter />
+      <div className="w-full shrink-0">
+        <PlanTrustFooter />
+      </div>
     </div>
   );
 }

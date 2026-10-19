@@ -109,10 +109,17 @@ export default function OnboardingPlansPage() {
         return;
       }
 
-      // 6. Free tier immediate assignment
-      await ptkClient.post(`/api/v2/organizations/${targetOrgId}/plan`, { plan_id: plan.id });
+      // 6. Free tier immediate assignment via canonical /api/v2/plans/select
+      try {
+        await ptkClient.post('/api/v2/plans/select', {
+          plan_id: plan.id,
+          organization_id: targetOrgId && targetOrgId !== 'personal' ? targetOrgId : undefined,
+        });
+      } catch (assignErr) {
+        logger.warn('[OnboardingPlansPage] Plan select warning, proceeding to complete', { assignErr });
+      }
       
-      if (targetOrgId !== 'personal') {
+      if (targetOrgId && targetOrgId !== 'personal') {
         sessionStore.applyContext({ active_org_id: targetOrgId });
         orgStore.setOrgId(targetOrgId);
       }
@@ -127,13 +134,12 @@ export default function OnboardingPlansPage() {
     }
   };
 
-
   const handleBack = () => {
     router.push(backHref);
   };
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col overflow-x-hidden bg-[#F8FAFC] dark:bg-slate-950 transition-colors">
+    <div className="relative h-screen max-h-screen w-full flex flex-col overflow-hidden bg-[#F8FAFC] dark:bg-slate-950 transition-colors">
       {/* Ambient background glows matching mockup */}
       <div className="pointer-events-none absolute -top-40 -left-40 h-[500px] w-[500px] rounded-full bg-indigo-200/20 dark:bg-indigo-900/10 blur-3xl" />
       <div className="pointer-events-none absolute top-20 -right-40 h-[600px] w-[600px] rounded-full bg-purple-200/20 dark:bg-purple-900/10 blur-3xl" />
@@ -145,7 +151,7 @@ export default function OnboardingPlansPage() {
         onBack={handleBack}
       />
 
-      <main className="relative z-10 flex-1 min-h-0 overflow-y-auto px-3 sm:px-4 py-2 sm:py-3 lg:py-4 flex flex-col items-center justify-start lg:justify-center">
+      <main className="relative z-10 flex-1 min-h-0 overflow-y-auto lg:overflow-hidden px-3 sm:px-4 py-1.5 sm:py-2 flex flex-col items-center justify-center">
         <PlanStep
           plans={plans}
           loading={plansLoading}

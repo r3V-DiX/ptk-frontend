@@ -12,22 +12,22 @@ import React from 'react';
 
 export function PlanShieldShowcase() {
   return (
-    <div className="relative w-80 h-96 flex items-center justify-center select-none pointer-events-none">
+    <div className="relative w-64 h-80 lg:w-72 lg:h-80 flex items-center justify-center select-none pointer-events-none">
       {/* 1. Ambient Background Glows */}
       <div className="absolute inset-0 bg-radial from-indigo-500/20 via-purple-500/10 to-transparent blur-3xl rounded-full" />
-      <div className="absolute w-64 h-64 bg-radial from-blue-400/25 via-indigo-500/15 to-transparent blur-2xl rounded-full animate-pulse" />
+      <div className="absolute w-56 h-56 bg-radial from-blue-400/25 via-indigo-500/15 to-transparent blur-2xl rounded-full animate-pulse" />
 
       {/* 2. Ethereal Orbit Rings */}
-      <div className="absolute w-72 h-72 rounded-full border border-indigo-300/40 dark:border-indigo-500/20 transform rotate-45 scale-y-50" />
-      <div className="absolute w-80 h-80 rounded-full border border-purple-300/30 dark:border-purple-500/15 transform -rotate-12 scale-y-45" />
+      <div className="absolute w-60 h-60 rounded-full border border-indigo-300/40 dark:border-indigo-500/20 transform rotate-45 scale-y-50" />
+      <div className="absolute w-68 h-68 rounded-full border border-purple-300/30 dark:border-purple-500/15 transform -rotate-12 scale-y-45" />
 
       {/* 3. Floating Ethereal Spheres / Nodes */}
-      <div className="absolute bottom-16 -left-2 w-5 h-5 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-400 shadow-lg shadow-purple-500/40 ring-2 ring-white/60" />
-      <div className="absolute top-16 right-0 w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-indigo-500 to-blue-400 shadow-md shadow-indigo-500/40 ring-1 ring-white/50" />
-      <div className="absolute bottom-28 right-8 w-2.5 h-2.5 rounded-full bg-indigo-400/80 shadow-xs" />
+      <div className="absolute bottom-12 -left-2 w-4 h-4 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-400 shadow-lg shadow-purple-500/40 ring-2 ring-white/60" />
+      <div className="absolute top-12 right-0 w-3 h-3 rounded-full bg-gradient-to-tr from-indigo-500 to-blue-400 shadow-md shadow-indigo-500/40 ring-1 ring-white/50" />
+      <div className="absolute bottom-20 right-6 w-2 h-2 rounded-full bg-indigo-400/80 shadow-xs" />
 
       {/* 4. Glassy 3D Isometric Shield */}
-      <div className="relative z-10 w-56 h-64 flex items-center justify-center transform perspective-1000 rotate-y-[-12deg] rotate-x-[8deg] transition-transform duration-700 hover:rotate-y-0 hover:rotate-x-0">
+      <div className="relative z-10 w-48 h-56 lg:w-52 lg:h-60 flex items-center justify-center transform perspective-1000 rotate-y-[-12deg] rotate-x-[8deg] transition-transform duration-700 hover:rotate-y-0 hover:rotate-x-0">
         <svg
           viewBox="0 0 240 280"
           className="w-full h-full drop-shadow-[0_25px_35px_rgba(79,70,229,0.3)] filter"

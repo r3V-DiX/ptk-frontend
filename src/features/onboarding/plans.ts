@@ -188,15 +188,28 @@ export function useOnboardingPlans(audience: 'individual' | 'business' = 'busine
     return { plans: fallbackPlans, loading: isLoading };
   }
 
-  // Filter plans matching audience or generic ('all' or undefined matches both)
+  // Filter plans strictly matching the target audience
   const filtered = rawList.filter((p) => {
-    if (!p.audience || p.audience === 'all') return true;
-    return p.audience === audience;
+    const pAudience = p.audience?.toLowerCase();
+    const pid = p.id.toLowerCase();
+    if (audience === 'individual') {
+      if (pAudience === 'business') return false;
+      if (pid.includes('business') || pid.includes('enterprise') || pid.includes('smb')) return false;
+      return pAudience === 'individual' || pid.includes('individual') || pid === 'plan_pro_researcher' || p.seat_limit === 1;
+    }
+    if (audience === 'business') {
+      if (pAudience === 'individual') return false;
+      if (pid.includes('individual') || pid === 'plan_pro_researcher') return false;
+      return pAudience === 'business' || pid.includes('business') || (p.seat_limit && p.seat_limit > 1);
+    }
+    return true;
   });
 
-  const sourcePlans = filtered.length > 0 ? filtered : rawList;
+  if (filtered.length === 0) {
+    return { plans: fallbackPlans, loading: isLoading };
+  }
 
-  const plans: OnboardingPlan[] = sourcePlans.map((p) => {
+  const plans: OnboardingPlan[] = filtered.map((p) => {
     let name = p.name;
     let priceMonthly = p.price_monthly ?? 0;
     let seatLimit = p.seat_limit;
