@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { Pause, Play, Zap, Trash2, Cpu, Lock, ArrowDown, AlertTriangle, RefreshCw } from 'lucide-react';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { PlatformScheduledScanItem } from '@/features/platform-admin/types';
 
@@ -96,7 +95,8 @@ export function ScheduledScansConfirmDialogs({
       {/* 1. Emergency Pause / Resume Single Schedule */}
       <ActionConfirmModal
         open={toggleDialog.open}
-        icon={toggleDialog.scan?.is_active ? <Pause size={20} strokeWidth={1.5} /> : <Play size={20} strokeWidth={1.5} />}
+        intent={toggleDialog.scan?.is_active ? 'warning' : 'success'}
+        animation={toggleDialog.scan?.is_active ? undefined : 'play-run'}
         title={toggleDialog.scan?.is_active ? 'Pause Schedule?' : 'Resume Scheduled Scan?'}
         description={
           toggleDialog.scan?.is_active
@@ -129,7 +129,8 @@ export function ScheduledScansConfirmDialogs({
       {/* 2. Manual On-Demand Execution */}
       <ActionConfirmModal
         open={runNowDialog.open}
-        icon={<Zap size={20} strokeWidth={1.5} />}
+        intent="info"
+        animation="play-run"
         title="Trigger On-Demand Execution?"
         description={`Trigger an immediate execution of schedule "${runNowDialog.scan?.label || runNowDialog.scan?.target || runNowDialog.scan?.id}" right now without altering the recurring schedule.`}
         consequences={[
@@ -148,7 +149,7 @@ export function ScheduledScansConfirmDialogs({
       {/* 3. Delete Schedule */}
       <ActionConfirmModal
         open={deleteDialog.open}
-        icon={<Trash2 size={20} strokeWidth={1.5} />}
+        intent="danger"
         title="Permanently Delete Scheduled Scan?"
         description={`Delete schedule "${deleteDialog.scan?.label || deleteDialog.scan?.target || deleteDialog.scan?.id}" and remove it from the system permanently.`}
         consequences={[
@@ -167,7 +168,8 @@ export function ScheduledScansConfirmDialogs({
       {/* 4. Maintenance: Fast Forward Overdue */}
       <ActionConfirmModal
         open={confirmFastForwardOpen}
-        icon={<ArrowDown size={20} strokeWidth={1.5} />}
+        intent="info"
+        animation="play-run"
         title="Synchronize Overdue Schedules?"
         description="Advance overdue schedule pointers forward to their next legitimate cron recurrence to prevent historical catchup runs from overwhelming workers."
         consequences={[
@@ -186,7 +188,8 @@ export function ScheduledScansConfirmDialogs({
       {/* 5. Maintenance: Clear Stale Locks */}
       <ActionConfirmModal
         open={confirmClearLocksOpen}
-        icon={<Lock size={20} strokeWidth={1.5} />}
+        intent="warning"
+        animation="unlock"
         title="Flush Stale Redis Schedule Locks?"
         description="Clear orphaned schedule locks from Redis DB 1. Only run this if scheduler processes crashed and left dead locks blocking new scans."
         consequences={[
@@ -205,7 +208,8 @@ export function ScheduledScansConfirmDialogs({
       {/* 6. Maintenance: Force Immediate Dispatch */}
       <ActionConfirmModal
         open={confirmForceDispatchOpen}
-        icon={<Cpu size={20} strokeWidth={1.5} />}
+        intent="info"
+        animation="play-run"
         title="Force Immediate Beat Dispatch Cycle?"
         description="Trigger an out-of-band execution of Celery Beat check_due_scans to immediately process all currently due schedules without waiting for the 60-second cron loop."
         consequences={[
@@ -224,7 +228,8 @@ export function ScheduledScansConfirmDialogs({
       {/* 7. Maintenance: Run Stale Scan Reaper */}
       <ActionConfirmModal
         open={confirmReapStaleOpen}
-        icon={<AlertTriangle size={20} strokeWidth={1.5} />}
+        intent="warning"
+        animation="trash"
         title="Trigger Background Stale Scan Reaper?"
         description="Run the reap_stale_scans maintenance worker cycle to detect and handle hanging tasks that are stuck in running state."
         consequences={[
@@ -243,7 +248,8 @@ export function ScheduledScansConfirmDialogs({
       {/* 8. Emergency Resume Dispatch Banner Confirmation */}
       <ActionConfirmModal
         open={confirmEmergencyResumeOpen}
-        icon={<RefreshCw size={20} strokeWidth={1.5} />}
+        intent="success"
+        animation="play-run"
         title="Resume Cluster-Wide Scheduled Scan Dispatch?"
         description="Lift the emergency pause and resume scheduled scan dispatches across the entire cluster. Celery Beat will immediately begin computing next execution cycles and firing due scans."
         consequences={[

@@ -497,7 +497,7 @@ function AdminInquiriesContent() {
       <ActionConfirmModal
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        icon={<Trash2 size={20} strokeWidth={1.5} />}
+        intent="danger"
         title="Delete inquiry"
         description={inquiryToDelete ? `Delete the inquiry from "${inquiryToDelete.name}"?` : 'Delete this inquiry?'}
         consequences={[

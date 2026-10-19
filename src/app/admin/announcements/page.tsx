@@ -8,7 +8,6 @@ import {
   Users,
   RefreshCw,
   Sparkles,
-  Trash2,
 } from 'lucide-react';
 import {
   usePlatformAnnouncements,
@@ -326,7 +325,7 @@ export default function AdminAnnouncementsPage() {
       <ActionConfirmModal
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        icon={<Trash2 size={20} strokeWidth={1.5} />}
+        intent="danger"
         title="Delete announcement"
         description={announcementToDelete ? `Delete the announcement "${announcementToDelete.title}" from history?` : 'Delete this announcement?'}
         consequences={[

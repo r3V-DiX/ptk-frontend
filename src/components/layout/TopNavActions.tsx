@@ -2,7 +2,6 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Search, ChevronDown, User, Settings, LogOut, Plus, CreditCard, Building2 } from 'lucide-react';
 
 import { useAuth } from '@/contexts/auth-context';
@@ -132,8 +131,7 @@ import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
 // ─── TopNavActions ────────────────────────────────────────────────────────────
 
 export function TopNavActions() {
-  const router = useRouter();
-  const { user, isPlatformAdmin, orgRole, logout } = useAuth();
+  const { user, isPlatformAdmin, orgRole, logout, completeLogout } = useAuth();
   const { activeOrg, switchOrg } = useOrgs();
   const { isPersonalContext } = usePersonalContext();
   const { openCommandPalette } = useShellStore();
@@ -180,9 +178,8 @@ export function TopNavActions() {
   }, [userMenuOpen]);
 
   const handleLogoutConfirm = async () => {
-    await logout();
+    await logout(undefined, { redirect: false });
     setLogoutModalOpen(false);
-    router.push('/login');
   };
 
   return (
@@ -368,6 +365,7 @@ export function TopNavActions() {
         open={logoutModalOpen}
         onCancel={() => setLogoutModalOpen(false)}
         onLogout={handleLogoutConfirm}
+        onAfterClose={() => completeLogout()}
       />
     </>
   );

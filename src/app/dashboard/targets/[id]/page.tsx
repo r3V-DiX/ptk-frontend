@@ -6,7 +6,7 @@
 
 import React, { useEffect, useState, useCallback, Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Trash2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { extractApiError } from '@/lib/utils/api-error';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
@@ -161,7 +161,9 @@ function TargetDetailPageContent() {
         setDeleteError('');
         try {
             await ptkClient.delete(`/api/v2/targets/${targetId}`);
-            router.push('/dashboard/targets');
+            // Navigation is deferred to onAfterClose so it doesn't unmount
+            // this page before the modal's close animation finishes.
+            setDeleteConfirm(false);
         } catch (err: unknown) {
             setDeleting(false);
             setDeleteError(extractApiError(err, 'Failed to delete target.'));
@@ -282,33 +284,32 @@ function TargetDetailPageContent() {
             )}
 
             {/* Delete confirm */}
-            {deleteConfirm && (
-                <ActionConfirmModal
-                    open={true}
-                    icon={<Trash2 size={20} strokeWidth={1.5} />}
-                    title={isGroup ? 'Delete Group' : 'Delete Target'}
-                    description={isGroup
-                        ? `Remove group "${target.host}"? Child targets will become standalone — scans and findings are preserved.`
-                        : `Remove "${target.host}" from your inventory? Scans and findings are preserved.`}
-                    consequences={isGroup ? [
-                        { icon: 'lose', text: 'The target group will be permanently deleted' },
-                        { icon: 'gain', text: 'Child targets will become standalone' },
-                        { icon: 'gain', text: 'Scans and findings are preserved' },
-                        { icon: 'neutral', text: 'This action cannot be undone' },
-                    ] : [
-                        { icon: 'lose', text: 'The target will be removed from inventory' },
-                        { icon: 'gain', text: 'Scans and findings are preserved' },
-                        { icon: 'neutral', text: 'This action cannot be undone' },
-                    ]}
-                    confirmLabel={deleting ? 'Deleting…' : isGroup ? 'Delete Group' : 'Delete Target'}
-                    cancelLabel="Cancel"
-                    error={deleteError || undefined}
-                    loading={deleting}
-                    onConfirm={handleDelete}
-                    onCancel={() => { setDeleteConfirm(false); setDeleteError(''); }}
-                    onOpenChange={() => setDeleteConfirm(false)}
-                />
-            )}
+            <ActionConfirmModal
+                open={deleteConfirm}
+                intent="danger"
+                title={isGroup ? 'Delete Group' : 'Delete Target'}
+                description={isGroup
+                    ? `Remove group "${target.host}"? Child targets will become standalone — scans and findings are preserved.`
+                    : `Remove "${target.host}" from your inventory? Scans and findings are preserved.`}
+                consequences={isGroup ? [
+                    { icon: 'lose', text: 'The target group will be permanently deleted' },
+                    { icon: 'gain', text: 'Child targets will become standalone' },
+                    { icon: 'gain', text: 'Scans and findings are preserved' },
+                    { icon: 'neutral', text: 'This action cannot be undone' },
+                ] : [
+                    { icon: 'lose', text: 'The target will be removed from inventory' },
+                    { icon: 'gain', text: 'Scans and findings are preserved' },
+                    { icon: 'neutral', text: 'This action cannot be undone' },
+                ]}
+                confirmLabel={deleting ? 'Deleting…' : isGroup ? 'Delete Group' : 'Delete Target'}
+                cancelLabel="Cancel"
+                error={deleteError || undefined}
+                loading={deleting}
+                onConfirm={handleDelete}
+                onAfterClose={() => router.push('/dashboard/targets')}
+                onCancel={() => { setDeleteConfirm(false); setDeleteError(''); }}
+                onOpenChange={() => setDeleteConfirm(false)}
+            />
 
             {/* Scan modal */}
             {scanModalOpen && target && (

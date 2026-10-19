@@ -3,7 +3,6 @@
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import { Trash2, AlertCircle } from 'lucide-react';
 import FindingDetailModal from '@/components/findings/FindingDetailModal';
 import NmapBulkModal from '@/features/scans/components/NmapBulkModal';
 import RescanChoiceModal from '@/features/scans/components/RescanChoiceModal';
@@ -26,6 +25,7 @@ interface Props {
     showDeleteConfirm: boolean;
     onCloseDeleteConfirm: () => void;
     onConfirmDelete: () => void;
+    onDeleted?: () => void;
     showRescanChoiceModal?: boolean;
     onCloseRescanChoiceModal?: () => void;
     onRescanInScanOrg?: () => void;
@@ -51,6 +51,7 @@ export default function ScanDetailPageModals({
     showDeleteConfirm,
     onCloseDeleteConfirm,
     onConfirmDelete,
+    onDeleted,
     showRescanChoiceModal,
     onCloseRescanChoiceModal,
     onRescanInScanOrg,
@@ -82,7 +83,8 @@ export default function ScanDetailPageModals({
             )}
             <ActionConfirmModal
                 open={showCancelConfirm}
-                icon={<AlertCircle size={20} strokeWidth={1.5} />}
+                intent="warning"
+                animation="stop-scan"
                 title="Cancel scan"
                 description={`Stop the scan running on ${target}? Findings collected so far will be preserved.`}
                 consequences={[
@@ -98,7 +100,7 @@ export default function ScanDetailPageModals({
             />
             <ActionConfirmModal
                 open={showDeleteConfirm}
-                icon={<Trash2 size={20} strokeWidth={1.5} />}
+                intent="danger"
                 title="Delete scan"
                 description="This will permanently delete the scan and all its findings. This cannot be undone."
                 consequences={[
@@ -109,6 +111,7 @@ export default function ScanDetailPageModals({
                 confirmLabel="Delete"
                 cancelLabel="Cancel"
                 onConfirm={onConfirmDelete}
+                onAfterClose={onDeleted}
                 onCancel={onCloseDeleteConfirm}
                 onOpenChange={onCloseDeleteConfirm}
             />

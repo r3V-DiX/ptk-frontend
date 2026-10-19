@@ -9,9 +9,6 @@ import {
   Search,
   RefreshCw,
   Radio,
-  Power,
-  AlertTriangle,
-  Clock,
 } from 'lucide-react';
 import {
   usePlatformTools,
@@ -456,13 +453,14 @@ export default function AdminToolsPage() {
       {/* ── 6. Confirmation Modal ────────────────────────────────────────── */}
       <ActionConfirmModal
         open={confirmDialog.open}
-        icon={
+        intent={
           confirmDialog.action === 'enable'
-            ? <Power size={20} strokeWidth={1.5} />
+            ? 'success'
             : confirmDialog.action === 'disable'
-            ? <AlertTriangle size={20} strokeWidth={1.5} />
-            : <Clock size={20} strokeWidth={1.5} />
+            ? 'warning'
+            : 'warning'
         }
+        animation={confirmDialog.action === 'enable' ? undefined : 'toggle-off'}
         title={
           confirmDialog.action === 'enable'
             ? 'Enable Scanner Tool'

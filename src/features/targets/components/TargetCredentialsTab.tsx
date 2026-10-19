@@ -931,7 +931,8 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
             <ActionConfirmModal
                 open={deleteOpen}
                 onOpenChange={setDeleteOpen}
-                icon={<Trash2 size={20} strokeWidth={1.5} />}
+                intent="danger"
+                animation="key-revoke"
                 title="Delete credential"
                 description={credentialToDelete ? `Remove the "${credentialToDelete.roleName}" credential from this target?` : 'Delete this credential?'}
                 consequences={[

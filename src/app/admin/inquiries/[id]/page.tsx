@@ -151,7 +151,6 @@ export default function AdminInquiryDetailPage({ params }: { params: Promise<{ i
       await deleteMutation.mutateAsync(inquiry.id);
       toast.success('Inquiry record deleted');
       setDeleteOpen(false);
-      router.push('/admin/inquiries');
     } catch (err) {
       const msg = extractApiError(err, 'Failed to delete inquiry');
       const details = extractApiErrorDetails(err);
@@ -653,7 +652,7 @@ export default function AdminInquiryDetailPage({ params }: { params: Promise<{ i
       <ActionConfirmModal
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        icon={<Trash2 size={20} strokeWidth={1.5} />}
+        intent="danger"
         title="Delete inquiry"
         description={inquiry ? `Delete the inquiry from "${inquiry.name}"? This action cannot be undone.` : 'Delete this inquiry?'}
         consequences={[
@@ -663,6 +662,7 @@ export default function AdminInquiryDetailPage({ params }: { params: Promise<{ i
         confirmLabel="Delete inquiry"
         cancelLabel="Cancel"
         onConfirm={handleConfirmDelete}
+        onAfterClose={() => router.push('/admin/inquiries')}
         loading={deleteMutation.isPending}
         onCancel={() => setDeleteOpen(false)}
       />

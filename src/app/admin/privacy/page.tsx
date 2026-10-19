@@ -9,9 +9,6 @@ import {
   RefreshCw,
   AlertTriangle,
   Radio,
-  CheckCircle,
-  XCircle,
-  Trash2,
 } from 'lucide-react';
 import {
   usePlatformPrivacyRequests,
@@ -284,13 +281,14 @@ export default function AdminPrivacyPage() {
       {/* ── 6. Confirmation Dialog ──────────────────────────────────────── */}
       <ActionConfirmModal
         open={dialogState.open}
-        icon={
+        intent={
           dialogState.action === 'approve'
-            ? <CheckCircle size={20} strokeWidth={1.5} />
+            ? 'success'
             : dialogState.action === 'reject'
-            ? <XCircle size={20} strokeWidth={1.5} />
-            : <Trash2 size={20} strokeWidth={1.5} />
+            ? 'warning'
+            : 'danger'
         }
+        animation={dialogState.action === 'reject' ? 'toggle-off' : undefined}
         title={
           dialogState.action === 'approve'
             ? 'Approve Privacy Request'
