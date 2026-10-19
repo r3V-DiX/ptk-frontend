@@ -11,7 +11,7 @@ aws ecr get-login-password --region "$REGION" | \
   docker login --username AWS --password-stdin "$ECR_REGISTRY"
 
 echo "==> Building image..."
-docker build --platform linux/amd64 \
+docker build --no-cache --platform linux/amd64 \
   --build-arg NEXT_PUBLIC_PTK_URL=https://staging.pentoolkit.com \
   --build-arg NEXT_PUBLIC_API_URL=https://staging.pentoolkit.com \
   --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAAFPOLA69R-ccC9fv \

@@ -13,28 +13,13 @@ import { logger } from "@/lib/utils/logger";
 // ============================================
 
 export function getApiBaseUrl(): string {
-  const envUrl = process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
-  let port = "8000";
-  try {
-    const parsed = new URL(envUrl);
-    port = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
-  } catch {
-    // fallback to 8000
-  }
-
+  // In the browser, always use the current origin so the same image works on
+  // any domain (local, staging, prod) — Nginx proxies /api/* to the backend.
   if (typeof window !== "undefined") {
-    const currentHost = window.location.hostname;
-    if (
-      (envUrl.includes("localhost") || envUrl.includes("127.0.0.1")) &&
-      currentHost &&
-      currentHost !== "localhost" &&
-      currentHost !== "127.0.0.1"
-    ) {
-      const protocol = window.location.protocol;
-      return `${protocol}//${currentHost}:${port}`;
-    }
+    return window.location.origin;
   }
-  return envUrl;
+  // SSR fallback
+  return process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
 }
 
 const PTK_BASE_URL  = process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
