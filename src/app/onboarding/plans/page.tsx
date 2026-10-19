@@ -133,14 +133,19 @@ export default function OnboardingPlansPage() {
   };
 
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden bg-[var(--bg-app)]">
+    <div className="relative min-h-screen w-full flex flex-col overflow-x-hidden bg-[#F8FAFC] dark:bg-slate-950 transition-colors">
+      {/* Ambient background glows matching mockup */}
+      <div className="pointer-events-none absolute -top-40 -left-40 h-[500px] w-[500px] rounded-full bg-indigo-200/20 dark:bg-indigo-900/10 blur-3xl" />
+      <div className="pointer-events-none absolute top-20 -right-40 h-[600px] w-[600px] rounded-full bg-purple-200/20 dark:bg-purple-900/10 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-40 left-1/3 h-[500px] w-[500px] rounded-full bg-blue-100/15 dark:bg-blue-950/10 blur-3xl" />
+
       <OnboardingHeader
         currentStep="plans"
         backHref={backHref}
         onBack={handleBack}
       />
 
-      <main className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-4 py-2 sm:py-3 lg:py-4 flex flex-col items-center justify-start lg:justify-center">
+      <main className="relative z-10 flex-1 min-h-0 overflow-y-auto px-3 sm:px-4 py-2 sm:py-3 lg:py-4 flex flex-col items-center justify-start lg:justify-center">
         <PlanStep
           plans={plans}
           loading={plansLoading}
