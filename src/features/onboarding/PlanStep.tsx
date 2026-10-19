@@ -10,17 +10,16 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  ArrowRight,
   SpinnerGap as Loader2,
   Sparkle as Sparkles,
-  Info,
   User,
   Buildings as Building2,
   XCircle,
+  MagnifyingGlass,
+  ShieldCheck,
+  FileText,
 } from '@phosphor-icons/react';
-import { Button } from '@/features/auth/components/buttons';
 import { FormAlert } from '@/features/auth/components/feedback';
-import { useCurrency } from '@/contexts/currency-context';
 import { cn } from '@/lib/cn';
 import { PlanFilterBar, type TierFilterKey } from './components/PlanFilterBar';
 import { PlanCard } from './components/PlanCard';
@@ -55,9 +54,8 @@ export function PlanStep({
   onAudienceChange,
   onSelect,
 }: PlanStepProps) {
-  const { formatAmount } = useCurrency();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [annualBilling, setAnnualBilling] = useState<boolean>(false);
+  const [annualBilling, setAnnualBilling] = useState<boolean>(true);
   const [tierFilter, setTierFilter] = useState<TierFilterKey>('all');
 
   // Filter plans based on the selected tier category
@@ -92,60 +90,70 @@ export function PlanStep({
     }
   }, [filteredPlans, selectedId]);
 
-  const selected = plans.find((p) => p.id === selectedId) ?? null;
-
   return (
-    <div className="w-full max-w-5xl mx-auto py-1 sm:py-2 flex flex-col">
-      <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl p-4 sm:p-5 lg:p-6 transition-all flex flex-col gap-3.5 sm:gap-4">
-        {/* Header section */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex flex-col gap-0.5 text-center sm:text-left">
-            <div className="flex items-center gap-1.5 justify-center sm:justify-start text-[var(--accent-primary)]">
-              <Sparkles size={14} weight="bold" />
-              <span className="text-[9px] font-bold uppercase tracking-wider">
-                Plan & Capacity
-              </span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Choose your plan
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xl">
-              Select your tier matching your security assessment capacity. Quotas can be adjusted anytime.
-            </p>
-          </div>
+    <div className="relative w-full max-w-7xl mx-auto flex items-center justify-center gap-6 py-2">
+      {/* Left Hero Punchline (Desktop 2xl: view) */}
+      <div className="hidden 2xl:flex flex-col gap-2 w-52 shrink-0 pr-4 select-none">
+        <h2 className="text-2xl font-black text-slate-900 dark:text-white leading-tight">
+          Stronger<br />Security<br />Assessments
+        </h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
+          Scan. Analyze. Prioritize.<br />Fix Faster.
+        </p>
+        <div className="w-8 h-1 bg-indigo-600 rounded-full mt-2" />
+      </div>
 
-          {/* Segmented audience switcher (Track filter) */}
-          {onAudienceChange && (
-            <div className="inline-flex self-center sm:self-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-800/80 p-0.5 shrink-0 shadow-2xs">
+      {/* Center Main Card & Cards Grid */}
+      <div className="flex-1 max-w-4xl min-w-0 flex flex-col gap-4">
+        {/* Header section */}
+        <div className="flex flex-col items-center text-center gap-1">
+          <div className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
+            <Sparkles size={14} weight="bold" />
+            <span className="text-[10px] font-bold uppercase tracking-wider">
+              Plan & Capacity
+            </span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            Choose your security plan
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl mx-auto leading-relaxed">
+            Select the plan that best fits your security assessment needs. You can upgrade, downgrade or change your plan anytime. Quotas can be adjusted as your needs grow.
+          </p>
+        </div>
+
+        {/* Track Switcher (Individual vs Teams & Business) */}
+        {onAudienceChange && (
+          <div className="flex justify-center">
+            <div className="inline-flex rounded-full border border-slate-200/90 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-800 p-1 w-full max-w-md shadow-2xs">
               <button
                 type="button"
                 onClick={() => onAudienceChange('individual')}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+                  'flex-1 flex items-center justify-center gap-2 rounded-full py-2 px-4 text-xs font-bold transition-all cursor-pointer',
                   audience === 'individual'
-                    ? 'bg-[var(--accent-primary)] text-white shadow-2xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-indigo-600 text-white shadow-md'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 )}
               >
-                <User size={13} weight="bold" />
+                <User size={14} weight="bold" />
                 <span>Individual</span>
               </button>
               <button
                 type="button"
                 onClick={() => onAudienceChange('business')}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+                  'flex-1 flex items-center justify-center gap-2 rounded-full py-2 px-4 text-xs font-bold transition-all cursor-pointer',
                   audience === 'business'
-                    ? 'bg-[var(--accent-primary)] text-white shadow-2xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-indigo-600 text-white shadow-md'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 )}
               >
-                <Building2 size={13} weight="bold" />
+                <Building2 size={14} weight="bold" />
                 <span>Teams & Business</span>
               </button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Interactive Filters Strip */}
         <PlanFilterBar
@@ -165,18 +173,18 @@ export function PlanStep({
         {/* Plan Cards Grid */}
         {loading ? (
           <div className="flex flex-col items-center justify-center gap-2 py-12">
-            <Loader2 size={24} className="animate-spin text-[var(--accent-primary)]" aria-hidden="true" />
+            <Loader2 size={24} className="animate-spin text-indigo-600" aria-hidden="true" />
             <p className="text-xs text-slate-500 dark:text-slate-400">Loading available plans…</p>
           </div>
         ) : filteredPlans.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-8 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center">
+          <div className="flex flex-col items-center justify-center gap-2 py-8 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center bg-white dark:bg-slate-900">
             <XCircle size={28} className="text-slate-400" />
             <p className="text-xs font-semibold text-slate-900 dark:text-white">No plans match the active filter</p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">Try resetting your filter to view all available tiers.</p>
             <button
               type="button"
               onClick={() => setTierFilter('all')}
-              className="mt-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-white shadow-2xs cursor-pointer hover:opacity-95"
+              className="mt-1.5 rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white shadow-2xs cursor-pointer hover:bg-indigo-700"
             >
               Reset Filters
             </button>
@@ -186,11 +194,11 @@ export function PlanStep({
             role="radiogroup"
             aria-label="Choose a plan"
             className={cn(
-              'grid gap-3.5 sm:gap-4 items-stretch',
+              'grid gap-4 sm:gap-5 items-stretch',
               filteredPlans.length === 1
                 ? 'grid-cols-1 max-w-md mx-auto w-full'
                 : filteredPlans.length === 2
-                ? 'grid-cols-1 md:grid-cols-2 max-w-3xl mx-auto w-full'
+                ? 'grid-cols-1 md:grid-cols-2 max-w-4xl mx-auto w-full'
                 : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
             )}
           >
@@ -201,39 +209,47 @@ export function PlanStep({
                 annualBilling={annualBilling}
                 selected={plan.id === selectedId}
                 onSelect={() => setSelectedId(plan.id)}
+                onProceed={() => onSelect(plan, { annual: annualBilling })}
+                submitting={submitting}
               />
             ))}
           </div>
         )}
 
-        {/* Bottom CTA & Trust assurance */}
-        <div className="flex flex-col gap-2 pt-1">
-          <Button
-            variant="primary"
-            size="lg"
-            fullWidth
-            icon={submitting ? undefined : ArrowRight}
-            disabled={!selected || submitting}
-            onClick={() => selected && onSelect(selected, { annual: annualBilling })}
-            className="py-2.5 sm:py-3 text-sm font-semibold shadow-md shadow-indigo-500/15 cursor-pointer"
-          >
-            {submitting ? (
-              <span className="flex items-center gap-2">
-                <Loader2 size={16} className="animate-spin" />
-                <span>Setting up {selected?.name || 'plan'}…</span>
-              </span>
-            ) : selected ? (
-              selected.priceMonthly === 0
-                ? `Continue with ${selected.name}`
-                : annualBilling
-                ? `Upgrade to ${selected.name} (${formatAmount(Math.round((selected.priceMonthly || 0) * 0.8))} / mo · Billed Annually)`
-                : `Upgrade to ${selected.name} (${formatAmount(selected.priceMonthly || 0)} / mo)`
-            ) : (
-              'Select a plan to continue'
-            )}
-          </Button>
+        {/* Multi-column Trust Footer */}
+        <PlanTrustFooter />
+      </div>
 
-          <PlanTrustFooter />
+      {/* Right Feature Showcase (Desktop 2xl: view) */}
+      <div className="hidden 2xl:flex flex-col items-center gap-3 w-52 shrink-0 pl-4 select-none">
+        {/* Isometric 3D Hexagon Emblem */}
+        <div className="relative w-24 h-24 mb-1 flex items-center justify-center">
+          <div className="absolute inset-0 bg-indigo-500/25 blur-2xl rounded-full" />
+          <div className="relative w-20 h-20 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-500 p-0.5 shadow-xl shadow-indigo-500/30 transform -rotate-3 hover:rotate-0 transition-transform">
+            <div className="w-full h-full rounded-2xl bg-slate-900/40 backdrop-blur-xs flex items-center justify-center">
+              <span className="font-black text-2xl text-white tracking-wider">P</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Floating Capability Pills */}
+        <div className="flex flex-col gap-2 w-full">
+          <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-800 shadow-2xs text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+            <MagnifyingGlass size={14} weight="bold" className="text-blue-500 shrink-0" />
+            <span className="truncate">Automated Scanning</span>
+          </div>
+          <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-800 shadow-2xs text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+            <ShieldCheck size={14} weight="bold" className="text-indigo-500 shrink-0" />
+            <span className="truncate">Vulnerability Analysis</span>
+          </div>
+          <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-800 shadow-2xs text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+            <Sparkles size={14} weight="bold" className="text-purple-500 shrink-0" />
+            <span className="truncate">AI-Powered Insights</span>
+          </div>
+          <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-800 shadow-2xs text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+            <FileText size={14} weight="bold" className="text-blue-500 shrink-0" />
+            <span className="truncate">Actionable Reports</span>
+          </div>
         </div>
       </div>
     </div>
