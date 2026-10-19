@@ -12,7 +12,7 @@
 
 # testing
 /coverage
-src/tests/
+# src/tests/   <-- intentionally commented out: test files must be committed
 
 # next.js
 /.next/

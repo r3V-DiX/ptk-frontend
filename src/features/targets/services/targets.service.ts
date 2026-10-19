@@ -50,22 +50,66 @@ export interface TargetStats {
 }
 
 export interface ApiTarget {
-    id:              string;
-    user_id:         string;
-    host:            string;
-    name:            string | null;
-    tags:            string[];
-    notes:           string | null;
-    is_active:       boolean;
-    is_group:        boolean;
-    parent_id:       string | null;
-    parent?:         { id: string; host: string; name: string | null } | null;
-    created_at:      string;
-    updated_at:      string | null;
-    last_scanned_at: string | null;
-    type:            string;
-    default_preset?: string | null;
-    stats?:          TargetStats;
+    id:                   string;
+    user_id:              string;
+    host:                 string;
+    name:                 string | null;
+    tags:                 string[];
+    notes:                string | null;
+    is_active:            boolean;
+    is_group:             boolean;
+    parent_id:            string | null;
+    parent?:              { id: string; host: string; name: string | null } | null;
+    created_at:           string;
+    updated_at:           string | null;
+    last_scanned_at:      string | null;
+    type:                 string;
+    default_preset?:      string | null;
+    stats?:               TargetStats;
+    // Ownership verification fields (added migration 20261015000001)
+    is_verified:          boolean;
+    verified_at:          string | null;
+    verification_method:  string | null;
+}
+
+export type ChallengeType = 'DNS_TXT' | 'HTTP_WELL_KNOWN';
+
+export interface OwnershipChallenge {
+    id:                    string;
+    target_id:             string;
+    org_id:                string;
+    canonical_host:        string;
+    challenge_type:        ChallengeType;
+    token_secret?:         string;    // only present on creation response
+    expected_record_name:  string;
+    status:                'PENDING' | 'VERIFIED' | 'EXPIRED' | 'REVOKED' | 'EXHAUSTED';
+    attempts:              number;
+    max_attempts:          number;
+    created_at:            string;
+    expires_at:            string;
+    verified_at:           string | null;
+    error_message:         string | null;
+}
+
+export interface CreateChallengeResponse {
+    // Flat shape returned by POST /api/v2/targets/{id}/verification/challenge
+    challenge_id:          string;
+    target_id:             string;
+    canonical_host:        string;
+    challenge_type:        ChallengeType;
+    token_secret:          string;
+    instructions:          string;
+    expected_record_name:  string | null;  // DNS_TXT only
+    expected_record_value: string | null;  // DNS_TXT only — "ptk-verification={token}"
+    http_well_known_path:  string | null;  // HTTP_WELL_KNOWN only
+    expires_at:            string;
+}
+
+export interface VerificationStatusResponse {
+    is_verified:         boolean;
+    verified_at:         string | null;
+    verification_method: string | null;
+    latest_challenge:    OwnershipChallenge | null;
 }
 
 export interface TargetListParams {
@@ -329,6 +373,37 @@ class TargetsService {
     async getAISummary(targetId: string): Promise<AssetAISummary> {
         const res = await ptkClient.post(`/api/v2/targets/${targetId}/ai-summary`);
         return res.data?.data ?? res.data;
+    }
+
+    // ─── Ownership Verification ───────────────────────────────────────────────
+
+    /** Request a DNS or HTTP ownership challenge (POST /api/v2/targets/{id}/verification/challenge) */
+    async createVerificationChallenge(
+        targetId: string,
+        challengeType: ChallengeType,
+    ): Promise<CreateChallengeResponse> {
+        const res = await ptkClient.post(
+            `/api/v2/targets/${targetId}/verification/challenge`,
+            { challenge_type: challengeType },
+        );
+        return res.data?.data ?? res.data;
+    }
+
+    /** Trigger verification of the latest pending challenge (POST /api/v2/targets/{id}/verification/verify) */
+    async verifyChallenge(targetId: string): Promise<ApiTarget> {
+        const res = await ptkClient.post(`/api/v2/targets/${targetId}/verification/verify`);
+        return res.data?.data ?? res.data;
+    }
+
+    /** Get current verification status + latest challenge (GET /api/v2/targets/{id}/verification) */
+    async getVerificationStatus(targetId: string): Promise<VerificationStatusResponse> {
+        const res = await ptkClient.get(`/api/v2/targets/${targetId}/verification`);
+        return res.data?.data ?? res.data;
+    }
+
+    /** Revoke verification and all challenges (DELETE /api/v2/targets/{id}/verification) */
+    async invalidateVerification(targetId: string): Promise<void> {
+        await ptkClient.delete(`/api/v2/targets/${targetId}/verification`);
     }
 }
 

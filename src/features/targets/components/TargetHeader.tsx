@@ -25,7 +25,7 @@ function scoreToGrade(score: number): { grade: string; color: string; bg: string
     return { grade: 'F', color: '#DC2626', bg: 'rgba(220,38,38,0.10)' };
 }
 
-export type Tab = 'overview' | 'subdomains' | 'findings' | 'scans' | 'surface' | 'credentials' | 'intelligence' | 'risk' | 'timeline' | 'ai-summary';
+export type Tab = 'overview' | 'subdomains' | 'findings' | 'scans' | 'surface' | 'credentials' | 'intelligence' | 'risk' | 'timeline' | 'ai-summary' | 'verification';
 
 export interface TabDef {
     key: Tab;
@@ -40,6 +40,7 @@ export interface TargetHeaderProps {
         name: string | null;
         tags: string[];
         is_group: boolean;
+        is_verified?: boolean;
         type?: string;
         parent_id: string | null;
         parent?: { id: string; host: string; name: string | null } | null;
@@ -188,6 +189,7 @@ export function TargetHeader({
                             targetHost={target.host}
                             targetId={target.id}
                             isGroup={isGroup}
+                            isVerified={target.is_verified ?? false}
                             childHosts={(target.children ?? []).map(c => c.host)}
                             childCount={target.children?.length ?? target.stats?.child_count ?? 0}
                             defaultPreset={target.default_preset ?? null}

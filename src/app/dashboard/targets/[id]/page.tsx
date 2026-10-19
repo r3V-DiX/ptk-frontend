@@ -21,6 +21,7 @@ import { FindingsTab }      from '@/features/targets/components/FindingsTab';
 import { ScansTab }         from '@/features/targets/components/ScansTab';
 import { AttackSurfaceTab } from '@/features/targets/components/AttackSurfaceTab';
 import { TargetCredentialsTab } from '@/features/targets/components/TargetCredentialsTab';
+import { OwnershipVerificationPanel } from '@/features/targets/components/OwnershipVerificationPanel';
 import {
     AssetIntelligenceTab,
     AssetRiskPanel,
@@ -59,6 +60,9 @@ interface TargetDetail {
             open_critical: number; open_high: number;
         }[];
     };
+    is_verified?: boolean;
+    verified_at?: string | null;
+    verification_method?: string | null;
     score_history?: { score: number; recorded_at: string }[];
     children?: {
         id: string; host: string; name: string | null; tags: string[];
@@ -207,6 +211,7 @@ function TargetDetailPageContent() {
             { key: 'risk',          label: 'Risk'           },
             { key: 'timeline',      label: 'Timeline'       },
             { key: 'ai-summary',    label: 'AI Summary'     },
+            { key: 'verification',  label: 'Ownership'      },
         ];
 
     return (
@@ -257,6 +262,13 @@ function TargetDetailPageContent() {
                 {tab === 'risk'        && <IntelRiskTabWrapper targetId={targetId} />}
                 {tab === 'timeline'    && <IntelTimelineTabWrapper targetId={targetId} />}
                 {tab === 'ai-summary'  && <AssetAISummaryPanel targetId={targetId} />}
+                {tab === 'verification' && (
+                    <OwnershipVerificationPanel
+                        targetId={targetId}
+                        targetHost={target.host}
+                        onVerified={() => setTarget(prev => prev ? { ...prev, is_verified: true, verified_at: new Date().toISOString() } : prev)}
+                    />
+                )}
             </div>
 
             {/* Edit modal */}
