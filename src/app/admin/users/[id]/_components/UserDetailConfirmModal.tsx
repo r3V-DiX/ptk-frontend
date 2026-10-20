@@ -4,8 +4,7 @@
 'use client';
 
 import React from 'react';
-import { Power, LogOut, Shield, AlertCircle } from 'lucide-react';
-import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
+import ActionConfirmModal, { type ActionConfirmIntent, type ActionConfirmAnimation } from '@/components/ui/ActionConfirmModal';
 
 export type UserDetailAction =
   | 'suspend'
@@ -73,18 +72,19 @@ export function UserDetailConfirmModal({
       ? 'Sign Out All Devices'
       : 'Revoke Session';
 
-  const icon =
+  const intent: ActionConfirmIntent =
     action === 'suspend'
-      ? <Power size={20} strokeWidth={1.5} />
+      ? 'warning'
       : action === 'activate'
-      ? <AlertCircle size={20} strokeWidth={1.5} />
+      ? 'success'
       : action === 'promote'
-      ? <Shield size={20} strokeWidth={1.5} />
+      ? 'success'
       : action === 'demote'
-      ? <AlertCircle size={20} strokeWidth={1.5} />
-      : action === 'revoke_all_sessions'
-      ? <LogOut size={20} strokeWidth={1.5} />
-      : <LogOut size={20} strokeWidth={1.5} />;
+      ? 'warning'
+      : 'danger';
+
+  const animation: ActionConfirmAnimation | undefined =
+    action === 'promote' || action === 'demote' ? 'handoff' : action === 'revoke_session' || action === 'revoke_all_sessions' ? 'shield-break' : undefined;
 
   const consequences = (
     action === 'suspend'
@@ -136,7 +136,8 @@ export function UserDetailConfirmModal({
       open={open}
       title={title}
       description={description}
-      icon={icon}
+      intent={intent}
+      animation={animation}
       confirmLabel={confirmLabel}
       cancelLabel="Cancel"
       consequences={consequences}

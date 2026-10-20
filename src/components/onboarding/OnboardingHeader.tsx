@@ -47,7 +47,7 @@ export function OnboardingHeader({
   showBack = true,
 }: OnboardingHeaderProps) {
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, logout, completeLogout } = useAuth();
   const { resolvedTheme, toggleTheme } = useTheme();
   const { accountType } = useOnboardingStore();
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
@@ -80,9 +80,8 @@ export function OnboardingHeader({
   };
 
   const handleLogout = async () => {
-    await logout();
+    await logout(undefined, { redirect: false });
     setLogoutModalOpen(false);
-    router.push('/login');
   };
 
   return (
@@ -205,6 +204,7 @@ export function OnboardingHeader({
         open={logoutModalOpen}
         onCancel={() => setLogoutModalOpen(false)}
         onLogout={handleLogout}
+        onAfterClose={() => completeLogout()}
       />
     </>
   );

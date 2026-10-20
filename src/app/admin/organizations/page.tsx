@@ -26,7 +26,6 @@ import {
   ChevronDown,
   ChevronUp,
   RotateCcw,
-  Power,
 } from 'lucide-react';
 import {
   usePlatformOrganizations,
@@ -898,7 +897,8 @@ function AdminOrganizationsPageContent() {
 
       <ActionConfirmModal
         open={confirmDialog.open}
-        icon={confirmDialog.action === 'suspend' ? <Power size={20} strokeWidth={1.5} /> : <Power size={20} strokeWidth={1.5} />}
+        intent={confirmDialog.action === 'suspend' ? 'warning' : 'success'}
+        animation={confirmDialog.action === 'suspend' ? undefined : 'power'}
         title={confirmDialog.action === 'suspend' ? 'Suspend Organization' : 'Reactivate Organization'}
         description={
           confirmDialog.action === 'suspend'

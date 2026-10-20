@@ -56,12 +56,19 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
             } else if (item.single) {
                 await ptkClient.delete(`/api/v2/scans/${item.single.id}`);
             }
+            // Removing the row is deferred to onAfterClose so the modal's
+            // close animation finishes before this row (and the portal'd
+            // modal inside it) gets unmounted.
             setShowConfirm(false);
-            onDelete(item.key, isBulk);
         } catch (err: unknown) {
             setDeleteError(extractApiError(err, 'Failed to delete scan.'));
         }
         setDeleting(false);
+    };
+
+    const handleDeleted = () => {
+        setDeleteType(null);
+        onDelete(item.key, isBulk);
     };
 
     const rowBase: React.CSSProperties = {
@@ -187,10 +194,10 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                     </div>
                 </div>
 
-                {showConfirm && deleteType === 'bulk' && createPortal(
+                {deleteType === 'bulk' && createPortal(
                     <ActionConfirmModal
                         open={showConfirm}
-                        icon={<Trash2 size={20} strokeWidth={1.5} />}
+                        intent="danger"
                         title="Delete bulk scan"
                         description={<>Delete the bulk scan on <strong>{target}</strong> and all {b.total_targets} child scans? All findings will be deleted. This cannot be undone.</>}
                         consequences={[
@@ -203,8 +210,9 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                         error={deleteError}
                         loading={deleting}
                         onConfirm={handleDeleteConfirmed}
+                        onAfterClose={handleDeleted}
                         onCancel={() => { setShowConfirm(false); setDeleteError(null); setDeleteType(null); }}
-                        onOpenChange={setShowConfirm}
+                        onOpenChange={(open) => { setShowConfirm(open); if (!open) setDeleteType(null); }}
                     />,
                     document.body,
                 )}
@@ -341,10 +349,10 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                 @media (max-width: 399px) { .scan-mobile-card { padding: 10px 12px !important; } }
             `}</style>
 
-            {showConfirm && deleteType === 'single' && createPortal(
+            {deleteType === 'single' && createPortal(
                 <ActionConfirmModal
                     open={showConfirm}
-                    icon={<Trash2 size={20} strokeWidth={1.75} />}
+                    intent="danger"
                     title="Delete scan"
                     description={
                         <span>
@@ -362,8 +370,9 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                     error={deleteError}
                     loading={deleting}
                     onConfirm={handleDeleteConfirmed}
+                    onAfterClose={handleDeleted}
                     onCancel={() => { setShowConfirm(false); setDeleteError(null); setDeleteType(null); }}
-                    onOpenChange={setShowConfirm}
+                    onOpenChange={(open) => { setShowConfirm(open); if (!open) setDeleteType(null); }}
                 />,
                 document.body,
             )}

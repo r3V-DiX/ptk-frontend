@@ -88,6 +88,7 @@ function TransferSection({ org, onUpdated }: { org: Org; onUpdated?: (org: Org) 
       void queryClient.invalidateQueries({ queryKey: ['org', org.id] });
       void queryClient.invalidateQueries({ queryKey: orgMemberQueryKeys.list(org.id) });
       toast.success('Ownership transferred. You are now an administrator.');
+      setConfirm(false);
       if (onUpdated && updated) {
         onUpdated(updated);
       } else {
@@ -96,9 +97,9 @@ function TransferSection({ org, onUpdated }: { org: Org; onUpdated?: (org: Org) 
     } catch (e: unknown) {
       const ee = e as { response?: { data?: { error?: { detail?: string } } }; error?: { detail?: string }; message?: string };
       toast.error(ee?.response?.data?.error?.detail ?? ee?.error?.detail ?? ee?.message ?? 'Ownership transfer failed');
+      throw e; // let the shared modal know this confirm failed — no success animation, stays open
     } finally {
       setTransferring(false);
-      setConfirm(false);
     }
   }, [org.id, org.version, newOwnerId, onUpdated, toast, queryClient]);
 
@@ -178,7 +179,8 @@ function TransferSection({ org, onUpdated }: { org: Org; onUpdated?: (org: Org) 
 
       <ActionConfirmModal
         open={confirm}
-        icon={<Crown size={20} strokeWidth={1.5} />}
+        intent="warning"
+        animation="handoff"
         title="Transfer Organization Ownership"
         description={`Transfer primary ownership of "${org.name}" to ${selected?.user_name || selected?.user_email || newOwnerId}. Your role will be converted to Administrator.`}
         consequences={[
@@ -215,6 +217,7 @@ function ArchiveSection({ org, onUpdated }: { org: Org; onUpdated?: (org: Org) =
       void queryClient.invalidateQueries({ queryKey: ['org', org.id] });
       void queryClient.invalidateQueries({ queryKey: ['organization-policy', org.id] });
       toast.success(`"${org.name}" has been archived`);
+      setConfirm(false);
       if (onUpdated && updated) {
         onUpdated(updated);
       } else {
@@ -223,9 +226,9 @@ function ArchiveSection({ org, onUpdated }: { org: Org; onUpdated?: (org: Org) =
     } catch (e: unknown) {
       const ee = e as { response?: { data?: { error?: { detail?: string } } }; error?: { detail?: string }; message?: string };
       toast.error(ee?.response?.data?.error?.detail ?? ee?.error?.detail ?? ee?.message ?? 'Archival failed');
+      throw e;
     } finally {
       setArchiving(false);
-      setConfirm(false);
     }
   }, [org.id, org.name, org.version, onUpdated, toast, queryClient]);
 
@@ -281,7 +284,8 @@ function ArchiveSection({ org, onUpdated }: { org: Org; onUpdated?: (org: Org) =
 
       <ActionConfirmModal
         open={confirm}
-        icon={<Archive size={20} strokeWidth={1.5} />}
+        intent="warning"
+        animation="archive-box"
         title={`Archive "${org.name}"?`}
         description="This workspace will transition to read-only mode. Historical reports and scans remain accessible, but active scanning and configuration changes will pause."
         consequences={[
@@ -328,6 +332,7 @@ function ReactivateSection({
       void queryClient.invalidateQueries({ queryKey: ['org', org.id] });
       void queryClient.invalidateQueries({ queryKey: ['organization-policy', org.id] });
       toast.success(isRestore ? `"${org.name}" has been restored to active status` : `"${org.name}" has been reactivated`);
+      setConfirm(false);
       if (onUpdated && updated) {
         onUpdated(updated);
       } else {
@@ -336,9 +341,9 @@ function ReactivateSection({
     } catch (e: unknown) {
       const ee = e as { response?: { data?: { error?: { detail?: string } } }; error?: { detail?: string }; message?: string };
       toast.error(ee?.response?.data?.error?.detail ?? ee?.error?.detail ?? ee?.message ?? 'Reactivation failed');
+      throw e;
     } finally {
       setReactivating(false);
-      setConfirm(false);
     }
   }, [org.id, org.name, org.version, isRestore, onUpdated, toast, queryClient]);
 
@@ -391,7 +396,8 @@ function ReactivateSection({
 
       <ActionConfirmModal
         open={confirm}
-        icon={<RotateCcw size={20} strokeWidth={1.5} />}
+        intent="success"
+        animation="power"
         title={isRestore ? `Restore "${org.name}"?` : `Reactivate "${org.name}"?`}
         description={isRestore
           ? `Restore this archived organization to active operational status. Members will regain full read/write access and scanning capabilities.`
@@ -449,15 +455,17 @@ function DeleteSection({ org, onDeleted }: { org: Org; onDeleted: () => void }) 
       void queryClient.invalidateQueries({ queryKey: ['organization-policy'] });
       void queryClient.invalidateQueries({ queryKey: ['organization-entitlements'] });
       toast.success(`"${org.name}" has been deleted`);
-      onDeleted();
+      setConfirm(false);
+      // onDeleted() navigates away — deferred to onAfterClose so the modal's
+      // close animation isn't cut short by the page unmounting underneath it.
     } catch (e: unknown) {
       const ee = e as { response?: { data?: { error?: { detail?: string } } }; error?: { detail?: string }; message?: string };
       toast.error(ee?.response?.data?.error?.detail ?? ee?.error?.detail ?? ee?.message ?? 'Delete operation failed');
+      throw e;
     } finally {
       setDeleting(false);
-      setConfirm(false);
     }
-  }, [org.id, org.name, org.version, onDeleted, toast, queryClient]);
+  }, [org.id, org.name, org.version, toast, queryClient]);
 
   return (
     <>
@@ -516,7 +524,7 @@ function DeleteSection({ org, onDeleted }: { org: Org; onDeleted: () => void }) 
 
       <ActionConfirmModal
         open={confirm}
-        icon={<AlertOctagon size={20} strokeWidth={1.5} />}
+        intent="danger"
         title={`Delete "${org.name}"?`}
         description="All monitored targets, vulnerability scans, scheduled routines, team memberships, and generated reports will be soft-deleted. This action cannot be easily reversed."
         consequences={[
@@ -530,6 +538,7 @@ function DeleteSection({ org, onDeleted }: { org: Org; onDeleted: () => void }) 
         cancelLabel="Cancel"
         loading={deleting}
         onConfirm={doDelete}
+        onAfterClose={onDeleted}
         onCancel={() => setConfirm(false)}
         onOpenChange={(open) => !open && setConfirm(false)}
       />
@@ -555,15 +564,16 @@ function LeaveSection({ org, onLeft }: { org: Org; onLeft: () => void }) {
       void queryClient.invalidateQueries({ queryKey: ['v2-capabilities'] });
       void queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
       toast.success(`You have left "${org.name}"`);
-      onLeft();
+      setConfirm(false);
+      // onLeft() navigates away — deferred to onAfterClose (see DeleteSection above).
     } catch (e: unknown) {
       const ee = e as { response?: { data?: { error?: { detail?: string } } }; error?: { detail?: string }; message?: string };
       toast.error(ee?.response?.data?.error?.detail ?? ee?.error?.detail ?? ee?.message ?? 'Failed to leave organization');
+      throw e;
     } finally {
       setLeaving(false);
-      setConfirm(false);
     }
-  }, [org.id, org.name, onLeft, toast, queryClient]);
+  }, [org.id, org.name, toast, queryClient]);
 
   return (
     <>
@@ -624,7 +634,8 @@ function LeaveSection({ org, onLeft }: { org: Org; onLeft: () => void }) {
 
       <ActionConfirmModal
         open={confirm}
-        icon={<LogOut size={20} strokeWidth={1.5} />}
+        intent="warning"
+        animation="door"
         title={`Leave "${org.name}"?`}
         description="You will relinquish your member access to this workspace. You will need a new administrator invitation to rejoin, but your personal profile and other organization memberships remain intact."
         consequences={[
@@ -637,6 +648,7 @@ function LeaveSection({ org, onLeft }: { org: Org; onLeft: () => void }) {
         cancelLabel="Cancel"
         loading={leaving}
         onConfirm={doLeave}
+        onAfterClose={onLeft}
         onCancel={() => setConfirm(false)}
         onOpenChange={(open) => !open && setConfirm(false)}
       />

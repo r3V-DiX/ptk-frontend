@@ -2,7 +2,6 @@
 'use client';
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Trash2 } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { extractApiError } from '@/lib/utils/api-error';
 import {
@@ -135,7 +134,10 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
     setActionError(null);
     try {
       await ptkClient.delete(`/api/v2/scans/${scanId}`);
-      onDeleted?.(scanId);
+      // onDeleted?.(scanId) removes this card from the parent's list —
+      // deferred to onAfterClose so it doesn't unmount this component (and
+      // the modal inside it) before the close animation finishes.
+      setShowDeleteConfirm(false);
     } catch (err: unknown) {
       setActionError(extractApiError(err, 'Failed to delete scan'));
       setDeleting(false);
@@ -489,7 +491,7 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
 
       <ActionConfirmModal
         open={showDeleteConfirm}
-        icon={<Trash2 size={20} strokeWidth={1.5} />}
+        intent="danger"
         title="Delete scan"
         description="Delete this scan and all its findings? This cannot be undone."
         consequences={[
@@ -499,8 +501,10 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
         ]}
         confirmLabel="Delete"
         cancelLabel="Cancel"
+        error={actionError}
         loading={deleting}
-        onConfirm={() => { setShowDeleteConfirm(false); handleDelete(); }}
+        onConfirm={handleDelete}
+        onAfterClose={() => onDeleted?.(scanId)}
         onCancel={() => setShowDeleteConfirm(false)}
         onOpenChange={setShowDeleteConfirm}
       />

@@ -601,7 +601,7 @@ export default function AdminSeverityRulesPage() {
       {/* ── Confirm Delete Dialog ───────────────────────────── */}
       <ActionConfirmModal
         open={Boolean(deleteRule)}
-        icon={<Trash2 size={20} strokeWidth={1.5} />}
+        intent="danger"
         title="Delete Severity Rule?"
         description={`Delete severity rule "${deleteRule?.name}" (${deleteRule?.id}). This will immediately prevent future finding adjustments under this rule.`}
         consequences={[

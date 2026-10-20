@@ -56,7 +56,7 @@ export function SidebarInner({
   showBackToDashboard = false,
   allowPinning = true,
 }: SidebarInnerProps) {
-  const { user, isPlatformAdmin, logout } = useAuth();
+  const { user, isPlatformAdmin, logout, completeLogout } = useAuth();
   const isAdmin = isPlatformAdmin;
   const isPublicEmail = isPublicEmailDomain(user?.email);
   const canCreateOrg = !isPublicEmail || isAdmin;
@@ -90,6 +90,11 @@ export function SidebarInner({
 
   const [showLogout, setShowLogout] = useState(false);
   const [showCreateOrg, setShowCreateOrg] = useState(false);
+
+  const handleLogoutConfirm = async () => {
+    await logout(undefined, { redirect: false });
+    setShowLogout(false);
+  };
 
   // Escape closes the mobile drawer.
   useEffect(() => {
@@ -393,7 +398,8 @@ export function SidebarInner({
       <LogoutConfirmModal
         open={showLogout}
         onCancel={() => setShowLogout(false)}
-        onLogout={logout}
+        onLogout={handleLogoutConfirm}
+        onAfterClose={() => completeLogout()}
       />
     </div>
   );

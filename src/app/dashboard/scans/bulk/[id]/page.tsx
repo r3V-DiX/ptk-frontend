@@ -5,7 +5,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { Layers3, AlertTriangle, ArrowLeft, RefreshCw, Building2, AlertCircle } from 'lucide-react';
+import { Layers3, AlertTriangle, ArrowLeft, RefreshCw, Building2 } from 'lucide-react';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import { Finding, findingsAPI } from '@/features/findings/services/findings.service';
@@ -400,7 +400,8 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
 
       <ActionConfirmModal
         open={showCancelConfirm}
-        icon={<AlertCircle size={20} strokeWidth={1.5} />}
+        intent="warning"
+        animation="stop-scan"
         title="Cancel Bulk Scan?"
         description="This will stop all running child scanner tasks for this batch immediately."
         consequences={[

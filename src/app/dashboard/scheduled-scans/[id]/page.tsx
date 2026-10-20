@@ -134,6 +134,7 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
   const [triggering, setTriggering] = useState(false);
   const [togglingState, setTogglingState] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [copiedTarget, setCopiedTarget] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
@@ -238,9 +239,12 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
   const handleDelete = async () => {
     if (deleting) return;
     setDeleting(true);
+    setDeleteError(null);
     try {
       await scheduledScansAPI.delete(id);
-      router.push('/dashboard/scheduled-scans');
+      // Navigation is deferred to onAfterClose so it doesn't unmount this
+      // page before the modal's close animation finishes.
+      setShowDeleteConfirm(false);
     } catch (err: unknown) {
       const message =
         (err as any)?.response?.data?.error?.detail ??
@@ -249,9 +253,8 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
         (err as any)?.error?.message ??
         (err instanceof Error ? err.message : null) ??
         'Failed to delete scheduled scan.';
-      setToast({ type: 'error', message });
+      setDeleteError(message);
       setDeleting(false);
-      setShowDeleteConfirm(false);
     }
   };
 
@@ -1081,7 +1084,7 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
       {/* ── Delete Confirmation Modal ── */}
       <ActionConfirmModal
         open={showDeleteConfirm}
-        icon={<Trash2 size={20} strokeWidth={1.5} />}
+        intent="danger"
         title="Delete scan schedule"
         description="Are you sure you want to permanently delete this recurring scan schedule?"
         consequences={[
@@ -1092,9 +1095,11 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
         ]}
         confirmLabel="Delete Schedule"
         cancelLabel="Cancel"
+        error={deleteError}
         loading={deleting}
         onConfirm={handleDelete}
-        onCancel={() => setShowDeleteConfirm(false)}
+        onAfterClose={() => router.push('/dashboard/scheduled-scans')}
+        onCancel={() => { setShowDeleteConfirm(false); setDeleteError(null); }}
         onOpenChange={setShowDeleteConfirm}
       />
 

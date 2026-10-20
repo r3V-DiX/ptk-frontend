@@ -4,9 +4,8 @@
 'use client';
 
 import React from 'react';
-import { Power, AlertCircle } from 'lucide-react';
 import type { PlatformUser } from '@/features/platform-admin/types';
-import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
+import ActionConfirmModal, { type ActionConfirmIntent } from '@/components/ui/ActionConfirmModal';
 
 interface UserActionModalsProps {
   confirmDialog: {
@@ -52,8 +51,10 @@ export function UserActionModals({
       ? 'Grant Super Admin Rights'
       : 'Revoke Admin';
 
-  const icon =
-    action === 'suspend' ? <Power size={20} strokeWidth={1.5} /> : <AlertCircle size={20} strokeWidth={1.5} />;
+  const intent: ActionConfirmIntent =
+    action === 'suspend' ? 'warning' : action === 'activate' || action === 'promote' ? 'success' : 'warning';
+
+  const animation = action === 'promote' || action === 'demote' ? 'handoff' : undefined;
 
   const consequences = (
     action === 'suspend'
@@ -91,7 +92,8 @@ export function UserActionModals({
       open={open}
       title={title}
       description={description}
-      icon={icon}
+      intent={intent}
+      animation={animation}
       confirmLabel={confirmLabel}
       cancelLabel="Cancel"
       consequences={consequences}

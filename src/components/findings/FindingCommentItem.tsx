@@ -208,11 +208,12 @@ export function CommentItem({
         setDelError(null);
         try {
             await findingsAPI.deleteComment(comment.id);
+            // onDeleted(comment.id) removes this row from the parent's list —
+            // deferred to onAfterClose so it doesn't unmount this component
+            // (and the modal inside it) before the close animation finishes.
             setConfirmDel(false);
-            onDeleted(comment.id);
         } catch (err) {
             setDelError(extractCommentError(err));
-            setConfirmDel(false);
         } finally {
             setDeleting(false);
         }
@@ -330,7 +331,7 @@ export function CommentItem({
 
             <ActionConfirmModal
                 open={confirmDel}
-                icon={<Trash2 size={20} strokeWidth={1.5} />}
+                intent="danger"
                 title="Delete comment?"
                 description="This comment will be permanently removed."
                 consequences={[
@@ -339,8 +340,10 @@ export function CommentItem({
                 ]}
                 confirmLabel="Delete"
                 cancelLabel="Cancel"
+                error={delError}
                 loading={deleting}
                 onConfirm={handleDeleteConfirm}
+                onAfterClose={() => onDeleted(comment.id)}
                 onCancel={() => setConfirmDel(false)}
                 onOpenChange={setConfirmDel}
             />

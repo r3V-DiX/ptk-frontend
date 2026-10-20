@@ -25,8 +25,6 @@ import {
   AlertOctagon,
   UserCheck,
   User,
-  AlertCircle,
-  UserX,
 } from 'lucide-react';
 import {
   usePlatformOrganization,
@@ -1653,7 +1651,8 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
 
       <ActionConfirmModal
         open={confirmDialog.open}
-        icon={confirmDialog.action === 'remove' ? <UserX size={20} strokeWidth={1.5} /> : <AlertCircle size={20} strokeWidth={1.5} />}
+        intent={confirmDialog.action === 'remove' ? 'danger' : 'info'}
+        animation={confirmDialog.action === 'remove' ? 'person-out' : 'handoff'}
         title={confirmDialog.action === 'remove' ? 'Remove Organization Member' : 'Change Member Role'}
         description={
           confirmDialog.action === 'remove'

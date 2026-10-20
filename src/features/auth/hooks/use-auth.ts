@@ -55,8 +55,11 @@ export interface UseAuthReturn {
 
     // Session
     refreshUser: () => Promise<void>;
-    logout: (redirectTo?: string) => Promise<void>;
-    logoutFromAllDevices: () => Promise<void>;
+    logout: (redirectTo?: string, options?: { redirect?: boolean }) => Promise<void>;
+    logoutFromAllDevices: (options?: { redirect?: boolean }) => Promise<void>;
+    /** Clears local session state and navigates. Call this from `onAfterClose`
+     * after `logout(…, { redirect: false })` / `logoutFromAllDevices({ redirect: false })`. */
+    completeLogout: (redirectTo?: string) => void;
 
     // Auth V2 session (FI-A3.0)
     identityId: string | null;
@@ -449,39 +452,47 @@ export function useAuth(): UseAuthReturn {
     }, [syncSession]);
 
     // ── Logout ────────────────────────────────────────────────────────────────
+    // `setUser(null)` is what flips ProtectedRoute's `isAuthenticated` to
+    // false — the moment that happens, ProtectedRoute swaps its entire
+    // children tree for a spinner (see components/layout/ProtectedRoute.tsx),
+    // unmounting anything calling logout() instantly. `{ redirect: false }`
+    // therefore has to defer the state clear itself, not just the redirect:
+    // it leaves the session cookie-invalidated server-side but local state
+    // untouched, and the caller finishes the job via completeLogout() once
+    // it's safe to unmount (e.g. a confirm modal's onAfterClose).
 
-    const logout = useCallback(async (redirectTo?: string) => {
+    const completeLogout = useCallback((redirectTo?: string) => {
+        setUser(null);
+        syncSession();
+        const targetUrl = redirectTo || '/login';
+        if (typeof window !== 'undefined') {
+            window.location.href = targetUrl;
+        } else {
+            router.push(targetUrl);
+        }
+    }, [router, syncSession]);
+
+    const logout = useCallback(async (redirectTo?: string, options?: { redirect?: boolean }) => {
         try {
             await authService.logout();
         } catch {
             // ignore — server clears cookie regardless
         } finally {
-            setUser(null);
-            syncSession();
-            const targetUrl = redirectTo || '/login';
-            if (typeof window !== 'undefined') {
-                window.location.href = targetUrl;
-            } else {
-                router.push(targetUrl);
-            }
+            if (options?.redirect === false) return;
+            completeLogout(redirectTo);
         }
-    }, [router, syncSession]);
+    }, [completeLogout]);
 
-    const logoutFromAllDevices = useCallback(async () => {
+    const logoutFromAllDevices = useCallback(async (options?: { redirect?: boolean }) => {
         try {
             await authService.logoutFromAllDevices();
         } catch {
             // ignore
         } finally {
-            setUser(null);
-            syncSession();
-            if (typeof window !== 'undefined') {
-                window.location.href = '/login';
-            } else {
-                router.push('/login');
-            }
+            if (options?.redirect === false) return;
+            completeLogout();
         }
-    }, [router, syncSession]);
+    }, [completeLogout]);
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -510,6 +521,7 @@ export function useAuth(): UseAuthReturn {
         refreshUser,
         logout,
         logoutFromAllDevices,
+        completeLogout,
         identityId: sessionIds.identityId,
         sessionId: sessionIds.sessionId,
         activeOrgId: sessionIds.activeOrgId,

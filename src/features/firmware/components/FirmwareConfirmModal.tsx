@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Trash2, FileCode, HardDrive } from 'lucide-react';
+import { FileCode, HardDrive } from 'lucide-react';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 
 interface FirmwareConfirmModalProps {
@@ -92,7 +92,8 @@ export function FirmwareConfirmModal({
   return (
     <ActionConfirmModal
       open={open}
-      icon={<Trash2 size={20} strokeWidth={1.5} />}
+      intent={variant}
+      animation="trash"
       title={title}
       description={description}
       badge={badge}

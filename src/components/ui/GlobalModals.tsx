@@ -5,7 +5,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  LogOut,
   UserX,
   AlertTriangle,
   AlertOctagon,
@@ -358,7 +357,8 @@ export function UnsavedChangesModal({ open, onLeave, onStay }: UnsavedChangesMod
   return (
     <ActionConfirmModal
       open={open}
-      icon={<AlertTriangle size={20} strokeWidth={1.5} />}
+      intent="warning"
+      animation="trash"
       title="Leave without saving?"
       description="Your modifications and configured parameters will be discarded if you leave this page now."
       consequences={[
@@ -383,9 +383,14 @@ export interface LogoutConfirmModalProps {
   open: boolean;
   onCancel: () => void;
   onLogout: () => Promise<void> | void;
+  /** Fires after a successful sign-out has finished closing (see
+   * ActionConfirmModal's onAfterClose). Put navigation here — `onLogout`
+   * should only clear the session, not redirect, or the close animation
+   * never gets to play. */
+  onAfterClose?: () => void;
 }
 
-export function LogoutConfirmModal({ open, onCancel, onLogout }: LogoutConfirmModalProps) {
+export function LogoutConfirmModal({ open, onCancel, onLogout, onAfterClose }: LogoutConfirmModalProps) {
   const [loading, setLoading] = useState(false);
 
   const handleLogout = async () => {
@@ -400,7 +405,7 @@ export function LogoutConfirmModal({ open, onCancel, onLogout }: LogoutConfirmMo
   return (
     <ActionConfirmModal
       open={open}
-      icon={<LogOut size={20} strokeWidth={1.5} />}
+      intent="info"
       title="Sign out of Pentoolkit?"
       description="You will need to authenticate again to access your secure scans, reports, and tenant workspace. Active scan pipelines and scheduled fleets will continue running safely on the server."
       consequences={[
@@ -413,6 +418,7 @@ export function LogoutConfirmModal({ open, onCancel, onLogout }: LogoutConfirmMo
       cancelLabel="Cancel"
       loading={loading}
       onConfirm={handleLogout}
+      onAfterClose={onAfterClose}
       onCancel={onCancel}
       onOpenChange={(isOpen) => !isOpen && onCancel()}
     />

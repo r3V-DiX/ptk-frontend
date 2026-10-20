@@ -22,7 +22,7 @@ export function ProfileSessionManagement({
   deletePending,
   onDeletionRequested,
 }: ProfileSessionManagementProps) {
-  const { logoutFromAllDevices } = useAuth();
+  const { logoutFromAllDevices, completeLogout } = useAuth();
   const { success, error: toastError } = useToast();
 
   const [loggingOutAll, setLoggingOutAll] = useState(false);
@@ -35,7 +35,8 @@ export function ProfileSessionManagement({
   const handleLogoutAll = async () => {
     setLoggingOutAll(true);
     try {
-      await logoutFromAllDevices();
+      await logoutFromAllDevices({ redirect: false });
+      setLogoutAllOpen(false);
     } catch (err) {
       const parsed = extractApiError(err, 'Failed to logout from all devices');
       logger.error('[ProfileSession] Failed to logout from all devices', { error: parsed });
@@ -161,6 +162,7 @@ export function ProfileSessionManagement({
         open={logoutAllOpen}
         onCancel={() => setLogoutAllOpen(false)}
         onLogout={handleLogoutAll}
+        onAfterClose={() => completeLogout()}
       />
 
       {/* Delete Modal */}

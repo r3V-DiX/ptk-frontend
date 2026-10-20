@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { Trash2, Building } from 'lucide-react';
+import React, { useState } from 'react';
+import { Building } from 'lucide-react';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import type { PlatformPlan } from '@/features/platform-admin/types';
 
@@ -13,13 +13,22 @@ interface DeletePlanModalProps {
 }
 
 export function DeletePlanModal({ plan, onClose, onConfirm, isLoading = false }: DeletePlanModalProps) {
-  if (!plan) return null;
+  // `plan` going null is how the caller signals success and is what drives
+  // `open` below — but returning null here the same instant would unmount
+  // ActionConfirmModal outright, skipping its close animation entirely.
+  // Keep rendering from the last known plan while it plays that out.
+  const [displayPlan, setDisplayPlan] = useState<PlatformPlan | null>(plan);
+  if (plan && plan !== displayPlan) {
+    setDisplayPlan(plan);
+  }
+
+  if (!displayPlan) return null;
 
   return (
     <ActionConfirmModal
       open={!!plan}
-      icon={<Trash2 size={20} strokeWidth={1.5} />}
-      title={`Delete Plan: ${plan.name}`}
+      intent="danger"
+      title={`Delete Plan: ${displayPlan.name}`}
       description="This action will permanently delete the plan configuration. Organizations currently on this plan will automatically be migrated to the default Free tier for their audience."
       infoCard={
         <div className="p-4 rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-3">
@@ -29,10 +38,10 @@ export function DeletePlanModal({ plan, onClose, onConfirm, isLoading = false }:
             </div>
             <div className="min-w-0 flex-1">
               <div className="font-semibold text-sm text-[var(--text-primary)]">
-                {plan.organizations_count ?? plan.active_org_count ?? 0} organization(s) will be migrated
+                {displayPlan.organizations_count ?? displayPlan.active_org_count ?? 0} organization(s) will be migrated
               </div>
               <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                They will be moved to the default {plan.audience} plan
+                They will be moved to the default {displayPlan.audience} plan
               </div>
             </div>
           </div>
@@ -40,7 +49,7 @@ export function DeletePlanModal({ plan, onClose, onConfirm, isLoading = false }:
       }
       consequences={[
         { icon: 'lose', text: 'Plan configuration will be permanently deleted' },
-        { icon: 'lose', text: `${plan.organizations_count ?? plan.active_org_count ?? 0} organization(s) will be migrated to default tier` },
+        { icon: 'lose', text: `${displayPlan.organizations_count ?? displayPlan.active_org_count ?? 0} organization(s) will be migrated to default tier` },
         { icon: 'lose', text: 'All plan-specific entitlements and pricing will be removed' },
         { icon: 'neutral', text: 'This action cannot be undone' },
       ]}

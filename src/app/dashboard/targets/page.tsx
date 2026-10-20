@@ -4,7 +4,6 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Warning as AlertTriangle, Sparkle as Sparkles, ArrowSquareOut as ArrowUpRight } from '@phosphor-icons/react';
-import { Trash2 } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import type { ApiTarget } from './shared';
 import { scoreToGrade } from './shared';
@@ -141,7 +140,10 @@ export default function TargetsPage() {
             const results = await Promise.allSettled(ids.map(id => ptkClient.delete(`/api/v2/targets/${id}`)));
             const succeeded = ids.filter((_, i) => results[i].status === 'fulfilled');
             const failCount = ids.length - succeeded.length;
-            if (succeeded.length > 0) handleDeleted(succeeded);
+            if (succeeded.length > 0) {
+                handleDeleted(succeeded);
+                setBulkDeleteConfirm(false);
+            }
             if (failCount > 0) {
                 fetchAll(true);
                 if (succeeded.length === 0) toastError('Delete failed', `Failed to delete ${failCount} target${failCount !== 1 ? 's' : ''}.`);
@@ -151,7 +153,6 @@ export default function TargetsPage() {
             }
         } finally {
             setBulkDeleting(false);
-            setBulkDeleteConfirm(false);
         }
     };
 
@@ -386,7 +387,7 @@ export default function TargetsPage() {
 
             <ActionConfirmModal
                 open={bulkDeleteConfirm}
-                icon={<Trash2 size={20} strokeWidth={1.5} />}
+                intent="danger"
                 title="Delete targets"
                 description={`Delete ${selection.selectedIds.size} selected target${selection.selectedIds.size !== 1 ? 's' : ''}? This will remove them and all associated scan data.`}
                 consequences={[
@@ -404,7 +405,7 @@ export default function TargetsPage() {
 
             <ActionConfirmModal
                 open={!!singleDeleteId}
-                icon={<Trash2 size={20} strokeWidth={1.5} />}
+                intent="danger"
                 title="Delete target"
                 description={`Remove "${apiTargets.find(t => t.id === singleDeleteId)?.host ?? singleDeleteId}" from your inventory? Scans and findings are preserved.`}
                 consequences={[

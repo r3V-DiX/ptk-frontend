@@ -3,7 +3,6 @@
 // Authoritative Pentoolkit V2 Scheduled Scans Master List Coordinator
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Trash2 } from 'lucide-react';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scans/types';
 import { useScheduledScansRealtime } from '@/features/scheduled-scans/hooks/use-scheduled-scans-realtime';
@@ -145,6 +144,7 @@ function ScheduledScansListContent() {
         (e as any)?.error?.message ??
         'Could not delete schedule';
       toastError('Delete failed', msg);
+      throw e; // let the confirm modal know this failed — stays open, no success animation
     } finally {
       setDeleting(null);
     }
@@ -297,7 +297,7 @@ function ScheduledScansListContent() {
       {/* Delete Confirmation */}
       <ActionConfirmModal
         open={!!deleteId}
-        icon={<Trash2 size={20} strokeWidth={1.5} />}
+        intent="danger"
         title="Delete scan schedule"
         description="This recurring schedule will be terminated permanently."
         consequences={[

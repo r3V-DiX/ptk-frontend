@@ -36,6 +36,7 @@ export function useScanActions(
         try {
             await ptkClient.post(`/api/v2/scans/${scanId}/cancel`);
             fetchScan();
+            setShowCancelConfirm(false);
         } catch (err: unknown) {
             setActionError(extractApiError(err, 'Failed to cancel scan.'));
         } finally { setCancelling(false); }
@@ -54,10 +55,17 @@ export function useScanActions(
     const handleDelete = async () => {
         try {
             await ptkClient.delete(`/api/v2/scans/${scanId}`);
-            router.push('/dashboard/scans');
+            // Navigation is deferred to handleDeleted (fired via the modal's
+            // onAfterClose) so it doesn't unmount this page before the
+            // close animation finishes.
+            setShowDeleteConfirm(false);
         } catch (err: unknown) {
             setActionError(extractApiError(err, 'Failed to delete scan.'));
         }
+    };
+
+    const handleDeleted = () => {
+        router.push('/dashboard/scans');
     };
 
     const handleRescanInActiveOrg = async () => {
@@ -171,7 +179,7 @@ export function useScanActions(
         showNmapModal, setShowNmapModal,
         showRescanChoiceModal, setShowRescanChoiceModal,
         selectedFinding, setSelectedFinding,
-        handleCancel, handleForceCancel, handleDelete, handleRescan,
+        handleCancel, handleForceCancel, handleDelete, handleDeleted, handleRescan,
         handleRescanInScanOrg, handleRescanInActiveOrg,
         handleStatusChange, handleToggleExclusion,
         dismissActionError: () => setActionError(null),

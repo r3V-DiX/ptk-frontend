@@ -436,11 +436,11 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
     try {
       await removeMemberMutation.mutateAsync(membershipId);
       toast.success(`${removeTarget.user_email} removed from organization`);
+      setRemoveTarget(null);
     } catch (ex: unknown) {
       const e = ex as { error?: { detail?: string }; message?: string };
       toast.error(e?.error?.detail ?? e?.message ?? 'Failed to remove member');
-    } finally {
-      setRemoveTarget(null);
+      throw ex; // let the shared modal know this confirm failed — no success animation, stays open
     }
   }, [removeTarget, removeMemberMutation, toast]);
 
@@ -645,7 +645,8 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
 
       <ActionConfirmModal
         open={Boolean(removeTarget)}
-        icon={<UserMinus size={20} strokeWidth={1.5} />}
+        intent="danger"
+        animation="person-out"
         title="Remove Member Access"
         description={`Remove ${removeTarget?.user_name || removeTarget?.user_email} from ${org.name}. They will immediately lose all workspace access and cannot rejoin without a new invitation.`}
         consequences={[

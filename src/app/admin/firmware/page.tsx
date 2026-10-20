@@ -6,7 +6,7 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, useEffect } from 'react';
-import { Layers, FolderArchive, ShieldAlert, Package, Server, Trash2, RefreshCw } from 'lucide-react';
+import { Layers, FolderArchive, ShieldAlert, Package, Server } from 'lucide-react';
 import {
   usePlatformFirmwareOverview,
   usePlatformFirmwareAudits,
@@ -383,7 +383,8 @@ export default function PlatformAdminFirmwarePage() {
       {/* ── Confirmation Modal for Janitor ────────────────────────────────────── */}
       <ActionConfirmModal
         open={janitorModalOpen}
-        icon={<RefreshCw size={20} strokeWidth={1.5} />}
+        intent="warning"
+        animation="trash"
         title="Run storage janitor"
         description="This cluster-wide storage cleanup will permanently remove expired workspaces, purge orphaned binary blobs, and clean up abandoned upload sessions."
         consequences={[
@@ -404,7 +405,7 @@ export default function PlatformAdminFirmwarePage() {
       <ActionConfirmModal
         open={deleteAssetOpen}
         onOpenChange={setDeleteAssetOpen}
-        icon={<Trash2 size={20} strokeWidth={1.5} />}
+        intent="danger"
         title="Delete asset"
         description={
           assetToDelete
