@@ -13,9 +13,12 @@ import { logger } from "@/lib/utils/logger";
 // ============================================
 
 export function getApiBaseUrl(): string {
-  // In the browser, always use the current origin so the same image works on
-  // any domain (local, staging, prod) — Nginx proxies /api/* to the backend.
+  // Use the direct backend URL locally; staging/production use the current origin.
   if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host === "localhost" || host === "127.0.0.1") {
+      return process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
+    }
     return window.location.origin;
   }
   // SSR fallback

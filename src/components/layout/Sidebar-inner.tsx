@@ -183,7 +183,7 @@ export function SidebarInner({
 
       {/* ── CTA ─────────────────────────────────────────────── */}
       {!hideCta && (
-        <Link href="/dashboard/scans/new" onClick={onNavigate} className="sh-sidebar__cta">
+        <Link href="/dashboard/scans/new" onClick={onNavigate} className="sh-sidebar__cta" data-tour="nav-new-scan">
           <Plus size={15} strokeWidth={2} />
           <span className="sh-sidebar__label">New Scan</span>
         </Link>

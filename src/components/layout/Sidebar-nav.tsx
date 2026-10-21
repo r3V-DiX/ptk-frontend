@@ -148,6 +148,7 @@ export function NavLink({
         onClick={onNavigate}
         className={`sh-nav-link${active ? ' sh-nav-link--active' : ''}${locked ? ' sh-nav-link--locked' : ''}`}
         aria-current={active ? 'page' : undefined}
+        data-tour={item.href === '/dashboard/scans' ? 'nav-scans' : undefined}
       >
         {active && <span className="sh-nav-link__indicator" aria-hidden="true" />}
         <span className="sh-nav-link__icon">{item.icon}</span>
