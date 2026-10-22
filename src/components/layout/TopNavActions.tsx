@@ -14,7 +14,7 @@ import ThemeToggle from '@/components/ui/ThemeToggle';
 import NotificationBell from '@/components/ui/NotificationBell';
 import { LogoutConfirmModal } from '@/components/ui/GlobalModals';
 import { OrgSwitcher } from '@/components/shell/OrgSwitcher';
-import WorkspaceSwitcher from '@/components/shell/WorkspaceSwitcher';
+import { AskCopilotNav } from '@/components/shell/AskCopilotNav';
 import { CreateOrgModal } from '@/components/shell/CreateOrgModal';
 
 // ─── SessionStatus ─────────────────────────────────────────────────────────────
@@ -204,12 +204,10 @@ export function TopNavActions() {
           </button>
         </div>
 
-        {/* ── 2. Context Switchers (Org & IA Workspace) ── */}
+        {/* ── 2. Context Switcher (Org) & Ask Copilot ── */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           <OrgSwitcher />
-          <div className="hidden sm:block">
-            <WorkspaceSwitcher />
-          </div>
+          <AskCopilotNav />
         </div>
 
         <div className="h-4 w-px bg-[var(--border-default)] flex-shrink-0 hidden sm:block" />

@@ -364,16 +364,11 @@ export function CopilotDrawer() {
   const isThinking = loadState === 'thinking';
 
   return (
-    <>
-      {/* Non-blocking backdrop for dismiss on outside click */}
-      <div onClick={closeCopilot} aria-hidden="true" className="sh-copilot-backdrop" />
-
-      {/* Modern Floating Copilot Window */}
-      <aside
-        role="complementary"
-        aria-label="AI Security Copilot"
-        className={`sh-copilot-drawer ${isExpanded ? 'sh-copilot-drawer--expanded' : ''}`}
-      >
+    <aside
+      role="complementary"
+      aria-label="AI Security Copilot"
+      className={`sh-copilot-drawer ${isExpanded ? 'sh-copilot-drawer--expanded' : ''}`}
+    >
         <CopilotHeader
           pageLabel={pageCtx.label}
           isThinking={isThinking}
@@ -417,14 +412,13 @@ export function CopilotDrawer() {
           {loadState === 'no_data' && <NoDataMessage  onClose={closeCopilot} />}
         </div>
 
-        <CopilotInput
-          value={inputVal}
-          onChange={setInputVal}
-          onSend={handleSend}
-          disabled={isThinking}
-          placeholder={`Ask about ${pageCtx.label.toLowerCase()}…`}
-        />
-      </aside>
-    </>
+      <CopilotInput
+        value={inputVal}
+        onChange={setInputVal}
+        onSend={handleSend}
+        disabled={isThinking}
+        placeholder={`Ask about ${pageCtx.label.toLowerCase()}…`}
+      />
+    </aside>
   );
 }

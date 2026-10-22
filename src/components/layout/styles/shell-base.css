@@ -68,10 +68,6 @@
   .sh-sidebar__collapse-btn:active {
     transform: scale(0.97);
   }
-
-  .sh-floating-copilot:active {
-    transform: scale(0.98) translateY(-1px);
-  }
 }
 
 /* ──────────────────────────────────────────────────────────────
@@ -118,7 +114,7 @@
 }
 
 /* Mobile: hamburger shown, brand shown, full-width search hidden, desktop sidebar hidden.
-   The AI entry point becomes the round floating launcher. */
+   The navbar Ask Copilot button stays visible (icon-only) as the AI entry point. */
 @media (max-width: 767px) {
   .sh-sidebar-wrapper { display: none !important; }
   .sh-topnav {
@@ -130,13 +126,11 @@
   .tn-hamburger-wrap { display: flex; }
   .sh-topnav__brand { display: flex; }
   .sh-search { display: none !important; }
-  .sh-copilot-pill { display: none !important; }
+  .sh-copilot-label { display: none; }
   .sh-session { display: none !important; }
   .sh-quick-add { display: none !important; }
   .org-name-label { display: none; }
   .tn-username { display: none !important; }
-  .sh-floating-copilot { width: 52px; padding: 0; }
-  .sh-floating-copilot__label { display: none; }
 }
 
 /* Phone: tighten the shell content gutter (AppShell content wrapper). */
@@ -185,7 +179,6 @@
   .sh-sidebar__signout,
   .sh-dropdown,
   .sh-dd-action,
-  .sh-floating-copilot,
   .notif-row,
   .notif-actions,
   .notif-actions button,
@@ -198,6 +191,5 @@
   /* Travel-motion overlays degrade to a fade. */
   .ptk-palette-panel { animation-name: ptk-fade-in; }
   .sh-copilot-drawer { animation-name: ptk-fade-in; }
-  .sh-floating-copilot:hover { transform: none; }
 }
 
