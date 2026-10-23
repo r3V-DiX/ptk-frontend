@@ -627,16 +627,22 @@ ${version === 'v4.0' ? `*MacroVector:* {{${resultV4.macroVector}}}` : `*Exploita
 
       {vectorError && (
         <div style={{
-          background: '#FEF2F2',
-          borderBottom: '1px solid #FCA5A5',
+          background: 'var(--danger-dim, #FEF2F2)',
+          borderBottom: '1px solid var(--danger-border, #FCA5A5)',
           padding: '9px 20px',
           fontSize: 12,
-          color: '#DC2626',
+          fontWeight: 600,
+          color: 'var(--danger-text, #DC2626)',
           display: 'flex',
           alignItems: 'center',
-          gap: 6,
+          gap: 7,
         }}>
-          <span>⚠</span> {vectorError}
+          <span style={{
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+            width: 16, height: 16, borderRadius: 999,
+            background: 'var(--danger, #DC2626)', color: '#fff', fontSize: 10, lineHeight: 1,
+          }}>!</span>
+          {vectorError}
         </div>
       )}
 

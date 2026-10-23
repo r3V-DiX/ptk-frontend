@@ -6,6 +6,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ShieldCheck, ShieldX, Globe, FileText, RefreshCw, Trash2, Copy, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
 import { targetsService } from '../services/targets.service';
 import type { OwnershipChallenge, ChallengeType, VerificationStatusResponse } from '../services/targets.service';
+import { extractApiError } from '@/lib/utils/api-error';
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 
@@ -119,10 +120,7 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
             };
             setStatus({ is_verified: false, verified_at: null, verification_method: null, latest_challenge: ch });
         } catch (e: unknown) {
-            const msg = (e as { response?: { data?: { message?: string; detail?: string } } })?.response?.data?.message
-                ?? (e as { response?: { data?: { message?: string; detail?: string } } })?.response?.data?.detail
-                ?? 'Failed to create challenge.';
-            setError(msg);
+            setError(extractApiError(e, 'Failed to create challenge.'));
         } finally {
             setWorking(false);
         }
@@ -143,10 +141,7 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
                 else setError(ch?.error_message ?? 'Verification check failed. Ensure the record is in place and try again.');
             }
         } catch (e: unknown) {
-            const msg = (e as { response?: { data?: { message?: string; detail?: string } } })?.response?.data?.message
-                ?? (e as { response?: { data?: { message?: string; detail?: string } } })?.response?.data?.detail
-                ?? 'Verification failed.';
-            setError(msg);
+            setError(extractApiError(e, 'Verification failed.'));
         } finally {
             setWorking(false);
         }

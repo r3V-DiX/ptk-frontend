@@ -10,7 +10,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { X } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
-import { extractApiError } from '@/lib/utils/api-error';
+import { extractApiError, getBillingRecoveryAction, type RecoveryAction } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { PRESETS, getPreset, AIPresetSuggestion, toolLabel } from '@/components/new-scan/components/PresetPicker';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
 import { useAuth } from '@/contexts/auth-context';
@@ -34,6 +35,7 @@ export default function PresetModal({
 
     const [launching, setLaunching] = useState(false);
     const [error,     setError]     = useState('');
+    const [recoveryAction, setRecoveryAction] = useState<RecoveryAction | null>(null);
     const [customTools, setCustomTools] = useState<string[]>([]);
     const [warnings, setWarnings] = useState<string[]>([]);
     const { tools: activeTools } = useActiveTools();
@@ -43,6 +45,7 @@ export default function PresetModal({
     const handleLaunch = useCallback(async () => {
         setLaunching(true);
         setError('');
+        setRecoveryAction(null);
 
         try {
             const body: Record<string, any> = {
@@ -95,8 +98,9 @@ export default function PresetModal({
 
             onClose();
 
-        } catch (e: any) {
+        } catch (e: unknown) {
             setError(extractApiError(e, 'Failed to launch scan'));
+            setRecoveryAction(getBillingRecoveryAction(e));
         } finally {
             setLaunching(false);
         }
@@ -253,26 +257,26 @@ export default function PresetModal({
 
                 {/* Error */}
                 {error && (
-                    <div style={{
-                        margin: '0 20px 12px', padding: '10px 14px', fontSize: 11,
-                        color: 'var(--sev-critical-text)', backgroundColor: 'var(--sev-critical-bg)',
-                        border: '1px solid var(--sev-critical-border)', borderRadius: 'var(--radius-sm)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-                    }}>
-                        <span style={{ lineHeight: 1.4 }}>{error}</span>
-                        {!isPlatformAdmin && (error.toLowerCase().includes('quota') || error.toLowerCase().includes('limit') || error.toLowerCase().includes('upgrade')) && (
-                            <Link
-                                href="/dashboard/billing"
-                                style={{
-                                    flexShrink: 0, padding: '4px 10px', borderRadius: 'var(--radius-xs)',
-                                    backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',
-                                    fontSize: 11, fontWeight: 700, textDecoration: 'none',
-                                }}
-                            >
-                                Upgrade
-                            </Link>
-                        )}
-
+                    <div style={{ margin: '0 20px 12px' }}>
+                        <ErrorRetryBanner
+                            error={error}
+                            compact
+                            showRequestId={false}
+                            actions={
+                                !isPlatformAdmin && recoveryAction ? (
+                                    <Link
+                                        href={recoveryAction.href}
+                                        style={{
+                                            flexShrink: 0, padding: '4px 10px', borderRadius: 'var(--radius-md)',
+                                            backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',
+                                            fontSize: 11, fontWeight: 700, textDecoration: 'none',
+                                        }}
+                                    >
+                                        {recoveryAction.label}
+                                    </Link>
+                                ) : null
+                            }
+                        />
                     </div>
                 )}
 

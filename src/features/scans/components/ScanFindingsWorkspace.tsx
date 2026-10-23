@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { Finding } from '@/features/findings/services/findings.service';
 import { getToolDisplayName } from '@/lib/config/tools';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import ScanPriorityGroup from './ScanPriorityGroup';
 import ScanFindingCard from './ScanFindingCard';
 
@@ -341,14 +342,7 @@ export default function ScanFindingsWorkspace({
             )}
 
             {/* ── Findings Error State ───────────────────────────────── */}
-            {findingsError && (
-                <div className="p-4 rounded-xl bg-[var(--sev-critical-bg)] border border-[var(--sev-critical-border)] text-xs text-[var(--sev-critical-text)] flex items-center justify-between">
-                    <span>{findingsError}</span>
-                    <button type="button" onClick={onRefresh} className="font-bold underline ml-2 cursor-pointer">
-                        Retry
-                    </button>
-                </div>
-            )}
+            {findingsError && <ErrorRetryBanner error={findingsError} compact showRequestId={false} onRetry={onRefresh} />}
 
             {/* ── Empty State ────────────────────────────────────────── */}
             {displayFindings.length === 0 && !findingsLoading && (

@@ -14,6 +14,7 @@ import {
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { PlatformUser } from '@/features/platform-admin/types';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 import { UserHeader } from './_components/UserHeader';
 import { UserSecurityAlertBanner } from './_components/UserSecurityAlertBanner';
 import { UserKpiCards } from './_components/UserKpiCards';
@@ -137,11 +138,7 @@ function AdminUsersPageContent() {
       refetchOverview();
       refetchUsers();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError(
-        'Action Failed',
-        e?.response?.data?.message || e?.message || 'Failed to update user authority or status'
-      );
+      showError('Action Failed', extractApiError(err, 'Failed to update user authority or status'));
     }
   };
 

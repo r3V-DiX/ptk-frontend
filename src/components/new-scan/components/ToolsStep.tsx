@@ -8,6 +8,7 @@ import { getTool, getToolDefaults, type ToolDefinition, type ToolOptionField } f
 import { FieldView } from '../shared';
 import type { ScanMode } from './ModeSwitcher';
 import { cn } from '@/lib/cn';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 // ─── Category helpers ─────────────────────────────────────────────────────────
 
@@ -261,11 +262,7 @@ function ScanSummary({ mode, target, targets, selectedTools, activeTools, saveAs
         </div>
       )}
 
-      {submitError && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-400">
-          {submitError}
-        </div>
-      )}
+      {submitError && <ErrorRetryBanner error={submitError} compact showRequestId={false} />}
     </div>
   );
 }

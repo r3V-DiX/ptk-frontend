@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { User, Phone, Mail, Loader2, Check } from 'lucide-react';
 import { authService } from '@/features/auth/services/auth.service';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 import type { useAuth } from '@/contexts/auth-context';
 
 interface ProfileEditFormProps {
@@ -41,9 +42,8 @@ export function ProfileEditForm({ user, onUserUpdated }: ProfileEditFormProps) {
       });
       await onUserUpdated();
       success('Profile updated successfully');
-    } catch (err: unknown) {
-      const ex = err as { error?: { detail?: string; message?: string }; message?: string };
-      toastError(ex?.error?.detail ?? ex?.error?.message ?? ex?.message ?? 'Failed to update profile');
+    } catch (err) {
+      toastError(extractApiError(err, 'Failed to update profile'));
     } finally {
       setSaving(false);
     }

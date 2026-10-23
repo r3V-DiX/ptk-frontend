@@ -9,6 +9,7 @@ import type { CreateScheduledScanPayload, UpdateScheduledScanPayload } from '@/f
 import { targetsService, type ApiTarget } from '@/features/targets/services/targets.service';
 import { useAuth } from '@/contexts/auth-context';
 import { getTool, getToolDefaults } from '@/lib/config/tools';
+import { extractApiError, getBillingRecoveryAction, type RecoveryAction } from '@/lib/utils/api-error';
 import { describeLocal } from './CronPreview';
 
 import ScheduleStepRail, { type StepId } from './components/ScheduleStepRail';
@@ -33,19 +34,6 @@ interface Props {
     notify_on_complete: boolean;
     notify_on_failure: boolean;
   };
-}
-
-function extractError(e: unknown): string {
-  const x = e as any;
-  if (x?.response?.data?.error?.detail) {
-    const d = x.response.data.error.detail;
-    return Array.isArray(d) ? d.map((m: any) => m.msg ?? '').join(', ') : String(d);
-  }
-  if (x?.response?.data?.detail) {
-    const d = x.response.data.detail;
-    return Array.isArray(d) ? d.map((m: any) => m.msg ?? '').join(', ') : String(d);
-  }
-  return x?.message ?? (e instanceof Error ? e.message : 'Something went wrong');
 }
 
 export default function ScheduledScanForm({ existing }: Props) {
@@ -145,6 +133,7 @@ function ScheduledScanFormContent({ existing }: Props) {
   const [notifyFail, setNotifyFail] = useState(existing?.notify_on_failure ?? true);
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitErrorAction, setSubmitErrorAction] = useState<RecoveryAction | null>(null);
 
   const parsedBulkList: string[] = useMemo(() => {
     if (!bulkTargets.trim()) return [];
@@ -251,6 +240,7 @@ function ScheduledScanFormContent({ existing }: Props) {
   const handleSubmit = async () => {
     setLoading(true);
     setSubmitError(null);
+    setSubmitErrorAction(null);
     try {
       const filtered: Record<string, any> = {};
       for (const id of selectedTools) {
@@ -290,8 +280,9 @@ function ScheduledScanFormContent({ existing }: Props) {
         await scheduledScansAPI.create(payload);
       }
       router.push('/dashboard/scheduled-scans');
-    } catch (e) {
-      setSubmitError(extractError(e));
+    } catch (e: unknown) {
+      setSubmitError(extractApiError(e, 'Something went wrong while saving this schedule.'));
+      setSubmitErrorAction(getBillingRecoveryAction(e));
     } finally {
       setLoading(false);
     }
@@ -424,6 +415,7 @@ function ScheduledScanFormContent({ existing }: Props) {
             notifyFail={notifyFail}
             setNotifyFail={setNotifyFail}
             submitError={submitError}
+            submitErrorAction={submitErrorAction}
             isEdit={isEdit}
           />
         )}

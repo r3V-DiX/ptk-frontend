@@ -52,11 +52,11 @@ export function FormAlert({ variant = 'error', title, id, className, children }:
   const t = FORM_ALERT_TONES[variant];
   const Icon = t.icon;
   return (
-    <div id={id} role={t.role} className={cn('flex items-start gap-2.5 rounded-md border p-3 text-sm', t.container, className)}>
+    <div id={id} role={t.role} className={cn('ptk-modal-in flex items-start gap-2.5 rounded-xl border p-3.5 text-sm', t.container, className)}>
       <Icon aria-hidden="true" size={16} className="mt-0.5 shrink-0" />
       <div className="flex min-w-0 flex-col gap-0.5">
-        {title ? <span className="font-medium">{title}</span> : null}
-        {children ? <span>{children}</span> : null}
+        {title ? <span className="font-semibold tracking-tight">{title}</span> : null}
+        {children ? <span className="leading-relaxed">{children}</span> : null}
       </div>
     </div>
   );

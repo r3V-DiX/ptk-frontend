@@ -22,6 +22,7 @@ import type {
   PlatformUserRecentScan,
 } from '@/features/platform-admin/types';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 
 import { LOGS_PER_PAGE, SCANS_PER_PAGE } from './_components/utils';
 import { UserDetailHeader } from './_components/UserDetailHeader';
@@ -170,8 +171,7 @@ export default function AdminUserDetailPage({ params }: { params: Promise<{ id: 
       setConfirmDialog({ open: false });
       handleRefreshAll();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Action Failed', e?.response?.data?.message || e?.message || 'Failed to execute requested action');
+      showError('Action Failed', extractApiError(err, 'Failed to execute requested action'));
     }
   };
 

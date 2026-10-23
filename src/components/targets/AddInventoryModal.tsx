@@ -7,7 +7,8 @@ import { useAuth } from '@/contexts/auth-context';
 import { ptkClient } from '@/lib/api/client';
 import type { ApiTarget } from '@/app/dashboard/targets/shared';
 
-import { extractApiError } from '@/lib/utils/api-error';
+import { extractApiError, getBillingRecoveryAction, type RecoveryAction } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import {
   Globe,
@@ -112,6 +113,7 @@ export default function AddInventoryModal({
   const [saving, setSaving] = useState(false);
 
   const [error, setError] = useState('');
+  const [recoveryAction, setRecoveryAction] = useState<RecoveryAction | null>(null);
   const [showMore, setShowMore] = useState(false);
   const trapRef = useFocusTrap(true);
 
@@ -159,6 +161,7 @@ export default function AddInventoryModal({
   const switchMode = (m: Mode) => {
     setMode(m);
     setError('');
+    setRecoveryAction(null);
   };
 
   const submitGroup = async () => {
@@ -169,6 +172,7 @@ export default function AddInventoryModal({
     }
     setSaving(true);
     setError('');
+    setRecoveryAction(null);
     try {
       const res = await ptkClient.post('/api/v2/targets', {
         host: h,
@@ -179,6 +183,7 @@ export default function AddInventoryModal({
       onClose();
     } catch (e: unknown) {
       setError(extractApiError(e, 'Failed to create group'));
+      setRecoveryAction(getBillingRecoveryAction(e));
     } finally {
       setSaving(false);
     }
@@ -192,6 +197,7 @@ export default function AddInventoryModal({
     }
     setSaving(true);
     setError('');
+    setRecoveryAction(null);
     try {
       const res = await ptkClient.post('/api/v2/targets', {
         host: h,
@@ -208,6 +214,7 @@ export default function AddInventoryModal({
       onClose();
     } catch (e: unknown) {
       setError(extractApiError(e, 'Failed to add asset'));
+      setRecoveryAction(getBillingRecoveryAction(e));
     } finally {
       setSaving(false);
     }
@@ -559,18 +566,22 @@ export default function AddInventoryModal({
             </div>
           )}
 
-          {error && (
-            <div className="p-4 rounded-xl bg-[var(--sev-critical-bg)] border border-[var(--sev-critical-border)] text-xs text-[var(--sev-critical-text)] font-semibold leading-relaxed flex items-center justify-between gap-3">
-              <span>{error}</span>
-              {!isPlatformAdmin && (error.toLowerCase().includes('limit') || error.toLowerCase().includes('quota') || error.toLowerCase().includes('upgrade')) && (
-                <Link
-                  href="/dashboard/billing"
-                  className="shrink-0 px-3 py-1 rounded-lg bg-[var(--accent-primary)] text-white text-xs font-bold no-underline hover:opacity-90 transition-all shadow-2xs"
-                >
-                  Upgrade
-                </Link>
-              )}
-            </div>
+          {(error || recoveryAction) && (
+            <ErrorRetryBanner
+              error={error || 'This action is blocked by your current plan limit.'}
+              compact
+              showRequestId={false}
+              actions={
+                !isPlatformAdmin && recoveryAction ? (
+                  <Link
+                    href={recoveryAction.href}
+                    className="shrink-0 px-3 py-1 rounded-lg bg-[var(--accent-primary)] text-[var(--text-inverse)] text-xs font-bold no-underline hover:opacity-90 transition-all shadow-2xs"
+                  >
+                    {recoveryAction.label}
+                  </Link>
+                ) : null
+              }
+            />
           )}
 
         </div>

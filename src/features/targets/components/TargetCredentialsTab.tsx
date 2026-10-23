@@ -23,6 +23,7 @@ import {
 import { ptkClient } from '@/lib/api/client';
 import { extractApiError } from '@/lib/utils/api-error';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { useToast } from '@/contexts/toast-context';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
@@ -336,11 +337,7 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
             </div>
 
             {/* Error banner */}
-            {error && (
-                <div style={card({ padding: '12px 16px', borderColor: 'var(--sev-high-border)', backgroundColor: 'var(--sev-high-bg)' })}>
-                    <p style={{ fontSize: 12, color: 'var(--sev-high-text)', margin: 0 }}>{error}</p>
-                </div>
-            )}
+            {error && <ErrorRetryBanner error={error} compact showRequestId={false} onRetry={fetchCredentials} />}
 
             {/* Loading state */}
             {loading && credentials.length === 0 ? (
@@ -640,18 +637,7 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                         </div>
 
                         <form onSubmit={handleCreate} style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
-                            {modalError && (
-                                <div style={{
-                                    padding: '8px 12px',
-                                    borderRadius: 4,
-                                    backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                                    color: '#ef4444',
-                                    fontSize: 12,
-                                }}>
-                                    {modalError}
-                                </div>
-                            )}
+                            {modalError && <ErrorRetryBanner error={modalError} compact showRequestId={false} />}
 
                             {/* Role Name */}
                             <div>

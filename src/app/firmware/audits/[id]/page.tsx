@@ -31,6 +31,7 @@ import {
   type SeverityFilterType,
 } from '@/features/firmware/components';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
+import { FeatureErrorBoundary } from '@/components/ui/FeatureErrorBoundary';
 import { logger } from '@/lib/utils/logger';
 
 function normalizeTab(tabParam?: string | null): AuditDetailTab {
@@ -412,12 +413,14 @@ export default function FirmwareAuditDetailPage() {
 
       {/* ── 5. Interactive Copilot Slide-over Drawer ──────────────────── */}
       {audit && (
-        <FirmwareCopilotDrawer
-          isOpen={isCopilotOpen}
-          onClose={() => setIsCopilotOpen(false)}
-          audit={audit}
-          initialPrompt={copilotInitialPrompt}
-        />
+        <FeatureErrorBoundary fallbackTitle="AI Copilot unavailable">
+          <FirmwareCopilotDrawer
+            isOpen={isCopilotOpen}
+            onClose={() => setIsCopilotOpen(false)}
+            audit={audit}
+            initialPrompt={copilotInitialPrompt}
+          />
+        </FeatureErrorBoundary>
       )}
 
       {/* ── 6. In-App Executive Report Modal ──────────────────────────── */}

@@ -10,6 +10,7 @@
  */
 
 import { ptkClient } from '@/lib/api/client';
+import { extractApiError } from '@/lib/utils/api-error';
 import { API_ENDPOINTS } from '@/config/api.config';
 import type { BulkScanReport } from '@/lib/types';
 import type {
@@ -535,8 +536,7 @@ async function _extractAndThrowBlobError(err: any): Promise<never> {
       }
     }
   }
-  const fallbackMessage = err?.error?.detail || err?.response?.data?.detail || err?.message || 'Download failed';
-  throw new Error(fallbackMessage);
+  throw new Error(extractApiError(err, 'Download failed'));
 }
 
 function _triggerDownload(blob: Blob, filename: string, contentType?: string) {

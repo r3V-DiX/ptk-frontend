@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { X, Lock, Loader2 } from 'lucide-react';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import './action-confirm-modal.css';
 
 // Longest-running element inside the hero is the third ripple ring (see
@@ -445,17 +446,7 @@ export default function ActionConfirmModal({
 
           {c.infoCard && <div>{c.infoCard}</div>}
 
-          {error && (
-            <div className="p-3.5 rounded-[10px] border border-[var(--status-failed-border)] bg-[var(--status-error-bg)] text-[var(--status-error)] text-xs flex items-start gap-2.5 animate-in fade-in duration-200">
-              <div className="flex-shrink-0 mt-0.5">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M18 6 6 18" />
-                  <path d="m6 6 12 12" />
-                </svg>
-              </div>
-              <span className="font-semibold leading-relaxed">{error}</span>
-            </div>
-          )}
+          {error && <ErrorRetryBanner error={error} compact showRequestId={false} />}
 
           {c.children && <div>{c.children}</div>}
 

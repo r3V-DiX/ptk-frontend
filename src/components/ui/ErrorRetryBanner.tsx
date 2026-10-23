@@ -1,9 +1,11 @@
 'use client';
 // Path: src/components/ui/ErrorRetryBanner.tsx
-// Standardized reusable Error & Retry Banner for page-level and section-level error presentation
+// Standardized reusable Error & Retry Banner for page-level and section-level
+// error presentation. Premium, token-driven surface — soft tonal accents
+// instead of neon gradients, smooth entrance motion, no raw hex.
 
 import React, { useState } from 'react';
-import { AlertTriangle, AlertCircle, RefreshCw, Loader2 } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Loader2, Check, Copy } from 'lucide-react';
 import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
 
 export interface ErrorRetryBannerProps {
@@ -62,21 +64,25 @@ export function ErrorRetryBanner({
     return (
       <div
         role="alert"
-        className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-300 text-xs font-sans ${className}`}
+        className={`ptk-modal-in relative overflow-hidden flex items-center gap-3 pl-4 pr-3.5 py-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-[var(--shadow-xs)] text-xs font-sans ${className}`}
       >
-        <AlertTriangle size={14} className="text-rose-400 shrink-0" />
-        <span className="flex-1 truncate">{errorMessage}</span>
+        <span className="absolute left-0 top-0 bottom-0 w-[3px] bg-[var(--danger)]" aria-hidden="true" />
+        <span className="size-6 rounded-lg bg-[var(--danger-dim)] text-[var(--danger-text)] flex items-center justify-center shrink-0">
+          <AlertTriangle size={13} strokeWidth={2} />
+        </span>
+        <span className="flex-1 min-w-0 text-[var(--text-primary)] font-medium leading-snug">{errorMessage}</span>
+        {actions}
         {onRetry && (
           <button
             type="button"
             onClick={handleRetry}
             disabled={retrying}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-rose-300 hover:text-rose-100 transition-colors bg-transparent border-none cursor-pointer disabled:opacity-50 shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-primary)] transition-all duration-150 cursor-pointer disabled:opacity-50 shrink-0"
           >
             {retrying ? (
-              <Loader2 size={12} className="animate-spin" />
+              <Loader2 size={12} className="animate-spin text-[var(--text-muted)]" />
             ) : (
-              <RefreshCw size={12} />
+              <RefreshCw size={12} className="text-[var(--text-muted)]" />
             )}
             <span>{retryLabel}</span>
           </button>
@@ -88,36 +94,40 @@ export function ErrorRetryBanner({
   return (
     <div
       role="alert"
-      className={`p-4 sm:p-5 rounded-2xl border border-rose-500/25 bg-gradient-to-br from-rose-500/10 via-[var(--bg-elevated)] to-[var(--bg-card)] shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${className}`}
+      className={`ptk-modal-in relative overflow-hidden p-4 sm:p-5 pl-5 sm:pl-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-[var(--shadow-card)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${className}`}
     >
+      {/* Tonal accent — a quiet signal, not a neon glow */}
+      <span className="absolute left-0 top-0 bottom-0 w-[3px] bg-[var(--danger)]" aria-hidden="true" />
+
       <div className="flex items-start gap-3.5 min-w-0">
-        <div className="size-9 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
-          <AlertCircle size={18} />
+        <div className="size-9 rounded-xl bg-[var(--danger-dim)] text-[var(--danger-text)] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+          <AlertTriangle size={17} strokeWidth={2} />
         </div>
-        <div className="min-w-0 space-y-1">
+        <div className="min-w-0 space-y-1.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <h4 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
+            <h4 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0 tracking-tight">
               {title}
             </h4>
             {statusCode ? (
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-semibold">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-default)]">
                 HTTP {statusCode}
               </span>
-            ) : null}
-            {showRequestId && requestId ? (
-              <button
-                type="button"
-                onClick={handleCopyRequestId}
-                title="Click to copy full request ID"
-                className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--text-muted)] border border-[var(--border-default)] transition-colors cursor-pointer"
-              >
-                <span>{copiedReqId ? 'Copied!' : `Req ID: ${requestId.length > 12 ? `${requestId.slice(0, 8)}...` : requestId}`}</span>
-              </button>
             ) : null}
           </div>
           <p className="text-xs text-[var(--text-secondary)] m-0 leading-relaxed font-normal">
             {errorMessage}
           </p>
+          {showRequestId && requestId ? (
+            <button
+              type="button"
+              onClick={handleCopyRequestId}
+              title="Click to copy full request ID"
+              className="inline-flex items-center gap-1.5 mt-0.5 text-[10px] font-mono px-2 py-1 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-colors cursor-pointer"
+            >
+              {copiedReqId ? <Check size={10} /> : <Copy size={10} />}
+              <span>{copiedReqId ? 'Copied' : `${requestId.length > 12 ? `${requestId.slice(0, 8)}…` : requestId}`}</span>
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -128,14 +138,14 @@ export function ErrorRetryBanner({
             type="button"
             onClick={handleRetry}
             disabled={retrying}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-rose-500/30 bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 transition-all cursor-pointer disabled:opacity-50 shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-primary)] transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:-translate-y-px shadow-[var(--shadow-xs)]"
           >
             {retrying ? (
-              <Loader2 size={13} className="animate-spin text-rose-400" />
+              <Loader2 size={13} className="animate-spin text-[var(--text-muted)]" />
             ) : (
-              <RefreshCw size={13} className="text-rose-400" />
+              <RefreshCw size={13} className="text-[var(--text-muted)]" />
             )}
-            <span>{retrying ? 'Retrying...' : retryLabel}</span>
+            <span>{retrying ? 'Retrying…' : retryLabel}</span>
           </button>
         )}
       </div>

@@ -37,6 +37,7 @@ import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
 import { formatOrgName } from '@/lib/utils/string';
+import { extractApiError } from '@/lib/utils/api-error';
 
 function StatusIndicator({
   status,
@@ -192,8 +193,7 @@ function AdminOrganizationsPageContent() {
       }
       setConfirmDialog({ open: false });
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Action Failed', e?.response?.data?.message || e?.message || 'Failed to update organization');
+      showError('Action Failed', extractApiError(err, 'Failed to update organization'));
     }
   };
 

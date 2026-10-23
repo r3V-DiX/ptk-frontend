@@ -7,12 +7,14 @@ import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled
 import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scans/types';
 import { useScheduledScansRealtime } from '@/features/scheduled-scans/hooks/use-scheduled-scans-realtime';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 
 import { isDueToday, ScheduledScansTable } from './ScheduledScansTable';
 import ActionConfirmModal from '../ui/ActionConfirmModal';
 import { ScheduledScansHeader } from './scheduled-scans-header';
 import { ScheduledScansMetrics } from './scheduled-scans-metrics';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import {
   ScheduledScansFilterBar,
   type StatusFilter,
@@ -75,12 +77,7 @@ function ScheduledScansListContent() {
       setScans(res.items || []);
     } catch (e: unknown) {
       if (!silent) {
-        const msg =
-          (e as any)?.response?.data?.error?.detail ??
-          (e as any)?.response?.data?.detail ??
-          (e as any)?.error?.message ??
-          (e instanceof Error ? e.message : 'Failed to load scheduled scans');
-        setError(msg);
+        setError(extractApiError(e, 'Failed to load scheduled scans'));
       }
     } finally {
       if (!silent) setLoading(false);
@@ -166,11 +163,7 @@ function ScheduledScansListContent() {
         } : s))));
       }
     } catch (e: unknown) {
-      const msg =
-        (e as any)?.response?.data?.error?.detail ??
-        (e as any)?.response?.data?.detail ??
-        (e instanceof Error ? e.message : null);
-      toastError('Trigger failed', msg ?? target);
+      toastError('Trigger Failed', extractApiError(e, `Failed to trigger scan for "${target}".`));
     } finally {
       setTriggering(null);
     }
@@ -226,18 +219,7 @@ function ScheduledScansListContent() {
       )}
 
       {/* Error banner */}
-      {error && (
-        <div className="flex items-center justify-between gap-3 p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-xs sm:text-sm font-semibold text-rose-400 shadow-2xs">
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => fetchScans()}
-            className="px-3.5 py-1.5 rounded-xl border border-rose-500/30 bg-rose-500/20 text-rose-300 text-xs font-bold cursor-pointer hover:bg-rose-500/30 transition-colors"
-          >
-            Retry
-          </button>
-        </div>
-      )}
+      {error && <ErrorRetryBanner error={error} title="Failed to load scheduled scans" onRetry={() => fetchScans()} />}
 
       {/* 3. Filter Bar */}
       {!loading && scans.length > 0 && (

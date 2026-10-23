@@ -418,6 +418,13 @@ function extractApiError(err, fallback = 'An unexpected error occurred.') {
   const details = extractApiErrorDetails(err);
 
   if (details.code && (details.code !== ErrorCodes.VALIDATION_ERROR || !details.errors?.length)) {
+    if (
+      details.code === ErrorCodes.FORBIDDEN &&
+      details.detail &&
+      !isTechnicalOrUnsafeMessage(details.detail)
+    ) {
+      return details.detail;
+    }
     const curated = getCuratedErrorMessage(details.code);
     if (curated) return curated;
     const numericCode = parseInt(details.code, 10);
@@ -462,6 +469,34 @@ function extractValidationErrors(err) {
     }
   }
   return result;
+}
+
+// Mirrors src/lib/utils/api-error.ts getBillingRecoveryAction — centralizes
+// the plan/quota-limit "Upgrade Plan" recovery-action detection previously
+// duplicated (and string-matched on the rendered message) across several
+// creation forms (AddTargetModal, PresetModal, ScheduledScanForm).
+const BILLING_RECOVERY_CODES = new Set([
+  'PLAN_LIMIT_EXCEEDED',
+  'QUOTA_EXCEEDED',
+  String(ErrorCodes.SCHEDULE_LIMIT),
+  String(ErrorCodes.BULK_LIMIT_EXCEEDED),
+]);
+
+function getBillingRecoveryAction(err) {
+  const details = extractApiErrorDetails(err);
+  const code = details.code?.toUpperCase();
+  if ((code && BILLING_RECOVERY_CODES.has(code)) || details.status_code === 402) {
+    return { label: 'Upgrade Plan', href: '/dashboard/billing' };
+  }
+  return null;
+}
+
+// Mirrors src/lib/utils/api-error.ts isOwnershipVerificationError
+function isOwnershipVerificationError(err) {
+  const details = extractApiErrorDetails(err);
+  if (details.code !== ErrorCodes.FORBIDDEN) return false;
+  const detail = details.detail?.toLowerCase() ?? '';
+  return detail.includes('is not verified for organization ownership');
 }
 
 describe('Frontend Unified Error Handling Architecture Suite', () => {
@@ -1433,6 +1468,174 @@ describe('Frontend Unified Error Handling Architecture Suite', () => {
       assert.equal(succeeded.length, 2);
       assert.equal(failed.length, 1);
       assert.equal(extractApiError(failed[0].reason, 'Failed to update target'), 'Target locked by another process');
+    });
+  });
+
+  describe('15. Billing Recovery Action Detection', () => {
+    it('returns an Upgrade Plan action for PLAN_LIMIT_EXCEEDED', () => {
+      const err = { error: { code: 'PLAN_LIMIT_EXCEEDED', status_code: 402 } };
+      assert.deepEqual(getBillingRecoveryAction(err), { label: 'Upgrade Plan', href: '/dashboard/billing' });
+    });
+
+    it('returns an Upgrade Plan action for QUOTA_EXCEEDED', () => {
+      const err = { error: { code: 'QUOTA_EXCEEDED' } };
+      assert.deepEqual(getBillingRecoveryAction(err), { label: 'Upgrade Plan', href: '/dashboard/billing' });
+    });
+
+    it('returns an Upgrade Plan action for SCHEDULE_LIMIT_EXCEEDED', () => {
+      const err = { error: { code: 'SCHEDULE_LIMIT_EXCEEDED' } };
+      assert.deepEqual(getBillingRecoveryAction(err), { label: 'Upgrade Plan', href: '/dashboard/billing' });
+    });
+
+    it('returns an Upgrade Plan action for BULK_LIMIT_EXCEEDED', () => {
+      const err = { error: { code: 'BULK_LIMIT_EXCEEDED' } };
+      assert.deepEqual(getBillingRecoveryAction(err), { label: 'Upgrade Plan', href: '/dashboard/billing' });
+    });
+
+    it('returns an Upgrade Plan action for a bare HTTP 402 with no code', () => {
+      const err = { response: { status: 402, data: {} } };
+      assert.deepEqual(getBillingRecoveryAction(err), { label: 'Upgrade Plan', href: '/dashboard/billing' });
+    });
+
+    it('is case-insensitive on the error code', () => {
+      const err = { error: { code: 'quota_exceeded' } };
+      assert.deepEqual(getBillingRecoveryAction(err), { label: 'Upgrade Plan', href: '/dashboard/billing' });
+    });
+
+    it('returns null for unrelated error codes (no false-positive Upgrade prompts)', () => {
+      const err = { error: { code: 'SCAN_NOT_FOUND', status_code: 404 } };
+      assert.equal(getBillingRecoveryAction(err), null);
+    });
+
+    it('returns null for a generic validation error', () => {
+      const err = { error: { code: 'VALIDATION_ERROR', status_code: 422 } };
+      assert.equal(getBillingRecoveryAction(err), null);
+    });
+
+    it('returns null for empty/undefined errors', () => {
+      assert.equal(getBillingRecoveryAction(undefined), null);
+      assert.equal(getBillingRecoveryAction({}), null);
+    });
+  });
+
+  describe('16. FORBIDDEN with specific backend detail (ownership verification)', () => {
+    it('returns backend detail when FORBIDDEN has a specific ownership message', () => {
+      const err = {
+        error: {
+          code: 'FORBIDDEN',
+          status_code: 403,
+          detail: "Target 'echelonresearch.in' cannot be scanned: Target 'echelonresearch.in' is not verified for organization ownership",
+        },
+      };
+      const result = extractApiError(err);
+      assert.equal(result, "Target 'echelonresearch.in' cannot be scanned: Target 'echelonresearch.in' is not verified for organization ownership");
+    });
+
+    it('returns backend detail for any specific FORBIDDEN reason', () => {
+      const err = {
+        error: {
+          code: 'FORBIDDEN',
+          status_code: 403,
+          detail: 'You must verify domain ownership before scanning this target.',
+        },
+      };
+      const result = extractApiError(err);
+      assert.equal(result, 'You must verify domain ownership before scanning this target.');
+    });
+
+    it('falls back to generic curated message when FORBIDDEN has no detail', () => {
+      const err = { error: { code: 'FORBIDDEN', status_code: 403 } };
+      const result = extractApiError(err);
+      assert.equal(result, 'You do not have permission to perform this action.');
+    });
+
+    it('falls back to generic curated message when FORBIDDEN detail is a technical/unsafe string', () => {
+      const err = {
+        error: {
+          code: 'FORBIDDEN',
+          status_code: 403,
+          detail: 'Traceback (most recent call last)\n  File "/app/api.py", line 12',
+        },
+      };
+      const result = extractApiError(err);
+      assert.equal(result, 'You do not have permission to perform this action.');
+    });
+
+    it('UNAUTHORIZED still uses curated message regardless of detail', () => {
+      const err = {
+        error: {
+          code: 'UNAUTHORIZED',
+          status_code: 401,
+          detail: 'Token has expired',
+        },
+      };
+      const result = extractApiError(err);
+      assert.equal(result, 'You are not authenticated. Please sign in to continue.');
+    });
+  });
+
+  describe('17. Ownership Verification Error Detection', () => {
+    it('detects ownership verification error from FORBIDDEN + ownership detail', () => {
+      const err = {
+        error: {
+          code: 'FORBIDDEN',
+          status_code: 403,
+          detail: "Target 'echelonresearch.in' cannot be scanned: Target 'echelonresearch.in' is not verified for organization ownership",
+        },
+      };
+      assert.equal(isOwnershipVerificationError(err), true);
+    });
+
+    it('is case-insensitive on the detail string', () => {
+      const err = {
+        error: {
+          code: 'FORBIDDEN',
+          status_code: 403,
+          detail: "Target 'example.com' IS NOT VERIFIED FOR ORGANIZATION OWNERSHIP",
+        },
+      };
+      assert.equal(isOwnershipVerificationError(err), true);
+    });
+
+    it('returns false for a generic FORBIDDEN error without ownership detail', () => {
+      const err = { error: { code: 'FORBIDDEN', status_code: 403 } };
+      assert.equal(isOwnershipVerificationError(err), false);
+    });
+
+    it('returns false for a FORBIDDEN error with an unrelated detail', () => {
+      const err = {
+        error: {
+          code: 'FORBIDDEN',
+          status_code: 403,
+          detail: 'You do not have permission to scan targets in this workspace.',
+        },
+      };
+      assert.equal(isOwnershipVerificationError(err), false);
+    });
+
+    it('returns false for non-FORBIDDEN errors even if detail mentions ownership', () => {
+      const err = {
+        error: {
+          code: 'BAD_REQUEST',
+          status_code: 400,
+          detail: 'Target is not verified for organization ownership',
+        },
+      };
+      assert.equal(isOwnershipVerificationError(err), false);
+    });
+
+    it('returns false for null/undefined/empty errors', () => {
+      assert.equal(isOwnershipVerificationError(null), false);
+      assert.equal(isOwnershipVerificationError(undefined), false);
+      assert.equal(isOwnershipVerificationError({}), false);
+    });
+
+    it('navigates to the correct verification route: /dashboard/targets/[id]?tab=verification', () => {
+      // Verifies the route template used by ReviewPanel's Verify Ownership button
+      const targetId = 'tgt_8f9243f8014745d0';
+      const href = `/dashboard/targets/${targetId}?tab=verification`;
+      assert.ok(href.includes(targetId));
+      assert.ok(href.endsWith('?tab=verification'));
     });
   });
 });

@@ -19,6 +19,7 @@ import {
 import type { Finding, RemediationResult } from '@/features/findings/services/findings.service';
 import { formatDate } from '@/features/findings/services/findings.service';
 import { getToolDisplayName } from '@/lib/config/tools';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 interface Props {
   finding: Finding;
@@ -240,16 +241,12 @@ export function FindingRemediationTab({
       )}
 
       {streamError && (
-        <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-400 flex items-center justify-between gap-3">
-          <span>{streamError}</span>
-          <button
-            type="button"
-            onClick={() => onGenerateRemediation(true)}
-            className="px-2.5 py-1 text-[11px] font-bold rounded bg-red-500/20 hover:bg-red-500 text-white transition-all cursor-pointer shrink-0"
-          >
-            Retry
-          </button>
-        </div>
+        <ErrorRetryBanner
+          error={streamError}
+          compact
+          showRequestId={false}
+          onRetry={() => onGenerateRemediation(true)}
+        />
       )}
 
       {/* ── Main Content Blocks ──────────────────────────────────────────────── */}

@@ -18,6 +18,7 @@ import {
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { PlatformPrivacyRequestItem } from '@/features/platform-admin/types';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { PrivacyKpiCards } from './_components/PrivacyKpiCards';
 import { PrivacyTable } from './_components/PrivacyTable';
@@ -88,8 +89,8 @@ export default function AdminPrivacyPage() {
             showSuccess('Request Approved', `Privacy request for ${reqItem.email} moved to PROCESSING (45d timer armed).`);
             setDialogState({ open: false });
           },
-          onError: (err: any) => {
-            showError('Approval Failed', err?.response?.data?.message || err?.message || 'Failed to approve request');
+          onError: (err: unknown) => {
+            showError('Approval Failed', extractApiError(err, 'Failed to approve request'));
           },
         }
       );
@@ -107,8 +108,8 @@ export default function AdminPrivacyPage() {
             showSuccess('Request Rejected', `Privacy request for ${reqItem.email} marked REJECTED.`);
             setDialogState({ open: false });
           },
-          onError: (err: any) => {
-            showError('Rejection Failed', err?.response?.data?.message || err?.message || 'Failed to reject request');
+          onError: (err: unknown) => {
+            showError('Rejection Failed', extractApiError(err, 'Failed to reject request'));
           },
         }
       );
@@ -118,8 +119,8 @@ export default function AdminPrivacyPage() {
           showSuccess('Immediate Erasure Completed', `All personal data for user ${reqItem.user_id} has been permanently erased.`);
           setDialogState({ open: false });
         },
-        onError: (err: any) => {
-          showError('Erasure Failed', err?.response?.data?.message || err?.message || 'Failed to process erasure');
+        onError: (err: unknown) => {
+          showError('Erasure Failed', extractApiError(err, 'Failed to process erasure'));
         },
       });
     }

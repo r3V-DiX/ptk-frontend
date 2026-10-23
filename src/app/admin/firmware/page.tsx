@@ -21,6 +21,7 @@ import {
 } from '@/features/platform-admin/hooks/use-platform-firmware';
 import { useAdminLiveFirmware } from '@/features/platform-admin/hooks/use-admin-live-stream';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 
 import { FirmwareHeader } from './_components/FirmwareHeader';
 import { FirmwareKpis } from './_components/FirmwareKpis';
@@ -160,8 +161,8 @@ export default function PlatformAdminFirmwarePage() {
       success(`Audit ${id} terminated successfully.`);
       refetchAudits();
       refetchOverview();
-    } catch (err: any) {
-      toastError(err?.message || 'Failed to cancel audit.');
+    } catch (err) {
+      toastError(extractApiError(err, 'Failed to cancel audit.'));
     }
   };
 
@@ -171,8 +172,8 @@ export default function PlatformAdminFirmwarePage() {
       success(`Audit re-dispatched to worker pool. New task: ${res.new_audit_id}`);
       refetchAudits();
       refetchOverview();
-    } catch (err: any) {
-      toastError(err?.message || 'Failed to retry audit.');
+    } catch (err) {
+      toastError(extractApiError(err, 'Failed to retry audit.'));
     }
   };
 
@@ -190,8 +191,8 @@ export default function PlatformAdminFirmwarePage() {
       setAssetToDelete(null);
       refetchAssets();
       refetchOverview();
-    } catch (err: any) {
-      toastError(err?.message || 'Failed to delete asset.');
+    } catch (err) {
+      toastError(extractApiError(err, 'Failed to delete asset.'));
     }
   };
 
@@ -204,8 +205,8 @@ export default function PlatformAdminFirmwarePage() {
       );
       refetchOverview();
       refetchSystem();
-    } catch (err: any) {
-      toastError(err?.message || 'Janitor execution failed.');
+    } catch (err) {
+      toastError(extractApiError(err, 'Janitor execution failed.'));
     }
   };
 

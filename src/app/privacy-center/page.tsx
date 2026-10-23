@@ -26,6 +26,7 @@ import {
 import { ptkClient, resetConsentAccepted, CONSENT_REQUIRED_EVENT } from '@/lib/api/client';
 import { API } from '@/config/api.config';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 import { cn } from '@/lib/cn';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -134,7 +135,7 @@ function PrivacyCenterContent() {
         router.replace('/privacy-center');
         await load();
       } catch (e: any) {
-        toastError(e?.response?.data?.detail ?? e?.error?.detail ?? 'Cancellation link is invalid or has expired.');
+        toastError(extractApiError(e, 'Cancellation link is invalid or has expired.'));
         router.replace('/privacy-center');
       }
     })();
@@ -150,7 +151,7 @@ function PrivacyCenterContent() {
       success('Privacy consent granted successfully.');
       await load();
     } catch (e: any) {
-      toastError(e?.error?.detail ?? 'Failed to record consent.');
+      toastError(extractApiError(e, 'Failed to record consent.'));
     } finally {
       setSubmitting('');
     }
@@ -168,7 +169,7 @@ function PrivacyCenterContent() {
       }
       await load();
     } catch (e: any) {
-      toastError(e?.error?.detail ?? 'Failed to withdraw consent.');
+      toastError(extractApiError(e, 'Failed to withdraw consent.'));
     } finally {
       setSubmitting('');
     }
@@ -181,7 +182,7 @@ function PrivacyCenterContent() {
       success('Account deletion request cancelled.');
       await load();
     } catch (e: any) {
-      toastError(e?.response?.data?.detail ?? e?.error?.detail ?? 'Failed to cancel deletion.');
+      toastError(extractApiError(e, 'Failed to cancel deletion.'));
     } finally {
       setSubmitting('');
     }
@@ -199,7 +200,7 @@ function PrivacyCenterContent() {
       success('Account deletion request submitted. Erased within 45 days after admin review.');
       await load();
     } catch (e: any) {
-      toastError(e?.error?.detail ?? 'Failed to submit deletion request.');
+      toastError(extractApiError(e, 'Failed to submit deletion request.'));
     } finally {
       setSubmitting('');
     }
@@ -217,7 +218,7 @@ function PrivacyCenterContent() {
       success('Correction request submitted. Our compliance team will review it within 30 days.');
       await load();
     } catch (e: any) {
-      toastError(e?.error?.detail ?? 'Failed to submit correction request.');
+      toastError(extractApiError(e, 'Failed to submit correction request.'));
     } finally {
       setSubmitting('');
     }
@@ -236,7 +237,7 @@ function PrivacyCenterContent() {
       URL.revokeObjectURL(url);
       success('Personal data export downloaded.');
     } catch (e: any) {
-      toastError(e?.error?.detail ?? 'Failed to export data.');
+      toastError(extractApiError(e, 'Failed to export data.'));
     } finally {
       setExportLoading(false);
     }

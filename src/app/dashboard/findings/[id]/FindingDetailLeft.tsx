@@ -29,6 +29,7 @@ import { generateCurlCommand } from '@/lib/utils/curl-reproducer';
 import { useToast } from '@/contexts/toast-context';
 import { logger } from '@/lib/utils/logger';
 import { extractApiError } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 interface Props {
   finding: Finding;
@@ -558,16 +559,14 @@ export default function FindingDetailLeft({ finding, findingId, status }: Props)
             }}
           />
           {notesError && (
-            <div className="flex items-center justify-between gap-2 p-2.5 mt-2 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300">
-              <span className="truncate">{notesError}</span>
-              <button
-                type="button"
-                onClick={saveNotes}
-                disabled={savingNotes}
-                className="inline-flex items-center gap-1 font-semibold text-rose-200 hover:text-rose-100 bg-rose-500/20 hover:bg-rose-500/30 px-2 py-1 rounded transition-colors cursor-pointer shrink-0 disabled:opacity-50"
-              >
-                <span>{savingNotes ? 'Retrying…' : 'Retry Save'}</span>
-              </button>
+            <div className="mt-2">
+              <ErrorRetryBanner
+                error={notesError}
+                compact
+                showRequestId={false}
+                onRetry={saveNotes}
+                retryLabel="Retry Save"
+              />
             </div>
           )}
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>

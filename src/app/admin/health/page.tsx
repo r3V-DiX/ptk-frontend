@@ -38,6 +38,7 @@ import { useAdminLiveHealth } from '@/features/platform-admin/hooks/use-admin-li
 import { useWebSocket } from '@/contexts/websocket-context';
 import { useToast } from '@/contexts/toast-context';
 import type { OperationalAlert } from '@/features/platform-admin/types';
+import { extractApiError } from '@/lib/utils/api-error';
 
 function StatusIndicator({
   status,
@@ -126,9 +127,8 @@ export default function AdminHealthPage() {
     try {
       const res = await restartListenerMutation.mutateAsync();
       toast.success(`WebSocket listener loop restarted (${res.status ?? 'ok'}).`);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to restart WebSocket listener.';
-      toast.error(message);
+    } catch (err) {
+      toast.error(extractApiError(err, 'Failed to restart WebSocket listener.'));
     }
   };
 

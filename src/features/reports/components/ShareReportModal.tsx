@@ -41,6 +41,7 @@ import {
   type ReportShareAccessLogItem,
 } from '../services/reports.service';
 import { logger } from '@/lib/utils/logger';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 interface ShareReportModalProps {
   isOpen: boolean;
@@ -757,12 +758,7 @@ export function ShareReportModal({ isOpen, scanId, target, onClose }: ShareRepor
                     </div>
                   </div>
 
-                  {logsError && (
-                    <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-100 text-red-600 text-xs">
-                      <AlertCircle size={15} className="shrink-0" />
-                      <span>{logsError}</span>
-                    </div>
-                  )}
+                  {logsError && <ErrorRetryBanner error={logsError} compact showRequestId={false} onRetry={() => loadLogs(selectedTokenFilter)} />}
 
                   {/* Logs Listing */}
                   {loadingLogs ? (

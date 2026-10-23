@@ -27,7 +27,7 @@ import { useScanPresets } from '@/features/scans/hooks/use-scan-presets';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
 import { useQuota, useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import TargetStep, { classifyTarget } from './components/TargetStep';
-import { extractApiErrorDetails } from '@/lib/utils/api-error';
+import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
 import ToolsStep from './components/ToolsStep';
 import NewScanHeader from './components/NewScanHeader';
 import StepBar from './components/StepBar';
@@ -138,6 +138,7 @@ export default function NewScanForm() {
   // Submit state
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitErrorRaw, setSubmitErrorRaw] = useState<unknown>(null);
   const [saveAsTargets, setSaveAsTargets] = useState(false);
   const [targetTag, setTargetTag] = useState('');
 
@@ -185,11 +186,13 @@ export default function NewScanForm() {
     setStep(0);
     setTargetError(null);
     setSubmitError(null);
+    setSubmitErrorRaw(null);
   };
 
   const handleSubmit = async (presetOverride?: string) => {
     setLoading(true);
     setSubmitError(null);
+    setSubmitErrorRaw(null);
 
     if (isQuotaExceeded) {
       setSubmitError(
@@ -284,14 +287,14 @@ export default function NewScanForm() {
         router.push(res?.id ? `/dashboard/scheduled-scans/${res.id}` : '/dashboard/scheduled-scans');
         return;
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       const details = extractApiErrorDetails(err);
-      let errorMsg =
-        details.detail ||
-        details.message ||
-        err?.response?.data?.message ||
-        err?.message ||
-        'Failed to initiate scan.';
+      let errorMsg = extractApiError(err, 'Failed to initiate scan.');
+
+      // Prefer specific backend detail over generic CODE_MESSAGES fallback
+      if (details.detail && !details.detail.includes('targets are invalid')) {
+        errorMsg = details.detail;
+      }
 
       if (details.detail && details.detail.includes('targets are invalid')) {
         const targetReasonRegex = /['"]target['"]:\s*['"]([^'"]+)['"],\s*['"]reason['"]:\s*['"]([^'"]+)['"]/g;
@@ -311,7 +314,8 @@ export default function NewScanForm() {
       }
 
       setSubmitError(errorMsg);
-      if (errorMsg.toLowerCase().includes('target')) {
+      setSubmitErrorRaw(err);
+      if (details.status_code === 403 || errorMsg.toLowerCase().includes('target') || errorMsg.toLowerCase().includes('verified')) {
         setTargetError(errorMsg);
       }
     } finally {
@@ -621,6 +625,7 @@ export default function NewScanForm() {
             notifyFail={notifyFail}
             setNotifyFail={setNotifyFail}
             submitError={submitError}
+            submitErrorRaw={submitErrorRaw}
             saveAsTargets={saveAsTargets}
             setSaveAsTargets={setSaveAsTargets}
             targetTag={targetTag}

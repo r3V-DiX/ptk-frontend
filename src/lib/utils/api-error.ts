@@ -111,6 +111,48 @@ const CODE_MESSAGES: Partial<Record<string, string>> = {
     'The specified domain name is invalid.',
   [ErrorCodes.REQUEST_CANCELLED]:
     'The request was cancelled.',
+  // ── Scans — extended ─────────────────────────────────────────────────────
+  [ErrorCodes.SCAN_SSRF_BLOCKED]:
+    'This target is not allowed for scanning.',
+
+  // ── Tools ─────────────────────────────────────────────────────────────────
+  [ErrorCodes.TOOL_DISABLED]:
+    'This feature is currently disabled.',
+  [ErrorCodes.TOOL_IN_MAINTENANCE]:
+    'This feature is temporarily under maintenance. Please try again later.',
+
+  // ── Entitlements & Permissions ────────────────────────────────────────────
+  [ErrorCodes.ENTITLEMENT_REQUIRED]:
+    'Your plan does not include this feature. Upgrade to access it.',
+  [ErrorCodes.PERMISSION_DENIED]:
+    'You do not have permission to perform this action.',
+  [ErrorCodes.ORGANIZATION_OWNER_REQUIRED]:
+    'This action requires organization owner permissions.',
+
+  // ── Assignments ───────────────────────────────────────────────────────────
+  [ErrorCodes.ASSIGNMENT_USER_NOT_FOUND]:
+    'The assigned user could not be found.',
+  [ErrorCodes.ASSIGNMENT_USER_INACTIVE]:
+    "The assigned user's account is inactive.",
+  [ErrorCodes.ASSIGNMENT_USER_DELETED]:
+    "The assigned user's account has been deleted.",
+
+  // ── Comments ──────────────────────────────────────────────────────────────
+  [ErrorCodes.COMMENT_TOO_LONG]:
+    'Your comment is too long. Please shorten it and try again.',
+
+  // ── Retests ───────────────────────────────────────────────────────────────
+  [ErrorCodes.RETEST_ALREADY_ACTIVE]:
+    'A retest is already in progress for this finding.',
+  [ErrorCodes.RETEST_FINDING_NOT_OPEN]:
+    'Retests can only be requested for open findings.',
+  [ErrorCodes.RETEST_NOT_FOUND]:
+    'The requested retest could not be found.',
+  [ErrorCodes.RETEST_INVALID_TRANSITION]:
+    'This retest status change is not allowed.',
+  [ErrorCodes.RETEST_FORBIDDEN]:
+    'You do not have permission to manage this retest.',
+
   ['PLAN_LIMIT_EXCEEDED']:
     'You have reached your current plan limit. Please upgrade to continue.',
   ['QUOTA_EXCEEDED']:
@@ -475,8 +517,25 @@ export function extractApiError(
 
   const details = extractApiErrorDetails(err);
 
-  // 1. Curated code message (except VALIDATION_ERROR when specific field errors are present)
+  // 1. Curated code message (except VALIDATION_ERROR when specific field errors are present,
+  //    and except codes where the backend provides a more specific, non-technical detail string)
   if (details.code && (details.code !== ErrorCodes.VALIDATION_ERROR || !details.errors?.length)) {
+    // For these codes the backend often provides a more specific message than the generic curated one.
+    // Prefer details.detail when it is safe and non-trivial (longer than the generic fallback pattern).
+    const detailFirstCodes: string[] = [
+      ErrorCodes.FORBIDDEN,
+      ErrorCodes.BAD_REQUEST,
+      ErrorCodes.NOT_FOUND,
+      ErrorCodes.CONFLICT,
+      ErrorCodes.RATE_LIMITED,
+    ];
+    if (
+      detailFirstCodes.includes(details.code) &&
+      details.detail &&
+      !isTechnicalOrUnsafeMessage(details.detail)
+    ) {
+      return details.detail;
+    }
     const curated = getCuratedErrorMessage(details.code);
     if (curated) return curated;
     const numericCode = parseInt(details.code, 10);
@@ -529,4 +588,45 @@ export function extractValidationErrors(err: unknown): Record<string, string> {
     }
   }
   return result;
+}
+
+/** Backend error codes that mean "this action is blocked by a plan/quota limit". */
+const BILLING_RECOVERY_CODES = new Set([
+  'PLAN_LIMIT_EXCEEDED',
+  'QUOTA_EXCEEDED',
+  String(ErrorCodes.SCHEDULE_LIMIT),
+  String(ErrorCodes.BULK_LIMIT_EXCEEDED),
+]);
+
+export interface RecoveryAction {
+  label: string;
+  href: string;
+}
+
+/**
+ * Detects plan/quota-limit errors (by backend error code or HTTP 402) and
+ * returns a contextual "Upgrade Plan" recovery action pointing at the
+ * existing billing page — or null when the error isn't billing-related.
+ * Centralizes a pattern previously duplicated (and string-matched on the
+ * rendered message) across several creation forms.
+ */
+export function getBillingRecoveryAction(err: unknown): RecoveryAction | null {
+  const details = extractApiErrorDetails(err);
+  const code = details.code?.toUpperCase();
+  if ((code && BILLING_RECOVERY_CODES.has(code)) || details.status_code === 402) {
+    return { label: 'Upgrade Plan', href: '/dashboard/billing' };
+  }
+  return null;
+}
+
+/**
+ * Detects whether a FORBIDDEN error is specifically about target ownership
+ * verification being required, as opposed to a generic permission denial.
+ * Used to surface a "Verify Ownership" recovery action on the scan review screen.
+ */
+export function isOwnershipVerificationError(err: unknown): boolean {
+  const details = extractApiErrorDetails(err);
+  if (details.code !== ErrorCodes.FORBIDDEN) return false;
+  const detail = details.detail?.toLowerCase() ?? '';
+  return detail.includes('is not verified for organization ownership') || detail.includes('are not verified for organization ownership');
 }

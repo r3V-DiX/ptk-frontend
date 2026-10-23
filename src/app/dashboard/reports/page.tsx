@@ -162,7 +162,7 @@ export default function ReportsPage() {
       await downloadReport(scanId, format, null, target, date);
       success(`${format.toUpperCase()} report downloaded`);
     } catch (err: unknown) {
-      toastError(extractApiError(err, 'Failed to download report deliverable. Please try again.'));
+      toastError('Download Failed', extractApiError(err, 'Failed to download report deliverable. Please try again.'));
     } finally {
       setDownloading((prev) => ({ ...prev, [key]: false }));
     }

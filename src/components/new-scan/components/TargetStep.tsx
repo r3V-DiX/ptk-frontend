@@ -27,6 +27,7 @@ import { TargetSidebarCards } from './TargetSidebarCards';
 import { targetsAPI } from '@/features/targets/services/targets.service';
 import { relativeTime } from '@/lib/utils/time';
 import { cn } from '@/lib/cn';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 export type TargetType = 'domain' | 'ip' | 'cidr' | 'url' | 'unknown';
 
@@ -594,11 +595,7 @@ export default function TargetStep({
         )}
 
         {/* Validation / Error Notice */}
-        {error && (
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-500 text-xs font-semibold">
-            {error}
-          </div>
-        )}
+        {error && <ErrorRetryBanner error={error} compact showRequestId={false} />}
       </div>
 
       {/* ── RIGHT COLUMN: Scope Intelligence & Readiness Sidebar ────────────────────── */}

@@ -4,6 +4,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import type { ScanMode } from './ModeSwitcher';
 import {
   Globe,
@@ -15,12 +16,14 @@ import {
   Rocket,
   Info,
   Pencil,
-  AlertCircle,
   Clock,
   Layers,
   CheckCircle2,
+  ShieldCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
+import { isOwnershipVerificationError, getBillingRecoveryAction } from '@/lib/utils/api-error';
 
 interface ReviewPanelProps {
   mode: ScanMode;
@@ -38,6 +41,7 @@ interface ReviewPanelProps {
   notifyFail: boolean;
   setNotifyFail: (v: boolean) => void;
   submitError: string | null;
+  submitErrorRaw?: unknown;
   saveAsTargets?: boolean;
   setSaveAsTargets?: (v: boolean) => void;
   targetTag?: string;
@@ -153,6 +157,7 @@ export function ReviewPanel({
   notifyFail,
   setNotifyFail,
   submitError,
+  submitErrorRaw,
   onEditTarget,
   onEditProfile,
   onEditSchedule,
@@ -202,6 +207,32 @@ export function ReviewPanel({
 
   const ProfileIconComponent = profileMeta.icon;
 
+  const showOwnershipButton = Boolean(
+    submitErrorRaw && isOwnershipVerificationError(submitErrorRaw),
+  );
+  const ownershipHref = targetId
+    ? `/dashboard/targets/${targetId}?tab=verification`
+    : '/dashboard/targets';
+  const ownershipAction = showOwnershipButton ? (
+    <Link
+      href={ownershipHref}
+      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-xs font-bold text-[var(--text-inverse)] transition-all duration-150 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      <ShieldCheck size={12} />
+      <span>Verify Ownership</span>
+    </Link>
+  ) : undefined;
+
+  const billingRecovery = submitErrorRaw ? getBillingRecoveryAction(submitErrorRaw) : null;
+  const billingAction = billingRecovery ? (
+    <Link
+      href={billingRecovery.href}
+      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-xs font-bold text-[var(--text-inverse)] transition-all duration-150 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      <span>{billingRecovery.label}</span>
+    </Link>
+  ) : undefined;
+
   return (
     <div className="w-full space-y-3">
       {/* ── Section Header ── */}
@@ -215,10 +246,7 @@ export function ReviewPanel({
       </div>
 
       {submitError && (
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
-          <AlertCircle size={15} className="shrink-0" />
-          <span>{submitError}</span>
-        </div>
+        <ErrorRetryBanner error={submitError} compact showRequestId={false} actions={ownershipAction ?? billingAction} />
       )}
 
       {/* ── 2-Column Grid (Left: Breakdown, Right: Launch Summary) ── */}

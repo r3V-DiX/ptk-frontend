@@ -7,7 +7,6 @@ import { createPortal } from 'react-dom';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import {
   AlertTriangle,
-  AlertOctagon,
   Info,
   X,
   Loader2,
@@ -16,6 +15,7 @@ import {
   PlayCircle,
   Lock,
 } from 'lucide-react';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 export interface StructuredDetails {
   warningTitle?: string;
@@ -206,12 +206,7 @@ export default function ConfirmDialog({
         </div>
 
         {/* ── Optional Error Banner ──────────────────────────────────── */}
-        {error && (
-          <div className="p-2.5 rounded-lg border border-red-500/30 bg-red-500/10 text-red-500 dark:text-red-400 text-xs flex items-center gap-2 animate-in fade-in duration-150">
-            <AlertOctagon size={14} className="shrink-0" />
-            <span className="font-medium leading-relaxed">{error}</span>
-          </div>
-        )}
+        {error && <ErrorRetryBanner error={error} compact showRequestId={false} />}
 
         {/* ── 3. Structured Details (if provided) ───────────────────── */}
         {structuredDetails?.target && (

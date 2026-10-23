@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { ptkClient } from '@/lib/api/client';
 import { extractApiError } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 
 const inputStyle: React.CSSProperties = {
@@ -135,11 +136,7 @@ export default function EditTargetModal({ targetId, initial, onClose, onUpdated 
                         />
                     </div>
 
-                    {error && (
-                        <div style={{ padding: '8px 12px', fontSize: 11, color: 'var(--sev-high-text)', backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-sans)' }}>
-                            {error}
-                        </div>
-                    )}
+                    {error && <ErrorRetryBanner error={error} compact showRequestId={false} />}
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '14px 20px', borderTop: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>

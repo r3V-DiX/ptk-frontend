@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Play, WarningCircle, CheckCircle, ArrowClockwise } from '@phosphor-icons/react';
+import { Play, CheckCircle, ArrowClockwise } from '@phosphor-icons/react';
 import { ptkClient } from '@/lib/api/client';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
+import { extractApiError, getBillingRecoveryAction } from '@/lib/utils/api-error';
 import {
   getToolDefaults,
   type ToolDefinition,
@@ -23,12 +25,14 @@ export default function ToolLaunchForm({
   const [options, setOptions] = useState<Record<string, string | boolean | number>>(getToolDefaults(tool.id));
   const [launching, setLaunching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorRaw, setErrorRaw] = useState<unknown>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     setOptions(getToolDefaults(tool.id));
     setTarget('');
     setError(null);
+    setErrorRaw(null);
     setSuccess(null);
   }, [tool.id]);
 
@@ -53,9 +57,9 @@ export default function ToolLaunchForm({
       const id = typeof scanId === 'string' ? scanId : String(scanId);
       setSuccess(id);
       onLaunched(id);
-    } catch (err: any) {
-      const msg = err?.error?.detail || err?.message || 'Failed to launch scan';
-      setError(msg);
+    } catch (err) {
+      setErrorRaw(err);
+      setError(extractApiError(err, 'Failed to launch scan'));
     } finally {
       setLaunching(false);
     }
@@ -227,18 +231,24 @@ export default function ToolLaunchForm({
       )}
 
       {/* Error */}
-      {error && (
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 8,
-          padding: '10px 12px', borderRadius: 'var(--radius-sm)',
-          border: '1px solid var(--danger-border)', backgroundColor: 'var(--status-error-bg)',
-        }}>
-          <WarningCircle size={13} color="var(--danger)" />
-          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--danger)' }}>
-            {error}
-          </span>
-        </div>
-      )}
+      {error && (() => {
+        const billing = errorRaw ? getBillingRecoveryAction(errorRaw) : null;
+        const billingBtn = billing ? (
+          <Link
+            href={billing.href}
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              padding: '4px 12px', borderRadius: 'var(--radius-sm)',
+              backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',
+              fontSize: 11, fontWeight: 700, fontFamily: 'var(--font-sans)',
+              textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0,
+            }}
+          >
+            {billing.label}
+          </Link>
+        ) : undefined;
+        return <ErrorRetryBanner error={error} compact showRequestId={false} actions={billingBtn} />;
+      })()}
 
       {/* Success */}
       {success && (

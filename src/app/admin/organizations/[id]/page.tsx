@@ -44,6 +44,7 @@ import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
 import { formatOrgName } from '@/lib/utils/string';
+import { extractApiError } from '@/lib/utils/api-error';
 
 function StatusIndicator({
   status,
@@ -216,8 +217,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setShowEditQuotas(false);
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Failed to update quotas', e?.response?.data?.message || e?.message || 'Update failed');
+      showError('Failed to update quotas', extractApiError(err, 'Update failed'));
     }
   };
 
@@ -242,8 +242,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setTransferReason('');
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Ownership transfer failed', e?.response?.data?.message || e?.message || 'Transfer failed');
+      showError('Ownership transfer failed', extractApiError(err, 'Transfer failed'));
     }
   };
 
@@ -259,8 +258,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setArchiveReason('');
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Archive failed', e?.response?.data?.message || e?.message || 'Archive failed');
+      showError('Archive failed', extractApiError(err, 'Archive failed'));
     }
   };
 
@@ -276,8 +274,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setRestoreReason('');
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Restore failed', e?.response?.data?.message || e?.message || 'Restore failed');
+      showError('Restore failed', extractApiError(err, 'Restore failed'));
     }
   };
 
@@ -297,8 +294,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setStatusReason('');
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Status update failed', e?.response?.data?.message || e?.message || 'Update failed');
+      showError('Status update failed', extractApiError(err, 'Update failed'));
     }
   };
 
@@ -314,8 +310,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setShowAddMember(false);
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Failed to add member', e?.response?.data?.message || e?.message || 'Addition failed');
+      showError('Failed to add member', extractApiError(err, 'Addition failed'));
     }
   };
 
@@ -348,8 +343,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setShowChangePlan(false);
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Failed to update plan', e?.response?.data?.message || e?.message || 'Update failed');
+      showError('Failed to update plan', extractApiError(err, 'Update failed'));
     }
   };
 
@@ -371,8 +365,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setConfirmDialog({ open: false });
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Action failed', e?.response?.data?.message || e?.message || 'Action failed');
+      showError('Action failed', extractApiError(err, 'Action failed'));
     }
   };
 

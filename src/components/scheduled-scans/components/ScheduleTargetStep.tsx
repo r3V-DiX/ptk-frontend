@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useRef, useEffect, useMemo } from 'react';
-import { AlertCircle, Globe, Layers, Tag, FolderGit2, Loader2, Check } from 'lucide-react';
+import { Globe, Layers, Tag, FolderGit2, Loader2, Check } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import type { ApiTarget } from '@/features/targets/services/targets.service';
 
 export type TargetMode = 'single' | 'bulk' | 'group';
@@ -422,12 +423,7 @@ export default function ScheduleTargetStep({
         )}
 
         {/* ── Error Banner ──────────────────────────────────────────── */}
-        {error && (
-          <div className="p-3.5 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-500 flex items-center gap-2.5 text-xs font-semibold">
-            <AlertCircle size={15} className="shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+        {error && <ErrorRetryBanner error={error} compact showRequestId={false} />}
 
         {/* ── Schedule Label / Title ─────────────────────────────────── */}
         <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">

@@ -67,7 +67,7 @@ export default function FindingDetailPage() {
       })
       .catch((err) => {
         const statusCode = err?.error?.status_code ?? err?.response?.status ?? 0;
-        setError(statusCode === 404 ? 'Finding not found' : err?.message || err?.error?.detail || 'Failed to load finding');
+        setError(statusCode === 404 ? 'Finding not found' : extractApiError(err, 'Failed to load finding'));
       })
       .finally(() => setLoading(false));
   }, [findingId]);

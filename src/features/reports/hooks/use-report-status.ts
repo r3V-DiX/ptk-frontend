@@ -64,9 +64,9 @@ export function useReportStatus(
     staleTime: 1000,
     refetchOnWindowFocus: false,
     retry: (failureCount, error) => {
-      // Do not retry on 401/403 client policy failures
-      const msg = error.message || '';
-      if (msg.includes('403') || msg.includes('401') || msg.includes('404')) {
+      // Do not retry on auth/permission/not-found failures
+      const statusCode = (error as any)?.error?.status_code;
+      if ([401, 403, 404].includes(statusCode)) {
         return false;
       }
       return failureCount < 2;

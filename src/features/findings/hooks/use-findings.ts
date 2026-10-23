@@ -7,6 +7,7 @@ import {
     FindingsFilters,
     UpdateFindingPayload,
 } from '@/features/findings/services/findings.service';
+import { extractApiError } from '@/lib/utils/api-error';
 import type { Finding, PaginatedFindings } from '@/lib/types';
 
 const PAGE_SIZE = 25;
@@ -42,8 +43,8 @@ export function useFindings(initialFilters?: FindingsFilters) {
             setFindings(data.items ?? []);
             setTotal(data.total ?? 0);
             return data;
-        } catch (err: any) {
-            const msg = err?.error?.message || err?.message || 'Failed to fetch findings';
+        } catch (err) {
+            const msg = extractApiError(err, 'Failed to fetch findings');
             setError(msg);
             setFindings([]);
             return null;
@@ -60,8 +61,8 @@ export function useFindings(initialFilters?: FindingsFilters) {
             setFindings(list);
             setTotal(list.length);
             return list;
-        } catch (err: any) {
-            setError(err?.error?.message || err?.message || 'Failed to fetch findings');
+        } catch (err) {
+            setError(extractApiError(err, 'Failed to fetch findings'));
             return [];
         } finally {
             setLoading(false);
@@ -83,10 +84,10 @@ export function useFindings(initialFilters?: FindingsFilters) {
                 String(f.id) === String(updated.id) ? { ...f, ...updated } : f
             ));
             return { success: true, finding: updated };
-        } catch (err: any) {
+        } catch (err) {
             return {
                 success: false,
-                error: err?.error?.message || err?.message || 'Failed to update finding',
+                error: extractApiError(err, 'Failed to update finding'),
             };
         }
     }, []);

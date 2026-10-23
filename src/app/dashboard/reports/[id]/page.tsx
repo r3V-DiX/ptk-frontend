@@ -6,6 +6,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Loader2, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 import ScanInsightsCard from '@/components/scans/ScanInsightsCard';
 import {
   getScanReport,
@@ -83,8 +84,7 @@ export default function ReportDetailPage() {
       );
       success(`${format.toUpperCase()} report downloaded`);
     } catch (err: unknown) {
-      const errObj = err as { message?: string; error?: { detail?: string } };
-      toastError(errObj?.error?.detail ?? errObj?.message ?? `Failed to export ${format.toUpperCase()}`);
+      toastError(extractApiError(err, `Failed to export ${format.toUpperCase()}`));
     } finally {
       setDownloading((prev) => ({ ...prev, [key]: false }));
     }

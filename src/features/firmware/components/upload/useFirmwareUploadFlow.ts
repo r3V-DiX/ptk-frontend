@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { firmwareService } from '../../services/firmware.service';
+import { extractApiError } from '@/lib/utils/api-error';
 import {
   validateFirmwareFile,
   sniffFirmwareHeader,
@@ -192,11 +193,12 @@ export function useFirmwareUploadFlow({ open, onSuccess, onClose }: UseFirmwareU
           router.push(`/firmware/audits/${asset.last_audit_id}`);
         }
       }, 400);
-    } catch (err: any) {
-      if (err.message === 'Upload cancelled by user' || err.name === 'CanceledError') {
+    } catch (err: unknown) {
+      const e = err as { message?: string; name?: string } | null;
+      if (e?.message === 'Upload cancelled by user' || e?.name === 'CanceledError') {
         setError('Upload cancelled.');
       } else {
-        setError(err?.response?.data?.detail || err?.message || 'Failed to upload firmware binary');
+        setError(extractApiError(err, 'Failed to upload firmware binary'));
       }
       setUploading(false);
       setUploadProgress(0);

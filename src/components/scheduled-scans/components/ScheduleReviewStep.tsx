@@ -1,8 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Target, Clock, Wrench, Bell, AlertCircle, CheckCircle2, Mail, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import { Target, Clock, Wrench, Bell, CheckCircle2, Mail, ShieldCheck } from 'lucide-react';
 import { getToolDisplayName } from '@/lib/config/tools';
+import type { RecoveryAction } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { describeLocal } from '../CronPreview';
 import { cn } from '@/lib/cn';
 
@@ -21,6 +24,7 @@ interface Props {
   notifyFail: boolean;
   setNotifyFail: (v: boolean) => void;
   submitError: string | null;
+  submitErrorAction?: RecoveryAction | null;
   isEdit: boolean;
 }
 
@@ -39,6 +43,7 @@ export default function ScheduleReviewStep({
   notifyFail,
   setNotifyFail,
   submitError,
+  submitErrorAction,
   isEdit,
 }: Props) {
   const cronDescription = activeCron ? describeLocal(activeCron) : 'Not configured';
@@ -147,10 +152,21 @@ export default function ScheduleReviewStep({
 
         {/* ── Error Banner ──────────────────────────────────────────── */}
         {submitError && (
-          <div className="p-3.5 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-500 flex items-center gap-2.5 text-xs font-semibold">
-            <AlertCircle size={16} className="shrink-0" />
-            <span>{submitError}</span>
-          </div>
+          <ErrorRetryBanner
+            error={submitError}
+            compact
+            showRequestId={false}
+            actions={
+              submitErrorAction ? (
+                <Link
+                  href={submitErrorAction.href}
+                  className="shrink-0 px-2.5 py-1 rounded-lg bg-[var(--accent-primary)] text-[var(--text-inverse)] text-xs font-bold no-underline"
+                >
+                  {submitErrorAction.label}
+                </Link>
+              ) : null
+            }
+          />
         )}
       </div>
 

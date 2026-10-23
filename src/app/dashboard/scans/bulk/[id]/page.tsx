@@ -17,6 +17,7 @@ import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 import { useToast } from '@/contexts/toast-context';
 import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 import { BulkScanHeader } from './bulk-scan-header';
 import { BulkScanMetrics } from './bulk-scan-metrics';
@@ -68,7 +69,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
-  const [bulkFetchError, setBulkFetchError] = useState(false);
+  const [bulkFetchError, setBulkFetchError] = useState<string | null>(null);
   const [findingsError, setFindingsError] = useState(false);
 
   useEffect(() => {
@@ -79,15 +80,20 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
   }, [bulk?.org_mismatch]);
 
   const fetchBulk = useCallback(async () => {
-    setBulkFetchError(false);
+    setBulkFetchError(null);
     try {
       const res = await bulkScansAPI.getById(bulkId);
       setBulk(res);
     } catch (e: any) {
-      if (e?.response?.status === 404 || e?.status_code === 404) {
+      const status = e?.error?.status_code ?? e?.response?.status ?? 0;
+      if (status === 404) {
         setBulk(null);
+      } else if (status === 403) {
+        setBulkFetchError('You do not have permission to view this bulk scan.');
+      } else if (status >= 500) {
+        setBulkFetchError('A server error occurred while loading this scan. Please try again.');
       } else {
-        setBulkFetchError(true);
+        setBulkFetchError('Unable to load this bulk scan. Please check your connection.');
       }
     } finally {
       setLoading(false);
@@ -195,7 +201,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         <div>
           <h2 className="text-lg font-bold text-[var(--text-primary)] m-0">Failed to Load Bulk Scan</h2>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Unable to connect to the telemetry backend. Please verify your connection.
+            {bulkFetchError}
           </p>
         </div>
         <div className="flex items-center justify-center gap-3 pt-2">
@@ -298,16 +304,20 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
 
       {/* Optional action error alert */}
       {actionError && (
-        <div className="p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-300 text-xs shadow-2xs flex items-center justify-between">
-          <span>{actionError}</span>
-          <button
-            type="button"
-            onClick={() => setActionError(null)}
-            className="text-rose-400 hover:text-rose-200 text-xs font-bold cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
+        <ErrorRetryBanner
+          error={actionError}
+          compact
+          showRequestId={false}
+          actions={
+            <button
+              type="button"
+              onClick={() => setActionError(null)}
+              className="text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
+            >
+              Dismiss
+            </button>
+          }
+        />
       )}
 
       {/* 1. Header with Controls */}
@@ -357,16 +367,12 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
 
       {/* 5. Findings Table */}
       {findingsError && (
-        <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs shadow-2xs flex items-center justify-between">
-          <span>Failed to load findings stream.</span>
-          <button
-            type="button"
-            onClick={fetchFindings}
-            className="text-amber-400 hover:text-amber-200 font-bold cursor-pointer"
-          >
-            Retry
-          </button>
-        </div>
+        <ErrorRetryBanner
+          error="Failed to load findings stream."
+          compact
+          showRequestId={false}
+          onRetry={fetchFindings}
+        />
       )}
 
       <BulkScanFindings

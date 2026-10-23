@@ -14,7 +14,7 @@
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { Bell, CheckCheck, Trash2, BellOff, AlertCircle, Loader2 } from 'lucide-react';
+import { Bell, CheckCheck, Trash2, BellOff, AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { useNotifications } from '../hooks/use-notifications';
 import { useUnreadNotificationCount } from '../hooks/use-unread-notification-count';
 import { useMarkNotificationRead } from '../hooks/use-mark-notification-read';
@@ -277,14 +277,26 @@ export function NotificationBell() {
                 <span className="text-xs text-[var(--text-muted)]">Loading notifications…</span>
               </div>
             ) : isError ? (
-              <div className="p-8 flex flex-col items-center justify-center gap-2 text-center">
-                <AlertCircle size={22} className="text-[var(--status-error)]" />
-                <p className="m-0 text-xs sm:text-sm font-bold text-[var(--text-primary)]">
-                  Failed to load notifications
-                </p>
-                <p className="m-0 text-xs text-[var(--text-muted)]">
-                  Please try again or check your connection.
-                </p>
+              <div className="ptk-modal-in p-8 sm:p-10 flex flex-col items-center justify-center gap-3 text-center">
+                <div className="w-12 h-12 rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-dim)] flex items-center justify-center text-[var(--danger-text)]">
+                  <AlertCircle size={20} strokeWidth={1.75} />
+                </div>
+                <div className="space-y-1">
+                  <p className="m-0 text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                    Failed to load notifications
+                  </p>
+                  <p className="m-0 text-xs text-[var(--text-muted)]">
+                    Please try again or check your connection.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => refetch()}
+                  className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-primary)] text-xs font-bold rounded-xl border border-[var(--border-default)] transition-all duration-150 cursor-pointer hover:-translate-y-px"
+                >
+                  <RefreshCw size={12} />
+                  <span>Retry</span>
+                </button>
               </div>
             ) : filtered.length === 0 ? (
               <div className="p-8 sm:p-10 flex flex-col items-center justify-center gap-2.5 text-center">

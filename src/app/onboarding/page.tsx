@@ -10,6 +10,7 @@ import { useOnboardingStore } from '@/features/onboarding/onboardingStore';
 import { useConsent } from '@/contexts/consent-context';
 import { isPublicEmailDomain } from '@/lib/auth/emailDomain';
 import { ONBOARDING_ORGS_KEY, ONBOARDING_SESSION_KEY } from '@/features/onboarding/onboardingTypes';
+import { extractApiError } from '@/lib/utils/api-error';
 import type { V2OrganizationListResponse, V2SessionResponse } from '@/features/auth/types/v2';
 
 export default function OnboardingRootPage() {
@@ -106,7 +107,7 @@ export default function OnboardingRootPage() {
         <div className="flex flex-col items-center gap-4 max-w-sm text-center p-6 rounded-xl border border-border bg-card shadow-sm">
           <p className="text-sm text-foreground font-medium">Unable to load onboarding session</p>
           <p className="text-xs text-muted-foreground">
-            {sessionQuery.error?.message || orgsQuery.error?.message || 'Please verify your network connection and ensure the backend server is running.'}
+            {extractApiError(sessionQuery.error ?? orgsQuery.error, 'Unable to initialize your workspace. Please check your connection and try again.')}
           </p>
           <div className="flex gap-2">
             <button

@@ -44,6 +44,7 @@ import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scan
 import { useScheduledScansRealtime } from '@/features/scheduled-scans/hooks/use-scheduled-scans-realtime';
 import ScheduledScanHistory from '@/components/scheduled-scans/ScheduledScanHistory';
 import { describeLocal } from '@/components/scheduled-scans/CronPreview';
+import { extractApiError } from '@/lib/utils/api-error';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 import { cn } from '@/lib/cn';
 import { useAccountMismatch } from '@/features/auth/hooks/useAccountMismatch';
@@ -196,13 +197,7 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
         }, 1200);
       }
     } catch (err: unknown) {
-      const message =
-        (err as any)?.response?.data?.error?.detail ??
-        (err as any)?.response?.data?.detail ??
-        (err as any)?.response?.data?.message ??
-        (err as any)?.error?.message ??
-        (err instanceof Error ? err.message : null) ??
-        'Failed to trigger scan.';
+      const message = extractApiError(err, 'Failed to trigger scan.');
       setToast({ type: 'error', message });
     } finally {
       setTriggering(false);
@@ -223,13 +218,7 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
         setToast({ type: 'success', message: 'Scheduled scan resumed.' });
       }
     } catch (err: unknown) {
-      const message =
-        (err as any)?.response?.data?.error?.detail ??
-        (err as any)?.response?.data?.detail ??
-        (err as any)?.response?.data?.message ??
-        (err as any)?.error?.message ??
-        (err instanceof Error ? err.message : null) ??
-        'Failed to toggle schedule state.';
+      const message = extractApiError(err, 'Failed to toggle schedule state.');
       setToast({ type: 'error', message });
     } finally {
       setTogglingState(false);
@@ -246,13 +235,7 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
       // page before the modal's close animation finishes.
       setShowDeleteConfirm(false);
     } catch (err: unknown) {
-      const message =
-        (err as any)?.response?.data?.error?.detail ??
-        (err as any)?.response?.data?.detail ??
-        (err as any)?.response?.data?.message ??
-        (err as any)?.error?.message ??
-        (err instanceof Error ? err.message : null) ??
-        'Failed to delete scheduled scan.';
+      const message = extractApiError(err, 'Failed to delete scheduled scan.');
       setDeleteError(message);
       setDeleting(false);
     }

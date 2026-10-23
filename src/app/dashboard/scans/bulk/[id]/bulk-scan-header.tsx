@@ -16,6 +16,7 @@ import {
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { extractApiError } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 export function StatusIndicator({
   status,
@@ -129,11 +130,7 @@ export function BulkScanHeader({
 
   return (
     <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs flex flex-col gap-6">
-      {exportError && (
-        <div className="px-4 py-2 text-xs rounded-lg text-[var(--danger)] bg-[var(--danger-dim)] border border-[var(--danger-border)]">
-          {exportError}
-        </div>
-      )}
+      {exportError && <ErrorRetryBanner error={exportError} compact showRequestId={false} />}
 
       {/* Top row: Title + Actions */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">

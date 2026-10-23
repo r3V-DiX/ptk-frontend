@@ -26,6 +26,7 @@ import { ArrowRight } from 'lucide-react';
 
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 import { sessionStore } from '@/lib/store/sessionStore';
+import { extractApiError } from '@/lib/utils/api-error';
 
 import { Button, LoadingButton } from '@/features/auth/components/buttons';
 import { AuthInput } from '@/features/auth/components/forms';
@@ -124,19 +125,7 @@ export function OrganizationSetupStep({ onComplete, onBack }: OrganizationSetupS
       setCreated(result);
       setPhase('confirm');
     } catch (err: unknown) {
-      const e = err as {
-        response?: { data?: { message?: string; error?: { message?: string; detail?: string; code?: string } } };
-        error?: { message?: string; detail?: string; code?: string };
-        message?: string;
-      };
-      const message =
-        e?.response?.data?.message ||
-        e?.response?.data?.error?.message ||
-        e?.response?.data?.error?.detail ||
-        e?.error?.message ||
-        e?.error?.detail ||
-        (err instanceof Error ? err.message : 'Unable to create your organization. Please try again.');
-      setSubmitError(message);
+      setSubmitError(extractApiError(err, 'Unable to create your organization. Please try again.'));
     } finally {
       setIsSubmitting(false);
     }

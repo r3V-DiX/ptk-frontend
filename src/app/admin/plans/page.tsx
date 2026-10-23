@@ -28,6 +28,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 import {
   usePlatformPlans,
   useCreatePlatformPlan,
@@ -338,8 +339,7 @@ export default function AdminPlansPage() {
       }
       setShowPlanModal(false);
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { detail?: string; message?: string } }; message?: string };
-      showError('Failed to save plan', e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Save failed');
+      showError('Failed to save plan', extractApiError(err, 'Save failed'));
     }
   };
 
@@ -357,8 +357,7 @@ export default function AdminPlansPage() {
       success(`Plan "${deactivatingPlan.name}" deactivated.`);
       setDeactivatingPlan(null);
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { detail?: string; message?: string } }; message?: string };
-      showError('Failed to deactivate plan', e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Deactivation failed');
+      showError('Failed to deactivate plan', extractApiError(err, 'Deactivation failed'));
     }
   };
 
@@ -372,8 +371,7 @@ export default function AdminPlansPage() {
       success(`Plan "${reactivatingPlan.name}" reactivated.`);
       setReactivatingPlan(null);
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { detail?: string; message?: string } }; message?: string };
-      showError('Failed to reactivate plan', e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Reactivation failed');
+      showError('Failed to reactivate plan', extractApiError(err, 'Reactivation failed'));
     }
   };
 
@@ -384,8 +382,7 @@ export default function AdminPlansPage() {
       success(`Plan "${deletingPlan.name}" deleted successfully.${res.organizations_migrated ? ` ${res.organizations_migrated} org(s) migrated.` : ''}`);
       setDeletingPlan(null);
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { detail?: string; message?: string } }; message?: string };
-      showError('Failed to delete plan', e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Deletion failed');
+      showError('Failed to delete plan', extractApiError(err, 'Deletion failed'));
     }
   };
 
@@ -403,8 +400,7 @@ export default function AdminPlansPage() {
       success(`Updated feature entitlements for "${selectedPlanForEntitlements.name}"`);
       setSelectedPlanForEntitlements(null);
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { detail?: string; message?: string } }; message?: string };
-      showError('Failed to update entitlements', e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Update failed');
+      showError('Failed to update entitlements', extractApiError(err, 'Update failed'));
     }
   };
 
@@ -719,7 +715,7 @@ export default function AdminPlansPage() {
             </div>
           ) : error ? (
             <div className="col-span-full p-6 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-center text-sm">
-              Failed to load plans: {(error as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message || (error as { message?: string })?.message}
+              Failed to load plans: {extractApiError(error, 'An unexpected error occurred.')}
             </div>
           ) : filteredPlans.length === 0 ? (
             <div className="col-span-full py-16 text-center text-[var(--text-muted)] text-sm">

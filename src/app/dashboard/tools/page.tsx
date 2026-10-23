@@ -10,6 +10,8 @@ import { platformAdminAPI } from '@/features/platform-admin/services/platform-ad
 import type { ToolEntry } from './tools-components';
 import { getToolDisplayName } from '@/lib/config/tools';
 import { useToast } from '@/contexts/toast-context';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
+import { extractApiError } from '@/lib/utils/api-error';
 import { ToolsQuickRunModal } from '@/components/tools/ToolsQuickRunModal';
 
 import { ToolsHeader } from './tools-header';
@@ -217,9 +219,8 @@ export default function ToolsPage() {
       toast.success(`Scan launched with ${quickRunTool.label}!`);
       setQuickRunTool(null);
       if (scanId) router.push(`/dashboard/scans/${scanId}`);
-    } catch (err: any) {
-      const msg = err?.error?.detail || err?.message || 'Failed to launch scan';
-      toast.error(msg);
+    } catch (err) {
+      toast.error(extractApiError(err, 'Failed to launch scan'));
     } finally {
       setLaunching(false);
     }
@@ -243,18 +244,7 @@ export default function ToolsPage() {
       />
 
       {/* Error banner */}
-      {error && (
-        <div className="flex items-center justify-between gap-3 p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-xs sm:text-sm font-semibold text-rose-400 shadow-2xs">
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => fetchTools()}
-            className="px-3.5 py-1.5 rounded-xl border border-rose-500/30 bg-rose-500/20 text-rose-300 text-xs font-bold cursor-pointer hover:bg-rose-500/30 transition-colors"
-          >
-            Retry
-          </button>
-        </div>
-      )}
+      {error && <ErrorRetryBanner error={error} title="Failed to load tools" onRetry={() => fetchTools()} />}
 
       {/* 3. Search & Filter Bar */}
       <ToolsFilterBar

@@ -7,6 +7,8 @@ import React, { useState, useCallback } from 'react';
 import { Sparkles, RefreshCw, Copy, Check } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { targetsAPI } from '../services/targets.service';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
+import { extractApiError } from '@/lib/utils/api-error';
 import type { AssetAISummary } from './types';
 
 // ── Small copy button ─────────────────────────────────────────────────────────
@@ -101,8 +103,7 @@ function mapError(e: unknown): string {
     if (status === 429 || detail?.toLowerCase().includes('quota')) return 'Daily AI quota reached. Try again tomorrow.';
     if (status === 503) return 'AI service timed out. Please try again.';
     if (detail) return detail;
-    if (e instanceof Error) return e.message;
-    return 'Failed to generate. Please try again.';
+    return extractApiError(e, 'Failed to generate. Please try again.');
 }
 
 // ── Main export ───────────────────────────────────────────────────────────────
@@ -145,8 +146,8 @@ export function AssetAISummaryPanel({ targetId }: Props) {
 
             {/* Error */}
             {error && (
-                <div style={{ padding: '7px 10px', marginBottom: 10, background: 'var(--status-error-bg)', border: '1px solid var(--status-error-bg)', borderRadius: 'var(--radius-sm)', fontSize: 11, color: 'var(--status-error)' }}>
-                    {error}
+                <div style={{ marginBottom: 10 }}>
+                    <ErrorRetryBanner error={error} compact showRequestId={false} onRetry={generate} />
                 </div>
             )}
 

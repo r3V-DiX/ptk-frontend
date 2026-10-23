@@ -13,6 +13,7 @@ import { AssetRiskPanel }         from './AssetRiskPanel';
 import { AssetFindingsPanel }     from './AssetFindingsPanel';
 import { AssetAISummaryPanel }    from './AssetAISummaryPanel';
 import { AssetRelationshipsPanel } from './AssetRelationshipsPanel';
+import { FeatureErrorBoundary } from '@/components/ui/FeatureErrorBoundary';
 
 // ── Loading state ─────────────────────────────────────────────────────────────
 
@@ -113,7 +114,9 @@ export function AssetIntelligenceTab({ targetId }: { targetId: string }) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                     <AssetRiskPanel risk={risk} />
                     <AssetFindingsPanel targetId={targetId} />
-                    <AssetAISummaryPanel targetId={targetId} />
+                    <FeatureErrorBoundary fallbackTitle="AI Summary unavailable">
+                      <AssetAISummaryPanel targetId={targetId} />
+                    </FeatureErrorBoundary>
                     <AssetRelationshipsPanel intel={data} />
                 </div>
             </div>

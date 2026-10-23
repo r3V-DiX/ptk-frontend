@@ -23,6 +23,7 @@ import {
 } from '@/features/platform-admin/types';
 import { useAdminLiveAnnouncements } from '@/features/platform-admin/hooks/use-admin-live-stream';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { AnnouncementComposer } from './_components/AnnouncementComposer';
 import { AnnouncementLivePreview } from './_components/AnnouncementLivePreview';
@@ -104,8 +105,8 @@ export default function AdminAnnouncementsPage() {
       setCtaLabel('');
       setCtaUrl('');
       setSelectedUserIds([]);
-    } catch (err: any) {
-      showError(err?.message || 'Failed to broadcast announcement.');
+    } catch (err) {
+      showError(extractApiError(err, 'Failed to broadcast announcement.'));
     }
   };
 
@@ -121,8 +122,8 @@ export default function AdminAnnouncementsPage() {
       setDeleteOpen(false);
       setAnnouncementToDelete(null);
       showInfo('Announcement record removed from history.');
-    } catch (err: any) {
-      showError(err?.message || 'Failed to delete announcement record.');
+    } catch (err) {
+      showError(extractApiError(err, 'Failed to delete announcement record.'));
     }
   };
 

@@ -15,6 +15,7 @@ import { FindingExploitIntelTab } from './detail/FindingExploitIntelTab';
 import { ExploitCodeModal } from '@/features/exploits/components/ExploitCodeModal';
 import { type ExploitItem } from '@/features/exploits/services/exploits.service';
 import { generateCurlCommand } from '@/lib/utils/curl-reproducer';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 interface Props {
   finding: Finding;
@@ -289,11 +290,7 @@ export default function FindingDetailModal({
 
           {activeTab === 'references' && <FindingReferencesTab references={references} />}
 
-          {statusError && (
-            <div className="flex items-center gap-2 p-3 text-xs font-semibold text-[var(--sev-high-text)] bg-[var(--sev-high-bg)] border border-[var(--sev-high-border)] rounded-xl">
-              {statusError}
-            </div>
-          )}
+          {statusError && <ErrorRetryBanner error={statusError} compact showRequestId={false} />}
 
           {saveOk && currentStatus === 'fixed' && (
             <div className="p-3.5 rounded-xl bg-[var(--status-success-bg)] border border-[var(--status-success-border)] flex items-center justify-between gap-3 flex-wrap shadow-2xs">

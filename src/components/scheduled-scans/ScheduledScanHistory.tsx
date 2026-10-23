@@ -7,13 +7,13 @@ import {
   ArrowRight,
   RefreshCw,
   Target,
-  AlertTriangle,
   CheckCircle2,
   XCircle,
   ExternalLink,
   Layers,
   Zap,
 } from 'lucide-react';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import type { ScheduledScanHistoryItemV2 as HistoryItem } from '@/features/scheduled-scans/types';
 import { ScanStatusBadge } from '@/components/scans/ScanStatusBadge';
@@ -129,17 +129,12 @@ export default function ScheduledScanHistory({
 
       {/* Error State */}
       {error && !loading && (
-        <div className="p-8 text-center space-y-2">
-          <AlertTriangle size={24} className="text-rose-400 mx-auto" />
-          <p className="text-xs text-rose-400 font-medium m-0">{error}</p>
-          <button
-            type="button"
-            onClick={() => fetchHistory(true)}
-            className="text-xs text-indigo-400 hover:underline font-bold"
-          >
-            Try reloading history
-          </button>
-        </div>
+        <ErrorRetryBanner
+          error={error}
+          title="Failed to load scan history"
+          onRetry={() => fetchHistory(true)}
+          retryLabel="Try reloading history"
+        />
       )}
 
       {/* Empty State */}

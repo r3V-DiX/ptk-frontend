@@ -25,6 +25,7 @@ import {
 import { PlatformScheduledScanItem } from '@/features/platform-admin/types';
 import { useAdminLiveScheduler } from '@/features/platform-admin/hooks/use-admin-live-stream';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 
 import { ScheduledScansHeader } from './_components/ScheduledScansHeader';
 import { ScheduledScansEmergencyBanner } from './_components/ScheduledScansEmergencyBanner';
@@ -39,15 +40,6 @@ import { ScheduledScansMaintenanceModal } from './_components/ScheduledScansMain
 import { ScheduledScansRuntimeModal } from './_components/ScheduledScansRuntimeModal';
 import { ScheduledScansConfirmDialogs } from './_components/ScheduledScansConfirmDialogs';
 
-function getErrorMessage(err: unknown, fallback: string): string {
-  if (typeof err === 'object' && err !== null) {
-    const resp = (err as { response?: { data?: { message?: string } } }).response;
-    if (resp?.data?.message) return resp.data.message;
-    const msg = (err as { message?: string }).message;
-    if (msg) return msg;
-  }
-  return fallback;
-}
 
 export default function AdminScheduledScansPage() {
   const { success: showSuccess, error: showError } = useToast();
@@ -213,7 +205,7 @@ export default function AdminScheduledScansPage() {
           refetchStats();
         },
         onError: (err: unknown) => {
-          showError('Update Failed', getErrorMessage(err, 'Failed to update runtime configuration'));
+          showError('Update Failed', extractApiError(err,'Failed to update runtime configuration'));
         },
       }
     );
@@ -226,7 +218,7 @@ export default function AdminScheduledScansPage() {
         refetchConfig();
       },
       onError: (err: unknown) => {
-        showError('Reset Failed', getErrorMessage(err, 'Failed to reset configuration to defaults'));
+        showError('Reset Failed', extractApiError(err,'Failed to reset configuration to defaults'));
       },
     });
   };
@@ -241,9 +233,8 @@ export default function AdminScheduledScansPage() {
       setConfirmEmergencyResumeOpen(false);
       refetchConfig();
       refetchStats();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to resume scheduler dispatch';
-      showError(msg);
+    } catch (err) {
+      showError(extractApiError(err, 'Failed to resume scheduler dispatch'));
     }
   };
 
@@ -312,7 +303,7 @@ export default function AdminScheduledScansPage() {
           }
         },
         onError: (err: unknown) => {
-          showError('Action Failed', getErrorMessage(err, 'Failed to update schedule status'));
+          showError('Action Failed', extractApiError(err,'Failed to update schedule status'));
         },
       }
     );
@@ -334,7 +325,7 @@ export default function AdminScheduledScansPage() {
         }
       },
       onError: (err: unknown) => {
-        showError('Trigger Failed', getErrorMessage(err, 'Failed to trigger scan execution'));
+        showError('Trigger Failed', extractApiError(err,'Failed to trigger scan execution'));
       },
     });
   };
@@ -352,7 +343,7 @@ export default function AdminScheduledScansPage() {
         }
       },
       onError: (err: unknown) => {
-        showError('Delete Failed', getErrorMessage(err, 'Failed to delete schedule'));
+        showError('Delete Failed', extractApiError(err,'Failed to delete schedule'));
       },
     });
   };
@@ -366,7 +357,7 @@ export default function AdminScheduledScansPage() {
         refetchScans();
       },
       onError: (err: unknown) => {
-        showError('Dispatch Failed', getErrorMessage(err, 'Failed to trigger immediate dispatch'));
+        showError('Dispatch Failed', extractApiError(err,'Failed to trigger immediate dispatch'));
       },
     });
   };
@@ -379,7 +370,7 @@ export default function AdminScheduledScansPage() {
         refetchStats();
       },
       onError: (err: unknown) => {
-        showError('Clear Locks Failed', getErrorMessage(err, 'Failed to clear scheduler locks'));
+        showError('Clear Locks Failed', extractApiError(err,'Failed to clear scheduler locks'));
       },
     });
   };
@@ -393,7 +384,7 @@ export default function AdminScheduledScansPage() {
         refetchScans();
       },
       onError: (err: unknown) => {
-        showError('Fast-Forward Failed', getErrorMessage(err, 'Failed to fast-forward overdue schedules'));
+        showError('Fast-Forward Failed', extractApiError(err,'Failed to fast-forward overdue schedules'));
       },
     });
   };
@@ -407,7 +398,7 @@ export default function AdminScheduledScansPage() {
         refetchHealth();
       },
       onError: (err: unknown) => {
-        showError('Reaper Failed', getErrorMessage(err, 'Failed to trigger stale scan reaper'));
+        showError('Reaper Failed', extractApiError(err,'Failed to trigger stale scan reaper'));
       },
     });
   };
@@ -506,7 +497,7 @@ export default function AdminScheduledScansPage() {
           onDelete={(scan) => setDeleteDialog({ open: true, scan })}
           onPageChange={setPage}
           isUpdatingStatus={updateStatusMutation.isPending}
-          getErrorMessage={getErrorMessage}
+          getErrorMessage={extractApiError}
         />
       </section>
 

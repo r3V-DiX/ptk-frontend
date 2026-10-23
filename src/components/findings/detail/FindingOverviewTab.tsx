@@ -20,6 +20,7 @@ import type { Finding, RemediationResult } from '@/features/findings/services/fi
 import { formatDate, findingsAPI } from '@/features/findings/services/findings.service';
 import { getToolDisplayName } from '@/lib/config/tools';
 import { extractReferencesAndResources } from './finding-references';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 
 interface Props {
@@ -412,11 +413,7 @@ export function FindingOverviewTab({
             </div>
           )}
 
-          {streamError && (
-            <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-400">
-              {streamError}
-            </div>
-          )}
+          {streamError && <ErrorRetryBanner error={streamError} compact showRequestId={false} onRetry={() => handleGenerateAiRemediation(true)} retryLabel="Try Again" />}
         </div>
 
         {/* 3. Related External Resources */}

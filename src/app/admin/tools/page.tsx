@@ -18,6 +18,7 @@ import { useAdminLiveRunners } from '@/features/platform-admin/hooks/use-admin-l
 import type { PlatformToolConfig } from '@/features/platform-admin/types';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 import { ToolKpiCards } from './_components/ToolKpiCards';
 import { ToolLimitsModal } from './_components/ToolLimitsModal';
 import { ToolFleetTable } from './_components/ToolFleetTable';
@@ -73,9 +74,8 @@ export default function AdminToolsPage() {
         showInfo(`Scanner tool "${tool.display_name || toolId}" set to MAINTENANCE`);
       }
       setConfirmDialog({ open: false });
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Tool status update failed.';
-      showError(msg);
+    } catch (err: unknown) {
+      showError('Action Failed', extractApiError(err, 'Tool status update failed.'));
     }
   };
 
@@ -95,9 +95,8 @@ export default function AdminToolsPage() {
       });
       success(`Updated runtime limits for ${editingTool.display_name || toolId}`);
       setEditingTool(null);
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Failed to update limits.';
-      showError(msg);
+    } catch (err: unknown) {
+      showError('Update Failed', extractApiError(err, 'Failed to update limits.'));
     }
   };
 

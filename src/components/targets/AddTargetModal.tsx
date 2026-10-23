@@ -5,6 +5,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/auth-context';
 import { ptkClient } from '@/lib/api/client';
+import { extractApiError, extractValidationErrors, getBillingRecoveryAction, type RecoveryAction } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import type { ApiTarget } from '@/app/dashboard/targets/shared';
 
 
@@ -61,15 +63,16 @@ export default function AddTargetModal({
     const [parentId, setParentId] = useState('');
     const [saving,   setSaving]   = useState(false);
     const [error,    setError]    = useState('');
-
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    const [recoveryAction, setRecoveryAction] = useState<RecoveryAction | null>(null);
 
     const detectedType = useMemo(() => detectType(host), [host]);
     const badgeColor   = detectedType ? (TYPE_COLORS[detectedType] ?? 'var(--accent-primary)') : 'var(--accent-primary)';
 
     const handleSubmit = async () => {
         const h = host.trim();
-        if (!h) { setError('Host is required'); return; }
-        setSaving(true); setError('');
+        if (!h) { setError('Host is required'); setFieldErrors({}); setRecoveryAction(null); return; }
+        setSaving(true); setError(''); setFieldErrors({}); setRecoveryAction(null);
         try {
             const res = await ptkClient.post('/api/v2/targets', {
                 host:      h,
@@ -80,8 +83,14 @@ export default function AddTargetModal({
             });
             onCreated(res.data as ApiTarget);
             onClose();
-        } catch (e: any) {
-            setError(e?.response?.data?.error?.detail ?? e?.response?.data?.detail ?? e?.error?.message ?? e?.message ?? 'Failed to create target');
+        } catch (e: unknown) {
+            const fe = extractValidationErrors(e);
+            setFieldErrors(fe);
+            // When a field-specific message exists for the host, the inline field
+            // error below already explains the problem — keep the banner generic
+            // and non-redundant.
+            setError(fe.host ? '' : extractApiError(e, 'Failed to create target'));
+            setRecoveryAction(getBillingRecoveryAction(e));
         } finally { setSaving(false); }
     };
 
@@ -117,9 +126,14 @@ export default function AddTargetModal({
                                 autoFocus type="text"
                                 placeholder="api.example.com / Domain, subdomain, IP, URL, or CIDR block"
                                 value={host}
-                                onChange={e => setHost(e.target.value)}
+                                onChange={e => { setHost(e.target.value); if (fieldErrors.host) setFieldErrors({}); }}
                                 onKeyDown={e => { if (e.key === 'Enter') handleSubmit(); }}
-                                style={{ ...inputStyle, paddingRight: detectedType ? 80 : 12 }}
+                                style={{
+                                    ...inputStyle,
+                                    paddingRight: detectedType ? 80 : 12,
+                                    border: fieldErrors.host ? '1px solid var(--sev-high-border)' : inputStyle.border,
+                                }}
+                                aria-invalid={!!fieldErrors.host}
                                 onFocus={focus} onBlur={blur}
                             />
                             {detectedType && (
@@ -132,6 +146,11 @@ export default function AddTargetModal({
                                 }}>{detectedType.toUpperCase()}</span>
                             )}
                         </div>
+                        {fieldErrors.host && (
+                            <p className="ptk-modal-in" style={{ margin: '6px 0 0', fontSize: 11, color: 'var(--danger-text)', fontFamily: 'var(--font-sans)' }}>
+                                {fieldErrors.host}
+                            </p>
+                        )}
                     </div>
 
                     {/* More options toggle */}
@@ -181,18 +200,22 @@ export default function AddTargetModal({
                         </div>
                     )}
 
-                    {error && (
-                        <div style={{ padding: '10px 12px', fontSize: 11, color: 'var(--sev-high-text)', backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-sans)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                            <span>{error}</span>
-                            {!isPlatformAdmin && (error.toLowerCase().includes('limit') || error.toLowerCase().includes('quota') || error.toLowerCase().includes('upgrade')) && (
-                                <Link
-                                    href="/dashboard/billing"
-                                    style={{ flexShrink: 0, padding: '3px 8px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--accent-primary)', color: '#fff', fontSize: 11, fontWeight: 700, textDecoration: 'none' }}
-                                >
-                                    Upgrade
-                                </Link>
-                            )}
-                        </div>
+                    {(error || recoveryAction) && (
+                        <ErrorRetryBanner
+                            error={error || 'This action is blocked by your current plan limit.'}
+                            compact
+                            showRequestId={false}
+                            actions={
+                                !isPlatformAdmin && recoveryAction ? (
+                                    <Link
+                                        href={recoveryAction.href}
+                                        style={{ flexShrink: 0, padding: '4px 10px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)', fontSize: 11, fontWeight: 700, textDecoration: 'none' }}
+                                    >
+                                        {recoveryAction.label}
+                                    </Link>
+                                ) : null
+                            }
+                        />
                     )}
 
                 </div>

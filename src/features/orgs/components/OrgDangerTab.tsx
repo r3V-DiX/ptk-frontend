@@ -23,6 +23,7 @@ import { useAuth } from '@/features/auth/hooks/use-auth';
 import { useToast } from '@/contexts/toast-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { orgMemberQueryKeys } from '../hooks/use-org-members';
+import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
 
 // ─── Danger Header ───────────────────────────────────────────────────────────
 
@@ -95,8 +96,9 @@ function TransferSection({ org, onUpdated }: { org: Org; onUpdated?: (org: Org) 
         window.location.reload();
       }
     } catch (e: unknown) {
-      const ee = e as { response?: { data?: { error?: { detail?: string } } }; error?: { detail?: string }; message?: string };
-      toast.error(ee?.response?.data?.error?.detail ?? ee?.error?.detail ?? ee?.message ?? 'Ownership transfer failed');
+      const msg = extractApiError(e, 'Ownership transfer failed.');
+      const details = extractApiErrorDetails(e);
+      toast.error('Transfer Failed', msg, details.request_id ?? undefined);
       throw e; // let the shared modal know this confirm failed — no success animation, stays open
     } finally {
       setTransferring(false);
@@ -224,8 +226,9 @@ function ArchiveSection({ org, onUpdated }: { org: Org; onUpdated?: (org: Org) =
         window.location.reload();
       }
     } catch (e: unknown) {
-      const ee = e as { response?: { data?: { error?: { detail?: string } } }; error?: { detail?: string }; message?: string };
-      toast.error(ee?.response?.data?.error?.detail ?? ee?.error?.detail ?? ee?.message ?? 'Archival failed');
+      const msg = extractApiError(e, 'Organization archival failed.');
+      const details = extractApiErrorDetails(e);
+      toast.error('Archival Failed', msg, details.request_id ?? undefined);
       throw e;
     } finally {
       setArchiving(false);
@@ -339,8 +342,9 @@ function ReactivateSection({
         window.location.reload();
       }
     } catch (e: unknown) {
-      const ee = e as { response?: { data?: { error?: { detail?: string } } }; error?: { detail?: string }; message?: string };
-      toast.error(ee?.response?.data?.error?.detail ?? ee?.error?.detail ?? ee?.message ?? 'Reactivation failed');
+      const msg = extractApiError(e, 'Organization reactivation failed.');
+      const details = extractApiErrorDetails(e);
+      toast.error('Reactivation Failed', msg, details.request_id ?? undefined);
       throw e;
     } finally {
       setReactivating(false);
@@ -459,8 +463,9 @@ function DeleteSection({ org, onDeleted }: { org: Org; onDeleted: () => void }) 
       // onDeleted() navigates away — deferred to onAfterClose so the modal's
       // close animation isn't cut short by the page unmounting underneath it.
     } catch (e: unknown) {
-      const ee = e as { response?: { data?: { error?: { detail?: string } } }; error?: { detail?: string }; message?: string };
-      toast.error(ee?.response?.data?.error?.detail ?? ee?.error?.detail ?? ee?.message ?? 'Delete operation failed');
+      const msg = extractApiError(e, 'Organization deletion failed.');
+      const details = extractApiErrorDetails(e);
+      toast.error('Deletion Failed', msg, details.request_id ?? undefined);
       throw e;
     } finally {
       setDeleting(false);
@@ -567,8 +572,9 @@ function LeaveSection({ org, onLeft }: { org: Org; onLeft: () => void }) {
       setConfirm(false);
       // onLeft() navigates away — deferred to onAfterClose (see DeleteSection above).
     } catch (e: unknown) {
-      const ee = e as { response?: { data?: { error?: { detail?: string } } }; error?: { detail?: string }; message?: string };
-      toast.error(ee?.response?.data?.error?.detail ?? ee?.error?.detail ?? ee?.message ?? 'Failed to leave organization');
+      const msg = extractApiError(e, 'Failed to leave organization.');
+      const details = extractApiErrorDetails(e);
+      toast.error('Leave Failed', msg, details.request_id ?? undefined);
       throw e;
     } finally {
       setLeaving(false);

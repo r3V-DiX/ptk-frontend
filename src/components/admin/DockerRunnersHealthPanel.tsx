@@ -22,6 +22,7 @@ import {
 import { useRunnersHealth, useTestRunner } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { RunnerTestResult } from '@/features/platform-admin/types';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 
 export function DockerRunnersHealthPanel() {
   const { data: runnersData, isLoading, error, refetch } = useRunnersHealth();
@@ -41,8 +42,8 @@ export function DockerRunnersHealthPanel() {
       } else {
         showError(`Runner [${runnerId}] test failed with exit code ${res.exit_code}`);
       }
-    } catch (err: any) {
-      showError(err?.message || 'Failed to test runner execution.');
+    } catch (err) {
+      showError(extractApiError(err, 'Failed to test runner execution.'));
     } finally {
       setActiveTestRunner(null);
     }
