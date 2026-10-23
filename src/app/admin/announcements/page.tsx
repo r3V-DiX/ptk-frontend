@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Megaphone,
   Mail,
@@ -15,6 +15,7 @@ import {
   useDeletePlatformAnnouncement,
   usePlatformOverview,
   usePlatformUsers,
+  useAnnouncementPreview,
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import {
   AnnouncementSeverity,
@@ -24,12 +25,12 @@ import {
 import { useAdminLiveAnnouncements } from '@/features/platform-admin/hooks/use-admin-live-stream';
 import { useToast } from '@/contexts/toast-context';
 import { extractApiError } from '@/lib/utils/api-error';
-import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { AnnouncementComposer } from './_components/AnnouncementComposer';
 import { AnnouncementLivePreview } from './_components/AnnouncementLivePreview';
 import { AnnouncementHistoryTable } from './_components/AnnouncementHistoryTable';
 import { AnnouncementConfirmModal } from './_components/AnnouncementConfirmModal';
-import { AnnouncementInlineDetail } from './_components/AnnouncementInlineDetail';
+import { AnnouncementDetailModal } from './_components/AnnouncementDetailModal';
+import { AnnouncementDeleteModal } from './_components/AnnouncementDeleteModal';
 
 export default function AdminAnnouncementsPage() {
   const { success, error: showError, info: showInfo } = useToast();
@@ -81,6 +82,32 @@ export default function AdminAnnouncementsPage() {
   // Mutations
   const createMutation = useCreatePlatformAnnouncement();
   const deleteMutation = useDeletePlatformAnnouncement();
+  const previewMutation = useAnnouncementPreview();
+  const [previewHtml, setPreviewHtml] = useState<string>('');
+
+  // Authoritative live preview generator (debounced 350ms)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      previewMutation.mutate(
+        {
+          title: title.trim() || 'Announcement Subject Title',
+          body: body.trim() || 'Type your announcement content in the composer to see the live formatted preview...',
+          severity,
+          cta_label: ctaLabel.trim() || undefined,
+          cta_url: ctaUrl.trim() || undefined,
+        },
+        {
+          onSuccess: (data) => {
+            if (data?.html) {
+              setPreviewHtml(data.html);
+            }
+          },
+        }
+      );
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [title, body, severity, ctaLabel, ctaUrl]);
 
   const handleBroadcast = async () => {
     try {
@@ -107,6 +134,32 @@ export default function AdminAnnouncementsPage() {
       setSelectedUserIds([]);
     } catch (err) {
       showError(extractApiError(err, 'Failed to broadcast announcement.'));
+    }
+  };
+
+  const handleCloneAnnouncement = (a: PlatformAnnouncement) => {
+    if (
+      (title.trim().length > 5 || body.trim().length > 20) &&
+      (title.trim() !== a.title.trim() || body.trim() !== a.body.trim())
+    ) {
+      const confirmed = window.confirm(
+        'Replace your current announcement draft with this cloned announcement? Any unsaved edits will be lost.'
+      );
+      if (!confirmed) {
+        return;
+      }
+    }
+    setTitle(a.title);
+    setBody(a.body);
+    setSeverity(a.severity);
+    setCtaLabel(a.cta_label || '');
+    setCtaUrl(a.cta_url || '');
+    showInfo(`Announcement "${a.title}" cloned into composer.`);
+    const el = document.getElementById('announcement-composer');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -246,14 +299,6 @@ export default function AdminAnnouncementsPage() {
         </div>
       </div>
 
-      {/* Inline Telemetry Inspector (when an announcement is selected) */}
-      {selectedAnnouncement && (
-        <AnnouncementInlineDetail
-          announcement={selectedAnnouncement}
-          onClose={() => setSelectedAnnouncement(null)}
-        />
-      )}
-
       {/* Main Authoring Workspace: Composer (Left) + Live Preview (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Composer */}
@@ -292,6 +337,7 @@ export default function AdminAnnouncementsPage() {
             ctaUrl={ctaUrl}
             sendEmail={sendEmail}
             sendInApp={sendInApp}
+            previewHtml={previewHtml}
           />
         </div>
       </div>
@@ -300,10 +346,8 @@ export default function AdminAnnouncementsPage() {
       <AnnouncementHistoryTable
         announcements={announcements}
         isLoading={isAnnouncementsLoading}
-        onSelectAnnouncement={(a) => {
-          setSelectedAnnouncement(a);
-          window.scrollTo({ top: 120, behavior: 'smooth' });
-        }}
+        onSelectAnnouncement={(a) => setSelectedAnnouncement(a)}
+        onCloneAnnouncement={handleCloneAnnouncement}
         onDeleteAnnouncement={handleDeleteClick}
       />
 
@@ -323,21 +367,26 @@ export default function AdminAnnouncementsPage() {
       />
 
       {/* Delete Announcement Confirmation Modal */}
-      <ActionConfirmModal
+      <AnnouncementDeleteModal
         open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        intent="danger"
-        title="Delete announcement"
-        description={announcementToDelete ? `Delete the announcement "${announcementToDelete.title}" from history?` : 'Delete this announcement?'}
-        consequences={[
-          { icon: 'lose', text: 'The announcement will be permanently deleted from the system' },
-          { icon: 'neutral', text: 'This action cannot be undone' },
-        ]}
-        confirmLabel="Delete announcement"
-        cancelLabel="Cancel"
+        onClose={() => setDeleteOpen(false)}
         onConfirm={handleDelete}
-        loading={deleteMutation.isPending}
-        onCancel={() => setDeleteOpen(false)}
+        isPending={deleteMutation.isPending}
+        title={announcementToDelete?.title || ''}
+      />
+
+      {/* Centered Modal: Announcement Telemetry & Advisory Dialog */}
+      <AnnouncementDetailModal
+        announcement={selectedAnnouncement}
+        onClose={() => setSelectedAnnouncement(null)}
+        onCloneAnnouncement={(a) => {
+          handleCloneAnnouncement(a);
+          setSelectedAnnouncement(null);
+        }}
+        onDeleteAnnouncement={(id, title) => {
+          setSelectedAnnouncement(null);
+          handleDeleteClick(id, title);
+        }}
       />
     </div>
   );
