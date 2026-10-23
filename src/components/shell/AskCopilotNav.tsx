@@ -6,7 +6,6 @@
 // CopilotDrawer as a simple dropdown anchored directly beneath this button —
 // no fixed sidebar, no full-page chat. Not rendered inside the Admin Portal.
 
-import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { Sparkles } from 'lucide-react';
 import { useShellStore } from '@/lib/store/shellStore';
@@ -14,26 +13,14 @@ import { CopilotDrawer } from './CopilotDrawer';
 
 export function AskCopilotNav() {
   const pathname = usePathname();
-  const { copilotOpen, toggleCopilot, closeCopilot } = useShellStore();
-  const wrapRef = useRef<HTMLDivElement>(null);
-
-  // Click outside the trigger/dropdown closes it; clicks inside stay open.
-  useEffect(() => {
-    const onMouse = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) closeCopilot();
-    };
-    if (copilotOpen) {
-      document.addEventListener('mousedown', onMouse);
-    }
-    return () => document.removeEventListener('mousedown', onMouse);
-  }, [copilotOpen, closeCopilot]);
+  const { copilotOpen, toggleCopilot } = useShellStore();
 
   // Ask Copilot is not available inside the Admin Portal.
   const isAdmin = pathname?.startsWith('/admin');
   if (isAdmin) return null;
 
   return (
-    <div ref={wrapRef} className="sh-copilot-trigger-wrap">
+    <div className="sh-copilot-trigger-wrap">
       <button
         type="button"
         className="sh-copilot-pill"
@@ -51,3 +38,4 @@ export function AskCopilotNav() {
     </div>
   );
 }
+

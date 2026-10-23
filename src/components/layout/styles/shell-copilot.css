@@ -11,19 +11,19 @@
    ────────────────────────────────────────────────────────────── */
 
 .sh-copilot-trigger-wrap {
-  position: relative;
+  position: static; /* no longer a positioning parent */
 }
 
 .sh-copilot-drawer {
-  position:        absolute;
-  top:             calc(100% + 10px);
-  right:           0;
-  z-index:         var(--z-drawer, 500);
+  position:        fixed;
+  bottom:          24px;
+  right:           24px;
+  top:             auto;
+  z-index:         9998;
   width:           450px;
-  max-width:       calc(100vw - 32px);
+  max-width:       calc(100vw - 48px);
   height:          650px;
-  /* Never taller than viewport minus topnav + bottom gap */
-  max-height:      calc(100vh - var(--topnav-height, 64px) - 24px);
+  max-height:      calc(100vh - 48px);
   background:      var(--bg-card);
   border:          1px solid var(--border-strong);
   border-radius:   var(--radius-xl, 16px);
@@ -32,12 +32,18 @@
   flex-direction:  column;
   font-family:     var(--font-sans);
   overflow:        hidden;
-  animation:       sh-floating-pop-in var(--duration-300, 250ms) cubic-bezier(0.16, 1, 0.3, 1);
   transition:      width var(--duration-200, 150ms) ease, height var(--duration-200, 150ms) ease, transform var(--duration-200, 150ms) ease;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Hidden during pre-animation wait and while genie rAF loop takes over via inline style */
+.sh-copilot-drawer--animating {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .sh-copilot-drawer--expanded {
@@ -70,4 +76,31 @@
   border:          none !important;
   background:      transparent !important;
 }
+
+@keyframes sh-bot-bob {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-9px); }
+}
+@keyframes sh-bot-eye-blink {
+  0%, 88%, 100% { transform: scaleY(1); }
+  93%           { transform: scaleY(0.07); }
+}
+@keyframes sh-bot-arm-wave {
+  0%, 100% { transform: rotate(0deg); }
+  30%      { transform: rotate(24deg); }
+  60%      { transform: rotate(-9deg); }
+}
+@keyframes sh-bubble-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes sh-chips-fade {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.sh-bot-eye      { animation: sh-bot-eye-blink 3.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.sh-bot-eye-r    { animation: sh-bot-eye-blink 3.5s ease-in-out infinite 0.12s; transform-box: fill-box; transform-origin: center; }
+.sh-bot-arm-wave { animation: sh-bot-arm-wave 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0%; }
+
 
