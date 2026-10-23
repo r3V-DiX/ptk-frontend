@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, Mail, Bell, Users, Globe, X, Loader2 } from 'lucide-react';
 import type { AnnouncementSeverity, AnnouncementTargetType } from '@/features/platform-admin/types';
 
@@ -31,12 +32,39 @@ export function AnnouncementConfirmModal({
   sendEmail,
   sendInApp,
 }: AnnouncementConfirmModalProps) {
-  if (!open) return null;
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isPending) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, isPending, onClose]);
+
+  if (!mounted || !open) return null;
 
   const totalRecipients = targetType === 'ALL_USERS' ? activeUsersCount : selectedCount;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[1200] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md animate-fadeIn"
+      onClick={() => !isPending && onClose()}
+    >
       <div className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border border-[var(--border-strong)] p-6 shadow-2xl space-y-5 animate-scaleUp">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[var(--border-default)] pb-4">
@@ -114,9 +142,16 @@ export function AnnouncementConfirmModal({
         </div>
 
         {/* Warning Note */}
-        <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-          Broadcasting will immediately enqueue email delivery via Resend and insert in-app notifications into each recipient's activity feed. This action cannot be recalled.
-        </p>
+        {totalRecipients === 0 ? (
+          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-600 dark:text-amber-400 flex items-center gap-2">
+            <AlertTriangle size={15} className="shrink-0" />
+            <span>No active recipients found for this target scope. Select a different audience.</span>
+          </div>
+        ) : (
+          <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+            Broadcasting will immediately enqueue email delivery via Resend and insert in-app notifications into each recipient's activity feed. This action cannot be recalled.
+          </p>
+        )}
 
         {/* Actions */}
         <div className="flex items-center justify-end gap-3 pt-2">
@@ -130,9 +165,9 @@ export function AnnouncementConfirmModal({
           </button>
           <button
             type="button"
-            disabled={isPending}
+            disabled={isPending || totalRecipients === 0}
             onClick={onConfirm}
-            className="flex items-center gap-2 px-5 py-2 text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-500 text-white transition-all shadow-md hover:shadow-lg cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-2 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-700 text-white transition-all shadow-md hover:shadow-lg cursor-pointer disabled:opacity-50"
           >
             {isPending ? (
               <>
@@ -144,6 +179,7 @@ export function AnnouncementConfirmModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
