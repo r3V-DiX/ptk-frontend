@@ -285,12 +285,13 @@ async function _downloadBlobAndSave(scanId: string, format: ReportFormat, filena
     throw new Error('Download failed: server did not return a response');
   }
 
-  const disposition =
-    (typeof res.headers?.get === 'function' ? res.headers.get('content-disposition') : null) ||
-    res.headers?.['content-disposition'] ||
-    '';
+  const rawDisp = typeof res.headers?.get === 'function'
+    ? res.headers.get('content-disposition')
+    : res.headers?.['content-disposition'];
+  const disposition = typeof rawDisp === 'string' ? rawDisp : '';
   const resolvedFilename = parseFilenameFromDisposition(disposition, filename);
-  _triggerDownload(res.data, resolvedFilename, res.headers['content-type']);
+  const rawCt = res.headers['content-type'];
+  _triggerDownload(res.data, resolvedFilename, typeof rawCt === 'string' ? rawCt : undefined);
 }
 
 /**
@@ -518,7 +519,7 @@ export async function downloadBulkReport(bulkScanId: string, format: 'csv' | 'ht
   const disposition = res.headers['content-disposition'] ?? '';
   const match = disposition.match(/filename="?([^";\s]+)"?/);
   const filename = match ? match[1] : `bulk_${bulkScanId.slice(-8)}_report.${format}`;
-  _triggerDownload(res.data, filename, res.headers['content-type']);
+  _triggerDownload(res.data, filename, res.headers['content-type'] as string | undefined);
 }
 
 async function _extractAndThrowBlobError(err: any): Promise<never> {

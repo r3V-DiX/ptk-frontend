@@ -158,8 +158,8 @@ export const bulkScansAPI = {
         const disposition = res.headers?.['content-disposition'] ?? '';
         const match = disposition.match(/filename="?([^";\s]+)"?/);
         const filename = match ? match[1] : `bulk_${id.slice(-8)}_export.${format}`;
-        const contentType =
-            res.headers?.['content-type'] ??
+        const contentType: string =
+            (res.headers?.['content-type'] as string | undefined) ??
             (format === 'pdf' ? 'application/pdf' : format === 'html' ? 'text/html' : format === 'csv' ? 'text/csv' : 'application/json');
 
         const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: contentType });

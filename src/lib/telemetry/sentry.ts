@@ -165,11 +165,10 @@ export class TelemetryClient {
 
       const originalPushState = window.history.pushState;
       if (typeof originalPushState === 'function') {
-        const self = this;
-        window.history.pushState = function (...args) {
-          originalPushState.apply(this, args);
+        window.history.pushState = (...args) => {
+          originalPushState.apply(window.history, args);
           const targetUrl = typeof args[2] === 'string' ? args[2] : (typeof window !== 'undefined' ? window.location.pathname : '');
-          self.addBreadcrumb({
+          this.addBreadcrumb({
             category: 'navigation',
             message: `Navigated to: ${targetUrl}`,
           });
@@ -178,11 +177,10 @@ export class TelemetryClient {
 
       const originalReplaceState = window.history.replaceState;
       if (typeof originalReplaceState === 'function') {
-        const self = this;
-        window.history.replaceState = function (...args) {
-          originalReplaceState.apply(this, args);
+        window.history.replaceState = (...args) => {
+          originalReplaceState.apply(window.history, args);
           const targetUrl = typeof args[2] === 'string' ? args[2] : (typeof window !== 'undefined' ? window.location.pathname : '');
-          self.addBreadcrumb({
+          this.addBreadcrumb({
             category: 'navigation',
             message: `Replaced state to: ${targetUrl}`,
           });

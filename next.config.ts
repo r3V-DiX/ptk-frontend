@@ -58,8 +58,6 @@ const nextConfig: NextConfig = {
       'react-markdown',
       'remark-gfm',
     ],
-    // Limit Turbopack memory consumption
-    turbopackMemoryLimit: 2048 * 1024 * 1024,
     // Reduce Webpack heap footprint when using Webpack
     webpackMemoryOptimizations: true,
   },

@@ -41,13 +41,22 @@ export function buildCsp(options: CspOptions): string {
     ? `'self' 'unsafe-eval' 'nonce-${nonce}' https://checkout.razorpay.com https://*.razorpay.com`
     : `'self' 'nonce-${nonce}' 'strict-dynamic' https://checkout.razorpay.com https://*.razorpay.com`;
 
+  // Derive the WebSocket origin from the backend origin: https:// → wss://, http:// → ws://.
+  // This mirrors the exact transformation used by websocket-client.ts so the CSP
+  // always permits exactly the WebSocket endpoint the frontend actually opens.
+  // Falls back to the bare scheme wildcard when backendOrigin is empty (e.g. unset env).
+  const wsOrigin = backendOrigin
+    ? backendOrigin.replace(/^https?/, (scheme) => (scheme === 'https' ? 'wss' : 'ws'))
+    : '';
+
   // Connect-src:
-  // - Production: Strictly self, WebSocket, explicit backend origin, Razorpay, Google Fonts (preconnect), and Sentry.
-  //   Zero localhost, zero 127.0.0.1, zero RFC1918 private ranges, zero wildcard https.
-  // - Development: Permissive localhost/127.0.0.1/ws for local dev servers.
+  // - Production: Strictly self, explicit backend HTTP(S) origin, explicit backend WSS origin,
+  //   Razorpay, Google Fonts (preconnect), and Sentry.
+  //   Zero localhost, zero 127.0.0.1, zero RFC1918 private ranges, zero wildcard https, zero bare wss:.
+  // - Development: Permissive localhost/127.0.0.1/ws/wss for local dev servers.
   const connectSrcTargets = isDev
     ? `'self' http://localhost:* http://127.0.0.1:* ws: wss: ${backendOrigin} https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.ingest.sentry.io https://*.sentry.io`
-    : `'self' wss: ${backendOrigin} https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.ingest.sentry.io https://*.sentry.io`;
+    : `'self' ${wsOrigin} ${backendOrigin} https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.ingest.sentry.io https://*.sentry.io`.trim();
 
   const directives: string[] = [
     `default-src 'self'`,

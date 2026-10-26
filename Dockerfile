@@ -16,9 +16,13 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Receive build-time args
-ARG NEXT_PUBLIC_PTK_URL=https://pentoolkit.com
-ARG NEXT_PUBLIC_API_URL=https://pentoolkit.com
+# Receive build-time args.
+# No defaults for NEXT_PUBLIC_PTK_URL / NEXT_PUBLIC_API_URL — both CI workflows
+# (frontend-staging.yml and frontend-prod.yml) supply them explicitly.
+# An omitted arg produces an empty string, which is visibly wrong at runtime
+# (falls back to localhost:8000) rather than silently targeting the production domain.
+ARG NEXT_PUBLIC_PTK_URL
+ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAAFPOLA69R-ccC9fv
 ARG NODE_ENV=production
 
@@ -33,6 +37,13 @@ COPY --from=deps /app/node_modules ./node_modules
 
 # Copy source code
 COPY . .
+
+# Validate required build arguments before starting the Next.js compiler.
+# An empty NEXT_PUBLIC_PTK_URL would bake localhost:8000 into the JS bundle.
+RUN test -n "$NEXT_PUBLIC_PTK_URL" || \
+      { echo "ERROR: NEXT_PUBLIC_PTK_URL is required (pass --build-arg NEXT_PUBLIC_PTK_URL=https://...)"; exit 1; } && \
+    test -n "$NEXT_PUBLIC_API_URL" || \
+      { echo "ERROR: NEXT_PUBLIC_API_URL is required (pass --build-arg NEXT_PUBLIC_API_URL=https://...)"; exit 1; }
 
 # Build Next.js app
 RUN npm run build
