@@ -200,18 +200,18 @@ function StepCard({
     <Link
       ref={cardRef}
       href={href}
-      className={`de-check ${accentClass} flex flex-col items-start bg-white border border-[#E9E9EF] rounded-[14px] p-[22px_22px_20px] no-underline de-rise`}
+      className={`de-check ${accentClass} flex flex-col items-start bg-white border border-[#E9E9EF] rounded-[14px] p-[16px_18px_15px] no-underline de-rise`}
       style={{ animationDelay: animDelay }}
       aria-label={`${title} — ${description}`}
     >
       {/* Marker icon */}
-      <div className="de-marker w-[42px] h-[42px] rounded-xl flex items-center justify-center mb-4">
+      <div className="mb-2.5">
         {markerContent}
       </div>
 
       {/* Title row + tag */}
-      <div className="flex items-center gap-2 flex-wrap mb-1.5">
-        <span className="text-[15px] font-bold text-[#0E1016]">{title}</span>
+      <div className="flex items-center gap-2 flex-wrap mb-1">
+        <span className="text-[14.5px] font-bold text-[#0E1016]">{title}</span>
         <span
           className="text-[10px] font-bold tracking-[0.04em] uppercase px-[7px] py-[2px] rounded"
           style={tagStyle}
@@ -224,13 +224,13 @@ function StepCard({
       <span className="sr-only">Step {index + 1}</span>
 
       {/* Description */}
-      <p className="text-[13px] text-[#6B6E7E] leading-relaxed mb-4 m-0">{description}</p>
+      <p className="text-[12.5px] text-[#6B6E7E] leading-snug mb-3 m-0">{description}</p>
 
       {/* CTA */}
       <button
         type="button"
-        className="de-act w-full flex items-center justify-center gap-1.5 text-[13px] font-bold px-4 py-2.5 rounded-[9px] border-none text-white cursor-pointer"
-        style={{ background: 'linear-gradient(135deg,#4F46E5,#7C3AED)', boxShadow: '0 4px 14px rgba(79,70,229,.28)' }}
+        className="de-act w-full flex items-center justify-center gap-1.5 text-[12.5px] font-bold px-3 py-2 rounded-[8px] border-none text-white cursor-pointer mt-auto"
+        style={{ background: 'linear-gradient(135deg,#4F46E5,#7C3AED)', boxShadow: '0 3px 12px rgba(79,70,229,.24)' }}
         aria-label={ctaLabel}
         tabIndex={-1} // parent Link handles keyboard
       >
@@ -471,8 +471,8 @@ export function DashboardEmpty({
       href: '/dashboard/targets/new',
       accentClass: 'de-indigo',
       markerContent: (
-        <div className="de-marker w-[42px] h-[42px] rounded-xl flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg,#4F46E5,#7C3AED)', boxShadow: '0 6px 16px rgba(79,70,229,.28)' }}>
-          <IconTarget size={17} />
+        <div className="de-marker w-[38px] h-[38px] rounded-[10px] flex items-center justify-center" style={{ background: '#FFFFFF', color: '#4F46E5', border: '1.5px solid #D8CDF5' }}>
+          <IconTarget size={16} />
         </div>
       ),
       activeTag: 'Start here',
@@ -488,8 +488,8 @@ export function DashboardEmpty({
       href: '/dashboard/scans/new',
       accentClass: 'de-violet',
       markerContent: (
-        <div className="de-marker w-[42px] h-[42px] rounded-xl flex items-center justify-center" style={{ background: '#FFFFFF', color: '#8B5CF6', border: '1.5px solid #D8CDF5' }}>
-          <IconScan size={17} />
+        <div className="de-marker w-[38px] h-[38px] rounded-[10px] flex items-center justify-center" style={{ background: '#FFFFFF', color: '#8B5CF6', border: '1.5px solid #D8CDF5' }}>
+          <IconScan size={16} />
         </div>
       ),
       activeTag: 'Next up',
@@ -505,8 +505,8 @@ export function DashboardEmpty({
       href: '/dashboard/findings',
       accentClass: 'de-teal',
       markerContent: (
-        <div className="de-marker w-[42px] h-[42px] rounded-xl flex items-center justify-center" style={{ background: '#EAFBF0', color: '#16A34A', border: '1.5px solid #D2F2DF' }}>
-          <IconShield size={17} />
+        <div className="de-marker w-[38px] h-[38px] rounded-[10px] flex items-center justify-center" style={{ background: '#EAFBF0', color: '#16A34A', border: '1.5px solid #D2F2DF' }}>
+          <IconShield size={16} />
         </div>
       ),
       activeTag: 'Review now',
@@ -659,7 +659,7 @@ export function DashboardEmpty({
         <div className="relative z-[1] hidden lg:flex items-center justify-center gap-2.5 opacity-0" style={{ animation: 'de-rise .5s cubic-bezier(.16,1,.3,1) .5s forwards' }} aria-hidden>
           {/* Step 1 */}
           <div className="flex flex-col items-center gap-2">
-            <div className="w-10 h-10 rounded-[11px] flex items-center justify-center bg-white border-[1.5px] border-[rgba(79,70,229,0.22)] text-[#4F46E5]">
+            <div className="w-10 h-10 rounded-[11px] flex items-center justify-center bg-white border-[1.5px] border-[#D8CDF5] text-[#4F46E5]">
               <IconTarget size={16} />
             </div>
             <span className="text-[11px] font-bold text-[#A6A8B5] uppercase tracking-[0.04em]">Target</span>
@@ -668,7 +668,7 @@ export function DashboardEmpty({
           <div className="de-pp-line w-[34px] h-[0.5px] mt-[-24px] bg-[repeating-linear-gradient(90deg,#D8D8E8_0_5px,transparent_5px_9px)]" />
           {/* Step 2 */}
           <div className="flex flex-col items-center gap-2">
-            <div className="w-10 h-10 rounded-[11px] flex items-center justify-center bg-white border-[1.5px] border-[rgba(139,92,246,0.22)] text-[#8B5CF6]">
+            <div className="w-10 h-10 rounded-[11px] flex items-center justify-center bg-white border-[1.5px] border-[#D8CDF5] text-[#8B5CF6]">
               <IconScan size={16} />
             </div>
             <span className="text-[11px] font-bold text-[#A6A8B5] uppercase tracking-[0.04em]">Scan</span>
@@ -677,7 +677,7 @@ export function DashboardEmpty({
           <div className="de-pp-line w-[34px] h-[0.5px] mt-[-24px] bg-[repeating-linear-gradient(90deg,#D8D8E8_0_5px,transparent_5px_9px)]" />
           {/* Step 3 */}
           <div className="flex flex-col items-center gap-2">
-            <div className="w-10 h-10 rounded-[11px] flex items-center justify-center bg-white border-[1.5px] border-[rgba(22,163,74,0.22)] text-[#16A34A]">
+            <div className="w-10 h-10 rounded-[11px] flex items-center justify-center bg-[#EAFBF0] border-[1.5px] border-[#D2F2DF] text-[#16A34A]">
               <IconShield size={16} />
             </div>
             <span className="text-[11px] font-bold text-[#A6A8B5] uppercase tracking-[0.04em]">Findings</span>
@@ -690,52 +690,17 @@ export function DashboardEmpty({
         </div>
       </div>
 
-      {/* ── 3. Metric strip ── */}
-      <div
-        className="de-rise grid grid-cols-2 lg:grid-cols-4 bg-white rounded-[14px] border border-[#E9E9EF] overflow-hidden"
-        style={{ animationDelay: '.08s' }}
-        role="list"
-        aria-label="Security overview metrics"
-      >
-        {metrics.map((m, i) => (
-          <div
-            key={m.label}
-            className="px-6 py-5 border-r border-[#F0F0F4] last:border-r-0"
-            role="listitem"
-          >
-            <div className="flex items-center justify-between mb-2.5">
-              <span className="text-[12px] font-semibold text-[#6B6E7E]">{m.label}</span>
-              <div
-                className="w-[22px] h-[22px] rounded-[6px] flex items-center justify-center"
-                style={{ background: m.iconBg, color: m.iconColor, border: (m as { iconBorder?: string }).iconBorder ? `1.5px solid ${(m as { iconBorder?: string }).iconBorder}` : undefined }}
-                aria-hidden
-              >
-                {m.icon}
-              </div>
-            </div>
-            {m.dim ? (
-              <div className="text-[15px] font-bold text-[#A6A8B5]" aria-label={`${m.label}: Not rated`}>Not rated</div>
-            ) : (
-              <div className="text-[26px] font-extrabold tracking-[-0.02em] text-[#0E1016] tabular-nums" aria-label={`${m.label}: ${m.value}`}>
-                {m.value}
-              </div>
-            )}
-            <div className="text-[11.5px] text-[#A6A8B5] mt-[3px] font-medium">{m.sub}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* ── 4. Section title ── */}
-      <div className="de-rise flex items-center gap-2 text-[14px] font-bold text-[#30323F]" style={{ animationDelay: '.12s' }}>
+      {/* ── 3. Section title ── */}
+      <div className="de-rise flex items-center gap-2 text-[14px] font-bold text-[#30323F]" style={{ animationDelay: '.08s' }}>
         <IconCheck size={15} />
         Everything you can do right now
       </div>
 
-      {/* ── 5. Step cards ── */}
+      {/* ── 4. Step cards ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {STEP_DEFS.map((def, i) => {
           const status = stepStatuses[i];
-          const animDelays = ['.16s', '.22s', '.28s'];
+          const animDelays = ['.12s', '.18s', '.24s'];
           return (
             <StepCard
               key={def.title}
@@ -756,8 +721,8 @@ export function DashboardEmpty({
         })}
       </div>
 
-      {/* ── 6. Quick scan bar ── */}
-      <div ref={quickScanRef} className="de-sb-wrap de-rise" style={{ animationDelay: '.34s' }}>
+      {/* ── 5. Quick scan bar ── */}
+      <div ref={quickScanRef} className="de-sb-wrap de-rise" style={{ animationDelay: '.30s' }}>
         <form onSubmit={handleQuickScan} className="de-sb flex items-center gap-3 bg-white rounded-[14px] px-[18px] py-[6px]">
           <span className="de-sb-ic text-[#D97706] shrink-0 relative z-[2]" aria-hidden>
             <IconZap size={16} />
@@ -796,6 +761,41 @@ export function DashboardEmpty({
             )}
           </button>
         </form>
+      </div>
+
+      {/* ── 6. Metric strip ── */}
+      <div
+        className="de-rise grid grid-cols-2 lg:grid-cols-4 bg-white rounded-[14px] border border-[#E9E9EF] overflow-hidden"
+        style={{ animationDelay: '.36s' }}
+        role="list"
+        aria-label="Security overview metrics"
+      >
+        {metrics.map((m) => (
+          <div
+            key={m.label}
+            className="px-6 py-5 border-r border-[#F0F0F4] last:border-r-0"
+            role="listitem"
+          >
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-[12px] font-semibold text-[#6B6E7E]">{m.label}</span>
+              <div
+                className="w-[22px] h-[22px] rounded-[6px] flex items-center justify-center"
+                style={{ background: m.iconBg, color: m.iconColor, border: (m as { iconBorder?: string }).iconBorder ? `1.5px solid ${(m as { iconBorder?: string }).iconBorder}` : undefined }}
+                aria-hidden
+              >
+                {m.icon}
+              </div>
+            </div>
+            {m.dim ? (
+              <div className="text-[15px] font-bold text-[#A6A8B5]" aria-label={`${m.label}: Not rated`}>Not rated</div>
+            ) : (
+              <div className="text-[26px] font-extrabold tracking-[-0.02em] text-[#0E1016] tabular-nums" aria-label={`${m.label}: ${m.value}`}>
+                {m.value}
+              </div>
+            )}
+            <div className="text-[11.5px] text-[#A6A8B5] mt-[3px] font-medium">{m.sub}</div>
+          </div>
+        ))}
       </div>
 
       {/* ── 7. Footer grid: capabilities + tips ── */}
