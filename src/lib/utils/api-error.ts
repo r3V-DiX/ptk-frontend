@@ -630,3 +630,15 @@ export function isOwnershipVerificationError(err: unknown): boolean {
   const detail = details.detail?.toLowerCase() ?? '';
   return detail.includes('is not verified for organization ownership') || detail.includes('are not verified for organization ownership');
 }
+
+/**
+ * Detects whether a 403/400 error is because the target is not registered
+ * in the organisation at all (as opposed to being unverified).
+ * Matches: "is not registered in this organization" / "are not registered".
+ * Used to surface an "Add Target" recovery action on the scan review screen.
+ */
+export function isTargetNotRegisteredError(err: unknown): boolean {
+  const details = extractApiErrorDetails(err);
+  const detail = details.detail?.toLowerCase() ?? '';
+  return detail.includes('not registered in this organization') || detail.includes('not registered in your organization');
+}

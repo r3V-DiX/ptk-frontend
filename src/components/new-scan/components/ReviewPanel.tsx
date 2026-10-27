@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
-import { isOwnershipVerificationError, getBillingRecoveryAction } from '@/lib/utils/api-error';
+import { isOwnershipVerificationError, getBillingRecoveryAction, isTargetNotRegisteredError } from '@/lib/utils/api-error';
 
 interface ReviewPanelProps {
   mode: ScanMode;
@@ -223,6 +223,20 @@ export function ReviewPanel({
     </Link>
   ) : undefined;
 
+  // "not registered" — target exists nowhere in the org, must be added first
+  const showNotRegisteredButton = Boolean(
+    submitErrorRaw && !showOwnershipButton && isTargetNotRegisteredError(submitErrorRaw),
+  );
+  const addTargetAction = showNotRegisteredButton ? (
+    <Link
+      href="/dashboard/targets"
+      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-xs font-bold text-[var(--text-inverse)] transition-all duration-150 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      <Target size={12} />
+      <span>Add Target</span>
+    </Link>
+  ) : undefined;
+
   const billingRecovery = submitErrorRaw ? getBillingRecoveryAction(submitErrorRaw) : null;
   const billingAction = billingRecovery ? (
     <Link
@@ -246,7 +260,12 @@ export function ReviewPanel({
       </div>
 
       {submitError && (
-        <ErrorRetryBanner error={submitError} compact showRequestId={false} actions={ownershipAction ?? billingAction} />
+        <ErrorRetryBanner
+          error={submitError}
+          compact
+          showRequestId={false}
+          actions={ownershipAction ?? addTargetAction ?? billingAction}
+        />
       )}
 
       {/* ── 2-Column Grid (Left: Breakdown, Right: Launch Summary) ── */}
