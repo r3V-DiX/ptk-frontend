@@ -269,6 +269,12 @@
   --firmware-epss-high-text:       #FB7185;
   --firmware-epss-med-text:        #FBBF24;
   --firmware-epss-low-text:        #818CF8;
+
+  /* ── AI Pentest Attack Surface stat text ────────────────────
+     Narrowly scoped to the four stats cards; not global status colors.
+     Contrast on dark card (#0E1A2B):
+       --ai-pentest-stat-public-text (#4ADE80): 10.0:1 ✓  */
+  --ai-pentest-stat-public-text: #4ADE80;
 }
 
 
@@ -528,6 +534,11 @@
   --firmware-epss-high-text:       #B91C1C;   /* Red-700 */
   --firmware-epss-med-text:        #B45309;   /* Amber-700 */
   --firmware-epss-low-text:        #4338CA;   /* Indigo-700 */
+
+  /* ── AI Pentest Attack Surface stat text (light override) ───
+     Contrast on white (#FFFFFF):
+       --ai-pentest-stat-public-text (#15803D): 5.0:1 ✓  */
+  --ai-pentest-stat-public-text: #15803D;
 }
 
 

@@ -41,8 +41,28 @@ const SENSITIVE_PATTERNS = [
 function sanitizeString(str: string): string {
   let cleaned = str;
   for (const pattern of SENSITIVE_PATTERNS) {
-    cleaned = cleaned.replace(pattern, (match, p1) => {
-      if (p1 && match.includes('=')) return `${p1}[REDACTED]`;
+    cleaned = cleaned.replace(pattern, (match, p1, p2) => {
+      // URL_QUERY_SECRET_REGEX has two string capture groups:
+      //   p1 = the key prefix (?code=, &state=, …)
+      //   p2 = the raw value string
+      // JavaScript passes the offset (a number) as the next arg when there is
+      // only one capture group, so checking typeof p2 === 'string' reliably
+      // distinguishes a two-capture-group pattern from a one-capture-group one.
+      if (typeof p1 === 'string' && typeof p2 === 'string') {
+        return `${p1}[REDACTED]`;
+      }
+
+      // KEY_VALUE_SECRET_REGEX has one capture group (p1 = VALUE; p2 = offset).
+      // Preserve the key name up to and including the separator so the field
+      // name remains visible in logs while the sensitive value is removed.
+      if (typeof p1 === 'string') {
+        const sepIdx = match.search(/[:=]/);
+        const keyPart = sepIdx !== -1 ? match.slice(0, sepIdx + 1) : '';
+        return `${keyPart}[REDACTED]`;
+      }
+
+      // All other patterns (Bearer token, JWT, private key, session ID,
+      // credit card): no capture groups — replace the whole match.
       return '[REDACTED]';
     });
   }
@@ -296,11 +316,16 @@ export class TelemetryClient {
     }
 
     // ── Tier 2: First-Party Telemetry Ingestion Beacon ────────────────────────
+    // Sanitize the URL before transmission so that OAuth callback query params
+    // (?code=, ?state=, ?access_token=, etc.) are stripped client-side and never
+    // reach the server or appear in server logs, even if captureError fires before
+    // the callback page's history.replaceState has had a chance to clean the URL.
+    const rawUrl = window.location?.href ?? '';
     this.dispatchFirstPartyBeacon({
       message: sanitizeString(message),
       stack: stack ? sanitizeString(stack) : undefined,
       componentStack: context?.componentStack ? sanitizeString(context.componentStack) : undefined,
-      url: window.location?.href,
+      url: rawUrl ? sanitizeString(rawUrl) : undefined,
       user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : undefined,
       user_id: context?.user_id || this.userId || undefined,
       org_id: context?.org_id || this.orgId || undefined,

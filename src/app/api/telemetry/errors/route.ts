@@ -7,6 +7,10 @@ const SENSITIVE_PATTERNS = [
   /bearer\s+[A-Za-z0-9\-._~+/]+=*/gi,
   /\beyJ[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.?[A-Za-z0-9-_.+/=]*\b/g,
   /(?:password|token|access_token|refresh_token|secret|api[_-]?key|client[_-]?secret|auth|authorization|credential)\s*[:=]\s*["']?([^"'\s,;]+)["']?/gi,
+  // URL query parameters — catches OAuth callback (?code=, ?state=), tokens, and other
+  // sensitive values that may appear in the `url` field of telemetry payloads.
+  // This pattern was present in the client-side sanitizer but was missing server-side.
+  /([?&](?:token|code|secret|api[_-]?key|client[_-]?secret|session|state|pin|password|access_token|refresh_token)=)([^&#\s]+)/gi,
   /-----BEGIN[ A-Z0-9_-]*PRIVATE KEY-----[\s\S]*?-----END[ A-Z0-9_-]*PRIVATE KEY-----/gi,
   /\bsess_[a-zA-Z0-9_-]{16,}\b/gi,
   /\b\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}\b/g, // Credit card pattern
@@ -15,7 +19,22 @@ const SENSITIVE_PATTERNS = [
 function redactSensitiveData(str: string): string {
   let cleaned = str;
   for (const pattern of SENSITIVE_PATTERNS) {
-    cleaned = cleaned.replace(pattern, '[REDACTED]');
+    cleaned = cleaned.replace(pattern, (match: string, p1: unknown, p2: unknown) => {
+      // URL_QUERY pattern has two string capture groups (key prefix + value).
+      // JavaScript passes the offset (a number) as the next arg when there is
+      // only one capture group, so typeof checks reliably distinguish the two.
+      if (typeof p1 === 'string' && typeof p2 === 'string') {
+        return `${p1}[REDACTED]`;
+      }
+      // KEY_VALUE pattern has one capture group (p1=value; p2=offset number).
+      // Preserve the key name up to and including the separator.
+      if (typeof p1 === 'string') {
+        const sepIdx = match.search(/[:=]/);
+        const keyPart = sepIdx !== -1 ? match.slice(0, sepIdx + 1) : '';
+        return `${keyPart}[REDACTED]`;
+      }
+      return '[REDACTED]';
+    });
   }
   return cleaned;
 }

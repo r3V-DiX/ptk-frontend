@@ -21,6 +21,12 @@ export interface DrawerProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
   footer?: React.ReactNode;
+  /**
+   * When true, clicking the backdrop does not close the drawer.
+   * Use for forms where accidental dismissal would silently discard user input.
+   * Escape and the ✕ close button remain active.
+   */
+  preventBackdropClose?: boolean;
 }
 
 const SIZE_MAP = {
@@ -39,6 +45,7 @@ export function Drawer({
   size = 'lg',
   className,
   footer,
+  preventBackdropClose = false,
 }: DrawerProps) {
   const drawerRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedElement = useRef<HTMLElement | null>(null);
@@ -94,11 +101,13 @@ export function Drawer({
   if (typeof document === 'undefined') return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex justify-end">
-      {/* Backdrop */}
+    // z-[600] matches --z-dialog (600) in foundation-tokens.css, placing the drawer
+    // above the app shell sidebar (--z-sidebar: 300) and TopNav (z-30/z-50).
+    <div className="fixed inset-0 z-[600] flex justify-end">
+      {/* Backdrop — click-to-close is suppressed when preventBackdropClose is true */}
       <div
         className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity animate-in fade-in duration-200"
-        onClick={onClose}
+        onClick={preventBackdropClose ? undefined : onClose}
         aria-hidden="true"
       />
 
