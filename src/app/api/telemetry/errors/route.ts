@@ -80,8 +80,15 @@ export async function POST(req: NextRequest) {
       extra: payload.extra && typeof payload.extra === 'object' ? payload.extra : undefined,
     };
 
+    // Apply a full-string redaction pass over the serialized event before logging.
+    // Individual fields (message, stack, url) are redacted above, but nested values
+    // inside `tags`, `extra`, and `breadcrumbs` are stored as-is from the payload.
+    // Applying redactSensitiveData to the serialized output ensures any sensitive
+    // string that survives field-level extraction (e.g. an OAuth token in extra.args)
+    // is stripped from the server log, regardless of nesting depth.
+    const serializedEvent = redactSensitiveData(JSON.stringify({ telemetry_error: errorEvent }));
     // Output structured JSON log for server-side observability systems (Datadog / CloudWatch / Loki / stdout)
-    console.error(JSON.stringify({ telemetry_error: errorEvent }));
+    console.error(serializedEvent);
 
     return NextResponse.json({ success: true, recorded: true }, { status: 200 });
   } catch (err) {

@@ -76,6 +76,22 @@ const nextConfig: NextConfig = {
         source: '/(.*)',
         headers: securityHeaders,
       },
+      {
+        // Override Referrer-Policy to no-referrer for the OAuth callback route.
+        // This takes effect when Next.js serves directly (local dev, test, CI).
+        //
+        // NOTE: In the production nginx deployment, nginx/pentoolkit.conf
+        // uses proxy_hide_header Referrer-Policy and then re-adds headers at
+        // the server block level. The /auth/callback location block in that config
+        // explicitly sets Referrer-Policy: no-referrer to enforce this policy
+        // through the nginx layer. Both layers are required:
+        //   - This entry: covers direct-Next.js access and acts as documentation
+        //   - nginx location ^~ /auth/callback: enforces it in production
+        source: '/auth/callback',
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+        ],
+      },
     ];
   },
 };

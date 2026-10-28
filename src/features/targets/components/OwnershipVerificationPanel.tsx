@@ -1,320 +1,316 @@
 'use client';
 // src/features/targets/components/OwnershipVerificationPanel.tsx
-// Ownership verification wizard panel — DNS or HTTP challenge flow.
+// Orchestrator: state machine, API calls, challenge lifecycle, method switching.
+// All view logic is delegated to sub-components.
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { ShieldCheck, ShieldX, Globe, FileText, RefreshCw, Trash2, Copy, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { targetsService } from '../services/targets.service';
 import type { OwnershipChallenge, ChallengeType, VerificationStatusResponse } from '../services/targets.service';
+import { listOwnershipChallenges } from '../services/targets.ownership-history';
+import type { ChallengeHistoryItem } from '../services/targets.ownership-history';
 import { extractApiError } from '@/lib/utils/api-error';
-
-// ── Props ─────────────────────────────────────────────────────────────────────
+import { OwnershipHero } from './OwnershipHero';
+import { OwnershipChallengeDetails } from './OwnershipChallengeDetails';
+import { OwnershipHistory } from './OwnershipHistory';
+import { MethodSelectionCard, WhatThisUnlocksCard } from './MethodSelectionCard';
+import { DnsTxtVerificationMethod } from './DnsTxtVerificationMethod';
+import { HttpFileVerificationMethod, translateHttpError } from './HttpFileVerificationMethod';
+import { OwnershipErrorDialog } from './OwnershipErrorDialog';
 
 interface Props {
-    targetId: string;
-    targetHost: string;
-    initialStatus?: VerificationStatusResponse | null;
-    onVerified?: () => void;
+  targetId: string;
+  targetHost: string;
+  initialStatus?: VerificationStatusResponse | null;
+  onVerified?: () => void;
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-const mono: React.CSSProperties = { fontFamily: 'var(--font-mono)', fontSize: 12 };
-
-function CopyLine({ label, value }: { label: string; value: string }) {
-    const [copied, setCopied] = useState(false);
-    const copy = () => {
-        navigator.clipboard.writeText(value).then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1800);
-        }).catch(() => undefined);
-    };
-    return (
-        <div style={{ marginBottom: 10 }}>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>{label}</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', padding: '6px 10px' }}>
-                <span style={{ ...mono, flex: 1, wordBreak: 'break-all', color: 'var(--text-primary)' }}>{value}</span>
-                <button
-                    onClick={copy}
-                    title="Copy"
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: copied ? 'var(--status-success)' : 'var(--text-muted)', padding: 2, display: 'flex', alignItems: 'center', flexShrink: 0 }}
-                >
-                    {copied ? <CheckCircle size={13} /> : <Copy size={13} />}
-                </button>
-            </div>
-        </div>
-    );
+function translateDnsError(raw: string): string {
+  const m = raw.toLowerCase();
+  if (m.includes('expired')) return 'This challenge has expired. Create a new one below.';
+  if (m.includes('maximum') || m.includes('exhausted')) return 'Maximum verification attempts reached. Create a new challenge.';
+  if (m.includes('revoked') || m.includes('not in pending')) return 'This challenge is no longer active. Create a new one.';
+  if (m.includes('no matching') || m.includes('no matching txt'))
+    return 'No matching DNS TXT record was found. Check that the record is correctly configured and allow a few minutes for DNS propagation.';
+  if (m.includes('dns') && m.includes('failed'))
+    return 'DNS TXT lookup failed. The record may not have propagated yet — DNS changes can take up to 10 minutes.';
+  if (!m.includes('traceback') && !m.includes('at line') && raw.length < 200) return raw;
+  return 'DNS verification failed. Check that the TXT record is correctly configured and try again.';
 }
 
-// ── Component ─────────────────────────────────────────────────────────────────
+function translateError(msg: string, type: ChallengeType): string {
+  return type === 'HTTP_WELL_KNOWN' ? translateHttpError(msg) : translateDnsError(msg);
+}
 
 export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus, onVerified }: Props) {
-    const [status, setStatus]     = useState<VerificationStatusResponse | null>(initialStatus ?? null);
-    const [loading, setLoading]   = useState(!initialStatus);
-    const [working, setWorking]   = useState(false);
-    const [error, setError]       = useState<string | null>(null);
-    const [message, setMessage]   = useState<string | null>(null);
-    const pollRef                 = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [status, setStatus]       = useState<VerificationStatusResponse | null>(initialStatus ?? null);
+  const [loading, setLoading]     = useState(!initialStatus);
+  const [working, setWorking]     = useState(false);
+  const [error, setError]         = useState<string | null>(null);
+  const [message, setMessage]     = useState<string | null>(null);
+  const [showErrorDialog, setShowErrorDialog] = useState(false);
+  const [switchPendingTo, setSwitchPendingTo] = useState<ChallengeType | null>(null);
+  const [history, setHistory]     = useState<ChallengeHistoryItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
 
-    // ── Load status on mount ──────────────────────────────────────────────────
-    const fetchStatus = useCallback(async () => {
-        try {
-            const s = await targetsService.getVerificationStatus(targetId);
-            setStatus(s);
-            return s;
-        } catch {
-            setError('Failed to load verification status.');
-            return null;
-        }
-    }, [targetId]);
+  const pollRef      = useRef<ReturnType<typeof setInterval> | null>(null);
+  const creatingRef  = useRef(false);
+  const pollGenRef   = useRef(0);
+  const isMountedRef = useRef(true);
 
-    useEffect(() => {
-        if (!initialStatus) {
-            setLoading(true);
-            fetchStatus().finally(() => setLoading(false));
-        }
-    }, [initialStatus, fetchStatus]);
-
-    // ── Poll when a PENDING challenge is active ───────────────────────────────
-    useEffect(() => {
-        const isPending = status?.latest_challenge?.status === 'PENDING';
-        if (isPending && !pollRef.current) {
-            pollRef.current = setInterval(async () => {
-                const s = await fetchStatus();
-                if (s?.is_verified || s?.latest_challenge?.status !== 'PENDING') {
-                    if (pollRef.current) clearInterval(pollRef.current);
-                    pollRef.current = null;
-                    if (s?.is_verified && onVerified) onVerified();
-                }
-            }, 5000);
-        }
-        return () => {
-            if (pollRef.current) {
-                clearInterval(pollRef.current);
-                pollRef.current = null;
-            }
-        };
-    }, [status, fetchStatus, onVerified]);
-
-    // ── Actions ───────────────────────────────────────────────────────────────
-    const handleCreateChallenge = async (type: ChallengeType) => {
-        setWorking(true); setError(null); setMessage(null);
-        try {
-            const res = await targetsService.createVerificationChallenge(targetId, type);
-            // Backend returns a flat response; map to OwnershipChallenge for local state
-            const ch: OwnershipChallenge = {
-                id:                   res.challenge_id,
-                target_id:            res.target_id,
-                org_id:               '',
-                canonical_host:       res.canonical_host,
-                challenge_type:       res.challenge_type,
-                token_secret:         res.token_secret,
-                expected_record_name: res.expected_record_name ?? '',
-                status:               'PENDING',
-                attempts:             0,
-                max_attempts:         10,
-                created_at:           new Date().toISOString(),
-                expires_at:           res.expires_at,
-                verified_at:          null,
-                error_message:        null,
-            };
-            setStatus({ is_verified: false, verified_at: null, verification_method: null, latest_challenge: ch });
-        } catch (e: unknown) {
-            setError(extractApiError(e, 'Failed to create challenge.'));
-        } finally {
-            setWorking(false);
-        }
-    };
-
-    const handleVerify = async () => {
-        setWorking(true); setError(null); setMessage(null);
-        try {
-            await targetsService.verifyChallenge(targetId);
-            const s = await fetchStatus();
-            if (s?.is_verified) {
-                setMessage('Ownership verified successfully.');
-                if (onVerified) onVerified();
-            } else {
-                const ch = s?.latest_challenge;
-                if (ch?.status === 'EXHAUSTED') setError('Maximum attempts exceeded. Create a new challenge.');
-                else if (ch?.status === 'EXPIRED') setError('Challenge expired. Create a new challenge.');
-                else setError(ch?.error_message ?? 'Verification check failed. Ensure the record is in place and try again.');
-            }
-        } catch (e: unknown) {
-            setError(extractApiError(e, 'Verification failed.'));
-        } finally {
-            setWorking(false);
-        }
-    };
-
-    const handleRevoke = async () => {
-        if (!confirm(`Revoke ownership verification for ${targetHost}? Scans will be blocked until reverified.`)) return;
-        setWorking(true); setError(null); setMessage(null);
-        try {
-            await targetsService.invalidateVerification(targetId);
-            await fetchStatus();
-            setMessage('Verification revoked.');
-        } catch {
-            setError('Failed to revoke verification.');
-        } finally {
-            setWorking(false);
-        }
-    };
-
-    // ── Render ────────────────────────────────────────────────────────────────
-
-    const card: React.CSSProperties = {
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border-default)',
-        borderRadius: 'var(--radius-md)',
-        padding: '20px 24px',
-        maxWidth: 640,
-    };
-
-    if (loading) return (
-        <div style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 13 }}>
-                <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />
-                Loading verification status…
-            </div>
-        </div>
-    );
-
-    const challenge: OwnershipChallenge | null = status?.latest_challenge ?? null;
-    const isPending   = challenge?.status === 'PENDING';
-    const isExpired   = challenge?.status === 'EXPIRED' || challenge?.status === 'EXHAUSTED' || challenge?.status === 'REVOKED';
-    const isVerified  = status?.is_verified ?? false;
-
-    // ── Step 3: Verified ──────────────────────────────────────────────────────
-    if (isVerified) return (
-        <div style={card}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <ShieldCheck size={20} style={{ color: 'var(--status-success)', flexShrink: 0 }} />
-                    <div>
-                        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2 }}>Ownership Verified</div>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                            {status?.verification_method && <span style={{ marginRight: 8 }}>Method: <strong>{status.verification_method.replace('_', ' ')}</strong></span>}
-                            {status?.verified_at && <span>on {new Date(status.verified_at).toLocaleDateString()}</span>}
-                        </div>
-                    </div>
-                </div>
-                <button
-                    onClick={handleRevoke}
-                    disabled={working}
-                    style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: 'none', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', cursor: working ? 'not-allowed' : 'pointer', color: 'var(--text-muted)', fontSize: 12 }}
-                >
-                    <Trash2 size={13} />
-                    Revoke
-                </button>
-            </div>
-            {message && <div style={{ marginTop: 12, fontSize: 12, color: 'var(--status-success)', display: 'flex', alignItems: 'center', gap: 6 }}><CheckCircle size={12} />{message}</div>}
-            {error   && <div style={{ marginTop: 12, fontSize: 12, color: 'var(--sev-high-text)', display: 'flex', alignItems: 'center', gap: 6 }}><AlertCircle size={12} />{error}</div>}
-        </div>
-    );
-
-    // ── Step 2: PENDING challenge ─────────────────────────────────────────────
-    if (challenge && isPending) {
-        const isDns  = challenge.challenge_type === 'DNS_TXT';
-        return (
-            <div style={card}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                    {isDns ? <Globe size={16} style={{ color: 'var(--accent-primary)' }} /> : <FileText size={16} style={{ color: 'var(--accent-primary)' }} />}
-                    <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {isDns ? 'DNS TXT Verification' : 'HTTP File Verification'}
-                    </span>
-                    <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-muted)' }}>
-                        {challenge.attempts}/{challenge.max_attempts} attempts
-                        {' · '}expires {new Date(challenge.expires_at).toLocaleDateString()}
-                    </span>
-                </div>
-
-                {isDns ? (
-                    <>
-                        <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>
-                            Add the following TXT record to your DNS and then click <strong>Check Verification</strong>.
-                        </p>
-                        <CopyLine label="Record name" value={challenge.expected_record_name} />
-                        <CopyLine label="Record value" value={
-                            challenge.token_secret
-                                ? `ptk-verification=${challenge.token_secret}`
-                                : '(token visible only at creation — create a new challenge if needed)'
-                        } />
-                    </>
-                ) : (
-                    <>
-                        <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>
-                            Create a file at the path below containing exactly the token value, then click <strong>Check Verification</strong>.
-                        </p>
-                        <CopyLine label="File path" value={`http://${challenge.canonical_host}/.well-known/ptk-challenge/${challenge.id}`} />
-                        <CopyLine label="File contents" value={challenge.token_secret ?? '(token visible only at creation — create a new challenge if needed)'} />
-                    </>
-                )}
-
-                {challenge.error_message && (
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 10px', background: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', borderRadius: 'var(--radius-sm)', marginBottom: 12, fontSize: 12, color: 'var(--sev-high-text)' }}>
-                        <AlertCircle size={13} style={{ flexShrink: 0, marginTop: 1 }} />
-                        {challenge.error_message}
-                    </div>
-                )}
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4 }}>
-                    <button
-                        onClick={handleVerify}
-                        disabled={working}
-                        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 16px', background: 'var(--accent-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-sm)', cursor: working ? 'not-allowed' : 'pointer', fontSize: 12, fontWeight: 600, opacity: working ? 0.7 : 1 }}
-                    >
-                        {working ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : <RefreshCw size={13} />}
-                        Check Verification
-                    </button>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Auto-checks every 5 s</span>
-                </div>
-
-                {error   && <div style={{ marginTop: 10, fontSize: 12, color: 'var(--sev-high-text)', display: 'flex', alignItems: 'center', gap: 6 }}><AlertCircle size={12} />{error}</div>}
-                {message && <div style={{ marginTop: 10, fontSize: 12, color: 'var(--status-success)', display: 'flex', alignItems: 'center', gap: 6 }}><CheckCircle size={12} />{message}</div>}
-            </div>
-        );
+  const fetchStatus = useCallback(async (gen?: number) => {
+    try {
+      const s = await targetsService.getVerificationStatus(targetId);
+      if (!isMountedRef.current) return null;
+      if (gen === undefined || pollGenRef.current === gen) setStatus(s);
+      return s;
+    } catch {
+      if (!isMountedRef.current) return null;
+      if (gen === undefined || pollGenRef.current === gen) setError('Failed to load verification status.');
+      return null;
     }
+  }, [targetId]);
 
-    // ── Step 1: No active challenge (or expired/revoked) ──────────────────────
-    return (
-        <div style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <ShieldX size={16} style={{ color: 'var(--sev-medium-text)' }} />
-                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>Target Not Verified</span>
-            </div>
-            <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 16, maxWidth: 500 }}>
-                Verify ownership of <strong style={{ fontFamily: 'var(--font-mono)' }}>{targetHost}</strong> before scanning.
-                Choose a verification method:
-            </p>
+  useEffect(() => {
+    if (!initialStatus) { setLoading(true); fetchStatus().finally(() => { if (isMountedRef.current) setLoading(false); }); }
+  }, [initialStatus, fetchStatus]);
 
-            {isExpired && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 10px', background: 'var(--sev-medium-bg)', border: '1px solid var(--sev-medium-border)', borderRadius: 'var(--radius-sm)', marginBottom: 14, fontSize: 12, color: 'var(--sev-medium-text)' }}>
-                    <AlertCircle size={12} />
-                    Previous challenge {challenge?.status?.toLowerCase()}. Start a new one below.
-                </div>
-            )}
+  useEffect(() => {
+    // Reset on (re)mount — required for React 18 App Router which runs effect cleanup+remount
+    // in development Strict Mode. Without this reset isMountedRef stays false after the first
+    // cleanup cycle, and the .finally() guard in fetchStatus permanently blocks setLoading(false).
+    isMountedRef.current = true;
+    return () => { isMountedRef.current = false; };
+  }, []);
 
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                <button
-                    onClick={() => handleCreateChallenge('DNS_TXT')}
-                    disabled={working}
-                    style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '8px 16px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', cursor: working ? 'not-allowed' : 'pointer', fontSize: 12, fontWeight: 500, color: 'var(--text-primary)', opacity: working ? 0.7 : 1 }}
-                >
-                    {working ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : <Globe size={13} />}
-                    Verify via DNS TXT
-                </button>
-                <button
-                    onClick={() => handleCreateChallenge('HTTP_WELL_KNOWN')}
-                    disabled={working}
-                    style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '8px 16px', background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', cursor: working ? 'not-allowed' : 'pointer', fontSize: 12, fontWeight: 500, color: 'var(--text-primary)', opacity: working ? 0.7 : 1 }}
-                >
-                    {working ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : <FileText size={13} />}
-                    Verify via HTTP File
-                </button>
-            </div>
+  useEffect(() => {
+    const isPending = status?.latest_challenge?.status === 'PENDING';
+    if (isPending && !pollRef.current) {
+      pollRef.current = setInterval(async () => {
+        const gen = pollGenRef.current;
+        const s = await fetchStatus(gen);
+        if (pollGenRef.current !== gen) return;
+        if (isMountedRef.current) setLastCheckedAt(new Date());
+        const terminal = s?.is_verified || (s?.latest_challenge?.status !== 'PENDING' && s?.latest_challenge?.status !== undefined);
+        if (terminal) {
+          if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+          if (s?.is_verified && onVerified) onVerified();
+        }
+      }, 5000);
+    }
+    return () => { if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; } };
+  }, [status, fetchStatus, onVerified]);
 
-            {error && <div style={{ marginTop: 12, fontSize: 12, color: 'var(--sev-high-text)', display: 'flex', alignItems: 'center', gap: 6 }}><AlertCircle size={12} />{error}</div>}
+  useEffect(() => {
+    if (!status?.is_verified) return;
+    setHistoryLoading(true);
+    listOwnershipChallenges(targetId)
+      .then(items => { if (isMountedRef.current) setHistory(items); })
+      .catch(() => undefined)
+      .finally(() => { if (isMountedRef.current) setHistoryLoading(false); });
+  }, [status?.is_verified, targetId]);
+
+  const handleCreateChallenge = async (type: ChallengeType) => {
+    if (creatingRef.current) return;
+    creatingRef.current = true;
+    pollGenRef.current += 1;
+    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+    setWorking(true); setError(null); setMessage(null); setSwitchPendingTo(null); setShowErrorDialog(false);
+    try {
+      const res = await targetsService.createVerificationChallenge(targetId, type);
+      const ch: OwnershipChallenge = {
+        id: res.challenge_id, target_id: res.target_id, org_id: '',
+        canonical_host: res.canonical_host, challenge_type: res.challenge_type,
+        token_secret: res.token_secret, expected_record_name: res.expected_record_name ?? '',
+        status: 'PENDING', attempts: 0, max_attempts: 10,
+        created_at: new Date().toISOString(), expires_at: res.expires_at,
+        verified_at: null, error_message: null,
+      };
+      setStatus({ is_verified: false, verified_at: null, verification_method: null, latest_challenge: ch });
+    } catch (e: unknown) {
+      setError(extractApiError(e, 'Failed to create challenge.'));
+    } finally {
+      setWorking(false); creatingRef.current = false;
+    }
+  };
+
+  const handleVerify = async () => {
+    setWorking(true); setError(null); setMessage(null); setShowErrorDialog(false);
+    try {
+      await targetsService.verifyChallenge(targetId);
+      const s = await fetchStatus();
+      if (s?.is_verified) { setMessage('Ownership verified successfully.'); if (onVerified) onVerified(); }
+      else {
+        const ch = s?.latest_challenge;
+        let msg: string;
+        if (ch?.status === 'EXHAUSTED') msg = 'Maximum verification attempts reached. Create a new challenge.';
+        else if (ch?.status === 'EXPIRED') msg = 'This challenge has expired. Create a new challenge below.';
+        else if (ch?.status === 'REVOKED') msg = 'This challenge was revoked. Create a new challenge below.';
+        else if (ch?.error_message) msg = translateError(ch.error_message, ch.challenge_type as ChallengeType);
+        else msg = 'Verification check failed. Ensure the record or file is in place and try again.';
+        setError(msg);
+        setShowErrorDialog(true);
+      }
+    } catch (e: unknown) {
+      const msg = extractApiError(e, 'Verification failed.');
+      setError(msg);
+      setShowErrorDialog(true);
+    }
+    finally { setWorking(false); }
+  };
+
+  const handleRevoke = async () => {
+    if (!confirm(`Revoke ownership verification for ${targetHost}? Scans will be blocked until reverified.`)) return;
+    setWorking(true); setError(null); setMessage(null);
+    try {
+      await targetsService.invalidateVerification(targetId);
+      await fetchStatus();
+      setMessage('Verification revoked.');
+    } catch { setError('Failed to revoke verification.'); }
+    finally { setWorking(false); }
+  };
+
+  const handleRegenerate = async (type: ChallengeType) => {
+    setWorking(true); setError(null); setMessage(null);
+    try {
+      await targetsService.invalidateVerification(targetId);
+      await handleCreateChallenge(type);
+    } catch { setError('Failed to regenerate challenge.'); setWorking(false); }
+  };
+
+  if (loading) return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 13, padding: '12px 0' }}>
+      <Loader2 aria-hidden="true" size={14} style={{ animation: 'spin 1s linear infinite' }} />
+      Loading verification status…
+    </div>
+  );
+
+  const challenge: OwnershipChallenge | null = status?.latest_challenge ?? null;
+  const isPending  = challenge?.status === 'PENDING';
+  const isExpired  = challenge?.status === 'EXPIRED' || challenge?.status === 'EXHAUSTED' || challenge?.status === 'REVOKED';
+  const isVerified = status?.is_verified ?? false;
+  const isDns      = challenge?.challenge_type === 'DNS_TXT';
+  const methodName = isDns ? 'DNS TXT Record' : 'HTTP File';
+
+  const heroStatus = isVerified ? 'verified' : (isPending ? 'pending' : 'unverified');
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
+      <OwnershipHero
+        status={heroStatus}
+        hostname={targetHost}
+        methodName={methodName}
+        verifiedAt={status?.verified_at}
+        verifiedBy={undefined}
+        lastCheckedAt={lastCheckedAt}
+        onRevoke={isVerified ? handleRevoke : undefined}
+        revoking={working}
+      />
+
+      {/* Compact persistent banner — shown after error dialog is dismissed */}
+      {error && !showErrorDialog && (
+        <div
+          role="status"
+          style={{
+            display: 'flex', alignItems: 'center', gap: 10,
+            padding: '10px 14px',
+            background: 'var(--sev-high-bg)',
+            border: '1px solid var(--sev-high-border)',
+            borderRadius: 'var(--radius-sm)',
+            animation: 'ptk-fade-in 0.2s ease',
+          }}
+        >
+          <div style={{
+            width: 6, height: 6, borderRadius: '50%',
+            background: 'var(--sev-high-text)', flexShrink: 0,
+          }} />
+          <span style={{ flex: 1, fontSize: 12, color: 'var(--sev-high-text)', lineHeight: 1.4, minWidth: 0 }}>
+            <strong>Last check failed</strong>
+            <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>
+              {' — '}{error.length > 80 ? error.slice(0, 80) + '…' : error}
+            </span>
+          </span>
+          <button
+            onClick={() => setShowErrorDialog(true)}
+            style={{
+              background: 'none',
+              border: '1px solid var(--sev-high-border)',
+              borderRadius: 'var(--radius-sm)',
+              cursor: 'pointer',
+              color: 'var(--sev-high-text)',
+              fontSize: 11, fontWeight: 600,
+              padding: '3px 10px',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+            }}
+          >
+            View details
+          </button>
         </div>
-    );
+      )}
+      {message && (
+        <div role="status" aria-live="polite" style={{ fontSize: 12, color: 'var(--status-success)' }}>{message}</div>
+      )}
+
+      {!isVerified && !isPending && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+          <MethodSelectionCard onSelect={handleCreateChallenge} working={working} expiredStatus={isExpired ? challenge?.status : null} />
+          <WhatThisUnlocksCard />
+        </div>
+      )}
+
+      {!isVerified && isPending && challenge && (
+        <>
+          {switchPendingTo !== null && (
+            <div style={{ padding: '10px 14px', background: 'var(--sev-medium-bg)', border: '1px solid var(--sev-medium-border)', borderRadius: 'var(--radius-sm)', fontSize: 12, color: 'var(--sev-medium-text)' }}>
+              <div style={{ marginBottom: 8 }}>
+                <strong>Switch to {isDns ? 'HTTP File' : 'DNS TXT Record'}?</strong> The current {methodName} challenge will be revoked.
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button onClick={() => handleCreateChallenge(switchPendingTo)} disabled={working}
+                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)]"
+                  style={{ padding: '5px 12px', background: 'var(--accent-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
+                  Confirm Switch
+                </button>
+                <button onClick={() => setSwitchPendingTo(null)}
+                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)]"
+                  style={{ padding: '5px 12px', background: 'none', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: 12, color: 'var(--text-secondary)' }}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+            {isDns
+              ? <DnsTxtVerificationMethod challenge={challenge} onVerify={handleVerify} working={working} actionError={null} actionMessage={message} targetHost={targetHost} lastChecked={lastCheckedAt} onSwitchMethod={() => setSwitchPendingTo('HTTP_WELL_KNOWN')} onRegenerate={() => handleRegenerate('DNS_TXT')} />
+              : <HttpFileVerificationMethod challenge={challenge} onVerify={handleVerify} working={working} actionError={null} actionMessage={message} lastChecked={lastCheckedAt} onSwitchMethod={() => setSwitchPendingTo('DNS_TXT')} onRegenerate={() => handleRegenerate('HTTP_WELL_KNOWN')} />}
+            <OwnershipChallengeDetails
+              challenge_type={challenge.challenge_type}
+              attempts={challenge.attempts}
+              max_attempts={challenge.max_attempts}
+              expires_at={challenge.expires_at}
+              created_at={challenge.created_at}
+              created_by={undefined}
+              onSwitchMethod={() => setSwitchPendingTo(isDns ? 'HTTP_WELL_KNOWN' : 'DNS_TXT')}
+              switchDisabled={working}
+            />
+          </div>
+        </>
+      )}
+
+      {isVerified && (
+        <OwnershipHistory challenges={history} loading={historyLoading} />
+      )}
+
+      <OwnershipErrorDialog
+        isOpen={showErrorDialog}
+        error={error ?? ''}
+        challengeType={(challenge?.challenge_type as 'DNS_TXT' | 'HTTP_WELL_KNOWN') ?? 'DNS_TXT'}
+        onDismiss={() => setShowErrorDialog(false)}
+        onSwitchMethod={challenge && !isVerified ? () => { setSwitchPendingTo(isDns ? 'HTTP_WELL_KNOWN' : 'DNS_TXT'); } : undefined}
+        onRetry={challenge && !isVerified ? handleVerify : undefined}
+      />
+    </div>
+  );
 }

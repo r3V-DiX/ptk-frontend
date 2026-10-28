@@ -103,6 +103,40 @@
   40%           { transform: scale(1);   opacity: 1;    }
 }
 
+@keyframes ptk-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes ptk-dialog-in {
+  from { opacity: 0; transform: translateY(-14px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0)     scale(1);    }
+}
+
+/* Full-viewport modal backdrop — blurs entire shell including sidebar + topnav */
+.ptk-ownership-error-backdrop {
+  z-index:                var(--z-gate, 950);
+  background:             rgba(0, 0, 0, 0.55);
+  backdrop-filter:        blur(8px) brightness(0.88);
+  -webkit-backdrop-filter: blur(8px) brightness(0.88);
+}
+
+/* Body-level blur: applied via JS class when error dialog is open.
+   Blurs ALL shell children (topnav, sidebar, content) as a single layer,
+   bypassing the compositing-layer limitation of per-element backdrop-filter. */
+body.ptk-dialog-open > * {
+  filter: blur(4px) brightness(0.75);
+  transition: filter 0.22s ease;
+  pointer-events: none;
+  user-select: none;
+}
+/* The portal-rendered dialog itself must be excluded from the blur */
+body.ptk-dialog-open > .ptk-error-dialog-portal {
+  filter: none;
+  pointer-events: auto;
+  user-select: auto;
+}
+
 /* ──────────────────────────────────────────────────────────────
    RESPONSIVE
    ────────────────────────────────────────────────────────────── */

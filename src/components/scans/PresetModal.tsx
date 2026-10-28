@@ -174,7 +174,7 @@ export default function PresetModal({
                                     {isSelected && <div style={{ width: 5, height: 5, borderRadius: '50%', backgroundColor: 'var(--text-inverse)' }} />}
                                 </div>
 
-                                {(() => {
+                                {preset.icon && (() => {
                                     const IconComp = preset.icon;
                                     return <IconComp size={16} className="shrink-0 text-text-secondary" />;
                                 })()}
