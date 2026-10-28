@@ -17,6 +17,7 @@ import { MethodSelectionCard, WhatThisUnlocksCard } from './MethodSelectionCard'
 import { DnsTxtVerificationMethod } from './DnsTxtVerificationMethod';
 import { HttpFileVerificationMethod, translateHttpError } from './HttpFileVerificationMethod';
 import { OwnershipErrorDialog } from './OwnershipErrorDialog';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 
 interface Props {
   targetId: string;
@@ -48,7 +49,9 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
   const [working, setWorking]     = useState(false);
   const [error, setError]         = useState<string | null>(null);
   const [message, setMessage]     = useState<string | null>(null);
-  const [showErrorDialog, setShowErrorDialog] = useState(false);
+  const [showErrorDialog,   setShowErrorDialog]   = useState(false);
+  const [showRevokeConfirm, setShowRevokeConfirm] = useState(false);
+  const [revoking,          setRevoking]          = useState(false);
   const [switchPendingTo, setSwitchPendingTo] = useState<ChallengeType | null>(null);
   const [history, setHistory]     = useState<ChallengeHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -160,15 +163,17 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
     finally { setWorking(false); }
   };
 
-  const handleRevoke = async () => {
-    if (!confirm(`Revoke ownership verification for ${targetHost}? Scans will be blocked until reverified.`)) return;
-    setWorking(true); setError(null); setMessage(null);
+  const handleRevoke = () => setShowRevokeConfirm(true);
+
+  const handleRevokeConfirmed = async () => {
+    setRevoking(true); setError(null); setMessage(null);
     try {
       await targetsService.invalidateVerification(targetId);
       await fetchStatus();
       setMessage('Verification revoked.');
+      setShowRevokeConfirm(false);
     } catch { setError('Failed to revoke verification.'); }
-    finally { setWorking(false); }
+    finally { setRevoking(false); }
   };
 
   const handleRegenerate = async (type: ChallengeType) => {
@@ -205,7 +210,7 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
         verifiedBy={undefined}
         lastCheckedAt={lastCheckedAt}
         onRevoke={isVerified ? handleRevoke : undefined}
-        revoking={working}
+        revoking={revoking}
       />
 
       {/* Compact persistent banner — shown after error dialog is dismissed */}
@@ -302,6 +307,27 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
       {isVerified && (
         <OwnershipHistory challenges={history} loading={historyLoading} />
       )}
+
+      <ConfirmDialog
+        open={showRevokeConfirm}
+        title="Revoke Ownership Verification?"
+        message={`This will remove verified ownership of ${targetHost}.`}
+        detail="All scans will be blocked immediately until you re-verify the target."
+        confirmLabel="Revoke"
+        cancelLabel="Keep Verified"
+        variant="warning"
+        loading={revoking}
+        structuredDetails={{
+          target: targetHost,
+          whatHappensNext: [
+            'Ownership verification will be removed for this target',
+            'All scans will be blocked until you re-verify',
+            'You can re-verify at any time using DNS TXT or HTTP File',
+          ],
+        }}
+        onConfirm={handleRevokeConfirmed}
+        onCancel={() => setShowRevokeConfirm(false)}
+      />
 
       <OwnershipErrorDialog
         isOpen={showErrorDialog}

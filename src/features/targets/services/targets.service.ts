@@ -98,7 +98,6 @@ export interface CreateChallengeResponse {
     canonical_host:        string;
     challenge_type:        ChallengeType;
     token_secret:          string;
-    instructions:          string;
     expected_record_name:  string | null;  // DNS_TXT only
     expected_record_value: string | null;  // DNS_TXT only — "ptk-verification={token}"
     http_well_known_path:  string | null;  // HTTP_WELL_KNOWN only
