@@ -4,7 +4,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Loader2, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { useToast } from '@/contexts/toast-context';
 import { extractApiError } from '@/lib/utils/api-error';
 import ScanInsightsCard from '@/components/scans/ScanInsightsCard';
@@ -103,7 +104,7 @@ export default function ReportDetailPage() {
 
   if (error || !report) {
     return (
-      <div className="p-6 space-y-6 max-w-4xl mx-auto">
+      <div className="p-6 space-y-4 max-w-2xl mx-auto">
         <button
           type="button"
           onClick={() => router.push('/dashboard/reports')}
@@ -112,26 +113,11 @@ export default function ReportDetailPage() {
           <ArrowLeft size={16} />
           <span>Back to Reports</span>
         </button>
-        <div className="p-12 rounded-2xl bg-[var(--bg-card)] border border-rose-500/30 flex flex-col items-center justify-center text-center gap-4 shadow-xs">
-          <div className="size-12 rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center shadow-xs">
-            <AlertTriangle size={24} />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-[var(--text-primary)] m-0 mb-1">
-              {error ?? 'Report unavailable'}
-            </h3>
-            <p className="text-xs text-[var(--text-muted)] m-0">
-              The requested scan deliverable could not be retrieved from storage.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => router.push('/dashboard/reports')}
-            className="mt-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-500/20 cursor-pointer"
-          >
-            Return to Reports
-          </button>
-        </div>
+        <ErrorRetryBanner
+          error={error ?? 'Report unavailable.'}
+          title="Failed to load report"
+          onRetry={fetchReport}
+        />
       </div>
     );
   }

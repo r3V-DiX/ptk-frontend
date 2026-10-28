@@ -10,6 +10,7 @@ import { targetsService, type ApiTarget } from '@/features/targets/services/targ
 import { useAuth } from '@/contexts/auth-context';
 import { getTool, getToolDefaults } from '@/lib/config/tools';
 import { extractApiError, getBillingRecoveryAction, type RecoveryAction } from '@/lib/utils/api-error';
+import { logger } from '@/lib/utils/logger';
 import { describeLocal } from './CronPreview';
 
 import ScheduleStepRail, { type StepId } from './components/ScheduleStepRail';
@@ -96,7 +97,7 @@ function ScheduledScanFormContent({ existing }: Props) {
           setTargetGroups(res.items || []);
         }
       } catch (e) {
-        console.warn('Failed to load target groups for schedule form:', e);
+        logger.warn('[ScheduledScanForm] Failed to load target groups', { err: e });
       } finally {
         if (mounted) setLoadingGroups(false);
       }
@@ -118,6 +119,9 @@ function ScheduledScanFormContent({ existing }: Props) {
   );
   const [selectedTools, setSelectedTools] = useState<string[]>(
     existing?.tools ?? (paramTools.length > 0 ? paramTools : ['nmap'])
+  );
+  const [timezone, setTimezone] = useState(
+    existing?.timezone || (typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC')
   );
   const [options, setOptions] = useState<Record<string, any>>(
     (existing?.options as Record<string, any>) ?? {}
@@ -268,7 +272,7 @@ function ScheduledScanFormContent({ existing }: Props) {
         notify_on_complete: notifyComplete,
         notify_on_failure: notifyFail,
         recipient_emails: parsedRecipients.length > 0 ? parsedRecipients : null,
-        timezone: existing?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timezone: timezone || existing?.timezone || (typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC'),
         cron_expression: cronExpr,
         preset_key: selectedPreset !== 'custom' ? selectedPreset : null,
         ...(Object.keys(filtered).length ? { options: filtered } : {}),
@@ -388,6 +392,8 @@ function ScheduledScanFormContent({ existing }: Props) {
             customCron={customCron}
             setCustomCron={setCustomCron}
             activeCron={activeCron}
+            timezone={timezone}
+            setTimezone={setTimezone}
           />
         )}
         {step === 2 && (
@@ -417,6 +423,7 @@ function ScheduledScanFormContent({ existing }: Props) {
             submitError={submitError}
             submitErrorAction={submitErrorAction}
             isEdit={isEdit}
+            timezone={timezone}
           />
         )}
       </div>

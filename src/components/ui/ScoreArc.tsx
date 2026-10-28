@@ -6,6 +6,7 @@ import React from 'react';
 interface ScoreArcProps {
   score: number | null;
   radius?: number;
+  showLabel?: boolean;
 }
 
 function getScoreStyle(score: number | null): { color: string; label: string } {
@@ -16,7 +17,7 @@ function getScoreStyle(score: number | null): { color: string; label: string } {
   return { color: 'var(--sev-critical-text)', label: 'Critical' };
 }
 
-export default function ScoreArc({ score, radius = 36 }: ScoreArcProps) {
+export default function ScoreArc({ score, radius = 36, showLabel = true }: ScoreArcProps) {
   const r = radius;
   const size = (r + 8) * 2;
   const circ = 2 * Math.PI * r;
@@ -80,18 +81,20 @@ export default function ScoreArc({ score, radius = 36 }: ScoreArcProps) {
         </div>
       </div>
 
-      <div
-        style={{
-          fontSize: 11,
-          fontWeight: 700,
-          textTransform: 'uppercase',
-          letterSpacing: '0.1em',
-          color,
-          fontFamily: 'var(--font-sans)',
-        }}
-      >
-        {label}
-      </div>
+      {showLabel && (
+        <div
+          style={{
+            fontSize: 11,
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            letterSpacing: '0.1em',
+            color,
+            fontFamily: 'var(--font-sans)',
+          }}
+        >
+          {label}
+        </div>
+      )}
     </div>
   );
 }

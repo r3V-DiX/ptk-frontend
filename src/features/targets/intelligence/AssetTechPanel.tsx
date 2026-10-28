@@ -1,11 +1,13 @@
 'use client';
 // AssetTechPanel.tsx — Phase 3: Technology Intelligence
 // Presents detected technologies grouped by category with icons, badges, and versions.
-// Extracted from AssetIntelligenceTab for standalone reuse.
+// Rendered as one column of the unified "Attack surface" card (the parent supplies the card chrome).
 
 import React, { useMemo, useState } from 'react';
 import { Code2, ChevronDown, ChevronRight } from 'lucide-react';
 import ToolPill from '@/components/ui/ToolPill';
+import { ColumnHead, CodeChip, EmptyColumn, columnClass } from './AttackSurfaceParts';
+import { safeText } from './safe-text';
 import type { IntelTech } from './types';
 
 // ── Category metadata ─────────────────────────────────────────────────────────
@@ -57,6 +59,8 @@ function CategoryRow({ cat, items }: { cat: string; items: IntelTech[] }) {
         <div>
             {/* Category header */}
             <button
+                type="button"
+                aria-expanded={open}
                 onClick={() => setOpen(o => !o)}
                 style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
                 {open ? <ChevronDown size={11} color="var(--text-muted)" /> : <ChevronRight size={11} color="var(--text-muted)" />}
@@ -68,7 +72,7 @@ function CategoryRow({ cat, items }: { cat: string; items: IntelTech[] }) {
 
             {/* Tech badges */}
             {open && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, paddingBottom: 10, paddingLeft: 19 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, paddingBottom: 12, paddingLeft: 19 }}>
                     {items.map(t => (
                         <div
                             key={`${t.name}@${t.version}`}
@@ -78,17 +82,15 @@ function CategoryRow({ cat, items }: { cat: string; items: IntelTech[] }) {
                                 borderRadius: 'var(--radius-sm)',
                                 border: `1px solid ${cfg.border}`,
                                 backgroundColor: cfg.bg,
-                                transition: 'opacity 0.12s',
                             }}
-                            onMouseEnter={e => (e.currentTarget.style.opacity = '0.75')}
-                            onMouseLeave={e => (e.currentTarget.style.opacity = '1')}>
-                            <span style={{ fontSize: 12, fontWeight: 600, color: cfg.color }}>{t.name}</span>
+                            className="transition-transform hover:-translate-y-px motion-reduce:hover:translate-y-0">
+                            <span style={{ fontSize: 12, fontWeight: 600, color: cfg.color, overflowWrap: 'anywhere' }}>{safeText(t.name, 80)}</span>
                             {t.version && (
                                 <span style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', padding: '1px 4px', borderRadius: 3, backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-subtle)' }}>
-                                    {t.version}
+                                    {safeText(t.version, 40)}
                                 </span>
                             )}
-                            <ToolPill name={t.source} />
+                            <ToolPill name={safeText(t.source, 40)} />
                         </div>
                     ))}
                 </div>
@@ -101,13 +103,11 @@ function CategoryRow({ cat, items }: { cat: string; items: IntelTech[] }) {
 
 function TechEmptyState() {
     return (
-        <div style={{ padding: '32px 20px', textAlign: 'center' }}>
-            <Code2 size={28} color="var(--border-strong)" style={{ display: 'block', margin: '0 auto 10px' }} />
-            <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', margin: '0 0 4px' }}>No technologies detected</p>
-            <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
-                Run httpx or whatweb to fingerprint the technology stack.
-            </p>
-        </div>
+        <EmptyColumn
+            icon={<Code2 size={24} />}
+            title="No technologies detected"
+            hint={<>Run <CodeChip>httpx</CodeChip> or <CodeChip>whatweb</CodeChip> to fingerprint the technology stack.</>}
+        />
     );
 }
 
@@ -129,29 +129,17 @@ export function AssetTechPanel({ techs }: Props) {
     }, [techs]);
 
     return (
-        <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
-            {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Code2 size={12} color="var(--accent-primary)" />
-                    <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-primary)' }}>Technology Fingerprint</span>
-                </div>
-                {techs.length > 0 && (
-                    <span style={{ fontSize: 9, padding: '1px 6px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--accent-primary-muted)', color: 'var(--accent-primary)', border: '1px solid var(--accent-primary)' }}>
-                        {techs.length} detected
-                    </span>
-                )}
-            </div>
+        <section aria-label="Technology fingerprint" className={columnClass(false)}>
+            <ColumnHead title="Technology fingerprint" count={techs.length} countLabel={`${techs.length} detected`} />
 
-            {/* Body */}
-            <div style={{ padding: techs.length ? '8px 16px 2px' : 0 }}>
-                {techs.length === 0
-                    ? <TechEmptyState />
-                    : grouped.map(([cat, items]) => (
+            {techs.length === 0
+                ? <TechEmptyState />
+                : <div className="flex flex-col">
+                    {grouped.map(([cat, items]) => (
                         <CategoryRow key={cat} cat={cat} items={items} />
-                    ))
-                }
-            </div>
-        </div>
+                    ))}
+                </div>
+            }
+        </section>
     );
 }

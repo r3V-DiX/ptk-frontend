@@ -17,6 +17,7 @@ export interface ErrorRetryBannerProps {
   className?: string;
   showRequestId?: boolean;
   actions?: React.ReactNode;
+  variant?: 'error' | 'warning';
 }
 
 export function ErrorRetryBanner({
@@ -28,6 +29,7 @@ export function ErrorRetryBanner({
   className = '',
   showRequestId = true,
   actions,
+  variant = 'error',
 }: ErrorRetryBannerProps) {
   const [retrying, setRetrying] = useState(false);
   const [copiedReqId, setCopiedReqId] = useState(false);
@@ -60,17 +62,26 @@ export function ErrorRetryBanner({
     }
   };
 
+  const accentColor = variant === 'warning' ? 'var(--sev-medium)' : 'var(--danger)';
+  const iconBg = variant === 'warning' ? 'var(--sev-medium-bg)' : 'var(--danger-dim)';
+  const iconText = variant === 'warning' ? 'var(--sev-medium-text)' : 'var(--danger-text)';
+
   if (compact) {
     return (
       <div
         role="alert"
         className={`ptk-modal-in relative overflow-hidden flex items-center gap-3 pl-4 pr-3.5 py-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-[var(--shadow-xs)] text-xs font-sans ${className}`}
       >
-        <span className="absolute left-0 top-0 bottom-0 w-[3px] bg-[var(--danger)]" aria-hidden="true" />
-        <span className="size-6 rounded-lg bg-[var(--danger-dim)] text-[var(--danger-text)] flex items-center justify-center shrink-0">
+        <span className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ background: accentColor }} aria-hidden="true" />
+        <span className="size-6 rounded-lg flex items-center justify-center shrink-0" style={{ background: iconBg, color: iconText }}>
           <AlertTriangle size={13} strokeWidth={2} />
         </span>
-        <span className="flex-1 min-w-0 text-[var(--text-primary)] font-medium leading-snug">{errorMessage}</span>
+        <span className="flex-1 min-w-0 leading-snug">
+          {title !== 'Failed to load data' && (
+            <span className="font-bold text-[var(--text-primary)] mr-1.5">{title}</span>
+          )}
+          <span className="text-[var(--text-secondary)] font-medium">{errorMessage}</span>
+        </span>
         {actions}
         {onRetry && (
           <button
@@ -97,10 +108,10 @@ export function ErrorRetryBanner({
       className={`ptk-modal-in relative overflow-hidden p-4 sm:p-5 pl-5 sm:pl-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-[var(--shadow-card)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${className}`}
     >
       {/* Tonal accent — a quiet signal, not a neon glow */}
-      <span className="absolute left-0 top-0 bottom-0 w-[3px] bg-[var(--danger)]" aria-hidden="true" />
+      <span className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ background: accentColor }} aria-hidden="true" />
 
       <div className="flex items-start gap-3.5 min-w-0">
-        <div className="size-9 rounded-xl bg-[var(--danger-dim)] text-[var(--danger-text)] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+        <div className="size-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 sm:mt-0" style={{ background: iconBg, color: iconText }}>
           <AlertTriangle size={17} strokeWidth={2} />
         </div>
         <div className="min-w-0 space-y-1.5">

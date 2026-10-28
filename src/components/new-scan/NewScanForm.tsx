@@ -464,9 +464,9 @@ export default function NewScanForm() {
 
       {/* Quota Exceeded Alert Banner */}
       {isQuotaExceeded && (
-        <div className="w-full rounded-2xl border border-red-500/30 dark:border-red-500/40 bg-[var(--bg-card)] p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
+        <div className="w-full rounded-2xl border border-[var(--danger-border)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
           <div className="flex items-start sm:items-center gap-3.5">
-            <div className="size-10 rounded-xl bg-red-500/15 text-red-500 dark:text-red-400 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+            <div className="size-10 rounded-xl bg-[var(--danger-dim)] text-[var(--danger-text)] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
               <WarningCircle size={22} weight="fill" />
             </div>
             <div className="space-y-1">
@@ -474,7 +474,7 @@ export default function NewScanForm() {
                 <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0">
                   {isDailyExceeded ? 'Daily Scan Limit Reached' : 'Monthly Scan Limit Reached'}
                 </h3>
-                <span className="px-2.5 py-0.5 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 font-mono text-xs font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-[var(--danger-dim)] text-[var(--danger-text)] border border-[var(--danger-border)] font-mono text-xs font-bold">
                   {isDailyExceeded
                     ? `${dailyQuota?.used ?? 0} / ${dailyQuota?.limit ?? 0} scans`
                     : `${monthlyQuota?.used ?? 0} / ${monthlyQuota?.limit ?? 0} scans`}
@@ -494,7 +494,7 @@ export default function NewScanForm() {
                 setQuotaModalType(isDailyExceeded ? 'daily_scans' : 'monthly_scans');
                 setQuotaModalOpen(true);
               }}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white text-xs font-bold shadow-xs cursor-pointer transition-all flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-[var(--danger)] hover:opacity-90 text-white text-xs font-bold shadow-xs cursor-pointer transition-all flex items-center gap-1.5"
             >
               <Sparkle size={14} weight="fill" />
               <span>Upgrade Plan</span>
@@ -505,9 +505,9 @@ export default function NewScanForm() {
 
       {/* Near Quota Warning Banner */}
       {isNearDailyQuota && !isQuotaExceeded && (
-        <div className="w-full rounded-2xl border border-amber-500/30 bg-[var(--bg-card)] p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-4">
+        <div className="w-full rounded-2xl border border-[var(--sev-medium-border)] bg-[var(--bg-card)] p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="size-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+            <div className="size-9 rounded-xl bg-[var(--sev-medium-bg)] text-[var(--sev-medium-text)] flex items-center justify-center shrink-0">
               <WarningCircle size={18} weight="fill" />
             </div>
             <div>
@@ -521,7 +521,7 @@ export default function NewScanForm() {
               setQuotaModalType('daily_scans');
               setQuotaModalOpen(true);
             }}
-            className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs cursor-pointer"
+            className="px-3.5 py-1.5 rounded-xl bg-[var(--sev-medium)] hover:opacity-90 text-white text-xs font-bold shadow-xs cursor-pointer"
           >
             Upgrade Plan
           </button>

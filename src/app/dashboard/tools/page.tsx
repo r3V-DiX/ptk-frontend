@@ -72,8 +72,8 @@ export default function ToolsPage() {
           ),
         };
         setData(transformedData);
-      } catch {
-        setError('Failed to load tool catalog from backend registry');
+      } catch (err) {
+        setError(extractApiError(err, 'Failed to load tool catalog from backend registry'));
         if (isRefresh) setRefreshing(false);
         else setLoading(false);
         return;

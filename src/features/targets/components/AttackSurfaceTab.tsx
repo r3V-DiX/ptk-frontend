@@ -3,10 +3,17 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ptkClient } from '@/lib/api/client';
 import { targetsAPI } from '@/features/targets/services/targets.service';
+import { useAssetIntelligence } from '@/features/targets/intelligence';
 import ToolPill from '@/components/ui/ToolPill';
 import { timeAgo } from '@/lib/utils/time';
+import {
+    HIGH_RISK_PORTS,
+    deriveSurfaceFromFindings,
+    type SurfaceFinding,
+    surfaceFromIntelligence,
+    type AttackSurface,
+} from './attack-surface-data';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     backgroundColor: 'var(--bg-card)',
@@ -15,45 +22,28 @@ const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     ...extra,
 });
 
-interface OpenPort {
-    port:       number;
-    protocol:   string;
-    service:    string;
-    product:    string;
-    version:    string;
-    ip:         string;
-    severity:   string;
-    first_seen: string;
-}
-
-interface Technology {
-    name:       string;
-    version:    string;
-    source:     string;
-    first_seen: string;
-}
-
-interface Subdomain {
-    host:       string;
-    first_seen: string;
-}
-
-const HIGH_RISK_PORTS = new Set([21, 22, 23, 445, 3306, 3389, 5432, 5900, 6379, 9200, 27017]);
+const EMPTY_SURFACE: AttackSurface = { ports: [], technologies: [], subdomains: [] };
 
 export interface AttackSurfaceTabProps {
     targetId: string;
+    /** Groups aggregate child-target findings, which /intelligence does not cover. */
+    isGroup?: boolean;
 }
 
-export function AttackSurfaceTab({ targetId }: AttackSurfaceTabProps) {
-    const [findings, setFindings] = useState<any[]>([]);
-    const [loading,  setLoading]  = useState(true);
+/** Group targets: derive from the (aggregated) findings feed. */
+function useGroupSurface(targetId: string, enabled: boolean) {
+    const [state, setState] = useState<{ surface: AttackSurface; loading: boolean }>({
+        surface: EMPTY_SURFACE, loading: enabled,
+    });
 
     useEffect(() => {
+        if (!enabled) return;
         let cancelled = false;
 
         const fetchAll = async () => {
+            let surface = EMPTY_SURFACE;
             try {
-                const all: any[] = [];
+                const all: SurfaceFinding[] = [];
                 let offset = 0;
                 const limit = 500;
                 const MAX_PAGES = 10;
@@ -67,117 +57,44 @@ export function AttackSurfaceTab({ targetId }: AttackSurfaceTabProps) {
                     if (!res.has_more || items.length === 0) break;
                     offset += limit;
                 }
-
-                if (!cancelled) setFindings(all);
+                surface = deriveSurfaceFromFindings(all);
             } catch {
+                // leave the empty surface; the empty-state copy is shown
             } finally {
-                if (!cancelled) setLoading(false);
+                if (!cancelled) setState({ surface, loading: false });
             }
         };
 
         fetchAll();
         return () => { cancelled = true; };
-    }, [targetId]);
+    }, [targetId, enabled]);
 
-    const portMap = new Map<number, OpenPort>();
-    const techMap = new Map<string, Technology>();
-    const subdomainMap = new Map<string, Subdomain>();
+    return state;
+}
 
-    if (!loading) {
-        for (const f of findings) {
-            const tool  = (f.tool  ?? '').toLowerCase();
-            const title = (f.title ?? '');
+export function AttackSurfaceTab({ targetId, isGroup = false }: AttackSurfaceTabProps) {
+    // Standalone targets share the page-level /intelligence profile (no extra request).
+    const intel  = useAssetIntelligence(targetId);
+    const group  = useGroupSurface(targetId, isGroup);
 
-            if (tool === 'nmap' && title.startsWith('Open Port')) {
-                const titleMatch = title.match(/Open Port (\d+)\/(\w+)/i);
-                if (titleMatch) {
-                    const portNum  = Number(titleMatch[1]);
-                    const protocol = titleMatch[2] ?? 'tcp';
+    const loading = isGroup ? group.loading : intel.loading;
+    const surface = isGroup
+        ? group.surface
+        : (intel.data ? surfaceFromIntelligence(intel.data.intelligence) : EMPTY_SURFACE);
+    const { ports, technologies, subdomains } = surface;
 
-                    if (!isNaN(portNum) && portNum > 0 && !portMap.has(portNum)) {
-                        const ev      = String(f.evidence ?? '');
-                        const ipMatch = ev.match(/^([\d.]+):/);
-                        const svcMatch = ev.match(/- (\S+)\s*$/);
-
-                        const ip      = ipMatch  ? ipMatch[1]  : '';
-                        const service = svcMatch ? svcMatch[1] : '—';
-
-                        portMap.set(portNum, {
-                            port:       portNum,
-                            protocol,
-                            service,
-                            product:    '',
-                            version:    '',
-                            ip,
-                            severity:   f.severity  ?? 'info',
-                            first_seen: f.first_seen ?? f.created_at ?? '',
-                        });
-                    }
-                }
-            }
-
-            if ((tool === 'httpx' || tool === 'whatweb') && f.meta_info?.tech) {
-                const techArr: { name: string; version: string }[] =
-                    Array.isArray(f.meta_info.tech) ? f.meta_info.tech : [];
-                for (const t of techArr) {
-                    if (!t.name) continue;
-                    const key = `${t.name.toLowerCase()}@${(t.version ?? '').toLowerCase()}`;
-                    if (!techMap.has(key)) {
-                        techMap.set(key, {
-                            name:       t.name,
-                            version:    t.version ?? '',
-                            source:     tool,
-                            first_seen: f.first_seen ?? f.created_at ?? '',
-                        });
-                    }
-                }
-            }
-
-            if (
-                (tool === 'subfinder' || tool === 'dns') &&
-                title.toLowerCase().includes('subdomain')
-            ) {
-                const metaSubdomains: string[] =
-                    Array.isArray(f.meta_info?.subdomains) ? f.meta_info.subdomains : [];
-
-                if (metaSubdomains.length > 0) {
-                    for (const host of metaSubdomains) {
-                        if (host && !subdomainMap.has(host)) {
-                            subdomainMap.set(host, {
-                                host,
-                                first_seen: f.first_seen ?? f.created_at ?? '',
-                            });
-                        }
-                    }
-                } else if (f.evidence) {
-                    const lines = String(f.evidence)
-                        .split('\n')
-                        .map((l: string) => l.trim())
-                        .filter((l: string) => l.length > 0 && l.includes('.'));
-                    for (const host of lines) {
-                        if (!subdomainMap.has(host)) {
-                            subdomainMap.set(host, {
-                                host,
-                                first_seen: f.first_seen ?? f.created_at ?? '',
-                            });
-                        }
-                    }
-                }
-            }
-        }
+    if (!isGroup && !loading && (intel.error || !intel.data)) {
+        return (
+            <div style={card({ padding: '40px', textAlign: 'center' })}>
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8, fontFamily: 'var(--font-sans)' }}>
+                    Couldn&apos;t load attack surface data.
+                </p>
+                <button onClick={intel.refetch} style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-primary)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>
+                    Retry →
+                </button>
+            </div>
+        );
     }
-
-    const ports = Array.from(portMap.values()).sort((a, b) => {
-        const aRisk = HIGH_RISK_PORTS.has(a.port) ? 0 : 1;
-        const bRisk = HIGH_RISK_PORTS.has(b.port) ? 0 : 1;
-        return aRisk - bRisk || a.port - b.port;
-    });
-
-    const technologies = Array.from(techMap.values()).sort((a, b) =>
-        a.name.localeCompare(b.name)
-    );
-
-    const subdomains = Array.from(subdomainMap.values());
 
     if (loading) {
         return (

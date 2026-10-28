@@ -231,6 +231,16 @@ export default function TargetStep({
     return '1 primary host';
   }, [targetCount, scopeMode, inputValue]);
 
+  const errorTitle = error
+    ? error.includes('provide at least one target')
+      ? 'Target Required'
+      : error.includes('invalid')
+      ? 'Invalid Target Format'
+      : error.includes('Maximum')
+      ? 'Target Limit Exceeded'
+      : 'Target Error'
+    : undefined;
+
   return (
     <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start text-[var(--text-primary)]">
       {/* ── LEFT COLUMN: Target Definition Card ──── */}
@@ -315,7 +325,7 @@ export default function TargetStep({
                 className={cn(
                   'flex items-center w-full h-14 sm:h-16 rounded-2xl border bg-[var(--bg-elevated)] px-4 sm:px-5 transition-all shadow-2xs',
                   error
-                    ? 'border-rose-500 ring-2 ring-rose-500/20'
+                    ? 'border-[var(--danger)] ring-2 ring-[var(--danger)]/20'
                     : 'border-[var(--border-default)] focus-within:border-[var(--accent-primary)] focus-within:ring-2 focus-within:ring-[var(--accent-primary)]/15'
                 )}
               >
@@ -595,7 +605,7 @@ export default function TargetStep({
         )}
 
         {/* Validation / Error Notice */}
-        {error && <ErrorRetryBanner error={error} compact showRequestId={false} />}
+        {error && <ErrorRetryBanner error={error} title={errorTitle} compact showRequestId={false} />}
       </div>
 
       {/* ── RIGHT COLUMN: Scope Intelligence & Readiness Sidebar ────────────────────── */}

@@ -1,8 +1,31 @@
+// Path: src/components/scheduled-scans/components/ScheduleCronStep.tsx
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { Clock, Sun, Calendar, Settings, RotateCw, Sparkles, Check, Globe, ChevronDown } from 'lucide-react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
+import {
+  Clock,
+  Sun,
+  Calendar,
+  Settings,
+  RotateCw,
+  Sparkles,
+  Check,
+  Sliders,
+  Copy,
+  ChevronDown,
+  ChevronUp,
+  CalendarDays,
+  Timer,
+  CheckCircle2,
+  Server,
+  ShieldCheck,
+  Radio,
+} from 'lucide-react';
 import CronPreview, { describeLocal } from '../CronPreview';
+import DigitalTimePicker from './DigitalTimePicker';
+import CalendarDayPicker from './CalendarDayPicker';
+import NextScanLivePreview from './NextScanLivePreview';
+import { getNextCronOccurrences } from './cron-utils';
 import { cn } from '@/lib/cn';
 
 const PRESETS: {
@@ -30,173 +53,141 @@ interface Props {
   customCron: string;
   setCustomCron: (v: string) => void;
   activeCron: string;
+  timezone?: string;
+  setTimezone?: (v: string) => void;
 }
 
-// ── Cron <-> friendly-field conversion ──────────────────────────────────────
+type RepeatType = 'daily' | 'weekly' | 'monthly' | 'interval';
 
-type MinuteMode = 'every' | 'interval' | 'at';
-type HourMode = 'every' | 'interval' | 'at';
-type DomMode = 'every' | 'at';
-type MonthMode = 'every' | 'at';
-type DowMode = 'every' | 'selected';
-
-interface CronFields {
-  minuteMode: MinuteMode;
-  minuteInterval: number;
-  minuteAt: number;
-  hourMode: HourMode;
-  hourInterval: number;
-  hourAt: number;
-  domMode: DomMode;
-  domAt: number;
-  monthMode: MonthMode;
-  monthAt: number;
-  dowMode: DowMode;
-  dowSelected: number[];
+interface ScheduleState {
+  repeatType: RepeatType;
+  hour: number;
+  minute: number;
+  weekdays: number[]; // 0=Sun, 1=Mon, ..., 6=Sat
+  dayOfMonth: number; // 1-31
+  intervalUnit: 'minutes' | 'hours';
+  intervalValue: number;
+  isManualOverride: boolean;
 }
 
-const DEFAULT_FIELDS: CronFields = {
-  minuteMode: 'at',
-  minuteInterval: 15,
-  minuteAt: 0,
-  hourMode: 'at',
-  hourInterval: 6,
-  hourAt: 9,
-  domMode: 'every',
-  domAt: 1,
-  monthMode: 'every',
-  monthAt: 1,
-  dowMode: 'every',
-  dowSelected: [],
-};
+const DOW_ITEMS = [
+  { day: 1, label: 'Mon', full: 'Monday' },
+  { day: 2, label: 'Tue', full: 'Tuesday' },
+  { day: 3, label: 'Wed', full: 'Wednesday' },
+  { day: 4, label: 'Thu', full: 'Thursday' },
+  { day: 5, label: 'Fri', full: 'Friday' },
+  { day: 6, label: 'Sat', full: 'Saturday' },
+  { day: 0, label: 'Sun', full: 'Sunday' },
+];
 
-const MINUTE_INTERVALS = [5, 10, 15, 20, 30];
-const HOUR_INTERVALS = [1, 2, 3, 4, 6, 8, 12];
-const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const DOW_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function parseCronToState(cron: string): ScheduleState {
+  const defaultState: ScheduleState = {
+    repeatType: 'weekly',
+    hour: 9,
+    minute: 0,
+    weekdays: [1], // Monday
+    dayOfMonth: 1,
+    intervalUnit: 'hours',
+    intervalValue: 6,
+    isManualOverride: false,
+  };
 
-function expandDowField(raw: string): number[] {
-  const out = new Set<number>();
-  raw.split(',').forEach((piece) => {
-    const rangeMatch = piece.match(/^(\d)-(\d)$/);
-    if (rangeMatch) {
-      const start = parseInt(rangeMatch[1], 10);
-      const end = parseInt(rangeMatch[2], 10);
-      for (let d = start; d <= end; d++) out.add(d % 7);
-    } else if (/^\d$/.test(piece)) {
-      out.add(parseInt(piece, 10) % 7);
-    }
-  });
-  return Array.from(out).sort((a, b) => a - b);
-}
-
-function parseCron(expr: string): CronFields {
-  const parts = expr.trim().split(/\s+/);
-  if (parts.length !== 5) return { ...DEFAULT_FIELDS };
+  const parts = cron.trim().split(/\s+/);
+  if (parts.length !== 5) return defaultState;
 
   const [min, hour, dom, month, dow] = parts;
-  const fields: CronFields = { ...DEFAULT_FIELDS };
 
-  if (min === '*') {
-    fields.minuteMode = 'every';
-  } else if (/^\*\/\d+$/.test(min)) {
-    fields.minuteMode = 'interval';
-    fields.minuteInterval = parseInt(min.slice(2), 10);
-  } else if (/^\d+$/.test(min)) {
-    fields.minuteMode = 'at';
-    fields.minuteAt = parseInt(min, 10);
-  } else {
-    return { ...DEFAULT_FIELDS };
+  // Interval: */15 * * * * or 0 */6 * * *
+  if (min.startsWith('*/') && hour === '*' && dom === '*' && month === '*' && dow === '*') {
+    const val = parseInt(min.slice(2), 10);
+    return {
+      ...defaultState,
+      repeatType: 'interval',
+      intervalUnit: 'minutes',
+      intervalValue: isNaN(val) ? 15 : val,
+    };
+  }
+  if (min === '0' && hour.startsWith('*/') && dom === '*' && month === '*' && dow === '*') {
+    const val = parseInt(hour.slice(2), 10);
+    return {
+      ...defaultState,
+      repeatType: 'interval',
+      intervalUnit: 'hours',
+      intervalValue: isNaN(val) ? 6 : val,
+    };
   }
 
-  if (hour === '*') {
-    fields.hourMode = 'every';
-  } else if (/^\*\/\d+$/.test(hour)) {
-    fields.hourMode = 'interval';
-    fields.hourInterval = parseInt(hour.slice(2), 10);
-  } else if (/^\d+$/.test(hour)) {
-    fields.hourMode = 'at';
-    fields.hourAt = parseInt(hour, 10);
-  } else {
-    return { ...DEFAULT_FIELDS };
+  const parsedMin = parseInt(min, 10);
+  const parsedHour = parseInt(hour, 10);
+  const finalMin = isNaN(parsedMin) ? 0 : parsedMin;
+  const finalHour = isNaN(parsedHour) ? 9 : parsedHour;
+
+  // Monthly: min hour dom * *
+  if (dom !== '*' && dow === '*') {
+    const parsedDom = parseInt(dom, 10);
+    return {
+      ...defaultState,
+      repeatType: 'monthly',
+      hour: finalHour,
+      minute: finalMin,
+      dayOfMonth: isNaN(parsedDom) ? 1 : parsedDom,
+    };
   }
 
-  if (dom === '*') {
-    fields.domMode = 'every';
-  } else if (/^\d+$/.test(dom)) {
-    fields.domMode = 'at';
-    fields.domAt = parseInt(dom, 10);
-  } else {
-    return { ...DEFAULT_FIELDS };
+  // Weekly: min hour * * dow
+  if (dow !== '*') {
+    const dows = new Set<number>();
+    dow.split(',').forEach((piece) => {
+      const range = piece.match(/^(\d)-(\d)$/);
+      if (range) {
+        const start = parseInt(range[1], 10);
+        const end = parseInt(range[2], 10);
+        for (let d = start; d <= end; d++) dows.add(d % 7);
+      } else if (/^\d$/.test(piece)) {
+        dows.add(parseInt(piece, 10) % 7);
+      }
+    });
+
+    return {
+      ...defaultState,
+      repeatType: 'weekly',
+      hour: finalHour,
+      minute: finalMin,
+      weekdays: Array.from(dows).sort((a, b) => a - b),
+    };
   }
 
-  if (month === '*') {
-    fields.monthMode = 'every';
-  } else if (/^\d+$/.test(month)) {
-    fields.monthMode = 'at';
-    fields.monthAt = parseInt(month, 10);
-  } else {
-    return { ...DEFAULT_FIELDS };
-  }
-
-  if (dow === '*') {
-    fields.dowMode = 'every';
-  } else {
-    const selected = expandDowField(dow);
-    if (selected.length === 0) return { ...DEFAULT_FIELDS };
-    fields.dowMode = 'selected';
-    fields.dowSelected = selected;
-  }
-
-  return fields;
+  // Daily: min hour * * *
+  return {
+    ...defaultState,
+    repeatType: 'daily',
+    hour: finalHour,
+    minute: finalMin,
+  };
 }
 
-function buildCron(f: CronFields): string {
-  const min =
-    f.minuteMode === 'every' ? '*' : f.minuteMode === 'interval' ? `*/${f.minuteInterval}` : String(f.minuteAt);
-  const hour =
-    f.hourMode === 'every' ? '*' : f.hourMode === 'interval' ? `*/${f.hourInterval}` : String(f.hourAt);
-  const dom = f.domMode === 'every' ? '*' : String(f.domAt);
-  const month = f.monthMode === 'every' ? '*' : String(f.monthAt);
-  const dow =
-    f.dowMode === 'every' ? '*' : f.dowSelected.length > 0 ? f.dowSelected.slice().sort((a, b) => a - b).join(',') : '*';
+function buildCronFromState(st: ScheduleState): string {
+  if (st.repeatType === 'interval') {
+    if (st.intervalUnit === 'minutes') {
+      return `*/${st.intervalValue} * * * *`;
+    }
+    return `0 */${st.intervalValue} * * *`;
+  }
 
-  return `${min} ${hour} ${dom} ${month} ${dow}`;
-}
+  const min = String(st.minute);
+  const hour = String(st.hour);
 
-// ── Small UI helpers ────────────────────────────────────────────────────────
+  if (st.repeatType === 'daily') {
+    return `${min} ${hour} * * *`;
+  }
 
-function FieldSelect({
-  value,
-  onChange,
-  options,
-  'aria-label': ariaLabel,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  options: { value: string; label: string }[];
-  'aria-label': string;
-}) {
-  return (
-    <div className="relative">
-      <select
-        aria-label={ariaLabel}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full appearance-none px-3 py-2 pr-8 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] text-xs font-medium text-[var(--text-primary)] outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all cursor-pointer"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        size={13}
-        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
-      />
-    </div>
-  );
+  if (st.repeatType === 'monthly') {
+    return `${min} ${hour} ${st.dayOfMonth} * *`;
+  }
+
+  // Weekly
+  const dow = st.weekdays.length > 0 ? st.weekdays.slice().sort((a, b) => a - b).join(',') : '*';
+  return `${min} ${hour} * * ${dow}`;
 }
 
 export default function ScheduleCronStep({
@@ -205,10 +196,82 @@ export default function ScheduleCronStep({
   customCron,
   setCustomCron,
   activeCron,
+  timezone,
+  setTimezone,
 }: Props) {
-  const userTimezone = typeof Intl !== 'undefined'
-    ? Intl.DateTimeFormat().resolvedOptions().timeZone
-    : 'UTC';
+  const [state, setState] = useState<ScheduleState>(() =>
+    parseCronToState(customCron || '0 9 * * 1')
+  );
+
+  const [showAdvancedCron, setShowAdvancedCron] = useState(false);
+  const [copiedCron, setCopiedCron] = useState(false);
+  const [copiedSidebarCron, setCopiedSidebarCron] = useState(false);
+  const [manualCronInput, setManualCronInput] = useState(customCron || '0 9 * * 1');
+  const lastEmittedCron = useRef<string>('');
+
+  // Sync external changes (e.g. quick template button, preset change)
+  useEffect(() => {
+    if (customCron === lastEmittedCron.current) return;
+    if (customCron.trim()) {
+      setState(parseCronToState(customCron));
+      setManualCronInput(customCron);
+    }
+  }, [customCron]);
+
+  // Push generated cron to parent whenever state changes
+  useEffect(() => {
+    if (selectedPreset !== 'custom') return;
+    if (state.isManualOverride) return;
+
+    const nextCron = buildCronFromState(state);
+    lastEmittedCron.current = nextCron;
+    setCustomCron(nextCron);
+    setManualCronInput(nextCron);
+  }, [state, selectedPreset, setCustomCron]);
+
+  const setRepeatType = (type: RepeatType) => {
+    setState((prev) => ({ ...prev, repeatType: type, isManualOverride: false }));
+  };
+
+  const handleTimeChange = (h: number, m: number) => {
+    setState((prev) => ({ ...prev, hour: h, minute: m, isManualOverride: false }));
+  };
+
+  const toggleWeekday = (day: number) => {
+    setState((prev) => {
+      const exists = prev.weekdays.includes(day);
+      let nextWeekdays = exists
+        ? prev.weekdays.filter((d) => d !== day)
+        : [...prev.weekdays, day];
+      if (nextWeekdays.length === 0) nextWeekdays = [day]; // Keep at least one
+      return { ...prev, weekdays: nextWeekdays, isManualOverride: false };
+    });
+  };
+
+  const setWeekdayPreset = (mode: 'weekdays' | 'weekends' | 'all') => {
+    let days: number[] = [1, 2, 3, 4, 5];
+    if (mode === 'weekends') days = [6, 0];
+    if (mode === 'all') days = [0, 1, 2, 3, 4, 5, 6];
+    setState((prev) => ({ ...prev, weekdays: days, isManualOverride: false }));
+  };
+
+  const handleCopyCron = () => {
+    navigator.clipboard.writeText(activeCron || customCron);
+    setCopiedCron(true);
+    setTimeout(() => setCopiedCron(false), 2000);
+  };
+
+  const handleCopySidebarCron = () => {
+    navigator.clipboard.writeText(activeCron || customCron);
+    setCopiedSidebarCron(true);
+    setTimeout(() => setCopiedSidebarCron(false), 2000);
+  };
+
+  // Compute next 4 upcoming scan occurrences for the timeline
+  const upcomingRuns = useMemo(() => {
+    const expr = activeCron || customCron || '0 9 * * 1';
+    return getNextCronOccurrences(expr, undefined, 4);
+  }, [activeCron, customCron]);
 
   const quickCustomExamples = [
     { label: 'Every 15 min', cron: '*/15 * * * *' },
@@ -217,61 +280,27 @@ export default function ScheduleCronStep({
     { label: 'Sundays at midnight', cron: '0 0 * * 0' },
   ];
 
-  const [fields, setFields] = useState<CronFields>(() => parseCron(customCron || '0 9 * * 1'));
-  const lastPushedCron = useRef<string>('');
-  const [showRawCron, setShowRawCron] = useState(false);
-
-  // Keep local fields in sync when customCron changes from outside this
-  // component (quick template click, loading an existing schedule, etc.)
-  useEffect(() => {
-    if (customCron === lastPushedCron.current) return;
-    setFields(parseCron(customCron || '0 9 * * 1'));
-  }, [customCron]);
-
-  // Push the generated cron expression up whenever the friendly fields change.
-  useEffect(() => {
-    if (selectedPreset !== 'custom') return;
-    const next = buildCron(fields);
-    lastPushedCron.current = next;
-    setCustomCron(next);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fields, selectedPreset]);
-
-  const update = <K extends keyof CronFields>(key: K, value: CronFields[K]) => {
-    setFields((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const toggleDow = (d: number) => {
-    setFields((prev) => {
-      const has = prev.dowSelected.includes(d);
-      const nextSelected = has ? prev.dowSelected.filter((x) => x !== d) : [...prev.dowSelected, d];
-      return { ...prev, dowSelected: nextSelected };
-    });
-  };
-
-  const summary = customCron.trim() ? describeLocal(customCron.trim()) : 'Choose a schedule below';
-
   return (
-    <div className="w-full flex flex-col lg:flex-row gap-6 items-start">
-      {/* ── Left / Presets Grid Card ──────────────────────────────────── */}
-      <div className="flex-1 w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs space-y-6">
+    <div className="w-full flex flex-col lg:flex-row gap-5 items-start">
+      {/* ── Left Column: Presets & Custom Schedule Form ──────────────── */}
+      <div className="flex-1 w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs space-y-5">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
+          <div className="flex items-center gap-2 mb-1">
             <span className="size-2 rounded-full bg-indigo-500 shadow-sm shadow-indigo-500/50" />
-            <span className="text-xs font-semibold text-indigo-500 uppercase tracking-wider font-mono">
+            <span className="text-[11px] font-semibold text-indigo-500 uppercase tracking-wider font-mono">
               Cadence &amp; Recurrence
             </span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] m-0">
+          <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[var(--text-primary)] m-0">
             When should it run?
           </h2>
-          <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1 mb-0 leading-relaxed">
-            Choose an automated recurring cadence or define an exact custom schedule.
+          <p className="text-xs text-[var(--text-muted)] mt-1 mb-0 leading-relaxed">
+            Choose an automated recurring cadence or build an exact visual schedule with custom repeat options.
           </p>
         </div>
 
-        {/* ── Preset Cards Grid ──────────────────────────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* ── Compact Preset Cards Grid ──────────────────────────────── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {PRESETS.map((p) => {
             const isSelected = selectedPreset === p.key;
             const Icon = p.icon;
@@ -282,7 +311,7 @@ export default function ScheduleCronStep({
                 type="button"
                 onClick={() => setPreset(p.key)}
                 className={cn(
-                  'group flex items-start gap-3.5 p-4 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden',
+                  'group flex items-start gap-3 p-3 sm:p-3.5 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden',
                   isSelected
                     ? 'border-indigo-500 bg-indigo-500/5 ring-1 ring-indigo-500/20 shadow-xs'
                     : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
@@ -294,23 +323,23 @@ export default function ScheduleCronStep({
 
                 <div
                   className={cn(
-                    'size-10 rounded-xl flex items-center justify-center shrink-0 transition-colors',
+                    'size-9 rounded-lg flex items-center justify-center shrink-0 transition-colors',
                     isSelected
                       ? 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20'
                       : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-default)]'
                   )}
                 >
-                  <Icon size={18} strokeWidth={2.2} />
+                  <Icon size={16} strokeWidth={2.2} />
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
+                  <div className="flex items-center justify-between gap-1 mb-0.5">
+                    <span className="text-xs sm:text-[13px] font-bold text-[var(--text-primary)] truncate">
                       {p.label}
                     </span>
                     <span
                       className={cn(
-                        'px-1.5 py-0.5 rounded text-[9px] font-mono font-bold tracking-wider border shrink-0',
+                        'px-1.5 py-0.2 rounded text-[8.5px] font-mono font-bold tracking-wider border shrink-0',
                         isSelected
                           ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
                           : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-default)]'
@@ -320,17 +349,17 @@ export default function ScheduleCronStep({
                     </span>
                   </div>
 
-                  <p className="text-xs text-[var(--text-muted)] line-clamp-1 mb-2">
+                  <p className="text-[11px] text-[var(--text-muted)] line-clamp-1 mb-1.5">
                     {p.sub}
                   </p>
 
-                  <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                  <div className="text-[10px] font-mono text-[var(--text-secondary)]">
                     {p.cron ? (
                       <span className={cn(isSelected ? 'text-indigo-500 font-semibold' : 'text-[var(--text-muted)]')}>
                         {p.cron}
                       </span>
                     ) : (
-                      <span className="text-indigo-500 italic">Configure cron →</span>
+                      <span className="text-indigo-500 font-medium">Configure visual schedule →</span>
                     )}
                   </div>
                 </div>
@@ -339,256 +368,444 @@ export default function ScheduleCronStep({
           })}
         </div>
 
-        {/* ── Custom Schedule Editor ────────────────────────────────── */}
+        {/* ── Compact Visual Custom Schedule Workspace ──────────────── */}
         {selectedPreset === 'custom' && (
-          <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-4 shadow-2xs">
-            <div className="flex items-center gap-1.5">
-              <Settings size={14} className="text-indigo-500" />
-              <span className="text-xs font-bold text-[var(--text-primary)]">Custom Schedule</span>
+          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3.5 sm:p-4 shadow-xs space-y-3.5">
+            {/* Header: Title + Live Status Bar */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="size-2 rounded-full bg-indigo-500" />
+                <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
+                  Custom Schedule
+                </h3>
+              </div>
+
+              {/* Single-line live preview ribbon */}
+              <NextScanLivePreview cronExpr={activeCron || customCron} />
             </div>
 
-            {/* Readable summary */}
-            <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-indigo-500/20 bg-indigo-500/5">
-              <Check size={14} className="text-indigo-500 shrink-0" />
-              <span className="text-xs sm:text-sm font-semibold text-indigo-500">
-                Runs {summary.charAt(0).toLowerCase() + summary.slice(1)} ({userTimezone})
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {/* Minute */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
-                  Minute
-                </label>
-                <FieldSelect
-                  aria-label="Minute mode"
-                  value={fields.minuteMode}
-                  onChange={(v) => update('minuteMode', v as MinuteMode)}
-                  options={[
-                    { value: 'at', label: 'At specific minute' },
-                    { value: 'interval', label: 'Every N minutes' },
-                    { value: 'every', label: 'Every minute' },
-                  ]}
-                />
-                {fields.minuteMode === 'at' && (
-                  <FieldSelect
-                    aria-label="Minute value"
-                    value={String(fields.minuteAt)}
-                    onChange={(v) => update('minuteAt', parseInt(v, 10))}
-                    options={Array.from({ length: 60 }, (_, i) => ({
-                      value: String(i),
-                      label: i.toString().padStart(2, '0'),
-                    }))}
-                  />
-                )}
-                {fields.minuteMode === 'interval' && (
-                  <FieldSelect
-                    aria-label="Minute interval"
-                    value={String(fields.minuteInterval)}
-                    onChange={(v) => update('minuteInterval', parseInt(v, 10))}
-                    options={MINUTE_INTERVALS.map((n) => ({ value: String(n), label: `Every ${n} min` }))}
-                  />
-                )}
-              </div>
-
-              {/* Hour */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
-                  Hour
-                </label>
-                <FieldSelect
-                  aria-label="Hour mode"
-                  value={fields.hourMode}
-                  onChange={(v) => update('hourMode', v as HourMode)}
-                  options={[
-                    { value: 'at', label: 'At specific hour' },
-                    { value: 'interval', label: 'Every N hours' },
-                    { value: 'every', label: 'Every hour' },
-                  ]}
-                />
-                {fields.hourMode === 'at' && (
-                  <FieldSelect
-                    aria-label="Hour value"
-                    value={String(fields.hourAt)}
-                    onChange={(v) => update('hourAt', parseInt(v, 10))}
-                    options={Array.from({ length: 24 }, (_, h) => {
-                      const ampm = h >= 12 ? 'PM' : 'AM';
-                      const h12 = h % 12 || 12;
-                      return { value: String(h), label: `${h12}:00 ${ampm}` };
-                    })}
-                  />
-                )}
-                {fields.hourMode === 'interval' && (
-                  <FieldSelect
-                    aria-label="Hour interval"
-                    value={String(fields.hourInterval)}
-                    onChange={(v) => update('hourInterval', parseInt(v, 10))}
-                    options={HOUR_INTERVALS.map((n) => ({ value: String(n), label: `Every ${n} hr` }))}
-                  />
-                )}
-              </div>
-
-              {/* Day of Month */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
-                  Day of Month
-                </label>
-                <FieldSelect
-                  aria-label="Day of month mode"
-                  value={fields.domMode}
-                  onChange={(v) => update('domMode', v as DomMode)}
-                  options={[
-                    { value: 'every', label: 'Every day' },
-                    { value: 'at', label: 'On specific day' },
-                  ]}
-                />
-                {fields.domMode === 'at' && (
-                  <FieldSelect
-                    aria-label="Day of month value"
-                    value={String(fields.domAt)}
-                    onChange={(v) => update('domAt', parseInt(v, 10))}
-                    options={Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
-                  />
-                )}
-              </div>
-
-              {/* Month */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
-                  Month
-                </label>
-                <FieldSelect
-                  aria-label="Month mode"
-                  value={fields.monthMode}
-                  onChange={(v) => update('monthMode', v as MonthMode)}
-                  options={[
-                    { value: 'every', label: 'Every month' },
-                    { value: 'at', label: 'Specific month' },
-                  ]}
-                />
-                {fields.monthMode === 'at' && (
-                  <FieldSelect
-                    aria-label="Month value"
-                    value={String(fields.monthAt)}
-                    onChange={(v) => update('monthAt', parseInt(v, 10))}
-                    options={MONTH_NAMES.map((name, i) => ({ value: String(i + 1), label: name }))}
-                  />
-                )}
-              </div>
-            </div>
-
-            {/* Day of Week */}
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
-                Day of Week
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => update('dowMode', 'every')}
-                  className={cn(
-                    'px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer',
-                    fields.dowMode === 'every'
-                      ? 'border-indigo-500 bg-indigo-500/10 text-indigo-500'
-                      : 'border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-indigo-500/40'
-                  )}
-                >
-                  Every day
-                </button>
-                {DOW_NAMES.map((name, i) => {
-                  const active = fields.dowMode === 'selected' && fields.dowSelected.includes(i);
+            {/* Recurrence Mode Selector */}
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <div className="inline-flex p-0.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] gap-0.5">
+                {(
+                  [
+                    { id: 'daily', label: 'Daily', icon: Sun },
+                    { id: 'weekly', label: 'Weekly', icon: CalendarDays },
+                    { id: 'monthly', label: 'Monthly', icon: Calendar },
+                    { id: 'interval', label: 'Interval', icon: Timer },
+                  ] as const
+                ).map((tab) => {
+                  const active = state.repeatType === tab.id;
+                  const Icon = tab.icon;
                   return (
                     <button
-                      key={name}
+                      key={tab.id}
                       type="button"
-                      onClick={() => {
-                        if (fields.dowMode !== 'selected') update('dowMode', 'selected');
-                        toggleDow(i);
-                        if (fields.dowMode !== 'selected' && fields.dowSelected.length === 0) {
-                          update('dowSelected', [i]);
-                        }
-                      }}
+                      onClick={() => setRepeatType(tab.id)}
                       className={cn(
-                        'size-9 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer',
+                        'flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer',
                         active
-                          ? 'border-indigo-500 bg-indigo-500 text-white'
-                          : 'border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-indigo-500/40'
+                          ? 'bg-indigo-500 text-white shadow-xs'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
                       )}
                     >
-                      {name}
+                      <Icon size={12} />
+                      <span>{tab.label}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            <div className="space-y-1.5 pt-1">
-              <span className="text-[11px] text-[var(--text-muted)] font-semibold">Quick templates:</span>
-              <div className="flex flex-wrap gap-2">
-                {quickCustomExamples.map((ex) => (
-                  <button
-                    key={ex.cron}
-                    type="button"
-                    onClick={() => {
-                      lastPushedCron.current = ex.cron;
-                      setCustomCron(ex.cron);
-                      setFields(parseCron(ex.cron));
-                    }}
-                    className="px-2.5 py-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:border-indigo-500/40 text-xs font-medium text-[var(--text-secondary)] hover:text-indigo-400 transition-colors cursor-pointer"
-                  >
-                    {ex.label}
-                  </button>
-                ))}
+            {/* 2-Column interactive stage: Digital Clock on Left, Recurrence Details on Right */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch pt-0.5">
+              {/* Left Column: Digital Time Picker */}
+              <div className="p-3 sm:p-4 rounded-xl border border-indigo-500/15 bg-gradient-to-b from-[var(--bg-elevated)]/90 via-[var(--bg-card)] to-[var(--bg-elevated)]/70 backdrop-blur-sm shadow-xs hover:border-indigo-500/30 transition-all duration-300 flex flex-col items-center justify-center">
+                <DigitalTimePicker
+                  hour={state.hour}
+                  minute={state.minute}
+                  onChange={handleTimeChange}
+                />
+              </div>
+
+              {/* Right Column: Dynamic Recurrence details */}
+              <div className="p-3 sm:p-4 rounded-xl border border-indigo-500/15 bg-gradient-to-b from-[var(--bg-elevated)]/90 via-[var(--bg-card)] to-[var(--bg-elevated)]/70 backdrop-blur-sm shadow-xs hover:border-indigo-500/30 transition-all duration-300 flex flex-col justify-between space-y-3">
+                {/* Mode A: Weekly */}
+                {state.repeatType === 'weekly' && (
+                  <div className="space-y-2.5 my-auto animate-fadeIn">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[var(--text-primary)]">
+                        Select Days of the Week
+                      </span>
+                      <span className="text-[10px] font-mono text-indigo-400 font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/25">
+                        {state.weekdays.length} selected
+                      </span>
+                    </div>
+
+                    {/* Circular Day Buttons in single row */}
+                    <div className="grid grid-cols-7 gap-1">
+                      {DOW_ITEMS.map((item) => {
+                        const isSelected = state.weekdays.includes(item.day);
+                        return (
+                          <button
+                            key={item.day}
+                            type="button"
+                            onClick={() => toggleWeekday(item.day)}
+                            title={item.full}
+                            className={cn(
+                              'size-8 sm:size-8.5 rounded-lg flex items-center justify-center text-xs font-bold transition-all duration-150 cursor-pointer border',
+                              isSelected
+                                ? 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white border-indigo-500 shadow-sm shadow-indigo-500/25 scale-105 ring-2 ring-indigo-500/20'
+                                : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)] hover:border-indigo-500/40 hover:bg-indigo-500/10 hover:text-indigo-300 hover:scale-105 active:scale-95'
+                            )}
+                          >
+                            <span>{item.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Quick shortcuts */}
+                    <div className="flex items-center gap-1.5 pt-0.5">
+                      <span className="text-[10px] text-[var(--text-muted)] font-medium">Quick:</span>
+                      {[
+                        { label: 'Weekdays', mode: 'weekdays' as const },
+                        { label: 'Weekends', mode: 'weekends' as const },
+                        { label: 'All Days', mode: 'all' as const },
+                      ].map((preset) => (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => setWeekdayPreset(preset.mode)}
+                          className="px-2 py-0.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-indigo-500/40 text-[10px] font-medium text-[var(--text-secondary)] hover:text-indigo-400 hover:bg-indigo-500/5 transition-all duration-150 cursor-pointer"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Mode B: Monthly */}
+                {state.repeatType === 'monthly' && (
+                  <div className="my-auto">
+                    <CalendarDayPicker
+                      dayOfMonth={state.dayOfMonth}
+                      onChange={(d) => setState((prev) => ({ ...prev, dayOfMonth: d, isManualOverride: false }))}
+                    />
+                  </div>
+                )}
+
+                {/* Mode C: Daily */}
+                {state.repeatType === 'daily' && (
+                  <div className="my-auto space-y-2 py-3 text-center">
+                    <div className="size-9 rounded-xl bg-amber-500/10 text-amber-500 mx-auto flex items-center justify-center">
+                      <Sun size={18} />
+                    </div>
+                    <div className="text-xs font-bold text-[var(--text-primary)]">
+                      Runs Every Day
+                    </div>
+                    <p className="text-[11px] text-[var(--text-muted)] max-w-xs mx-auto m-0 leading-relaxed">
+                      Scheduled to trigger daily at{' '}
+                      <strong className="text-indigo-400 font-mono">
+                        {(state.hour % 12 || 12).toString().padStart(2, '0')}:{state.minute.toString().padStart(2, '0')}{' '}
+                        {state.hour >= 12 ? 'PM' : 'AM'}
+                      </strong>.
+                    </p>
+                  </div>
+                )}
+
+                {/* Mode D: Interval */}
+                {state.repeatType === 'interval' && (
+                  <div className="my-auto space-y-2.5">
+                    <span className="text-xs font-bold text-[var(--text-primary)] block">
+                      Frequency Interval
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {[
+                        { label: '15 min', unit: 'minutes' as const, val: 15 },
+                        { label: '30 min', unit: 'minutes' as const, val: 30 },
+                        { label: '1 hour', unit: 'hours' as const, val: 1 },
+                        { label: '2 hours', unit: 'hours' as const, val: 2 },
+                        { label: '6 hours', unit: 'hours' as const, val: 6 },
+                        { label: '12 hours', unit: 'hours' as const, val: 12 },
+                      ].map((item) => {
+                        const active =
+                          state.intervalUnit === item.unit && state.intervalValue === item.val;
+                        return (
+                          <button
+                            key={item.label}
+                            type="button"
+                            onClick={() =>
+                              setState((prev) => ({
+                                ...prev,
+                                intervalUnit: item.unit,
+                                intervalValue: item.val,
+                                isManualOverride: false,
+                              }))
+                            }
+                            className={cn(
+                              'py-1.5 rounded-lg border text-center text-xs font-bold transition-all cursor-pointer',
+                              active
+                                ? 'bg-indigo-500 text-white border-indigo-500 shadow-2xs'
+                                : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)] hover:border-indigo-500/40'
+                            )}
+                          >
+                            {item.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Subtle Quick Presets Line */}
+                <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center gap-1.5 flex-wrap text-xs">
+                  <span className="text-[10px] text-[var(--text-muted)] font-medium">Templates:</span>
+                  {quickCustomExamples.map((ex) => (
+                    <button
+                      key={ex.cron}
+                      type="button"
+                      onClick={() => {
+                        setCustomCron(ex.cron);
+                        setState(parseCronToState(ex.cron));
+                      }}
+                      className="px-2 py-0.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-indigo-500/40 text-[10px] font-medium text-[var(--text-muted)] hover:text-indigo-400 transition-colors cursor-pointer"
+                    >
+                      {ex.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
-            {/* Generated cron expression — advanced / hidden by default */}
-            <details
-              className="pt-1"
-              open={showRawCron}
-              onToggle={(e) => setShowRawCron((e.target as HTMLDetailsElement).open)}
-            >
-              <summary className="text-[11px] text-[var(--text-muted)] cursor-pointer select-none hover:text-[var(--text-secondary)]">
-                Advanced: view generated cron expression
-              </summary>
-              <div className="mt-2 px-3 py-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] font-mono text-xs text-[var(--text-secondary)]">
-                {customCron}
+            {/* Discreet Advanced Cron String */}
+            <div className="pt-2 border-t border-[var(--border-subtle)]">
+              <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-[var(--text-muted)] font-medium">Cron:</span>
+                  <code className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-[11px] font-bold text-indigo-400">
+                    {activeCron || customCron}
+                  </code>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyCron}
+                    className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                  >
+                    {copiedCron ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                    <span>{copiedCron ? 'Copied' : 'Copy'}</span>
+                  </button>
+
+                  <span className="text-[var(--border-default)]">|</span>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowAdvancedCron((prev) => !prev)}
+                    className="inline-flex items-center gap-1 text-[11px] text-indigo-500 hover:text-indigo-400 font-medium transition-colors cursor-pointer"
+                  >
+                    <Sliders size={12} />
+                    <span>{showAdvancedCron ? 'Hide Manual' : 'Edit Raw'}</span>
+                  </button>
+                </div>
               </div>
-            </details>
+
+              {showAdvancedCron && (
+                <div className="mt-2.5 flex items-center gap-2 animate-fadeIn">
+                  <input
+                    type="text"
+                    value={manualCronInput}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setManualCronInput(val);
+                      setCustomCron(val);
+                      setState((prev) => ({ ...prev, isManualOverride: true }));
+                    }}
+                    placeholder="* * * * *"
+                    className="w-full h-8 px-2.5 font-mono text-xs rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)] focus:border-indigo-500 outline-none"
+                  />
+                  {state.isManualOverride && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const gen = buildCronFromState(state);
+                        setManualCronInput(gen);
+                        setCustomCron(gen);
+                        setState((prev) => ({ ...prev, isManualOverride: false }));
+                      }}
+                      className="px-2.5 h-8 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-indigo-500 whitespace-nowrap cursor-pointer"
+                    >
+                      Sync Visual
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
 
-      {/* ── Right / Live Cron Preview & Timezone Card ─────────────────── */}
-      <div className="w-full lg:w-80 shrink-0 space-y-4">
-        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs space-y-4">
-          <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-primary)]">
-            <Clock size={16} className="text-indigo-500" />
-            <span>Cadence Preview</span>
+      {/* ── Right Column: Rich Cadence Intelligence Sidebar ─────────── */}
+      <div className="w-full lg:w-84 xl:w-88 shrink-0 space-y-3 lg:sticky lg:top-6">
+        {/* Card 1: Cadence Overview Card */}
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 shadow-xs space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="size-6 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
+                <Clock size={13} className="text-indigo-500" />
+              </div>
+              <span className="text-xs font-bold text-[var(--text-primary)]">
+                Cadence Preview
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              Active
+            </span>
           </div>
 
-          <CronPreview value={activeCron} />
-
-          <div className="pt-3 border-t border-[var(--border-subtle)] space-y-1 text-xs">
-            <div className="flex items-center gap-1.5 text-[var(--text-muted)]">
-              <Globe size={13} />
-              <span>Execution Timezone:</span>
+          <div className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2">
+            <div className="text-xs font-bold text-[var(--text-primary)] leading-snug">
+              {describeLocal(activeCron || customCron || '0 9 * * 1')}
             </div>
-            <div className="font-mono font-semibold text-[var(--text-primary)] pl-5">
-              {userTimezone}
+
+            <div className="flex items-center justify-between pt-1.5 border-t border-[var(--border-subtle)] text-[11px]">
+              <code className="font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
+                {activeCron || customCron || '0 9 * * 1'}
+              </code>
+              <button
+                type="button"
+                onClick={handleCopySidebarCron}
+                className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--text-muted)] hover:text-indigo-400 transition-colors cursor-pointer"
+                title="Copy cron expression"
+              >
+                {copiedSidebarCron ? (
+                  <>
+                    <Check size={11} className="text-emerald-400" />
+                    <span className="text-emerald-400 font-semibold">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy size={11} />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-5 flex items-start gap-3 text-xs text-[var(--text-secondary)] shadow-2xs">
-          <Sparkles size={16} className="text-indigo-500 shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <strong className="text-[var(--text-primary)] block font-semibold">
-              Reliable Worker Execution
+        {/* Card 2: Upcoming Execution Timeline (Next 4 Runs) */}
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 shadow-xs space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="size-6 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
+                <CalendarDays size={13} />
+              </div>
+              <span className="text-xs font-bold text-[var(--text-primary)]">
+                Upcoming Scan Schedule
+              </span>
+            </div>
+            <span className="text-[10px] font-mono text-[var(--text-muted)]">
+              Next 4 cycles
+            </span>
+          </div>
+
+          {upcomingRuns.length > 0 ? (
+            <div className="relative pl-3 space-y-2.5 before:absolute before:left-1 before:top-2 before:bottom-2 before:w-[1.5px] before:bg-gradient-to-b before:from-indigo-500 before:via-indigo-500/30 before:to-transparent">
+              {upcomingRuns.map((run, idx) => {
+                const isNext = idx === 0;
+                return (
+                  <div key={idx} className="relative flex items-start gap-2.5 group">
+                    {/* Timeline bullet */}
+                    <div
+                      className={cn(
+                        'size-2.5 rounded-full shrink-0 mt-1 transition-all',
+                        isNext
+                          ? 'bg-emerald-500 ring-3 ring-emerald-500/20 shadow-xs shadow-emerald-500/50 -translate-x-[1px]'
+                          : 'bg-[var(--border-strong)] group-hover:bg-indigo-400'
+                      )}
+                    />
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span
+                          className={cn(
+                            'text-xs font-medium font-sans truncate',
+                            isNext ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
+                          )}
+                        >
+                          {run.formatted}
+                        </span>
+                        {isNext ? (
+                          <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shrink-0">
+                            {run.relative}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+                            {run.relative}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="p-3 rounded-lg bg-[var(--bg-elevated)] text-center text-xs text-[var(--text-muted)]">
+              Valid schedule required to preview upcoming scan cycles.
+            </div>
+          )}
+        </div>
+
+        {/* Card 3: Execution Infrastructure & SLA Card */}
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="size-6 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
+                <Server size={13} />
+              </div>
+              <span className="text-xs font-bold text-[var(--text-primary)]">
+                Worker Fleet &amp; SLA
+              </span>
+            </div>
+            <span className="text-[10px] font-semibold text-indigo-400">
+              Ready &amp; Synced
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="p-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-0.5">
+              <span className="text-[10px] font-medium text-[var(--text-muted)] block">Execution Pool</span>
+              <span className="text-[11px] font-bold text-[var(--text-primary)] block">Distributed Celery</span>
+            </div>
+            <div className="p-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-0.5">
+              <span className="text-[10px] font-medium text-[var(--text-muted)] block">Max SLA Cap</span>
+              <span className="text-[11px] font-bold text-[var(--text-primary)] block">60 min timeout</span>
+            </div>
+            <div className="p-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-0.5">
+              <span className="text-[10px] font-medium text-[var(--text-muted)] block">Retry Policy</span>
+              <span className="text-[11px] font-bold text-[var(--text-primary)] block">3x exponential</span>
+            </div>
+            <div className="p-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-0.5">
+              <span className="text-[10px] font-medium text-[var(--text-muted)] block">Audit Trail</span>
+              <span className="text-[11px] font-bold text-[var(--text-primary)] block">Live telemetry</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 4: Best Practice Guideline Card */}
+        <div className="rounded-xl border border-indigo-500/15 bg-gradient-to-br from-indigo-500/5 via-[var(--bg-card)] to-transparent p-3.5 flex items-start gap-2.5 text-xs shadow-2xs">
+          <Sparkles size={14} className="text-indigo-400 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <strong className="text-[11px] font-bold text-[var(--text-primary)] block">
+              Autonomous Scan Dispatcher
             </strong>
-            <p className="text-[11px] text-[var(--text-muted)] m-0 leading-relaxed">
-              Schedules are distributed to background workers with automatic jitter to prevent target DDoS.
+            <p className="text-[10.5px] text-[var(--text-muted)] m-0 leading-relaxed">
+              Recurring scans trigger automatically on scheduled worker nodes. Results, vulnerability diffs, and alerts are published upon completion.
             </p>
           </div>
         </div>

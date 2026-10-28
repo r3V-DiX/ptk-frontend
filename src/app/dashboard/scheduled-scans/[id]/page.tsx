@@ -25,7 +25,6 @@ import {
   Check,
   Globe,
   Shield,
-  AlertTriangle,
   Calendar,
   Building2,
   Search,
@@ -45,6 +44,7 @@ import { useScheduledScansRealtime } from '@/features/scheduled-scans/hooks/use-
 import ScheduledScanHistory from '@/components/scheduled-scans/ScheduledScanHistory';
 import { describeLocal } from '@/components/scheduled-scans/CronPreview';
 import { extractApiError } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 import { cn } from '@/lib/cn';
 import { useAccountMismatch } from '@/features/auth/hooks/useAccountMismatch';
@@ -156,8 +156,8 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
       const data = await scheduledScansAPI.getById(id);
       setScan(data);
       setError(null);
-    } catch {
-      setError('Failed to load scheduled scan details.');
+    } catch (err) {
+      setError(extractApiError(err, 'Failed to load scheduled scan details.'));
     } finally {
       setLoading(false);
     }
@@ -328,13 +328,12 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
       );
     }
     return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3 text-center px-4">
-        <div className="size-12 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center shadow-xs">
-          <AlertTriangle size={22} />
-        </div>
-        <p className="text-sm font-bold text-rose-500 m-0">
-          {error ?? 'Scheduled scan configuration not found'}
-        </p>
+      <div className="w-full max-w-2xl mx-auto px-4 py-12 space-y-4">
+        <ErrorRetryBanner
+          error={error ?? 'Scheduled scan configuration not found.'}
+          title="Failed to load scheduled scan"
+          onRetry={fetchScan}
+        />
         <Link
           href="/dashboard/scheduled-scans"
           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] transition cursor-pointer"

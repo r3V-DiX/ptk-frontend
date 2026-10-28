@@ -26,6 +26,7 @@ interface Props {
   submitError: string | null;
   submitErrorAction?: RecoveryAction | null;
   isEdit: boolean;
+  timezone?: string;
 }
 
 export default function ScheduleReviewStep({
@@ -45,11 +46,12 @@ export default function ScheduleReviewStep({
   submitError,
   submitErrorAction,
   isEdit,
+  timezone,
 }: Props) {
   const cronDescription = activeCron ? describeLocal(activeCron) : 'Not configured';
-  const userTimezone = typeof Intl !== 'undefined'
+  const userTimezone = timezone || (typeof Intl !== 'undefined'
     ? Intl.DateTimeFormat().resolvedOptions().timeZone
-    : 'UTC';
+    : 'UTC');
 
   return (
     <div className="w-full flex flex-col lg:flex-row gap-6 items-start">
@@ -204,7 +206,7 @@ export default function ScheduleReviewStep({
                 {cronDescription}
               </span>
               <span className="text-[11px] font-mono text-[var(--text-muted)] block">
-                Cron: <strong className="text-[var(--text-secondary)]">{activeCron || '—'}</strong> ({userTimezone})
+                Cron: <strong className="text-[var(--text-secondary)]">{activeCron || '—'}</strong>
               </span>
             </div>
 

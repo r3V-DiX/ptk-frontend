@@ -3,12 +3,10 @@
 // Calls POST /api/v2/targets/{id}/ai-summary via Bedrock.
 // Renders structured summary without duplicating AIAnalysisPanel UI patterns.
 
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { Sparkles, RefreshCw, Copy, Check } from 'lucide-react';
-import { ptkClient } from '@/lib/api/client';
-import { targetsAPI } from '../services/targets.service';
+import { useAssetAISummary } from './AssetIntelligenceContext';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
-import { extractApiError } from '@/lib/utils/api-error';
 import type { AssetAISummary } from './types';
 
 // ── Small copy button ─────────────────────────────────────────────────────────
@@ -92,20 +90,6 @@ function SummaryContent({ data }: { data: AssetAISummary }) {
     );
 }
 
-// ── Error mapper ──────────────────────────────────────────────────────────────
-
-function mapError(e: unknown): string {
-    // ptkClient normalizes errors: status at err.error.status_code, detail at err.error.detail
-    const ax = e as any;
-    const status = ax?.error?.status_code ?? ax?.response?.status ?? 0;
-    const detail = ax?.error?.detail ?? ax?.response?.data?.detail ?? '';
-    if (status === 403) return 'AI summary is not available on your plan. Contact your admin to enable it.';
-    if (status === 429 || detail?.toLowerCase().includes('quota')) return 'Daily AI quota reached. Try again tomorrow.';
-    if (status === 503) return 'AI service timed out. Please try again.';
-    if (detail) return detail;
-    return extractApiError(e, 'Failed to generate. Please try again.');
-}
-
 // ── Main export ───────────────────────────────────────────────────────────────
 
 interface Props {
@@ -113,33 +97,20 @@ interface Props {
 }
 
 export function AssetAISummaryPanel({ targetId }: Props) {
-    const [data,    setData]    = useState<AssetAISummary | null>(null);
-    const [loading, setLoading] = useState(false);
-    const [error,   setError]   = useState<string | null>(null);
-
-    const generate = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const payload = await targetsAPI.getAISummary(targetId);
-            setData(payload as AssetAISummary);
-        } catch (e) {
-            setError(mapError(e));
-        } finally {
-            setLoading(false);
-        }
-    }, [targetId]);
-
-    const regenerate = () => { setData(null); generate(); };
+    // Shared with the page-level provider so a generated briefing survives tab switches.
+    const { data, loading, error, generate, regenerate } = useAssetAISummary(targetId);
 
     return (
-        <div style={{ background: 'color-mix(in srgb, var(--accent-primary) 4%, var(--bg-primary))', border: '1px solid color-mix(in srgb, var(--accent-primary) 20%, transparent)', borderRadius: 'var(--radius-md)', padding: 16 }}>
+        <section aria-label="AI Asset Intelligence" className="relative overflow-hidden rounded-[22px] shadow-xs"
+            style={{ background: 'linear-gradient(150deg, color-mix(in srgb, var(--accent-primary) 10%, var(--bg-card)) 0%, color-mix(in srgb, var(--accent-primary) 4%, var(--bg-card)) 100%)', padding: '30px 32px' }}>
 
             {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Sparkles size={15} color="var(--accent-primary)" />
-                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>AI Asset Intelligence</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 10, display: 'grid', placeItems: 'center', background: 'var(--bg-card)', boxShadow: '0 4px 12px -6px var(--accent-primary)' }}>
+                        <Sparkles size={15} color="var(--accent-primary)" />
+                    </span>
+                    <h3 style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>AI Asset Intelligence</h3>
                 </div>
                 <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>Powered by Pentoolkit</span>
             </div>
@@ -153,13 +124,26 @@ export function AssetAISummaryPanel({ targetId }: Props) {
 
             {/* Empty state */}
             {!data && !loading && (
-                <div style={{ textAlign: 'center', padding: '20px 0 8px' }}>
-                    <Sparkles size={28} color="var(--accent-primary)" style={{ margin: '0 auto 8px', display: 'block' }} />
-                    <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 12px', lineHeight: 1.6 }}>
+                <div style={{ textAlign: 'left' }}>
+                    <h4 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 650, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
+                        Security briefing for this asset
+                    </h4>
+                    <p style={{ fontSize: 13.5, color: 'var(--text-muted)', margin: '0 0 16px', lineHeight: 1.6, maxWidth: 520 }}>
                         Generate an AI-powered security briefing for this asset. Includes executive summary, top risks, and prioritized remediation.
                     </p>
-                    <button onClick={generate} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 20px', width: '100%', justifyContent: 'center', background: 'var(--accent-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)', fontSize: 12, fontWeight: 600, fontFamily: 'var(--font-sans)', cursor: 'pointer' }}>
-                        <Sparkles size={12} /> Generate Asset Briefing
+                    <ul aria-label="Included in the briefing" style={{ listStyle: 'none', margin: '0 0 24px', padding: 0, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                        {['Executive summary', 'Top risks', 'Prioritized remediation'].map(perk => (
+                            <li key={perk} style={{ fontSize: 12, fontWeight: 500, color: 'var(--accent-primary)', background: 'var(--bg-card)', padding: '6px 13px', borderRadius: 99 }}>
+                                {perk}
+                            </li>
+                        ))}
+                    </ul>
+                    <button type="button" onClick={generate}
+                        className="group relative overflow-hidden transition-all hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:shadow-md active:scale-[0.98]"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 24px', background: 'var(--accent-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 14, fontSize: 13.5, fontWeight: 600, fontFamily: 'var(--font-sans)', cursor: 'pointer' }}>
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 motion-reduce:hidden"
+                            style={{ background: 'linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.28) 50%, transparent 70%)' }} />
+                        <Sparkles size={14} aria-hidden="true" /> <span className="relative">Generate Asset Briefing</span>
                     </button>
                 </div>
             )}
@@ -176,11 +160,11 @@ export function AssetAISummaryPanel({ targetId }: Props) {
             {data && !loading && (
                 <>
                     <SummaryContent data={data} />
-                    <button onClick={regenerate} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 10, height: 26, padding: '0 10px', fontSize: 10, color: 'var(--text-muted)', background: 'transparent', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>
+                    <button type="button" onClick={regenerate} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 10, height: 26, padding: '0 10px', fontSize: 10, color: 'var(--text-muted)', background: 'transparent', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>
                         <RefreshCw size={10} /> Regenerate
                     </button>
                 </>
             )}
-        </div>
+        </section>
     );
 }

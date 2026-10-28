@@ -9,6 +9,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import TagPill from '@/components/ui/TagPill';
 import TypeBadge from '@/components/targets/TypeBadge';
 import { timeAgo } from '@/lib/utils/time';
+import type { Tab, VisibleTab } from './target-tabs';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     backgroundColor: 'var(--bg-card)',
@@ -25,10 +26,10 @@ function scoreToGrade(score: number): { grade: string; color: string; bg: string
     return { grade: 'F', color: '#DC2626', bg: 'rgba(220,38,38,0.10)' };
 }
 
-export type Tab = 'overview' | 'subdomains' | 'findings' | 'scans' | 'surface' | 'credentials' | 'intelligence' | 'risk' | 'timeline' | 'ai-summary' | 'verification';
+export type { Tab, VisibleTab };
 
 export interface TabDef {
-    key: Tab;
+    key: VisibleTab;
     label: string;
     badge?: number;
 }
@@ -224,8 +225,21 @@ export function TargetHeader({
                 )}
             </div>
 
-            {/* Elevated Segmented Tab Navigation */}
-            <div className="border-t border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2 overflow-x-auto scrollbar-none flex items-center gap-1.5">
+            {/* Premium Tab Navigation */}
+            <div className="border-t border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 overflow-x-auto scrollbar-none flex items-end gap-0.5">
+                <style>{`
+                    @media (prefers-reduced-motion: no-preference) {
+                        .ptk-tab-indicator {
+                            transition: width 0.2s cubic-bezier(0.4,0,0.2,1), opacity 0.2s ease;
+                        }
+                    }
+                    .ptk-tab-btn {
+                        transition: color 0.15s ease, background-color 0.15s ease;
+                    }
+                    .ptk-tab-btn:hover .ptk-tab-label {
+                        opacity: 1;
+                    }
+                `}</style>
                 {tabs.map(t => {
                     const isActive = activeTab === t.key;
                     return (
@@ -233,20 +247,31 @@ export function TargetHeader({
                             key={t.key}
                             type="button"
                             onClick={() => onTabChange(t.key)}
-                            className={`inline-flex items-center gap-2 h-9 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
-                                isActive
-                                    ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-md shadow-[var(--accent-primary)]/20'
-                                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
+                            className={`ptk-tab-btn flex-1 relative inline-flex items-center justify-center gap-1.5 min-w-0 px-2 pt-2.5 pb-2 cursor-pointer border-0 bg-transparent group ${
+                                isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                             }`}
                         >
-                            <span>{t.label}</span>
+                            {/* Label */}
+                            <span className={`truncate text-[11px] font-bold tracking-wide whitespace-nowrap ${isActive ? '' : 'group-hover:text-[var(--text-primary)]'}`}>
+                                {t.label}
+                            </span>
+
+                            {/* Badge */}
                             {t.badge !== undefined && t.badge > 0 && (
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
-                                    isActive ? 'bg-white/20 text-white' : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
+                                <span className={`shrink-0 min-w-[18px] text-center px-1 py-px rounded-full text-[9px] font-black font-mono leading-tight ${
+                                    isActive
+                                        ? 'bg-[var(--accent-primary)] text-white'
+                                        : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)] group-hover:border-[var(--border-strong)] group-hover:text-[var(--text-primary)]'
                                 }`}>
                                     {t.badge}
                                 </span>
                             )}
+
+                            {/* Active underline indicator */}
+                            <span
+                                className="ptk-tab-indicator absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 rounded-t-full bg-[var(--accent-primary)]"
+                                style={{ width: isActive ? '70%' : '0%', opacity: isActive ? 1 : 0 }}
+                            />
                         </button>
                     );
                 })}

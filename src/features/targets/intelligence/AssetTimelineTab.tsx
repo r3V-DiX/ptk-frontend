@@ -1,13 +1,13 @@
 'use client';
-// AssetTimelineTab.tsx — Historical Timeline & Scan Audit Activity with event filtering
+// AssetTimelineTab.tsx — Security event timeline with event filtering.
+// Rendered under the full scan history in the combined "Scans & Timeline" tab
+// (the scan table itself lives in ScansTab, which is a superset of the old inline table).
 
 import React, { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { ActivityTimeline } from '@/components/investigation/ActivityTimeline';
 import type { TimelineEvent } from '@/contexts/investigation-context';
 import type { AssetIntelligenceProfile } from './types';
-import { timeAgo } from '@/lib/utils/time';
-import { Clock, History, Play } from 'lucide-react';
+import { Clock } from 'lucide-react';
 
 type EventFilter = 'all' | 'scans' | 'risk' | 'inventory';
 
@@ -24,84 +24,6 @@ const FILTER_LABELS: Record<EventFilter, string> = {
     risk:      'Risk Changes',
     inventory: 'Inventory',
 };
-
-// ── Recent Scans Table ────────────────────────────────────────────────────────
-
-function RecentScansTable({ intel }: { intel: AssetIntelligenceProfile }) {
-    const scans = intel.recent_scans;
-    if (!scans.length) return null;
-
-    const STATUS_COLOR: Record<string, string> = {
-        completed: 'var(--status-success)',
-        failed:    'var(--sev-critical-text)',
-        cancelled: 'var(--text-muted)',
-        running:   'var(--accent-primary)',
-        queued:    'var(--text-muted)',
-    };
-
-    return (
-        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
-                <span className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-2">
-                    <History size={14} className="text-[var(--accent-primary)]" />
-                    <span>Scan History</span>
-                </span>
-                <span className="text-xs font-mono text-[var(--text-muted)]">{intel.total_scans} total</span>
-            </div>
-            <div className="overflow-x-auto">
-                <table className="w-full min-w-[500px] text-xs border-collapse">
-                    <thead>
-                        <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
-                            <th className="px-5 py-2.5 text-left text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">STATUS</th>
-                            <th className="px-5 py-2.5 text-left text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">TOOLS</th>
-                            <th className="px-5 py-2.5 text-left text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">FINDINGS</th>
-                            <th className="px-5 py-2.5 text-left text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">STARTED</th>
-                            <th className="px-5 py-2.5 text-left text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">DURATION</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--border-subtle)]">
-                        {scans.slice(0, 15).map(s => {
-                            const statusColor = STATUS_COLOR[s.status] ?? 'var(--text-muted)';
-                            const dur = s.duration_seconds != null
-                                ? (s.duration_seconds >= 60 ? `${Math.floor(s.duration_seconds / 60)}m ${Math.round(s.duration_seconds % 60)}s` : `${Math.round(s.duration_seconds)}s`)
-                                : '—';
-                            return (
-                                <tr
-                                    key={s.id}
-                                    className="hover:bg-[var(--bg-elevated)] transition-colors"
-                                >
-                                    <td className="px-5 py-3">
-                                        <Link
-                                            href={`/dashboard/scans/${s.id}`}
-                                            className="text-[11px] font-mono font-bold tracking-wider uppercase hover:underline"
-                                            style={{ color: statusColor }}
-                                        >
-                                            {s.status}
-                                        </Link>
-                                    </td>
-                                    <td className="px-5 py-3 text-[11px] font-mono text-[var(--text-muted)]">
-                                        {s.tools.slice(0, 4).join(', ')}{s.tools.length > 4 ? ` +${s.tools.length - 4}` : ''}
-                                    </td>
-                                    <td className="px-5 py-3 font-mono">
-                                        <span className={s.findings_count > 0 ? 'text-[var(--sev-high-text)] font-bold' : 'text-[var(--text-muted)]'}>
-                                            {s.findings_count}
-                                        </span>
-                                    </td>
-                                    <td className="px-5 py-3 text-[11px] text-[var(--text-muted)]">
-                                        {s.started_at ? timeAgo(s.started_at) : '—'}
-                                    </td>
-                                    <td className="px-5 py-3 text-[11px] font-mono text-[var(--text-muted)]">
-                                        {dur}
-                                    </td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    );
-}
 
 // ── Build timeline events ─────────────────────────────────────────────────────
 
@@ -182,8 +104,6 @@ export function AssetTimelineTab({ intel }: { intel: AssetIntelligenceProfile })
 
     return (
         <div className="flex flex-col gap-4 font-sans animate-fadeIn">
-            <RecentScansTable intel={intel} />
-
             <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
                 {/* Header + filter pills */}
                 <div className="px-5 py-3 border-b border-[var(--border-default)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3 flex-wrap">

@@ -207,6 +207,10 @@ export function ReviewPanel({
 
   const ProfileIconComponent = profileMeta.icon;
 
+  const singleTargetLabel = !isMulti && target.trim()
+    ? target.trim().length > 30 ? `${target.trim().slice(0, 28)}…` : target.trim()
+    : null;
+
   const showOwnershipButton = Boolean(
     submitErrorRaw && isOwnershipVerificationError(submitErrorRaw),
   );
@@ -219,7 +223,7 @@ export function ReviewPanel({
       className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-xs font-bold text-[var(--text-inverse)] transition-all duration-150 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <ShieldCheck size={12} />
-      <span>Verify Ownership</span>
+      <span>{singleTargetLabel ? `Verify ${singleTargetLabel}` : 'Verify Ownership'}</span>
     </Link>
   ) : undefined;
 
@@ -229,11 +233,11 @@ export function ReviewPanel({
   );
   const addTargetAction = showNotRegisteredButton ? (
     <Link
-      href="/dashboard/targets"
+      href={`/dashboard/targets?add=${encodeURIComponent(target.trim())}`}
       className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-xs font-bold text-[var(--text-inverse)] transition-all duration-150 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <Target size={12} />
-      <span>Add Target</span>
+      <span>{singleTargetLabel ? `Register ${singleTargetLabel}` : 'Add Target'}</span>
     </Link>
   ) : undefined;
 
@@ -246,6 +250,31 @@ export function ReviewPanel({
       <span>{billingRecovery.label}</span>
     </Link>
   ) : undefined;
+
+  const showEditTargetButton = Boolean(
+    submitError &&
+    (submitError.includes('return to the Target step') || submitError.includes('fix or remove')),
+  );
+  const editTargetAction = showEditTargetButton ? (
+    <button
+      type="button"
+      onClick={onEditTarget}
+      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-secondary)] transition-all duration-150 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+    >
+      <Pencil size={12} />
+      <span>Review Targets</span>
+    </button>
+  ) : undefined;
+
+  const errorBannerTitle = showOwnershipButton
+    ? 'Ownership Verification Required'
+    : showNotRegisteredButton
+    ? 'Target Not in Organization'
+    : billingRecovery
+    ? 'Scan Quota Exceeded'
+    : showEditTargetButton
+    ? 'Invalid Targets'
+    : 'Scan Launch Failed';
 
   return (
     <div className="w-full space-y-3">
@@ -262,9 +291,9 @@ export function ReviewPanel({
       {submitError && (
         <ErrorRetryBanner
           error={submitError}
-          compact
+          title={errorBannerTitle}
           showRequestId={false}
-          actions={ownershipAction ?? addTargetAction ?? billingAction}
+          actions={ownershipAction ?? addTargetAction ?? billingAction ?? editTargetAction}
         />
       )}
 

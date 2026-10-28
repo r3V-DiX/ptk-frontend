@@ -1,23 +1,18 @@
 'use client';
 // AssetExposurePanel.tsx — Phase 4: Exposure Analysis
-// Dedicated panel: Open Ports, Services, Subdomains, Internet exposure indicator.
-// Extracted and enhanced from AssetIntelligenceTab for standalone reuse.
+// Open Ports, Subdomains and the internet-exposure banner.
+//
+// Layout: the root is `display: contents`, so the banner, the Open Ports column and the
+// Subdomains column become direct children of the parent "Attack surface" grid, next to the
+// Technology column. The banner uses `order: -1` + a full-row span to sit above the columns.
 
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Wifi, Globe, AlertTriangle, ChevronUp, ChevronDown } from 'lucide-react';
-import ToolPill from '@/components/ui/ToolPill';
 import { timeAgo } from '@/lib/utils/time';
+import { ColumnHead, CodeChip, EmptyColumn, columnClass } from './AttackSurfaceParts';
+import { safeText } from './safe-text';
 import type { IntelOpenPort, IntelSubdomain, IntelligenceData } from './types';
-
-// ── Design helpers ────────────────────────────────────────────────────────────
-
-const card: React.CSSProperties = {
-    backgroundColor: 'var(--bg-card)',
-    border: '1px solid var(--border-default)',
-    borderRadius: 'var(--radius-md)',
-    overflow: 'hidden',
-};
 
 type SortKey = 'port' | 'service' | 'risk';
 type SortDir = 'asc' | 'desc';
@@ -25,6 +20,13 @@ type SortDir = 'asc' | 'desc';
 function riskRank(p: IntelOpenPort): number {
     return p.high_risk ? 1 : 0;
 }
+
+const linkBtn: React.CSSProperties = {
+    background: 'none', border: 'none', cursor: 'pointer', fontSize: 11,
+    color: 'var(--accent-primary)', fontFamily: 'var(--font-sans)', fontWeight: 600,
+};
+
+const rowClass = 'min-w-0 rounded-xl px-3 py-2 transition-colors hover:bg-[var(--bg-card)]';
 
 // ── Exposure banner ───────────────────────────────────────────────────────────
 
@@ -34,13 +36,14 @@ function ExposureBanner({ intel }: { intel: IntelligenceData }) {
 
     const danger = highRiskCount > 0;
     return (
-        <div style={{
-            display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px',
+        <div role={danger ? 'alert' : undefined} style={{
+            order: -1, gridColumn: '1 / -1',
+            display: 'flex', alignItems: 'center', gap: 10, padding: '10px 20px',
             backgroundColor: danger ? 'var(--sev-high-bg)' : 'var(--accent-subtle)',
-            border: `1px solid ${danger ? 'var(--sev-high-border)' : 'var(--accent-border)'}`,
-            borderRadius: 'var(--radius-md)', flexWrap: 'wrap',
+            borderBottom: `1px solid ${danger ? 'var(--sev-high-border)' : 'var(--accent-border)'}`,
+            flexWrap: 'wrap',
         }}>
-            <AlertTriangle size={13} color={danger ? 'var(--sev-high-text)' : 'var(--accent-primary)'} />
+            <AlertTriangle size={13} color={danger ? 'var(--sev-high-text)' : 'var(--accent-primary)'} aria-hidden="true" />
             <span style={{ fontSize: 12, fontWeight: 600, color: danger ? 'var(--sev-high-text)' : 'var(--accent-primary)' }}>
                 {danger
                     ? `${highRiskCount} high-risk port${highRiskCount !== 1 ? 's' : ''} exposed to the internet`
@@ -55,7 +58,13 @@ function ExposureBanner({ intel }: { intel: IntelligenceData }) {
     );
 }
 
-// ── Port table ────────────────────────────────────────────────────────────────
+// ── Ports column ──────────────────────────────────────────────────────────────
+
+const SORT_LABELS: { key: SortKey; label: string }[] = [
+    { key: 'port',    label: 'Port'    },
+    { key: 'service', label: 'Service' },
+    { key: 'risk',    label: 'Risk'    },
+];
 
 function PortsPanel({ ports }: { ports: IntelOpenPort[] }) {
     const [sortKey, setSortKey]   = useState<SortKey>('risk');
@@ -77,173 +86,141 @@ function PortsPanel({ ports }: { ports: IntelOpenPort[] }) {
         else { setSortKey(key); setSortDir('desc'); }
     };
 
-    const SortIndicator = ({ col }: { col: SortKey }) => {
-        if (sortKey !== col) return <ChevronDown size={9} color="var(--text-faint)" />;
-        return sortDir === 'asc' ? <ChevronUp size={9} color="var(--accent-primary)" /> : <ChevronDown size={9} color="var(--accent-primary)" />;
-    };
-
     if (!ports.length) return (
-        <div style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
-                <Wifi size={12} color="var(--text-muted)" />
-                <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-primary)' }}>Open Ports</span>
-            </div>
-            <div style={{ padding: '24px', textAlign: 'center' }}>
-                <Wifi size={24} color="var(--border-strong)" style={{ display: 'block', margin: '0 auto 8px' }} />
-                <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>No open ports detected. Run nmap to scan for exposed services.</p>
-            </div>
-        </div>
+        <section aria-label="Open ports" className={columnClass(true)}>
+            <ColumnHead title="Open ports" count={0} />
+            <EmptyColumn
+                icon={<Wifi size={24} />}
+                title="No open ports detected"
+                hint={<>Run <CodeChip>nmap</CodeChip> to scan for exposed services.</>}
+            />
+        </section>
     );
 
     return (
-        <div style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Wifi size={12} color="var(--sev-high-text)" />
-                    <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-primary)' }}>Open Ports</span>
-                    <span style={{ fontSize: 9, padding: '1px 6px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--sev-high-bg)', color: 'var(--sev-high-text)', border: '1px solid var(--sev-high-border)' }}>
-                        {ports.length}
-                    </span>
-                </div>
+        <section aria-label="Open ports" className={columnClass(true)}>
+            <ColumnHead title="Open ports" count={ports.length} />
+
+            {/* Sort controls (replace the old table header clicks; same keys + direction logic) */}
+            <div role="group" aria-label="Sort ports" style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 8, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 9, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)', marginRight: 2 }}>Sort</span>
+                {SORT_LABELS.map(({ key, label }) => {
+                    const active = sortKey === key;
+                    return (
+                        <button key={key} type="button" onClick={() => handleSort(key)} aria-pressed={active}
+                            style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 3, height: 22, padding: '0 8px',
+                                fontSize: 10, fontWeight: 600, fontFamily: 'var(--font-sans)', cursor: 'pointer',
+                                borderRadius: 99, border: `1px solid ${active ? 'var(--accent-primary)' : 'var(--border-default)'}`,
+                                background: active ? 'var(--accent-subtle)' : 'transparent',
+                                color: active ? 'var(--accent-primary)' : 'var(--text-muted)',
+                            }}>
+                            {label}
+                            {active && (sortDir === 'asc' ? <ChevronUp size={9} aria-hidden="true" /> : <ChevronDown size={9} aria-hidden="true" />)}
+                        </button>
+                    );
+                })}
             </div>
-            <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', minWidth: 460, fontSize: 12, borderCollapse: 'collapse' }}>
-                    <thead>
-                        <tr style={{ borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
-                            {[
-                                { key: 'port' as SortKey, label: 'PORT' },
-                                { key: null, label: 'PROTOCOL' },
-                                { key: 'service' as SortKey, label: 'SERVICE' },
-                                { key: null, label: 'IP' },
-                                { key: 'risk' as SortKey, label: 'RISK' },
-                                { key: null, label: 'FIRST SEEN' },
-                            ].map(({ key, label }) => (
-                                <th key={label}
-                                    onClick={key ? () => handleSort(key) : undefined}
-                                    style={{ padding: '8px 14px', textAlign: 'left', fontSize: 9, fontWeight: 600, color: key && sortKey === key ? 'var(--accent-primary)' : 'var(--text-muted)', letterSpacing: '0.06em', whiteSpace: 'nowrap', cursor: key ? 'pointer' : 'default', userSelect: 'none' }}>
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                                        {label}
-                                        {key && <SortIndicator col={key} />}
-                                    </span>
-                                </th>
-                            ))}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {visible.map((p, i) => (
-                            <tr key={p.port}
-                                style={{ borderBottom: i < visible.length - 1 ? '1px solid var(--border-subtle)' : 'none', transition: 'background 0.1s' }}
-                                onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--bg-elevated)')}
-                                onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}>
-                                <td style={{ padding: '9px 14px', fontFamily: 'var(--font-mono)', fontWeight: 700, color: p.high_risk ? 'var(--sev-high-text)' : 'var(--text-primary)', fontSize: 13 }}>
-                                    {p.port}
-                                </td>
-                                <td style={{ padding: '9px 14px', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                                    {p.protocol}
-                                </td>
-                                <td style={{ padding: '9px 14px', color: 'var(--text-secondary)' }}>
-                                    {p.service || '—'}
-                                </td>
-                                <td style={{ padding: '9px 14px', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}>
-                                    {p.ip || '—'}
-                                </td>
-                                <td style={{ padding: '9px 14px' }}>
-                                    {p.high_risk ? (
-                                        <span style={{ fontSize: 8, padding: '2px 6px', borderRadius: 'var(--radius-sm)', color: 'var(--sev-high-text)', backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', fontWeight: 700, letterSpacing: '0.06em' }}>
-                                            HIGH RISK
-                                        </span>
-                                    ) : (
-                                        <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>—</span>
-                                    )}
-                                </td>
-                                <td style={{ padding: '9px 14px', fontSize: 11, color: 'var(--text-muted)' }}>
-                                    {timeAgo(p.first_seen)}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 2, maxHeight: 360, overflowY: 'auto' }}>
+                {visible.map(p => (
+                    <li key={p.port} className={rowClass}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13, color: p.high_risk ? 'var(--sev-high-text)' : 'var(--text-primary)' }}>
+                                {p.port}
+                            </span>
+                            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                                {safeText(p.protocol, 12)}
+                            </span>
+                            <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {safeText(p.service, 60) || '—'}
+                            </span>
+                            {p.high_risk && (
+                                <span style={{ fontSize: 8, padding: '2px 6px', borderRadius: 'var(--radius-sm)', color: 'var(--sev-high-text)', backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', fontWeight: 700, letterSpacing: '0.06em', flexShrink: 0 }}>
+                                    HIGH RISK
+                                </span>
+                            )}
+                        </div>
+                        <div style={{ display: 'flex', gap: 10, marginTop: 2, fontSize: 11, color: 'var(--text-muted)', flexWrap: 'wrap' }}>
+                            <span style={{ fontFamily: 'var(--font-mono)' }}>{safeText(p.ip, 45) || '—'}</span>
+                            <span>{timeAgo(p.first_seen)}</span>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+
             {ports.length > 20 && (
-                <div style={{ padding: '8px 16px', borderTop: '1px solid var(--border-subtle)', textAlign: 'center' }}>
-                    <button
-                        onClick={() => setShowAll(s => !s)}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 11, color: 'var(--accent-primary)', fontFamily: 'var(--font-sans)', fontWeight: 600 }}>
+                <div style={{ paddingTop: 8, textAlign: 'center' }}>
+                    <button type="button" onClick={() => setShowAll(s => !s)} style={linkBtn}>
                         {showAll ? `Show fewer` : `Show all ${ports.length} ports`}
                     </button>
                 </div>
             )}
-        </div>
+        </section>
     );
 }
 
-// ── Subdomains panel ──────────────────────────────────────────────────────────
+// ── Subdomains column ─────────────────────────────────────────────────────────
+
+const SUBDOMAIN_PREVIEW = 5;
 
 function SubdomainsPanel({ subdomains }: { subdomains: IntelSubdomain[] }) {
     const [showAll, setShowAll] = useState(false);
-    const visible = showAll ? subdomains : subdomains.slice(0, 15);
+    const visible = showAll ? subdomains : subdomains.slice(0, SUBDOMAIN_PREVIEW);
 
     return (
-        <div style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Globe size={12} color="var(--accent-primary)" />
-                    <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-primary)' }}>Subdomains</span>
-                    <span style={{ fontSize: 9, padding: '1px 6px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--accent-primary-muted)', color: 'var(--accent-primary)', border: '1px solid var(--accent-primary)' }}>
-                        {subdomains.length}
-                    </span>
-                </div>
-                {subdomains.length > 1 && (
+        <section aria-label="Subdomains" className={columnClass(true)}>
+            <ColumnHead
+                title="Subdomains" count={subdomains.length}
+                action={subdomains.length > 1 ? (
                     <Link
                         href={`/dashboard/scans/new?targets=${encodeURIComponent(subdomains.map(s => s.host).join(','))}`}
-                        style={{ fontSize: 11, color: 'var(--accent-primary)', textDecoration: 'none', fontWeight: 600 }}
-                        onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '0.7')}
-                        onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}>
+                        className="transition-opacity hover:opacity-70 whitespace-nowrap"
+                        style={{ fontSize: 11, color: 'var(--accent-primary)', textDecoration: 'none', fontWeight: 600 }}>
                         Bulk scan →
                     </Link>
-                )}
-            </div>
+                ) : undefined}
+            />
 
             {subdomains.length === 0 ? (
-                <div style={{ padding: '24px', textAlign: 'center' }}>
-                    <Globe size={24} color="var(--border-strong)" style={{ display: 'block', margin: '0 auto 8px' }} />
-                    <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>No subdomains discovered. Run subfinder to enumerate subdomains.</p>
-                </div>
+                <EmptyColumn
+                    icon={<Globe size={24} />}
+                    title="No subdomains discovered"
+                    hint={<>Run <CodeChip>subfinder</CodeChip> to enumerate subdomains.</>}
+                />
             ) : (
                 <>
-                    <div>
-                        {visible.map((s, i) => (
-                            <div key={s.host}
-                                style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 16px', borderBottom: i < visible.length - 1 ? '1px solid var(--border-subtle)' : 'none', transition: 'background 0.1s' }}
-                                onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--bg-elevated)')}
-                                onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}>
-                                <Globe size={10} color="var(--text-faint)" style={{ flexShrink: 0 }} />
-                                <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                    {s.host}
-                                </span>
-                                <ToolPill name="subfinder" />
-                                <span style={{ fontSize: 10, color: 'var(--text-muted)', flexShrink: 0 }}>{timeAgo(s.first_seen)}</span>
-                                <Link href={`/dashboard/scans/new?target=${encodeURIComponent(s.host)}`}
-                                    style={{ fontSize: 10, color: 'var(--text-muted)', textDecoration: 'none', flexShrink: 0 }}
-                                    onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--accent-primary)')}
-                                    onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'var(--text-muted)')}>
-                                    scan
-                                </Link>
-                            </div>
+                    <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 2, maxHeight: 360, overflowY: 'auto' }}>
+                        {visible.map(s => (
+                            <li key={s.host} className={rowClass}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                                    <Globe size={10} color="var(--text-faint)" style={{ flexShrink: 0 }} aria-hidden="true" />
+                                    <span title={safeText(s.host)} style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                        {safeText(s.host)}
+                                    </span>
+                                    <Link href={`/dashboard/scans/new?target=${encodeURIComponent(s.host)}`}
+                                        aria-label={`Scan ${safeText(s.host)}`}
+                                        className="transition-colors text-[var(--text-muted)] hover:text-[var(--accent-primary)]"
+                                        style={{ fontSize: 10, textDecoration: 'none', flexShrink: 0 }}>
+                                        scan
+                                    </Link>
+                                </div>
+                                <div style={{ marginTop: 2, paddingLeft: 18, fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    subfinder · {timeAgo(s.first_seen)}
+                                </div>
+                            </li>
                         ))}
-                    </div>
-                    {subdomains.length > 15 && (
-                        <div style={{ padding: '8px 16px', borderTop: '1px solid var(--border-subtle)', textAlign: 'center' }}>
-                            <button
-                                onClick={() => setShowAll(s => !s)}
-                                style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 11, color: 'var(--accent-primary)', fontFamily: 'var(--font-sans)', fontWeight: 600 }}>
+                    </ul>
+                    {subdomains.length > SUBDOMAIN_PREVIEW && (
+                        <div style={{ paddingTop: 8, textAlign: 'center' }}>
+                            <button type="button" onClick={() => setShowAll(v => !v)} style={linkBtn}>
                                 {showAll ? 'Show fewer' : `Show all ${subdomains.length} subdomains`}
                             </button>
                         </div>
                     )}
                 </>
             )}
-        </div>
+        </section>
     );
 }
 
@@ -255,7 +232,7 @@ interface Props {
 
 export function AssetExposurePanel({ intelligence }: Props) {
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'contents' }}>
             <ExposureBanner intel={intelligence} />
             <PortsPanel ports={intelligence.open_ports} />
             <SubdomainsPanel subdomains={intelligence.subdomains} />

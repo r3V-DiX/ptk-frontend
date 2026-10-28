@@ -1,10 +1,12 @@
 'use client';
 // src/app/dashboard/targets/[id]/page.tsx
-// Asset Intelligence Platform — Sprint 6.0
-// Extends the existing target detail page with intelligence tabs.
-// All existing tabs (overview, findings, scans, surface, subdomains) are preserved unchanged.
+// Target Details. Standalone targets have 7 tabs:
+//   Overview · Findings · Attack Surface · Scans & Timeline · Intelligence · Auth & Roles · Ownership
+// Risk and AI Summary live inside Intelligence; Timeline lives under Scans. The old keys
+// (risk, ai-summary, timeline) still resolve via resolveTab() so deep links keep working.
+// One AssetIntelligenceProvider shares the /intelligence profile and AI Summary across tabs.
 
-import React, { useEffect, useState, useCallback, Suspense } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
@@ -18,18 +20,13 @@ import { TargetHeader, TargetBreadcrumb } from '@/features/targets/components/Ta
 import { OverviewTab }      from '@/features/targets/components/OverviewTab';
 import { SubdomainsTab }    from '@/features/targets/components/SubdomainsTab';
 import { FindingsTab }      from '@/features/targets/components/FindingsTab';
-import { ScansTab }         from '@/features/targets/components/ScansTab';
+import { ScansTimelineTab } from '@/features/targets/components/ScansTimelineTab';
 import { AttackSurfaceTab } from '@/features/targets/components/AttackSurfaceTab';
 import { TargetCredentialsTab } from '@/features/targets/components/TargetCredentialsTab';
 import { OwnershipVerificationPanel } from '@/features/targets/components/OwnershipVerificationPanel';
-import {
-    AssetIntelligenceTab,
-    AssetRiskPanel,
-    AssetTimelineTab,
-    AssetAISummaryPanel,
-    useAssetIntelligence,
-} from '@/features/targets/intelligence';
-import type { Tab, TabDef } from '@/features/targets/components/TargetHeader';
+import { AssetIntelligenceTab, AssetIntelligenceProvider } from '@/features/targets/intelligence';
+import { getTabKeys, resolveTab } from '@/features/targets/components/target-tabs';
+import type { Tab, TabDef, VisibleTab } from '@/features/targets/components/TargetHeader';
 
 interface TargetDetail {
     id: string;
@@ -81,28 +78,6 @@ interface TargetScan {
     progress: { percent: number };
 }
 
-// ── Thin wrapper: passes intel data to AssetTimelineTab ───────────────────────
-function IntelTimelineTabWrapper({ targetId }: { targetId: string }) {
-    const { data, loading } = useAssetIntelligence(targetId);
-    if (loading || !data) return (
-        <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
-            Loading timeline…
-        </div>
-    );
-    return <AssetTimelineTab intel={data} />;
-}
-
-// ── Thin wrapper: passes risk data to AssetRiskPanel ─────────────────────────
-function IntelRiskTabWrapper({ targetId }: { targetId: string }) {
-    const { data, loading } = useAssetIntelligence(targetId);
-    if (loading || !data) return (
-        <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
-            Loading risk intelligence…
-        </div>
-    );
-    return <AssetRiskPanel risk={data.risk} />;
-}
-
 function TargetDetailPageContent() {
     const params       = useParams();
     const router       = useRouter();
@@ -115,7 +90,8 @@ function TargetDetailPageContent() {
     const [scansLoading, setScansLoading] = useState(true);
     const [scansError,   setScansError]   = useState(false);
     const [error,        setError]        = useState('');
-    const [tab,          setTab]          = useState<Tab>((searchParams.get('tab') as Tab) || 'overview');
+    // Raw requested tab (URL param / in-page links). Resolved against the target type at render.
+    const [requestedTab, setTab]        = useState<Tab | string>(searchParams.get('tab') || 'overview');
     const [deleteConfirm, setDeleteConfirm] = useState(false);
     const [deleting,     setDeleting]    = useState(false);
     const [deleteError,  setDeleteError] = useState('');
@@ -192,29 +168,19 @@ function TargetDetailPageContent() {
     const stats   = target.stats;
     const isGroup = target.is_group;
 
-    const TABS: TabDef[] = isGroup
-        ? [
-            { key: 'overview',      label: 'Overview'      },
-            { key: 'subdomains',    label: 'Subdomains',    badge: stats?.child_count    },
-            { key: 'findings',      label: 'Findings',      badge: stats?.open_findings  },
-            { key: 'surface',       label: 'Attack Surface' },
-            { key: 'intelligence',  label: 'Intelligence'   },
-            { key: 'risk',          label: 'Risk'           },
-            { key: 'timeline',      label: 'Timeline'       },
-            { key: 'ai-summary',    label: 'AI Summary'     },
-        ]
-        : [
-            { key: 'overview',      label: 'Overview'      },
-            { key: 'findings',      label: 'Findings',      badge: stats?.open_findings  },
-            { key: 'scans',         label: 'Scans',         badge: stats?.total_scans    },
-            { key: 'surface',       label: 'Attack Surface' },
-            { key: 'credentials',   label: 'Auth & Roles',  badge: credsCount            },
-            { key: 'intelligence',  label: 'Intelligence'   },
-            { key: 'risk',          label: 'Risk'           },
-            { key: 'timeline',      label: 'Timeline'       },
-            { key: 'ai-summary',    label: 'AI Summary'     },
-            { key: 'verification',  label: 'Ownership'      },
-        ];
+    const { tab, section: intelSection } = resolveTab(requestedTab, isGroup);
+
+    const TAB_META: Record<VisibleTab, { label: string; badge?: number }> = {
+        overview:     { label: 'Overview' },
+        subdomains:   { label: 'Subdomains',      badge: stats?.child_count },
+        findings:     { label: 'Findings',        badge: stats?.open_findings },
+        surface:      { label: 'Attack Surface' },
+        scans:        { label: 'Scans & Timeline', badge: stats?.total_scans },
+        intelligence: { label: 'Intelligence' },
+        credentials:  { label: 'Auth & Roles',    badge: credsCount },
+        verification: { label: 'Ownership' },
+    };
+    const TABS: TabDef[] = getTabKeys(isGroup).map(key => ({ key, ...TAB_META[key] }));
 
     return (
         <div className="w-full px-4 sm:px-6 lg:px-8 py-5 pb-16 flex flex-col gap-4 font-sans animate-fadeIn">
@@ -244,34 +210,52 @@ function TargetDetailPageContent() {
                 />
             </div>
 
-            {/* Tab content */}
-            <div key={tab} style={enterIn('fade-in', 200, 30)}>
-                {tab === 'overview' && (
-                    <OverviewTab
-                        target={{ ...target, id: targetId }}
-                        scans={scans}
-                        onScanLaunched={() => setScanModalOpen(true)}
-                        onViewAllScans={() => setTab('scans')}
-                        onViewFindings={() => setTab('findings')}
-                    />
-                )}
-                {tab === 'subdomains'  && <SubdomainsTab target={target} />}
-                {tab === 'findings'    && <FindingsTab targetId={targetId} />}
-                {tab === 'scans'       && <ScansTab scans={scans} loading={scansLoading} error={scansError} onRetry={refreshScans} />}
-                {tab === 'surface'     && <AttackSurfaceTab targetId={targetId} />}
-                {tab === 'credentials' && <TargetCredentialsTab targetId={targetId} targetHost={target.host} onCountChange={setCredsCount} />}
-                {tab === 'intelligence' && <AssetIntelligenceTab targetId={targetId} />}
-                {tab === 'risk'        && <IntelRiskTabWrapper targetId={targetId} />}
-                {tab === 'timeline'    && <IntelTimelineTabWrapper targetId={targetId} />}
-                {tab === 'ai-summary'  && <AssetAISummaryPanel targetId={targetId} />}
-                {tab === 'verification' && (
-                    <OwnershipVerificationPanel
-                        targetId={targetId}
-                        targetHost={target.host}
-                        onVerified={() => setTarget(prev => prev ? { ...prev, is_verified: true, verified_at: new Date().toISOString() } : prev)}
-                    />
-                )}
-            </div>
+            {/* Tab content — one provider shares /intelligence + AI Summary across tabs */}
+            <AssetIntelligenceProvider key={targetId} targetId={targetId}>
+                <div key={tab} style={enterIn('fade-in', 200, 30)}>
+                    {tab === 'overview' && (
+                        <OverviewTab
+                            target={{ ...target, id: targetId }}
+                            scans={scans}
+                            onScanLaunched={() => setScanModalOpen(true)}
+                            scansLoading={scansLoading}
+                            scansError={scansError}
+                            onRetryScans={refreshScans}
+                            onViewAllScans={() => setTab('scans')}
+                            onViewFindings={() => setTab('findings')}
+                            onNavigate={setTab}
+                        />
+                    )}
+                    {tab === 'subdomains'  && <SubdomainsTab target={target} />}
+                    {tab === 'findings'    && <FindingsTab targetId={targetId} />}
+                    {tab === 'scans'       && (
+                        <ScansTimelineTab
+                            targetId={targetId}
+                            scans={scans}
+                            loading={scansLoading}
+                            error={scansError}
+                            onRetry={refreshScans}
+                        />
+                    )}
+                    {tab === 'surface'     && <AttackSurfaceTab targetId={targetId} isGroup={isGroup} />}
+                    {tab === 'credentials' && <TargetCredentialsTab targetId={targetId} targetHost={target.host} onCountChange={setCredsCount} />}
+                    {tab === 'intelligence' && (
+                        <AssetIntelligenceTab
+                            targetId={targetId}
+                            focusSection={intelSection}
+                            onViewFindings={() => setTab('findings')}
+                            onViewScans={() => setTab('scans')}
+                        />
+                    )}
+                    {tab === 'verification' && (
+                        <OwnershipVerificationPanel
+                            targetId={targetId}
+                            targetHost={target.host}
+                            onVerified={() => setTarget(prev => prev ? { ...prev, is_verified: true, verified_at: new Date().toISOString() } : prev)}
+                        />
+                    )}
+                </div>
+            </AssetIntelligenceProvider>
 
             {/* Edit modal */}
             {editOpen && target && (
