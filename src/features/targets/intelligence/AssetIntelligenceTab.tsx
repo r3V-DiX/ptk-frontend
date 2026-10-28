@@ -1,9 +1,10 @@
 'use client';
 // AssetIntelligenceTab.tsx — Sprint 6.1: Enterprise Intelligence Hub
-// Three stacked surfaces (presentation only — data comes from the shared useAssetIntelligence):
+// Stacked surfaces (presentation only — data comes from the shared useAssetIntelligence):
 //   1. KPI strip + findings by severity + remediation
-//   2. Attack surface: Technologies | Open Ports | Subdomains in one card
-//   3. AI briefing | Relationships & recent scans
+//   2. AI briefing: one compact card with a single action
+//   3. Attack surface: Technologies | Open Ports | Subdomains in one card
+//   4. Relationships & recent scans
 // Risk and AI Summary used to be standalone tabs; they are sections here (#intel-risk, #intel-ai-summary).
 // The full, filterable findings list lives in the Findings tab only.
 // All sub-panels are extracted components for reuse and 350-line compliance.
@@ -75,7 +76,7 @@ function IntelligenceEmpty() {
             <Shield size={36} color="var(--border-strong)" style={{ display: 'block', margin: '0 auto 14px' }} />
             <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-secondary)', margin: '0 0 8px' }}>No intelligence data yet</p>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0, maxWidth: 340, marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.6 }}>
-                Run a scan to start building the intelligence profile. Use nmap for ports · httpx or whatweb for technologies · subfinder for subdomains.
+                Run a scan to build this profile.
             </p>
         </div>
     );
@@ -92,7 +93,8 @@ export interface AssetIntelligenceTabProps {
     targetId: string;
     /** Section to scroll to once data has loaded (set when a legacy Risk / AI Summary link is followed). */
     focusSection?: IntelligenceSection | null;
-    onViewFindings?: () => void;
+    /** Opens the Findings tab, optionally pre-filtered to a severity. */
+    onViewFindings?: (severity?: string) => void;
     /** Opens the Scans & Timeline tab (used by Relationships' "View all scans →"). */
     onViewScans?: () => void;
 }
@@ -139,7 +141,7 @@ export function AssetIntelligenceTab({ targetId, focusSection = null, onViewFind
         );
     }
 
-    // Mirrors the panel's own render condition so the AI card can take the full row when it renders nothing.
+    // Mirrors the panel's own render condition so no empty gap is left when it renders nothing.
     const showRelationships =
         !!relationships.parent ||
         relationships.children.length > 0 ||
@@ -159,26 +161,26 @@ export function AssetIntelligenceTab({ targetId, focusSection = null, onViewFind
                 </div>
             </section>
 
-            {/* ── 2. Attack surface: Technologies | Open Ports | Subdomains ── */}
-            <section aria-label="Attack surface" className={SURFACE} style={staggerIn(1, 'slide-up', 70)}>
+            {/* ── 2. AI briefing (compact) ── */}
+            <div style={staggerIn(1, 'slide-up', 70)}>{aiSection}</div>
+
+            {/* ── 3. Attack surface: Technologies | Open Ports | Subdomains ── */}
+            <section aria-label="Attack surface" className={SURFACE} style={staggerIn(2, 'slide-up', 70)}>
                 <h2 className="m-0 px-7 pt-6 pb-2 text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
                     Attack surface
                 </h2>
-                <div className="grid grid-cols-1 lg:grid-cols-3 px-3.5 pb-3.5">
-                    <AssetTechPanel techs={intelligence.tech_stack} />
-                    <AssetExposurePanel intelligence={intelligence} />
+                <div className="grid grid-cols-1 lg:grid-cols-3 px-3.5 pb-2">
+                    <AssetTechPanel techs={intelligence.tech_stack} toolsUsed={data.tools_used} />
+                    <AssetExposurePanel intelligence={intelligence} toolsUsed={data.tools_used} />
                 </div>
             </section>
 
-            {/* ── 3. AI briefing | Relationships ── */}
-            <div className={`grid items-start ${showRelationships ? 'lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]' : ''}`} style={{ gap: GAP }}>
-                <div style={staggerIn(2, 'slide-up', 70)}>{aiSection}</div>
-                {showRelationships && (
-                    <div style={staggerIn(3, 'slide-up', 70)}>
-                        <AssetRelationshipsPanel intel={data} onViewAllScans={onViewScans} />
-                    </div>
-                )}
-            </div>
+            {/* ── 4. Relationships & recent scans ── */}
+            {showRelationships && (
+                <div style={staggerIn(3, 'slide-up', 70)}>
+                    <AssetRelationshipsPanel intel={data} onViewAllScans={onViewScans} />
+                </div>
+            )}
         </div>
     );
 }

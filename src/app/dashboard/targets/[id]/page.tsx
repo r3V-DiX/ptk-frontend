@@ -97,6 +97,8 @@ function TargetDetailPageContent() {
     const [deleteError,  setDeleteError] = useState('');
     const [editOpen,     setEditOpen]    = useState(false);
     const [scanModalOpen, setScanModalOpen] = useState(false);
+    // Severity to pre-select when the Findings tab is opened from an Intelligence severity pill.
+    const [findingsSeverity, setFindingsSeverity] = useState('');
     const [credsCount,   setCredsCount]   = useState<number | undefined>(undefined);
 
     useSetBreadcrumb(targetId, target?.host);
@@ -203,7 +205,7 @@ function TargetDetailPageContent() {
                     target={target}
                     tabs={TABS}
                     activeTab={tab}
-                    onTabChange={setTab}
+                    onTabChange={t => { setFindingsSeverity(''); setTab(t); }}
                     onDeleteClick={() => setDeleteConfirm(true)}
                     onEditClick={() => setEditOpen(true)}
                     onPresetSaved={(preset) => setTarget(prev => prev ? { ...prev, default_preset: preset } : prev)}
@@ -222,12 +224,12 @@ function TargetDetailPageContent() {
                             scansError={scansError}
                             onRetryScans={refreshScans}
                             onViewAllScans={() => setTab('scans')}
-                            onViewFindings={() => setTab('findings')}
+                            onViewFindings={() => { setFindingsSeverity(''); setTab('findings'); }}
                             onNavigate={setTab}
                         />
                     )}
                     {tab === 'subdomains'  && <SubdomainsTab target={target} />}
-                    {tab === 'findings'    && <FindingsTab targetId={targetId} />}
+                    {tab === 'findings'    && <FindingsTab targetId={targetId} initialSeverity={findingsSeverity} />}
                     {tab === 'scans'       && (
                         <ScansTimelineTab
                             targetId={targetId}
@@ -243,7 +245,7 @@ function TargetDetailPageContent() {
                         <AssetIntelligenceTab
                             targetId={targetId}
                             focusSection={intelSection}
-                            onViewFindings={() => setTab('findings')}
+                            onViewFindings={(severity) => { setFindingsSeverity(severity ?? ''); setTab('findings'); }}
                             onViewScans={() => setTab('scans')}
                         />
                     )}

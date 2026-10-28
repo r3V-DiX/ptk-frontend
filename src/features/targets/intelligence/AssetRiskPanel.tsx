@@ -4,8 +4,8 @@
 //   left  = open findings by severity (stacked bar + severity pills + helper text)
 //   right = "Remediation": score trend chart, Open/Fixed/Accepted/Fix-rate counts, progress
 //
-// Severity pills are interactive when `onSeverityFilter` (filter) or `onViewFindings` (navigate to the
-// Findings tab) is supplied; the Findings tab has no severity pre-filter, so navigation is unfiltered.
+// Severity pills are interactive when `onSeverityFilter` (in-place filter) or `onViewFindings` is supplied;
+// the latter opens the Findings tab pre-filtered to that severity.
 
 import React from 'react';
 import { TrendingUp, TrendingDown, Minus, ChevronRight, ArrowRight } from 'lucide-react';
@@ -35,7 +35,7 @@ function TrendChart({ history }: { history: { score: number; recorded_at: string
     if (history.length < 2) {
         return (
             <div className="flex items-center justify-center gap-2 rounded-[14px] border border-dashed border-[var(--border-default)] text-[12.5px] text-[var(--text-muted)]"
-                style={{ height: CHART_H }}>
+                style={{ height: 52 }}>
                 <TrendingUp size={14} aria-hidden="true" />
                 No score history yet
             </div>
@@ -107,14 +107,17 @@ const SEV_LABEL: Record<string, string> = {
 
 const sevColor = (sev: string) => `var(--sev-${sev}-text)`;
 
-function SeverityPill({ sev, count, active, onClick }: { sev: string; count: number; active: boolean; onClick?: () => void }) {
+function SeverityPill({ sev, count, total, active, grown, index, onClick }: {
+    sev: string; count: number; total: number; active: boolean; grown: boolean; index: number; onClick?: () => void;
+}) {
     const label = SEV_LABEL[sev];
     const isZero = count === 0;
-    const className = `group inline-flex items-center gap-2.5 px-3.5 py-[9px] rounded-full border text-[13px] font-medium select-none transition-all bg-[var(--bg-elevated)] border-transparent ${
+    const pct = total > 0 ? (count / total) * 100 : 0;
+    const className = `group flex-1 min-h-[40px] w-full flex items-center gap-3 px-4 rounded-full border text-[13px] font-medium text-left select-none transition-all bg-[var(--bg-elevated)] border-transparent ${
         isZero ? 'opacity-50' : ''
     } ${
         onClick
-            ? 'cursor-pointer hover:opacity-100 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:bg-[color-mix(in_srgb,var(--c)_14%,var(--bg-card))] hover:shadow-sm'
+            ? 'cursor-pointer hover:opacity-100 hover:-translate-y-px motion-reduce:hover:translate-y-0 hover:bg-[color-mix(in_srgb,var(--c)_14%,var(--bg-card))] hover:shadow-sm'
             : ''
     }`;
     const style = {
@@ -125,33 +128,38 @@ function SeverityPill({ sev, count, active, onClick }: { sev: string; count: num
     const body = (
         <>
             <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: '50%', backgroundColor: sevColor(sev), flexShrink: 0 }} />
-            <span className="text-[var(--text-primary)]">{label}</span>
-            <b className="font-mono font-semibold tabular-nums" style={{ color: isZero ? 'var(--text-muted)' : 'var(--text-primary)' }}>{count}</b>
+            <span className="w-[96px] shrink-0 text-[var(--text-primary)]">{label}</span>
+            <span aria-hidden="true" className="flex-1 h-1.5 rounded-full overflow-hidden bg-[var(--border-default)]">
+                <span className="block h-full rounded-full"
+                    style={{
+                        width: grown ? `${pct}%` : '0%',
+                        backgroundColor: sevColor(sev),
+                        transition: `width 0.9s ${EASE} ${0.4 + index * 0.08}s`,
+                    }} />
+            </span>
+            <b className="w-9 shrink-0 text-right font-mono font-semibold tabular-nums" style={{ color: isZero ? 'var(--text-muted)' : 'var(--text-primary)' }}>{count}</b>
             {onClick && (
                 <ChevronRight size={13} aria-hidden="true"
-                    className="-ml-0.5 text-[var(--text-faint)] transition-transform group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0 group-hover:text-[var(--text-primary)]" />
+                    className="shrink-0 -ml-1 text-[var(--text-faint)] transition-transform group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0 group-hover:text-[var(--text-primary)]" />
             )}
         </>
     );
 
-    if (!onClick) return <span className={className} style={style}>{body}</span>;
+    if (!onClick) return <div className={className} style={style}>{body}</div>;
 
     return (
         <button type="button" onClick={onClick} aria-pressed={active} className={className} style={style}
-            title={isZero ? `0 ${label} findings` : `${count} ${label} findings`}>
+            title={`View ${count} ${label} ${count === 1 ? 'finding' : 'findings'}`}>
             {body}
         </button>
     );
 }
 
 function SeveritySection({ risk, severityFilter, onSeverityFilter, onViewFindings, grown }: {
-    risk: AssetRisk; severityFilter?: string; onSeverityFilter?: (sev: string) => void; onViewFindings?: () => void; grown: boolean;
+    risk: AssetRisk; severityFilter?: string; onSeverityFilter?: (sev: string) => void; onViewFindings?: (severity?: string) => void; grown: boolean;
 }) {
     const counts = SEV_ORDER.map(sev => ({ sev, count: risk.open_by_severity[sev] ?? 0 }));
-    const present = counts.filter(c => c.count > 0);
-    const summary = present.length
-        ? present.map(c => `${c.count} ${SEV_LABEL[c.sev].toLowerCase()}`).join(', ')
-        : 'no open findings';
+    const sum = counts.reduce((n, c) => n + c.count, 0);
 
     return (
         <section aria-label="Open findings by severity" className="min-w-0 flex flex-col">
@@ -159,36 +167,15 @@ function SeveritySection({ risk, severityFilter, onSeverityFilter, onViewFinding
                 <h3 className={SECTION_TITLE}>Findings by severity</h3>
             </div>
 
-            <div role="img" aria-label={`Open findings by severity: ${summary}`}
-                className="flex gap-1 mb-6" style={{ height: 14 }}>
-                {present.length === 0
-                    ? <span className="flex-1 rounded-full bg-[var(--bg-elevated)]" />
-                    : present.map((c, i) => (
-                        <span key={c.sev} title={`${c.count} ${SEV_LABEL[c.sev]}`}
-                            className="rounded-full"
-                            style={{
-                                flex: `${c.count} 1 0`,
-                                minWidth: 14,
-                                backgroundColor: sevColor(c.sev),
-                                transformOrigin: 'left',
-                                transform: grown ? 'scaleX(1)' : 'scaleX(0)',
-                                transition: `transform 0.9s ${EASE} ${0.35 + i * 0.09}s`,
-                            }} />
-                    ))}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-                {counts.map(({ sev, count }) => {
+            <div className="flex flex-col gap-2 flex-1">
+                {counts.map(({ sev, count }, i) => {
                     const onClick = onSeverityFilter
                         ? () => onSeverityFilter(severityFilter === sev ? 'all' : sev)
-                        : onViewFindings;
-                    return <SeverityPill key={sev} sev={sev} count={count} active={severityFilter === sev} onClick={onClick} />;
+                        : onViewFindings ? () => onViewFindings(sev) : undefined;
+                    return <SeverityPill key={sev} sev={sev} count={count} total={sum} active={severityFilter === sev} grown={grown} index={i} onClick={onClick} />;
                 })}
             </div>
 
-            <p className="mt-auto pt-5 mb-0 text-[13px] text-[var(--text-muted)]">
-                {risk.open_findings} open of {risk.total_findings} · triage in the Findings tab
-            </p>
         </section>
     );
 }
@@ -200,7 +187,7 @@ interface Props {
     severityFilter?: string;
     onSeverityFilter?: (sev: string) => void;
     /** Navigates to the Findings tab (header pill + severity pills when no filter handler is given). */
-    onViewFindings?: () => void;
+    onViewFindings?: (severity?: string) => void;
 }
 
 export function AssetRiskPanel({ risk, severityFilter, onSeverityFilter, onViewFindings }: Props) {
@@ -230,7 +217,7 @@ export function AssetRiskPanel({ risk, severityFilter, onSeverityFilter, onViewF
                 <div className="flex items-center justify-between gap-3 mb-[18px] min-h-[34px]">
                     <h3 className={SECTION_TITLE}>Remediation</h3>
                     {onViewFindings && (
-                        <button type="button" onClick={onViewFindings}
+                        <button type="button" onClick={() => onViewFindings()}
                             className="group inline-flex items-center gap-1.5 h-[34px] px-3.5 rounded-full text-[13px] font-semibold cursor-pointer whitespace-nowrap transition-all bg-[var(--accent-subtle)] text-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-white hover:-translate-y-px motion-reduce:hover:translate-y-0"
                             style={{ border: 'none', fontFamily: 'var(--font-sans)' }}>
                             View all findings
@@ -279,7 +266,7 @@ export function AssetRiskPanel({ risk, severityFilter, onSeverityFilter, onViewF
                             }} />
                         </div>
                         <span className="font-mono tabular-nums shrink-0" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-muted)' }}>
-                            {risk.fixed_findings}/{risk.total_findings} fixed
+                            {risk.fixed_findings}/{risk.total_findings}
                         </span>
                     </div>
                 )}

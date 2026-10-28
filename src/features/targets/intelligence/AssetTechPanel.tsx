@@ -6,8 +6,9 @@
 import React, { useMemo, useState } from 'react';
 import { Code2, ChevronDown, ChevronRight } from 'lucide-react';
 import ToolPill from '@/components/ui/ToolPill';
-import { ColumnHead, CodeChip, EmptyColumn, columnClass } from './AttackSurfaceParts';
+import { ColumnHead, EmptyByScan, columnClass } from './AttackSurfaceParts';
 import { safeText } from './safe-text';
+import { staggerIn } from '@/lib/animations';
 import type { IntelTech } from './types';
 
 // ── Category metadata ─────────────────────────────────────────────────────────
@@ -101,23 +102,19 @@ function CategoryRow({ cat, items }: { cat: string; items: IntelTech[] }) {
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 
-function TechEmptyState() {
-    return (
-        <EmptyColumn
-            icon={<Code2 size={24} />}
-            title="No technologies detected"
-            hint={<>Run <CodeChip>httpx</CodeChip> or <CodeChip>whatweb</CodeChip> to fingerprint the technology stack.</>}
-        />
-    );
+function TechEmptyState({ toolsUsed }: { toolsUsed?: string[] }) {
+    return <EmptyByScan icon={<Code2 size={24} />} noun="technologies" tools={['httpx', 'whatweb']} toolsUsed={toolsUsed} />;
 }
 
 // ── Main export ───────────────────────────────────────────────────────────────
 
 interface Props {
     techs: IntelTech[];
+    /** Tools seen in the recent scans — lets the empty state say "ran, found nothing" vs "not scanned yet". */
+    toolsUsed?: string[];
 }
 
-export function AssetTechPanel({ techs }: Props) {
+export function AssetTechPanel({ techs, toolsUsed }: Props) {
     const grouped = useMemo(() => {
         const map: Record<string, IntelTech[]> = {};
         for (const t of techs) {
@@ -133,10 +130,12 @@ export function AssetTechPanel({ techs }: Props) {
             <ColumnHead title="Technology fingerprint" count={techs.length} countLabel={`${techs.length} detected`} />
 
             {techs.length === 0
-                ? <TechEmptyState />
+                ? <TechEmptyState toolsUsed={toolsUsed} />
                 : <div className="flex flex-col">
-                    {grouped.map(([cat, items]) => (
-                        <CategoryRow key={cat} cat={cat} items={items} />
+                    {grouped.map(([cat, items], i) => (
+                        <div key={cat} style={staggerIn(i, 'slide-up', 60)}>
+                            <CategoryRow cat={cat} items={items} />
+                        </div>
                     ))}
                 </div>
             }

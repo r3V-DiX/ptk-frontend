@@ -1,14 +1,17 @@
 'use client';
 // src/features/targets/components/TargetHeader.tsx
 
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Pencil, Trash2 } from 'lucide-react';
+import {
+    Pencil, Trash2, LayoutDashboard, ShieldAlert, Globe, Activity, Sparkles, KeyRound, ShieldCheck, Network, Clock, Radar,
+} from 'lucide-react';
 import { ScanButton } from '@/app/dashboard/targets/[id]/ScanButton';
 import StatusBadge from '@/components/ui/StatusBadge';
 import TagPill from '@/components/ui/TagPill';
 import TypeBadge from '@/components/targets/TypeBadge';
 import { timeAgo } from '@/lib/utils/time';
+import { useCountUp } from '@/features/targets/intelligence/useIntelMotion';
 import type { Tab, VisibleTab } from './target-tabs';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
@@ -19,11 +22,11 @@ const card = (extra?: React.CSSProperties): React.CSSProperties => ({
 });
 
 function scoreToGrade(score: number): { grade: string; color: string; bg: string } {
-    if (score >= 85) return { grade: 'A', color: '#22C55E', bg: 'rgba(34,197,94,0.10)' };
-    if (score >= 65) return { grade: 'B', color: '#3B82F6', bg: 'rgba(59,130,246,0.10)' };
-    if (score >= 45) return { grade: 'C', color: '#F59E0B', bg: 'rgba(245,158,11,0.10)' };
-    if (score >= 20) return { grade: 'D', color: '#EA580C', bg: 'rgba(234,88,12,0.10)' };
-    return { grade: 'F', color: '#DC2626', bg: 'rgba(220,38,38,0.10)' };
+    if (score >= 85) return { grade: 'A', color: 'var(--status-success)',    bg: 'var(--bg-elevated)' };
+    if (score >= 65) return { grade: 'B', color: 'var(--sev-low-text)',      bg: 'var(--bg-elevated)' };
+    if (score >= 45) return { grade: 'C', color: 'var(--sev-medium-text)',   bg: 'var(--bg-elevated)' };
+    if (score >= 20) return { grade: 'D', color: 'var(--sev-high-text)',     bg: 'var(--bg-elevated)' };
+    return { grade: 'F', color: 'var(--sev-critical-text)', bg: 'var(--bg-elevated)' };
 }
 
 export type { Tab, VisibleTab };
@@ -103,8 +106,50 @@ function ScoreSparkline({ data, color }: { data: { score: number; recorded_at: s
     );
 }
 
-// PATCH — src/features/targets/components/TargetHeader.tsx
-// Replace the entire TargetHeader function (not the file, just the component)
+// ─── Score ring ───────────────────────────────────────────────────────────────
+
+const GRADE_LABEL: Record<string, string> = {
+    A: 'Secure', B: 'Moderate risk', C: 'High risk', D: 'Critical risk', F: 'Severe',
+};
+
+/** "Score 100/100 · Secure" — neutral chip, status shown by a small colour dot. */
+function ScorePill({ grade, score, color }: { grade: string; score: number | null; color: string }) {
+    const shown = useCountUp(score ?? 0, 900);
+    const base = `${META_CHIP} gap-2`;
+    if (score == null) {
+        return <span className={`${base} text-[var(--text-muted)]`}>Not assessed yet</span>;
+    }
+    return (
+        <span className={`${base} text-[var(--text-secondary)]`}>
+            <span aria-hidden="true" className="size-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+            <span>
+                Score{' '}
+                <b className="font-mono font-semibold tabular-nums text-[var(--text-primary)]" aria-hidden="true">{shown}/100</b>
+                <span className="sr-only">{score} out of 100</span>
+            </span>
+            <span aria-hidden="true" className="text-[var(--text-faint)]">·</span>
+            <span style={{ color }}>{GRADE_LABEL[grade] ?? ''}</span>
+        </span>
+    );
+}
+
+/** Shared look for every secondary item in the header row (score, added, scanned). */
+const META_CHIP = 'inline-flex items-center gap-1.5 h-7 px-3 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[11px] font-medium whitespace-nowrap';
+
+// ─── Tabs ─────────────────────────────────────────────────────────────────────
+
+const TAB_ICONS: Record<VisibleTab, React.ComponentType<{ size?: number; className?: string }>> = {
+    overview:     LayoutDashboard,
+    findings:     ShieldAlert,
+    surface:      Globe,
+    scans:        Activity,
+    intelligence: Sparkles,
+    credentials:  KeyRound,
+    verification: ShieldCheck,
+    subdomains:   Network,
+};
+
+const ACTION_BTN = 'inline-flex items-center justify-center w-11 h-11 rounded-xl border transition-all duration-200 cursor-pointer shadow-2xs hover:-translate-y-0.5 hover:shadow-sm motion-reduce:hover:translate-y-0 active:scale-95';
 
 export function TargetHeader({
     target,
@@ -119,32 +164,56 @@ export function TargetHeader({
     const score    = rawScore != null ? Math.round(rawScore) : null;
     const isGroup = target.is_group;
     const gradeInfo = score != null ? scoreToGrade(score) : null;
-    const { grade, color: gradeColor, bg: gradeBg } = gradeInfo ?? { grade: '?', color: 'var(--text-muted)', bg: 'var(--bg-elevated)' };
+    const { grade, color: gradeColor } = gradeInfo ?? { grade: '—', color: 'var(--text-muted)' };
+
+    // Sliding underline: measured from the active tab, animated via left/width transitions.
+    const navRef = useRef<HTMLDivElement>(null);
+    const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
+
+    const measure = useCallback(() => {
+        const nav = navRef.current;
+        const el = nav?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+        if (!nav || !el) { setIndicator(null); return; }
+        setIndicator({ left: el.offsetLeft + 16, width: Math.max(0, el.offsetWidth - 32) });
+    }, []);
+
+    useEffect(() => {
+        const schedule = () => requestAnimationFrame(measure);
+        const raf = schedule();
+        window.addEventListener('resize', schedule);
+        const ro = typeof ResizeObserver !== 'undefined' && navRef.current ? new ResizeObserver(schedule) : null;
+        if (ro && navRef.current) ro.observe(navRef.current);
+        return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', schedule); ro?.disconnect(); };
+    }, [measure, activeTab, tabs]);
+
+    const onTabKeyDown = (e: React.KeyboardEvent) => {
+        const i = tabs.findIndex(t => t.key === activeTab);
+        if (i < 0) return;
+        let next = -1;
+        if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = tabs.length - 1;
+        if (next < 0) return;
+        e.preventDefault();
+        onTabChange(tabs[next].key);
+        requestAnimationFrame(() => navRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus());
+    };
 
     return (
-        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
+        <div className="w-full rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
             {/* Header Body */}
-            <div className="p-6 sm:p-7 flex flex-col gap-5">
+            <div className="relative p-6 sm:p-7 flex flex-col gap-5"
+                style={{ background: 'linear-gradient(180deg, color-mix(in srgb, var(--accent-primary) 5%, var(--bg-card)) 0%, var(--bg-card) 70%)' }}>
                 {/* Upper Row: Host Info + Grade Badge + Action CTAs */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                    {/* Left: Grade Badge + Host Info */}
-                    <div className="flex items-center gap-4 min-w-0">
-                        <div
-                            className="flex flex-col items-center justify-center w-14 h-14 rounded-2xl border shadow-2xs flex-shrink-0"
-                            style={{ backgroundColor: gradeBg, borderColor: `${gradeColor}40` }}
-                        >
-                            <span className="text-2xl font-black leading-none" style={{ color: gradeColor }}>
-                                {grade}
-                            </span>
-                            <span className="text-[10px] font-mono font-bold mt-1 opacity-80" style={{ color: gradeColor }}>
-                                {score ?? '—'}
-                            </span>
-                        </div>
-
+                    {/* Left: Host Info */}
+                    <div className="flex items-center gap-5 min-w-0">
                         <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2.5 flex-wrap">
+                            {/* One wrapping row, one centre line: identity | status chips */}
+                            <div className="flex items-center flex-wrap gap-x-3 gap-y-2.5 min-w-0">
                                 {isGroup && <span className="text-[var(--accent-primary)] font-bold text-sm">⊕</span>}
-                                <h1 className="text-lg sm:text-2xl font-black font-mono tracking-tight text-[var(--text-primary)] m-0 truncate">
+                                <h1 className="text-lg sm:text-[26px] leading-none font-black font-mono tracking-tight text-[var(--text-primary)] m-0 max-w-full truncate">
                                     {target.host}
                                 </h1>
                                 {isGroup ? (
@@ -154,31 +223,30 @@ export function TargetHeader({
                                 ) : (
                                     target.type && <TypeBadge type={target.type} size="md" />
                                 )}
-                            </div>
 
-                            {/* Meta subline */}
-                            <div className="flex items-center gap-3 mt-1.5 flex-wrap text-xs text-[var(--text-muted)]">
+                                <span aria-hidden="true" className="hidden md:block h-6 w-px mx-1 bg-[var(--border-default)]" />
+
+                                <ScorePill grade={grade} score={score} color={gradeColor} />
                                 {target.parent && (
                                     <Link
                                         href={`/dashboard/targets/${target.parent.id}`}
-                                        className="hover:text-[var(--accent-primary)] transition-colors flex items-center gap-1 font-mono"
+                                        className={`${META_CHIP} font-mono text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)]`}
                                     >
-                                        <span>⊕ {target.parent.name ?? target.parent.host}</span>
-                                        <span>·</span>
+                                        ⊕ {target.parent.name ?? target.parent.host}
                                     </Link>
                                 )}
-                                <span>Added {timeAgo(target.created_at)}</span>
+                                <span className={`${META_CHIP} text-[var(--text-secondary)]`}>
+                                    <Clock size={12} aria-hidden="true" className="text-[var(--text-muted)]" />
+                                    Added {timeAgo(target.created_at)}
+                                </span>
                                 {target.last_scanned_at && (
-                                    <>
-                                        <span>·</span>
-                                        <span>Scanned {timeAgo(target.last_scanned_at)}</span>
-                                    </>
+                                    <span className={`${META_CHIP} text-[var(--text-secondary)]`}>
+                                        <Radar size={12} aria-hidden="true" className="text-[var(--text-muted)]" />
+                                        Scanned {timeAgo(target.last_scanned_at)}
+                                    </span>
                                 )}
                                 {target.stats?.last_scan_status && !isGroup && (
-                                    <>
-                                        <span>·</span>
-                                        <StatusBadge status={target.stats.last_scan_status} />
-                                    </>
+                                    <StatusBadge status={target.stats.last_scan_status} />
                                 )}
                             </div>
                         </div>
@@ -201,7 +269,8 @@ export function TargetHeader({
                                 type="button"
                                 onClick={onEditClick}
                                 title="Edit Target Info"
-                                className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs"
+                                aria-label="Edit target info"
+                                className={`${ACTION_BTN} bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border-default)]`}
                             >
                                 <Pencil size={15} />
                             </button>
@@ -210,7 +279,8 @@ export function TargetHeader({
                             type="button"
                             onClick={onDeleteClick}
                             title="Delete Target"
-                            className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[var(--sev-critical-bg)] hover:bg-[var(--sev-critical)] text-[var(--sev-critical-text)] hover:text-white border border-[var(--sev-critical-border)] transition-all cursor-pointer shadow-2xs"
+                            aria-label="Delete target"
+                            className={`${ACTION_BTN} bg-[var(--sev-critical-bg)] hover:bg-[var(--sev-critical)] text-[var(--sev-critical-text)] hover:text-white border-[var(--sev-critical-border)]`}
                         >
                             <Trash2 size={15} />
                         </button>
@@ -225,56 +295,59 @@ export function TargetHeader({
                 )}
             </div>
 
-            {/* Premium Tab Navigation */}
-            <div className="border-t border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 overflow-x-auto scrollbar-none flex items-end gap-0.5">
-                <style>{`
-                    @media (prefers-reduced-motion: no-preference) {
-                        .ptk-tab-indicator {
-                            transition: width 0.2s cubic-bezier(0.4,0,0.2,1), opacity 0.2s ease;
-                        }
-                    }
-                    .ptk-tab-btn {
-                        transition: color 0.15s ease, background-color 0.15s ease;
-                    }
-                    .ptk-tab-btn:hover .ptk-tab-label {
-                        opacity: 1;
-                    }
-                `}</style>
+            {/* Tab navigation */}
+            <div
+                ref={navRef}
+                role="tablist"
+                aria-label="Target sections"
+                onKeyDown={onTabKeyDown}
+                className="relative flex items-stretch overflow-x-auto scrollbar-none px-2 border-t border-[var(--border-default)] bg-[var(--bg-elevated)]"
+            >
                 {tabs.map(t => {
                     const isActive = activeTab === t.key;
+                    const Icon = TAB_ICONS[t.key];
                     return (
                         <button
                             key={t.key}
                             type="button"
+                            role="tab"
+                            aria-selected={isActive}
+                            tabIndex={isActive ? 0 : -1}
                             onClick={() => onTabChange(t.key)}
-                            className={`ptk-tab-btn flex-1 relative inline-flex items-center justify-center gap-1.5 min-w-0 px-2 pt-2.5 pb-2 cursor-pointer border-0 bg-transparent group ${
-                                isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                            className={`group relative flex-1 inline-flex items-center justify-center gap-2 min-w-[132px] px-4 py-3.5 cursor-pointer border-0 bg-transparent whitespace-nowrap rounded-t-xl transition-colors duration-200 ${
+                                isActive
+                                    ? 'text-[var(--accent-primary)]'
+                                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
                             }`}
                         >
-                            {/* Label */}
-                            <span className={`truncate text-[11px] font-bold tracking-wide whitespace-nowrap ${isActive ? '' : 'group-hover:text-[var(--text-primary)]'}`}>
-                                {t.label}
-                            </span>
+                            {Icon && (
+                                <Icon size={15} className={`shrink-0 transition-transform duration-200 ${
+                                    isActive ? '' : 'group-hover:scale-110 group-hover:-translate-y-px motion-reduce:group-hover:transform-none'
+                                }`} />
+                            )}
+                            <span className="truncate text-[13px] font-semibold tracking-tight">{t.label}</span>
 
-                            {/* Badge */}
                             {t.badge !== undefined && t.badge > 0 && (
-                                <span className={`shrink-0 min-w-[18px] text-center px-1 py-px rounded-full text-[9px] font-black font-mono leading-tight ${
+                                <span className={`shrink-0 min-w-[20px] text-center px-1.5 py-px rounded-full text-[10px] font-bold font-mono leading-tight tabular-nums transition-colors duration-200 ${
                                     isActive
                                         ? 'bg-[var(--accent-primary)] text-white'
-                                        : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)] group-hover:border-[var(--border-strong)] group-hover:text-[var(--text-primary)]'
+                                        : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)] group-hover:border-[var(--accent-primary)] group-hover:text-[var(--accent-primary)]'
                                 }`}>
                                     {t.badge}
                                 </span>
                             )}
-
-                            {/* Active underline indicator */}
-                            <span
-                                className="ptk-tab-indicator absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 rounded-t-full bg-[var(--accent-primary)]"
-                                style={{ width: isActive ? '70%' : '0%', opacity: isActive ? 1 : 0 }}
-                            />
                         </button>
                     );
                 })}
+
+                {/* Sliding underline */}
+                {indicator && (
+                    <span aria-hidden="true" className="absolute bottom-0 h-[3px] rounded-t-full bg-[var(--accent-primary)]"
+                        style={{
+                            left: indicator.left, width: indicator.width,
+                            transition: 'left 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1)',
+                        }} />
+                )}
             </div>
         </div>
     );

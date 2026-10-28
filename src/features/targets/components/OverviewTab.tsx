@@ -18,6 +18,9 @@ import type { Finding } from '@/lib/types';
 import { timeAgo } from '@/lib/utils/time';
 import { extractApiError } from '@/lib/utils/api-error';
 import { useAssetIntelligence } from '@/features/targets/intelligence';
+import { useCountUp, useGrowIn } from '@/features/targets/intelligence/useIntelMotion';
+import { safeText } from '@/features/targets/intelligence/safe-text';
+import { staggerIn } from '@/lib/animations';
 import type { Tab } from './TargetHeader';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -71,42 +74,87 @@ const STATUS_COLOR: Record<string, string> = {
 
 // ─── Shared primitives ────────────────────────────────────────────────────────
 
-function SideCard({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+const GAP = 22;
+const CARD = 'rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden';
+const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+
+/** Small dashboard card. Lifts on hover; entrance is staggered by `index`. */
+function SideCard({ children, className = '', style, index = 0 }: {
+    children: React.ReactNode; className?: string; style?: React.CSSProperties; index?: number;
+}) {
     return (
-        <div className={`bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl p-4
-            transition-all duration-200 ease-out hover:shadow-md hover:-translate-y-px ${className}`}
-            style={{ willChange: 'transform' }}>
+        <div className={`bg-[var(--bg-card)] border border-[var(--border-default)] rounded-[22px] shadow-xs p-5
+            transition-all duration-200 ease-out hover:shadow-md hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 ${className}`}
+            style={{ ...staggerIn(index, 'slide-up', 60), ...style }}>
             {children}
         </div>
     );
 }
 
-function SideCardHeader({
-    icon, title, action, onAction,
+/** Consistent header for every card: icon chip + title on the left, optional action pill on the right. */
+function CardHeader({
+    icon, title, action, onAction, className = 'mb-4',
 }: {
     icon: React.ReactNode;
     title: string;
     action?: string;
     onAction?: () => void;
+    className?: string;
 }) {
     return (
-        <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] shrink-0">
+        <div className={`flex items-center justify-between gap-3 ${className}`}>
+            <div className="flex items-center gap-2.5 min-w-0">
+                <span aria-hidden="true" className="size-7 rounded-xl grid place-items-center shrink-0 bg-[var(--accent-subtle)] text-[var(--accent-primary)]">
                     {icon}
                 </span>
-                <span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">{title}</span>
+                <h3 className="m-0 text-[13px] font-semibold tracking-tight text-[var(--text-primary)] truncate">{title}</h3>
             </div>
             {action && onAction && (
                 <button
                     type="button"
                     onClick={onAction}
-                    className="flex items-center gap-0.5 text-[10px] font-bold text-[var(--accent-primary-text)] bg-transparent border-0 cursor-pointer opacity-70 hover:opacity-100 transition-opacity"
+                    className="group inline-flex items-center gap-1 h-7 px-3 rounded-full shrink-0 border-0 cursor-pointer text-[11px] font-semibold whitespace-nowrap transition-colors bg-[var(--accent-subtle)] text-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-white"
                 >
                     {action}
-                    <ChevronRight size={10} />
+                    <ChevronRight size={11} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0" />
                 </button>
             )}
+        </div>
+    );
+}
+
+/** KPI tile (open strip item) with count-up. */
+function Metric({
+    Icon, label, numeric, suffix = '', accent, valueColor, index,
+}: {
+    Icon: React.ComponentType<{ size?: number; style?: React.CSSProperties }>;
+    label: string; numeric: number; suffix?: string; accent: string; valueColor: string; index: number;
+}) {
+    const shown = useCountUp(numeric);
+    return (
+        <div className="group min-w-0 flex flex-col gap-3 px-4 py-3.5 rounded-2xl cursor-default transition-all duration-200 hover:bg-[var(--bg-elevated)] hover:-translate-y-0.5 motion-reduce:hover:translate-y-0"
+            style={staggerIn(index, 'slide-up', 60)}>
+            <div className="flex items-center gap-1.5">
+                <Icon size={12} style={{ color: accent }} />
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate leading-none">{label}</span>
+            </div>
+            <div className="text-[28px] font-black font-mono tracking-tight leading-none tabular-nums" style={{ color: valueColor }}>
+                <span aria-hidden="true">{shown}{suffix}</span>
+                <span className="sr-only">{numeric}{suffix}</span>
+            </div>
+        </div>
+    );
+}
+
+/** Attack-surface mini tile with count-up. */
+function CountTile({ label, value, warn = false }: { label: string; value: number; warn?: boolean }) {
+    const shown = useCountUp(value, 700);
+    return (
+        <div className="text-center px-2 py-3 rounded-2xl bg-[var(--bg-elevated)] transition-all duration-200 hover:bg-[var(--bg-hover)] hover:-translate-y-0.5 motion-reduce:hover:translate-y-0">
+            <div className="text-[20px] font-black font-mono leading-none tabular-nums" style={{ color: warn ? 'var(--sev-high-text)' : 'var(--text-primary)' }}>
+                <span aria-hidden="true">{shown}</span><span className="sr-only">{value}</span>
+            </div>
+            <div className="text-[9px] uppercase tracking-wider text-[var(--text-muted)] mt-1.5">{label}</div>
         </div>
     );
 }
@@ -239,12 +287,8 @@ function TopIssuesPanel({ targetId, onViewFindings }: { targetId: string; onView
     const [findings, setFindings] = useState<Finding[]>([]);
     const [loading, setLoading] = useState(true);
     const [fetchError, setFetchError] = useState<string | null>(null);
-    const [updating, setUpdating] = useState<string | null>(null);
-    const { error: toastError } = useToast();
-
-    const fetchFindings = useCallback(() => {
-        setLoading(true);
-        setFetchError(null);
+    // Initial load: state already starts as loading, so nothing to reset here.
+    const loadFindings = useCallback(() => {
         ptkClient.get(`/api/v2/targets/${targetId}/findings`, {
             params: { limit: 5, status: 'open', ordering: 'severity' },
         })
@@ -257,70 +301,54 @@ function TopIssuesPanel({ targetId, onViewFindings }: { targetId: string; onView
             .finally(() => setLoading(false));
     }, [targetId]);
 
-    useEffect(() => { fetchFindings(); }, [fetchFindings]);
+    // Retry: show the loading state again, then reload.
+    const fetchFindings = useCallback(() => {
+        setLoading(true);
+        setFetchError(null);
+        loadFindings();
+    }, [loadFindings]);
 
-    const handleAction = async (id: string, status: 'accepted_risk' | 'fixed') => {
-        setUpdating(id);
-        try {
-            await ptkClient.patch(`/api/v2/findings/${id}`, { status });
-            setFindings(prev => prev.filter(f => f.id !== id));
-        } catch (err: unknown) {
-            toastError('Action failed', extractApiError(err, 'Could not update finding status.'));
-        } finally {
-            setUpdating(null);
-        }
-    };
+    useEffect(() => { loadFindings(); }, [loadFindings]);
 
     if (!loading && !fetchError && findings.length === 0) return null;
 
     return (
-        <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl overflow-hidden transition-shadow duration-200 hover:shadow-md">
-            {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40">
-                <div className="flex items-center gap-2">
-                    <AlertTriangle size={12} className="text-[var(--sev-high-text)]" />
-                    <h3 className="m-0 text-[11px] font-black uppercase tracking-widest text-[var(--text-primary)]">Open Issues</h3>
-                </div>
-                <button
-                    type="button"
-                    onClick={onViewFindings}
-                    className="flex items-center gap-0.5 text-[10px] font-bold text-[var(--accent-primary-text)] bg-transparent border-0 cursor-pointer opacity-70 hover:opacity-100 transition-opacity"
-                >
-                    View all findings <ChevronRight size={10} />
-                </button>
-            </div>
+        <div className={`${CARD} h-full transition-shadow duration-200 hover:shadow-md`}>
+            <CardHeader
+                className="px-6 pt-5 pb-3"
+                icon={<AlertTriangle size={14} className="text-[var(--sev-high-text)]" />}
+                title="Open Issues"
+                action="View all findings"
+                onAction={onViewFindings}
+            />
 
             {/* Body */}
             {loading ? (
-                <div className="p-4 flex flex-col gap-2">
+                <div className="px-6 pb-6 flex flex-col gap-2">
                     {[0, 1, 2].map(i => <SkeletonRow key={i} h={48} />)}
                 </div>
             ) : fetchError ? (
-                <div className="p-4">
+                <div className="px-6 pb-6">
                     <InlineError message={fetchError} onRetry={fetchFindings} />
                 </div>
             ) : (
-                <div>
+                <div className="pb-2">
                     {findings.map((f, i) => {
                         const sevColor = SEV_HEX[f.severity] ?? 'var(--border-strong)';
                         const sevCfg = SEV_CONFIG.find(s => s.key === f.severity);
-                        const busy = updating === f.id;
                         return (
                             <div
                                 key={f.id}
-                                className="group flex items-center gap-3 px-4 py-3 transition-all duration-150 hover:bg-[var(--bg-elevated)]"
+                                className="group flex items-center gap-3 px-6 py-3 border-t border-[var(--border-subtle)] transition-colors duration-150 hover:bg-[var(--bg-elevated)]"
                                 style={{
-                                    borderBottom: i < findings.length - 1 ? '1px solid var(--border-subtle)' : 'none',
-                                    borderLeft: `3px solid ${sevColor}`,
-                                    opacity: busy ? 0.5 : 1,
-                                    transition: busy ? 'opacity 0.15s' : 'background 0.15s, opacity 0.15s',
-                                    animation: `cardFadeUp 0.3s ease-out ${i * 45}ms both`,
+                                    boxShadow: `inset 3px 0 0 ${sevColor}`,
+                                    ...staggerIn(i, 'slide-up', 45),
                                 }}
                             >
                                 {/* Severity badge */}
                                 {sevCfg && (
                                     <span
-                                        className="shrink-0 text-[9px] font-black font-mono tracking-wider px-1.5 py-1 rounded-md"
+                                        className="shrink-0 text-[9px] font-black font-mono tracking-wider px-2 py-1 rounded-lg"
                                         style={{ color: sevCfg.color, backgroundColor: sevCfg.bg }}
                                     >
                                         {sevCfg.short}
@@ -330,49 +358,19 @@ function TopIssuesPanel({ targetId, onViewFindings }: { targetId: string; onView
                                 {/* Title + tool */}
                                 <div className="flex-1 min-w-0">
                                     <span className="text-[13px] font-semibold text-[var(--text-primary)] truncate block leading-snug group-hover:text-[var(--accent-primary-text)] transition-colors duration-150">
-                                        {f.title}
+                                        {safeText(f.title, 200)}
                                     </span>
                                     {f.tool && (
-                                        <span className="text-[10px] font-mono text-[var(--text-muted)]">{f.tool}</span>
+                                        <span className="text-[10px] font-mono text-[var(--text-muted)]">{safeText(f.tool, 40)}</span>
                                     )}
                                 </div>
 
-                                {/* Actions — visible on hover */}
-                                <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-                                    <ActionBtn label="Accept" hoverColor="#D97706" disabled={busy} onClick={() => handleAction(f.id, 'accepted_risk')} />
-                                    <ActionBtn label="Fixed"  hoverColor="var(--status-success)" disabled={busy} onClick={() => handleAction(f.id, 'fixed')} />
-                                </div>
                             </div>
                         );
                     })}
                 </div>
             )}
         </div>
-    );
-}
-
-function ActionBtn({
-    label, hoverColor, disabled, onClick,
-}: {
-    label: string; hoverColor: string; disabled: boolean; onClick: () => void;
-}) {
-    const [hovered, setHovered] = useState(false);
-    return (
-        <button
-            type="button"
-            disabled={disabled}
-            onClick={onClick}
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
-            className="px-2.5 py-1 text-[10px] font-semibold rounded cursor-pointer disabled:cursor-default disabled:opacity-40 transition-colors"
-            style={{
-                border: `1px solid ${hovered && !disabled ? hoverColor : 'var(--border-default)'}`,
-                color: hovered && !disabled ? hoverColor : 'var(--text-muted)',
-                backgroundColor: 'transparent',
-            }}
-        >
-            {label}
-        </button>
     );
 }
 
@@ -441,52 +439,89 @@ export function OverviewTab({
     const remediation = totalV > 0 ? Math.round((fixedV / totalV) * 100) : null;
     const scoreCol   = score != null ? scoreColor(score) : 'var(--text-muted)';
 
+    const grown = useGrowIn();
+
+    const metrics = [
+        {
+            Icon: target.is_group ? Layers : Activity,
+            label: target.is_group ? 'Subdomains' : 'Total Scans',
+            numeric: target.is_group ? (stats?.child_count ?? 0) : (stats?.total_scans ?? 0),
+            suffix: '',
+            accent: 'var(--text-secondary)',
+            valueColor: 'var(--text-primary)',
+        },
+        {
+            Icon: AlertTriangle,
+            label: 'Open Findings',
+            numeric: openV,
+            suffix: '',
+            accent: openV > 0 ? 'var(--sev-high-text)' : 'var(--border-strong)',
+            valueColor: openV > 0 ? 'var(--sev-high-text)' : 'var(--text-primary)',
+        },
+        {
+            Icon: BarChart2,
+            label: 'Total Findings',
+            numeric: totalV,
+            suffix: '',
+            accent: 'var(--text-secondary)',
+            valueColor: 'var(--text-primary)',
+        },
+        {
+            Icon: CheckCircle2,
+            label: 'Fixed Findings',
+            numeric: fixedV,
+            suffix: '',
+            accent: fixedV > 0 ? 'var(--status-success)' : 'var(--border-strong)',
+            valueColor: fixedV > 0 ? 'var(--status-success)' : 'var(--text-primary)',
+        },
+        ...(remediation != null ? [{
+            Icon: TrendingUp,
+            label: 'Remediation Rate',
+            numeric: remediation,
+            suffix: '%',
+            accent: remediation >= 70 ? 'var(--status-success)' : remediation >= 30 ? 'var(--sev-medium-text)' : 'var(--sev-high-text)',
+            valueColor: remediation >= 70 ? 'var(--status-success)' : remediation >= 30 ? 'var(--sev-medium-text)' : 'var(--sev-high-text)',
+        }] : []),
+    ];
+
     return (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col" style={{ gap: GAP }}>
 
             {/* ── SCORE + METRICS HERO ──────────────────────────────────── */}
-            <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl overflow-hidden transition-shadow duration-300 hover:shadow-md">
-                {/* Thin accent bar — animates width in */}
+            <div className={`${CARD} transition-shadow duration-300 hover:shadow-md`} style={staggerIn(0, 'slide-up', 70)}>
+                {/* Thin accent bar — grows in */}
                 <div
-                    className="h-0.5 w-full"
+                    className="h-[3px] w-full"
                     style={{
                         background: `linear-gradient(90deg, ${scoreCol} 0%, transparent 70%)`,
-                        animation: 'accentSlide 0.6s ease-out both',
+                        transformOrigin: 'left',
+                        transform: grown ? 'scaleX(1)' : 'scaleX(0)',
+                        transition: `transform 0.8s ${EASE}`,
                     }}
                 />
-                <style>{`
-                    @keyframes accentSlide {
-                        from { opacity: 0; transform: scaleX(0); transform-origin: left; }
-                        to   { opacity: 1; transform: scaleX(1); transform-origin: left; }
-                    }
-                    @keyframes cardFadeUp {
-                        from { opacity: 0; transform: translateY(6px); }
-                        to   { opacity: 1; transform: translateY(0); }
-                    }
-                `}</style>
 
-                <div className="px-4 py-3 sm:px-5">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+                <div className="px-6 py-5 sm:px-7">
+                    <div className="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-7">
                         {/* Score arc */}
-                        <div className="flex items-center gap-3 shrink-0">
-                            <ScoreArc score={hasScans ? score : null} radius={38} showLabel={false} />
-                            <div className="flex flex-col gap-0.5">
-                                <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+                        <div className="flex items-center gap-4 shrink-0">
+                            <ScoreArc score={hasScans ? score : null} radius={42} showLabel={false} />
+                            <div className="flex flex-col gap-1">
+                                <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
                                     {target.is_group ? 'Aggregate Risk' : 'Security Score'}
                                 </span>
-                                <span className="text-[15px] font-black tracking-tight leading-none"
+                                <span className="text-[18px] font-black tracking-tight leading-none"
                                     style={{ color: hasScans && score != null ? scoreCol : 'var(--text-secondary)' }}>
                                     {hasScans && score != null ? scoreLabel(score) : 'Not assessed'}
                                 </span>
                                 {trend != null && trend !== 0 && (
-                                    <span className="flex items-center gap-1 text-[10px] font-mono"
+                                    <span className="flex items-center gap-1 text-[11px] font-mono"
                                         style={{ color: trend > 0 ? 'var(--status-success)' : 'var(--sev-high-text)' }}>
-                                        {trend > 0 ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
+                                        {trend > 0 ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
                                         {trend > 0 ? '+' : ''}{Math.round(trend)} pts
                                     </span>
                                 )}
                                 {target.is_group && stats?.child_count !== undefined && (
-                                    <span className="text-[10px] text-[var(--text-muted)]">
+                                    <span className="text-[11px] text-[var(--text-muted)]">
                                         {stats.child_count} asset{stats.child_count !== 1 ? 's' : ''}
                                     </span>
                                 )}
@@ -494,147 +529,93 @@ export function OverviewTab({
                         </div>
 
                         {/* Divider */}
-                        <div className="hidden sm:block w-px h-14 bg-[var(--border-subtle)] self-center" />
+                        <div className="hidden lg:block w-px h-16 bg-[var(--border-default)] self-center" />
 
-                        {/* Metrics + severity */}
-                        <div className="flex-1 min-w-0 flex flex-col gap-2">
-                            {/* Metric cards — always fill full width */}
-                            <div className="flex gap-2">
-                                {([
-                                    {
-                                        Icon: target.is_group ? Layers : Activity,
-                                        label: target.is_group ? 'Subdomains' : 'Total Scans',
-                                        value: target.is_group ? (stats?.child_count ?? 0) : (stats?.total_scans ?? 0),
-                                        accent: 'var(--text-secondary)',
-                                        valueColor: 'var(--text-primary)',
-                                    },
-                                    {
-                                        Icon: AlertTriangle,
-                                        label: 'Open Findings',
-                                        value: openV,
-                                        accent: openV > 0 ? 'var(--sev-high-text)' : 'var(--border-strong)',
-                                        valueColor: openV > 0 ? 'var(--sev-high-text)' : 'var(--text-primary)',
-                                    },
-                                    {
-                                        Icon: BarChart2,
-                                        label: 'Total Findings',
-                                        value: totalV,
-                                        accent: 'var(--text-secondary)',
-                                        valueColor: 'var(--text-primary)',
-                                    },
-                                    {
-                                        Icon: CheckCircle2,
-                                        label: 'Fixed Findings',
-                                        value: fixedV,
-                                        accent: fixedV > 0 ? 'var(--status-success)' : 'var(--border-strong)',
-                                        valueColor: fixedV > 0 ? 'var(--status-success)' : 'var(--text-primary)',
-                                    },
-                                    ...(remediation != null ? [{
-                                        Icon: TrendingUp,
-                                        label: 'Remediation Rate',
-                                        value: `${remediation}%`,
-                                        accent: remediation >= 70 ? 'var(--status-success)' : remediation >= 30 ? 'var(--sev-medium-text)' : 'var(--sev-high-text)',
-                                        valueColor: remediation >= 70 ? 'var(--status-success)' : remediation >= 30 ? 'var(--sev-medium-text)' : 'var(--sev-high-text)',
-                                    }] : []),
-                                ] as const).map((m, i) => (
-                                    <div
-                                        key={m.label}
-                                        className="flex-1 min-w-0 flex flex-col gap-2 px-3 py-2.5 rounded-lg bg-[var(--bg-elevated)] cursor-default
-                                            transition-all duration-200 ease-out
-                                            hover:-translate-y-0.5 hover:shadow-sm hover:bg-[var(--bg-card)]"
-                                        style={{
-                                            borderLeft: `2px solid ${m.accent}`,
-                                            willChange: 'transform',
-                                            animation: `cardFadeUp 0.35s ease-out ${i * 60}ms both`,
-                                        }}
-                                    >
-                                        <div className="flex items-center gap-1">
-                                            <m.Icon size={10} className="transition-transform duration-200 group-hover:scale-110" style={{ color: m.accent }} />
-                                            <span className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate leading-none">{m.label}</span>
-                                        </div>
-                                        <div
-                                            className="text-[20px] font-black font-mono tracking-tight leading-none"
-                                            style={{ color: m.valueColor }}
-                                        >
-                                            {m.value}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-
-                            {/* Severity distribution — only renders when there's data */}
-                            {sevTotal > 0 && (
-                                <div>
-                                    <div
-                                        className="flex h-1.5 rounded-full overflow-hidden bg-[var(--bg-elevated)]"
-                                        role="img" aria-label="Findings by severity"
-                                    >
-                                        {SEV_CONFIG.map(({ key, dot }) => {
-                                            const v = stats?.by_severity?.[key] ?? 0;
-                                            return v > 0
-                                                ? <div key={key} className="h-full transition-[width] duration-700"
-                                                    style={{ width: `${(v / sevTotal) * 100}%`, backgroundColor: dot }} />
-                                                : null;
-                                        })}
-                                    </div>
-                                    <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5">
-                                        {SEV_CONFIG.map(({ key, label, dot, color }) => {
-                                            const v = stats?.by_severity?.[key] ?? 0;
-                                            const ov = openBySev[key] ?? 0;
-                                            if (v === 0) return null;
-                                            return (
-                                                <span key={key} className="inline-flex items-center gap-1 text-[10px] font-mono text-[var(--text-secondary)]">
-                                                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: dot }} />
-                                                    <span style={{ color }}>{label}</span>
-                                                    <b className="text-[var(--text-primary)]">{v}</b>
-                                                    {ov > 0 && <span className="text-[var(--text-muted)]">({ov})</span>}
-                                                </span>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            )}
+                        {/* KPI strip — open tiles, equal width at any count */}
+                        <div className="flex-1 min-w-0 grid gap-1" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
+                            {metrics.map((m, i) => (
+                                <Metric key={m.label} Icon={m.Icon} label={m.label} numeric={m.numeric} suffix={m.suffix}
+                                    accent={m.accent} valueColor={m.valueColor} index={i} />
+                            ))}
                         </div>
                     </div>
+
+                    {/* Severity distribution — only renders when there's data */}
+                    {sevTotal > 0 && (
+                        <div className="mt-5 pt-5 border-t border-[var(--border-subtle)]">
+                            <div className="flex gap-1 h-2" role="img" aria-label="Findings by severity">
+                                {SEV_CONFIG.map(({ key, dot }, i) => {
+                                    const v = stats?.by_severity?.[key] ?? 0;
+                                    return v > 0
+                                        ? <div key={key} className="rounded-full"
+                                            style={{
+                                                flex: `${v} 1 0`, minWidth: 10, backgroundColor: dot,
+                                                transformOrigin: 'left',
+                                                transform: grown ? 'scaleX(1)' : 'scaleX(0)',
+                                                transition: `transform 0.8s ${EASE} ${0.2 + i * 0.08}s`,
+                                            }} />
+                                        : null;
+                                })}
+                            </div>
+                            <div className="flex flex-wrap gap-2 mt-3">
+                                {SEV_CONFIG.map(({ key, label, dot, color }) => {
+                                    const v = stats?.by_severity?.[key] ?? 0;
+                                    const ov = openBySev[key] ?? 0;
+                                    if (v === 0) return null;
+                                    return (
+                                        <span key={key} title={`${v} ${label} total${ov > 0 ? `, ${ov} open` : ''}`}
+                                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] text-[11px] font-mono text-[var(--text-secondary)] transition-all duration-200 hover:-translate-y-px motion-reduce:hover:translate-y-0 hover:shadow-sm">
+                                            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: dot }} />
+                                            <span style={{ color }}>{label}</span>
+                                            <b className="text-[var(--text-primary)]">{v}</b>
+                                            {ov > 0 && <span className="text-[var(--text-muted)]">({ov})</span>}
+                                        </span>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 
             {/* ── FIRST-SCAN LAUNCHPAD ──────────────────────────────────── */}
             {!target.is_group && !scansLoading && !scansError && !hasScans && (
-                <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl p-5 sm:p-6">
-                    <div className="flex items-center gap-2.5 mb-1.5">
-                        <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-[var(--accent-subtle)] border border-[var(--accent-border)]">
-                            <Play size={13} className="text-[var(--accent-primary)] fill-current" />
+                <div className={`${CARD} p-6 sm:p-7`} style={staggerIn(1, 'slide-up', 70)}>
+                    <div className="flex items-center gap-3 mb-1.5">
+                        <div className="size-9 rounded-xl flex items-center justify-center bg-[var(--accent-subtle)] border border-[var(--accent-border)]">
+                            <Play size={14} className="text-[var(--accent-primary)] fill-current" />
                         </div>
-                        <h2 className="m-0 text-[15px] font-black tracking-tight text-[var(--text-primary)]">
+                        <h2 className="m-0 text-[16px] font-bold tracking-tight text-[var(--text-primary)]">
                             No scans run yet
                         </h2>
                     </div>
-                    <p className="text-[12px] text-[var(--text-muted)] mt-1 mb-5 leading-relaxed max-w-lg">
+                    <p className="text-[12.5px] text-[var(--text-muted)] mt-1 mb-6 leading-relaxed max-w-lg">
                         Launch an initial audit on{' '}
                         <span className="font-mono font-semibold text-[var(--text-primary)]">{target.host}</span>{' '}
                         to discover vulnerabilities, open ports, and misconfigurations.
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         {([
                             ['quick', '⚡ Quick Check',       '~2 min',  'Port discovery, live services, technology profiling.',          'Launch'],
                             ['full',  '🛡️ Vulnerability Audit', '~5 min',  'CVEs, SSL/TLS, DNS hygiene, security headers.',                'Launch'],
                             ['deep',  '🚀 Deep Attack Surface', '~12 min', 'Subdomains, APIs, crawl, deep exploit checks.',                'Launch'],
-                        ] as const).map(([preset, title, eta, desc, cta]) => (
+                        ] as const).map(([preset, title, eta, desc, cta], i) => (
                             <button
                                 key={preset}
                                 type="button"
                                 onClick={() => handleDirectScan(preset)}
                                 disabled={Boolean(quickLaunching)}
-                                className="group text-left p-4 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] hover:border-[var(--accent-border)] transition-colors cursor-pointer disabled:opacity-50 flex flex-col gap-3"
+                                className="group text-left p-5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] transition-all duration-200 hover:-translate-y-1 hover:shadow-md motion-reduce:hover:translate-y-0 cursor-pointer disabled:opacity-50 flex flex-col gap-3"
+                                style={staggerIn(i, 'slide-up', 70)}
                             >
                                 <div className="flex items-start justify-between gap-2">
                                     <span className="text-[13px] font-bold text-[var(--text-primary)] leading-snug">{title}</span>
-                                    <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0 mt-0.5 bg-[var(--bg-card)] px-1.5 py-0.5 rounded">{eta}</span>
+                                    <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0 mt-0.5 bg-[var(--bg-card)] px-2 py-0.5 rounded-full">{eta}</span>
                                 </div>
-                                <p className="m-0 text-[11px] text-[var(--text-muted)] leading-relaxed">{desc}</p>
-                                <span className="text-[11px] font-bold text-[var(--accent-primary-text)] group-hover:underline">
-                                    {quickLaunching === preset ? 'Launching…' : `${cta} →`}
+                                <p className="m-0 text-[11.5px] text-[var(--text-muted)] leading-relaxed">{desc}</p>
+                                <span className="text-[11.5px] font-bold text-[var(--accent-primary-text)] inline-flex items-center gap-1">
+                                    {quickLaunching === preset ? 'Launching…' : `${cta}`}
+                                    {quickLaunching !== preset && <ChevronRight size={12} aria-hidden="true" className="transition-transform group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0" />}
                                 </span>
                             </button>
                         ))}
@@ -643,10 +624,10 @@ export function OverviewTab({
             )}
 
             {/* ── MAIN CONTENT ──────────────────────────────────────────── */}
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col" style={{ gap: GAP }}>
 
-                {/* Primary panels — full width */}
-                <div className="flex flex-col gap-4 min-w-0">
+                {/* Primary panels — side by side on wide screens; a lone panel takes the full row */}
+                <div className="grid gap-[22px] min-w-0 lg:grid-flow-col lg:auto-cols-fr items-stretch">
 
                     {/* Top Issues — single targets */}
                     {!target.is_group && hasScans && (
@@ -655,40 +636,34 @@ export function OverviewTab({
 
                     {/* At-Risk Subdomains — groups */}
                     {target.is_group && (
-                        <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl overflow-hidden transition-shadow duration-200 hover:shadow-md">
-                            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40">
-                                <div className="flex items-center gap-2">
-                                    <AlertTriangle size={12} className="text-[var(--sev-high-text)]" />
-                                    <h3 className="m-0 text-[11px] font-black uppercase tracking-widest text-[var(--text-primary)]">At-Risk Subdomains</h3>
-                                </div>
-                                <button type="button" onClick={go('subdomains')}
-                                    className="flex items-center gap-0.5 text-[10px] font-bold text-[var(--accent-primary-text)] bg-transparent border-0 cursor-pointer opacity-70 hover:opacity-100 transition-opacity">
-                                    View all <ChevronRight size={10} />
-                                </button>
-                            </div>
+                        <div className={`${CARD} transition-shadow duration-200 hover:shadow-md`}>
+                            <CardHeader
+                                className="px-6 pt-5 pb-3"
+                                icon={<AlertTriangle size={14} className="text-[var(--sev-high-text)]" />}
+                                title="At-Risk Subdomains"
+                                action="View all"
+                                onAction={go('subdomains')}
+                            />
                             {stats?.children_at_risk && stats.children_at_risk.length > 0 ? (
-                                <div>
+                                <div className="pb-2">
                                     {stats.children_at_risk.map((child, i) => (
                                         <button
                                             key={child.id}
                                             type="button"
                                             onClick={() => router.push(`/dashboard/targets/${child.id}`)}
-                                            className="group w-full flex items-center gap-3 px-4 py-3 bg-transparent border-0 cursor-pointer text-left transition-colors duration-150 hover:bg-[var(--bg-elevated)]"
-                                            style={{
-                                                borderBottom: i < stats.children_at_risk!.length - 1 ? '1px solid var(--border-subtle)' : 'none',
-                                                animation: `cardFadeUp 0.3s ease-out ${i * 40}ms both`,
-                                            }}
+                                            className="group w-full flex items-center gap-3 px-6 py-3 bg-transparent border-0 border-t border-solid border-[var(--border-subtle)] cursor-pointer text-left transition-colors duration-150 hover:bg-[var(--bg-elevated)]"
+                                            style={staggerIn(i, 'slide-up', 40)}
                                         >
-                                            <span className="flex-1 min-w-0 truncate text-[13px] font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-primary-text)] transition-colors duration-150">{child.host}</span>
+                                            <span className="flex-1 min-w-0 truncate text-[13px] font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-primary-text)] transition-colors duration-150">{safeText(child.host, 200)}</span>
                                             <div className="flex items-center gap-1.5 shrink-0">
                                                 {child.open_critical > 0 && (
-                                                    <span className="text-[9px] font-black font-mono px-1.5 py-0.5 rounded-md"
+                                                    <span className="text-[9px] font-black font-mono px-2 py-0.5 rounded-lg"
                                                         style={{ color: 'var(--sev-critical-text)', backgroundColor: 'var(--sev-critical-bg)' }}>
                                                         C{child.open_critical}
                                                     </span>
                                                 )}
                                                 {child.open_high > 0 && (
-                                                    <span className="text-[9px] font-black font-mono px-1.5 py-0.5 rounded-md"
+                                                    <span className="text-[9px] font-black font-mono px-2 py-0.5 rounded-lg"
                                                         style={{ color: 'var(--sev-high-text)', backgroundColor: 'var(--sev-high-bg)' }}>
                                                         H{child.open_high}
                                                     </span>
@@ -696,13 +671,13 @@ export function OverviewTab({
                                                 <span className="text-[13px] font-bold font-mono text-[var(--text-secondary)] tabular-nums w-7 text-right">
                                                     {Math.round(child.score)}
                                                 </span>
-                                                <ChevronRight size={12} className="text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity duration-150" />
+                                                <ChevronRight size={12} aria-hidden="true" className="text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-all duration-150 group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0" />
                                             </div>
                                         </button>
                                     ))}
                                 </div>
                             ) : (
-                                <div className="px-4 py-5">
+                                <div className="px-6 pb-6">
                                     <EmptyState text="No subdomains with open critical or high findings." />
                                 </div>
                             )}
@@ -711,28 +686,23 @@ export function OverviewTab({
 
                     {/* Recent Scans */}
                     {!target.is_group && (
-                        <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl overflow-hidden transition-shadow duration-200 hover:shadow-md">
-                            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40">
-                                <div className="flex items-center gap-2">
-                                    <Activity size={12} className="text-[var(--text-muted)]" />
-                                    <h3 className="m-0 text-[11px] font-black uppercase tracking-widest text-[var(--text-primary)]">Recent Scans</h3>
-                                </div>
-                                {scans.length > 0 && (
-                                    <button type="button" onClick={onViewAllScans}
-                                        className="flex items-center gap-0.5 text-[10px] font-bold text-[var(--accent-primary-text)] bg-transparent border-0 cursor-pointer opacity-70 hover:opacity-100 transition-opacity">
-                                        View all {scans.length} <ChevronRight size={10} />
-                                    </button>
-                                )}
-                            </div>
-                            <div className="p-3">
+                        <div className={`${CARD} transition-shadow duration-200 hover:shadow-md`}>
+                            <CardHeader
+                                className="px-6 pt-5 pb-3"
+                                icon={<Activity size={14} />}
+                                title="Recent Scans"
+                                action={scans.length > 0 ? `View all ${scans.length}` : undefined}
+                                onAction={onViewAllScans}
+                            />
+                            <div className="px-3 pb-3">
                                 {scansLoading ? (
-                                    <Skeleton rows={3} h={44} />
+                                    <div className="px-3"><Skeleton rows={3} h={44} /></div>
                                 ) : scansError ? (
-                                    <InlineError message="Failed to load scans." onRetry={onRetryScans} />
+                                    <div className="px-3"><InlineError message="Failed to load scans." onRetry={onRetryScans} /></div>
                                 ) : scans.length === 0 ? (
-                                    <div className="py-2"><EmptyState text="No scans recorded for this target yet." /></div>
+                                    <div className="py-2 px-3"><EmptyState text="No scans recorded for this target yet." /></div>
                                 ) : (
-                                    <div className="flex flex-col gap-1">
+                                    <div className="flex flex-col gap-1.5">
                                         {scans.slice(0, 5).map((scan, i) => {
                                             const statusColor = STATUS_COLOR[scan.status] ?? 'var(--border-strong)';
                                             const dur = fmtDuration(scan.started_at, scan.completed_at);
@@ -740,29 +710,38 @@ export function OverviewTab({
                                                 <Link
                                                     key={scan.id}
                                                     href={`/dashboard/scans/${scan.id}`}
-                                                    className="group flex items-center gap-3 px-3 py-2.5 rounded-lg no-underline transition-all duration-150 hover:bg-[var(--bg-elevated)] hover:shadow-sm"
-                                                    style={{ animation: `cardFadeUp 0.3s ease-out ${i * 50}ms both` }}
+                                                    className="group flex items-center gap-3 px-3.5 py-3 rounded-2xl no-underline transition-all duration-200 hover:bg-[var(--bg-elevated)] hover:translate-x-1 motion-reduce:hover:translate-x-0"
+                                                    style={staggerIn(i, 'slide-up', 50)}
                                                 >
                                                     {/* Status dot */}
                                                     <span className="w-2 h-2 rounded-full shrink-0 ring-2 ring-current/20" style={{ backgroundColor: statusColor, color: statusColor }} />
 
                                                     {/* Main info */}
                                                     <div className="flex-1 min-w-0">
-                                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                                        <div className="flex items-center gap-x-1.5 gap-y-1 flex-wrap">
                                                             <StatusBadge status={scan.status} />
                                                             {scan.tools?.slice(0, 3).map(t => <ToolPill key={t} name={t} />)}
-                                                            {(scan.tools?.length ?? 0) > 3 && (
-                                                                <span className="text-[10px] text-[var(--text-muted)] font-mono">+{scan.tools.length - 3}</span>
-                                                            )}
                                                         </div>
-                                                        <div className="text-[10px] text-[var(--text-muted)] font-mono mt-0.5">
-                                                            {fmtDate(scan.started_at)}{dur && ` · ${dur}`}
+                                                        <div className="mt-1.5 flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[10px] leading-4 text-[var(--text-muted)] font-mono">
+                                                            {(scan.tools?.length ?? 0) > 3 && (
+                                                                <>
+                                                                    <span>+{scan.tools.length - 3}</span>
+                                                                    <span aria-hidden="true" className="opacity-40">|</span>
+                                                                </>
+                                                            )}
+                                                            <span>{fmtDate(scan.started_at)}</span>
+                                                            {dur && (
+                                                                <>
+                                                                    <span aria-hidden="true" className="opacity-40">|</span>
+                                                                    <span>{dur}</span>
+                                                                </>
+                                                            )}
                                                         </div>
                                                     </div>
 
                                                     {/* Finding count */}
                                                     <div className="text-right shrink-0">
-                                                        <div className="text-[15px] font-black font-mono leading-none text-[var(--text-primary)] group-hover:text-[var(--accent-primary-text)] transition-colors duration-150">
+                                                        <div className="text-[16px] font-black font-mono leading-none tabular-nums text-[var(--text-primary)] group-hover:text-[var(--accent-primary-text)] transition-colors duration-150">
                                                             {scan.findings_count}
                                                         </div>
                                                         <div className="text-[9px] uppercase tracking-wider text-[var(--text-muted)] mt-0.5">found</div>
@@ -778,11 +757,11 @@ export function OverviewTab({
                 </div>
 
                 {/* ── INTELLIGENCE GRID — below main content ─────────── */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[22px] lg:[&>*:last-child:nth-child(3n+2)]:col-span-2">
 
                     {/* Attack Surface */}
-                    <SideCard>
-                        <SideCardHeader icon={<Globe size={11} />} title="Attack Surface" action="Details" onAction={go('surface')} />
+                    <SideCard index={0}>
+                        <CardHeader icon={<Globe size={14} />} title="Attack Surface" action="Details" onAction={go('surface')} />
                         {intelLoading ? (
                             <Skeleton rows={2} h={16} />
                         ) : intelError || !intel ? (
@@ -790,28 +769,17 @@ export function OverviewTab({
                         ) : (
                             <>
                                 <div className="grid grid-cols-4 gap-2 mb-3">
-                                    {[
-                                        { label: 'Ports',     value: intel.intelligence.open_ports.length },
-                                        { label: 'High-risk', value: intel.intelligence.high_risk_ports.length, warn: intel.intelligence.high_risk_ports.length > 0 },
-                                        { label: 'Subdomains',value: intel.intelligence.subdomains.length },
-                                        { label: 'Tech',      value: intel.intelligence.tech_stack.length },
-                                    ].map(m => (
-                                        <div key={m.label}
-                                            className="text-center p-2 rounded-lg bg-[var(--bg-elevated)] transition-colors duration-150 hover:bg-[var(--bg-hover)]">
-                                            <div className="text-[16px] font-black font-mono leading-none"
-                                                style={{ color: m.warn ? 'var(--sev-high-text)' : 'var(--text-primary)' }}>
-                                                {m.value}
-                                            </div>
-                                            <div className="text-[8px] uppercase tracking-wider text-[var(--text-muted)] mt-0.5">{m.label}</div>
-                                        </div>
-                                    ))}
+                                    <CountTile label="Ports" value={intel.intelligence.open_ports.length} />
+                                    <CountTile label="High-risk" value={intel.intelligence.high_risk_ports.length} warn={intel.intelligence.high_risk_ports.length > 0} />
+                                    <CountTile label="Subdomains" value={intel.intelligence.subdomains.length} />
+                                    <CountTile label="Tech" value={intel.intelligence.tech_stack.length} />
                                 </div>
                                 {intel.intelligence.tech_stack.length > 0 && (
-                                    <div className="flex flex-wrap gap-1 pt-2 border-t border-[var(--border-subtle)]">
+                                    <div className="flex flex-wrap gap-1.5 pt-3 border-t border-[var(--border-subtle)]">
                                         {intel.intelligence.tech_stack.slice(0, 8).map(t => (
                                             <span key={t.name}
-                                                className="text-[9px] font-mono px-1.5 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
-                                                {t.name}{t.version ? ` ${t.version}` : ''}
+                                                className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] transition-all duration-150 hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)] hover:-translate-y-px motion-reduce:hover:translate-y-0">
+                                                {safeText(t.name, 60)}{t.version ? ` ${safeText(t.version, 30)}` : ''}
                                             </span>
                                         ))}
                                     </div>
@@ -824,8 +792,8 @@ export function OverviewTab({
                     </SideCard>
 
                     {/* Risk Trend */}
-                    <SideCard>
-                        <SideCardHeader icon={<Activity size={11} />} title="Risk Trend" action="Details" onAction={go('risk')} />
+                    <SideCard index={1}>
+                        <CardHeader icon={<Activity size={14} />} title="Risk Trend" action="Details" onAction={go('risk')} />
                         {intelLoading ? (
                             <Skeleton rows={1} h={48} />
                         ) : history.length >= 2 ? (
@@ -837,8 +805,8 @@ export function OverviewTab({
 
                     {/* Auth & Roles */}
                     {!target.is_group && (
-                        <SideCard>
-                            <SideCardHeader icon={<KeyRound size={11} />} title="Auth & Roles" action="Manage" onAction={go('credentials')} />
+                        <SideCard index={2}>
+                            <CardHeader icon={<KeyRound size={14} />} title="Auth & Roles" action="Manage" onAction={go('credentials')} />
                             {credsLoading ? (
                                 <Skeleton rows={1} h={16} />
                             ) : credsError ? (
@@ -846,15 +814,15 @@ export function OverviewTab({
                             ) : !creds || creds.total === 0 ? (
                                 <EmptyState text="No roles configured. Add credentials to enable authenticated scanning." />
                             ) : (
-                                <div className="flex items-center gap-3 flex-wrap">
-                                    <span className="text-[12px] font-bold text-[var(--text-primary)]">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-[13px] font-bold text-[var(--text-primary)]">
                                         {creds.total} role{creds.total !== 1 ? 's' : ''}
                                     </span>
-                                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[var(--bg-elevated)]" style={{ color: 'var(--status-success)' }}>
+                                    <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)]" style={{ color: 'var(--status-success)' }}>
                                         {creds.valid} valid
                                     </span>
                                     {creds.needsAttention > 0 && (
-                                        <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[var(--sev-high-bg)]" style={{ color: 'var(--sev-high-text)' }}>
+                                        <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-[var(--sev-high-bg)]" style={{ color: 'var(--sev-high-text)' }}>
                                             {creds.needsAttention} flagged
                                         </span>
                                     )}
@@ -864,20 +832,20 @@ export function OverviewTab({
                     )}
 
                     {/* Ownership */}
-                    <SideCard>
-                        <SideCardHeader icon={<ShieldCheck size={11} />} title="Ownership" action="Manage" onAction={go('verification')} />
-                        <div className="flex items-center gap-2.5">
-                            <span className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0"
+                    <SideCard index={3}>
+                        <CardHeader icon={<ShieldCheck size={14} />} title="Ownership" action="Manage" onAction={go('verification')} />
+                        <div className="flex items-center gap-3">
+                            <span className="size-10 rounded-2xl flex items-center justify-center shrink-0"
                                 style={{ backgroundColor: target.is_verified ? 'rgba(34,197,94,0.12)' : 'rgba(245,158,11,0.12)' }}>
                                 {target.is_verified
-                                    ? <ShieldCheck size={13} style={{ color: 'var(--status-success)' }} />
-                                    : <ShieldAlert size={13} style={{ color: 'var(--sev-medium-text)' }} />}
+                                    ? <ShieldCheck size={18} style={{ color: 'var(--status-success)' }} />
+                                    : <ShieldAlert size={18} style={{ color: 'var(--sev-medium-text)' }} />}
                             </span>
                             <div className="min-w-0">
-                                <div className="text-[12px] font-bold text-[var(--text-primary)]">
+                                <div className="text-[13px] font-bold text-[var(--text-primary)]">
                                     {target.is_verified ? 'Verified' : 'Not verified'}
                                 </div>
-                                <div className="text-[10px] text-[var(--text-muted)] truncate">
+                                <div className="text-[11px] text-[var(--text-muted)] truncate">
                                     {target.is_verified
                                         ? `${target.verified_at ? fmtDate(target.verified_at) : ''}${target.verification_method ? ` · ${target.verification_method}` : ''}`
                                         : 'Verify to unlock intrusive scans'
@@ -888,20 +856,20 @@ export function OverviewTab({
                     </SideCard>
 
                     {/* Recent Activity */}
-                    <SideCard>
-                        <SideCardHeader icon={<Clock size={11} />} title="Recent Activity" action="Timeline" onAction={go('timeline')} />
+                    <SideCard index={4}>
+                        <CardHeader icon={<Clock size={14} />} title="Recent Activity" action="Timeline" onAction={go('timeline')} />
                         {intelLoading ? (
                             <Skeleton rows={3} h={14} />
                         ) : !intel || intel.recent_scans.length === 0 ? (
                             <EmptyState text="No activity recorded yet." />
                         ) : (
-                            <ol className="m-0 p-0 list-none flex flex-col gap-1.5">
+                            <ol className="m-0 p-0 list-none flex flex-col gap-1">
                                 {intel.recent_scans.slice(0, 5).map((s, i) => {
                                     const c = STATUS_COLOR[s.status] ?? 'var(--border-strong)';
                                     return (
                                         <li key={s.id}
-                                            className="flex items-center gap-2 py-1 px-2 rounded-lg text-[11px] transition-colors duration-150 hover:bg-[var(--bg-elevated)]"
-                                            style={{ animation: `cardFadeUp 0.25s ease-out ${i * 40}ms both` }}>
+                                            className="flex items-center gap-2 py-1.5 px-2.5 rounded-xl text-[11px] transition-all duration-150 hover:bg-[var(--bg-elevated)] hover:translate-x-0.5 motion-reduce:hover:translate-x-0"
+                                            style={staggerIn(i, 'slide-up', 40)}>
                                             <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: c }} />
                                             <span className="capitalize font-semibold text-[var(--text-primary)]">{s.status}</span>
                                             <span className="text-[var(--text-muted)]">· {s.findings_count} finding{s.findings_count !== 1 ? 's' : ''}</span>
@@ -916,11 +884,16 @@ export function OverviewTab({
                     </SideCard>
 
                     {/* AI Summary CTA */}
-                    <SideCard className="bg-[var(--accent-subtle)] border-[var(--accent-border)]">
-                        <SideCardHeader icon={<Sparkles size={11} className="text-[var(--accent-primary)]" />} title="AI Summary" action="Generate" onAction={go('ai-summary')} />
-                        <p className="m-0 text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                            Executive summary, top risks, and prioritized remediation — generated on demand.
-                        </p>
+                    <SideCard index={5} className="relative overflow-hidden border-[var(--accent-border)]"
+                        style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--accent-primary) 10%, var(--bg-card)) 0%, color-mix(in srgb, var(--accent-primary) 3%, var(--bg-card)) 100%)' }}>
+                        <span aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 size-40 rounded-full"
+                            style={{ background: 'radial-gradient(closest-side, color-mix(in srgb, var(--accent-primary) 20%, transparent), transparent)', animation: 'ptk-pulse 4s ease-in-out infinite' }} />
+                        <div className="relative">
+                            <CardHeader icon={<Sparkles size={14} className="text-[var(--accent-primary)]" />} title="AI Summary" action="Generate" onAction={go('ai-summary')} />
+                            <p className="m-0 text-[12px] text-[var(--text-secondary)] leading-relaxed">
+                                Executive summary, top risks, and prioritized remediation — generated on demand.
+                            </p>
+                        </div>
                     </SideCard>
 
                 </div>{/* end intelligence grid */}

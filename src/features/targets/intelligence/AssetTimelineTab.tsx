@@ -4,7 +4,7 @@
 // (the scan table itself lives in ScansTab, which is a superset of the old inline table).
 
 import React, { useMemo, useState } from 'react';
-import { ActivityTimeline } from '@/components/investigation/ActivityTimeline';
+import { SecurityEventTimeline } from './SecurityEventTimeline';
 import type { TimelineEvent } from '@/contexts/investigation-context';
 import type { AssetIntelligenceProfile } from './types';
 import { Clock } from 'lucide-react';
@@ -74,7 +74,7 @@ function buildAssetTimeline(intel: AssetIntelligenceProfile): TimelineEvent[] {
             type:      'scan_queued',
             label:     'Asset registered in target inventory',
             timestamp: intel.target.created_at,
-            color:     'var(--text-muted)',
+            color:     'var(--accent-primary)',
         });
     }
 
@@ -106,7 +106,7 @@ export function AssetTimelineTab({ intel }: { intel: AssetIntelligenceProfile })
         <div className="flex flex-col gap-4 font-sans animate-fadeIn">
             <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
                 {/* Header + filter pills */}
-                <div className="px-5 py-3 border-b border-[var(--border-default)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3 flex-wrap">
+                <div className="px-5 py-3 min-h-[52px] border-b border-[var(--border-default)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3 flex-wrap">
                     <span className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-2">
                         <Clock size={14} className="text-[var(--accent-primary)]" />
                         <span>Security Event Timeline</span>
@@ -119,6 +119,8 @@ export function AssetTimelineTab({ intel }: { intel: AssetIntelligenceProfile })
                             return (
                                 <button
                                     key={f}
+                                    type="button"
+                                    aria-pressed={active}
                                     onClick={() => setFilter(f)}
                                     className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                                         active
@@ -134,8 +136,9 @@ export function AssetTimelineTab({ intel }: { intel: AssetIntelligenceProfile })
                     </div>
                 </div>
 
-                <div className="p-5 sm:p-6">
-                    <ActivityTimeline
+                <div className="px-5 py-4">
+                    <SecurityEventTimeline
+                        key={filter}
                         events={filteredEvents}
                         emptyText={filter === 'all'
                             ? 'No timeline events yet. Run a scan to start building history.'

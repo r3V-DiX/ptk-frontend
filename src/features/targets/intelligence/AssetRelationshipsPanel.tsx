@@ -7,6 +7,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Network, ChevronRight } from 'lucide-react';
 import { safeText } from './safe-text';
+import { staggerIn } from '@/lib/animations';
 import type { AssetIntelligenceProfile, AssetRelationship } from './types';
 
 const rowBase = 'group flex items-center justify-between gap-3.5 px-4 py-3.5 rounded-2xl no-underline transition-all hover:translate-x-1 motion-reduce:hover:translate-x-0 hover:bg-[var(--accent-subtle)]';
@@ -72,18 +73,18 @@ const STATUS_COLOR: Record<string, string> = {
 
 const RECENT_SCAN_ROWS = 5;
 
-function RecentScansRows({ intel, onViewAllScans }: { intel: AssetIntelligenceProfile; onViewAllScans?: () => void }) {
+function RecentScansRows({ intel, onViewAllScans, wide }: { intel: AssetIntelligenceProfile; onViewAllScans?: () => void; wide: boolean }) {
     const recent = intel.recent_scans.slice(0, RECENT_SCAN_ROWS);
     if (!recent.length) return null;
     const hasMore = intel.total_scans > recent.length;
 
     return (
-        <RelSection label="Recent Scans" count={`${intel.total_scans} total`}>
-            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
-                {recent.map(s => {
+        <RelSection label="Recent Scans">
+            <ul className={wide ? 'md:grid-cols-2' : ''} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
+                {recent.map((s, i) => {
                     const tools = `${s.tools.slice(0, 2).map(t => safeText(t, 40)).join(', ')}${s.tools.length > 2 ? ` +${s.tools.length - 2}` : ''}`;
                     return (
-                        <li key={s.id}>
+                        <li key={s.id} style={staggerIn(i, 'slide-up', 50)}>
                             <Link href={`/dashboard/scans/${s.id}`} className={`${rowBase} bg-[var(--bg-elevated)]`}>
                                 <span className="flex items-center gap-3 min-w-0">
                                     <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: STATUS_COLOR[s.status] ?? 'var(--text-muted)', flexShrink: 0 }} />
@@ -124,7 +125,7 @@ interface Props {
 
 export function AssetRelationshipsPanel({ intel, onViewAllScans }: Props) {
     const { relationships } = intel;
-    const hasRelations = relationships.parent ||
+    const hasRelations = Boolean(relationships.parent) ||
         relationships.children.length > 0 ||
         relationships.siblings.length > 0;
 
@@ -146,50 +147,57 @@ export function AssetRelationshipsPanel({ intel, onViewAllScans }: Props) {
                 )}
             </div>
 
-            <div style={{ padding: '14px 28px 26px', display: 'flex', flexDirection: 'column', gap: 18, maxHeight: 440, overflowY: 'auto' }}>
+            <div className={`grid gap-8 items-start ${hasRelations && intel.recent_scans.length > 0 ? 'lg:grid-cols-2' : ''}`}
+                style={{ padding: '14px 28px 26px', maxHeight: 440, overflowY: 'auto' }}>
 
-                {relationships.parent && (
-                    <RelSection label="Parent Group">
-                        <RelationLink rel={relationships.parent} variant="parent" />
-                    </RelSection>
-                )}
+                {hasRelations && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }}>
+                        {relationships.parent && (
+                            <RelSection label="Parent Group">
+                                <RelationLink rel={relationships.parent} variant="parent" />
+                            </RelSection>
+                        )}
 
-                {relationships.children.length > 0 && (
-                    <RelSection label="Child Assets" count={relationships.children.length}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                            {relationships.children.slice(0, 10).map(c => (
-                                <RelationLink key={c.id} rel={c} />
-                            ))}
-                            {relationships.children.length > 10 && (
-                                <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '4px 0 0', textAlign: 'center' }}>
-                                    +{relationships.children.length - 10} more children
-                                </p>
-                            )}
-                        </div>
-                    </RelSection>
-                )}
+                        {relationships.children.length > 0 && (
+                            <RelSection label="Child Assets" count={relationships.children.length}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                    {relationships.children.slice(0, 10).map(c => (
+                                        <RelationLink key={c.id} rel={c} />
+                                    ))}
+                                    {relationships.children.length > 10 && (
+                                        <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '4px 0 0', textAlign: 'center' }}>
+                                            +{relationships.children.length - 10} more children
+                                        </p>
+                                    )}
+                                </div>
+                            </RelSection>
+                        )}
 
-                {relationships.siblings.length > 0 && (
-                    <RelSection label="Sibling Assets" count={relationships.siblings.length}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                            {relationships.siblings.slice(0, 8).map(s => (
-                                <Link key={s.id} href={`/dashboard/targets/${s.id}`}
-                                    className={`${rowBase} bg-[var(--bg-elevated)]`}>
-                                    <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                        {safeText(s.host)}
-                                    </span>
-                                    <ChevronRight size={12} aria-hidden="true" className="shrink-0 text-[var(--text-faint)] transition-transform group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0 group-hover:text-[var(--accent-primary)]" />
-                                </Link>
-                            ))}
-                            {relationships.siblings.length > 8 && (
-                                <span style={{ fontSize: 11, color: 'var(--text-muted)', padding: '3px 4px' }}>+{relationships.siblings.length - 8} more</span>
-                            )}
-                        </div>
-                    </RelSection>
+                        {relationships.siblings.length > 0 && (
+                            <RelSection label="Sibling Assets" count={relationships.siblings.length}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                    {relationships.siblings.slice(0, 8).map(s => (
+                                        <Link key={s.id} href={`/dashboard/targets/${s.id}`}
+                                            className={`${rowBase} bg-[var(--bg-elevated)]`}>
+                                            <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                {safeText(s.host)}
+                                            </span>
+                                            <ChevronRight size={12} aria-hidden="true" className="shrink-0 text-[var(--text-faint)] transition-transform group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0 group-hover:text-[var(--accent-primary)]" />
+                                        </Link>
+                                    ))}
+                                    {relationships.siblings.length > 8 && (
+                                        <span style={{ fontSize: 11, color: 'var(--text-muted)', padding: '3px 4px' }}>+{relationships.siblings.length - 8} more</span>
+                                    )}
+                                </div>
+                            </RelSection>
+                        )}
+                    </div>
                 )}
 
                 {intel.recent_scans.length > 0 && (
-                    <RecentScansRows intel={intel} onViewAllScans={onViewAllScans} />
+                    <div style={{ minWidth: 0 }}>
+                        <RecentScansRows intel={intel} onViewAllScans={onViewAllScans} wide={!hasRelations} />
+                    </div>
                 )}
 
             </div>

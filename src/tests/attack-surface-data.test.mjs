@@ -5,6 +5,9 @@ import assert from 'node:assert/strict';
 import {
   HIGH_RISK_PORTS,
   deriveSurfaceFromFindings,
+  extractHostnames,
+  normalizeSubdomains,
+  ranTools,
   surfaceFromIntelligence,
 } from '../features/targets/components/attack-surface-data.ts';
 
@@ -62,5 +65,31 @@ test('Attack Surface data shaping', async (t) => {
 
   await t.test('empty input yields an empty surface', () => {
     assert.deepEqual(deriveSurfaceFromFindings([]), { ports: [], technologies: [], subdomains: [] });
+  });
+
+  await t.test('extractHostnames pulls real hostnames out of descriptive sentences', () => {
+    assert.deepEqual(
+      extractHostnames('DNS brute-force enumeration identified www.pentoolkit.com resolving to IP 43.205.88.23. Common subdomain wordlist scanning found active DNS records.'),
+      ['www.pentoolkit.com'],
+    );
+    assert.deepEqual(extractHostnames('api.acme.org'), ['api.acme.org']);          // already a hostname
+    assert.deepEqual(extractHostnames('Found A.Acme.org and b.acme.org, a.acme.org'), ['a.acme.org', 'b.acme.org']);
+    assert.deepEqual(extractHostnames('no hostname here at all'), ['no hostname here at all']); // fallback: keep raw
+    assert.deepEqual(extractHostnames('   '), []);
+  });
+
+  await t.test('normalizeSubdomains expands, dedupes and keeps first_seen', () => {
+    const out = normalizeSubdomains([
+      { host: 'Scan found x.acme.org and y.acme.org.', first_seen: '1' },
+      { host: 'x.acme.org', first_seen: '2' },
+    ]);
+    assert.deepEqual(out, [{ host: 'x.acme.org', first_seen: '1' }, { host: 'y.acme.org', first_seen: '1' }]);
+  });
+
+  await t.test('ranTools reports which tools ran (case-insensitive, preserves candidate order)', () => {
+    assert.deepEqual(ranTools(['NMAP', 'httpx', 'headers'], ['nmap']), ['nmap']);
+    assert.deepEqual(ranTools(['httpx'], ['httpx', 'whatweb']), ['httpx']);
+    assert.deepEqual(ranTools(undefined, ['nmap']), []);
+    assert.deepEqual(ranTools(['nmap'], ['subfinder']), []);
   });
 });

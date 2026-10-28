@@ -90,7 +90,7 @@ test('Target Details tab consolidation', async (t) => {
     const motion = read('../features/targets/intelligence/useIntelMotion.ts');
     assert.ok(motion.includes('prefers-reduced-motion: reduce'));
     const risk = read('../features/targets/intelligence/AssetRiskPanel.tsx');
-    assert.ok(risk.includes('if (!onClick) return <span'));
+    assert.ok(risk.includes('if (!onClick) return <div'));
     assert.ok(risk.includes('aria-pressed'));
     const tab = read('../features/targets/intelligence/AssetIntelligenceTab.tsx');
     assert.ok(tab.includes('<AssetTechPanel') && tab.includes('<AssetExposurePanel') && tab.includes('<AssetRelationshipsPanel'));
@@ -108,6 +108,46 @@ test('Target Details tab consolidation', async (t) => {
     assert.ok(exp.includes('safeText(s.host)') && exp.includes('encodeURIComponent(s.host)'));
     const parts = read('../features/targets/intelligence/AttackSurfaceParts.tsx');
     assert.ok(parts.includes('ColumnHead') && parts.includes('CodeChip'));
+  });
+
+  await t.test('Intelligence: compact AI card, scan-aware attack-surface empties, severity rows', () => {
+    const ai = read('../features/targets/intelligence/AssetAISummaryPanel.tsx');
+    assert.ok(ai.includes('Generate Briefing') && ai.includes('ptk-ping'));
+    assert.ok(!ai.includes('Security briefing for this asset'), 'long duplicated copy must be gone');
+    const parts = read('../features/targets/intelligence/AttackSurfaceParts.tsx');
+    assert.ok(parts.includes('EmptyByScan') && parts.includes('ranTools') && parts.includes('ptk-spin'));
+    const tab = read('../features/targets/intelligence/AssetIntelligenceTab.tsx');
+    assert.ok(tab.includes('toolsUsed={data.tools_used}'));
+    const risk = read('../features/targets/intelligence/AssetRiskPanel.tsx');
+    assert.ok(risk.includes('flex-1') && risk.includes('aria-pressed'));
+  });
+
+  await t.test('Overview redesign: same data sources, shared card system, motion helpers, no raw HTML', () => {
+    const ov = read('../features/targets/components/OverviewTab.tsx');
+    // data/API surface is unchanged: findings top-5, credentials, scan launch, shared intelligence
+    for (const needle of ["/findings`", "/credentials`", "'/api/v2/scans'", 'useAssetIntelligence(target.id)', "params: { limit: 5, status: 'open', ordering: 'severity' }"]) {
+      assert.ok(ov.includes(needle), `Overview lost: ${needle}`);
+    }
+    // navigation targets still used (resolved by the page's resolveTab)
+    for (const key of ["go('surface')", "go('risk')", "go('credentials')", "go('verification')", "go('timeline')", "go('ai-summary')"]) {
+      assert.ok(ov.includes(key), `Overview lost link ${key}`);
+    }
+    assert.ok(ov.includes('CardHeader') && ov.includes('useCountUp') && ov.includes('staggerIn'));
+    assert.ok(!/dangerouslySetInnerHTML|\beval\(/.test(ov));
+    assert.ok(!ov.includes('<style>'), 'inline <style> keyframes were replaced by the shared animation helpers');
+  });
+
+  await t.test('Header redesign: score chip, accessible tabs with sliding underline, same props and actions', () => {
+    const h = read('../features/targets/components/TargetHeader.tsx');
+    assert.ok(h.includes('ScorePill') && h.includes('GRADE_LABEL') && !h.includes('GradeRing'));
+    assert.ok(h.includes('role="tablist"') && h.includes('role="tab"') && h.includes('aria-selected={isActive}'));
+    assert.ok(h.includes("e.key === 'ArrowRight'") && h.includes("'Home'"));
+    // all tab keys have an icon, and the original actions are still wired
+    for (const key of ['overview', 'findings', 'surface', 'scans', 'intelligence', 'credentials', 'verification', 'subdomains']) {
+      assert.ok(new RegExp(`${key}:\\s+\\w+,`).test(h), `no icon for tab ${key}`);
+    }
+    for (const needle of ['<ScanButton', 'onEditClick', 'onDeleteClick', 'onTabChange(t.key)']) assert.ok(h.includes(needle), needle);
+    assert.ok(!h.includes('dangerouslySetInnerHTML'));
   });
 
   await t.test('Attack Surface standalone path no longer fetches findings', () => {

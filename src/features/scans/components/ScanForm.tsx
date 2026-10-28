@@ -331,6 +331,13 @@ export default function ScanForm() {
         const tparam = searchParams.get('tools');
         const m      = searchParams.get('mode');
         if (m === 'bulk') setMode('bulk');
+        // Pre-fill bulk targets from ?targets=a,b,c (e.g. "Bulk scan all" on a target's subdomains)
+        const bulkParam = searchParams.get('targets');
+        if (m === 'bulk' && bulkParam) {
+            const list = [...new Set(bulkParam.split(',').map(h => h.trim()).filter(Boolean))];
+            setBulkText(list.join('\n'));
+            setBulkTargets(list);
+        }
         if (!t && !tparam && m !== 'bulk') return;
         if (t) setTarget(t);
         if (tparam) {

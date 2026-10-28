@@ -5,6 +5,7 @@
 import React from 'react';
 import { Globe, Wifi, Layers, ShieldAlert, Activity } from 'lucide-react';
 import { useCountUp } from './useIntelMotion';
+import { normalizeSubdomains } from '@/features/targets/components/attack-surface-data';
 import type { AssetIntelligenceProfile } from './types';
 
 export function AssetHeroCardSkeleton() {
@@ -58,7 +59,7 @@ export function AssetHeroCard({ intel }: Props) {
 
     const highRiskPortCount = intelligence.high_risk_ports.length;
     const techCount         = intelligence.tech_stack.length;
-    const subdomainCount    = intelligence.subdomains.length;
+    const subdomainCount    = normalizeSubdomains(intelligence.subdomains).length;
     const fixRatio          = risk.total_findings > 0 ? risk.fixed_findings / risk.total_findings : null;
 
     return (
@@ -93,7 +94,6 @@ export function AssetHeroCard({ intel }: Props) {
                 label="Remediation Rate"
                 numeric={fixRatio === null ? null : Math.round(fixRatio * 100)}
                 suffix="%"
-                sub={`${risk.fixed_findings} fixed`}
                 color={fixRatio !== null && fixRatio >= 0.5 ? 'var(--status-success)' : 'var(--sev-medium-text)'}
                 icon={<Activity size={12} />}
             />

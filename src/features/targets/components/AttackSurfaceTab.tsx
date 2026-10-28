@@ -7,6 +7,10 @@ import { targetsAPI } from '@/features/targets/services/targets.service';
 import { useAssetIntelligence } from '@/features/targets/intelligence';
 import ToolPill from '@/components/ui/ToolPill';
 import { timeAgo } from '@/lib/utils/time';
+import { staggerIn } from '@/lib/animations';
+import { safeText } from '@/features/targets/intelligence/safe-text';
+import { CodeChip, EmptyColumn } from '@/features/targets/intelligence/AttackSurfaceParts';
+import { Globe, ArrowRight } from 'lucide-react';
 import {
     HIGH_RISK_PORTS,
     deriveSurfaceFromFindings,
@@ -72,6 +76,25 @@ function useGroupSurface(targetId: string, enabled: boolean) {
     return state;
 }
 
+const CARD = 'w-full rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden';
+
+function SectionCard({ title, count, index, action, children }: {
+    title: string; count: number; index: number; action?: React.ReactNode; children: React.ReactNode;
+}) {
+    return (
+        <section aria-label={title} className={CARD} style={staggerIn(index, 'slide-up', 70)}>
+            <div className="flex items-center justify-between gap-3 px-6 pt-5 pb-3">
+                <div className="flex items-center gap-2.5">
+                    <h3 className="m-0 text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">{title}</h3>
+                    <span className="font-mono text-[11px] font-semibold px-2 py-px rounded-full bg-[var(--accent-subtle)] text-[var(--accent-primary)]">{count}</span>
+                </div>
+                {action}
+            </div>
+            {children}
+        </section>
+    );
+}
+
 export function AttackSurfaceTab({ targetId, isGroup = false }: AttackSurfaceTabProps) {
     // Standalone targets share the page-level /intelligence profile (no extra request).
     const intel  = useAssetIntelligence(targetId);
@@ -106,249 +129,118 @@ export function AttackSurfaceTab({ targetId, isGroup = false }: AttackSurfaceTab
 
     if (ports.length === 0 && subdomains.length === 0 && technologies.length === 0) {
         return (
-            <div style={card({ padding: '48px', textAlign: 'center' })}>
-                <div style={{ fontSize: 20, marginBottom: 12, color: 'var(--text-faint)' }}>◎</div>
-                <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 6, fontFamily: 'var(--font-sans)' }}>
-                    No attack surface data yet
-                </p>
-                <p style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 4, fontFamily: 'var(--font-sans)' }}>
-                    Run nmap to map open ports · Run subfinder to discover subdomains
-                </p>
-                <p style={{ fontSize: 11, color: 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>
-                    Run httpx to detect technologies
-                </p>
+            <div className={`${CARD} px-6 py-12`} style={staggerIn(0, 'slide-up', 70)}>
+                <EmptyColumn
+                    icon={<Globe size={24} />}
+                    title="No attack surface data yet"
+                    hint={<>Run <CodeChip>nmap</CodeChip>, <CodeChip>httpx</CodeChip> or <CodeChip>subfinder</CodeChip>.</>}
+                />
             </div>
         );
     }
 
-    const sectionHeader = (label: string, count: number): React.CSSProperties => ({
-        padding: '12px 20px',
-        borderBottom: '1px solid var(--border-default)',
-        backgroundColor: 'var(--bg-elevated)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-    });
+    const hasProduct = ports.some(p => p.product || p.version);
+    const portHeaders = ['Port', 'Service', ...(hasProduct ? ['Product / version'] : []), 'IP', 'First seen'];
+    let section = 0;
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
 
             {/* Open Ports */}
             {ports.length > 0 && (
-                <div style={card({ overflow: 'hidden' })}>
-                    <div style={sectionHeader('Open Ports', ports.length)}>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600, fontFamily: 'var(--font-sans)' }}>
-                            Open Ports
-                        </span>
-                        <span style={{
-                            fontSize: 9, padding: '1px 6px', borderRadius: 'var(--radius-sm)',
-                            backgroundColor: 'var(--accent-primary-muted)', color: 'var(--accent-primary)',
-                            border: '1px solid var(--accent-primary)', fontFamily: 'var(--font-sans)',
-                        }}>
-                            {ports.length}
-                        </span>
-                    </div>
-
+                <SectionCard title="Open ports" count={ports.length} index={section++}>
                     <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-                    <table style={{ width: '100%', minWidth: 500, fontSize: 12, borderCollapse: 'collapse' }}>
-                        <thead>
-                            <tr style={{ borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
-                                {['PORT', 'SERVICE', 'PRODUCT / VERSION', 'IP', 'FIRST SEEN'].map(h => (
-                                    <th key={h} style={{
-                                        padding: '8px 16px', textAlign: 'left',
-                                        fontSize: 9, fontWeight: 600,
-                                        color: 'var(--text-muted)', fontFamily: 'var(--font-sans)',
-                                    }}>
-                                        {h}
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {ports.map((p, i) => {
-                                const isHighRisk = HIGH_RISK_PORTS.has(p.port);
-                                const portColor  =
-                                    p.severity === 'high'   ? 'var(--sev-high-text)'   :
-                                    p.severity === 'medium' ? 'var(--sev-medium-text)' :
-                                    isHighRisk              ? 'var(--sev-high-text)'   :
-                                    'var(--text-primary)';
+                        <table className="w-full text-xs border-collapse" style={{ minWidth: 480 }}>
+                            <thead>
+                                <tr>
+                                    {portHeaders.map(h => (
+                                        <th key={h} className="px-6 py-2 text-left text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--text-muted)]">{h}</th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {ports.map(p => {
+                                    const isHighRisk = HIGH_RISK_PORTS.has(p.port);
+                                    const portColor =
+                                        p.severity === 'high'   ? 'var(--sev-high-text)'   :
+                                        p.severity === 'medium' ? 'var(--sev-medium-text)' :
+                                        isHighRisk              ? 'var(--sev-high-text)'   :
+                                        'var(--text-primary)';
+                                    const productVersion = [p.product, p.version].filter(Boolean).join(' ') || '—';
 
-                                const productVersion = [p.product, p.version]
-                                    .filter(Boolean)
-                                    .join(' ') || '—';
-
-                                return (
-                                    <tr
-                                        key={p.port}
-                                        style={{
-                                            borderBottom: i < ports.length - 1
-                                                ? '1px solid var(--border-default)'
-                                                : 'none',
-                                        }}
-                                        onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--bg-elevated)')}
-                                        onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
-                                    >
-                                        <td style={{ padding: '10px 16px' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                                <span style={{ fontWeight: 700, fontSize: 13, color: portColor, fontFamily: 'var(--font-mono)' }}>
-                                                    {p.port}
-                                                </span>
-                                                <span style={{ fontSize: 9, color: 'var(--text-faint)', fontFamily: 'var(--font-mono)' }}>
-                                                    /{p.protocol}
-                                                </span>
-                                                {isHighRisk && (
-                                                    <span style={{
-                                                        fontSize: 8, padding: '1px 4px', borderRadius: 'var(--radius-sm)',
-                                                        color: 'var(--sev-high-text)',
-                                                        backgroundColor: 'var(--sev-high-bg)',
-                                                        border: '1px solid var(--sev-high-border)',
-                                                        fontFamily: 'var(--font-sans)', fontWeight: 600,
-                                                    }}>
-                                                        HIGH RISK
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </td>
-                                        <td style={{ padding: '10px 16px', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
-                                            {p.service}
-                                        </td>
-                                        <td style={{ padding: '10px 16px', color: 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>
-                                            {productVersion}
-                                        </td>
-                                        <td style={{ padding: '10px 16px', color: 'var(--text-faint)', fontFamily: 'var(--font-mono)' }}>
-                                            {p.ip || '—'}
-                                        </td>
-                                        <td style={{ padding: '10px 16px', color: 'var(--text-faint)', fontSize: 11, fontFamily: 'var(--font-sans)' }}>
-                                            {timeAgo(p.first_seen)}
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
+                                    return (
+                                        <tr key={p.port} className="border-t border-[var(--border-subtle)] transition-colors hover:bg-[var(--bg-elevated)]">
+                                            <td className="px-6 py-3">
+                                                <div className="flex items-center gap-1.5">
+                                                    <span className="font-mono font-bold text-[13px]" style={{ color: portColor }}>{p.port}</span>
+                                                    <span className="font-mono text-[10px] text-[var(--text-faint)]">/{safeText(p.protocol, 12)}</span>
+                                                    {isHighRisk && (
+                                                        <span style={{ fontSize: 8, padding: '1px 5px', borderRadius: 'var(--radius-sm)', color: 'var(--sev-high-text)', backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', fontWeight: 700, letterSpacing: '0.06em' }}>
+                                                            HIGH RISK
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-3 font-mono text-[var(--text-secondary)]">{safeText(p.service, 60)}</td>
+                                            {hasProduct && <td className="px-6 py-3 text-[var(--text-muted)]">{safeText(productVersion, 80)}</td>}
+                                            <td className="px-6 py-3 font-mono text-[var(--text-muted)]">{safeText(p.ip, 45) || '—'}</td>
+                                            <td className="px-6 py-3 text-[11px] text-[var(--text-muted)] whitespace-nowrap">{timeAgo(p.first_seen)}</td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
                     </div>
-                </div>
+                </SectionCard>
             )}
 
             {/* Technologies */}
             {technologies.length > 0 && (
-                <div style={card({ overflow: 'hidden' })}>
-                    <div style={sectionHeader('Detected Technologies', technologies.length)}>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600, fontFamily: 'var(--font-sans)' }}>
-                            Detected Technologies
-                        </span>
-                        <span style={{
-                            fontSize: 9, padding: '1px 6px', borderRadius: 'var(--radius-sm)',
-                            backgroundColor: 'var(--accent-primary-muted)', color: 'var(--accent-primary)',
-                            border: '1px solid var(--accent-primary)', fontFamily: 'var(--font-sans)',
-                        }}>
-                            {technologies.length}
-                        </span>
-                    </div>
-
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '14px 20px' }}>
+                <SectionCard title="Technologies" count={technologies.length} index={section++}>
+                    <div className="flex flex-wrap gap-2 px-6 pt-1 pb-6">
                         {technologies.map(t => (
-                            <div
-                                key={`${t.name}@${t.version}`}
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: 6,
-                                    padding: '5px 10px',
-                                    borderRadius: 'var(--radius-sm)',
-                                    border: '1px solid var(--border-default)',
-                                    backgroundColor: 'var(--bg-elevated)',
-                                }}
-                            >
-                                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
-                                    {t.name}
-                                </span>
-                                {t.version && (
-                                    <span style={{ fontSize: 10, color: 'var(--text-faint)', fontFamily: 'var(--font-mono)' }}>
-                                        {t.version}
-                                    </span>
-                                )}
-                                <ToolPill name={t.source} />
+                            <div key={`${t.name}@${t.version}`}
+                                className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] transition-all hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:shadow-sm hover:border-[var(--accent-primary)]">
+                                <span className="text-xs font-semibold text-[var(--text-primary)] break-words">{safeText(t.name, 80)}</span>
+                                {t.version && <span className="font-mono text-[10px] text-[var(--text-muted)]">{safeText(t.version, 40)}</span>}
+                                <ToolPill name={safeText(t.source, 40)} />
                             </div>
                         ))}
                     </div>
-                </div>
+                </SectionCard>
             )}
 
             {/* Subdomains */}
             {subdomains.length > 0 && (
-                <div style={card({ overflow: 'hidden' })}>
-                    <div style={{
-                        padding: '12px 20px',
-                        borderBottom: '1px solid var(--border-default)',
-                        backgroundColor: 'var(--bg-elevated)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                    }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <span style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600, fontFamily: 'var(--font-sans)' }}>
-                                Subdomains
-                            </span>
-                            <span style={{
-                                fontSize: 9, padding: '1px 6px', borderRadius: 'var(--radius-sm)',
-                                backgroundColor: 'var(--accent-primary-muted)', color: 'var(--accent-primary)',
-                                border: '1px solid var(--accent-primary)', fontFamily: 'var(--font-sans)',
-                            }}>
-                                {subdomains.length}
-                            </span>
-                        </div>
+                <SectionCard title="Subdomains" count={subdomains.length} index={section++}
+                    action={
                         <Link
-                            href={`/dashboard/scans/new?targets=${encodeURIComponent(subdomains.map(s => s.host).join(','))}`}
-                            style={{ fontSize: 10, color: 'var(--accent-primary)', textDecoration: 'none', fontFamily: 'var(--font-sans)' }}
-                            onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '0.7')}
-                            onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}
-                        >
+                            href={`/dashboard/scans/new?mode=bulk&targets=${encodeURIComponent(subdomains.map(s => s.host).join(','))}`}
+                            className="group inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-xs font-semibold no-underline transition-colors bg-[var(--accent-subtle)] text-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-white">
                             Bulk scan all
+                            <ArrowRight size={12} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0" />
                         </Link>
-                    </div>
-
-                    <div>
-                        {subdomains.map((s, i) => (
-                            <div
-                                key={s.host}
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: 12,
-                                    padding: '9px 20px',
-                                    borderBottom: i < subdomains.length - 1
-                                        ? '1px solid var(--border-default)'
-                                        : 'none',
-                                }}
-                                onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--bg-elevated)')}
-                                onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
-                            >
-                                <span style={{
-                                    fontWeight: 600, fontSize: 12,
-                                    color: 'var(--text-primary)', flex: 1, fontFamily: 'var(--font-mono)',
-                                }}>
-                                    {s.host}
-                                </span>
-
-                                <ToolPill name="subfinder" />
-
-                                <span style={{ fontSize: 10, color: 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>
-                                    {timeAgo(s.first_seen)}
-                                </span>
-
-                                <Link
-                                    href={`/dashboard/scans/new?target=${encodeURIComponent(s.host)}`}
-                                    style={{ fontSize: 10, color: 'var(--text-faint)', textDecoration: 'none', fontFamily: 'var(--font-sans)' }}
-                                    onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--accent-primary)')}
-                                    onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'var(--text-faint)')}
-                                >
-                                    scan
+                    }>
+                    <ul className="m-0 p-0 list-none pb-2">
+                        {subdomains.map(s => (
+                            <li key={s.host}
+                                className="group flex items-start gap-3 px-6 py-3 border-t border-[var(--border-subtle)] transition-colors hover:bg-[var(--bg-elevated)]">
+                                <Globe size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--text-faint)] transition-colors group-hover:text-[var(--accent-primary)]" />
+                                <div className="min-w-0 flex-1">
+                                    <div title={safeText(s.host, 500)} className="font-mono text-xs font-semibold text-[var(--text-primary)] break-words line-clamp-2">
+                                        {safeText(s.host, 500)}
+                                    </div>
+                                    <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">subfinder · {timeAgo(s.first_seen)}</div>
+                                </div>
+                                <Link href={`/dashboard/scans/new?target=${encodeURIComponent(s.host)}`}
+                                    aria-label={`Scan ${safeText(s.host, 80)}`}
+                                    className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold no-underline text-[var(--text-muted)] transition-colors group-hover:text-[var(--accent-primary)] hover:underline">
+                                    Scan <ArrowRight size={11} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0" />
                                 </Link>
-                            </div>
+                            </li>
                         ))}
-                    </div>
-                </div>
+                    </ul>
+                </SectionCard>
             )}
 
         </div>

@@ -47,6 +47,40 @@ export interface IntelligenceLike {
     subdomains: IntelSubLike[];
 }
 
+
+// ── Subdomain hostnames ───────────────────────────────────────────────────────
+// Some scanners store a descriptive sentence instead of a bare hostname (e.g. "DNS brute-force
+// enumeration identified www.example.com resolving to IP 1.2.3.4. ..."). Show and scan the real
+// hostnames inside it. Single tokens (already a hostname) are kept as-is.
+
+const HOSTNAME_RE = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\b/gi;
+
+export function extractHostnames(raw: string): string[] {
+    const text = (raw ?? '').trim();
+    if (!text) return [];
+    if (!/\s/.test(text)) return [text];
+    const found = text.match(HOSTNAME_RE) ?? [];
+    const unique = Array.from(new Set(found.map(h => h.toLowerCase())));
+    return unique.length ? unique : [text];
+}
+
+/** Expand/dedupe subdomain records into one record per real hostname (first occurrence wins). */
+export function normalizeSubdomains<T extends { host: string; first_seen: string }>(list: T[]): { host: string; first_seen: string }[] {
+    const seen = new Map<string, { host: string; first_seen: string }>();
+    for (const s of list) {
+        for (const host of extractHostnames(s.host)) {
+            if (!seen.has(host)) seen.set(host, { host, first_seen: s.first_seen });
+        }
+    }
+    return Array.from(seen.values());
+}
+
+/** Which of `candidates` appear in the recent scans' tool list (case-insensitive). */
+export function ranTools(toolsUsed: string[] | undefined, candidates: string[]): string[] {
+    const used = new Set((toolsUsed ?? []).map(t => String(t).toLowerCase()));
+    return candidates.filter(c => used.has(c));
+}
+
 function sortPorts(ports: OpenPort[], isHighRisk: (p: OpenPort) => boolean): OpenPort[] {
     return [...ports].sort((a, b) => {
         const aRisk = isHighRisk(a) ? 0 : 1;
@@ -69,7 +103,7 @@ export function surfaceFromIntelligence(intel: IntelligenceLike): AttackSurface 
     return {
         ports,
         technologies: [...intel.tech_stack].sort((a, b) => a.name.localeCompare(b.name)),
-        subdomains:   intel.subdomains.map(s => ({ host: s.host, first_seen: s.first_seen })),
+        subdomains:   normalizeSubdomains(intel.subdomains),
     };
 }
 
@@ -155,6 +189,6 @@ export function deriveSurfaceFromFindings(findings: SurfaceFinding[]): AttackSur
     return {
         ports:        sortPorts(Array.from(portMap.values()), p => HIGH_RISK_PORTS.has(p.port)),
         technologies: Array.from(techMap.values()).sort((a, b) => a.name.localeCompare(b.name)),
-        subdomains:   Array.from(subdomainMap.values()),
+        subdomains:   normalizeSubdomains(Array.from(subdomainMap.values())),
     };
 }

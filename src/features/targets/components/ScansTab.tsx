@@ -4,16 +4,11 @@
 import React from 'react';
 import Link from 'next/link';
 import StatusBadge from '@/components/ui/StatusBadge';
-import ToolPill from '@/components/ui/ToolPill';
+import { getTool, getToolDisplayName, TOOLS } from '@/lib/config/tools';
 import { timeAgo } from '@/lib/utils/time';
+import { Activity, ArrowUpRight, Timer } from 'lucide-react';
+import { staggerIn } from '@/lib/animations';
 import { deriveExecutionSummary, coverageCompactLabel } from '@/lib/utils/execution-coverage';
-
-const card = (extra?: React.CSSProperties): React.CSSProperties => ({
-    backgroundColor: 'var(--bg-card)',
-    border: '1px solid var(--border-default)',
-    borderRadius: 'var(--radius-md)',
-    ...extra,
-});
 
 function fmtDate(d: string | null): string {
     if (!d) return '—';
@@ -46,105 +41,202 @@ export interface ScansTabProps {
     onRetry?: () => void;
 }
 
+const SCAN_ACCENT: Record<string, string> = {
+    completed: 'var(--status-success)',
+    running:   'var(--sev-medium-text)',
+    failed:    'var(--sev-high-text)',
+    queued:    'var(--accent-primary)',
+    cancelled: 'var(--text-faint)',
+};
+
+const MAX_TOOLS = 4;
+const MAX_STAGGER = 10;
+
+const HEADERS: { label: string; cls: string }[] = [
+    { label: 'Status',   cls: 'w-[150px]' },
+    { label: 'Tools',    cls: '' },
+    { label: 'Findings', cls: 'w-[110px]' },
+    { label: 'Duration', cls: 'w-[120px]' },
+    { label: 'Date',     cls: 'w-[150px]' },
+    { label: '',         cls: 'w-[96px]' },
+];
+
+// Plain label: small colored dot + neutral name. No boxes, so mixed tool colors stay calm.
+function ToolLabel({ name }: { name: string }) {
+    const color = getTool(name, TOOLS)?.color ?? 'var(--text-faint)';
+    return (
+        <span className="inline-flex items-center gap-1.5 text-[12px] font-medium leading-5 text-[var(--text-secondary)] transition-colors group-hover:text-[var(--text-primary)]">
+            <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full shrink-0 opacity-80" style={{ backgroundColor: color }} />
+            {getToolDisplayName(name, TOOLS)}
+        </span>
+    );
+}
+
+const CARD = 'w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden';
+
+function Message({ children }: { children: React.ReactNode }) {
+    return <div className={`${CARD} px-6 py-12 text-center`}>{children}</div>;
+}
+
 export function ScansTab({ scans, loading, error, onRetry }: ScansTabProps) {
     if (loading) return (
-        <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-faint)', fontSize: 12, fontFamily: 'var(--font-sans)' }}>
-            Loading scan history…
+        <div className={CARD} aria-busy="true">
+            <div className="px-5 py-3 min-h-[52px] border-b border-[var(--border-default)] bg-[var(--bg-elevated)] flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                <Activity size={14} className="text-[var(--accent-primary)]" /> Scan History
+            </div>
+            <div className="p-5 flex flex-col gap-3">
+                {Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="ptk-skeleton h-12 rounded-xl" style={{ opacity: 1 - i * 0.15 }} />
+                ))}
+            </div>
         </div>
     );
 
     if (error) return (
-        <div style={card({ padding: '32px', textAlign: 'center' })}>
-            <p style={{ color: 'var(--sev-high-text)', fontSize: 12, fontFamily: 'var(--font-sans)', marginBottom: 8 }}>
-                Failed to load scan history.
-            </p>
+        <Message>
+            <p className="m-0 mb-2 text-xs text-[var(--sev-high-text)]">Failed to load scan history.</p>
             {onRetry && (
-                <button onClick={onRetry} style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-primary)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>
+                <button type="button" onClick={onRetry} className="text-[11px] font-semibold text-[var(--accent-primary)] bg-transparent border-none cursor-pointer">
                     Retry →
                 </button>
             )}
-        </div>
+        </Message>
     );
 
     if (scans.length === 0) return (
-        <div style={card({ padding: '48px', textAlign: 'center' })}>
-            <p style={{ color: 'var(--text-faint)', fontSize: 12, fontFamily: 'var(--font-sans)' }}>No scans yet for this target</p>
-        </div>
+        <Message><p className="m-0 text-xs text-[var(--text-faint)]">No scans yet for this target</p></Message>
     );
 
+    const totalFindings = scans.reduce((n, s) => n + (s.findings_count || 0), 0);
+
     return (
-        <div style={card({ overflow: 'auto' })}>
-            <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-            <table style={{ width: '100%', minWidth: 580, fontSize: 12, borderCollapse: 'collapse' }}>
-                <thead>
-                    <tr style={{ borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
-                        {['STATUS', 'TOOLS', 'FINDINGS', 'DURATION', 'DATE', ''].map(h => (
-                            <th key={h} style={{ padding: '10px 16px', textAlign: 'left', fontSize: 9, fontWeight: 600, letterSpacing: '0.08em', color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>{h}</th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {scans.map((scan, i) => (
-                        <tr key={scan.id}
-                            style={{ borderBottom: i < scans.length - 1 ? '1px solid var(--border-subtle)' : 'none', transition: 'background 0.1s' }}
-                            onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--bg-elevated)')}
-                            onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}>
-                            <td style={{ padding: '12px 16px', position: 'relative' }}>
-                                <div style={{
-                                    position: 'absolute', left: 0, top: '20%', bottom: '20%',
-                                    width: 2, borderRadius: '0 var(--radius-sm) var(--radius-sm) 0',
-                                    backgroundColor: ({
-                                        completed: 'var(--status-success)',
-                                        running:   'var(--sev-medium-text)',
-                                        failed:    'var(--sev-high-text)',
-                                        queued:    'var(--text-muted)',
-                                        cancelled: 'var(--text-faint)',
-                                    } as Record<string, string>)[scan.status] ?? 'var(--border-strong)',
-                                }} />
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
-                                    <StatusBadge status={scan.status} />
-                                    {(() => {
-                                        const execSummary = deriveExecutionSummary(scan.status, scan.tool_statuses, scan.tools ?? []);
-                                        const label = coverageCompactLabel(execSummary);
-                                        if (!label) return null;
-                                        return (
-                                            <span title={`${execSummary.successful} of ${execSummary.total} modules completed`} style={{ fontSize: 10, padding: '2px 6px', borderRadius: 'var(--radius-sm)', fontWeight: 600, fontFamily: 'var(--font-sans)', backgroundColor: execSummary.coverage === 'no_success' ? 'var(--status-error-bg)' : 'var(--warning-dim)', color: execSummary.coverage === 'no_success' ? 'var(--danger)' : 'var(--status-warning)', border: `1px solid ${execSummary.coverage === 'no_success' ? 'var(--danger-border)' : 'var(--warning-border)'}`, whiteSpace: 'nowrap' }}>
-                                                {label}
-                                            </span>
-                                        );
-                                    })()}
-                                </div>
-                            </td>
-                            <td style={{ padding: '12px 16px' }}>
-                                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                                    {scan.tools?.slice(0, 5).map(t => <ToolPill key={t} name={t} />)}
-                                    {(scan.tools?.length ?? 0) > 5 && (
-                                        <span style={{ fontSize: 9, color: 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>+{scan.tools.length - 5}</span>
-                                    )}
-                                </div>
-                            </td>
-                            <td style={{ padding: '12px 16px' }}>
-                                <span style={{ fontWeight: 700, fontSize: 14, fontFamily: 'var(--font-sans)', color: scan.findings_count > 0 ? 'var(--sev-high-text)' : 'var(--text-faint)' }}>
-                                    {scan.findings_count}
-                                </span>
-                            </td>
-                            <td style={{ padding: '12px 16px', color: 'var(--text-muted)', fontFamily: 'var(--font-sans)' }}>
-                                {fmtDuration(scan.started_at, scan.completed_at)}
-                            </td>
-                            <td style={{ padding: '12px 16px', color: 'var(--text-faint)', whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)' }}>
-                                <div>{fmtDate(scan.started_at)}</div>
-                                <div style={{ fontSize: 10, color: 'var(--text-faint)' }}>{timeAgo(scan.started_at)}</div>
-                            </td>
-                            <td style={{ padding: '12px 16px' }}>
-                                <Link href={`/dashboard/scans/${scan.id}`}
-                                    style={{ color: 'var(--accent-primary)', fontSize: 11, textDecoration: 'none', fontFamily: 'var(--font-sans)' }}>
-                                    View
-                                </Link>
-                            </td>
+        <div className={CARD}>
+            {/* Header — mirrors the Security Event Timeline card */}
+            <div className="px-5 py-3 min-h-[52px] border-b border-[var(--border-default)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3 flex-wrap">
+                <span className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-2">
+                    <Activity size={14} className="text-[var(--accent-primary)]" />
+                    <span>Scan History</span>
+                </span>
+                <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                    <span className="px-2 py-0.5 rounded-md bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--text-secondary)]">
+                        <b className="text-[var(--text-primary)]">{scans.length}</b> {scans.length === 1 ? 'scan' : 'scans'}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-md bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--text-secondary)]">
+                        <b className="text-[var(--text-primary)]">{totalFindings}</b> {totalFindings === 1 ? 'finding' : 'findings'}
+                    </span>
+                </div>
+            </div>
+
+            <div className="overflow-x-auto [-webkit-overflow-scrolling:touch]">
+                <table className="w-full min-w-[820px] border-collapse text-xs">
+                    <thead>
+                        <tr className="border-b border-[var(--border-default)]">
+                            {HEADERS.map((h, i) => (
+                                <th key={i} scope="col" className={`px-5 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)] ${h.cls}`}>
+                                    {h.label}
+                                </th>
+                            ))}
                         </tr>
-                    ))}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
+                        {scans.map((scan, i) => {
+                            const accent = SCAN_ACCENT[scan.status] ?? 'var(--border-strong)';
+                            const execSummary = deriveExecutionSummary(scan.status, scan.tool_statuses, scan.tools ?? []);
+                            const coverage = coverageCompactLabel(execSummary);
+                            const noCoverage = execSummary.coverage === 'no_success';
+                            const tools = scan.tools ?? [];
+                            const hidden = tools.slice(MAX_TOOLS);
+                            const dur = fmtDuration(scan.started_at, scan.completed_at);
+                            const hasFindings = scan.findings_count > 0;
+                            return (
+                                <tr
+                                    key={scan.id}
+                                    className="group transition-colors duration-200 hover:bg-[var(--bg-elevated)]"
+                                    style={staggerIn(Math.min(i, MAX_STAGGER), 'slide-up', 40)}
+                                >
+                                    <td className="relative px-5 py-4 align-middle">
+                                        <span
+                                            aria-hidden="true"
+                                            className="absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full opacity-60 transition-all duration-200 group-hover:opacity-100 group-hover:top-1.5 group-hover:bottom-1.5"
+                                            style={{ backgroundColor: accent }}
+                                        />
+                                        <div className="flex flex-col items-start gap-1.5">
+                                            <StatusBadge status={scan.status} />
+                                            {coverage && (
+                                                <span
+                                                    title={`${execSummary.successful} of ${execSummary.total} modules completed`}
+                                                    className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md whitespace-nowrap border"
+                                                    style={{
+                                                        backgroundColor: noCoverage ? 'var(--status-error-bg)' : 'var(--warning-dim)',
+                                                        color:           noCoverage ? 'var(--danger)'          : 'var(--status-warning)',
+                                                        borderColor:     noCoverage ? 'var(--danger-border)'   : 'var(--warning-border)',
+                                                    }}
+                                                >
+                                                    {coverage}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </td>
+
+                                    <td className="px-5 py-4 align-middle">
+                                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                                            {tools.slice(0, MAX_TOOLS).map(t => <ToolLabel key={t} name={t} />)}
+                                            {hidden.length > 0 && (
+                                                <span title={hidden.map(t => getToolDisplayName(t, TOOLS)).join(', ')} className="text-[12px] font-medium text-[var(--text-muted)] cursor-default">
+                                                    +{hidden.length} more
+                                                </span>
+                                            )}
+                                        </div>
+                                    </td>
+
+                                    <td className="px-5 py-4 align-middle">
+                                        <span
+                                            className="inline-flex items-center justify-center min-w-9 px-2.5 py-1 rounded-lg font-mono text-[13px] font-bold tabular-nums border transition-transform duration-200 motion-safe:group-hover:scale-105"
+                                            style={hasFindings
+                                                ? { color: 'var(--sev-high-text)', backgroundColor: 'var(--sev-high-bg)', borderColor: 'var(--sev-high-border)' }
+                                                : { color: 'var(--text-muted)',    backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+                                        >
+                                            {scan.findings_count}
+                                        </span>
+                                    </td>
+
+                                    <td className="px-5 py-4 align-middle">
+                                        {dur === '—' ? (
+                                            <span className="text-[var(--text-faint)]">—</span>
+                                        ) : (
+                                            <span className="inline-flex items-center gap-1.5 font-mono text-[12px] text-[var(--text-secondary)]">
+                                                <Timer size={12} aria-hidden="true" className="text-[var(--text-muted)]" />
+                                                {dur}
+                                            </span>
+                                        )}
+                                    </td>
+
+                                    <td className="px-5 py-4 align-middle whitespace-nowrap">
+                                        {scan.started_at ? (
+                                            <>
+                                                <div className="text-[12px] font-medium text-[var(--text-primary)]">{fmtDate(scan.started_at)}</div>
+                                                <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">{timeAgo(scan.started_at)}</div>
+                                            </>
+                                        ) : (
+                                            <span className="text-[var(--text-faint)]">—</span>
+                                        )}
+                                    </td>
+
+                                    <td className="px-5 py-4 align-middle text-right">
+                                        <Link
+                                            href={`/dashboard/scans/${scan.id}`}
+                                            aria-label={`View scan ${scan.id}`}
+                                            className="inline-flex items-center gap-1 h-7 px-3 rounded-full text-[11px] font-semibold no-underline whitespace-nowrap transition-all duration-200 text-[var(--accent-primary)] bg-[var(--accent-subtle)] hover:bg-[var(--accent-primary)] hover:text-white"
+                                        >
+                                            View
+                                            <ArrowUpRight size={12} aria-hidden="true" className="transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
+                                        </Link>
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
             </div>
         </div>
     );

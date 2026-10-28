@@ -10,7 +10,9 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Wifi, Globe, AlertTriangle, ChevronUp, ChevronDown } from 'lucide-react';
 import { timeAgo } from '@/lib/utils/time';
-import { ColumnHead, CodeChip, EmptyColumn, columnClass } from './AttackSurfaceParts';
+import { ColumnHead, EmptyByScan, columnClass } from './AttackSurfaceParts';
+import { normalizeSubdomains } from '@/features/targets/components/attack-surface-data';
+import { staggerIn } from '@/lib/animations';
 import { safeText } from './safe-text';
 import type { IntelOpenPort, IntelSubdomain, IntelligenceData } from './types';
 
@@ -49,11 +51,6 @@ function ExposureBanner({ intel }: { intel: IntelligenceData }) {
                     ? `${highRiskCount} high-risk port${highRiskCount !== 1 ? 's' : ''} exposed to the internet`
                     : 'Internet-facing asset — monitor exposure regularly'}
             </span>
-            <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-muted)' }}>
-                {intel.open_ports.length} open port{intel.open_ports.length !== 1 ? 's' : ''}
-                {intel.tech_stack.length > 0 && ` · ${intel.tech_stack.length} tech detected`}
-                {intel.subdomains.length > 0 && ` · ${intel.subdomains.length} subdomain${intel.subdomains.length !== 1 ? 's' : ''}`}
-            </span>
         </div>
     );
 }
@@ -66,7 +63,7 @@ const SORT_LABELS: { key: SortKey; label: string }[] = [
     { key: 'risk',    label: 'Risk'    },
 ];
 
-function PortsPanel({ ports }: { ports: IntelOpenPort[] }) {
+function PortsPanel({ ports, toolsUsed }: { ports: IntelOpenPort[]; toolsUsed?: string[] }) {
     const [sortKey, setSortKey]   = useState<SortKey>('risk');
     const [sortDir, setSortDir]   = useState<SortDir>('desc');
     const [showAll, setShowAll]   = useState(false);
@@ -89,11 +86,7 @@ function PortsPanel({ ports }: { ports: IntelOpenPort[] }) {
     if (!ports.length) return (
         <section aria-label="Open ports" className={columnClass(true)}>
             <ColumnHead title="Open ports" count={0} />
-            <EmptyColumn
-                icon={<Wifi size={24} />}
-                title="No open ports detected"
-                hint={<>Run <CodeChip>nmap</CodeChip> to scan for exposed services.</>}
-            />
+            <EmptyByScan icon={<Wifi size={24} />} noun="open ports" tools={['nmap']} toolsUsed={toolsUsed} />
         </section>
     );
 
@@ -123,8 +116,8 @@ function PortsPanel({ ports }: { ports: IntelOpenPort[] }) {
             </div>
 
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 2, maxHeight: 360, overflowY: 'auto' }}>
-                {visible.map(p => (
-                    <li key={p.port} className={rowClass}>
+                {visible.map((p, i) => (
+                    <li key={p.port} className={rowClass} style={staggerIn(Math.min(i, 8), 'slide-up', 40)}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13, color: p.high_risk ? 'var(--sev-high-text)' : 'var(--text-primary)' }}>
                                 {p.port}
@@ -164,8 +157,10 @@ function PortsPanel({ ports }: { ports: IntelOpenPort[] }) {
 
 const SUBDOMAIN_PREVIEW = 5;
 
-function SubdomainsPanel({ subdomains }: { subdomains: IntelSubdomain[] }) {
+function SubdomainsPanel({ subdomains: rawSubdomains, toolsUsed }: { subdomains: IntelSubdomain[]; toolsUsed?: string[] }) {
     const [showAll, setShowAll] = useState(false);
+    // Real hostnames only (some scanners store a descriptive sentence as the "host").
+    const subdomains = normalizeSubdomains(rawSubdomains);
     const visible = showAll ? subdomains : subdomains.slice(0, SUBDOMAIN_PREVIEW);
 
     return (
@@ -183,16 +178,12 @@ function SubdomainsPanel({ subdomains }: { subdomains: IntelSubdomain[] }) {
             />
 
             {subdomains.length === 0 ? (
-                <EmptyColumn
-                    icon={<Globe size={24} />}
-                    title="No subdomains discovered"
-                    hint={<>Run <CodeChip>subfinder</CodeChip> to enumerate subdomains.</>}
-                />
+                <EmptyByScan icon={<Globe size={24} />} noun="subdomains" tools={['subfinder']} toolsUsed={toolsUsed} />
             ) : (
                 <>
                     <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 2, maxHeight: 360, overflowY: 'auto' }}>
-                        {visible.map(s => (
-                            <li key={s.host} className={rowClass}>
+                        {visible.map((s, i) => (
+                            <li key={s.host} className={rowClass} style={staggerIn(Math.min(i, 8), 'slide-up', 40)}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                                     <Globe size={10} color="var(--text-faint)" style={{ flexShrink: 0 }} aria-hidden="true" />
                                     <span title={safeText(s.host)} style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -228,14 +219,16 @@ function SubdomainsPanel({ subdomains }: { subdomains: IntelSubdomain[] }) {
 
 interface Props {
     intelligence: IntelligenceData;
+    /** Tools seen in the recent scans — lets empty states say "ran, found nothing" vs "not scanned yet". */
+    toolsUsed?: string[];
 }
 
-export function AssetExposurePanel({ intelligence }: Props) {
+export function AssetExposurePanel({ intelligence, toolsUsed }: Props) {
     return (
         <div style={{ display: 'contents' }}>
             <ExposureBanner intel={intelligence} />
-            <PortsPanel ports={intelligence.open_ports} />
-            <SubdomainsPanel subdomains={intelligence.subdomains} />
+            <PortsPanel ports={intelligence.open_ports} toolsUsed={toolsUsed} />
+            <SubdomainsPanel subdomains={intelligence.subdomains} toolsUsed={toolsUsed} />
         </div>
     );
 }
