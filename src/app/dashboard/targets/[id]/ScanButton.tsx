@@ -10,6 +10,7 @@ import PresetModal from '@/components/scans/PresetModal';
 import { useToast } from '@/contexts/toast-context';
 import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
+import { useTargetScanPolicy } from '@/features/targets/hooks/useTargetScanPolicy';
 
 interface ScanButtonProps {
     targetHost: string;
@@ -33,17 +34,12 @@ export function ScanButton({
     const hasPreset = !!defaultPreset && defaultPreset !== 'custom';
     const presetLabel = hasPreset ? (getPreset(defaultPreset!)?.label ?? defaultPreset) : null;
 
-    // Only the 'adaptive' preset requires ownership verification.
-    const presetNeedsOwnership = defaultPreset === 'adaptive';
-    const blockedByOwnership   = presetNeedsOwnership && !isVerified;
+    const policy = useTargetScanPolicy(isVerified, defaultPreset);
 
     const handleOneClick = useCallback(async () => {
         if (!hasPreset || isGroup) { setShowModal(true); return; }
-        if (presetNeedsOwnership && !isVerified) {
-            toast.error(
-                'The Adaptive AI preset requires ownership verification. Verify this target first.',
-                undefined,
-            );
+        if (policy.isBlocked) {
+            toast.error(policy.blockReason ?? 'Ownership verification required.', undefined);
             return;
         }
         if (scanning) return;
@@ -121,9 +117,9 @@ export function ScanButton({
                 <button
                     type="button"
                     onClick={handleOneClick}
-                    disabled={scanning || blockedByOwnership}
-                    title={blockedByOwnership ? 'Adaptive AI requires ownership verification first' : undefined}
-                    aria-label={scanning ? 'Launching scan…' : (blockedByOwnership ? 'Ownership verification required for Adaptive AI' : undefined)}
+                    disabled={scanning || policy.isBlocked}
+                    title={policy.disabledTitle ?? undefined}
+                    aria-label={scanning ? 'Launching scan…' : (policy.isBlocked ? 'Ownership verification required' : undefined)}
                     className="inline-flex items-center gap-2 px-4 text-xs sm:text-sm font-bold text-[var(--text-inverse)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap"
                 >
                     {scanning ? (
