@@ -3,7 +3,10 @@
 // Past challenge history table for the verified state.
 
 import React from 'react';
+import { History } from 'lucide-react';
 import type { ChallengeHistoryItem } from '../services/targets.ownership-history';
+import type { CssVars } from './useOwnershipMotion';
+import './ownership-panel.css';
 
 interface Props {
   challenges: ChallengeHistoryItem[];
@@ -34,42 +37,41 @@ export function OwnershipHistory({ challenges, loading }: Props) {
   }
   if (!challenges.length) return null;
 
-  const thStyle: React.CSSProperties = { padding: '7px 10px', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'left', borderBottom: '1px solid var(--border-default)', background: 'var(--bg-elevated)' };
-  const tdStyle: React.CSSProperties = { padding: '8px 10px', fontSize: 12, color: 'var(--text-secondary)', borderBottom: '1px solid var(--border-default)' };
+  const rise: CssVars = { '--i': 1 };
 
   return (
-    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
-      <div style={{ padding: '12px 16px 8px', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', borderBottom: '1px solid var(--border-default)' }}>
-        Verification History
+    <section className="ovp-history ovp-rise" style={rise} aria-label="Verification history">
+      <div className="ovp-history-head">
+        <div className="ovp-card-title">
+          <span className="ovp-card-icon" aria-hidden="true"><History size={18} /></span>
+          <h3>Verification History</h3>
+        </div>
+        <span className="ovp-card-chip">{challenges.length} {challenges.length === 1 ? 'challenge' : 'challenges'}</span>
       </div>
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <div className="ovp-history-scroll">
+        <table>
           <thead>
             <tr>
-              <th style={thStyle}>Method</th>
-              <th style={thStyle}>Status</th>
-              <th style={thStyle}>Attempts</th>
-              <th style={thStyle}>Created</th>
-              <th style={thStyle}>Completed</th>
+              <th scope="col">Method</th>
+              <th scope="col">Status</th>
+              <th scope="col">Attempts</th>
+              <th scope="col">Created</th>
+              <th scope="col">Completed</th>
             </tr>
           </thead>
           <tbody>
             {challenges.map(ch => (
               <tr key={ch.id}>
-                <td style={tdStyle}>{METHOD_LABEL[ch.challenge_type] ?? ch.challenge_type}</td>
-                <td style={{ ...tdStyle }}>
-                  <span style={STATUS_STYLE[ch.status] ?? STATUS_STYLE['REVOKED']}>{ch.status}</span>
-                </td>
-                <td style={{ ...tdStyle, fontFamily: 'var(--font-mono)', fontSize: 11 }}>
-                  {ch.attempts}/{ch.max_attempts}
-                </td>
-                <td style={tdStyle}>{fmt(ch.created_at)}</td>
-                <td style={tdStyle}>{fmt(ch.verified_at)}</td>
+                <td>{METHOD_LABEL[ch.challenge_type] ?? ch.challenge_type}</td>
+                <td><span style={STATUS_STYLE[ch.status] ?? STATUS_STYLE['REVOKED']}>{ch.status}</span></td>
+                <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{ch.attempts}/{ch.max_attempts}</td>
+                <td>{fmt(ch.created_at)}</td>
+                <td>{fmt(ch.verified_at)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   );
 }

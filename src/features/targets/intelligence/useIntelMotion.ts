@@ -43,3 +43,26 @@ export function useGrowIn(): boolean {
 
     return on;
 }
+
+/** Reveals `text` character by character (total time capped at `maxMs`). Returns the full text at once when `enabled` is false or reduced motion is on. */
+export function useTypewriter(text: string, enabled: boolean, maxMs = 1800): { shown: string; done: boolean } {
+    const [count, setCount] = useState(0);
+    const instant = !enabled || prefersReducedMotion();
+
+    useEffect(() => {
+        if (instant) return;
+        const start = performance.now();
+        const total = Math.min(maxMs, text.length * 12);
+        let raf = 0;
+        const tick = (now: number) => {
+            const p = Math.min((now - start) / total, 1);
+            setCount(Math.ceil(text.length * p));
+            if (p < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(raf);
+    }, [text, instant, maxMs]);
+
+    if (instant) return { shown: text, done: true };
+    return { shown: text.slice(0, count), done: count >= text.length };
+}

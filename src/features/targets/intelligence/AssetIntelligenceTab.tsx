@@ -1,8 +1,8 @@
 'use client';
 // AssetIntelligenceTab.tsx — Sprint 6.1: Enterprise Intelligence Hub
 // Stacked surfaces (presentation only — data comes from the shared useAssetIntelligence):
-//   1. KPI strip + findings by severity + remediation
-//   2. AI briefing: one compact card with a single action
+//   1. AI briefing: one compact card with a single action
+//   2. KPI strip + findings by severity + remediation
 //   3. Attack surface: Technologies | Open Ports | Subdomains in one card
 //   4. Relationships & recent scans
 // Risk and AI Summary used to be standalone tabs; they are sections here (#intel-risk, #intel-ai-summary).

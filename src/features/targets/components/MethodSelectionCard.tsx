@@ -5,6 +5,9 @@
 import React from 'react';
 import { Globe, FileText, Loader2 } from 'lucide-react';
 import type { ChallengeType } from '../services/targets.service';
+import { useSpotlight } from './useOwnershipMotion';
+import type { CssVars } from './useOwnershipMotion';
+import './ownership-panel.css';
 
 interface Props {
   onSelect: (type: ChallengeType) => void;
@@ -37,24 +40,17 @@ const METHODS: MethodOption[] = [
 ];
 
 export function MethodSelectionCard({ onSelect, working, expiredStatus }: Props) {
-  const card: React.CSSProperties = {
-    background: 'var(--bg-card)',
-    border: '1px solid var(--border-default)',
-    borderRadius: 'var(--radius-md)',
-    padding: '16px 20px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 12,
-  };
+  const spot = useSpotlight<HTMLElement>();
+  const rise: CssVars = { '--i': 1 };
 
   return (
-    <div style={card}>
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2 }}>
+    <section className="ovp-card ovp-spot ovp-rise" style={rise} aria-label="Choose a verification method" {...spot}>
+      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12 }}>
         Choose a verification method
       </div>
 
       {expiredStatus && (
-        <div style={{ fontSize: 11, color: 'var(--sev-medium-text)', background: 'var(--sev-medium-bg)', border: '1px solid var(--sev-medium-border)', borderRadius: 'var(--radius-sm)', padding: '5px 10px' }}>
+        <div style={{ fontSize: 11, color: 'var(--sev-medium-text)', background: 'var(--sev-medium-bg)', border: '1px solid var(--sev-medium-border)', borderRadius: 'var(--radius-sm)', padding: '5px 10px', marginBottom: 12 }}>
           Previous challenge {expiredStatus.toLowerCase()}. Start a new one below.
         </div>
       )}
@@ -69,7 +65,7 @@ export function MethodSelectionCard({ onSelect, working, expiredStatus }: Props)
             display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 14px',
             background: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
             borderRadius: 'var(--radius-sm)', cursor: working ? 'not-allowed' : 'pointer',
-            textAlign: 'left', opacity: working ? 0.7 : 1, width: '100%',
+            textAlign: 'left', opacity: working ? 0.7 : 1, width: '100%', marginBottom: 12,
           }}
         >
           <span style={{ color: 'var(--accent-primary)', marginTop: 1, flexShrink: 0 }}>
@@ -88,7 +84,7 @@ export function MethodSelectionCard({ onSelect, working, expiredStatus }: Props)
           </div>
         </button>
       ))}
-    </div>
+    </section>
   );
 }
 
@@ -99,8 +95,10 @@ export function WhatThisUnlocksCard() {
     'Scan scheduling',
     'AI PenTest available',
   ];
+  const spot = useSpotlight<HTMLElement>();
+  const rise: CssVars = { '--i': 2 };
   return (
-    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', padding: '16px 20px' }}>
+    <section className="ovp-card ovp-spot ovp-rise" style={rise} aria-label="What this unlocks" {...spot}>
       <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12 }}>
         What this unlocks
       </div>
@@ -112,6 +110,6 @@ export function WhatThisUnlocksCard() {
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }

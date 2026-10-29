@@ -141,3 +141,22 @@
         box-shadow: var(--shadow-sm);
     }
 }
+/* ──────────────────────────────────────────────────────────────
+   AI BRIEFING (AssetAISummaryPanel) — loading + reveal motion.
+   Collapsed to a near-instant state by the reduced-motion rule above.
+   ────────────────────────────────────────────────────────────── */
+@keyframes ptk-ai-orbit   { to { transform: rotate(360deg) } }
+@keyframes ptk-ai-sweep   { 0% { transform: translateX(-100%) } 100% { transform: translateX(350%) } }
+@keyframes ptk-ai-twinkle { 0%,100% { opacity: 0.2; transform: scale(0.6) } 50% { opacity: 1; transform: scale(1) } }
+@keyframes ptk-ai-aurora  { 0% { background-position: 0% 50% } 100% { background-position: 200% 50% } }
+@keyframes ptk-ai-caret   { 0%,49% { opacity: 1 } 50%,100% { opacity: 0 } }
+@keyframes ptk-ai-pop     { 0% { transform: scale(0.4); opacity: 0 } 70% { transform: scale(1.15) } 100% { transform: scale(1); opacity: 1 } }
+@keyframes ptk-ai-rise    { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: translateY(0) } }
+
+.ptk-ai-rise { animation: ptk-ai-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+.ptk-ai-line {
+    height: 10px; border-radius: 99px;
+    background: linear-gradient(90deg, var(--bg-elevated) 25%, color-mix(in srgb, var(--accent-primary) 14%, var(--bg-elevated)) 50%, var(--bg-elevated) 75%);
+    background-size: 200% 100%;
+    animation: ptk-shimmer 1.6s linear infinite;
+}

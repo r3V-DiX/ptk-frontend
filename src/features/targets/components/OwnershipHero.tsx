@@ -1,10 +1,14 @@
 'use client';
 // src/features/targets/components/OwnershipHero.tsx
-// Full-width status hero for the Ownership tab.
+// Full-width status banner for the Ownership tab.
 // Three variants: unverified | pending | verified
 
 import React from 'react';
-import { ShieldCheck, ShieldAlert, Clock, Trash2 } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, Trash2 } from 'lucide-react';
+import { safeText } from '../intelligence/safe-text';
+import { useButtonFx } from './useOwnershipMotion';
+import type { CssVars } from './useOwnershipMotion';
+import './ownership-panel.css';
 
 interface Props {
   status: 'unverified' | 'pending' | 'verified';
@@ -24,8 +28,20 @@ function secondsAgo(d: Date): string {
   return `${Math.floor(secs / 60)}m ago`;
 }
 
+/** Clock whose hands keep moving while a challenge is pending. */
+function ClockIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <path className="ovp-hand-m" d="M12 12V6.5" />
+      <path className="ovp-hand-h" d="M12 12l3.2 2" />
+    </svg>
+  );
+}
+
 export function OwnershipHero({ status, hostname, methodName, verifiedAt, verifiedBy, lastCheckedAt, onRevoke, revoking }: Props) {
   const [tick, setTick] = React.useState(0);
+  const revokeFx = useButtonFx<HTMLButtonElement>();
   React.useEffect(() => {
     if (status !== 'pending' || !lastCheckedAt) return;
     const id = setInterval(() => setTick(t => t + 1), 5000);
@@ -33,85 +49,63 @@ export function OwnershipHero({ status, hostname, methodName, verifiedAt, verifi
   }, [status, lastCheckedAt]);
   void tick; // consumed to force re-render for "last checked" label
 
-  const base: React.CSSProperties = {
-    width: '100%',
-    borderRadius: 'var(--radius-md)',
-    padding: '14px 20px',
-    display: 'flex',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-  };
+  const host = safeText(hostname);
+  const rise: CssVars = { '--i': 0 };
+  const tone = status === 'verified' ? 'success' : status === 'pending' ? 'warning' : 'danger';
+
+  let icon: React.ReactNode;
+  let title: React.ReactNode;
+  let sub: React.ReactNode;
 
   if (status === 'verified') {
-    return (
-      <div role="status" aria-live="polite" style={{ ...base, background: 'var(--status-success-bg)', border: '1px solid rgba(34,197,94,0.30)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <ShieldCheck aria-hidden="true" size={18} style={{ color: 'var(--status-success)', flexShrink: 0 }} />
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--status-success)' }}>
-              Ownership Verified
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-              <span style={{ fontFamily: 'var(--font-mono)' }}>{hostname}</span>
-              {methodName && <span style={{ marginLeft: 8 }}>· {methodName.replace(/_/g, ' ')}</span>}
-              {verifiedAt && <span style={{ marginLeft: 8 }}>· {new Date(verifiedAt).toLocaleDateString()}</span>}
-              {verifiedBy && <span style={{ marginLeft: 8 }}>· by {verifiedBy}</span>}
-            </div>
-          </div>
-        </div>
-        {onRevoke && (
-          <button
-            onClick={onRevoke}
-            disabled={revoking}
-            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)]"
-            style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px', background: 'none', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', cursor: revoking ? 'not-allowed' : 'pointer', color: 'var(--text-muted)', fontSize: 11, flexShrink: 0 }}
-          >
-            <Trash2 aria-hidden="true" size={11} /> Revoke
-          </button>
-        )}
-      </div>
+    icon = <ShieldCheck aria-hidden="true" />;
+    title = 'Ownership Verified';
+    sub = (
+      <>
+        <span className="ovp-mono">{host}</span>
+        {methodName && <> · {methodName.replace(/_/g, ' ')}</>}
+        {verifiedAt && <> · {new Date(verifiedAt).toLocaleDateString()}</>}
+        {verifiedBy && <> · by {safeText(verifiedBy)}</>}
+      </>
+    );
+  } else if (status === 'pending') {
+    icon = <ClockIcon />;
+    title = `Verification in progress — ${methodName ?? 'challenge active'}`;
+    sub = (
+      <>
+        <span className="ovp-mono">{host}</span>
+        <span className="ovp-banner-sub-muted">
+          {lastCheckedAt
+            ? <> · <span key={lastCheckedAt.getTime()} className="ovp-fadein">Last checked: {secondsAgo(lastCheckedAt)}</span></>
+            : ' · Auto-checks every 5 s'}
+        </span>
+      </>
+    );
+  } else {
+    icon = <ShieldAlert aria-hidden="true" />;
+    title = 'Unverified — scans are blocked';
+    sub = (
+      <>
+        Verify ownership of <strong className="ovp-mono">{host}</strong> to unlock scans, scheduling, and full attack-surface analysis.
+      </>
     );
   }
 
-  if (status === 'pending') {
-    return (
-      <div role="status" aria-live="polite" style={{ ...base, background: 'var(--sev-medium-bg)', border: '1px solid var(--sev-medium-border)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Clock aria-hidden="true" size={16} style={{ color: 'var(--sev-medium-text)', flexShrink: 0 }} />
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--sev-medium-text)' }}>
-              Verification in progress — {methodName ?? 'challenge active'}
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
-              <span style={{ fontFamily: 'var(--font-mono)' }}>{hostname}</span>
-              {lastCheckedAt && (
-                <span style={{ marginLeft: 8, color: 'var(--text-muted)' }}>
-                  · Last checked: {secondsAgo(lastCheckedAt)}
-                </span>
-              )}
-              {!lastCheckedAt && <span style={{ marginLeft: 8, color: 'var(--text-muted)' }}>· Auto-checks every 5 s</span>}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // unverified
   return (
-    <div role="status" aria-live="polite" style={{ ...base, background: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-        <ShieldAlert aria-hidden="true" size={18} style={{ color: 'var(--sev-high-text)', flexShrink: 0, marginTop: 1 }} />
+    <div className="ovp-banner ovp-rise" style={rise} data-tone={tone} data-live={status === 'pending'} role="status" aria-live="polite">
+      <div className="ovp-banner-main">
+        <span className="ovp-banner-icon">{icon}</span>
         <div>
-          <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--sev-high-text)' }}>
-            Unverified — scans are blocked
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>
-            Verify ownership of <strong style={{ fontFamily: 'var(--font-mono)' }}>{hostname}</strong> to unlock scans, scheduling, and full attack-surface analysis.
-          </div>
+          <h2 className="ovp-banner-title">{title}</h2>
+          <p className="ovp-banner-sub">{sub}</p>
         </div>
       </div>
+      {status === 'verified' && onRevoke && (
+        <button type="button" className="ovp-btn-ghost ovp-btn-danger ovp-rp" onClick={onRevoke} disabled={revoking} {...revokeFx}>
+          <Trash2 aria-hidden="true" size={12} /> Revoke
+        </button>
+      )}
+      {status === 'pending' && <span className="ovp-banner-bar" aria-hidden="true" />}
     </div>
   );
 }

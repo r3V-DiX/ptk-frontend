@@ -17,7 +17,10 @@ import { MethodSelectionCard, WhatThisUnlocksCard } from './MethodSelectionCard'
 import { DnsTxtVerificationMethod } from './DnsTxtVerificationMethod';
 import { HttpFileVerificationMethod, translateHttpError } from './HttpFileVerificationMethod';
 import { OwnershipErrorDialog } from './OwnershipErrorDialog';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
+import { safeText } from '../intelligence/safe-text';
+import { useButtonFx } from './useOwnershipMotion';
+import './ownership-panel.css';
 
 interface Props {
   targetId: string;
@@ -56,6 +59,8 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
   const [history, setHistory]     = useState<ChallengeHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
+
+  const confirmFx = useButtonFx<HTMLButtonElement>();
 
   const pollRef      = useRef<ReturnType<typeof setInterval> | null>(null);
   const creatingRef  = useRef(false);
@@ -185,8 +190,8 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
   };
 
   if (loading) return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 13, padding: '12px 0' }}>
-      <Loader2 aria-hidden="true" size={14} style={{ animation: 'spin 1s linear infinite' }} />
+    <div className="ovp-loading" role="status">
+      <Loader2 aria-hidden="true" size={14} className="ovp-spin" />
       Loading verification status…
     </div>
   );
@@ -201,7 +206,7 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
   const heroStatus = isVerified ? 'verified' : (isPending ? 'pending' : 'unverified');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
+    <div className="ovp-root">
       <OwnershipHero
         status={heroStatus}
         hostname={targetHost}
@@ -215,51 +220,25 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
 
       {/* Compact persistent banner — shown after error dialog is dismissed */}
       {error && !showErrorDialog && (
-        <div
-          role="status"
-          style={{
-            display: 'flex', alignItems: 'center', gap: 10,
-            padding: '10px 14px',
-            background: 'var(--sev-high-bg)',
-            border: '1px solid var(--sev-high-border)',
-            borderRadius: 'var(--radius-sm)',
-            animation: 'ptk-fade-in 0.2s ease',
-          }}
-        >
-          <div style={{
-            width: 6, height: 6, borderRadius: '50%',
-            background: 'var(--sev-high-text)', flexShrink: 0,
-          }} />
-          <span style={{ flex: 1, fontSize: 12, color: 'var(--sev-high-text)', lineHeight: 1.4, minWidth: 0 }}>
+        <div role="status" className="ovp-error-banner">
+          <div className="ovp-error-dot" />
+          <span className="ovp-error-text">
             <strong>Last check failed</strong>
-            <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>
-              {' — '}{error.length > 80 ? error.slice(0, 80) + '…' : error}
+            <span>
+              {' — '}{safeText(error.length > 80 ? error.slice(0, 80) + '…' : error, 100)}
             </span>
           </span>
-          <button
-            onClick={() => setShowErrorDialog(true)}
-            style={{
-              background: 'none',
-              border: '1px solid var(--sev-high-border)',
-              borderRadius: 'var(--radius-sm)',
-              cursor: 'pointer',
-              color: 'var(--sev-high-text)',
-              fontSize: 11, fontWeight: 600,
-              padding: '3px 10px',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
+          <button type="button" className="ovp-btn-ghost" onClick={() => setShowErrorDialog(true)}>
             View details
           </button>
         </div>
       )}
       {message && (
-        <div role="status" aria-live="polite" style={{ fontSize: 12, color: 'var(--status-success)' }}>{message}</div>
+        <div role="status" aria-live="polite" className="ovp-message">{safeText(message, 200)}</div>
       )}
 
       {!isVerified && !isPending && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+        <div className="ovp-grid">
           <MethodSelectionCard onSelect={handleCreateChallenge} working={working} expiredStatus={isExpired ? challenge?.status : null} />
           <WhatThisUnlocksCard />
         </div>
@@ -268,38 +247,34 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
       {!isVerified && isPending && challenge && (
         <>
           {switchPendingTo !== null && (
-            <div style={{ padding: '10px 14px', background: 'var(--sev-medium-bg)', border: '1px solid var(--sev-medium-border)', borderRadius: 'var(--radius-sm)', fontSize: 12, color: 'var(--sev-medium-text)' }}>
-              <div style={{ marginBottom: 8 }}>
+            <div className="ovp-confirm">
+              <div>
                 <strong>Switch to {isDns ? 'HTTP File' : 'DNS TXT Record'}?</strong> The current {methodName} challenge will be revoked.
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => handleCreateChallenge(switchPendingTo)} disabled={working}
-                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)]"
-                  style={{ padding: '5px 12px', background: 'var(--accent-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
+              <div className="ovp-confirm-actions">
+                <button type="button" className="ovp-regen ovp-rp" onClick={() => handleCreateChallenge(switchPendingTo)} disabled={working} {...confirmFx}>
                   Confirm Switch
                 </button>
-                <button onClick={() => setSwitchPendingTo(null)}
-                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)]"
-                  style={{ padding: '5px 12px', background: 'none', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: 12, color: 'var(--text-secondary)' }}>
+                <button type="button" className="ovp-btn-ghost" onClick={() => setSwitchPendingTo(null)}>
                   Cancel
                 </button>
               </div>
             </div>
           )}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+          <OwnershipChallengeDetails
+            challenge_type={challenge.challenge_type}
+            attempts={challenge.attempts}
+            max_attempts={challenge.max_attempts}
+            expires_at={challenge.expires_at}
+            created_at={challenge.created_at}
+            created_by={undefined}
+            onSwitchMethod={() => setSwitchPendingTo(isDns ? 'HTTP_WELL_KNOWN' : 'DNS_TXT')}
+            switchDisabled={working}
+          />
+          <div className="ovp-grid">
             {isDns
               ? <DnsTxtVerificationMethod challenge={challenge} onVerify={handleVerify} working={working} actionError={null} actionMessage={message} targetHost={targetHost} lastChecked={lastCheckedAt} onSwitchMethod={() => setSwitchPendingTo('HTTP_WELL_KNOWN')} onRegenerate={() => handleRegenerate('DNS_TXT')} />
               : <HttpFileVerificationMethod challenge={challenge} onVerify={handleVerify} working={working} actionError={null} actionMessage={message} lastChecked={lastCheckedAt} onSwitchMethod={() => setSwitchPendingTo('DNS_TXT')} onRegenerate={() => handleRegenerate('HTTP_WELL_KNOWN')} />}
-            <OwnershipChallengeDetails
-              challenge_type={challenge.challenge_type}
-              attempts={challenge.attempts}
-              max_attempts={challenge.max_attempts}
-              expires_at={challenge.expires_at}
-              created_at={challenge.created_at}
-              created_by={undefined}
-              onSwitchMethod={() => setSwitchPendingTo(isDns ? 'HTTP_WELL_KNOWN' : 'DNS_TXT')}
-              switchDisabled={working}
-            />
           </div>
         </>
       )}
@@ -308,23 +283,22 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
         <OwnershipHistory challenges={history} loading={historyLoading} />
       )}
 
-      <ConfirmDialog
+      <ActionConfirmModal
         open={showRevokeConfirm}
+        onOpenChange={setShowRevokeConfirm}
+        intent="danger"
+        animation="shield-break"
         title="Revoke Ownership Verification?"
-        message={`This will remove verified ownership of ${targetHost}.`}
-        detail="All scans will be blocked immediately until you re-verify the target."
+        description={`This will remove verified ownership of ${safeText(targetHost)}.`}
+        consequences={[
+          { icon: 'lose', text: 'Ownership verification will be removed for this target' },
+          { icon: 'lose', text: 'All scans will be blocked immediately until you re-verify' },
+          { icon: 'gain', text: 'You can re-verify at any time using DNS TXT or HTTP File' },
+        ]}
         confirmLabel="Revoke"
         cancelLabel="Keep Verified"
-        variant="warning"
         loading={revoking}
-        structuredDetails={{
-          target: targetHost,
-          whatHappensNext: [
-            'Ownership verification will be removed for this target',
-            'All scans will be blocked until you re-verify',
-            'You can re-verify at any time using DNS TXT or HTTP File',
-          ],
-        }}
+        error={showRevokeConfirm && error ? safeText(error, 200) : undefined}
         onConfirm={handleRevokeConfirmed}
         onCancel={() => setShowRevokeConfirm(false)}
       />

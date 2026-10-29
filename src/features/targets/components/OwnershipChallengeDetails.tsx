@@ -1,9 +1,13 @@
 'use client';
 // src/features/targets/components/OwnershipChallengeDetails.tsx
-// Right-column metadata card: attempts dot row, expiry countdown, switch method link.
+// Details strip: method, attempts dots, expiry countdown, created date, switch-method action.
 
 import React, { useState, useEffect } from 'react';
-import { ArrowLeftRight } from 'lucide-react';
+import { ArrowLeftRight, CalendarDays, Hourglass, ListTree } from 'lucide-react';
+import { safeText } from '../intelligence/safe-text';
+import { useButtonFx, useSpotlight } from './useOwnershipMotion';
+import type { CssVars } from './useOwnershipMotion';
+import './ownership-panel.css';
 
 interface Props {
   challenge_type: string;
@@ -30,6 +34,8 @@ function relativeExpiry(iso: string): string {
 
 export function OwnershipChallengeDetails({ challenge_type, attempts, max_attempts, expires_at, created_at, created_by, onSwitchMethod, switchDisabled }: Props) {
   const [expiry, setExpiry] = useState(() => relativeExpiry(expires_at));
+  const spot = useSpotlight<HTMLElement>();
+  const swapFx = useButtonFx<HTMLButtonElement>(true);
 
   useEffect(() => {
     setExpiry(relativeExpiry(expires_at));
@@ -39,71 +45,48 @@ export function OwnershipChallengeDetails({ challenge_type, attempts, max_attemp
 
   const methodLabel = challenge_type === 'DNS_TXT' ? 'DNS TXT Record' : 'HTTP File';
   const otherLabel  = challenge_type === 'DNS_TXT' ? 'HTTP File' : 'DNS TXT Record';
-
-  const card: React.CSSProperties = {
-    background: 'var(--bg-elevated)',
-    border: '1px solid var(--border-default)',
-    borderRadius: 'var(--radius-md)',
-    padding: '16px 20px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 14,
-  };
-
-  const row: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 3 };
-  const label: React.CSSProperties = { fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: 600 };
-  const value: React.CSSProperties = { fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 };
+  const rise: CssVars = { '--i': 1 };
 
   return (
-    <div style={card}>
-      <div style={row}>
-        <span style={label}>Method</span>
-        <span style={value}>{methodLabel}</span>
+    <section className="ovp-strip ovp-spot ovp-rise" style={rise} aria-label="Verification details" {...spot}>
+      <div className="ovp-meta">
+        <span className="ovp-label">Method</span>
+        <div className="ovp-value"><ListTree aria-hidden="true" size={16} />{methodLabel}</div>
       </div>
 
-      <div style={row}>
-        <span style={label}>Attempts used</span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-          {Array.from({ length: max_attempts }).map((_, i) => (
-            <div
-              key={i}
-              aria-hidden="true"
-              style={{
-                width: 8, height: 8, borderRadius: '50%',
-                background: i < attempts ? 'var(--accent-primary)' : 'var(--border-default)',
-              }}
-            />
-          ))}
-          <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 2 }}>
-            {attempts} of {max_attempts}
+      <div className="ovp-meta">
+        <span className="ovp-label">Attempts used</span>
+        <div className="ovp-value">
+          <span className="ovp-dots" role="img" aria-label={`${attempts} of ${max_attempts} attempts used`}>
+            {Array.from({ length: max_attempts }).map((_, i) => {
+              const style: CssVars = { '--k': i };
+              return <i key={i} className="ovp-dot" data-used={i < attempts} style={style} />;
+            })}
+          </span>
+          <span className="ovp-att" aria-hidden="true">{attempts} of {max_attempts}</span>
+        </div>
+      </div>
+
+      <div className="ovp-meta">
+        <span className="ovp-label">Expires</span>
+        <div className="ovp-value" data-expired={expiry === 'expired'}><Hourglass aria-hidden="true" size={16} />{expiry}</div>
+      </div>
+
+      <div className="ovp-meta">
+        <span className="ovp-label">Created</span>
+        <div className="ovp-value" data-light="true">
+          <CalendarDays aria-hidden="true" size={16} />
+          <span>
+            {new Date(created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+            {created_by && <span className="ovp-by"> · {safeText(created_by)}</span>}
           </span>
         </div>
       </div>
 
-      <div style={row}>
-        <span style={label}>Expires</span>
-        <span style={{ ...value, color: expiry === 'expired' ? 'var(--sev-high-text)' : 'var(--text-primary)' }}>
-          {expiry}
-        </span>
-      </div>
-
-      <div style={row}>
-        <span style={label}>Created</span>
-        <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-          {new Date(created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
-          {created_by && <span style={{ color: 'var(--text-muted)' }}> · {created_by}</span>}
-        </span>
-      </div>
-
-      <button
-        onClick={onSwitchMethod}
-        disabled={switchDisabled}
-        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-elevated)]"
-        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: switchDisabled ? 'not-allowed' : 'pointer', color: 'var(--accent-primary-text)', fontSize: 12, padding: 0, marginTop: 2, opacity: switchDisabled ? 0.5 : 1 }}
-      >
-        <ArrowLeftRight aria-hidden="true" size={12} />
+      <button type="button" className="ovp-swap ovp-rp ovp-mag" onClick={onSwitchMethod} disabled={switchDisabled} {...swapFx}>
+        <ArrowLeftRight aria-hidden="true" size={15} />
         Switch to {otherLabel}
       </button>
-    </div>
+    </section>
   );
 }
