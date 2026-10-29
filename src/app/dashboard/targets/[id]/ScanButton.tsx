@@ -33,11 +33,15 @@ export function ScanButton({
     const hasPreset = !!defaultPreset && defaultPreset !== 'custom';
     const presetLabel = hasPreset ? (getPreset(defaultPreset!)?.label ?? defaultPreset) : null;
 
+    // Only the 'adaptive' preset requires ownership verification.
+    const presetNeedsOwnership = defaultPreset === 'adaptive';
+    const blockedByOwnership   = presetNeedsOwnership && !isVerified;
+
     const handleOneClick = useCallback(async () => {
         if (!hasPreset || isGroup) { setShowModal(true); return; }
-        if (!isVerified) {
+        if (presetNeedsOwnership && !isVerified) {
             toast.error(
-                'Ownership verification required. Verify this target before scanning.',
+                'The Adaptive AI preset requires ownership verification. Verify this target first.',
                 undefined,
             );
             return;
@@ -117,9 +121,9 @@ export function ScanButton({
                 <button
                     type="button"
                     onClick={handleOneClick}
-                    disabled={scanning || !isVerified}
-                    title={!isVerified ? 'Ownership verification required before scanning' : undefined}
-                    aria-label={scanning ? 'Launching scan…' : (!isVerified ? 'Ownership verification required' : undefined)}
+                    disabled={scanning || blockedByOwnership}
+                    title={blockedByOwnership ? 'Adaptive AI requires ownership verification first' : undefined}
+                    aria-label={scanning ? 'Launching scan…' : (blockedByOwnership ? 'Ownership verification required for Adaptive AI' : undefined)}
                     className="inline-flex items-center gap-2 px-4 text-xs sm:text-sm font-bold text-[var(--text-inverse)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap"
                 >
                     {scanning ? (
@@ -132,9 +136,9 @@ export function ScanButton({
 
                 <button
                     type="button"
-                    onClick={() => isVerified && setShowModal(true)}
-                    disabled={!isVerified}
-                    title={!isVerified ? 'Ownership verification required before scanning' : 'Change preset'}
+                    onClick={() => setShowModal(true)}
+                    disabled={false}
+                    title="Change preset"
                     className="inline-flex items-center justify-center px-2.5 text-[var(--text-inverse)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] border-l border-white/20 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                     <ChevronDown size={14} />

@@ -25,6 +25,8 @@ import { extractApiError } from '@/lib/utils/api-error';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { useToast } from '@/contexts/toast-context';
+import { AddCredentialModal, type AddCredentialPayload } from './AddCredentialModal';
+import { EditCredentialModal } from './EditCredentialModal';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     backgroundColor: 'var(--bg-card)',
@@ -62,17 +64,6 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
 
     // Modal state
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-    const [roleName, setRoleName] = useState('user');
-    const [authType, setAuthType] = useState<'bearer' | 'cookie_jar' | 'custom_headers' | 'basic'>('bearer');
-    const [bearerToken, setBearerToken] = useState('');
-    const [cookiesRaw, setCookiesRaw] = useState('');
-    const [headersRaw, setHeadersRaw] = useState('');
-    const [basicUser, setBasicUser] = useState('');
-    const [basicPass, setBasicPass] = useState('');
-    const [probePath, setProbePath] = useState('');
-    const [isBaseline, setIsBaseline] = useState(false);
-    const [saving, setSaving] = useState(false);
-    const [modalError, setModalError] = useState('');
 
     // Testing state per credential
     const [testingId, setTestingId] = useState<string | null>(null);
@@ -91,6 +82,9 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [credentialToDelete, setCredentialToDelete] = useState<{ id: string; roleName: string } | null>(null);
+
+    // Edit modal state
+    const [editingCredential, setEditingCredential] = useState<TargetCredential | null>(null);
 
     const fetchCredentials = useCallback(async () => {
         setLoading(true);
@@ -111,120 +105,16 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
         fetchCredentials();
     }, [fetchCredentials]);
 
-    const handleCreate = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setSaving(true);
-        setModalError('');
-
-        let payload: Record<string, any> = {};
-        if (authType === 'bearer') {
-            if (!bearerToken.trim()) {
-                setModalError('Bearer token is required.');
-                setSaving(false);
-                return;
-            }
-            let clean = bearerToken.trim().replace(/^Bearer\s+/i, '');
-            let detectedUa: string | undefined = undefined;
-            if (clean.startsWith('{')) {
-                try {
-                    const parsed = JSON.parse(clean);
-                    clean = parsed.bearer_token || parsed.token || parsed.access_token || parsed.session_token || clean;
-                    detectedUa = parsed.user_agent || parsed.userAgent;
-                } catch {}
-            }
-            const currentUa = typeof navigator !== 'undefined' ? navigator.userAgent : undefined;
-            payload = {
-                token: clean,
-                user_agent: detectedUa || currentUa,
-            };
-        } else if (authType === 'cookie_jar') {
-            if (!cookiesRaw.trim()) {
-                setModalError('Session cookies are required.');
-                setSaving(false);
-                return;
-            }
-            try {
-                payload = cookiesRaw.trim().startsWith('{')
-                    ? JSON.parse(cookiesRaw)
-                    : {
-                          cookies: Object.fromEntries(
-                              cookiesRaw.split(';').map(c => {
-                                  const [k, ...v] = c.split('=');
-                                  return [k.trim(), v.join('=').trim()];
-                              }).filter(([k, v]) => Boolean(k) && Boolean(v))
-                          )
-                      };
-                const cookieDict = payload.cookies || payload;
-                if (!cookieDict || Object.keys(cookieDict).length === 0) {
-                    setModalError('Please provide at least one valid cookie (e.g. session_id=xyz)');
-                    setSaving(false);
-                    return;
-                }
-            } catch {
-                setModalError('Invalid cookies format. Provide key=val; pairs or JSON.');
-                setSaving(false);
-                return;
-            }
-        } else if (authType === 'custom_headers') {
-            if (!headersRaw.trim()) {
-                setModalError('Custom headers are required.');
-                setSaving(false);
-                return;
-            }
-            try {
-                payload = headersRaw.trim().startsWith('{')
-                    ? JSON.parse(headersRaw)
-                    : {
-                          headers: Object.fromEntries(
-                              headersRaw.split('\n').map(h => {
-                                  const [k, ...v] = h.split(':');
-                                  return [k.trim(), v.join(':').trim()];
-                              }).filter(([k, v]) => Boolean(k) && Boolean(v))
-                          )
-                      };
-                const headerDict = payload.headers || payload;
-                if (!headerDict || Object.keys(headerDict).length === 0) {
-                    setModalError('Please provide at least one valid header (e.g. X-API-Key: secret)');
-                    setSaving(false);
-                    return;
-                }
-            } catch {
-                setModalError('Invalid headers format. Provide "Header: Value" per line or JSON.');
-                setSaving(false);
-                return;
-            }
-        } else if (authType === 'basic') {
-            if (!basicUser.trim()) {
-                setModalError('Username is required for basic auth.');
-                setSaving(false);
-                return;
-            }
-            payload = { username: basicUser.trim(), password: basicPass };
-        }
-
-        try {
-            await ptkClient.post(`/api/v2/targets/${targetId}/credentials`, {
-                role_name: roleName.trim().toLowerCase(),
-                auth_type: authType,
-                payload,
-                probe_path: probePath.trim() || undefined,
-                is_baseline_role: isBaseline,
-            });
-
-            setIsAddModalOpen(false);
-            setBearerToken('');
-            setCookiesRaw('');
-            setHeadersRaw('');
-            setBasicUser('');
-            setBasicPass('');
-            setProbePath('');
-            setIsBaseline(false);
-            await fetchCredentials();
-        } catch (err) {
-            setModalError(extractApiError(err, 'Failed to save credential.'));
-        } finally {
-            setSaving(false);
-        }
+    const handleCreate = async (data: AddCredentialPayload) => {
+        await ptkClient.post(`/api/v2/targets/${targetId}/credentials`, {
+            role_name:        data.role_name,
+            auth_type:        data.auth_type,
+            payload:          data.payload,
+            probe_path:       data.probe_path,
+            is_baseline_role: data.is_baseline_role,
+        });
+        setIsAddModalOpen(false);
+        await fetchCredentials();
     };
 
     const handleDeleteClick = (id: string, roleName: string) => {
@@ -312,10 +202,7 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                         Refresh
                     </button>
                     <button
-                        onClick={() => {
-                            setModalError('');
-                            setIsAddModalOpen(true);
-                        }}
+                        onClick={() => setIsAddModalOpen(true)}
                         style={{
                             backgroundColor: 'var(--accent-primary)',
                             color: '#fff',
@@ -573,6 +460,23 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                                         </button>
 
                                         <button
+                                            onClick={() => setEditingCredential(c)}
+                                            title="Edit credential"
+                                            style={{
+                                                background: 'transparent',
+                                                border: 'none',
+                                                cursor: 'pointer',
+                                                color: 'var(--text-faint)',
+                                                padding: 6,
+                                                borderRadius: 4,
+                                            }}
+                                            onMouseEnter={e => (e.currentTarget.style.color = 'var(--accent-primary)')}
+                                            onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-faint)')}
+                                        >
+                                            <Layers style={{ width: 13, height: 13 }} />
+                                        </button>
+
+                                        <button
                                             onClick={() => handleDeleteClick(c.id, c.role_name)}
                                             title="Delete role"
                                             style={{
@@ -598,320 +502,25 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
 
             {/* Add Role Credential Modal */}
             {isAddModalOpen && (
-                <div style={{
-                    position: 'fixed',
-                    inset: 0,
-                    zIndex: 1000,
-                    backgroundColor: 'rgba(0,0,0,0.65)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backdropFilter: 'blur(4px)',
-                }}>
-                    <div style={{
-                        backgroundColor: 'var(--bg-card)',
-                        border: '1px solid var(--border-default)',
-                        borderRadius: 'var(--radius-md)',
-                        width: '100%',
-                        maxWidth: 480,
-                        overflow: 'hidden',
-                        boxShadow: '0 24px 48px rgba(0,0,0,0.5)',
-                    }}>
-                        <div style={{
-                            padding: '16px 20px',
-                            borderBottom: '1px solid var(--border-default)',
-                            backgroundColor: 'var(--bg-elevated)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                        }}>
-                            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
-                                Add Target Role Credential
-                            </span>
-                            <button
-                                onClick={() => setIsAddModalOpen(false)}
-                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-faint)', fontSize: 18 }}
-                            >
-                                ×
-                            </button>
-                        </div>
+                <AddCredentialModal
+                    targetId={targetId}
+                    targetHost={targetHost}
+                    onSave={handleCreate}
+                    onClose={() => setIsAddModalOpen(false)}
+                />
+            )}
 
-                        <form onSubmit={handleCreate} style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
-                            {modalError && <ErrorRetryBanner error={modalError} compact showRequestId={false} />}
-
-                            {/* Role Name */}
-                            <div>
-                                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-faint)', marginBottom: 6, textTransform: 'uppercase' }}>
-                                    Role Name
-                                </label>
-                                <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
-                                    {['user', 'admin', 'platformadmin', 'auditor'].map(r => (
-                                        <button
-                                            type="button"
-                                            key={r}
-                                            onClick={() => setRoleName(r)}
-                                            style={{
-                                                padding: '4px 10px',
-                                                borderRadius: 4,
-                                                fontSize: 11,
-                                                cursor: 'pointer',
-                                                border: `1px solid ${roleName === r ? 'var(--accent-primary)' : 'var(--border-default)'}`,
-                                                backgroundColor: roleName === r ? 'rgba(59, 130, 246, 0.15)' : 'var(--bg-elevated)',
-                                                color: roleName === r ? 'var(--accent-primary)' : 'var(--text-secondary)',
-                                            }}
-                                        >
-                                            {r}
-                                        </button>
-                                    ))}
-                                </div>
-                                <input
-                                    type="text"
-                                    value={roleName}
-                                    onChange={e => setRoleName(e.target.value)}
-                                    placeholder="e.g. user, admin, editor"
-                                    required
-                                    style={{
-                                        width: '100%',
-                                        padding: '8px 12px',
-                                        backgroundColor: 'var(--bg-elevated)',
-                                        border: '1px solid var(--border-default)',
-                                        borderRadius: 'var(--radius-sm)',
-                                        color: 'var(--text-primary)',
-                                        fontSize: 12,
-                                        fontFamily: 'var(--font-mono)',
-                                        outline: 'none',
-                                    }}
-                                />
-                            </div>
-
-                            {/* Auth Type */}
-                            <div>
-                                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-faint)', marginBottom: 6, textTransform: 'uppercase' }}>
-                                    Authentication Method
-                                </label>
-                                <select
-                                    value={authType}
-                                    onChange={e => setAuthType(e.target.value as any)}
-                                    style={{
-                                        width: '100%',
-                                        padding: '8px 12px',
-                                        backgroundColor: 'var(--bg-elevated)',
-                                        border: '1px solid var(--border-default)',
-                                        borderRadius: 'var(--radius-sm)',
-                                        color: 'var(--text-primary)',
-                                        fontSize: 12,
-                                        outline: 'none',
-                                    }}
-                                >
-                                    <option value="bearer">Bearer Token (JWT / API Token)</option>
-                                    <option value="cookie_jar">Cookie Jar (Session Cookie)</option>
-                                    <option value="custom_headers">Custom Headers (e.g. X-API-Key)</option>
-                                    <option value="basic">HTTP Basic Authentication</option>
-                                </select>
-                            </div>
-
-                            {/* Payload Inputs depending on authType */}
-                            {authType === 'bearer' && (
-                                <div>
-                                    <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-faint)', marginBottom: 6, textTransform: 'uppercase' }}>
-                                        Bearer Token
-                                    </label>
-                                    <textarea
-                                        rows={3}
-                                        value={bearerToken}
-                                        onChange={e => setBearerToken(e.target.value)}
-                                        placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
-                                        style={{
-                                            width: '100%',
-                                            padding: '8px 12px',
-                                            backgroundColor: 'var(--bg-elevated)',
-                                            border: '1px solid var(--border-default)',
-                                            borderRadius: 'var(--radius-sm)',
-                                            color: 'var(--text-primary)',
-                                            fontSize: 11,
-                                            fontFamily: 'var(--font-mono)',
-                                            outline: 'none',
-                                            resize: 'vertical',
-                                        }}
-                                    />
-                                </div>
-                            )}
-
-                            {authType === 'cookie_jar' && (
-                                <div>
-                                    <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-faint)', marginBottom: 6, textTransform: 'uppercase' }}>
-                                        Session Cookies
-                                    </label>
-                                    <textarea
-                                        rows={3}
-                                        value={cookiesRaw}
-                                        onChange={e => setCookiesRaw(e.target.value)}
-                                        placeholder="session_id=abc123; csrf_token=xyz789"
-                                        style={{
-                                            width: '100%',
-                                            padding: '8px 12px',
-                                            backgroundColor: 'var(--bg-elevated)',
-                                            border: '1px solid var(--border-default)',
-                                            borderRadius: 'var(--radius-sm)',
-                                            color: 'var(--text-primary)',
-                                            fontSize: 11,
-                                            fontFamily: 'var(--font-mono)',
-                                            outline: 'none',
-                                            resize: 'vertical',
-                                        }}
-                                    />
-                                </div>
-                            )}
-
-                            {authType === 'custom_headers' && (
-                                <div>
-                                    <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-faint)', marginBottom: 6, textTransform: 'uppercase' }}>
-                                        Custom Headers
-                                    </label>
-                                    <textarea
-                                        rows={3}
-                                        value={headersRaw}
-                                        onChange={e => setHeadersRaw(e.target.value)}
-                                        placeholder="X-API-Key: secret_key_123&#10;X-Org-ID: org_456"
-                                        style={{
-                                            width: '100%',
-                                            padding: '8px 12px',
-                                            backgroundColor: 'var(--bg-elevated)',
-                                            border: '1px solid var(--border-default)',
-                                            borderRadius: 'var(--radius-sm)',
-                                            color: 'var(--text-primary)',
-                                            fontSize: 11,
-                                            fontFamily: 'var(--font-mono)',
-                                            outline: 'none',
-                                            resize: 'vertical',
-                                        }}
-                                    />
-                                </div>
-                            )}
-
-                            {authType === 'basic' && (
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-faint)', marginBottom: 6, textTransform: 'uppercase' }}>
-                                            Username
-                                        </label>
-                                        <input
-                                            type="text"
-                                            value={basicUser}
-                                            onChange={e => setBasicUser(e.target.value)}
-                                            style={{
-                                                width: '100%',
-                                                padding: '8px 12px',
-                                                backgroundColor: 'var(--bg-elevated)',
-                                                border: '1px solid var(--border-default)',
-                                                borderRadius: 'var(--radius-sm)',
-                                                color: 'var(--text-primary)',
-                                                fontSize: 12,
-                                                outline: 'none',
-                                            }}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-faint)', marginBottom: 6, textTransform: 'uppercase' }}>
-                                            Password
-                                        </label>
-                                        <input
-                                            type="password"
-                                            value={basicPass}
-                                            onChange={e => setBasicPass(e.target.value)}
-                                            style={{
-                                                width: '100%',
-                                                padding: '8px 12px',
-                                                backgroundColor: 'var(--bg-elevated)',
-                                                border: '1px solid var(--border-default)',
-                                                borderRadius: 'var(--radius-sm)',
-                                                color: 'var(--text-primary)',
-                                                fontSize: 12,
-                                                outline: 'none',
-                                            }}
-                                        />
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Protected Probe Path */}
-                            <div>
-                                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-faint)', marginBottom: 6, textTransform: 'uppercase' }}>
-                                    Protected Probe Path (Optional)
-                                </label>
-                                <input
-                                    type="text"
-                                    value={probePath}
-                                    onChange={e => setProbePath(e.target.value)}
-                                    placeholder="e.g. /api/me or /api/v1/profile"
-                                    style={{
-                                        width: '100%',
-                                        padding: '8px 12px',
-                                        backgroundColor: 'var(--bg-elevated)',
-                                        border: '1px solid var(--border-default)',
-                                        borderRadius: 'var(--radius-sm)',
-                                        color: 'var(--text-primary)',
-                                        fontSize: 12,
-                                        fontFamily: 'var(--font-mono)',
-                                        outline: 'none',
-                                    }}
-                                />
-                                <span style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginTop: 4 }}>
-                                    Optional protected endpoint to verify active session during preflight (defaults to auto-discovering /api/me).
-                                </span>
-                            </div>
-
-                            {/* Baseline Toggle */}
-                            <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: 'var(--text-primary)' }}>
-                                <input
-                                    type="checkbox"
-                                    checked={isBaseline}
-                                    onChange={e => setIsBaseline(e.target.checked)}
-                                />
-                                Set as Baseline Role (unprivileged reference account for BOLA / IDOR cross-testing)
-                            </label>
-
-                            {/* Buttons */}
-                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 12 }}>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsAddModalOpen(false)}
-                                    style={{
-                                        background: 'none',
-                                        border: '1px solid var(--border-default)',
-                                        color: 'var(--text-secondary)',
-                                        borderRadius: 'var(--radius-sm)',
-                                        padding: '7px 14px',
-                                        fontSize: 12,
-                                        cursor: 'pointer',
-                                    }}
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={saving}
-                                    style={{
-                                        backgroundColor: 'var(--accent-primary)',
-                                        color: '#fff',
-                                        border: 'none',
-                                        borderRadius: 'var(--radius-sm)',
-                                        padding: '7px 16px',
-                                        fontSize: 12,
-                                        fontWeight: 600,
-                                        cursor: saving ? 'wait' : 'pointer',
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: 6,
-                                    }}
-                                >
-                                    {saving && <Loader2 style={{ width: 13, height: 13, animation: 'spin 1s linear infinite' }} />}
-                                    Save Credential
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
+            {editingCredential && (
+                <EditCredentialModal
+                    targetId={targetId}
+                    targetHost={targetHost}
+                    credential={editingCredential}
+                    onSaved={async () => {
+                        setEditingCredential(null);
+                        await fetchCredentials();
+                    }}
+                    onClose={() => setEditingCredential(null)}
+                />
             )}
 
             <ActionConfirmModal

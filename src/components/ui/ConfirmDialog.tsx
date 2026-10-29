@@ -147,7 +147,13 @@ export default function ConfirmDialog({
       onClick={() => {
         if (!loading) onCancel();
       }}
-      className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md transition-all duration-150 animate-in fade-in"
+      style={{
+        animation: 'ptk-fade-in 0.22s ease',
+        background: 'rgba(0,0,0,0.4)',
+        backdropFilter: 'blur(3px)',
+        WebkitBackdropFilter: 'blur(3px)',
+      }}
+      className="fixed inset-0 z-[1100] flex items-center justify-center p-4"
     >
       <div
         ref={trapRef as React.Ref<HTMLDivElement>}
@@ -155,26 +161,34 @@ export default function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[430px] rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xl overflow-hidden flex flex-col transition-all transform duration-150 animate-in fade-in zoom-in-95 p-5 sm:p-6 space-y-4"
+        style={{ animation: 'ptk-dialog-in 0.3s cubic-bezier(0.16,1,0.3,1)' }}
+        className="w-full max-w-[520px] rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xl overflow-hidden flex flex-col"
       >
+        {/* 3px accent bar — outside padding so it spans full width */}
+        <div style={{
+          height: 3, flexShrink: 0,
+          background: isDelete ? 'var(--sev-high-text)' : resolvedVariant === 'warning' ? 'var(--sev-medium-text)' : 'var(--accent-primary)',
+        }} />
+        {/* Content wrapper with padding */}
+        <div className="p-5 sm:p-6 space-y-4 flex flex-col">
         {/* ── 1. Top Header ───────────────────────────────────────────── */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="size-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center shrink-0">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="size-10 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center shrink-0">
               {isDelete ? (
-                <Trash2 size={15} strokeWidth={2} className="text-[var(--text-secondary)]" />
+                <Trash2 size={18} strokeWidth={2} className="text-[var(--sev-high-text)]" />
               ) : isPause || resolvedVariant === 'warning' ? (
-                <AlertTriangle size={15} strokeWidth={2} className="text-amber-500" />
+                <AlertTriangle size={18} strokeWidth={2} className="text-amber-500" />
               ) : isResume ? (
-                <PlayCircle size={15} strokeWidth={2} className="text-emerald-500" />
+                <PlayCircle size={18} strokeWidth={2} className="text-emerald-500" />
               ) : (
-                <Info size={15} strokeWidth={2} className="text-[var(--text-secondary)]" />
+                <Info size={18} strokeWidth={2} className="text-[var(--accent-primary)]" />
               )}
             </div>
 
             <h2
               id={titleId}
-              className="text-base font-bold text-[var(--text-primary)] tracking-tight truncate m-0"
+              className="text-lg font-bold text-[var(--text-primary)] tracking-tight m-0 leading-tight"
               title={title}
             >
               {title}
@@ -185,21 +199,21 @@ export default function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="size-7 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition cursor-pointer disabled:opacity-40 shrink-0"
+            className="size-7 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition cursor-pointer disabled:opacity-40 shrink-0 mt-0.5"
             aria-label="Close dialog"
           >
-            <X size={15} />
+            <X size={16} />
           </button>
         </div>
 
-        {/* ── 2. Message Body (Bold, clean, zero red backgrounds) ────── */}
-        <div className="space-y-1.5 text-xs sm:text-[13px] leading-relaxed">
-          <p className="m-0 font-medium text-[var(--text-primary)]">
+        {/* ── 2. Message Body ────────────────────────────────────────── */}
+        <div className="space-y-1.5 leading-relaxed">
+          <p className="m-0 text-sm font-semibold text-[var(--text-primary)]">
             {displayMessage}
           </p>
 
           {displayDetail && (
-            <p className="m-0 text-[var(--text-muted)] leading-relaxed">
+            <p className="m-0 text-sm text-[var(--text-secondary)] leading-relaxed">
               {displayDetail}
             </p>
           )}
@@ -253,12 +267,12 @@ export default function ConfirmDialog({
         </div>
 
         {/* ── 5. Action Buttons ──────────────────────────────────────── */}
-        <div className="flex items-center justify-end gap-2.5 pt-1">
+        <div className="flex items-center justify-end gap-3 pt-1">
           <button
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="h-9 px-4 text-xs font-semibold rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] transition cursor-pointer disabled:opacity-40"
+            className="h-10 px-5 text-sm font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] transition cursor-pointer disabled:opacity-40"
           >
             {cancelLabel}
           </button>
@@ -267,14 +281,14 @@ export default function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className={`inline-flex items-center justify-center gap-1.5 h-9 px-4 text-xs font-semibold rounded-lg text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50 ${
+            className={`inline-flex items-center justify-center gap-2 h-10 px-6 text-sm font-bold rounded-xl text-white shadow-sm transition-colors cursor-pointer disabled:opacity-50 ${
               isDelete
                 ? 'bg-red-600 hover:bg-red-700 active:bg-red-800'
                 : isPause || resolvedVariant === 'warning'
                 ? 'bg-amber-600 hover:bg-amber-700 active:bg-amber-800'
                 : isResume
                 ? 'bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800'
-                : 'bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200'
+                : 'bg-[var(--accent-primary)] hover:opacity-90'
             }`}
           >
             {loading ? (
@@ -302,6 +316,7 @@ export default function ConfirmDialog({
           <Lock size={10} className="text-[var(--text-muted)]" />
           <span>This action is logged for audit and security purposes.</span>
         </div>
+        </div>{/* end content wrapper */}
       </div>
     </div>,
     document.body

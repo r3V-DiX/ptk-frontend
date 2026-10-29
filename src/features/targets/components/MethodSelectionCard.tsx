@@ -25,17 +25,17 @@ interface MethodOption {
 
 const METHODS: MethodOption[] = [
   {
-    type: 'HTTP_WELL_KNOWN',
-    label: 'HTTP File',
-    description: 'Faster for website owners — place one file on your server.',
-    recommended: true,
-    icon: <FileText aria-hidden="true" size={18} />,
-  },
-  {
     type: 'DNS_TXT',
     label: 'DNS TXT Record',
-    description: 'No website access required — works via your DNS control panel.',
+    description: 'Works anywhere — no server access needed, just your DNS control panel.',
+    recommended: true,
     icon: <Globe aria-hidden="true" size={18} />,
+  },
+  {
+    type: 'HTTP_WELL_KNOWN',
+    label: 'HTTP File',
+    description: 'Place one file on your web server — requires a deployed, publicly reachable site.',
+    icon: <FileText aria-hidden="true" size={18} />,
   },
 ];
 

@@ -253,7 +253,7 @@ export function TargetHeader({
                     </div>
 
                     {/* Right: Actions Group */}
-                    <div className="flex items-center gap-2.5 flex-wrap self-start lg:self-center">
+                    <div className="flex items-center gap-2.5 flex-nowrap self-start lg:self-center">
                         <ScanButton
                             targetHost={target.host}
                             targetId={target.id}
