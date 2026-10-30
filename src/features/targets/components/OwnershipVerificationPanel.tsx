@@ -228,7 +228,7 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
               {' — '}{safeText(error.length > 80 ? error.slice(0, 80) + '…' : error, 100)}
             </span>
           </span>
-          <button type="button" className="ovp-btn-ghost" onClick={() => setShowErrorDialog(true)}>
+          <button type="button" className="ovp-btn-ghost focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]" onClick={() => setShowErrorDialog(true)}>
             View details
           </button>
         </div>
@@ -252,10 +252,10 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
                 <strong>Switch to {isDns ? 'HTTP File' : 'DNS TXT Record'}?</strong> The current {methodName} challenge will be revoked.
               </div>
               <div className="ovp-confirm-actions">
-                <button type="button" className="ovp-regen ovp-rp" onClick={() => handleCreateChallenge(switchPendingTo)} disabled={working} {...confirmFx}>
+                <button type="button" className="ovp-regen ovp-rp focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]" onClick={() => handleCreateChallenge(switchPendingTo)} disabled={working} {...confirmFx}>
                   Confirm Switch
                 </button>
-                <button type="button" className="ovp-btn-ghost" onClick={() => setSwitchPendingTo(null)}>
+                <button type="button" className="ovp-btn-ghost focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]" onClick={() => setSwitchPendingTo(null)}>
                   Cancel
                 </button>
               </div>

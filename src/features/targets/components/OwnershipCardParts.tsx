@@ -100,7 +100,7 @@ export function OwnershipCopyField({ label, value, ariaLabel, toastLabel, help }
         <code>{safeText(value, 1024)}</code>
         <button
           type="button"
-          className="ovp-copy-btn ovp-rp"
+          className="ovp-copy-btn ovp-rp focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
           data-done={copied}
           aria-label={ariaLabel}
           onClick={() => { void copy(value); }}
@@ -123,7 +123,7 @@ export function OwnershipCopyChip({ value, toastLabel }: { value: string; toastL
   return (
     <button
       type="button"
-      className="ovp-short"
+      className="ovp-short focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
       data-done={copied}
       title="Click to copy"
       aria-label={`Copy ${toastLabel}`}
@@ -152,7 +152,7 @@ export function OwnershipTokenLost({ label, working, onRegenerate }: TokenLostPr
         <div>
           <p>The token is only shown once at creation. To get a new copyable token, regenerate the challenge.</p>
           {onRegenerate && (
-            <button type="button" className="ovp-regen ovp-rp" onClick={onRegenerate} disabled={working} {...fx}>
+            <button type="button" className="ovp-regen ovp-rp focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]" onClick={onRegenerate} disabled={working} {...fx}>
               {working ? <Loader2 className="ovp-spin" aria-hidden="true" size={14} /> : <RefreshCw aria-hidden="true" size={14} />}
               Regenerate challenge
             </button>
@@ -192,7 +192,7 @@ export function OwnershipNotes({ lastError, actionError, actionMessage, switchHi
       {actionError && switchHint && (
         <p className="ovp-switch-hint">
           Having trouble?{' '}
-          <button type="button" className="ovp-link" onClick={switchHint.onSwitch}>{switchHint.label}</button>
+          <button type="button" className="ovp-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]" onClick={switchHint.onSwitch}>{switchHint.label}</button>
         </p>
       )}
       {actionMessage && (
@@ -220,7 +220,7 @@ export function OwnershipVerifyFooter({ onVerify, working, lastChecked }: Footer
     <div className="ovp-cta-row">
       <button
         type="button"
-        className="ovp-cta ovp-rp ovp-mag"
+        className="ovp-cta ovp-rp ovp-mag focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
         onClick={onVerify}
         disabled={working}
         aria-busy={working}

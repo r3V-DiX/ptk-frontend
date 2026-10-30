@@ -15,6 +15,10 @@ const svcRoot = new URL('../../src/features/targets/services/', import.meta.url)
 function read(p) { return readFileSync(p, 'utf8'); }
 function exists(p) { return existsSync(p); }
 
+// Phase 3 refactor: shared rendering primitives (step <ol>, focus rings, aria attrs)
+// moved to OwnershipCardParts.tsx.  Tests for those elements check the shared file.
+const CARD_PARTS = root + 'OwnershipCardParts.tsx';
+
 const PANEL      = root + 'OwnershipVerificationPanel.tsx';
 const HERO       = root + 'OwnershipHero.tsx';
 const DETAILS    = root + 'OwnershipChallengeDetails.tsx';
@@ -57,13 +61,22 @@ describe('Ownership tab redesign — structural', () => {
   });
 
   test('DnsTxtVerificationMethod has numbered step list', () => {
+    // DNS method delegates step rendering to OwnershipStepsCard in OwnershipCardParts.tsx (Phase 3 refactor).
+    // The <ol> lives in OwnershipStepsCard; DNS passes its steps array to that shared component.
+    const parts = read(CARD_PARTS);
+    assert.ok(parts.includes('<ol'), 'numbered <ol> step list not found in OwnershipCardParts (OwnershipStepsCard)');
+    // Confirm DNS component uses OwnershipStepsCard (not rendering its own ol).
     const d = read(DNS);
-    assert.ok(d.includes('<ol'), 'numbered <ol> step list not found in DnsTxtVerificationMethod');
+    assert.ok(d.includes('OwnershipStepsCard'), 'DNS method does not use OwnershipStepsCard for step list');
   });
 
   test('HttpFileVerificationMethod has numbered step list', () => {
+    // HTTP method also delegates to OwnershipStepsCard in OwnershipCardParts.tsx.
+    const parts = read(CARD_PARTS);
+    assert.ok(parts.includes('<ol'), 'numbered <ol> step list not found in OwnershipCardParts (OwnershipStepsCard)');
+    // Confirm HTTP component uses OwnershipStepsCard.
     const h = read(HTTP);
-    assert.ok(h.includes('<ol'), 'numbered <ol> step list not found in HttpFileVerificationMethod');
+    assert.ok(h.includes('OwnershipStepsCard'), 'HTTP method does not use OwnershipStepsCard for step list');
   });
 
   test('OwnershipVerificationPanel imports WhatThisUnlocksCard', () => {
@@ -88,8 +101,12 @@ describe('Ownership tab redesign — structural', () => {
   });
 
   test('focus-visible ring preserved in redesigned panel', () => {
+    // Panel has focus rings on its own action buttons (Confirm Switch, Cancel, View details).
+    // OwnershipCardParts also carries focus rings on the copy, verify, and regenerate buttons.
     const p = read(PANEL);
-    assert.ok(p.includes('focus-visible:ring-2'), 'focus-visible:ring-2 missing from OwnershipVerificationPanel');
+    const parts = read(CARD_PARTS);
+    assert.ok(p.includes('focus-visible:ring-2'), 'focus-visible:ring-2 missing from OwnershipVerificationPanel action buttons');
+    assert.ok(parts.includes('focus-visible:ring-2'), 'focus-visible:ring-2 missing from OwnershipCardParts shared buttons');
   });
 
   test('OwnershipVerificationPanel is under 350 lines', () => {

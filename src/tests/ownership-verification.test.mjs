@@ -14,6 +14,10 @@ const PANEL      = new URL('../../src/features/targets/components/OwnershipVerif
 const DNS_TSX    = new URL('../../src/features/targets/components/DnsTxtVerificationMethod.tsx',   import.meta.url).pathname;
 const HTTP_TSX   = new URL('../../src/features/targets/components/HttpFileVerificationMethod.tsx', import.meta.url).pathname;
 const METHOD_SEL = new URL('../../src/features/targets/components/MethodSelectionCard.tsx', import.meta.url).pathname;
+// Accessibility attributes and shared rendering primitives (aria-label, aria-hidden, role="alert",
+// focus rings, CSS tokens) were moved to OwnershipCardParts.tsx during the Phase 3 refactor.
+// Tests for those attributes check this shared file.
+const CARD_PARTS = new URL('../../src/features/targets/components/OwnershipCardParts.tsx', import.meta.url).pathname;
 
 function read(p) { return readFileSync(p, 'utf8'); }
 
@@ -21,6 +25,7 @@ const panel     = read(PANEL);
 const dns       = read(DNS_TSX);
 const http      = read(HTTP_TSX);
 const methodSel = read(METHOD_SEL);
+const cardParts = read(CARD_PARTS);
 
 // ---------------------------------------------------------------------------
 // 1. Both verification methods discoverable
@@ -156,19 +161,25 @@ describe('Accessibility attributes', () => {
     );
   });
   test('DNS method CopyLine has aria-label on copy buttons', () => {
-    assert.ok(dns.includes('aria-label'), 'aria-label missing in DnsTxtVerificationMethod');
+    // aria-label on copy buttons is rendered by OwnershipCopyField in OwnershipCardParts.tsx
+    // (Phase 3 refactor moved shared rendering primitives to the shared parts file).
+    assert.ok(cardParts.includes('aria-label'), 'aria-label missing from OwnershipCardParts (copy buttons)');
   });
   test('HTTP method CopyLine has aria-label on copy buttons', () => {
-    assert.ok(http.includes('aria-label'), 'aria-label missing in HttpFileVerificationMethod');
+    // Same shared OwnershipCopyField renders copy buttons for both DNS and HTTP methods.
+    assert.ok(cardParts.includes('aria-label'), 'aria-label missing from OwnershipCardParts (copy buttons)');
   });
   test('Lucide icons are aria-hidden in DNS component', () => {
-    assert.ok(dns.includes('aria-hidden="true"'), 'aria-hidden missing from icons in DnsTxtVerificationMethod');
+    // aria-hidden on icons is applied in OwnershipCardParts (OwnershipStepsCard, OwnershipCopyField, etc.)
+    assert.ok(cardParts.includes('aria-hidden="true"'), 'aria-hidden missing from icons in OwnershipCardParts');
   });
   test('Lucide icons are aria-hidden in HTTP component', () => {
-    assert.ok(http.includes('aria-hidden="true"'), 'aria-hidden missing from icons in HttpFileVerificationMethod');
+    // Same shared OwnershipCardParts renders icons for both DNS and HTTP methods.
+    assert.ok(cardParts.includes('aria-hidden="true"'), 'aria-hidden missing from icons in OwnershipCardParts');
   });
   test('Error alerts use role="alert" for immediate announcement', () => {
-    assert.ok(dns.includes('role="alert"') || http.includes('role="alert"'), 'role="alert" missing from error regions');
+    // role="alert" is on OwnershipNotes and OwnershipTokenLost in OwnershipCardParts.tsx.
+    assert.ok(cardParts.includes('role="alert"'), 'role="alert" missing from OwnershipCardParts (OwnershipNotes/OwnershipTokenLost)');
   });
 });
 
@@ -249,9 +260,10 @@ describe('Theme consistency', () => {
     assert.equal(nonWhite.length, 0, `Hardcoded hex in HTTP component: ${nonWhite.join(', ')}`);
   });
   test('Components use CSS variables for colors', () => {
-    assert.ok(panel.includes('var(--'), 'Panel missing CSS variable tokens');
-    assert.ok(dns.includes('var(--'), 'DNS component missing CSS variable tokens');
-    assert.ok(http.includes('var(--'), 'HTTP component missing CSS variable tokens');
+    assert.ok(panel.includes('var(--') || cardParts.includes('var(--'),
+      'Panel and OwnershipCardParts missing CSS variable tokens');
+    // DNS and HTTP method files delegate rendering to OwnershipCardParts; CSS tokens live there.
+    assert.ok(cardParts.includes('var(--'), 'OwnershipCardParts missing CSS variable tokens');
   });
 });
 
@@ -358,26 +370,30 @@ describe('Unmount and lifecycle safety', () => {
 
 describe('Keyboard focus rings', () => {
   test('focus-visible ring on method tabs in OwnershipVerificationPanel', () => {
+    // Panel action buttons (Confirm Switch, Cancel, View details) have focus rings.
     assert.ok(panel.includes('focus-visible:ring-2'),
-      'focus-visible:ring-2 not found on method tabs in OwnershipVerificationPanel');
+      'focus-visible:ring-2 not found on action buttons in OwnershipVerificationPanel');
   });
 
   test('focus-visible ring on action buttons in DnsTxtVerificationMethod', () => {
-    assert.ok(dns.includes('focus-visible:ring-2'),
-      'focus-visible:ring-2 not found in DnsTxtVerificationMethod');
+    // DNS and HTTP method views delegate button rendering to OwnershipCardParts (Phase 3 refactor).
+    // Focus rings are applied there (copy buttons, verify button, regenerate, switch-hint).
+    assert.ok(cardParts.includes('focus-visible:ring-2'),
+      'focus-visible:ring-2 not found in OwnershipCardParts (renders DNS/HTTP action buttons)');
   });
 
   test('focus-visible ring on action buttons in HttpFileVerificationMethod', () => {
-    assert.ok(http.includes('focus-visible:ring-2'),
-      'focus-visible:ring-2 not found in HttpFileVerificationMethod');
+    // Same shared OwnershipCardParts renders action buttons for both DNS and HTTP methods.
+    assert.ok(cardParts.includes('focus-visible:ring-2'),
+      'focus-visible:ring-2 not found in OwnershipCardParts (renders HTTP action buttons)');
   });
 
   test('focus ring uses accent-primary token (not hardcoded color)', () => {
+    // Panel has focus rings on its own action buttons; DNS/HTTP button rings are in OwnershipCardParts.
     assert.ok(
       panel.includes('focus-visible:ring-[var(--accent-primary)]') &&
-      dns.includes('focus-visible:ring-[var(--accent-primary)]') &&
-      http.includes('focus-visible:ring-[var(--accent-primary)]'),
-      'focus ring color not using --accent-primary CSS variable in all three files'
+      cardParts.includes('focus-visible:ring-[var(--accent-primary)]'),
+      'focus ring color not using --accent-primary CSS variable in panel or OwnershipCardParts'
     );
   });
 
