@@ -10,13 +10,16 @@ import './action-confirm-modal.css';
 
 // Longest-running element inside the hero is the third ripple ring (see
 // .acm-ring / acm-ripple in action-confirm-modal.css) — every per-icon
-// animation finishes at or before 2.5s, the ring finishes at 0.44s delay +
-// 2.7s duration. Keep these two numbers in sync with that CSS rule; the
+// animation finishes at or before 0.95s, the ring finishes at 0.15s delay +
+// 1.1s duration. Keep these two numbers in sync with that CSS rule; the
 // backup timeout is derived from them, never hard-coded separately.
-const RIPPLE_DURATION_MS = 2700;
-const RIPPLE_LAST_RING_DELAY_MS = 440;
+const RIPPLE_DURATION_MS = 1100;
+const RIPPLE_LAST_RING_DELAY_MS = 150;
 const HERO_ANIMATION_MS = RIPPLE_DURATION_MS + RIPPLE_LAST_RING_DELAY_MS;
 const CLOSE_BACKUP_MS = HERO_ANIMATION_MS + 200;
+// Short fade-out once the hero animation has played, so the card eases away instead of vanishing.
+// Keep in sync with .acm-modal-exit / .acm-backdrop-exit in action-confirm-modal.css.
+const EXIT_FADE_MS = 160;
 
 export type ActionConfirmIntent = 'danger' | 'warning' | 'success' | 'info';
 
@@ -195,9 +198,12 @@ export default function ActionConfirmModal({
   const [visible, setVisible] = useState(open);
   const [busy, setBusy] = useState(false);
   const [animating, setAnimating] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const closingRef = useRef(false);
   const mountedRef = useRef(true);
   const animCleanupRef = useRef<(() => void) | null>(null);
+  // Hero animation started at click time (not after the request resolves) so the card reacts instantly.
+  const animPromiseRef = useRef<Promise<void> | null>(null);
   const onAfterCloseRef = useRef(onAfterClose);
   onAfterCloseRef.current = onAfterClose;
 
@@ -254,16 +260,27 @@ export default function ActionConfirmModal({
     // Confirm-triggered close: play the hero animation, then hide and notify.
     let cancelled = false;
     setAnimating(true);
-    playCloseAnimation().then(() => {
+    let exitTimer: number | undefined;
+    const finishClose = () => {
       if (cancelled || !mountedRef.current) return;
       closingRef.current = false;
       frozenRef.current = null;
       setAnimating(false);
+      setLeaving(false);
       setVisible(false);
       onAfterCloseRef.current?.();
+    };
+    const anim = animPromiseRef.current ?? playCloseAnimation();
+    animPromiseRef.current = null;
+    anim.then(() => {
+      if (cancelled || !mountedRef.current) return;
+      if (prefersReducedMotion) { finishClose(); return; }
+      setLeaving(true);
+      exitTimer = window.setTimeout(finishClose, EXIT_FADE_MS);
     });
     return () => {
       cancelled = true;
+      window.clearTimeout(exitTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -314,6 +331,8 @@ export default function ActionConfirmModal({
     // success handling clears doesn't change what's on screen.
     frozenRef.current = liveContent;
     closingRef.current = true;
+    // Play the hero animation immediately; the modal still only closes once the caller flips `open`.
+    animPromiseRef.current = playCloseAnimation();
 
     try {
       // The caller closes the dialog on success. If onConfirm throws, the
@@ -323,11 +342,29 @@ export default function ActionConfirmModal({
     } catch {
       closingRef.current = false;
       frozenRef.current = null;
+      abortHeroAnimation();
     }
 
     if (!mountedRef.current) return;
     setBusy(false);
   };
+
+  // A failed confirm must not leave a success animation playing.
+  const abortHeroAnimation = () => {
+    animCleanupRef.current?.();
+    animPromiseRef.current = null;
+    heroRef.current?.classList.remove('acm-go');
+  };
+
+  // Callers that surface failure through `error` instead of throwing also abort the animation.
+  useEffect(() => {
+    if (error && open && closingRef.current) {
+      closingRef.current = false;
+      frozenRef.current = null;
+      abortHeroAnimation();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
 
   useEffect(() => {
     if (!visible) return;
@@ -350,16 +387,18 @@ export default function ActionConfirmModal({
   }, [visible, loading, busy, animating, onCancel, onOpenChange]);
 
   useEffect(() => {
-    if (!open) {
+    // Rows must stay on screen for the whole confirm-close animation, so reset only once hidden.
+    if (!visible) {
       setVisibleRows(0);
       return;
     }
+    if (!open) return;
     const timers = consequences.map((_, i) =>
-      window.setTimeout(() => setVisibleRows((n) => Math.max(n, i + 1)), 220 + i * 60)
+      window.setTimeout(() => setVisibleRows((n) => Math.max(n, i + 1)), 120 + i * 40)
     );
     return () => timers.forEach((t) => window.clearTimeout(t));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, consequences.length]);
+  }, [open, visible, consequences.length]);
 
   if (!visible || typeof document === 'undefined') return null;
 
@@ -393,7 +432,7 @@ export default function ActionConfirmModal({
     <div
       role="presentation"
       onClick={handleBackdropClick}
-      className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-[var(--bg-overlay)]"
+      className={`acm-backdrop-enter fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-[var(--bg-overlay)] ${leaving ? 'acm-backdrop-exit' : ''}`}
     >
       <div
         ref={trapRef as React.Ref<HTMLDivElement>}
@@ -402,7 +441,7 @@ export default function ActionConfirmModal({
         aria-labelledby={titleId}
         aria-describedby={descId}
         onClick={(e) => e.stopPropagation()}
-        className={`acm-modal-enter relative w-full ${isWide ? 'max-w-[640px] lg:max-w-[720px]' : 'max-w-[400px]'} max-h-[90vh] bg-[var(--bg-card)] rounded-[var(--radius-xl)] border border-[var(--border-default)] shadow-2xl overflow-hidden flex flex-col`}
+        className={`acm-modal-enter ${leaving ? 'acm-modal-exit' : ''} relative w-full ${isWide ? 'max-w-[640px] lg:max-w-[720px]' : 'max-w-[400px]'} max-h-[90vh] bg-[var(--bg-card)] rounded-[var(--radius-xl)] border border-[var(--border-default)] shadow-2xl overflow-hidden flex flex-col`}
       >
         <button
           type="button"
@@ -418,8 +457,8 @@ export default function ActionConfirmModal({
         <div ref={heroRef} className="acm-hero" style={heroStyle}>
           <div className="acm-hero-rings">
             <div className="acm-ring" style={{ animationDelay: '0s' }} />
-            <div className="acm-ring" style={{ animationDelay: '0.22s' }} />
-            <div ref={lastRingRef} className="acm-ring" style={{ animationDelay: '0.44s' }} />
+            <div className="acm-ring" style={{ animationDelay: '0.075s' }} />
+            <div ref={lastRingRef} className="acm-ring" style={{ animationDelay: '0.15s' }} />
           </div>
           <div className="acm-hero-icon">
             <AnimatedIcon animation={c.resolvedAnimation} />

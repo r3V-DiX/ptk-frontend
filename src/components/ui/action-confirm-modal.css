@@ -10,16 +10,25 @@
    ============================================================ */
 
 .acm-modal-enter {
-  animation: acm-modal-in 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation: acm-modal-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
 }
 @keyframes acm-modal-in {
-  from { opacity: 0; transform: scale(0.96) translateY(10px); }
-  to   { opacity: 1; transform: scale(1) translateY(0); }
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
+.acm-backdrop-enter { animation: acm-fade-in 0.2s ease-out both; }
+@keyframes acm-fade-in { from { opacity: 0; } to { opacity: 1; } }
+/* Exit: plays after the hero animation (EXIT_FADE_MS in ActionConfirmModal.tsx) */
+.acm-modal-exit { animation: acm-modal-out 0.18s cubic-bezier(0.4, 0, 1, 1) forwards; }
+.acm-backdrop-exit { animation: acm-fade-out 0.18s ease-in forwards; }
+@keyframes acm-modal-out { to { opacity: 0; transform: translateY(6px) scale(0.98); } }
+@keyframes acm-fade-out { to { opacity: 0; } }
 
 /* ── Hero band ──────────────────────────────────────────── */
 .acm-hero {
   position: relative;
+  contain: paint;
   height: 132px;
   display: flex;
   align-items: center;
@@ -39,16 +48,19 @@
   position: absolute;
   border-radius: 50%;
   border: 1px solid var(--acm-ripple);
-  width: 56px;
-  height: 56px;
+  width: 220px;
+  height: 220px;
+  border-width: 2px;
   opacity: 0;
+  transform: scale(0.2545);
+  will-change: transform, opacity;
 }
 .acm-hero.acm-go .acm-ring {
-  animation: acm-ripple 2.7s cubic-bezier(0.2, 0.6, 0.3, 1) forwards;
+  animation: acm-ripple 1.1s cubic-bezier(0.2, 0.6, 0.3, 1) forwards;
 }
 @keyframes acm-ripple {
-  0%   { width: 56px; height: 56px; opacity: 0.55; }
-  100% { width: 220px; height: 220px; opacity: 0; }
+  0%   { transform: scale(0.2545); opacity: 0.55; }
+  100% { transform: scale(1); opacity: 0; }
 }
 .acm-hero-icon {
   position: relative;
@@ -58,7 +70,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
 }
 .acm-hero.acm-go .acm-hero-icon {
   transform: scale(1.1);
@@ -74,7 +87,7 @@
 .acm-row {
   opacity: 0;
   transform: translateY(5px);
-  transition: opacity 0.26s ease, transform 0.26s ease, background-color 0.15s ease;
+  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease;
 }
 .acm-row.acm-row-in {
   opacity: 1;
@@ -83,7 +96,7 @@
 
 /* ── Buttons ────────────────────────────────────────────── */
 .acm-btn-confirm {
-  transition: transform 0.16s ease, filter 0.16s ease;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), filter 0.18s ease;
 }
 .acm-btn-confirm:hover:not(:disabled) {
   transform: translateY(-1.5px);
@@ -107,21 +120,21 @@
 
 /* trash */
 .acm-lid { transform-origin: 12px 7px; }
-.acm-hero.acm-go .acm-lid { animation: acm-lid-lift 2.5s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.acm-hero.acm-go .acm-lid { animation: acm-lid-lift 0.94s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 @keyframes acm-lid-lift {
   0% { transform: translateY(0) rotate(0); }
   22%, 62% { transform: translateY(-8px) rotate(-14deg); }
   88%, 100% { transform: translateY(0) rotate(0); }
 }
 .acm-sheet { opacity: 0; }
-.acm-hero.acm-go .acm-sheet { animation: acm-sheet-fall 2.5s cubic-bezier(0.5, 0, 0.8, 1) forwards; }
+.acm-hero.acm-go .acm-sheet { animation: acm-sheet-fall 0.94s cubic-bezier(0.5, 0, 0.8, 1) forwards; }
 @keyframes acm-sheet-fall {
   0% { opacity: 0; transform: translateY(-16px) scale(1); }
   14% { opacity: 1; transform: translateY(-14px); }
   48% { opacity: 1; transform: translateY(5px) scale(0.78); }
   62%, 100% { opacity: 0; transform: translateY(10px) scale(0.45); }
 }
-.acm-hero.acm-go .acm-bin-line { animation: acm-line-fade 2.5s ease forwards; }
+.acm-hero.acm-go .acm-bin-line { animation: acm-line-fade 0.94s ease forwards; }
 @keyframes acm-line-fade {
   0%, 45% { opacity: 1; }
   58%, 74% { opacity: 0.2; }
@@ -131,8 +144,8 @@
 /* key-revoke */
 .acm-key-top { transform-origin: 24px 24px; }
 .acm-key-bot { transform-origin: 24px 24px; }
-.acm-hero.acm-go .acm-key-top { animation: acm-key-top 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-.acm-hero.acm-go .acm-key-bot { animation: acm-key-bot 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.acm-hero.acm-go .acm-key-top { animation: acm-key-top 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.acm-hero.acm-go .acm-key-bot { animation: acm-key-bot 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 @keyframes acm-key-top {
   0% { transform: rotate(0) translate(0, 0); opacity: 1; }
   30% { transform: rotate(14deg); }
@@ -147,13 +160,13 @@
 }
 
 /* person-out */
-.acm-hero.acm-go .acm-person { animation: acm-person-out 2.4s cubic-bezier(0.4, 0, 0.25, 1) forwards; }
+.acm-hero.acm-go .acm-person { animation: acm-person-out 0.9s cubic-bezier(0.4, 0, 0.25, 1) forwards; }
 @keyframes acm-person-out {
   0% { transform: translateX(0); opacity: 1; }
   55% { transform: translateX(13px); opacity: 0.75; }
   100% { transform: translateX(26px); opacity: 0; }
 }
-.acm-hero.acm-go .acm-bracket { animation: acm-bracket-flash 2.4s ease forwards; }
+.acm-hero.acm-go .acm-bracket { animation: acm-bracket-flash 0.9s ease forwards; }
 @keyframes acm-bracket-flash {
   0%, 40% { opacity: 1; }
   60% { opacity: 0.35; }
@@ -163,8 +176,8 @@
 /* shield-break */
 .acm-shield-l { transform-origin: 24px 24px; }
 .acm-shield-r { transform-origin: 24px 24px; }
-.acm-hero.acm-go .acm-shield-l { animation: acm-shield-l 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-.acm-hero.acm-go .acm-shield-r { animation: acm-shield-r 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.acm-hero.acm-go .acm-shield-l { animation: acm-shield-l 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.acm-hero.acm-go .acm-shield-r { animation: acm-shield-r 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 @keyframes acm-shield-l {
   0%, 25% { transform: translateX(0) rotate(0); opacity: 1; }
   100% { transform: translateX(-7px) rotate(-7deg); opacity: 0.4; }
@@ -176,8 +189,8 @@
 
 /* pause */
 .acm-pbar-l, .acm-pbar-r { transform-origin: center; }
-.acm-hero.acm-go .acm-pbar-l { animation: acm-pbar-l 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-.acm-hero.acm-go .acm-pbar-r { animation: acm-pbar-r 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.acm-hero.acm-go .acm-pbar-l { animation: acm-pbar-l 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.acm-hero.acm-go .acm-pbar-r { animation: acm-pbar-r 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 @keyframes acm-pbar-l {
   0% { transform: translateY(0) scaleY(1); }
   45% { transform: translateY(-6px) scaleY(0.8); }
@@ -189,7 +202,7 @@
   100% { transform: translateY(0) scaleY(1); }
 }
 .acm-arc { stroke-dasharray: 150; stroke-dashoffset: 38; }
-.acm-hero.acm-go .acm-arc { animation: acm-arc-draw 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.acm-hero.acm-go .acm-arc { animation: acm-arc-draw 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 @keyframes acm-arc-draw {
   0% { stroke-dashoffset: 150; }
   60%, 100% { stroke-dashoffset: 38; }
@@ -197,13 +210,13 @@
 
 /* archive-box */
 .acm-arch-lid { transform-origin: 24px 17px; }
-.acm-hero.acm-go .acm-arch-lid { animation: acm-arch-lid 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.acm-hero.acm-go .acm-arch-lid { animation: acm-arch-lid 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 @keyframes acm-arch-lid {
   0% { transform: translateY(-8px) rotate(-12deg); }
   45%, 100% { transform: translateY(0) rotate(0); }
 }
 .acm-arch-arrow { opacity: 0; }
-.acm-hero.acm-go .acm-arch-arrow { animation: acm-arch-arrow 2.4s cubic-bezier(0.5, 0, 0.8, 1) forwards; }
+.acm-hero.acm-go .acm-arch-arrow { animation: acm-arch-arrow 0.9s cubic-bezier(0.5, 0, 0.8, 1) forwards; }
 @keyframes acm-arch-arrow {
   0% { opacity: 0; transform: translateY(-10px); }
   18% { opacity: 1; }
@@ -213,12 +226,12 @@
 
 /* power */
 .acm-pw-ring { stroke-dasharray: 96; stroke-dashoffset: 22; }
-.acm-hero.acm-go .acm-pw-ring { animation: acm-pw-ring 2.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.acm-hero.acm-go .acm-pw-ring { animation: acm-pw-ring 0.83s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 @keyframes acm-pw-ring {
   0% { stroke-dashoffset: 96; }
   60%, 100% { stroke-dashoffset: 22; }
 }
-.acm-hero.acm-go .acm-pw-stem { animation: acm-pw-stem 2.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+.acm-hero.acm-go .acm-pw-stem { animation: acm-pw-stem 0.83s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
 @keyframes acm-pw-stem {
   0% { opacity: 0.3; transform: translateY(3px); }
   45%, 100% { opacity: 1; transform: translateY(0); }
@@ -226,12 +239,12 @@
 
 /* stop-scan */
 .acm-sweep { transform-origin: 24px 24px; }
-.acm-hero.acm-go .acm-sweep { animation: acm-sweep-halt 2.4s cubic-bezier(0.3, 0, 0.2, 1) forwards; }
+.acm-hero.acm-go .acm-sweep { animation: acm-sweep-halt 0.9s cubic-bezier(0.3, 0, 0.2, 1) forwards; }
 @keyframes acm-sweep-halt {
   0% { transform: rotate(0); }
   70%, 100% { transform: rotate(186deg); }
 }
-.acm-hero.acm-go .acm-blip { animation: acm-blip-out 2.4s ease forwards; }
+.acm-hero.acm-go .acm-blip { animation: acm-blip-out 0.9s ease forwards; }
 @keyframes acm-blip-out {
   0%, 45% { opacity: 1; }
   100% { opacity: 0.15; }
@@ -239,18 +252,18 @@
 
 /* toggle-on */
 .acm-tog-fill { opacity: 0.25; }
-.acm-hero.acm-go .acm-tog-fill { animation: acm-tog-fill 2.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.acm-hero.acm-go .acm-tog-fill { animation: acm-tog-fill 0.83s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 @keyframes acm-tog-fill {
   0% { opacity: 0.25; }
   35%, 100% { opacity: 1; }
 }
-.acm-hero.acm-go .acm-tog-knob { animation: acm-tog-knob 2.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+.acm-hero.acm-go .acm-tog-knob { animation: acm-tog-knob 0.83s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
 @keyframes acm-tog-knob {
   0% { transform: translateX(0); }
   35%, 100% { transform: translateX(22px); }
 }
 .acm-tog-chk { stroke-dasharray: 20; stroke-dashoffset: 20; }
-.acm-hero.acm-go .acm-tog-chk { animation: acm-tog-chk 2.2s ease forwards; }
+.acm-hero.acm-go .acm-tog-chk { animation: acm-tog-chk 0.83s ease forwards; }
 @keyframes acm-tog-chk {
   0%, 38% { stroke-dashoffset: 20; }
   62%, 100% { stroke-dashoffset: 0; }
@@ -258,18 +271,18 @@
 
 /* toggle-off */
 .acm-togf-fill { opacity: 1; }
-.acm-hero.acm-go .acm-togf-fill { animation: acm-togf-fill 2.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.acm-hero.acm-go .acm-togf-fill { animation: acm-togf-fill 0.83s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 @keyframes acm-togf-fill {
   0% { opacity: 1; }
   35%, 100% { opacity: 0.18; }
 }
-.acm-hero.acm-go .acm-togf-knob { animation: acm-togf-knob 2.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+.acm-hero.acm-go .acm-togf-knob { animation: acm-togf-knob 0.83s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
 @keyframes acm-togf-knob {
   0% { transform: translateX(22px); }
   35%, 100% { transform: translateX(0); }
 }
 .acm-togf-x { stroke-dasharray: 14; stroke-dashoffset: 14; }
-.acm-hero.acm-go .acm-togf-x { animation: acm-togf-x 2.2s ease forwards; }
+.acm-hero.acm-go .acm-togf-x { animation: acm-togf-x 0.83s ease forwards; }
 @keyframes acm-togf-x {
   0%, 38% { stroke-dashoffset: 14; }
   62%, 100% { stroke-dashoffset: 0; }
@@ -277,14 +290,14 @@
 
 /* handoff */
 .acm-hand-badge { opacity: 0; }
-.acm-hero.acm-go .acm-hand-badge { animation: acm-hand-badge 2.5s cubic-bezier(0.4, 0, 0.3, 1) forwards; }
+.acm-hero.acm-go .acm-hand-badge { animation: acm-hand-badge 0.94s cubic-bezier(0.4, 0, 0.3, 1) forwards; }
 @keyframes acm-hand-badge {
   0% { opacity: 0; transform: translate(0, 0) scale(0.7); }
   16% { opacity: 1; transform: translate(2px, -3px) scale(1); }
   52% { opacity: 1; transform: translate(13px, -9px) scale(1.1); }
   84%, 100% { opacity: 1; transform: translate(25px, 0) scale(1); }
 }
-.acm-hero.acm-go .acm-hand-arrow { animation: acm-hand-arrow 2.5s ease forwards; }
+.acm-hero.acm-go .acm-hand-arrow { animation: acm-hand-arrow 0.94s ease forwards; }
 @keyframes acm-hand-arrow {
   0%, 20% { opacity: 0.3; }
   50% { opacity: 1; }
@@ -293,14 +306,14 @@
 
 /* door */
 .acm-door-panel { transform-origin: 16px 42px; }
-.acm-hero.acm-go .acm-door-panel { animation: acm-door-swing 2.5s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.acm-hero.acm-go .acm-door-panel { animation: acm-door-swing 0.94s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 @keyframes acm-door-swing {
   0% { transform: scaleX(1); }
   30%, 70% { transform: scaleX(0.2); }
   92%, 100% { transform: scaleX(1); }
 }
 .acm-exit-arrow { opacity: 0; }
-.acm-hero.acm-go .acm-exit-arrow { animation: acm-exit-slide 2.5s cubic-bezier(0.4, 0, 0.25, 1) forwards; }
+.acm-hero.acm-go .acm-exit-arrow { animation: acm-exit-slide 0.94s cubic-bezier(0.4, 0, 0.25, 1) forwards; }
 @keyframes acm-exit-slide {
   0%, 22% { opacity: 0; transform: translateX(-6px); }
   38% { opacity: 1; transform: translateX(2px); }
@@ -310,12 +323,12 @@
 
 /* unlock */
 .acm-shackle { transform-origin: 17px 20px; }
-.acm-hero.acm-go .acm-shackle { animation: acm-shackle-open 2.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+.acm-hero.acm-go .acm-shackle { animation: acm-shackle-open 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
 @keyframes acm-shackle-open {
   0% { transform: rotate(0); }
   50%, 100% { transform: rotate(-36deg); }
 }
-.acm-hero.acm-go .acm-lock-body { animation: acm-lock-drop 2.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+.acm-hero.acm-go .acm-lock-body { animation: acm-lock-drop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
 @keyframes acm-lock-drop {
   0%, 45% { transform: translateY(0); }
   62% { transform: translateY(2.5px); }
@@ -324,13 +337,13 @@
 
 /* play-run */
 .acm-play-ring { stroke-dasharray: 120; stroke-dashoffset: 120; }
-.acm-hero.acm-go .acm-play-ring { animation: acm-play-ring 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.acm-hero.acm-go .acm-play-ring { animation: acm-play-ring 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 @keyframes acm-play-ring {
   0% { stroke-dashoffset: 120; }
   75%, 100% { stroke-dashoffset: 0; }
 }
 .acm-play-tri { transform-origin: 24px 24px; }
-.acm-hero.acm-go .acm-play-tri { animation: acm-play-tri 2.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+.acm-hero.acm-go .acm-play-tri { animation: acm-play-tri 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
 @keyframes acm-play-tri {
   0% { transform: scale(1); }
   30% { transform: scale(1.22); }

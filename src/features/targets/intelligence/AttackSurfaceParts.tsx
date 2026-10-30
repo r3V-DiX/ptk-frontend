@@ -3,33 +3,45 @@
 // (Technologies, Open Ports, Subdomains) so they stay visually identical.
 
 import React from 'react';
-import { useCountUp } from './useIntelMotion';
 import { ranTools } from '@/features/targets/components/attack-surface-data';
 
-/** Column wrapper: equal width, soft hover background, short vertical hairline on the left (lg+, not first column). */
+/** Column wrapper: equal width, hairline on the left once the columns sit side by side (1100px+, not first column). */
 export function columnClass(withHairline: boolean): string {
     return [
-        'relative min-w-0 rounded-2xl px-5 pt-6 pb-7 transition-colors hover:bg-[var(--bg-elevated)]',
+        'relative min-w-0 px-5 pt-5 pb-6',
         withHairline
-            ? "lg:before:content-[''] lg:before:absolute lg:before:left-0 lg:before:top-[14%] lg:before:bottom-[14%] lg:before:w-px lg:before:bg-[var(--border-default)]"
+            ? "min-[1100px]:before:content-[''] min-[1100px]:before:absolute min-[1100px]:before:left-0 min-[1100px]:before:top-4 min-[1100px]:before:bottom-4 min-[1100px]:before:w-px min-[1100px]:before:bg-[var(--border-subtle)]"
             : '',
     ].join(' ');
 }
 
-/** Centered column head: label + count badge, optional trailing action (e.g. "Bulk scan →"). */
-export function ColumnHead({ title, count, action, countLabel }: {
-    title: string; count: number; action?: React.ReactNode; countLabel?: string;
+/** Column head: icon tile, brand-colored label, count badge, subtitle and an optional trailing action. */
+export function ColumnHead({ icon, title, count, subtitle, action, countLabel }: {
+    icon: React.ReactNode; title: string; count: number; subtitle: string; action?: React.ReactNode; countLabel?: string;
 }) {
-    const shown = useCountUp(count, 700);
     return (
-        <div className="flex items-center justify-center flex-wrap gap-x-2.5 gap-y-1 mb-5 text-center">
-            <h3 className="m-0 text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--text-primary)]">{title}</h3>
-            <span title={countLabel ?? `${count}`}
-                className="font-mono text-[11px] font-semibold px-2 py-px rounded-full bg-[var(--accent-subtle)] text-[var(--accent-primary)]">
-                <span aria-hidden="true">{shown}</span>
-                <span className="sr-only">{count}</span>
-            </span>
-            {action}
+        <div className="mb-3.5">
+            <div className="flex items-center justify-between gap-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                    <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary)]">{icon}</span>
+                    <h3 className="m-0 text-xs font-bold uppercase tracking-[0.09em] text-[var(--accent-primary)]">{title}</h3>
+                    <span title={countLabel ?? `${count}`}
+                        className="font-mono text-[11px] font-semibold px-2 py-px rounded-full bg-[var(--accent-subtle)] text-[var(--accent-primary)]">
+                        {count}
+                    </span>
+                </div>
+                {action}
+            </div>
+            <p className="m-0 mt-1 pl-[38px] text-xs text-[var(--text-muted)]">{subtitle}</p>
+        </div>
+    );
+}
+
+/** Height-animated disclosure body (about 200ms; collapsed to instant by the global reduced-motion rule). */
+export function Fold({ open, children }: { open: boolean; children: React.ReactNode }) {
+    return (
+        <div className={`grid transition-[grid-template-rows] duration-200 ease-out ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+            <div className="overflow-hidden" inert={!open}>{children}</div>
         </div>
     );
 }

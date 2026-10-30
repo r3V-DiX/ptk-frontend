@@ -15,6 +15,7 @@ import { useAssetIntelligence } from './useAssetIntelligence';
 import { AssetHeroCard, AssetHeroCardSkeleton } from './AssetHeroCard';
 import { AssetTechPanel }         from './AssetTechPanel';
 import { AssetExposurePanel }     from './AssetExposurePanel';
+import { AttackSurfaceHeader }    from './AttackSurfaceHeader';
 import { AssetRiskPanel }         from './AssetRiskPanel';
 import { AssetAISummaryPanel }    from './AssetAISummaryPanel';
 import { AssetRelationshipsPanel } from './AssetRelationshipsPanel';
@@ -165,11 +166,9 @@ export function AssetIntelligenceTab({ targetId, focusSection = null, onViewFind
             <div style={staggerIn(1, 'slide-up', 70)}>{aiSection}</div>
 
             {/* ── 3. Attack surface: Technologies | Open Ports | Subdomains ── */}
-            <section aria-label="Attack surface" className={SURFACE} style={staggerIn(2, 'slide-up', 70)}>
-                <h2 className="m-0 px-7 pt-6 pb-2 text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
-                    Attack surface
-                </h2>
-                <div className="grid grid-cols-1 lg:grid-cols-3 px-3.5 pb-2">
+            <section aria-label="Attack surface" className={SURFACE} style={{ animation: 'ptk-fade-in 240ms ease-out both' }}>
+                <AttackSurfaceHeader host={data.target.host} />
+                <div className="grid grid-cols-1 min-[1100px]:grid-cols-[1fr_1.2fr_1fr] px-2.5 pb-3">
                     <AssetTechPanel techs={intelligence.tech_stack} toolsUsed={data.tools_used} />
                     <AssetExposurePanel intelligence={intelligence} toolsUsed={data.tools_used} />
                 </div>
