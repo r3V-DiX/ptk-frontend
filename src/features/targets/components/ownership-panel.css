@@ -618,3 +618,49 @@
   .ovp-mag { translate: none; }
   .ovp-spot::before { display: none; }
 }
+
+/* ── Method selection + unlocks (unverified state) ─────── */
+.ovp-card-sub { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
+.ovp-methods { display: grid; gap: 12px; }
+.ovp-method {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  text-align: left;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s var(--ovp-ease), box-shadow 0.2s;
+}
+.ovp-method:hover:not(:disabled) {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-muted);
+  transform: translateX(2px);
+}
+.ovp-method:disabled { cursor: not-allowed; opacity: 0.7; }
+.ovp-method-rec { border-color: color-mix(in srgb, var(--accent-primary) 40%, var(--border-default)); }
+.ovp-method-icon { flex-shrink: 0; width: 38px; height: 38px; display: grid; place-items: center; border-radius: var(--radius-md); background: var(--accent-primary-muted); color: var(--accent-primary-text); }
+.ovp-method-body { flex: 1; min-width: 0; }
+.ovp-method-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ovp-method-name { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.ovp-method-badge { padding: 2px 8px; font-size: 10.5px; font-weight: 600; color: var(--accent-primary-text); background: var(--accent-primary-muted); border-radius: var(--radius-pill, 999px); }
+.ovp-method-desc { margin: 3px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); }
+.ovp-method-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 11.5px; color: var(--text-muted); }
+.ovp-method-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.ovp-method-go { flex-shrink: 0; color: var(--text-muted); transition: transform 0.2s var(--ovp-ease), color 0.2s; }
+.ovp-method:hover:not(:disabled) .ovp-method-go { color: var(--accent-primary); transform: translateX(3px); }
+.ovp-note { display: flex; align-items: flex-start; gap: 8px; margin-top: 16px; padding: 10px 12px; font-size: 12px; line-height: 1.45; color: var(--text-secondary); background: var(--bg-elevated); border-radius: var(--radius-md); }
+.ovp-note svg { flex-shrink: 0; margin-top: 1px; color: var(--accent-primary); }
+.ovp-expired { margin-bottom: 14px; padding: 8px 12px; font-size: 12px; color: var(--sev-medium-text); background: var(--sev-medium-bg); border: 1px solid var(--sev-medium-border); border-radius: var(--radius-md); }
+
+.ovp-unlocks { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ovp-unlock { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: var(--radius-md); transition: background 0.2s; }
+.ovp-unlock:hover { background: var(--bg-elevated); }
+.ovp-unlock-icon { flex-shrink: 0; width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--radius-md); background: color-mix(in srgb, var(--status-success) 14%, transparent); color: var(--status-success); }
+.ovp-unlock-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.ovp-unlock-desc { margin: 1px 0 0; font-size: 12px; line-height: 1.4; color: var(--text-muted); }
+.ovp-lock-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; font-size: 11px; font-weight: 600; color: var(--sev-medium-text); background: var(--sev-medium-bg); border-radius: var(--radius-pill, 999px); }
