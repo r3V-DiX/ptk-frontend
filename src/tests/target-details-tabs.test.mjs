@@ -8,51 +8,106 @@ import { getTabKeys, resolveTab } from '../features/targets/components/target-ta
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
 test('Target Details tab consolidation', async (t) => {
-  await t.test('standalone targets have exactly 7 tabs in the approved order', () => {
+  await t.test('standalone targets have exactly 8 tabs in the approved order', () => {
     assert.deepEqual([...getTabKeys(false)], [
-      'overview', 'findings', 'surface', 'scans', 'intelligence', 'credentials', 'verification',
+      'overview', 'scans', 'ai-pentest', 'findings', 'surface', 'intelligence', 'access', 'reports',
     ]);
   });
 
-  await t.test('group targets keep Subdomains and drop Auth/Ownership; Timeline is reachable via Scans', () => {
+  await t.test('group targets keep Subdomains and have no Access, AI Pentest or Reports tab', () => {
     const keys = [...getTabKeys(true)];
-    assert.deepEqual(keys, ['overview', 'subdomains', 'findings', 'surface', 'scans', 'intelligence']);
-    assert.ok(!keys.includes('credentials') && !keys.includes('verification'));
+    assert.deepEqual(keys, ['overview', 'subdomains', 'scans', 'findings', 'surface', 'intelligence']);
+    assert.ok(!keys.includes('access') && !keys.includes('ai-pentest') && !keys.includes('reports'));
   });
 
-  await t.test('Ownership is present and separate for standalone targets', () => {
-    assert.ok(getTabKeys(false).includes('verification'));
+  await t.test('legacy keys redirect: risk / ai-summary → Intelligence, timeline → Scans, credentials / verification / ownership → Access', () => {
+    assert.deepEqual(resolveTab('risk', false),         { tab: 'intelligence', view: null, section: 'risk' });
+    assert.deepEqual(resolveTab('ai-summary', false),   { tab: 'intelligence', view: null, section: 'ai-summary' });
+    assert.deepEqual(resolveTab('timeline', false),     { tab: 'scans', view: 'scans', section: null });
+    assert.deepEqual(resolveTab('risk', true),          { tab: 'intelligence', view: null, section: 'risk' });
+    assert.deepEqual(resolveTab('timeline', true),      { tab: 'scans', view: 'scans', section: null });
+    assert.deepEqual(resolveTab('credentials', false),  { tab: 'access', view: 'auth-roles', section: null });
+    assert.deepEqual(resolveTab('verification', false), { tab: 'access', view: 'ownership', section: null });
+    assert.deepEqual(resolveTab('ownership', false),    { tab: 'access', view: 'ownership', section: null });
   });
 
-  await t.test('legacy keys redirect: risk / ai-summary → Intelligence section, timeline → Scans', () => {
-    assert.deepEqual(resolveTab('risk', false),       { tab: 'intelligence', section: 'risk' });
-    assert.deepEqual(resolveTab('ai-summary', false), { tab: 'intelligence', section: 'ai-summary' });
-    assert.deepEqual(resolveTab('timeline', false),   { tab: 'scans', section: null });
-    assert.deepEqual(resolveTab('risk', true),        { tab: 'intelligence', section: 'risk' });
-    assert.deepEqual(resolveTab('timeline', true),    { tab: 'scans', section: null });
+  await t.test('every visible tab resolves to itself; only Scans and Access carry a view', () => {
+    for (const isGroup of [false, true]) {
+      for (const k of getTabKeys(isGroup)) {
+        const r = resolveTab(k, isGroup);
+        assert.equal(r.tab, k);
+        assert.equal(r.section, null);
+        assert.equal(r.view !== null, k === 'scans' || k === 'access', `view for ${k}`);
+      }
+    }
+    assert.equal(resolveTab('scans', false).view, 'scans');
+    assert.equal(resolveTab('access', false).view, 'ownership');
   });
 
-  await t.test('every visible tab resolves to itself with no section', () => {
-    for (const k of getTabKeys(false)) assert.deepEqual(resolveTab(k, false), { tab: k, section: null });
-    for (const k of getTabKeys(true))  assert.deepEqual(resolveTab(k, true),  { tab: k, section: null });
+  await t.test('view is validated against a per-tab allowlist', () => {
+    assert.equal(resolveTab('scans', false, 'schedules').view, 'schedules');
+    assert.equal(resolveTab('scans', true, 'schedules').view, 'schedules');
+    assert.equal(resolveTab('access', false, 'credentials').view, 'auth-roles');
+    assert.equal(resolveTab('access', false, 'auth-roles').view, 'auth-roles');
+    // unknown or cross-tab views fall back to the tab default
+    assert.equal(resolveTab('scans', false, 'credentials').view, 'scans');
+    assert.equal(resolveTab('access', false, 'schedules').view, 'ownership');
+    assert.equal(resolveTab('scans', false, '<script>').view, 'scans');
+    // tabs without views never expose one
+    assert.equal(resolveTab('findings', false, 'schedules').view, null);
+    // an explicit valid view wins over a legacy key's default
+    assert.equal(resolveTab('credentials', false, 'credentials').view, 'auth-roles');
   });
 
   await t.test('unknown, empty or unavailable keys fall back to Overview', () => {
-    assert.deepEqual(resolveTab(null, false),         { tab: 'overview', section: null });
-    assert.deepEqual(resolveTab(undefined, false),    { tab: 'overview', section: null });
-    assert.deepEqual(resolveTab('nope', false),       { tab: 'overview', section: null });
-    assert.deepEqual(resolveTab('credentials', true), { tab: 'overview', section: null });
-    assert.deepEqual(resolveTab('verification', true),{ tab: 'overview', section: null });
-    assert.deepEqual(resolveTab('subdomains', false), { tab: 'overview', section: null });
+    const overview = { tab: 'overview', view: null, section: null };
+    assert.deepEqual(resolveTab(null, false),          overview);
+    assert.deepEqual(resolveTab(undefined, false),     overview);
+    assert.deepEqual(resolveTab('nope', false),        overview);
+    assert.deepEqual(resolveTab('__proto__', false),   overview);
+    assert.deepEqual(resolveTab('constructor', false), overview);
+    assert.deepEqual(resolveTab('access', true),       overview);
+    assert.deepEqual(resolveTab('credentials', true),  overview);
+    assert.deepEqual(resolveTab('verification', true), overview);
+    assert.deepEqual(resolveTab('reports', true),      overview);
+    assert.deepEqual(resolveTab('subdomains', false),  overview);
   });
 
-  await t.test('page renders no standalone Risk / Timeline / AI Summary tab and shares one provider', () => {
+  await t.test('page keeps the existing keys, relabels Scans, reads tab/view from the URL and shares one provider', () => {
     const page = read('../app/dashboard/targets/[id]/page.tsx');
     assert.ok(!/tab === 'risk'|tab === 'timeline'|tab === 'ai-summary'/.test(page));
     assert.ok(!/IntelRiskTabWrapper|IntelTimelineTabWrapper/.test(page));
     assert.ok(page.includes('AssetIntelligenceProvider'));
-    assert.ok(page.includes('ScansTimelineTab'));
-    assert.ok(page.includes("label: 'Scans & Timeline'"));
+    assert.ok(page.includes('TargetScansTab') && page.includes('TargetAccessTab'));
+    assert.ok(page.includes("scans:        { label: 'Scans'"));
+    assert.ok(page.includes("searchParams.get('tab')") && page.includes("searchParams.get('view')"));
+    assert.ok(page.includes('resolveTab(requestedTab, isGroup, requestedView)'));
+  });
+
+  await t.test('Scans adds a Schedules view; Access groups Ownership and Auth & Roles', () => {
+    const scans = read('../features/targets/components/TargetScansTab.tsx');
+    assert.ok(scans.includes("label: 'Schedules'") && scans.includes('<ScansTimelineTab') && scans.includes('<ScheduledScansList'));
+    const access = read('../features/targets/components/TargetAccessTab.tsx');
+    for (const label of ["'Ownership'", "'Auth & Roles'"]) assert.ok(access.includes(label), label);
+    assert.ok(!access.includes("'Credentials'"));
+    assert.ok(access.includes('<OwnershipVerificationPanel') && access.includes('<TargetCredentialsTab'));
+  });
+
+  await t.test('Schedules and Reports are scoped without widening the fetched data', () => {
+    const list = read('../components/scheduled-scans/ScheduledScansList.tsx');
+    assert.ok(list.includes('belongsToTarget') && list.includes('search:'));
+    const reports = read('../features/targets/components/TargetReportsTab.tsx');
+    assert.ok(reports.includes('useReportsList') && reports.includes('q: targetHost'));
+    assert.ok(reports.includes('display_name.toLowerCase() === host'));
+  });
+
+  await t.test('AI Pentest tab embeds the existing view with a preselected target and never rewrites the URL', () => {
+    const tab = read('../features/targets/components/TargetAiPentestTab.tsx');
+    assert.ok(tab.includes('<AIPenTestView') && tab.includes('embeddedTarget'));
+    const view = read('../features/ai-pentest/components/AIPenTestView.tsx');
+    assert.ok(view.includes('if (embeddedTarget) return;'));
+    const data = read('../features/ai-pentest/hooks/use-ai-pentest-data.ts');
+    assert.ok(data.includes('if (!lockedTarget)'));
   });
 
   await t.test('Intelligence embeds Risk + AI Summary and no longer renders a second findings list', () => {
@@ -61,7 +116,7 @@ test('Target Details tab consolidation', async (t) => {
     assert.ok(!intel.includes('AssetFindingsPanel'));
   });
 
-  await t.test('Scans & Timeline keeps the full scan table and every timeline event type', () => {
+  await t.test('Scans keeps the full scan table and every timeline event type', () => {
     const combo = read('../features/targets/components/ScansTimelineTab.tsx');
     assert.ok(combo.includes('<ScansTab') && combo.includes('<AssetTimelineTab'));
     // sub-tabs: one section visible at a time, both kept mounted so timeline filters persist
@@ -143,7 +198,7 @@ test('Target Details tab consolidation', async (t) => {
     assert.ok(h.includes('role="tablist"') && h.includes('role="tab"') && h.includes('aria-selected={isActive}'));
     assert.ok(h.includes("e.key === 'ArrowRight'") && h.includes("'Home'"));
     // all tab keys have an icon, and the original actions are still wired
-    for (const key of ['overview', 'findings', 'surface', 'scans', 'intelligence', 'credentials', 'verification', 'subdomains']) {
+    for (const key of ['overview', 'subdomains', 'scans', "'ai-pentest'", 'findings', 'surface', 'intelligence', 'access', 'reports']) {
       assert.ok(new RegExp(`${key}:\\s+\\w+,`).test(h), `no icon for tab ${key}`);
     }
     for (const needle of ['<ScanButton', 'onEditClick', 'onDeleteClick', 'onTabChange(t.key)']) assert.ok(h.includes(needle), needle);

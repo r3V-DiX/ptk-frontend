@@ -26,6 +26,19 @@ export const useSidebarStore = create<SidebarState>()(
         })),
       isFavorite:        (href) => get().favorites.includes(href),
     }),
-    { name: 'sidebar-state' }
+    {
+      name: 'sidebar-state',
+      // Only UI preferences are persisted; validate the stored shape before trusting it.
+      merge: (persisted, current) => {
+        const stored = (persisted ?? {}) as Partial<Pick<SidebarState, 'collapsed' | 'favorites'>>;
+        return {
+          ...current,
+          collapsed: typeof stored.collapsed === 'boolean' ? stored.collapsed : current.collapsed,
+          favorites: Array.isArray(stored.favorites)
+            ? stored.favorites.filter((h): h is string => typeof h === 'string')
+            : current.favorites,
+        };
+      },
+    }
   )
 );

@@ -41,7 +41,23 @@ function getFrequency(scan: ScheduledScan): FreqFilter {
   return 'custom';
 }
 
-export default function ScheduledScansList() {
+/** Narrows the list to one target's schedules (Target Detail › Scans › Schedules). */
+export interface ScheduledScansTargetScope {
+  id: string;
+  host: string;
+  isGroup: boolean;
+}
+
+function belongsToTarget(scan: ScheduledScan, target: ScheduledScansTargetScope): boolean {
+  const host = target.host.toLowerCase();
+  return (
+    scan.target?.toLowerCase() === host ||
+    (scan.targets ?? []).some((t) => t.toLowerCase() === host) ||
+    scan.target_group_id === target.id
+  );
+}
+
+export default function ScheduledScansList({ target }: { target?: ScheduledScansTargetScope }) {
   return (
     <FeatureGate
       feature="scheduled_scans"
@@ -49,12 +65,12 @@ export default function ScheduledScansList() {
       description="Automate recurring vulnerability scans across your attack surface on custom schedules."
       requiredTier="pro"
     >
-      <ScheduledScansListContent />
+      <ScheduledScansListContent target={target} />
     </FeatureGate>
   );
 }
 
-function ScheduledScansListContent() {
+function ScheduledScansListContent({ target }: { target?: ScheduledScansTargetScope }) {
   const [scans, setScans] = useState<ScheduledScan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -69,12 +85,26 @@ function ScheduledScansListContent() {
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const { success: toastSuccess, error: toastError } = useToast();
 
+  // Primitive deps keep fetchScans stable when the caller passes a fresh scope object.
+  const scopeId = target?.id;
+  const scopeHost = target?.host;
+  const scopeIsGroup = target?.isGroup ?? false;
+
   const fetchScans = useCallback(async (silent = false) => {
+    const scope = scopeId && scopeHost ? { id: scopeId, host: scopeHost, isGroup: scopeIsGroup } : undefined;
     if (!silent) setLoading(true);
     setError(null);
     try {
-      const res = await scheduledScansAPI.list({ limit: 200, offset: 0 });
-      setScans(res.items || []);
+      // Target scope reuses the list endpoint's existing `search` (label / target host)
+      // to narrow the request, then keeps exact matches only. Group schedules are keyed
+      // by group id rather than host, so groups are not narrowed server-side.
+      const res = await scheduledScansAPI.list({
+        limit: 200,
+        offset: 0,
+        search: scope && !scope.isGroup ? scope.host : undefined,
+      });
+      const items = res.items || [];
+      setScans(scope ? items.filter((s) => belongsToTarget(s, scope)) : items);
     } catch (e: unknown) {
       if (!silent) {
         setError(extractApiError(e, 'Failed to load scheduled scans'));
@@ -82,7 +112,7 @@ function ScheduledScansListContent() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, []);
+  }, [scopeId, scopeHost, scopeIsGroup]);
 
   useEffect(() => {
     fetchScans();
@@ -169,6 +199,10 @@ function ScheduledScansListContent() {
     }
   };
 
+  const newScheduleHref = target
+    ? `/dashboard/scheduled-scans/new?target=${encodeURIComponent(target.host)}`
+    : undefined;
+
   const activeCount = scans.filter((s) => s.is_active).length;
   const pausedCount = scans.filter((s) => !s.is_active).length;
   const dueTodayCount = scans.filter((s) => s.is_active && isDueToday(s.next_run_at)).length;
@@ -206,6 +240,8 @@ function ScheduledScansListContent() {
         pausedCount={pausedCount}
         loading={loading}
         onRefresh={() => fetchScans()}
+        headingLevel={target ? 2 : 1}
+        newScheduleHref={newScheduleHref}
       />
 
       {/* 2. Stats / Telemetry Cards */}
@@ -260,6 +296,7 @@ function ScheduledScansListContent() {
         <ScheduledScansEmptyState
           hasFilters={scans.length > 0 && filtered.length === 0}
           onClearFilters={clearFilters}
+          newScheduleHref={newScheduleHref}
         />
       )}
 

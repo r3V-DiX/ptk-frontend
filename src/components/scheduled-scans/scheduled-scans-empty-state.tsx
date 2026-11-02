@@ -9,11 +9,13 @@ import { CalendarClock, Plus } from 'lucide-react';
 interface ScheduledScansEmptyStateProps {
   hasFilters: boolean;
   onClearFilters: () => void;
+  newScheduleHref?: string;
 }
 
 export function ScheduledScansEmptyState({
   hasFilters,
   onClearFilters,
+  newScheduleHref = '/dashboard/scheduled-scans/new',
 }: ScheduledScansEmptyStateProps) {
   if (hasFilters) {
     return (
@@ -49,7 +51,7 @@ export function ScheduledScansEmptyState({
         </p>
       </div>
       <Link
-        href="/dashboard/scheduled-scans/new"
+        href={newScheduleHref}
         className="inline-flex items-center gap-2 px-6 py-3 text-xs sm:text-sm font-bold rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white transition-all no-underline shadow-md shadow-indigo-500/20 cursor-pointer mt-2"
       >
         <Plus size={16} strokeWidth={2.5} />

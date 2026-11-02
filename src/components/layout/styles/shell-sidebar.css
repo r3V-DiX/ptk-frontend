@@ -383,6 +383,111 @@
   color:      #FFFFFF;
 }
 
+/* ── Collapsible group (disclosure parent + children) ───────── */
+.sh-nav-link--button {
+  border:      0;
+  background:  transparent;
+  font-family: var(--font-sans);
+  text-align:  left;
+  cursor:      pointer;
+}
+
+.sh-nav-link--parent-active {
+  background: var(--accent-subtle);
+  color:      var(--accent-primary-text);
+}
+
+.sh-nav-link--parent-active .sh-nav-link__icon {
+  color: var(--accent-primary-text);
+}
+
+/* Right-side slots on top-level rows: chevron (28px) then star (28px) at the far
+   right, so stars share one column. Rows without a chevron leave its slot empty. */
+.sh-nav-link-row--pin .sh-nav-link {
+  padding-right: 60px;
+}
+
+.sh-nav-group__toggle {
+  display:         flex;
+  flex:            0 0 28px;
+  align-items:     center;
+  justify-content: center;
+  width:           28px;
+  height:          28px;
+  border:          none;
+  border-radius:   var(--radius-sm);
+  background:      transparent;
+  color:           var(--text-muted);
+  cursor:          pointer;
+  opacity:         0;
+  pointer-events:  none;
+  transition:      opacity var(--duration-150) var(--ease-standard),
+                   background var(--duration-150) var(--ease-standard),
+                   color var(--duration-150) var(--ease-standard);
+}
+
+.sh-nav-group__row:hover .sh-nav-group__toggle,
+.sh-nav-group__row:focus-within .sh-nav-group__toggle,
+.sh-nav-group__toggle:focus-visible {
+  opacity:        1;
+  pointer-events: auto;
+}
+
+.sh-nav-group__toggle:hover {
+  background: var(--bg-hover);
+  color:      var(--accent-primary-text);
+}
+
+.sh-nav-group__toggle svg {
+  transition: transform 200ms var(--ease-standard);
+}
+
+.sh-nav-group__toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.sh-nav-group__toggle:focus-visible,
+.sh-nav-link__star:focus-visible {
+  outline:        var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: -1px;
+}
+
+.sh-nav-group__panel {
+  display:            grid;
+  grid-template-rows: 0fr;
+  transition:         grid-template-rows 200ms var(--ease-standard);
+}
+
+.sh-nav-group__panel[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+
+.sh-nav-group__inner {
+  min-height: 0;
+  overflow:   hidden;
+}
+
+/* Children align under the parent's label; the icon is only used in Favorites. */
+.sh-nav-group__panel .sh-nav-link {
+  padding-left: 42px;
+}
+
+.sh-nav-group__panel .sh-nav-link__icon {
+  display: none;
+}
+
+.sh-nav-link__lock {
+  flex-shrink: 0;
+  color:       var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-nav-group__toggle svg,
+  .sh-nav-group__panel {
+    transition: none;
+  }
+}
+
 /* Collapsed (not expanded): center the icon, hide label + star. */
 .sh-sidebar--collapsed:not(.sh-sidebar--expanded) .sh-nav-link {
   padding:        0;
@@ -428,20 +533,19 @@
   width:        3px;
   border-radius: 0 3px 3px 0;
   background:   var(--accent-primary);
-  box-shadow:   0 0 6px var(--accent-primary);
 }
 
 /* Favorite (pin) toggle — subtle resting state, full on hover / pinned. */
 .sh-nav-link__star {
   position:        absolute;
-  right:           6px;
+  right:           4px;
   top:             50%;
   transform:       translateY(-50%);
   display:         flex;
   align-items:     center;
   justify-content: center;
-  width:           22px;
-  height:          22px;
+  width:           28px;
+  height:          28px;
   border:          none;
   border-radius:   var(--radius-sm);
   background:      transparent;
@@ -696,3 +800,26 @@
   transform: translateX(0);
 }
 
+
+/* Group rows: chevron slot then star slot (28px each) in one right-aligned flex box. */
+.sh-nav-group__actions {
+  position:    absolute;
+  right:       4px;
+  top:         50%;
+  transform:   translateY(-50%);
+  display:     flex;
+  align-items: center;
+}
+
+.sh-nav-group__actions .sh-nav-link__star,
+.sh-nav-group__actions .sh-nav-link__star:hover,
+.sh-nav-group__actions .sh-nav-link__star:active {
+  position:  static;
+  transform: none;
+  flex:      0 0 28px;
+}
+
+.sh-nav-link--button {
+  justify-content: flex-start;
+  text-align:      left;
+}

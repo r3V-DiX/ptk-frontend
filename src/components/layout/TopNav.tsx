@@ -28,6 +28,11 @@ const breadcrumbMap: Record<string, string> = {
   report:            'Report',
   targets:           'Targets',
   billing:           'Plans & Billing',
+  'scans-overview':  'Scans',
+  intelligence:      'Intelligence',
+  exploits:          'Exploit Intelligence',
+  graph:             'Threat Graph',
+  'ai-pentest':      'AI Pentest',
   'org-settings':    'Organization',
 };
 

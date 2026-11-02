@@ -1,13 +1,14 @@
 'use client';
 // src/app/dashboard/targets/[id]/page.tsx
-// Target Details. Standalone targets have 7 tabs:
-//   Overview · Findings · Attack Surface · Scans & Timeline · Intelligence · Auth & Roles · Ownership
-// Risk and AI Summary live inside Intelligence; Timeline lives under Scans. The old keys
-// (risk, ai-summary, timeline) still resolve via resolveTab() so deep links keep working.
+// Target Details. Standalone targets have 8 tabs:
+//   Overview · Scans · AI Pentest · Findings · Attack Surface · Intelligence · Access · Reports
+// Scans holds Scans | Schedules; Access holds Ownership | Auth & Roles | Credentials.
+// Tab and view live in the URL (?tab=…&view=…). Old keys (risk, ai-summary, timeline,
+// credentials, verification) still resolve via resolveTab() so deep links keep working.
 // One AssetIntelligenceProvider shares the /intelligence profile and AI Summary across tabs.
 
 import React, { useEffect, useState, Suspense } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { extractApiError } from '@/lib/utils/api-error';
@@ -20,12 +21,14 @@ import { TargetHeader, TargetBreadcrumb } from '@/features/targets/components/Ta
 import { OverviewTab }      from '@/features/targets/components/OverviewTab';
 import { SubdomainsTab }    from '@/features/targets/components/SubdomainsTab';
 import { FindingsTab }      from '@/features/targets/components/FindingsTab';
-import { ScansTimelineTab } from '@/features/targets/components/ScansTimelineTab';
+import { TargetScansTab } from '@/features/targets/components/TargetScansTab';
+import { TargetAiPentestTab } from '@/features/targets/components/TargetAiPentestTab';
+import { TargetReportsTab } from '@/features/targets/components/TargetReportsTab';
+import { TargetAccessTab } from '@/features/targets/components/TargetAccessTab';
 import { AttackSurfaceTab } from '@/features/targets/components/AttackSurfaceTab';
-import { TargetCredentialsTab } from '@/features/targets/components/TargetCredentialsTab';
-import { OwnershipVerificationPanel } from '@/features/targets/components/OwnershipVerificationPanel';
 import { AssetIntelligenceTab, AssetIntelligenceProvider } from '@/features/targets/intelligence';
 import { getTabKeys, resolveTab } from '@/features/targets/components/target-tabs';
+import type { AccessView, ScansView, TabView } from '@/features/targets/components/target-tabs';
 import type { Tab, TabDef, VisibleTab } from '@/features/targets/components/TargetHeader';
 
 interface TargetDetail {
@@ -81,6 +84,7 @@ interface TargetScan {
 function TargetDetailPageContent() {
     const params       = useParams();
     const router       = useRouter();
+    const pathname     = usePathname();
     const searchParams = useSearchParams();
     const targetId     = params.id as string;
 
@@ -90,8 +94,9 @@ function TargetDetailPageContent() {
     const [scansLoading, setScansLoading] = useState(true);
     const [scansError,   setScansError]   = useState(false);
     const [error,        setError]        = useState('');
-    // Raw requested tab (URL param / in-page links). Resolved against the target type at render.
-    const [requestedTab, setTab]        = useState<Tab | string>(searchParams.get('tab') || 'overview');
+    // Requested tab / view come from the URL and are resolved (allowlisted) against the target type at render.
+    const requestedTab  = searchParams.get('tab');
+    const requestedView = searchParams.get('view');
     const [deleteConfirm, setDeleteConfirm] = useState(false);
     const [deleting,     setDeleting]    = useState(false);
     const [deleteError,  setDeleteError] = useState('');
@@ -125,6 +130,15 @@ function TargetDetailPageContent() {
             .catch(() => { /* silent fallback */ });
         return () => { cancelled = true; };
     }, [targetId]);
+
+    // Updates ?tab / ?view in place (no navigation, no server round-trip) and keeps other params.
+    const navigate = (nextTab: Tab, nextView?: TabView) => {
+        const next = new URLSearchParams(searchParams.toString());
+        next.set('tab', nextTab);
+        if (nextView) next.set('view', nextView); else next.delete('view');
+        window.history.replaceState(null, '', `${pathname}?${next.toString()}`);
+    };
+    const setTab = (t: Tab) => navigate(t);
 
     const refreshScans = () => {
         setScansError(false);
@@ -170,17 +184,20 @@ function TargetDetailPageContent() {
     const stats   = target.stats;
     const isGroup = target.is_group;
 
-    const { tab, section: intelSection } = resolveTab(requestedTab, isGroup);
+    const { tab, view, section: intelSection } = resolveTab(requestedTab, isGroup, requestedView);
+    const scansView: ScansView   = view === 'schedules' ? 'schedules' : 'scans';
+    const accessView: AccessView = view === 'auth-roles' ? 'auth-roles' : 'ownership';
 
     const TAB_META: Record<VisibleTab, { label: string; badge?: number }> = {
         overview:     { label: 'Overview' },
         subdomains:   { label: 'Subdomains',      badge: stats?.child_count },
+        scans:        { label: 'Scans',           badge: stats?.total_scans },
+        'ai-pentest': { label: 'AI Pentest' },
         findings:     { label: 'Findings',        badge: stats?.open_findings },
         surface:      { label: 'Attack Surface' },
-        scans:        { label: 'Scans & Timeline', badge: stats?.total_scans },
         intelligence: { label: 'Intelligence' },
-        credentials:  { label: 'Auth & Roles',    badge: credsCount },
-        verification: { label: 'Ownership' },
+        access:       { label: 'Access',          badge: credsCount },
+        reports:      { label: 'Reports' },
     };
     const TABS: TabDef[] = getTabKeys(isGroup).map(key => ({ key, ...TAB_META[key] }));
 
@@ -231,8 +248,12 @@ function TargetDetailPageContent() {
                     {tab === 'subdomains'  && <SubdomainsTab target={target} />}
                     {tab === 'findings'    && <FindingsTab targetId={targetId} initialSeverity={findingsSeverity} />}
                     {tab === 'scans'       && (
-                        <ScansTimelineTab
+                        <TargetScansTab
                             targetId={targetId}
+                            targetHost={target.host}
+                            isGroup={isGroup}
+                            view={scansView}
+                            onViewChange={v => navigate('scans', v)}
                             scans={scans}
                             loading={scansLoading}
                             error={scansError}
@@ -240,7 +261,9 @@ function TargetDetailPageContent() {
                         />
                     )}
                     {tab === 'surface'     && <AttackSurfaceTab targetId={targetId} isGroup={isGroup} />}
-                    {tab === 'credentials' && <TargetCredentialsTab targetId={targetId} targetHost={target.host} onCountChange={setCredsCount} />}
+                    {tab === 'ai-pentest'  && (
+                        <TargetAiPentestTab target={{ id: targetId, host: target.host, name: target.name, is_verified: target.is_verified }} />
+                    )}
                     {tab === 'intelligence' && (
                         <AssetIntelligenceTab
                             targetId={targetId}
@@ -249,11 +272,20 @@ function TargetDetailPageContent() {
                             onViewScans={() => setTab('scans')}
                         />
                     )}
-                    {tab === 'verification' && (
-                        <OwnershipVerificationPanel
+                    {tab === 'access' && (
+                        <TargetAccessTab
                             targetId={targetId}
                             targetHost={target.host}
+                            view={accessView}
+                            onViewChange={v => navigate('access', v)}
                             onVerified={() => setTarget(prev => prev ? { ...prev, is_verified: true, verified_at: new Date().toISOString() } : prev)}
+                            onCredentialsCountChange={setCredsCount}
+                        />
+                    )}
+                    {tab === 'reports' && (
+                        <TargetReportsTab
+                            targetHost={target.host}
+                            hasCompletedScans={scans.some(s => s.status.toLowerCase() === 'completed')}
                         />
                     )}
                 </div>

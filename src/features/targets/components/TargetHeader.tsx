@@ -4,7 +4,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-    Pencil, Trash2, LayoutDashboard, ShieldAlert, Globe, Activity, Sparkles, KeyRound, ShieldCheck, Network, Clock, Radar,
+    Pencil, Trash2, LayoutDashboard, ShieldAlert, Globe, Activity, Sparkles, KeyRound, Bot, FileText, Network, Clock, Radar,
 } from 'lucide-react';
 import { ScanButton } from '@/app/dashboard/targets/[id]/ScanButton';
 import StatusBadge from '@/components/ui/StatusBadge';
@@ -140,13 +140,14 @@ const META_CHIP = 'inline-flex items-center gap-1.5 h-7 px-3 rounded-full border
 
 const TAB_ICONS: Record<VisibleTab, React.ComponentType<{ size?: number; className?: string }>> = {
     overview:     LayoutDashboard,
+    subdomains:   Network,
+    scans:        Activity,
+    'ai-pentest': Bot,
     findings:     ShieldAlert,
     surface:      Globe,
-    scans:        Activity,
     intelligence: Sparkles,
-    credentials:  KeyRound,
-    verification: ShieldCheck,
-    subdomains:   Network,
+    access:       KeyRound,
+    reports:      FileText,
 };
 
 const ACTION_BTN = 'inline-flex items-center justify-center w-11 h-11 rounded-xl border transition-all duration-200 cursor-pointer shadow-2xs hover:-translate-y-0.5 hover:shadow-sm motion-reduce:hover:translate-y-0 active:scale-95';

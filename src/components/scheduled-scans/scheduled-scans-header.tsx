@@ -12,6 +12,9 @@ interface ScheduledScansHeaderProps {
   pausedCount: number;
   loading: boolean;
   onRefresh: () => void;
+  /** Use 2 when the header is embedded in a page that already has an h1. */
+  headingLevel?: 1 | 2;
+  newScheduleHref?: string;
 }
 
 export function ScheduledScansHeader({
@@ -20,7 +23,10 @@ export function ScheduledScansHeader({
   pausedCount,
   loading,
   onRefresh,
+  headingLevel = 1,
+  newScheduleHref = '/dashboard/scheduled-scans/new',
 }: ScheduledScansHeaderProps) {
+  const Heading = headingLevel === 1 ? 'h1' : 'h2';
   return (
     <div className="w-full rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] px-4 py-3.5 sm:px-5 sm:py-4 shadow-2xs">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
@@ -30,9 +36,9 @@ export function ScheduledScansHeader({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] m-0">
+              <Heading className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] m-0">
                 Scheduled Scans
-              </h1>
+              </Heading>
               {total > 0 ? (
                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-[var(--text-secondary)]">
                   <span className="size-1.5 rounded-full bg-emerald-500" />
@@ -69,7 +75,7 @@ export function ScheduledScansHeader({
           </button>
 
           <Link
-            href="/dashboard/scheduled-scans/new"
+            href={newScheduleHref}
             className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 text-xs font-semibold rounded-lg text-white bg-indigo-600 hover:bg-indigo-500 shadow-2xs transition-all cursor-pointer whitespace-nowrap no-underline"
           >
             <Plus size={13} strokeWidth={2.5} />
