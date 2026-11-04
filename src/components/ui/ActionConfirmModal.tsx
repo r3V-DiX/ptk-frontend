@@ -4,6 +4,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Lock, Loader2 } from 'lucide-react';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
+import { useScrollLock } from '@/hooks/use-scroll-lock';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import './action-confirm-modal.css';
@@ -366,10 +367,10 @@ export default function ActionConfirmModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error]);
 
+  useScrollLock(visible);
+
   useEffect(() => {
     if (!visible) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !loading && !busy && !animating) {
@@ -381,7 +382,6 @@ export default function ActionConfirmModal({
     };
     window.addEventListener('keydown', handler);
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handler);
     };
   }, [visible, loading, busy, animating, onCancel, onOpenChange]);
