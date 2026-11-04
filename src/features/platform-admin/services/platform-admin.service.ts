@@ -462,6 +462,68 @@ export const platformAdminAPI = {
       const res = await ptkClient.get(API.ADMIN_V2.AUDIT_LOGS.LIST, { params });
       return normalizePaginated<PlatformAuditLog>(res.data, params?.limit ?? 50, params?.offset ?? 0);
     },
+
+    /**
+     * Get authoritative database-wide audit statistics.
+     * GET /api/v2/admin/audit-logs/stats
+     */
+    async stats(): Promise<import('../types').PlatformAuditLogStats> {
+      const res = await ptkClient.get(API.ADMIN_V2.AUDIT_LOGS.STATS);
+      return res.data?.data;
+    },
+
+    /**
+     * Trigger server-side streaming export in CSV or JSON.
+     * GET /api/v2/admin/audit-logs/export
+     */
+    async export(params?: PlatformAuditLogListParams & { format?: 'csv' | 'json' }): Promise<Blob> {
+      const res = await ptkClient.get(API.ADMIN_V2.AUDIT_LOGS.EXPORT, {
+        params,
+        responseType: 'blob',
+      });
+      return res.data;
+    },
+  },
+
+  /**
+   * System Logs & Operational Diagnostics Console.
+   */
+  systemLogs: {
+    /**
+     * Tail and filter operational server logs.
+     * GET /api/v2/admin/system-logs
+     */
+    async list(params?: import('../types').PlatformSystemLogParams): Promise<import('../types').PlatformSystemLogResponse> {
+      const res = await ptkClient.get(API.ADMIN_V2.SYSTEM_LOGS.LIST, { params });
+      return res.data?.data;
+    },
+
+    /**
+     * Download the raw system log file.
+     * GET /api/v2/admin/system-logs/download
+     */
+    async download(): Promise<Blob> {
+      const res = await ptkClient.get(API.ADMIN_V2.SYSTEM_LOGS.DOWNLOAD, { responseType: 'blob' });
+      return res.data;
+    },
+
+    /**
+     * Get registered logger levels.
+     * GET /api/v2/admin/system-logs/levels
+     */
+    async getLevels(): Promise<import('../types').LoggerLevelItem[]> {
+      const res = await ptkClient.get(API.ADMIN_V2.SYSTEM_LOGS.LEVELS);
+      return res.data?.data?.loggers || [];
+    },
+
+    /**
+     * Dynamically update a logger level at runtime.
+     * POST /api/v2/admin/system-logs/levels
+     */
+    async setLevel(logger_name: string, level: string): Promise<Record<string, unknown>> {
+      const res = await ptkClient.post(API.ADMIN_V2.SYSTEM_LOGS.LEVELS, { logger_name, level });
+      return res.data?.data;
+    },
   },
 
   /**

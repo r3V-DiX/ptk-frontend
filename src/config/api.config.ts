@@ -133,6 +133,13 @@ export const API_ENDPOINTS = {
         },
         AUDIT_LOGS: {
             LIST: '/api/v2/admin/audit-logs',
+            STATS: '/api/v2/admin/audit-logs/stats',
+            EXPORT: '/api/v2/admin/audit-logs/export',
+        },
+        SYSTEM_LOGS: {
+            LIST: '/api/v2/admin/system-logs',
+            DOWNLOAD: '/api/v2/admin/system-logs/download',
+            LEVELS: '/api/v2/admin/system-logs/levels',
         },
         HEALTH: '/api/v2/admin/health',
         ANNOUNCEMENTS: {

@@ -11,8 +11,9 @@ import {
   Radio,
   Lock,
 } from 'lucide-react';
-import { usePlatformAuditLogs } from '@/features/platform-admin/hooks/use-platform-admin';
+import { usePlatformAuditLogs, usePlatformAuditLogStats } from '@/features/platform-admin/hooks/use-platform-admin';
 import { useAdminLiveAuditLogs } from '@/features/platform-admin/hooks/use-admin-live-stream';
+import { platformAdminAPI } from '@/features/platform-admin/services/platform-admin.service';
 import type { PlatformAuditLog } from '@/features/platform-admin/types';
 import { useToast } from '@/contexts/toast-context';
 import { AuditKpiCards } from './_components/AuditKpiCards';
@@ -25,6 +26,7 @@ export default function AdminAuditLogsPage() {
   const toast = useToast();
 
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('ALL');
   const [level, setLevel] = useState('ALL');
@@ -38,6 +40,9 @@ export default function AdminAuditLogsPage() {
 
   // 0. Live WebSocket stream for Audit Events
   const { isConnected: isWsLive, lastAuditAt } = useAdminLiveAuditLogs();
+
+  // Authoritative database-wide stats
+  const { data: auditStats } = usePlatformAuditLogStats();
 
   const {
     data: auditData,
@@ -77,7 +82,7 @@ export default function AdminAuditLogsPage() {
   const logs = auditData?.items ?? [];
   const total = auditData?.total ?? 0;
 
-  // Security HUD Metrics
+  // Security HUD Metrics fallback
   const criticalCount = useMemo(() => {
     return logs.filter((l) => l.level === 'critical' || l.level === 'error').length;
   }, [logs]);
@@ -87,34 +92,32 @@ export default function AdminAuditLogsPage() {
     return actors.size;
   }, [logs]);
 
-  // Export audit records as CSV
-  const handleExportCSV = () => {
-    if (logs.length === 0) return;
-    const headers = ['ID', 'Timestamp (UTC)', 'Severity', 'Category', 'Action', 'Method', 'Path', 'Status Code', 'Actor Email', 'Actor ID', 'Org ID', 'Client IP', 'Message'];
-    const rows = logs.map((l) => [
-      l.id,
-      new Date(l.created_at).toISOString(),
-      l.level,
-      l.category,
-      l.action,
-      l.method || 'N/A',
-      `"${(l.path || '').replace(/"/g, '""')}"`,
-      l.status_code ?? 'N/A',
-      l.actor_email || l.user_email || 'System',
-      l.actor_id || l.user_id || 'system',
-      l.organization_id || l.org_id || 'N/A',
-      l.ip_address || l.client_ip || 'N/A',
-      `"${(l.message || l.action).replace(/"/g, '""')}"`,
-    ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `pentoolkit-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success('Audit trail exported as CSV');
+  // Authoritative server-side CSV export
+  const handleExportCSV = async () => {
+    try {
+      setIsExporting(true);
+      const blob = await platformAdminAPI.auditLogs.export({
+        search: search.trim() || undefined,
+        category: category !== 'ALL' ? category : undefined,
+        level: level !== 'ALL' ? level : undefined,
+        date_from: dateFrom || undefined,
+        date_to: dateTo || undefined,
+        format: 'csv',
+      });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `pentoolkit-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      toast.success('Complete audit trail exported as CSV');
+    } catch {
+      toast.error('Failed to export audit logs');
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const secondsAgo = dataUpdatedAt ? Math.max(0, Math.floor((Date.now() - dataUpdatedAt) / 1000)) : 0;
@@ -192,11 +195,11 @@ export default function AdminAuditLogsPage() {
           <button
             type="button"
             onClick={handleExportCSV}
-            disabled={logs.length === 0}
+            disabled={isExporting || total === 0}
             className="inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-all shadow-2xs cursor-pointer disabled:opacity-40"
           >
-            <FileSpreadsheet size={14} className="text-emerald-500" />
-            <span>Export CSV</span>
+            <FileSpreadsheet size={14} className={isExporting ? 'animate-bounce text-emerald-500' : 'text-emerald-500'} />
+            <span>{isExporting ? 'Exporting...' : 'Export CSV'}</span>
           </button>
 
           <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer bg-[var(--bg-elevated)] px-3 py-2.5 border border-[var(--border-default)] rounded-xl shadow-2xs hover:bg-[var(--bg-hover)] transition-colors">
@@ -230,9 +233,9 @@ export default function AdminAuditLogsPage() {
 
       {/* ── 2. Telemetry KPI Cards ──────────────────────────────────────── */}
       <AuditKpiCards
-        totalCount={total}
-        uniqueActors={uniqueActors}
-        criticalCount={criticalCount}
+        totalCount={auditStats?.total_events ?? total}
+        uniqueActors={auditStats?.unique_actors ?? uniqueActors}
+        criticalCount={auditStats?.critical_count ?? criticalCount}
       />
 
       {/* ── 3. Filters & Search Section ─────────────────────────────────── */}

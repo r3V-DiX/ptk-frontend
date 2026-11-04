@@ -16,10 +16,18 @@
 
 const ORG_STORAGE_KEY = 'ptk_active_org_id';
 const WORKSPACE_STORAGE_KEY = 'ptk_active_workspace_id';
-
 function readStorage(key: string): string | null {
   try {
-    return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+    // Prefer tab-scoped sessionStorage to isolate workspace context across multiple tabs
+    if (typeof sessionStorage !== 'undefined') {
+      const sessionVal = sessionStorage.getItem(key);
+      if (sessionVal !== null) return sessionVal;
+    }
+    // Fall back to localStorage for initial default in new tabs
+    if (typeof localStorage !== 'undefined') {
+      return localStorage.getItem(key);
+    }
+    return null;
   } catch {
     return null;
   }
@@ -27,11 +35,21 @@ function readStorage(key: string): string | null {
 
 function writeStorage(key: string, value: string | null): void {
   try {
-    if (typeof localStorage === 'undefined') return;
-    if (value === null) {
-      localStorage.removeItem(key);
-    } else {
-      localStorage.setItem(key, value);
+    // Write tab-scoped context first
+    if (typeof sessionStorage !== 'undefined') {
+      if (value === null) {
+        sessionStorage.removeItem(key);
+      } else {
+        sessionStorage.setItem(key, value);
+      }
+    }
+    // Mirror to localStorage so subsequent new tabs default to this workspace
+    if (typeof localStorage !== 'undefined') {
+      if (value === null) {
+        localStorage.removeItem(key);
+      } else {
+        localStorage.setItem(key, value);
+      }
     }
   } catch {
     // quota exceeded or private browsing — silently degrade to in-memory

@@ -54,6 +54,9 @@ export const platformAdminKeys = {
   privacyRequest: (id: string) => [...platformAdminKeys.all, 'privacy', 'request', id] as const,
   privacyStats: () => [...platformAdminKeys.all, 'privacy', 'stats'] as const,
   auditLogs: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'audit-logs', params] as const,
+  auditLogStats: () => [...platformAdminKeys.all, 'audit-logs', 'stats'] as const,
+  systemLogs: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'system-logs', params] as const,
+  systemLogLevels: () => [...platformAdminKeys.all, 'system-logs', 'levels'] as const,
   billingMetrics: () => [...platformAdminKeys.all, 'billing', 'metrics'] as const,
   billingTransactions: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'billing', 'transactions', params] as const,
   billingLogs: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'billing', 'logs', params] as const,
@@ -311,6 +314,55 @@ export function usePlatformAuditLogs(params?: PlatformAuditLogListParams) {
     queryKey: platformAdminKeys.auditLogs((params ?? {}) as Record<string, unknown>),
     queryFn: () => platformAdminAPI.auditLogs.list(params),
     staleTime: 20_000,
+  });
+}
+
+/**
+ * Fetch database-wide audit KPI statistics.
+ */
+export function usePlatformAuditLogStats() {
+  return useQuery({
+    queryKey: platformAdminKeys.auditLogStats(),
+    queryFn: () => platformAdminAPI.auditLogs.stats(),
+    staleTime: 30_000,
+    refetchInterval: 30_000,
+  });
+}
+
+/**
+ * Fetch operational platform system logs.
+ */
+export function usePlatformSystemLogs(params?: import('../types').PlatformSystemLogParams) {
+  return useQuery({
+    queryKey: platformAdminKeys.systemLogs((params ?? {}) as Record<string, unknown>),
+    queryFn: () => platformAdminAPI.systemLogs.list(params),
+    staleTime: 5_000,
+  });
+}
+
+/**
+ * Fetch registered system logger levels.
+ */
+export function useSystemLogLevels() {
+  return useQuery({
+    queryKey: platformAdminKeys.systemLogLevels(),
+    queryFn: () => platformAdminAPI.systemLogs.getLevels(),
+    staleTime: 15_000,
+  });
+}
+
+/**
+ * Update logger level dynamically at runtime.
+ */
+export function useSetSystemLogLevel() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ loggerName, level }: { loggerName: string; level: string }) =>
+      platformAdminAPI.systemLogs.setLevel(loggerName, level),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: platformAdminKeys.systemLogLevels() });
+      queryClient.invalidateQueries({ queryKey: [...platformAdminKeys.all, 'system-logs'] });
+    },
   });
 }
 
