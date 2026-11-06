@@ -18,7 +18,7 @@ import EditTargetModal from '@/components/targets/EditTargetModal';
 import { enterIn } from '@/lib/animations';
 import PresetModal from '@/components/scans/PresetModal';
 import { TargetHeader, TargetBreadcrumb } from '@/features/targets/components/TargetHeader';
-import { OverviewTab }      from '@/features/targets/components/OverviewTab';
+import { OverviewTab, type TargetScan } from '@/features/targets/components/OverviewTab';
 import { SubdomainsTab }    from '@/features/targets/components/SubdomainsTab';
 import { FindingsTab }      from '@/features/targets/components/FindingsTab';
 import { TargetScansTab } from '@/features/targets/components/TargetScansTab';
@@ -43,6 +43,8 @@ interface TargetDetail {
     parent_id: string | null;
     parent?: { id: string; host: string; name: string | null } | null;
     created_at: string;
+    updated_at?: string | null;
+    created_by_name?: string | null;
     last_scanned_at: string | null;
     default_preset?: string | null;
     stats?: {
@@ -73,12 +75,6 @@ interface TargetDetail {
             by_severity: Record<string, number>; last_scan_status: string | null;
         };
     }[];
-}
-
-interface TargetScan {
-    id: string; target: string; tools: string[]; status: string;
-    findings_count: number; started_at: string; completed_at: string | null;
-    progress: { percent: number };
 }
 
 function TargetDetailPageContent() {
@@ -220,6 +216,7 @@ function TargetDetailPageContent() {
             <div>
                 <TargetHeader
                     target={target}
+                    scans={scans}
                     tabs={TABS}
                     activeTab={tab}
                     onTabChange={t => { setFindingsSeverity(''); setTab(t); }}
@@ -236,12 +233,13 @@ function TargetDetailPageContent() {
                         <OverviewTab
                             target={{ ...target, id: targetId }}
                             scans={scans}
+                            credentialsTotal={credsCount}
                             onScanLaunched={() => setScanModalOpen(true)}
                             scansLoading={scansLoading}
                             scansError={scansError}
                             onRetryScans={refreshScans}
                             onViewAllScans={() => setTab('scans')}
-                            onViewFindings={() => { setFindingsSeverity(''); setTab('findings'); }}
+                            onViewFindings={severity => { setFindingsSeverity(severity ?? ''); setTab('findings'); }}
                             onNavigate={setTab}
                         />
                     )}

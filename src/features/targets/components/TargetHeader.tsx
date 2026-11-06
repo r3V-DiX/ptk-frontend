@@ -4,14 +4,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-    Pencil, Trash2, LayoutDashboard, ShieldAlert, Globe, Activity, Sparkles, KeyRound, Bot, FileText, Network, Clock, Radar,
+    Pencil, Trash2, LayoutDashboard, ShieldAlert, Globe, Activity, Sparkles, KeyRound, Bot, FileText, Network, Info,
 } from 'lucide-react';
 import { ScanButton } from '@/app/dashboard/targets/[id]/ScanButton';
-import StatusBadge from '@/components/ui/StatusBadge';
 import TagPill from '@/components/ui/TagPill';
 import TypeBadge from '@/components/targets/TypeBadge';
-import { timeAgo } from '@/lib/utils/time';
-import { useCountUp } from '@/features/targets/intelligence/useIntelMotion';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { TargetInfoDialog } from './TargetInfoDialog';
+import type { InfoScan } from './target-info';
 import type { Tab, VisibleTab } from './target-tabs';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
@@ -20,14 +20,6 @@ const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     borderRadius: 'var(--radius-md)',
     ...extra,
 });
-
-function scoreToGrade(score: number): { grade: string; color: string; bg: string } {
-    if (score >= 85) return { grade: 'A', color: 'var(--status-success)',    bg: 'var(--bg-elevated)' };
-    if (score >= 65) return { grade: 'B', color: 'var(--sev-low-text)',      bg: 'var(--bg-elevated)' };
-    if (score >= 45) return { grade: 'C', color: 'var(--sev-medium-text)',   bg: 'var(--bg-elevated)' };
-    if (score >= 20) return { grade: 'D', color: 'var(--sev-high-text)',     bg: 'var(--bg-elevated)' };
-    return { grade: 'F', color: 'var(--sev-critical-text)', bg: 'var(--bg-elevated)' };
-}
 
 export type { Tab, VisibleTab };
 
@@ -49,6 +41,10 @@ export interface TargetHeaderProps {
         parent_id: string | null;
         parent?: { id: string; host: string; name: string | null } | null;
         created_at: string;
+        updated_at?: string | null;
+        created_by_name?: string | null;
+        verified_at?: string | null;
+        verification_method?: string | null;
         last_scanned_at: string | null;
         default_preset?: string | null;
         children?: { host: string }[];
@@ -59,6 +55,7 @@ export interface TargetHeaderProps {
             child_count?: number;
         };
     };
+    scans: readonly InfoScan[];
     tabs: TabDef[];
     activeTab: Tab;
     onTabChange: (tab: Tab) => void;
@@ -106,34 +103,7 @@ function ScoreSparkline({ data, color }: { data: { score: number; recorded_at: s
     );
 }
 
-// ─── Score ring ───────────────────────────────────────────────────────────────
-
-const GRADE_LABEL: Record<string, string> = {
-    A: 'Secure', B: 'Moderate risk', C: 'High risk', D: 'Critical risk', F: 'Severe',
-};
-
-/** "Score 100/100 · Secure" — neutral chip, status shown by a small colour dot. */
-function ScorePill({ grade, score, color }: { grade: string; score: number | null; color: string }) {
-    const shown = useCountUp(score ?? 0, 900);
-    const base = `${META_CHIP} gap-2`;
-    if (score == null) {
-        return <span className={`${base} text-[var(--text-muted)]`}>Not assessed yet</span>;
-    }
-    return (
-        <span className={`${base} text-[var(--text-secondary)]`}>
-            <span aria-hidden="true" className="size-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
-            <span>
-                Score{' '}
-                <b className="font-mono font-semibold tabular-nums text-[var(--text-primary)]" aria-hidden="true">{shown}/100</b>
-                <span className="sr-only">{score} out of 100</span>
-            </span>
-            <span aria-hidden="true" className="text-[var(--text-faint)]">·</span>
-            <span style={{ color }}>{GRADE_LABEL[grade] ?? ''}</span>
-        </span>
-    );
-}
-
-/** Shared look for every secondary item in the header row (score, added, scanned). */
+/** Look for the secondary items in the header row (parent link). */
 const META_CHIP = 'inline-flex items-center gap-1.5 h-7 px-3 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[11px] font-medium whitespace-nowrap';
 
 // ─── Tabs ─────────────────────────────────────────────────────────────────────
@@ -154,6 +124,7 @@ const ACTION_BTN = 'inline-flex items-center justify-center w-11 h-11 rounded-xl
 
 export function TargetHeader({
     target,
+    scans,
     tabs,
     activeTab,
     onTabChange,
@@ -161,11 +132,13 @@ export function TargetHeader({
     onEditClick,
     onPresetSaved,
 }: TargetHeaderProps) {
-    const rawScore = target.stats?.score;
-    const score    = rawScore != null ? Math.round(rawScore) : null;
     const isGroup = target.is_group;
-    const gradeInfo = score != null ? scoreToGrade(score) : null;
-    const { grade, color: gradeColor } = gradeInfo ?? { grade: '—', color: 'var(--text-muted)' };
+    const reduce = useReducedMotion();
+    const [infoOpen, setInfoOpen] = useState(false);
+    const [hint, setHint] = useState(true);
+    const nameRef = useRef<HTMLButtonElement>(null);
+    const scanRef = useRef<HTMLDivElement>(null);
+    const closeInfo = useCallback(() => { setInfoOpen(false); requestAnimationFrame(() => nameRef.current?.focus()); }, []);
 
     // Sliding underline: measured from the active tab, animated via left/width transitions.
     const navRef = useRef<HTMLDivElement>(null);
@@ -209,13 +182,33 @@ export function TargetHeader({
                 {/* Upper Row: Host Info + Grade Badge + Action CTAs */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                     {/* Left: Host Info */}
-                    <div className="flex items-center gap-5 min-w-0">
+                    <div className="flex items-center gap-5 min-w-0 flex-1">
                         <div className="min-w-0 flex-1">
                             {/* One wrapping row, one centre line: identity | status chips */}
                             <div className="flex items-center flex-wrap gap-x-3 gap-y-2.5 min-w-0">
                                 {isGroup && <span className="text-[var(--accent-primary)] font-bold text-sm">⊕</span>}
-                                <h1 className="text-lg sm:text-[26px] leading-none font-black font-mono tracking-tight text-[var(--text-primary)] m-0 max-w-full truncate">
-                                    {target.host}
+                                <h1 className="text-base sm:text-xl leading-none font-bold font-mono tracking-tight text-[var(--text-primary)] m-0">
+                                    <button
+                                        ref={nameRef}
+                                        type="button"
+                                        onClick={() => setInfoOpen(true)}
+                                        aria-haspopup="dialog"
+                                        aria-label={`Open target details for ${target.host}`}
+                                        title={'Target details\nWho added it, times, ownership and score'}
+                                        data-hint={hint && !reduce}
+                                        className="ptk-ti-name inline-flex items-center gap-2 cursor-pointer border-0 bg-transparent font-[inherit] tracking-[inherit] text-left text-[var(--text-primary)] px-2.5 py-1 -mx-2.5 -my-1 rounded-[12px] transition-colors hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary-text)] focus-visible:bg-[var(--accent-subtle)] focus-visible:text-[var(--accent-primary-text)]"
+                                    >
+                                        <span className="relative whitespace-nowrap">
+                                            {target.host}
+                                            <span
+                                                aria-hidden="true"
+                                                onAnimationEnd={() => setHint(false)}
+                                                className="ptk-ti-line absolute inset-x-0 -bottom-[3px] h-0.5 rounded-sm"
+                                                style={{ background: 'linear-gradient(90deg, var(--accent-primary), var(--accent-primary-text))' }}
+                                            />
+                                        </span>
+                                        <Info size={17} aria-hidden="true" className="ptk-ti-info shrink-0 opacity-60" />
+                                    </button>
                                 </h1>
                                 {isGroup ? (
                                     <span className="px-2.5 py-0.5 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] text-xs font-mono font-bold">
@@ -225,10 +218,7 @@ export function TargetHeader({
                                     target.type && <TypeBadge type={target.type} size="md" />
                                 )}
 
-                                <span aria-hidden="true" className="hidden md:block h-6 w-px mx-1 bg-[var(--border-default)]" />
-
-                                <ScorePill grade={grade} score={score} color={gradeColor} />
-                                {target.parent && (
+                                                                {target.parent && (
                                     <Link
                                         href={`/dashboard/targets/${target.parent.id}`}
                                         className={`${META_CHIP} font-mono text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)]`}
@@ -236,25 +226,13 @@ export function TargetHeader({
                                         ⊕ {target.parent.name ?? target.parent.host}
                                     </Link>
                                 )}
-                                <span className={`${META_CHIP} text-[var(--text-secondary)]`}>
-                                    <Clock size={12} aria-hidden="true" className="text-[var(--text-muted)]" />
-                                    Added {timeAgo(target.created_at)}
-                                </span>
-                                {target.last_scanned_at && (
-                                    <span className={`${META_CHIP} text-[var(--text-secondary)]`}>
-                                        <Radar size={12} aria-hidden="true" className="text-[var(--text-muted)]" />
-                                        Scanned {timeAgo(target.last_scanned_at)}
-                                    </span>
-                                )}
-                                {target.stats?.last_scan_status && !isGroup && (
-                                    <StatusBadge status={target.stats.last_scan_status} />
-                                )}
                             </div>
                         </div>
                     </div>
 
                     {/* Right: Actions Group */}
                     <div className="flex items-center gap-2.5 flex-nowrap self-start lg:self-center">
+                        <div ref={scanRef} className="contents">
                         <ScanButton
                             targetHost={target.host}
                             targetId={target.id}
@@ -265,6 +243,7 @@ export function TargetHeader({
                             defaultPreset={target.default_preset ?? null}
                             onPresetSaved={onPresetSaved}
                         />
+                        </div>
                         {onEditClick && (
                             <button
                                 type="button"
@@ -295,6 +274,19 @@ export function TargetHeader({
                     </div>
                 )}
             </div>
+
+            {infoOpen && (
+                <TargetInfoDialog
+                    host={target.host}
+                    type={target.type}
+                    target={{ ...target, score: target.stats?.score }}
+                    scans={scans}
+                    onClose={closeInfo}
+                    onEdit={onEditClick}
+                    onRunScan={() => scanRef.current?.querySelector<HTMLButtonElement>('button')?.click()}
+                    onVerify={() => onTabChange('verification')}
+                />
+            )}
 
             {/* Tab navigation */}
             <div

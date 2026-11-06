@@ -366,3 +366,22 @@
     .group:hover > .ptk-icon-nudge-3, .group:hover > .ptk-icon-nudge-4, .group:hover > .ptk-icon-up-right,
     .group:hover > .ptk-icon-tilt-cw, .group:hover > .ptk-icon-tilt-ccw { transform: none; }
 }
+
+/* Target info popup + header name trigger: opacity, transform and width only. */
+@keyframes ptk-ti-hint { 0% { transform: scaleX(0); } 35%, 75% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+@keyframes ptk-ti-icon { from { opacity: 0; transform: scale(0.5) rotate(-12deg); } }
+@keyframes ptk-ti-tick { from { stroke-dashoffset: 1; } }
+.ptk-ti-name .ptk-ti-line { transform: scaleX(0); transform-origin: left; transition: transform 400ms cubic-bezier(0.3, 0.7, 0.2, 1); }
+.ptk-ti-name:hover .ptk-ti-line, .ptk-ti-name:focus-visible .ptk-ti-line { transform: scaleX(1); }
+.ptk-ti-name .ptk-ti-info { transition: transform 500ms cubic-bezier(0.3, 1.6, 0.5, 1), opacity 200ms ease; }
+.ptk-ti-name:hover .ptk-ti-info, .ptk-ti-name:focus-visible .ptk-ti-info { transform: rotate(360deg) scale(1.12); opacity: 1; }
+.ptk-ti-name[data-hint="true"] .ptk-ti-line { animation: ptk-ti-hint 2400ms ease 1100ms 1 both; }
+.ptk-ti-tile { animation: ptk-ti-icon 500ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards; animation-delay: calc(var(--ptk-d, 0) * 70ms + 250ms); transition: transform 350ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.ptk-ti-row:hover .ptk-ti-tile { transform: rotate(-6deg) scale(1.06); }
+.ptk-ti-bar { animation: ptk-td-grow 1000ms cubic-bezier(0.3, 0.7, 0.2, 1) 600ms backwards; }
+.ptk-ti-tick path { stroke-dasharray: 1; animation: ptk-ti-tick 400ms ease backwards; }
+@media (prefers-reduced-motion: reduce) {
+    .ptk-ti-name[data-hint="true"] .ptk-ti-line, .ptk-ti-tile, .ptk-ti-bar, .ptk-ti-tick path,
+    .ptk-ti-name .ptk-ti-line, .ptk-ti-name .ptk-ti-info, .ptk-ti-row:hover .ptk-ti-tile { animation: none; transition: none; transform: none; }
+    .ptk-ti-name:hover .ptk-ti-line, .ptk-ti-name:focus-visible .ptk-ti-line { transform: scaleX(1); }
+}

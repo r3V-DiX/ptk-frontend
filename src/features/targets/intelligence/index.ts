@@ -16,6 +16,7 @@ export type {
     IntelOpenPort,
     IntelTech,
     IntelSubdomain,
+    IntelTopFinding,
     AssetRecentScan,
     AssetRelationships,
     AssetRelationship,

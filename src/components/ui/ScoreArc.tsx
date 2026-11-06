@@ -2,6 +2,7 @@
 // Shared SVG circular score arc with colour-coded score.
 
 import React from 'react';
+import { GRADE_COLOR, GRADE_LABEL, gradeFor } from '@/lib/utils/score-grade';
 
 interface ScoreArcProps {
   score: number | null;
@@ -11,10 +12,8 @@ interface ScoreArcProps {
 
 function getScoreStyle(score: number | null): { color: string; label: string } {
   if (score == null) return { color: 'var(--text-muted)', label: 'Not Assessed' };
-  if (score >= 80) return { color: 'var(--status-success)', label: 'Good' };
-  if (score >= 60) return { color: 'var(--sev-medium-text)', label: 'Moderate' };
-  if (score >= 40) return { color: 'var(--sev-high-text)', label: 'High Risk' };
-  return { color: 'var(--sev-critical-text)', label: 'Critical' };
+  const grade = gradeFor(score);
+  return { color: GRADE_COLOR[grade], label: GRADE_LABEL[grade] };
 }
 
 export default function ScoreArc({ score, radius = 36, showLabel = true }: ScoreArcProps) {

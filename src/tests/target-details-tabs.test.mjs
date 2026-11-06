@@ -177,24 +177,27 @@ test('Target Details tab consolidation', async (t) => {
     assert.ok(risk.includes('flex-1') && risk.includes('aria-pressed'));
   });
 
-  await t.test('Overview redesign: same data sources, shared card system, motion helpers, no raw HTML', () => {
+  await t.test('Overview redesign: no requests of its own, shared intelligence, typed components, no raw HTML', () => {
     const ov = read('../features/targets/components/OverviewTab.tsx');
-    // data/API surface is unchanged: findings top-5, credentials, scan launch, shared intelligence
-    for (const needle of ["/findings`", "/credentials`", "'/api/v2/scans'", 'useAssetIntelligence(target.id)', "params: { limit: 5, status: 'open', ordering: 'severity' }"]) {
-      assert.ok(ov.includes(needle), `Overview lost: ${needle}`);
-    }
+    // the tab reads props the page already loads plus the shared /intelligence profile
+    assert.ok(ov.includes('useAssetIntelligence(target.id)'));
+    assert.ok(!/ptkClient|axios|fetch\(/.test(ov), 'Overview must not make its own requests');
     // navigation targets still used (resolved by the page's resolveTab)
-    for (const key of ["go('surface')", "go('risk')", "go('credentials')", "go('verification')", "go('timeline')", "go('ai-summary')"]) {
+    for (const key of ["go('surface')", "go('ai-summary')", "'verification'", "'credentials'", "go('subdomains')"]) {
       assert.ok(ov.includes(key), `Overview lost link ${key}`);
     }
-    assert.ok(ov.includes('CardHeader') && ov.includes('useCountUp') && ov.includes('staggerIn'));
+    const dir = new URL('../features/targets/components/overview/', import.meta.url);
+    for (const f of readdirSync(dir).filter(n => n.endsWith('.tsx'))) {
+      const src = readFileSync(new URL(f, dir), 'utf8');
+      assert.ok(!/dangerouslySetInnerHTML|\beval\(|new Function|innerHTML|localStorage|sessionStorage|console\./.test(src), `${f} uses a forbidden API`);
+    }
     assert.ok(!/dangerouslySetInnerHTML|\beval\(/.test(ov));
-    assert.ok(!ov.includes('<style>'), 'inline <style> keyframes were replaced by the shared animation helpers');
+    assert.ok(!ov.includes('<style>'));
   });
 
-  await t.test('Header redesign: score chip, accessible tabs with sliding underline, same props and actions', () => {
+  await t.test('Header redesign: name opens info popup, accessible tabs with sliding underline, same props and actions', () => {
     const h = read('../features/targets/components/TargetHeader.tsx');
-    assert.ok(h.includes('ScorePill') && h.includes('GRADE_LABEL') && !h.includes('GradeRing'));
+    assert.ok(!h.includes('ScorePill') && !h.includes('Added {timeAgo') && !h.includes('Scanned {timeAgo') && h.includes('TargetInfoDialog'));
     assert.ok(h.includes('role="tablist"') && h.includes('role="tab"') && h.includes('aria-selected={isActive}'));
     assert.ok(h.includes("e.key === 'ArrowRight'") && h.includes("'Home'"));
     // all tab keys have an icon, and the original actions are still wired

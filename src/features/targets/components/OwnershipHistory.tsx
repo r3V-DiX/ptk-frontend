@@ -6,6 +6,7 @@ import React from 'react';
 import { History } from 'lucide-react';
 import type { ChallengeHistoryItem } from '../services/targets.ownership-history';
 import type { CssVars } from './useOwnershipMotion';
+import { methodLabel } from './target-info';
 import './ownership-panel.css';
 
 interface Props {
@@ -19,11 +20,6 @@ const STATUS_STYLE: Record<string, React.CSSProperties> = {
   EXHAUSTED: { color: 'var(--sev-medium-text)', background: 'var(--sev-medium-bg)',      border: '1px solid var(--sev-medium-border)', borderRadius: 4, padding: '1px 7px', fontSize: 11, fontWeight: 600 },
   REVOKED:   { color: 'var(--text-muted)',      background: 'var(--bg-elevated)',         border: '1px solid var(--border-default)',    borderRadius: 4, padding: '1px 7px', fontSize: 11, fontWeight: 600 },
   PENDING:   { color: 'var(--accent-primary-text)', background: 'var(--accent-primary-muted)', border: '1px solid rgba(109,93,251,0.25)', borderRadius: 4, padding: '1px 7px', fontSize: 11, fontWeight: 600 },
-};
-
-const METHOD_LABEL: Record<string, string> = {
-  DNS_TXT:        'DNS TXT',
-  HTTP_WELL_KNOWN: 'HTTP File',
 };
 
 function fmt(iso: string | null): string {
@@ -62,7 +58,7 @@ export function OwnershipHistory({ challenges, loading }: Props) {
           <tbody>
             {challenges.map(ch => (
               <tr key={ch.id}>
-                <td>{METHOD_LABEL[ch.challenge_type] ?? ch.challenge_type}</td>
+                <td>{methodLabel(ch.challenge_type) ?? '—'}</td>
                 <td><span style={STATUS_STYLE[ch.status] ?? STATUS_STYLE['REVOKED']}>{ch.status}</span></td>
                 <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{ch.attempts}/{ch.max_attempts}</td>
                 <td>{fmt(ch.created_at)}</td>
