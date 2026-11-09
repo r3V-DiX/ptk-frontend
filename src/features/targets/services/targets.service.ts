@@ -111,6 +111,93 @@ export interface VerificationStatusResponse {
     latest_challenge:    OwnershipChallenge | null;
 }
 
+// ─── Continuous Attack Surface Management (ASM) Types ───────────────────────
+
+export type DiscoveredAssetType = 'subdomain' | 'cloud_bucket' | 'ip' | 'service';
+export type DiscoveredAssetStatus = 'DISCOVERED' | 'APPROVED' | 'DISMISSED' | 'DORMANT';
+
+export interface DiscoveredAsset {
+    id:                   string;
+    org_id:               string;
+    root_target_id:       string;
+    asset_type:           DiscoveredAssetType;
+    identifier:           string;
+    status:               DiscoveredAssetStatus;
+    dns_records:          Record<string, unknown>;
+    ip_addresses:         string[];
+    asn:                  string | null;
+    http_status:          number | null;
+    http_title:           string | null;
+    technologies:         string[];
+    open_ports:           number[];
+    takeover_risk:        boolean;
+    takeover_service:     string | null;
+    discovery_source:     string;
+    confidence_score:     number;
+    extra_metadata:       Record<string, unknown>;
+    first_seen_at:        string;
+    last_seen_at:         string;
+    promoted_target_id:   string | null;
+}
+
+export interface AsmSummary {
+    target_id:         string;
+    root_domain:       string;
+    asm_enabled:       boolean;
+    asm_last_run_at:   string | null;
+    total_assets:      number;
+    staged_for_review: number;
+    approved_targets:  number;
+    cloud_buckets:     number;
+    takeover_risks:    number;
+}
+
+export interface AsmListResponse {
+    target_id:   string;
+    root_domain: string;
+    total:       number;
+    limit:       number;
+    offset:      number;
+    has_more:    boolean;
+    items:       DiscoveredAsset[];
+}
+
+export interface AsmDiscoverRequest {
+    enable_http_probe?:     boolean;
+    enable_cloud_discovery?: boolean;
+    enable_takeover_check?:  boolean;
+    async_mode?:             boolean;
+}
+
+export interface AsmDiscoverResponse {
+    target_id?:            string;
+    root_domain?:          string;
+    subdomains_found?:     number;
+    active_http_hosts?:    number;
+    cloud_buckets_found?:  number;
+    takeovers_detected?:   number;
+    assets_created?:       number;
+    assets_updated?:       number;
+    duration_seconds?:     number;
+    queued?:               boolean;
+    task_id?:              string;
+    message?:              string;
+}
+
+export interface AsmPromoteResponse {
+    promoted_count:   number;
+    promoted_targets: { id: string; host: string; name: string | null; is_verified: boolean }[];
+}
+
+export interface AsmFilterParams {
+    status?:        string;
+    asset_type?:    string;
+    takeover_only?: boolean;
+    q?:             string;
+    limit?:         number;
+    offset?:        number;
+}
+
 export interface TargetListParams {
     limit?:       number;
     offset?:      number;
@@ -403,6 +490,41 @@ class TargetsService {
     /** Revoke verification and all challenges (DELETE /api/v2/targets/{id}/verification) */
     async invalidateVerification(targetId: string): Promise<void> {
         await ptkClient.delete(`/api/v2/targets/${targetId}/verification`);
+    }
+
+    // ─── Continuous Attack Surface Management (ASM) ─────────────────────────
+
+    /** Get target ASM summary metrics (GET /api/v2/targets/{id}/asm/summary) */
+    async getAsmSummary(targetId: string): Promise<AsmSummary> {
+        const res = await ptkClient.get(`/api/v2/targets/${targetId}/asm/summary`);
+        return res.data?.data ?? res.data;
+    }
+
+    /** List discovered attack surface assets (GET /api/v2/targets/{id}/asm) */
+    async getAsmAssets(targetId: string, params?: AsmFilterParams): Promise<AsmListResponse> {
+        const res = await ptkClient.get(`/api/v2/targets/${targetId}/asm`, { params });
+        return res.data?.data ?? res.data;
+    }
+
+    /** Trigger on-demand ASM discovery sweep (POST /api/v2/targets/{id}/asm/discover) */
+    async triggerAsmDiscovery(
+        targetId: string,
+        payload?: AsmDiscoverRequest,
+    ): Promise<AsmDiscoverResponse> {
+        const res = await ptkClient.post(`/api/v2/targets/${targetId}/asm/discover`, payload ?? {});
+        return res.data?.data ?? res.data;
+    }
+
+    /** Bulk promote discovered assets into active managed targets (POST /api/v2/targets/{id}/asm/promote) */
+    async promoteAsmAssets(targetId: string, assetIds: string[]): Promise<AsmPromoteResponse> {
+        const res = await ptkClient.post(`/api/v2/targets/${targetId}/asm/promote`, { asset_ids: assetIds });
+        return res.data?.data ?? res.data;
+    }
+
+    /** Bulk dismiss discovered assets (POST /api/v2/targets/{id}/asm/dismiss) */
+    async dismissAsmAssets(targetId: string, assetIds: string[]): Promise<{ dismissed_count: number }> {
+        const res = await ptkClient.post(`/api/v2/targets/${targetId}/asm/dismiss`, { asset_ids: assetIds });
+        return res.data?.data ?? res.data;
     }
 }
 
