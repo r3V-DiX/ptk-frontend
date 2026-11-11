@@ -144,7 +144,7 @@ export default function TargetsPage() {
             if (e.metaKey || e.ctrlKey || e.altKey || peekId) return;
             if (e.key === 'n' || e.key === 'N') {
                 e.preventDefault();
-                focusQuickAdd();
+                setShowInventory(true);
             } else if (e.key === 'b' || e.key === 'B') {
                 e.preventDefault();
                 setShowBulk(true);
@@ -160,7 +160,7 @@ export default function TargetsPage() {
         };
         window.addEventListener('keydown', handleGlobalKeyDown);
         return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-    }, [filters, selection, handleRefresh, peekId, focusQuickAdd]);
+    }, [filters, selection, handleRefresh, peekId]);
 
     const handleCreated = useCallback((t: ApiTarget | ApiTarget[]) => {
         const targets = Array.isArray(t) ? t : [t];
@@ -316,7 +316,7 @@ export default function TargetsPage() {
 
             <TargetHeaderCard
                 totalCount={loading ? null : apiTargets.length}
-                onOpenAdd={focusQuickAdd}
+                onOpenAdd={() => setShowInventory(true)}
                 onOpenBulk={() => setShowBulk(true)}
                 selectedCount={selection.selectedIds.size}
                 onScanSelected={handleBulkScanSelected}
