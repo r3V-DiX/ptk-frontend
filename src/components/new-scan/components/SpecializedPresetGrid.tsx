@@ -14,6 +14,7 @@ import {
   Settings2,
   Cloud,
   ShieldCheck,
+  Code2,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import type { EnrichedPreset } from '@/features/scans/hooks/use-scan-presets';
@@ -25,6 +26,7 @@ interface SpecializedPresetGridProps {
 }
 
 const PRESET_ICONS: Record<string, { icon: React.ElementType; color: string }> = {
+  api:       { icon: Code2,       color: 'text-teal-400 bg-teal-500/10 border-teal-500/20' },
   email:     { icon: Mail,        color: 'text-sky-400 bg-sky-500/10 border-sky-500/20' },
   recon:     { icon: Search,      color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
   network:   { icon: Server,      color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
@@ -36,7 +38,7 @@ const PRESET_ICONS: Record<string, { icon: React.ElementType; color: string }> =
   custom:    { icon: Settings2,   color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20' },
 };
 
-const DEFAULT_SPECIALIZED_IDS = ['email', 'recon', 'network', 'injection', 'owasp', 'cloud', 'container', 'adaptive', 'custom'];
+const DEFAULT_SPECIALIZED_IDS = ['api', 'email', 'recon', 'network', 'injection', 'owasp', 'cloud', 'container', 'adaptive', 'custom'];
 
 export function SpecializedPresetGrid({
   selectedPreset,

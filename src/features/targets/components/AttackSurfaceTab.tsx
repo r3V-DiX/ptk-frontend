@@ -11,6 +11,7 @@ import { AsmTakeoverAlert } from './asm/AsmTakeoverAlert';
 import { AsmAssetInbox, type AsmFilterType } from './asm/AsmAssetInbox';
 import { AsmPortsSection, HighRiskAlert } from './asm/AsmPortsSection';
 import { AsmTechnologiesSection } from './asm/AsmTechnologiesSection';
+import { AsmEndpointsSection } from './asm/AsmEndpointsSection';
 import {
     deriveSurfaceFromFindings,
     type SurfaceFinding,
@@ -20,13 +21,10 @@ import {
 } from './attack-surface-data';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
-    backgroundColor: 'var(--bg-card)',
-    border: '1px solid var(--border-default)',
-    borderRadius: 'var(--radius-md)',
-    ...extra,
+    backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', ...extra,
 });
 
-const EMPTY_SURFACE: AttackSurface = { ports: [], technologies: [], subdomains: [] };
+const EMPTY_SURFACE: AttackSurface = { ports: [], technologies: [], subdomains: [], endpoints: [] };
 
 export interface AttackSurfaceTabProps {
     targetId: string;
@@ -57,7 +55,6 @@ function useGroupSurface(targetId: string, enabled: boolean) {
                     const res = await targetsAPI.getFindings(targetId, { limit, offset });
                     const items = res.items || [];
                     all.push(...items);
-
                     if (!res.has_more || items.length === 0) break;
                     offset += limit;
                 }
@@ -99,24 +96,16 @@ export function AttackSurfaceTab({ targetId, isGroup = false }: AttackSurfaceTab
     }, [targetId]);
 
     // Initial summary load
-    useEffect(() => {
-        loadAsmSummary();
-    }, [loadAsmSummary]);
+    useEffect(() => { loadAsmSummary(); }, [loadAsmSummary]);
 
     // Trigger on-demand ASM discovery sweep
     const handleRunDiscovery = async () => {
         setAsmRefreshing(true);
         try {
             const res = await targetsAPI.triggerAsmDiscovery(targetId, {
-                enable_http_probe: true,
-                enable_cloud_discovery: true,
-                enable_takeover_check: true,
-                async_mode: false,
+                enable_http_probe: true, enable_cloud_discovery: true, enable_takeover_check: true, async_mode: false,
             });
-            success(
-                'ASM Discovery Complete',
-                `Found ${res.subdomains_found ?? 0} subdomains, ${res.cloud_buckets_found ?? 0} cloud buckets (${res.assets_created ?? 0} new).`
-            );
+            success('ASM Discovery Complete', `Found ${res.subdomains_found ?? 0} subdomains, ${res.cloud_buckets_found ?? 0} cloud buckets (${res.assets_created ?? 0} new).`);
             await loadAsmSummary();
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Discovery sweep failed';
@@ -130,7 +119,7 @@ export function AttackSurfaceTab({ targetId, isGroup = false }: AttackSurfaceTab
     const surface = isGroup
         ? group.surface
         : (intel.data ? surfaceFromIntelligence(intel.data.intelligence) : EMPTY_SURFACE);
-    const { ports, technologies } = surface;
+    const { ports, technologies, endpoints } = surface;
 
     if (!isGroup && !loading && (intel.error || !intel.data)) {
         return (
@@ -140,15 +129,7 @@ export function AttackSurfaceTab({ targetId, isGroup = false }: AttackSurfaceTab
                 </p>
                 <button
                     onClick={intel.refetch}
-                    style={{
-                        fontSize: 11,
-                        fontWeight: 600,
-                        color: 'var(--accent-primary)',
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                        fontFamily: 'var(--font-sans)',
-                    }}>
+                    style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-primary)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>
                     Retry →
                 </button>
             </div>
@@ -193,6 +174,9 @@ export function AttackSurfaceTab({ targetId, isGroup = false }: AttackSurfaceTab
 
             {/* Fingerprinted Technologies */}
             <AsmTechnologiesSection technologies={technologies} />
+
+            {/* Discovered API & Client Endpoints */}
+            <AsmEndpointsSection endpoints={endpoints} />
         </div>
     );
 }

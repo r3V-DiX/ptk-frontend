@@ -24,10 +24,16 @@ test('Attack Surface data shaping', async (t) => {
         { name: 'Apache', version: '', source: 'whatweb', first_seen: 'y' },
       ],
       subdomains: [{ host: 'a.example.com', first_seen: 'z' }],
+      endpoints: [
+        { endpoint: '/api/v1/auth', method: 'GET', status_code: 200, is_exposed: true, source_script: 'main.js', first_seen: 't' },
+      ],
     });
     assert.deepEqual(s.ports.map(p => p.port), [22, 443, 8080]);
     assert.deepEqual(s.technologies.map(x => x.name), ['Apache', 'nginx']);
     assert.deepEqual(s.subdomains, [{ host: 'a.example.com', first_seen: 'z' }]);
+    assert.deepEqual(s.endpoints, [
+      { endpoint: '/api/v1/auth', method: 'GET', status_code: 200, is_exposed: true, source_script: 'main.js', first_seen: 't' },
+    ]);
     assert.equal(s.ports[0].product, '');
   });
 
@@ -49,7 +55,7 @@ test('Attack Surface data shaping', async (t) => {
     assert.equal(HIGH_RISK_PORTS.size, 13);
   });
 
-  await t.test('group path: derives ports, tech and subdomains from findings (first occurrence wins)', () => {
+  await t.test('group path: derives ports, tech, subdomains and endpoints from findings (first occurrence wins)', () => {
     const s = deriveSurfaceFromFindings([
       { tool: 'nmap', title: 'Open Port 22/tcp', evidence: '10.0.0.1:22 - ssh', severity: 'low', first_seen: '1' },
       { tool: 'nmap', title: 'Open Port 22/tcp', evidence: '10.0.0.9:22 - other', severity: 'high', first_seen: '2' },
@@ -57,14 +63,39 @@ test('Attack Surface data shaping', async (t) => {
       { tool: 'httpx', title: 'x', meta_info: { tech: [{ name: 'nginx', version: '1' }, { name: 'nginx', version: '1' }, { name: '' }] }, created_at: '4' },
       { tool: 'subfinder', title: 'Subdomains found', meta_info: { subdomains: ['a.x.com', 'b.x.com'] }, first_seen: '5' },
       { tool: 'dns', title: 'Subdomain list', evidence: 'c.x.com\nnot-a-host\n  d.x.com ', first_seen: '6' },
+      {
+        tool: 'js_hunter',
+        title: 'Unauthenticated API Endpoint: /api/v1/auth [200 OK]',
+        meta_info: {
+          section: 'probes',
+          probes: [
+            { endpoint: '/api/v1/auth', status_code: 200, is_exposed: true, source_script: 'main.js' },
+            { endpoint: '/admin', status_code: 403, is_exposed: false, source_script: 'admin.js' },
+          ],
+        },
+        first_seen: '7',
+      },
+      {
+        tool: 'js_hunter',
+        title: 'Discovered API Routes',
+        meta_info: {
+          endpoints: ['/api/v1/auth', '/graphql'],
+        },
+        first_seen: '8',
+      },
     ]);
     assert.deepEqual(s.ports.map(p => [p.port, p.service, p.ip]), [[22, 'ssh', '10.0.0.1'], [80, 'http', '10.0.0.1']]);
     assert.equal(s.technologies.length, 1);
     assert.deepEqual(s.subdomains.map(x => x.host), ['a.x.com', 'b.x.com', 'c.x.com', 'd.x.com']);
+    assert.deepEqual(s.endpoints.map(e => [e.endpoint, e.status_code, e.is_exposed]), [
+      ['/admin', 403, false],
+      ['/api/v1/auth', 200, true],
+      ['/graphql', 0, false],
+    ]);
   });
 
   await t.test('empty input yields an empty surface', () => {
-    assert.deepEqual(deriveSurfaceFromFindings([]), { ports: [], technologies: [], subdomains: [] });
+    assert.deepEqual(deriveSurfaceFromFindings([]), { ports: [], technologies: [], subdomains: [], endpoints: [] });
   });
 
   await t.test('extractHostnames pulls real hostnames out of descriptive sentences', () => {

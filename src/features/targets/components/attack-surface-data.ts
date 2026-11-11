@@ -29,10 +29,20 @@ export interface Subdomain {
     first_seen: string;
 }
 
+export interface DiscoveredEndpoint {
+    endpoint:      string;
+    method:        string;
+    status_code:   number;
+    is_exposed:    boolean;
+    source_script: string;
+    first_seen:    string;
+}
+
 export interface AttackSurface {
     ports:        OpenPort[];
     technologies: Technology[];
     subdomains:   Subdomain[];
+    endpoints:    DiscoveredEndpoint[];
 }
 
 /** Mirrors HIGH_RISK_PORTS in ptk-backend app/services/target_service.py. */
@@ -41,10 +51,13 @@ export const HIGH_RISK_PORTS = new Set([21, 22, 23, 25, 445, 1433, 3306, 3389, 5
 interface IntelPortLike { port: number; protocol: string; service: string; ip: string; severity: string; first_seen: string; high_risk?: boolean }
 interface IntelTechLike { name: string; version: string; source: string; first_seen: string }
 interface IntelSubLike  { host: string; first_seen: string }
+interface IntelEndpointLike { endpoint: string; method?: string; status_code?: number; is_exposed?: boolean; source_script?: string; first_seen?: string }
+
 export interface IntelligenceLike {
-    open_ports: IntelPortLike[];
-    tech_stack: IntelTechLike[];
-    subdomains: IntelSubLike[];
+    open_ports:  IntelPortLike[];
+    tech_stack:  IntelTechLike[];
+    subdomains:  IntelSubLike[];
+    endpoints?:  IntelEndpointLike[];
 }
 
 
@@ -104,6 +117,14 @@ export function surfaceFromIntelligence(intel: IntelligenceLike): AttackSurface 
         ports,
         technologies: [...intel.tech_stack].sort((a, b) => a.name.localeCompare(b.name)),
         subdomains:   normalizeSubdomains(intel.subdomains),
+        endpoints:    (intel.endpoints ?? []).map(ep => ({
+            endpoint:      ep.endpoint,
+            method:        ep.method ?? 'GET',
+            status_code:   ep.status_code ?? 0,
+            is_exposed:    Boolean(ep.is_exposed),
+            source_script: ep.source_script ?? '',
+            first_seen:    ep.first_seen ?? '',
+        })).sort((a, b) => a.endpoint.localeCompare(b.endpoint)),
     };
 }
 
@@ -115,7 +136,14 @@ export interface SurfaceFinding {
     severity?:   string | null;
     first_seen?: string | null;
     created_at?: string | null;
-    meta_info?:  { tech?: unknown; subdomains?: unknown } | null;
+    meta_info?:  {
+        tech?:       unknown;
+        subdomains?: unknown;
+        section?:    unknown;
+        probes?:     unknown;
+        endpoints?:  unknown;
+        [key: string]: unknown;
+    } | null;
 }
 
 /** Derive the attack surface from raw findings (used for group targets). */
@@ -123,6 +151,7 @@ export function deriveSurfaceFromFindings(findings: SurfaceFinding[]): AttackSur
     const portMap = new Map<number, OpenPort>();
     const techMap = new Map<string, Technology>();
     const subdomainMap = new Map<string, Subdomain>();
+    const endpointMap = new Map<string, DiscoveredEndpoint>();
 
     for (const f of findings) {
         const tool  = (f.tool  ?? '').toLowerCase();
@@ -184,11 +213,52 @@ export function deriveSurfaceFromFindings(findings: SurfaceFinding[]): AttackSur
                 }
             }
         }
+
+        if (tool === 'js_hunter') {
+            const meta = f.meta_info;
+            if (meta) {
+                if (meta.section === 'probes' && Array.isArray(meta.probes)) {
+                    for (const p of meta.probes as Array<{ url?: string; endpoint?: string; status_code?: number; is_exposed?: boolean; source_script?: string }>) {
+                        const ep = (p.endpoint || p.url || '').trim();
+                        if (!ep) continue;
+                        const key = ep.toLowerCase();
+                        if (!endpointMap.has(key)) {
+                            endpointMap.set(key, {
+                                endpoint:      ep,
+                                method:        'GET',
+                                status_code:   p.status_code ?? 0,
+                                is_exposed:    Boolean(p.is_exposed || (p.status_code && p.status_code >= 200 && p.status_code < 300)),
+                                source_script: p.source_script ?? '',
+                                first_seen:    firstSeen,
+                            });
+                        }
+                    }
+                }
+                if (Array.isArray(meta.endpoints)) {
+                    for (const item of meta.endpoints as Array<string | { endpoint?: string; source_script?: string }>) {
+                        const ep = typeof item === 'string' ? item.trim() : (item.endpoint || '').trim();
+                        if (!ep) continue;
+                        const key = ep.toLowerCase();
+                        if (!endpointMap.has(key)) {
+                            endpointMap.set(key, {
+                                endpoint:      ep,
+                                method:        'GET',
+                                status_code:   0,
+                                is_exposed:    false,
+                                source_script: typeof item === 'object' && item.source_script ? item.source_script : '',
+                                first_seen:    firstSeen,
+                            });
+                        }
+                    }
+                }
+            }
+        }
     }
 
     return {
         ports:        sortPorts(Array.from(portMap.values()), p => HIGH_RISK_PORTS.has(p.port)),
         technologies: Array.from(techMap.values()).sort((a, b) => a.name.localeCompare(b.name)),
         subdomains:   normalizeSubdomains(Array.from(subdomainMap.values())),
+        endpoints:    Array.from(endpointMap.values()).sort((a, b) => a.endpoint.localeCompare(b.endpoint)),
     };
 }
