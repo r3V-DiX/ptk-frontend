@@ -48,15 +48,6 @@ export interface ScheduledScansTargetScope {
   isGroup: boolean;
 }
 
-function belongsToTarget(scan: ScheduledScan, target: ScheduledScansTargetScope): boolean {
-  const host = target.host.toLowerCase();
-  return (
-    scan.target?.toLowerCase() === host ||
-    (scan.targets ?? []).some((t) => t.toLowerCase() === host) ||
-    scan.target_group_id === target.id
-  );
-}
-
 export default function ScheduledScansList({ target }: { target?: ScheduledScansTargetScope }) {
   return (
     <FeatureGate
@@ -85,26 +76,22 @@ function ScheduledScansListContent({ target }: { target?: ScheduledScansTargetSc
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const { success: toastSuccess, error: toastError } = useToast();
 
-  // Primitive deps keep fetchScans stable when the caller passes a fresh scope object.
+  // Primitive dep keeps fetchScans stable when the caller passes a fresh scope object.
   const scopeId = target?.id;
-  const scopeHost = target?.host;
-  const scopeIsGroup = target?.isGroup ?? false;
 
   const fetchScans = useCallback(async (silent = false) => {
-    const scope = scopeId && scopeHost ? { id: scopeId, host: scopeHost, isGroup: scopeIsGroup } : undefined;
     if (!silent) setLoading(true);
     setError(null);
     try {
-      // Target scope reuses the list endpoint's existing `search` (label / target host)
-      // to narrow the request, then keeps exact matches only. Group schedules are keyed
-      // by group id rather than host, so groups are not narrowed server-side.
+      // Target scoping is resolved by the backend: a group returns its own schedules,
+      // an individual target returns its schedules plus its parent group's.
+      // Without a target the full workspace list is returned.
       const res = await scheduledScansAPI.list({
         limit: 200,
         offset: 0,
-        search: scope && !scope.isGroup ? scope.host : undefined,
+        target_id: scopeId || undefined,
       });
-      const items = res.items || [];
-      setScans(scope ? items.filter((s) => belongsToTarget(s, scope)) : items);
+      setScans(res.items || []);
     } catch (e: unknown) {
       if (!silent) {
         setError(extractApiError(e, 'Failed to load scheduled scans'));
@@ -112,7 +99,7 @@ function ScheduledScansListContent({ target }: { target?: ScheduledScansTargetSc
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [scopeId, scopeHost, scopeIsGroup]);
+  }, [scopeId]);
 
   useEffect(() => {
     fetchScans();

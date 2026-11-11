@@ -11,6 +11,7 @@ export type NavIconKey =
   | 'scans'
   | 'allScans'
   | 'bulkScans'
+  | 'scheduled'
   | 'firmware'
   | 'tools'
   | 'findings'
@@ -108,7 +109,7 @@ export const SIDEBAR_NAV: readonly NavSectionConfig[] = [
         icon: 'scans',
         href: '/dashboard/scans-overview',
         tour: 'nav-scans',
-        children: SCANS_HUB.links,
+        children: [...SCANS_HUB.links, { href: '/dashboard/scheduled-scans', label: 'Scheduled', icon: 'scheduled' }],
       },
       { href: '/firmware/dashboard', label: 'IoT & Firmware Lab', icon: 'firmware' },
       { href: '/dashboard/tools', label: 'Tools', icon: 'tools' },

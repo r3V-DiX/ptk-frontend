@@ -123,6 +123,8 @@ export interface ScheduledScanListParams {
   offset?: number;
   is_active?: boolean;
   search?: string;
+  /** Restrict to schedules applicable to this target (or group) id. */
+  target_id?: string;
 }
 
 export interface ScheduledScanRunNowResponse {

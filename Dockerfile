@@ -57,7 +57,7 @@ FROM node:20-alpine AS production
 WORKDIR /app
 
 # Install dumb-init for proper signal handling + curl for healthcheck
-RUN apk add --no-cache dumb-init curl
+RUN for i in 1 2 3 4 5; do apk add --no-cache dumb-init curl && break || { echo "apk add failed (attempt $i/5), retrying in 5s..."; sleep 5; }; done
 
 # Create non-root user
 RUN addgroup -g 1001 -S nodejs && \

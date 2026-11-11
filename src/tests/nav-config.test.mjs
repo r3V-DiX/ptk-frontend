@@ -23,8 +23,8 @@ test('Sidebar navigation config', async (t) => {
   await t.test('Scans and Intelligence are the only collapsible parents, with exactly the approved children', () => {
     const groups = SIDEBAR_NAV.flatMap((s) => s.entries).filter(isNavGroup);
     assert.deepEqual(groups.map((g) => g.label), ['Scans', 'Intelligence']);
-    assert.deepEqual(labels(groups[0].children), ['All Scans', 'Bulk Scans']);
-    assert.deepEqual(groups[0].children.map((l) => l.href), ['/dashboard/scans', '/dashboard/bulk-scans']);
+    assert.deepEqual(labels(groups[0].children), ['All Scans', 'Bulk Scans', 'Scheduled']);
+    assert.deepEqual(groups[0].children.map((l) => l.href), ['/dashboard/scans', '/dashboard/bulk-scans', '/dashboard/scheduled-scans']);
     assert.deepEqual(labels(groups[1].children), ['Exploit Intelligence', 'Threat Graph']);
     assert.deepEqual(groups[1].children.map((l) => l.href), ['/dashboard/exploits', '/dashboard/graph']);
   });
@@ -41,7 +41,7 @@ test('Sidebar navigation config', async (t) => {
     const scansGroup = findNavEntry('/dashboard/scans-overview');
     assert.ok(scansGroup && isNavGroup(scansGroup));
     assert.equal(scansGroup.label, 'Scans');
-    assert.equal(scansGroup.children.length, 2);
+    assert.equal(scansGroup.children.length, 3);
 
     const intelGroup = findNavEntry('/dashboard/intelligence');
     assert.ok(intelGroup && isNavGroup(intelGroup));
@@ -83,8 +83,8 @@ test('Sidebar navigation config', async (t) => {
     assert.equal(getActiveHref('/dashboard/scans/bulk/b1', links), '/dashboard/bulk-scans');
     assert.equal(getActiveHref('/dashboard/exploits', links), '/dashboard/exploits');
     assert.equal(getActiveHref('/dashboard/graph', links), '/dashboard/graph');
-    // the unlinked org-wide schedules page highlights nothing
-    assert.equal(getActiveHref('/dashboard/scheduled-scans', links), null);
+    assert.equal(getActiveHref('/dashboard/scheduled-scans', links), '/dashboard/scheduled-scans');
+    assert.equal(getActiveHref('/dashboard/scheduled-scans/new', links), '/dashboard/scheduled-scans');
   });
 });
 
