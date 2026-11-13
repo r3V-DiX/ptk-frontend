@@ -8,6 +8,7 @@ import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scan
 import { useScheduledScansRealtime } from '@/features/scheduled-scans/hooks/use-scheduled-scans-realtime';
 import { useToast } from '@/contexts/toast-context';
 import { extractApiError } from '@/lib/utils/api-error';
+import { buildAddScheduleHref } from '@/features/scheduled-scans/components/AddScheduleButton';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 
 import { isDueToday, ScheduledScansTable } from './ScheduledScansTable';
@@ -187,7 +188,11 @@ function ScheduledScansListContent({ target }: { target?: ScheduledScansTargetSc
   };
 
   const newScheduleHref = target
-    ? `/dashboard/scheduled-scans/new?target=${encodeURIComponent(target.host)}`
+    ? buildAddScheduleHref(
+        target.isGroup
+          ? { kind: 'group', id: target.id }
+          : { kind: 'target', host: target.host, id: target.id },
+      )
     : undefined;
 
   const activeCount = scans.filter((s) => s.is_active).length;

@@ -242,6 +242,7 @@ export const API_ENDPOINTS = {
         RESUME:  (id: string) => `/api/v2/scheduled-scans/${id}/resume`,
         RUN_NOW: (id: string) => `/api/v2/scheduled-scans/${id}/run-now`,
         HISTORY: (id: string) => `/api/v2/scheduled-scans/${id}/history`,
+        HINT_CLAIM: '/api/v2/scheduled-scans/hint/claim',
     },
 
     TARGETS: {

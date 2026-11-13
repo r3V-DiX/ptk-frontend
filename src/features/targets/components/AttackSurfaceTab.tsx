@@ -2,6 +2,7 @@
 // src/features/targets/components/AttackSurfaceTab.tsx
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { targetsAPI, type AsmSummary } from '@/features/targets/services/targets.service';
 import { useAssetIntelligence } from '@/features/targets/intelligence';
 import { AttackSurfaceHeader } from '@/features/targets/intelligence/AttackSurfaceHeader';
@@ -75,6 +76,7 @@ function useGroupSurface(targetId: string, enabled: boolean) {
 
 export function AttackSurfaceTab({ targetId, isGroup = false }: AttackSurfaceTabProps) {
     const { success, error: toastError } = useToast();
+    const queryClient = useQueryClient();
 
     // Standalone targets share the page-level /intelligence profile (no extra request).
     const intel = useAssetIntelligence(targetId);
@@ -107,6 +109,7 @@ export function AttackSurfaceTab({ targetId, isGroup = false }: AttackSurfaceTab
             });
             success('ASM Discovery Complete', `Found ${res.subdomains_found ?? 0} subdomains, ${res.cloud_buckets_found ?? 0} cloud buckets (${res.assets_created ?? 0} new).`);
             await loadAsmSummary();
+            queryClient.invalidateQueries({ queryKey: ['asm-assets-all'] });
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Discovery sweep failed';
             toastError('Discovery Failed', msg);

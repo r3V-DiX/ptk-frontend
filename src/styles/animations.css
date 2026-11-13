@@ -385,3 +385,14 @@
     .ptk-ti-name .ptk-ti-line, .ptk-ti-name .ptk-ti-info, .ptk-ti-row:hover .ptk-ti-tile { animation: none; transition: none; transform: none; }
     .ptk-ti-name:hover .ptk-ti-line, .ptk-ti-name:focus-visible .ptk-ti-line { transform: scaleX(1); }
 }
+
+
+/* ── Add Schedule one-time highlight (3 x 1.2s = 3.6s, then back to normal; never infinite) ── */
+@keyframes ptk-add-schedule-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-primary) 0%, transparent); border-color: var(--border-default); }
+    50%      { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent-primary) 28%, transparent); border-color: var(--accent-primary); }
+}
+.ptk-add-schedule[data-nudge="true"] { animation: ptk-add-schedule-pulse 1200ms ease-in-out 3; }
+@media (prefers-reduced-motion: reduce) {
+    .ptk-add-schedule[data-nudge="true"] { animation: none; }
+}

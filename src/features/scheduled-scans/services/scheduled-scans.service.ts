@@ -156,3 +156,17 @@ export const scheduledScansAPI = {
     await ptkClient.delete(API.SCHEDULED_SCANS.DELETE(id));
   },
 };
+
+export type ScheduleHintScope =
+  | { scope: 'global' }
+  | { scope: 'target' | 'group'; scope_id: string };
+
+/**
+ * Claim the one-time "Add Schedule" highlight for a scope. Resolves true for exactly one
+ * caller per user+scope (across all devices); false afterwards. Throws on 401/403/404/429.
+ * POST /api/v2/scheduled-scans/hint/claim
+ */
+export async function claimScheduleHint(scope: ScheduleHintScope): Promise<boolean> {
+  const res = await ptkClient.post(API.SCHEDULED_SCANS.HINT_CLAIM, scope);
+  return normalizeSingle<{ claimed?: boolean }>(res.data)?.claimed === true;
+}

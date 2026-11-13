@@ -8,6 +8,7 @@ import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled
 import type { CreateScheduledScanPayload, UpdateScheduledScanPayload } from '@/features/scheduled-scans/types';
 import { targetsService, type ApiTarget } from '@/features/targets/services/targets.service';
 import { useAuth } from '@/contexts/auth-context';
+import { useSetBreadcrumbTrail } from '@/contexts/breadcrumb-context';
 import { getTool, getToolDefaults } from '@/lib/config/tools';
 import { extractApiError, getBillingRecoveryAction, type RecoveryAction } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
@@ -58,6 +59,17 @@ function ScheduledScanFormContent({ existing }: Props) {
   // Pre-fill from URL params when launched from scan detail
   const paramTarget = searchParams.get('target') ?? '';
   const paramTools = searchParams.get('tools')?.split(',').filter(Boolean) ?? [];
+  // `?group=<id>` preselects a target group (e.g. from a group's "Add Schedule" button).
+  // Only a selection hint: the backend re-validates workspace ownership on submit.
+  const rawParamGroup = searchParams.get('group') ?? '';
+  const paramGroup = !paramTarget && /^[A-Za-z0-9_-]{1,100}$/.test(rawParamGroup) ? rawParamGroup : '';
+
+  // Launched from a target/group page: exit back to it, not to the global Scheduled list.
+  const rawFrom = searchParams.get('from') ?? paramGroup;
+  const fromId = !isEdit && /^[A-Za-z0-9_-]{1,100}$/.test(rawFrom) ? rawFrom : '';
+  const exitHref = fromId
+    ? `/dashboard/targets/${encodeURIComponent(fromId)}?tab=scans&view=schedules`
+    : '/dashboard/scheduled-scans';
 
   const initPreset = existing?.preset_key
     ? PRESETS.find((p) => p.key === existing.preset_key)
@@ -66,7 +78,7 @@ function ScheduledScanFormContent({ existing }: Props) {
     : 'daily_9am';
 
   // If a target was passed in the URL, start on step 1 (skip target entry)
-  const initStep: StepId = !isEdit && paramTarget ? 1 : 0;
+  const initStep: StepId = !isEdit && (paramTarget || paramGroup) ? 1 : 0;
 
   const [step, setStep] = useState<StepId>(initStep);
   const [visitedMax, setVisitedMax] = useState<StepId>(isEdit ? 3 : initStep);
@@ -75,9 +87,11 @@ function ScheduledScanFormContent({ existing }: Props) {
       ? 'group'
       : (existing as any)?.targets && (existing as any).targets.length > 0
       ? 'bulk'
+      : paramGroup
+      ? 'group'
       : 'single'
   );
-  const [targetGroupId, setTargetGroupId] = useState<string | null>(existing?.target_group_id ?? null);
+  const [targetGroupId, setTargetGroupId] = useState<string | null>(existing?.target_group_id ?? (paramGroup || null));
   const [targetGroups, setTargetGroups] = useState<ApiTarget[]>([]);
   const [loadingGroups, setLoadingGroups] = useState(false);
   const [label, setLabel] = useState(existing?.label ?? '');
@@ -113,6 +127,21 @@ function ScheduledScanFormContent({ existing }: Props) {
     [targetGroups, targetGroupId]
   );
   const selectedGroupName = selectedGroup?.name || selectedGroup?.host || (targetGroupId ?? null);
+
+  // Entered from a target/group page: show Targets · <name> · Schedules · New Schedule in the top bar.
+  // Global and edit flows keep the default path-derived breadcrumb.
+  const fromGroup = !!paramGroup;
+  const contextName = fromGroup ? (selectedGroup?.name || selectedGroup?.host || 'Group') : paramTarget;
+  useSetBreadcrumbTrail(
+    fromId && contextName
+      ? [
+          { label: 'Targets', href: '/dashboard/targets' },
+          { label: contextName, href: `/dashboard/targets/${encodeURIComponent(fromId)}` },
+          { label: 'Schedules', href: exitHref },
+          { label: 'New Schedule' },
+        ]
+      : null,
+  );
   const [selectedPreset, setPreset] = useState(initPreset);
   const [customCron, setCustomCron] = useState(
     initPreset === 'custom' ? existing?.cron_expression ?? '' : ''
@@ -283,7 +312,7 @@ function ScheduledScanFormContent({ existing }: Props) {
       } else {
         await scheduledScansAPI.create(payload);
       }
-      router.push('/dashboard/scheduled-scans');
+      router.push(exitHref);
     } catch (e: unknown) {
       setSubmitError(extractApiError(e, 'Something went wrong while saving this schedule.'));
       setSubmitErrorAction(getBillingRecoveryAction(e));
@@ -311,11 +340,11 @@ function ScheduledScanFormContent({ existing }: Props) {
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] font-medium mb-1">
             <Link
-              href="/dashboard/scheduled-scans"
+              href={exitHref}
               className="hover:text-[var(--text-primary)] transition-colors no-underline text-[var(--text-muted)] flex items-center gap-1"
             >
               <ChevronLeft size={13} />
-              <span>Scheduled Scans</span>
+              <span>{fromId ? 'Schedules' : 'Scheduled Scans'}</span>
             </Link>
             <span>/</span>
             <span className="text-[var(--text-primary)] font-semibold">
@@ -346,7 +375,7 @@ function ScheduledScanFormContent({ existing }: Props) {
           </span>
 
           <Link
-            href="/dashboard/scheduled-scans"
+            href={exitHref}
             className="px-3.5 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer shadow-2xs no-underline"
           >
             Cancel
@@ -431,7 +460,7 @@ function ScheduledScanFormContent({ existing }: Props) {
       {/* ── 4. Sticky Floating Action Footer ───────────────────────────── */}
       <div className="sticky bottom-4 z-30 p-3 sm:p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)]/95 backdrop-blur-md shadow-xl flex items-center justify-between gap-4">
         <Link
-          href="/dashboard/scheduled-scans"
+          href={exitHref}
           className="px-4 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer shadow-2xs no-underline"
         >
           Cancel

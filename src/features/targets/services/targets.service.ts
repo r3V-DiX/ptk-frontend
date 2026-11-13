@@ -501,9 +501,35 @@ class TargetsService {
     }
 
     /** List discovered attack surface assets (GET /api/v2/targets/{id}/asm) */
-    async getAsmAssets(targetId: string, params?: AsmFilterParams): Promise<AsmListResponse> {
-        const res = await ptkClient.get(`/api/v2/targets/${targetId}/asm`, { params });
+    async getAsmAssets(targetId: string, params?: AsmFilterParams, signal?: AbortSignal): Promise<AsmListResponse> {
+        const res = await ptkClient.get(`/api/v2/targets/${targetId}/asm`, { params, signal });
         return res.data?.data ?? res.data;
+    }
+
+    /** Preload all discovered attack surface assets for a target by exhausting pagination */
+    async getAllAsmAssets(targetId: string, signal?: AbortSignal): Promise<DiscoveredAsset[]> {
+        const allAssets: DiscoveredAsset[] = [];
+        const seenIds = new Set<string>();
+        let offset = 0;
+        const limit = 200; // Max allowed by backend API Query(50, ge=1, le=200)
+        const MAX_PAGES = 50; // Safety cap (up to 10,000 assets)
+
+        for (let page = 0; page < MAX_PAGES; page++) {
+            if (signal?.aborted) break;
+            const res = await this.getAsmAssets(targetId, { limit, offset }, signal);
+            const items = res.items || [];
+            for (const item of items) {
+                if (!seenIds.has(item.id)) {
+                    seenIds.add(item.id);
+                    allAssets.push(item);
+                }
+            }
+            if (!res.has_more || items.length === 0 || allAssets.length >= (res.total || 0)) {
+                break;
+            }
+            offset += limit;
+        }
+        return allAssets;
     }
 
     /** Trigger on-demand ASM discovery sweep (POST /api/v2/targets/{id}/asm/discover) */

@@ -17,7 +17,7 @@ import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import EditTargetModal from '@/components/targets/EditTargetModal';
 import { enterIn } from '@/lib/animations';
 import PresetModal from '@/components/scans/PresetModal';
-import { TargetHeader, TargetBreadcrumb } from '@/features/targets/components/TargetHeader';
+import { TargetHeader } from '@/features/targets/components/TargetHeader';
 import { OverviewTab, type TargetScan } from '@/features/targets/components/OverviewTab';
 import { SubdomainsTab }    from '@/features/targets/components/SubdomainsTab';
 import { FindingsTab }      from '@/features/targets/components/FindingsTab';
@@ -200,31 +200,17 @@ function TargetDetailPageContent() {
     return (
         <div className="w-full px-4 sm:px-6 lg:px-8 py-5 pb-16 flex flex-col gap-4 font-sans animate-fadeIn">
 
-            {/* Back + Breadcrumb */}
-            <div className="flex items-center gap-3">
-                <button
-                    onClick={() => router.push('/dashboard/targets')}
-                    title="Back to Target Inventory"
-                    className="flex items-center justify-center w-8 h-8 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-all cursor-pointer shadow-2xs flex-shrink-0"
-                >
-                    <ArrowLeft size={14} />
-                </button>
-                <TargetBreadcrumb target={target} />
-            </div>
-
-            {/* Header card */}
-            <div>
-                <TargetHeader
-                    target={target}
-                    scans={scans}
-                    tabs={TABS}
-                    activeTab={tab}
-                    onTabChange={t => { setFindingsSeverity(''); setTab(t); }}
-                    onDeleteClick={() => setDeleteConfirm(true)}
-                    onEditClick={() => setEditOpen(true)}
-                    onPresetSaved={(preset) => setTarget(prev => prev ? { ...prev, default_preset: preset } : prev)}
-                />
-            </div>
+            {/* Target Header */}
+            <TargetHeader
+                target={target}
+                scans={scans}
+                tabs={TABS}
+                activeTab={tab}
+                onTabChange={t => { setFindingsSeverity(''); setTab(t); }}
+                onDeleteClick={() => setDeleteConfirm(true)}
+                onEditClick={() => setEditOpen(true)}
+                onPresetSaved={(preset) => setTarget(prev => prev ? { ...prev, default_preset: preset } : prev)}
+            />
 
             {/* Tab content — one provider shares /intelligence + AI Summary across tabs */}
             <AssetIntelligenceProvider key={targetId} targetId={targetId}>

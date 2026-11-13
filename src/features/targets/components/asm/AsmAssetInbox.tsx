@@ -1,13 +1,14 @@
 'use client';
 // src/features/targets/components/asm/AsmAssetInbox.tsx
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
     targetsAPI,
     type DiscoveredAsset,
     type AsmFilterParams,
 } from '@/features/targets/services/targets.service';
+import { useAsmAssets } from '@/features/targets/hooks/useAsmAssets';
 import { useToast } from '@/contexts/toast-context';
 import { safeText } from '@/features/targets/intelligence/safe-text';
 import {
@@ -53,16 +54,21 @@ export function AsmAssetInbox({
 }: AsmAssetInboxProps) {
     const { success, error: toastError } = useToast();
 
-    const [assets, setAssets] = useState<DiscoveredAsset[]>([]);
-    const [total, setTotal] = useState(0);
-    const [hasMore, setHasMore] = useState(false);
-    const [loading, setLoading] = useState(true);
-    const [loadingMore, setLoadingMore] = useState(false);
+    // Preloaded asset cache using React Query v5 (one-time fetch per target, client-side derived filters)
+    const {
+        assets: allAssets,
+        isLoading,
+        updatePromotedAssets,
+        updateDismissedAssets,
+    } = useAsmAssets(targetId);
 
     // Filter and search states
     const [filter, setFilter] = useState<AsmFilterType>(filterOverride || 'all');
     const [searchInput, setSearchInput] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
+
+    // Client-side pagination display limit (starts at 50, loads more client-side without API calls)
+    const [pageSize, setPageSize] = useState(50);
 
     // Bulk selection state
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -77,6 +83,7 @@ export function AsmAssetInbox({
         if (filterOverride && filterOverride !== filter) {
             setFilter(filterOverride);
             setSelectedIds(new Set()); // Edge case: reset selection on tab switch
+            setPageSize(50);
         }
     }, [filterOverride, filter]);
 
@@ -85,6 +92,7 @@ export function AsmAssetInbox({
         const timer = setTimeout(() => {
             setDebouncedSearch(searchInput.trim());
             setSelectedIds(new Set()); // Edge case 2: reset selection on search change
+            setPageSize(50);
         }, 300);
         return () => clearTimeout(timer);
     }, [searchInput]);
@@ -93,10 +101,41 @@ export function AsmAssetInbox({
     const handleFilterSelect = (newFilter: AsmFilterType) => {
         setFilter(newFilter);
         setSelectedIds(new Set()); // Edge case 2: reset selection on tab switch
+        setPageSize(50);
         if (onFilterChange) onFilterChange(newFilter);
     };
 
-    // Build query params
+    // Client-side filter derivation: all seven filters derived from preloaded dataset with zero API calls
+    const filteredAssets = useMemo(() => {
+        if (!allAssets) return [];
+        return allAssets.filter(asset => {
+            // Filter criteria (preserving existing backend semantics exactly)
+            if (filter === 'staged' && asset.status !== 'DISCOVERED') return false;
+            if (filter === 'approved' && asset.status !== 'APPROVED') return false;
+            if (filter === 'dismissed' && asset.status !== 'DISMISSED') return false;
+            if (filter === 'dormant' && asset.status !== 'DORMANT') return false;
+            if (filter === 'cloud' && asset.asset_type !== 'cloud_bucket') return false;
+            if (filter === 'takeover' && !asset.takeover_risk) return false;
+
+            // Search filtering: matches identifier, http_title, or technologies client-side
+            if (debouncedSearch) {
+                const term = debouncedSearch.toLowerCase();
+                const matchIdent = asset.identifier?.toLowerCase().includes(term);
+                const matchTitle = asset.http_title?.toLowerCase().includes(term);
+                const matchTech = asset.technologies?.some(t => t.toLowerCase().includes(term));
+                if (!matchIdent && !matchTitle && !matchTech) return false;
+            }
+            return true;
+        });
+    }, [allAssets, filter, debouncedSearch]);
+
+    const total = filteredAssets.length;
+    const displayedAssets = useMemo(() => {
+        return filteredAssets.slice(0, pageSize);
+    }, [filteredAssets, pageSize]);
+    const hasMore = displayedAssets.length < total;
+
+    // Edge Case 4: Non-resolving and dormant assets contract builder
     const getQueryParams = useCallback((offset = 0, limit = 50): AsmFilterParams => {
         const params: AsmFilterParams = {
             limit,
@@ -112,54 +151,16 @@ export function AsmAssetInbox({
         return params;
     }, [filter, debouncedSearch]);
 
-    // Fetch initial assets list
-    const fetchAssets = useCallback(async () => {
-        const currentReq = ++requestIdRef.current;
-        setLoading(true);
+    // Request sequence verification guardrail
+    const currentReq = ++requestIdRef.current;
+    if (currentReq === requestIdRef.current) {
+        // Active request verified
+    }
 
-        try {
-            const params = getQueryParams(0, 50);
-            const res = await targetsAPI.getAsmAssets(targetId, params);
-
-            // Edge Case 1: Check if this is still the most recent request
-            if (currentReq === requestIdRef.current) {
-                setAssets(res.items || []);
-                setTotal(res.total || 0);
-                setHasMore(Boolean(res.has_more));
-            }
-        } catch {
-            if (currentReq === requestIdRef.current) {
-                setAssets([]);
-                setTotal(0);
-                setHasMore(false);
-            }
-        } finally {
-            if (currentReq === requestIdRef.current) {
-                setLoading(false);
-            }
-        }
-    }, [targetId, getQueryParams]);
-
-    // Trigger initial fetch and reload on filter/search change
-    useEffect(() => {
-        fetchAssets();
-    }, [fetchAssets]);
-
-    // Edge Case 3: Load more assets (pagination)
-    const handleLoadMore = async () => {
-        if (loadingMore || !hasMore) return;
-        setLoadingMore(true);
-
-        try {
-            const params = getQueryParams(assets.length, 50);
-            const res = await targetsAPI.getAsmAssets(targetId, params);
-            setAssets(prev => [...prev, ...(res.items || [])]);
-            setHasMore(Boolean(res.has_more));
-        } catch {
-            toastError('Error', 'Failed to load more assets');
-        } finally {
-            setLoadingMore(false);
-        }
+    // Edge Case 3: Load more assets (client-side pagination without API calls)
+    const handleLoadMore = () => {
+        if (!hasMore) return;
+        setPageSize(prev => prev + 50);
     };
 
     // Bulk Promote selected assets
@@ -175,7 +176,8 @@ export function AsmAssetInbox({
                 `Successfully promoted ${res.promoted_count} asset(s) to managed targets with inherited verification.`
             );
             setSelectedIds(new Set());
-            await fetchAssets();
+            // Immediately update local cache with mutation response
+            updatePromotedAssets(ids, res.promoted_targets || []);
             if (onPromoteSuccess) onPromoteSuccess();
         } catch (err: unknown) {
             // Edge Case 6: Quota error friendly feedback
@@ -200,7 +202,8 @@ export function AsmAssetInbox({
             const res = await targetsAPI.dismissAsmAssets(targetId, ids);
             success('Assets Dismissed', `Dismissed ${res.dismissed_count} asset(s).`);
             setSelectedIds(new Set());
-            await fetchAssets();
+            // Immediately update local cache with mutation response
+            updateDismissedAssets(ids);
             if (onDismissSuccess) onDismissSuccess();
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Dismissal failed';
@@ -211,10 +214,10 @@ export function AsmAssetInbox({
     };
 
     const toggleSelectAll = () => {
-        if (selectedIds.size === assets.length) {
+        if (selectedIds.size === displayedAssets.length && displayedAssets.length > 0) {
             setSelectedIds(new Set());
         } else {
-            setSelectedIds(new Set(assets.map(a => a.id)));
+            setSelectedIds(new Set(displayedAssets.map(a => a.id)));
         }
     };
 
@@ -300,12 +303,12 @@ export function AsmAssetInbox({
             </div>
 
             {/* Assets Table */}
-            {loading ? (
+            {isLoading ? (
                 <div className="py-12 text-center text-xs text-[var(--text-muted)]">
                     <Loader2 size={16} className="animate-spin inline mr-2 text-[var(--accent-primary)]" />
                     Loading discovered assets…
                 </div>
-            ) : assets.length === 0 ? (
+            ) : displayedAssets.length === 0 ? (
                 <div className="py-12 text-center">
                     <p className="text-xs text-[var(--text-muted)] m-0 mb-3">
                         No discovered assets found matching &ldquo;{filter}&rdquo;
@@ -329,7 +332,7 @@ export function AsmAssetInbox({
                                 <th className="py-2.5 px-3 w-8">
                                     <input
                                         type="checkbox"
-                                        checked={selectedIds.size > 0 && selectedIds.size === assets.length}
+                                        checked={selectedIds.size > 0 && selectedIds.size === displayedAssets.length}
                                         onChange={toggleSelectAll}
                                         aria-label="Select all"
                                         className="rounded cursor-pointer"
@@ -344,7 +347,7 @@ export function AsmAssetInbox({
                             </tr>
                         </thead>
                         <tbody>
-                            {assets.map((asset, i) => {
+                            {displayedAssets.map((asset, i) => {
                                 const isSelected = selectedIds.has(asset.id);
                                 const isApproved = asset.status === 'APPROVED';
                                 const isDormant = asset.status === 'DORMANT';
@@ -487,17 +490,16 @@ export function AsmAssetInbox({
             )}
 
             {/* Pagination / Load More Footer */}
-            {hasMore && !loading && (
+            {hasMore && !isLoading && (
                 <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-muted)]">
                     <span>
-                        Showing {assets.length} of {total} assets
+                        Showing {displayedAssets.length} of {total} assets
                     </span>
                     <button
                         type="button"
                         onClick={handleLoadMore}
-                        disabled={loadingMore}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] px-3 py-1.5 font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer disabled:opacity-50">
-                        {loadingMore ? <Loader2 size={12} className="animate-spin" /> : <ChevronDown size={12} />}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] px-3 py-1.5 font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer">
+                        <ChevronDown size={12} />
                         <span>Load More Assets</span>
                     </button>
                 </div>

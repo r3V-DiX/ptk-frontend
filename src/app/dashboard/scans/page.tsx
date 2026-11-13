@@ -14,6 +14,7 @@ import { ScansQuotaBanner } from './scans-quota-banner';
 import { ScansFilterToolbar } from './scans-filter-toolbar';
 import { ScansTableContainer } from './scans-table-container';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
+import { useScheduleNudge } from '@/features/scheduled-scans/hooks/use-schedule-nudge';
 
 export default function ScansPage() {
   const {
@@ -52,6 +53,9 @@ export default function ScansPage() {
     setSingles,
   } = useScansData();
 
+  // One-time Add Schedule highlight; `completedCount` only triggers a re-check when a scan finishes.
+  const schedulePulse = useScheduleNudge({ kind: 'global' }, { refreshKey: completedCount });
+
   const hasFilters = filter !== 'all' || search.trim().length > 0;
   const totalOperations = singlesTotal + bulksTotal;
   const remainingCount = totalOperations - singles.length - bulks.length;
@@ -63,6 +67,7 @@ export default function ScansPage() {
         totalOperations={totalOperations}
         refreshing={refreshing}
         onRefresh={handleManualRefresh}
+        schedulePulse={schedulePulse}
       />
 
       {/* 2. 6 Distinct Bold Telemetry Cards */}
