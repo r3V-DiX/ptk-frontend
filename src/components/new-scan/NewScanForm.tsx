@@ -112,11 +112,19 @@ export default function NewScanForm() {
   const [targetError, setTargetError] = useState<string | null>(null);
 
   // Preset state
-  const initPreset = searchParams.get('preset') || 'quick';
+  const rawInitPreset = searchParams.get('preset') || 'quick';
+  const initPreset = !isPlatformAdmin && rawInitPreset === 'custom' ? 'quick' : rawInitPreset;
   const [scanPreset, setScanPreset] = useState(initPreset);
   const scanPresetRef = useRef(initPreset);
-  const isCustomPreset = scanPreset === 'custom';
+  const isCustomPreset = Boolean(isPlatformAdmin && scanPreset === 'custom');
   const steps = getSteps(mode, isCustomPreset);
+
+  useEffect(() => {
+    if (!isPlatformAdmin && scanPreset === 'custom') {
+      setScanPreset('quick');
+      scanPresetRef.current = 'quick';
+    }
+  }, [isPlatformAdmin, scanPreset]);
 
   // Schedule state
   const [selectedSchedulePreset, setSchedulePreset] = useState('daily_9am');
@@ -157,10 +165,11 @@ export default function NewScanForm() {
 
   const handlePresetSelect = useCallback(
     (presetId: string) => {
-      setScanPreset(presetId);
-      scanPresetRef.current = presetId;
-      if (presetId !== 'custom') {
-        const preset = getLivePreset(presetId);
+      const effPreset = !isPlatformAdmin && presetId === 'custom' ? 'quick' : presetId;
+      setScanPreset(effPreset);
+      scanPresetRef.current = effPreset;
+      if (effPreset !== 'custom') {
+        const preset = getLivePreset(effPreset);
         if (preset) {
           toolsHandlers.onClearAll();
           preset.tools
@@ -169,7 +178,7 @@ export default function NewScanForm() {
         }
       }
     },
-    [toolsHandlers, activeToolIds, getLivePreset]
+    [toolsHandlers, activeToolIds, getLivePreset, isPlatformAdmin]
   );
 
   const resolvePresetTools = useCallback(
@@ -584,6 +593,7 @@ export default function NewScanForm() {
             target={target || (targets.trim() ? `${targets.split('\n').filter(Boolean).length} targets` : undefined)}
             onEditTarget={() => setStep(0)}
             presets={presets}
+            isPlatformAdmin={isPlatformAdmin}
           />
         )}
 

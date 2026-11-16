@@ -20,6 +20,7 @@ import {
   Layers,
   CheckCircle2,
   ShieldCheck,
+  Lock,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
@@ -61,11 +62,19 @@ const PRESET_DISPLAY_MAP: Record<string, {
 }> = {
   quick: {
     name: 'Quick',
-    tagline: 'Fast surface assessment',
-    timeEstimate: '~2–5 min',
-    moduleCount: '4 modules',
-    modules: ['HTTP Prober', 'Security Headers', 'CORS Scanner', 'Email Security'],
+    tagline: 'Fast surface & perimeter assessment',
+    timeEstimate: '~1–2 sec',
+    moduleCount: '6 capabilities',
+    modules: ['Target Reachability', 'Web Defense Headers', 'WAF Detection', 'CORS Security', 'Email Anti-Spoofing', 'DNS & CAA Defense'],
     icon: Zap,
+  },
+  ssl_cert: {
+    name: 'SSL/TLS & Certificate',
+    tagline: 'Deep cryptographic & certificate inspection',
+    timeEstimate: '~15–30 sec',
+    moduleCount: '5 capabilities',
+    modules: ['TLS Handshake & ALPN', 'X.509 Certificate Chain', 'Protocol & Cipher Strength', 'HSTS & Transport Security', 'DNS CAA Verification'],
+    icon: Lock,
   },
   vuln: {
     name: 'Standard',

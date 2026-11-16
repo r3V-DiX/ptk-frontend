@@ -19,6 +19,8 @@ import { ToolsMetrics } from './tools-metrics';
 import { ToolsFilterBar, type FilterState } from './tools-filter-bar';
 import { ToolsCategorySection } from './tools-category-section';
 
+import { useAuth } from '@/contexts/auth-context';
+
 interface GroupedToolsData {
   categories: Record<string, ToolEntry[]>;
   total: number;
@@ -34,6 +36,17 @@ const CATEGORY_ORDER = ['Web Scanner', 'Network', 'Recon', 'Email Security', 'CM
 export default function ToolsPage() {
   const router = useRouter();
   const toast = useToast();
+  const { isPlatformAdmin, isLoading: authLoading } = useAuth();
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (isPlatformAdmin) {
+      router.replace('/admin/tools');
+    } else {
+      toast.info('Individual tool execution is restricted to platform administrators. Please use scan profiles.');
+      router.replace('/dashboard/scans');
+    }
+  }, [isPlatformAdmin, authLoading, router, toast]);
 
   const [data, setData] = useState<GroupedToolsData | null>(null);
   const [disabledTools, setDisabledTools] = useState<AdminTool[]>([]);
@@ -225,6 +238,14 @@ export default function ToolsPage() {
       setLaunching(false);
     }
   };
+
+  if (!isPlatformAdmin) {
+    return (
+      <div className="flex items-center justify-center min-h-[300px]">
+        <span className="text-xs text-[var(--text-muted)] animate-pulse">Redirecting to Scans...</span>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6 pb-20">

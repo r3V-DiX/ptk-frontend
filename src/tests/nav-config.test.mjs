@@ -15,7 +15,7 @@ test('Sidebar navigation config', async (t) => {
     assert.deepEqual(SIDEBAR_NAV.map((s) => s.label), ['Overview', 'Assets & Operations', 'Security', 'Reporting']);
     const [overview, assets, security, reporting] = SIDEBAR_NAV;
     assert.deepEqual(labels(overview.entries), ['Dashboard', 'Organization']);
-    assert.deepEqual(labels(assets.entries), ['Targets', 'Scans', 'IoT & Firmware Lab', 'Tools']);
+    assert.deepEqual(labels(assets.entries), ['Targets', 'Scans', 'IoT & Firmware Lab']);
     assert.deepEqual(labels(security.entries), ['Findings', 'Intelligence']);
     assert.deepEqual(labels(reporting.entries), ['Reports']);
   });

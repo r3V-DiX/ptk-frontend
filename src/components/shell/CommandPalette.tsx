@@ -49,7 +49,7 @@ const WORKSPACE_ROUTES: Record<WorkspaceId, string> = {
   assets:          '/dashboard/targets',
   vulnerabilities: '/dashboard/findings',
   reporting:       '/dashboard/reports',
-  administration:  '/dashboard/tools',
+  administration:  '/admin/dashboard',
 };
 
 export function CommandPalette() {
@@ -107,7 +107,7 @@ export function CommandPalette() {
 
   const allItems = useMemo<PaletteItem[]>(() => {
     const recents = buildRecentItems(loadRecents());
-    const nav = NAV_ITEMS.filter((i) => i.id !== 'nav-admin' || isAdmin);
+    const nav = NAV_ITEMS.filter((i) => (i.id !== 'nav-admin' && i.id !== 'nav-tools') || isAdmin);
     const workspaces: PaletteItem[] = WORKSPACES.map((w) => ({
       id: `ws-${w.id}`,
       label: `Switch to ${w.label}`,

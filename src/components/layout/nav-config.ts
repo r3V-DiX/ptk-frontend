@@ -112,7 +112,6 @@ export const SIDEBAR_NAV: readonly NavSectionConfig[] = [
         children: [...SCANS_HUB.links, { href: '/dashboard/scheduled-scans', label: 'Scheduled', icon: 'scheduled' }],
       },
       { href: '/firmware/dashboard', label: 'IoT & Firmware Lab', icon: 'firmware' },
-      { href: '/dashboard/tools', label: 'Tools', icon: 'tools' },
     ],
   },
   {

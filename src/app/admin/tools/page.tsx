@@ -3,12 +3,16 @@
 
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Wrench,
   Search,
   RefreshCw,
   Radio,
+  Layers,
+  Terminal,
+  Play,
 } from 'lucide-react';
 import {
   usePlatformTools,
@@ -19,16 +23,40 @@ import type { PlatformToolConfig } from '@/features/platform-admin/types';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { useToast } from '@/contexts/toast-context';
 import { extractApiError } from '@/lib/utils/api-error';
+import { ptkClient } from '@/lib/api/client';
+import { API } from '@/config/api.config';
+import { getToolDisplayName } from '@/lib/config/tools';
+import { ToolsQuickRunModal } from '@/components/tools/ToolsQuickRunModal';
+import { ToolsCategorySection } from '@/app/dashboard/tools/tools-category-section';
+import type { ToolEntry } from '@/app/dashboard/tools/tools-components';
 import { ToolKpiCards } from './_components/ToolKpiCards';
 import { ToolLimitsModal } from './_components/ToolLimitsModal';
 import { ToolFleetTable } from './_components/ToolFleetTable';
 
+interface GroupedToolsData {
+  categories: Record<string, ToolEntry[]>;
+  total: number;
+}
+
+const ARSENAL_CATEGORY_ORDER = ['Web Scanner', 'Network', 'Recon', 'Email Security', 'CMS', 'Injection & Fuzzing', 'Cloud & DevSecOps', 'Intel API'];
+
 export default function AdminToolsPage() {
+  const router = useRouter();
   const { success, error: showError, info: showInfo } = useToast();
+  const [activeTab, setActiveTab] = useState<'fleet' | 'arsenal'>('fleet');
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive' | 'maintenance'>('all');
+
+  // Solo diagnostic scan states
+  const [quickRunTool, setQuickRunTool] = useState<ToolEntry | null>(null);
+  const [targetInput, setTargetInput] = useState('');
+  const [soloLaunching, setSoloLaunching] = useState(false);
+
+  // Arsenal tab data
+  const [arsenalData, setArsenalData] = useState<GroupedToolsData | null>(null);
+  const [arsenalLoading, setArsenalLoading] = useState(false);
 
   // Live WebSocket Docker Runner Telemetry stream
   const { isLive: isWsLive, lastEventAt } = useAdminLiveRunners();
@@ -100,7 +128,127 @@ export default function AdminToolsPage() {
     }
   };
 
+  // Fetch Arsenal catalog when switching to arsenal tab
+  const fetchArsenal = useCallback(async () => {
+    setArsenalLoading(true);
+    try {
+      const grouped = await ptkClient.get<GroupedToolsData>(API.TOOLS.GROUPED);
+      const transformedData: GroupedToolsData = {
+        ...grouped.data,
+        categories: Object.fromEntries(
+          Object.entries(grouped.data.categories || {}).map(([cat, catTools]) => [
+            cat,
+            catTools.map((t) => ({
+              ...t,
+              label: getToolDisplayName(t.id) || t.label,
+            })),
+          ])
+        ),
+      };
+      setArsenalData(transformedData);
+    } catch {
+      // silently handle fallback
+    } finally {
+      setArsenalLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'arsenal' && !arsenalData) {
+      fetchArsenal();
+    }
+  }, [activeTab, arsenalData, fetchArsenal]);
+
+  const handleQuickRunTool = (tool: PlatformToolConfig) => {
+    const toolId = tool.tool_id || (tool as any).name;
+    const entry: ToolEntry = {
+      id: toolId,
+      label: tool.display_name || toolId,
+      description: tool.description || '',
+      category: tool.category || 'Scanner Engine',
+      has_options: true,
+      enabled: tool.is_enabled && !tool.is_maintenance,
+    };
+    setQuickRunTool(entry);
+    setTargetInput('');
+  };
+
+  const executeSoloScan = async (target: string, toolOptions?: Record<string, any>) => {
+    if (!quickRunTool || !target.trim()) return;
+    setSoloLaunching(true);
+    try {
+      const payload: any = {
+        target: target.trim(),
+        preset: 'custom',
+        tools: [quickRunTool.id],
+      };
+      if (toolOptions && Object.keys(toolOptions).length > 0) {
+        payload.options = { [quickRunTool.id]: toolOptions };
+      }
+      const res = await ptkClient.post('/api/v2/scans', payload);
+      const resData = res.data?.data ?? res.data;
+      const scanId = resData?.id ?? resData?.scan_id ?? res.data?.scan_id ?? res.data?.id;
+      success(`Diagnostic scan queued with ${quickRunTool.label}!`);
+      setQuickRunTool(null);
+      if (scanId) router.push(`/dashboard/scans/${scanId}`);
+    } catch (err) {
+      showError('Launch Failed', extractApiError(err, 'Failed to launch diagnostic scan'));
+    } finally {
+      setSoloLaunching(false);
+    }
+  };
+
   const toolList = Array.isArray(tools) ? tools : [];
+
+  const handleQuickRunEntry = (toolId: string) => {
+    const allTools = arsenalData ? Object.values(arsenalData.categories).flat() : [];
+    const found = allTools.find((t) => t.id === toolId);
+    if (found) {
+      setQuickRunTool(found);
+      setTargetInput('');
+    } else {
+      const foundInFleet = toolList.find((t) => (t.tool_id || (t as any).name) === toolId);
+      if (foundInFleet) {
+        handleQuickRunTool(foundInFleet);
+      }
+    }
+  };
+
+  const orderedArsenalCategories = useMemo(() => {
+    const result: [string, ToolEntry[]][] = [];
+    if (!arsenalData) return result;
+
+    for (const cat of ARSENAL_CATEGORY_ORDER) {
+      if (arsenalData.categories[cat]) result.push([cat, arsenalData.categories[cat]]);
+    }
+    for (const cat of Object.keys(arsenalData.categories)) {
+      if (!ARSENAL_CATEGORY_ORDER.includes(cat)) result.push([cat, arsenalData.categories[cat]]);
+    }
+    return result;
+  }, [arsenalData]);
+
+  const visibleArsenalCategories = useMemo(() => {
+    const s = search.toLowerCase().trim();
+    const result: [string, ToolEntry[], boolean][] = [];
+
+    for (const [catName, catTools] of orderedArsenalCategories) {
+      if (categoryFilter !== 'all' && catName.toLowerCase() !== categoryFilter.toLowerCase()) {
+        continue;
+      }
+      const filtered = catTools.filter((t) => {
+        if (!s) return true;
+        return (
+          t.label.toLowerCase().includes(s) ||
+          t.id.toLowerCase().includes(s) ||
+          t.description.toLowerCase().includes(s)
+        );
+      });
+      if (filtered.length > 0) {
+        result.push([catName, filtered, false]);
+      }
+    }
+    return result;
+  }, [orderedArsenalCategories, search, categoryFilter]);
 
   // Dynamic unique categories extracted from live tool list
   const categories = Array.from(new Set(toolList.map((t) => t.category).filter(Boolean))).sort();
@@ -241,18 +389,48 @@ export default function AdminToolsPage() {
         </div>
       </div>
 
-      {/* ── 2. Telemetry KPI Cards (Click to filter) ─────────────────────── */}
-      <ToolKpiCards
-        totalCount={totalCount}
-        enabledCount={enabledCount}
-        maintenanceCount={maintenanceCount}
-        disabledCount={disabledCount}
-        statusFilter={statusFilter}
-        onSelectStatusFilter={setStatusFilter}
-      />
+      {/* ── Sub-navigation Tabs: Fleet Governance vs Tools Arsenal ── */}
+      <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
+        <button
+          type="button"
+          onClick={() => setActiveTab('fleet')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            activeTab === 'fleet'
+              ? 'bg-indigo-600 text-white shadow-xs'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+          }`}
+        >
+          <Layers size={14} />
+          <span>Scanner Fleet Governance</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('arsenal')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            activeTab === 'arsenal'
+              ? 'bg-indigo-600 text-white shadow-xs'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+          }`}
+        >
+          <Terminal size={14} />
+          <span>Tools Arsenal &amp; Solo Runner</span>
+        </button>
+      </div>
 
-      {/* ── 3. Filters & Search Section ─────────────────────────────────── */}
-      <section aria-labelledby="fleet-table-title" className="space-y-4">
+      {activeTab === 'fleet' && (
+        <>
+          {/* ── 2. Telemetry KPI Cards (Click to filter) ─────────────────────── */}
+          <ToolKpiCards
+            totalCount={totalCount}
+            enabledCount={enabledCount}
+            maintenanceCount={maintenanceCount}
+            disabledCount={disabledCount}
+            statusFilter={statusFilter}
+            onSelectStatusFilter={setStatusFilter}
+          />
+
+          {/* ── 3. Filters & Search Section ─────────────────────────────────── */}
+          <section aria-labelledby="fleet-table-title" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-0.5">
           <div className="flex items-center gap-2.5 flex-wrap">
             <h2 id="fleet-table-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2">
@@ -432,8 +610,63 @@ export default function AdminToolsPage() {
             setTimeoutSeconds(tool.custom_config?.timeout_seconds ?? 300);
           }}
           onRequestAction={(tool, action) => setConfirmDialog({ open: true, tool, action })}
+          onQuickRun={handleQuickRunTool}
         />
       </section>
+      </>
+      )}
+
+      {/* ── Arsenal Tab: Visual Catalog & Diagnostic Solo Execution ── */}
+      {activeTab === 'arsenal' && (
+        <section aria-labelledby="arsenal-catalog-title" className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-0.5">
+            <div>
+              <h2 id="arsenal-catalog-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2">
+                <span className="size-2 rounded-full bg-emerald-500" />
+                Security Tools Arsenal &amp; Diagnostic Runner
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">
+                Browse engine options and execute single-tool scans with tailored flags. Restricted to platform administrators.
+              </p>
+            </div>
+            <div className="relative min-w-[260px]">
+              <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search tools by capability or engine ID..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors shadow-2xs"
+              />
+            </div>
+          </div>
+
+          {arsenalLoading ? (
+            <div className="flex items-center justify-center min-h-[250px] border border-[var(--border-default)] rounded-2xl bg-[var(--bg-card)]">
+              <RefreshCw size={24} className="animate-spin text-indigo-500 mr-2" />
+              <span className="text-xs text-[var(--text-muted)]">Loading Tools Arsenal catalog...</span>
+            </div>
+          ) : visibleArsenalCategories.length === 0 ? (
+            <div className="text-center py-16 border border-[var(--border-default)] rounded-2xl bg-[var(--bg-card)]">
+              <Wrench size={32} className="mx-auto text-[var(--text-muted)]/50 mb-2" />
+              <p className="text-sm font-bold text-[var(--text-primary)]">No tools match your query</p>
+              <p className="text-xs text-[var(--text-muted)]">Try adjusting your search terms or category filters.</p>
+            </div>
+          ) : (
+            <div className="space-y-8">
+              {visibleArsenalCategories.map(([catName, catTools, isAdminDisabled]) => (
+                <ToolsCategorySection
+                  key={catName}
+                  name={catName}
+                  tools={catTools}
+                  isAdminDisabled={isAdminDisabled}
+                  onQuickRun={handleQuickRunEntry}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* ── 5. Edit Tool Limits Modal ───────────────────────────────────── */}
       {editingTool && (
@@ -510,6 +743,18 @@ export default function AdminToolsPage() {
         onCancel={() => setConfirmDialog({ open: false })}
         onOpenChange={(open) => !open && setConfirmDialog({ open: false })}
       />
+
+      {/* ── 7. Solo Quick Run Modal ────────────────────────────────────── */}
+      {quickRunTool && (
+        <ToolsQuickRunModal
+          tool={quickRunTool}
+          targetInput={targetInput}
+          setTargetInput={setTargetInput}
+          launching={soloLaunching}
+          onClose={() => setQuickRunTool(null)}
+          onExecute={executeSoloScan}
+        />
+      )}
     </div>
   );
 }

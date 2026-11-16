@@ -21,6 +21,7 @@ import {
   Layers,
   Crosshair,
   Code2,
+  Lock,
 } from 'lucide-react';
 
 interface PresetSummaryCardProps {
@@ -46,6 +47,15 @@ const PRESET_MODULE_MAP: Record<string, {
     modules: ['HTTP Prober', 'Security Headers', 'CORS Scanner', 'Email Security'],
     bestFor: 'Daily monitoring & quick sanity check on new targets',
     icon: Zap,
+  },
+  ssl_cert: {
+    name: 'SSL/TLS & Certificate',
+    tagline: 'Deep cryptographic & certificate inspection',
+    time: '~15–30 sec',
+    moduleCount: '5 capabilities',
+    modules: ['TLS Handshake & ALPN', 'X.509 Certificate Chain', 'Protocol & Cipher Strength', 'HSTS & Transport Security', 'DNS CAA Verification'],
+    bestFor: 'Certificate lifecycle tracking, cryptographic compliance, and transport security audits',
+    icon: Lock,
   },
   vuln: {
     name: 'Standard',
