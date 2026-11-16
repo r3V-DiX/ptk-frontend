@@ -3,9 +3,10 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import ScanProgressCard from '@/components/scans/ScanProgressCard';
 import { StatusPill, CategoryBadge } from './ScanBadges';
-import { mono, relativeTime } from './scans-shared';
+import { mono } from './scans-shared';
 import type { SingleScan, BulkScan } from './scans-shared';
 
 const card: React.CSSProperties = {
@@ -25,6 +26,7 @@ interface Props {
 export default function ActiveScansSection({
     activeSingles, activeBulks, totalActive, onSingleComplete, onSingleDeleted,
 }: Props) {
+    const router = useRouter();
     if (totalActive === 0) return null;
 
     return (
@@ -48,7 +50,15 @@ export default function ActiveScansSection({
                 ))}
 
                 {activeBulks.map(b => (
-                    <div key={b.id} style={{ ...card, padding: '14px 16px' }}>
+                    <div
+                        key={b.id}
+                        style={{ ...card, padding: '14px 16px', cursor: 'pointer' }}
+                        className="group hover:border-[var(--border-strong)] hover:shadow-md transition-all"
+                        onClick={(e) => {
+                            if ((e.target as HTMLElement).closest('a, button')) return;
+                            router.push(`/dashboard/scans/bulk/${b.id}`);
+                        }}
+                    >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                             <div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
