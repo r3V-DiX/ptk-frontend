@@ -1,10 +1,10 @@
 // Path: src/features/scheduled-scans/schedule-nudge-logic.ts
 // Pure rules for the one-time "Add Schedule" nudge (no I/O, no React) so they stay unit-testable.
 
-/** Completed scans needed before the Add Schedule button is highlighted. */
+/** Completed scans needed before the Add Schedule button is highlighted (3 or more). */
 export const NUDGE_MIN_COMPLETED_SCANS = 3;
 
-/** Highlight length. Matches the CSS: 3 iterations x 1.2s = 3.6s. */
+/** Highlight length: 3 iterations x 1.2s = 3.6s (~3–4 seconds). */
 export const NUDGE_ANIMATION_MS = 3600;
 
 /**

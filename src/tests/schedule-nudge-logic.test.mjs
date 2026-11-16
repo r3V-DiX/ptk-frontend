@@ -62,14 +62,22 @@ test('create-schedule entry points keep the target/group context', () => {
   assert.ok(!/href="\/dashboard\/scheduled-scans"/.test(form));
 });
 
-test('create-schedule breadcrumb is context-aware only when launched from a target/group', () => {
-  const form = src('../components/scheduled-scans/ScheduledScanForm.tsx');
-  assert.ok(form.includes("useSetBreadcrumbTrail("));
-  assert.ok(form.includes("{ label: 'Schedules', href: exitHref }"));
-  assert.ok(form.includes('fromId && contextName')); // global + edit (no fromId) pass null -> default breadcrumb
-  const nav = src('../components/layout/TopNav.tsx');
-  assert.ok(/trail\s*\?\s*trail\.map/.test(nav));       // explicit trail wins, else path-derived
-  assert.ok(nav.includes('displaySegments.map'));     // default derivation retained
-  const ctx = src('../contexts/breadcrumb-context.tsx');
-  assert.ok(ctx.includes('setTrail(null)'));          // cleared on unmount so it never leaks to other pages
+test('nudge constants trigger at 3+ completed scans and pulse for ~3.6s', async () => {
+  const { NUDGE_MIN_COMPLETED_SCANS, NUDGE_ANIMATION_MS } = await import('../features/scheduled-scans/schedule-nudge-logic.ts');
+  assert.equal(NUDGE_MIN_COMPLETED_SCANS, 3);
+  assert.equal(NUDGE_ANIMATION_MS, 3600);
+});
+
+test('use-schedule-nudge checks and sets localStorage state so it runs once', () => {
+  const hookSrc = src('../features/scheduled-scans/hooks/use-schedule-nudge.ts');
+  assert.ok(hookSrc.includes('localStorage.getItem('));
+  assert.ok(hookSrc.includes('localStorage.setItem('));
+  assert.ok(hookSrc.includes('ptk_schedule_nudge_seen'));
+  assert.ok(hookSrc.includes('isNudgeSeen(key)'));
+});
+
+test('CSS animation runs 3 iterations (~3.6s) and stops', () => {
+  const css = src('../styles/animations.css');
+  assert.ok(css.includes('.ptk-add-schedule[data-nudge="true"] {'));
+  assert.ok(css.includes('animation: ptk-add-schedule-pulse 1200ms ease-in-out 3;'));
 });

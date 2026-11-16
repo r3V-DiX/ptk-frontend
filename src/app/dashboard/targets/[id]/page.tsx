@@ -118,7 +118,12 @@ function TargetDetailPageContent() {
             .catch(() => { if (!cancelled) setError('Target not found'); })
             .finally(() => { if (!cancelled) setLoading(false); });
         ptkClient.get(`/api/v2/targets/${targetId}/scans`, { params: { limit: 50 } })
-            .then(r => { if (!cancelled) setScans(r.data?.items ?? []); })
+            .then(r => {
+                if (!cancelled) {
+                    const list = Array.isArray(r.data?.data) ? r.data.data : (r.data?.items ?? []);
+                    setScans(list);
+                }
+            })
             .catch(() => { if (!cancelled) setScansError(true); })
             .finally(() => { if (!cancelled) setScansLoading(false); });
         ptkClient.get(`/api/v2/targets/${targetId}/credentials`)
@@ -139,7 +144,10 @@ function TargetDetailPageContent() {
     const refreshScans = () => {
         setScansError(false);
         ptkClient.get(`/api/v2/targets/${targetId}/scans`, { params: { limit: 50 } })
-            .then(r => setScans(r.data?.items ?? []))
+            .then(r => {
+                const list = Array.isArray(r.data?.data) ? r.data.data : (r.data?.items ?? []);
+                setScans(list);
+            })
             .catch(() => setScansError(true));
     };
 

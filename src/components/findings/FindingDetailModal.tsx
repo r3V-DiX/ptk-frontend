@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { ArrowSquareOut, Clock } from '@phosphor-icons/react';
 import { Finding, formatDate, findingsAPI, type RemediationResult } from '@/features/findings/services/findings.service';
@@ -212,10 +213,12 @@ export default function FindingDetailModal({
     )
   );
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 bg-slate-950/60 dark:bg-black/75 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-6 animate-fadeIn"
+      className="fixed inset-0 z-[1000] bg-slate-950/60 dark:bg-black/75 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-6 animate-fadeIn"
       style={{ zIndex: 1000 }}
     >
       <div
@@ -358,7 +361,8 @@ export default function FindingDetailModal({
           onClose={() => setSelectedExploit(null)}
         />
       )}
-    </div>
+    </div>,
+    document.body
   );
 }
 export { FindingDetailModal };

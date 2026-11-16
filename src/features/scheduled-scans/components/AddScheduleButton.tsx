@@ -3,6 +3,7 @@
 // Shared "Add Schedule" button for Individual Target, Group Target and Global Scans pages.
 // Navigates to the existing Create Schedule page (no modal). `pulse` plays a one-off highlight.
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { CalendarClock } from 'lucide-react';
 
@@ -30,15 +31,29 @@ interface Props {
 }
 
 export function AddScheduleButton({ href, pulse = false, size = 'sm', className = '' }: Props) {
+  const [clicked, setClicked] = useState(false);
+  const isPulsing = pulse && !clicked;
+
   return (
     <Link
       href={href}
+      onClick={() => setClicked(true)}
       title="Add a recurring scheduled scan"
-      data-nudge={pulse ? 'true' : undefined}
-      className={`ptk-add-schedule inline-flex items-center justify-center font-semibold whitespace-nowrap no-underline cursor-pointer border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] shadow-2xs transition-colors ${SIZES[size]} ${className}`}
+      data-nudge={isPulsing ? 'true' : undefined}
+      className={`ptk-add-schedule relative inline-flex items-center justify-center font-semibold whitespace-nowrap no-underline cursor-pointer border ${
+        isPulsing
+          ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] shadow-sm'
+          : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] shadow-2xs'
+      } transition-colors ${SIZES[size]} ${className}`}
     >
       <CalendarClock size={size === 'md' ? 15 : 13} strokeWidth={2.2} aria-hidden="true" className="text-[var(--accent-primary)]" />
       <span>Add Schedule</span>
+      {isPulsing && (
+        <span className="relative flex h-2 w-2 ml-0.5" aria-hidden="true">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-primary)] opacity-75" />
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent-primary)]" />
+        </span>
+      )}
     </Link>
   );
 }

@@ -6,6 +6,7 @@ import React, {
 } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/auth-context';
+import { useToast } from '@/contexts/toast-context';
 import { ptkClient } from '@/lib/api/client';
 import {
   extractApiError, extractValidationErrors,
@@ -15,10 +16,10 @@ import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import type { ApiTarget } from '@/app/dashboard/targets/shared';
 import {
-  Globe, Server as ServerIcon, Network as CidrIcon,
+  Target, Globe, Server as ServerIcon, Network as CidrIcon,
   Layers as LayersIcon, AppWindow as UrlIcon,
   Folder as FolderIcon, Crosshair as TargetIcon,
-  Plus, X, Shield, Check, ArrowRight,
+  Plus, X, Shield, Check, ArrowRight, ArrowLeft,
   TriangleAlert as Warning, Info, Clipboard, Search as SearchIcon,
   Tag as TagIcon, FileText, FolderGit2 as FolderGit2Icon,
   CheckCircle, ExternalLink as ArrowSquareOut,
@@ -310,15 +311,15 @@ function ArtSvg({ type, val, reduced }: { type: AssetType | 'group' | 'empty'; v
 type StepStatus = 'done' | 'active' | 'later';
 
 function JourneyStep({ label, num, status, isLater }: { label: string; num: number; status: StepStatus; isLater?: boolean }) {
-  const baseRing = 'w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold border-2 transition-all duration-300 relative';
+  const baseRing = 'w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold border-2 transition-all duration-300 relative shrink-0';
   let dotCls = baseRing;
-  let dotContent: React.ReactNode = num;
-  let textCls = 'text-[12.5px] font-semibold transition-colors duration-300 whitespace-nowrap';
+  let dotContent: React.ReactNode = <span className="leading-none">{num}</span>;
+  let textCls = 'text-[12.5px] font-semibold transition-colors duration-300 whitespace-nowrap leading-none';
 
   if (status === 'done') {
     dotCls += ' bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white shadow-[0_2px_8px_-2px_rgba(79,70,229,0.5)]';
     textCls += ' text-[var(--text-primary)]';
-    dotContent = <Check size={12} strokeWidth={3} />;
+    dotContent = <Check size={12} strokeWidth={3} className="shrink-0" />;
   } else if (status === 'active') {
     dotCls += ' border-[var(--accent-primary)] text-[var(--accent-primary)] bg-white';
     textCls += ' text-[var(--accent-primary)] font-bold';
@@ -331,11 +332,11 @@ function JourneyStep({ label, num, status, isLater }: { label: string; num: numb
   }
 
   return (
-    <span className="inline-flex items-center gap-2 flex-shrink-0">
+    <span className="inline-flex items-center gap-2 shrink-0 self-center">
       <span className={dotCls}>
         {dotContent}
         {status === 'active' && (
-          <span className="absolute inset-[-5px] rounded-full border-2 border-[var(--accent-primary)] opacity-0"
+          <span className="absolute inset-[-4px] rounded-full border-2 border-[var(--accent-primary)] opacity-0 pointer-events-none"
             style={{ animation: 'atm-ripple 1.1s ease-out 1 forwards' }} />
         )}
       </span>
@@ -346,7 +347,7 @@ function JourneyStep({ label, num, status, isLater }: { label: string; num: numb
 
 function JourneyLine({ filled, dashed }: { filled?: boolean; dashed?: boolean }) {
   return (
-    <span className={`flex-1 h-0.5 min-w-[14px] max-w-[72px] rounded-sm relative overflow-hidden mx-2 ${dashed ? 'border-t-2 border-dashed border-[var(--border-default)] bg-transparent h-0' : 'bg-[var(--border-default)]'}`}>
+    <span className={`flex-1 min-w-[14px] max-w-[72px] mx-2 self-center shrink-0 ${dashed ? 'border-t-2 border-dashed border-[var(--border-default)] h-0' : 'h-0.5 rounded-sm bg-[var(--border-default)] overflow-hidden relative'}`}>
       {!dashed && (
         <span className="absolute inset-0 rounded-sm transition-transform duration-500 origin-left"
           style={{ background: 'linear-gradient(90deg, var(--accent-primary), #818cf8)', transform: filled ? 'scaleX(1)' : 'scaleX(0)' }} />
@@ -556,8 +557,8 @@ export default function AddInventoryModal({
       ];
 
   const laterSteps = mode === 'asset'
-    ? [{ label: 'Verify ownership' }, { label: 'First scan' }, { label: 'Fix by risk' }]
-    : [{ label: 'Add assets' }, { label: 'Verify domain' }, { label: 'One score' }];
+    ? [{ label: done ? 'Next steps' : 'Verify ownership' }, { label: 'First scan' }, { label: 'Fix by risk' }]
+    : [{ label: done ? 'Next steps' : 'Add assets' }, { label: 'Verify domain' }, { label: 'One score' }];
 
   const progressPct = done ? 100 : !addrOk ? 0 : 66;
 
@@ -591,6 +592,36 @@ export default function AddInventoryModal({
         @keyframes atm-spin { to { transform: rotate(360deg); } }
         @keyframes atm-arc { to { stroke-dashoffset: 0; } }
         .atm-shake { animation: atm-shake 0.32s ease; }
+        @keyframes pay-ripple {
+          0% { transform: scale(0.8); opacity: 0.85; }
+          60% { opacity: 0.35; }
+          100% { transform: scale(1.6); opacity: 0; }
+        }
+        @keyframes pay-pop {
+          0% { transform: scale(0); opacity: 0; }
+          55% { transform: scale(1.12); opacity: 1; }
+          75% { transform: scale(0.96); }
+          90% { transform: scale(1.02); }
+          100% { transform: scale(1); }
+        }
+        @keyframes pay-circle-draw {
+          0% { stroke-dashoffset: 100; }
+          100% { stroke-dashoffset: 0; }
+        }
+        @keyframes pay-check-draw {
+          0% { stroke-dashoffset: 100; }
+          100% { stroke-dashoffset: 0; }
+        }
+        @keyframes pay-glow {
+          0% { filter: drop-shadow(0 0 0 rgba(22, 163, 74, 0)); }
+          50% { filter: drop-shadow(0 4px 14px rgba(22, 163, 74, 0.38)); }
+          100% { filter: drop-shadow(0 2px 8px rgba(22, 163, 74, 0.22)); }
+        }
+        @keyframes pay-spark {
+          0% { transform: translate(0, 0) scale(0); opacity: 0; }
+          30% { opacity: 1; }
+          100% { transform: translate(var(--tx), var(--ty)) scale(1); opacity: 0; }
+        }
       `}</style>
 
       {/* Scrim */}
@@ -619,12 +650,12 @@ export default function AddInventoryModal({
           }}
         >
           {/* ── Header ──────────────────────────────────────────────────── */}
-          <header className="flex-shrink-0 overflow-hidden" style={{ background: 'linear-gradient(180deg,#f6f6ff 0%,#fff 100%)' }}>
+          <header className="flex-shrink-0" style={{ background: 'linear-gradient(180deg,#f6f6ff 0%,#fff 100%)' }}>
             <div className="flex items-center gap-4 px-6 pt-5 pb-3">
               {/* Brand mark */}
               <span className="w-11 h-11 rounded-[13px] flex items-center justify-center flex-shrink-0 text-white"
                 style={{ background: 'linear-gradient(135deg,#6366f1,#4338ca)', boxShadow: '0 6px 16px -6px rgba(79,70,229,.7)' }}>
-                <Shield size={20} fill="white" />
+                <Target size={20} />
               </span>
 
               {/* Title */}
@@ -669,7 +700,7 @@ export default function AddInventoryModal({
             </div>
 
             {/* Journey strip */}
-            <div className="relative flex items-center px-6 pb-4 gap-0 overflow-x-auto scrollbar-none" style={{ borderBottom: '1px solid var(--border-default)' }}>
+            <div className="relative flex items-center px-6 py-3.5 gap-0 overflow-x-auto scrollbar-none min-h-[52px]" style={{ borderBottom: '1px solid var(--border-default)' }}>
               {/* Progress line along the bottom */}
               <span className="absolute left-0 bottom-0 h-0.5 rounded-r-sm transition-[width] duration-700 [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)]"
                 style={{ width: `${progressPct}%`, background: 'linear-gradient(90deg,var(--accent-primary),#818cf8)' }} />
@@ -679,11 +710,10 @@ export default function AddInventoryModal({
                   {i < steps.length - 1 && <JourneyLine filled={s.status === 'done'} />}
                 </React.Fragment>
               ))}
-              <span className="text-[11.5px] font-semibold uppercase tracking-widest text-[var(--text-muted)] opacity-70 mx-3 flex-shrink-0 hidden sm:inline">then</span>
-              <span className="hidden sm:inline"><JourneyLine dashed /></span>
+              <span className="text-[11.5px] font-semibold uppercase tracking-widest text-[var(--text-muted)] opacity-70 mx-2.5 shrink-0 hidden sm:inline self-center leading-none">then</span>
               {laterSteps.map((s, i) => (
                 <React.Fragment key={i}>
-                  <JourneyStep label={s.label} num={steps.length + i + 1} status={done && i === 0 ? 'active' : 'later'} isLater />
+                  <JourneyStep label={s.label} num={steps.length + i + 1} status={done && i === 0 ? 'active' : 'later'} isLater={!done || i > 0} />
                   {i < laterSteps.length - 1 && <span className="hidden sm:inline"><JourneyLine dashed /></span>}
                 </React.Fragment>
               ))}
@@ -696,7 +726,7 @@ export default function AddInventoryModal({
 
             {/* Success screen */}
             {done && createdTarget && (
-              <SuccessScreen target={createdTarget} mode={mode} gName={gName} reduced={reduced} />
+              <SuccessScreen target={createdTarget} mode={mode} gName={gName} reduced={reduced} onClose={onClose} />
             )}
 
             {/* Left column - form */}
@@ -811,16 +841,26 @@ export default function AddInventoryModal({
               </div>
             ) : done ? (
               /* Done footer */
-              <div className="flex gap-3 ml-auto">
-                <button type="button" onClick={() => { const m = mode; switchMode(m); setDone(false); setCreatedTarget(null); setAHost(''); setGHost(''); setATags([]); setALabel(''); setGName(''); setAGroupId(preselectedGroup?.id ?? ''); setTagInput(''); setError(''); setFieldErrors({}); }}
-                  className="h-11 px-4 rounded-xl border border-[var(--border-default)] bg-white text-[var(--text-secondary)] text-sm font-semibold cursor-pointer hover:bg-[var(--bg-elevated)] inline-flex items-center gap-2">
-                  <Plus size={15} />{mode === 'asset' ? 'Add another target' : 'Create another project'}
+              <div className="flex items-center justify-between w-full">
+                <button
+                  type="button"
+                  onClick={() => setDone(false)}
+                  className="h-11 px-4 rounded-xl border border-[var(--border-default)] bg-white text-[var(--text-secondary)] text-sm font-semibold cursor-pointer hover:bg-[var(--bg-elevated)] inline-flex items-center gap-2"
+                >
+                  <ArrowLeft size={15} />
+                  Back
                 </button>
-                <button type="button" onClick={onClose}
-                  className="h-11 px-5 rounded-xl text-sm font-bold text-white cursor-pointer"
-                  style={{ background: 'var(--accent-primary)' }}>
-                  Done
-                </button>
+                <div className="flex gap-3">
+                  <button type="button" onClick={() => { const m = mode; switchMode(m); setDone(false); setCreatedTarget(null); setAHost(''); setGHost(''); setATags([]); setALabel(''); setGName(''); setAGroupId(preselectedGroup?.id ?? ''); setTagInput(''); setError(''); setFieldErrors({}); }}
+                    className="h-11 px-4 rounded-xl border border-[var(--border-default)] bg-white text-[var(--text-secondary)] text-sm font-semibold cursor-pointer hover:bg-[var(--bg-elevated)] inline-flex items-center gap-2">
+                    <Plus size={15} />{mode === 'asset' ? 'Add another target' : 'Create another project'}
+                  </button>
+                  <button type="button" onClick={onClose}
+                    className="h-11 px-5 rounded-xl text-sm font-bold text-white cursor-pointer"
+                    style={{ background: 'var(--accent-primary)' }}>
+                    Done
+                  </button>
+                </div>
               </div>
             ) : (
               /* Normal footer */
@@ -1248,37 +1288,146 @@ function SumRow({ k, v, dim }: { k: string; v: string; dim: boolean }) {
 
 // ─── Success screen ───────────────────────────────────────────────────────────
 
-function SuccessScreen({ target, mode, gName, reduced }: { target: ApiTarget; mode: Mode; gName: string; reduced: boolean }) {
+function SuccessScreen({
+  target,
+  mode,
+  gName,
+  reduced,
+  onClose,
+}: {
+  target: ApiTarget;
+  mode: Mode;
+  gName: string;
+  reduced: boolean;
+  onClose: () => void;
+}) {
   const isGroup = mode === 'group';
   const displayName = isGroup ? (gName.trim() || target.name || target.host) : target.host;
+  const toast = useToast();
+  const [scanLoading, setScanLoading] = useState(false);
+  const [scanStarted, setScanStarted] = useState(false);
 
-  const actions = isGroup
-    ? [
-        { icon: <Plus size={18} />, label: 'Add assets', desc: 'Add subdomains, server IPs and ranges to this project.', href: `/dashboard/targets/${target.id}`, rec: true },
-        { icon: <Shield size={18} />, label: 'Verify the main domain', desc: "Unlocks deep scans for the project's assets.", href: `/dashboard/targets/${target.id}`, rec: false },
-        { icon: <ArrowSquareOut size={18} />, label: 'Open project', desc: 'See the combined score and reports.', href: `/dashboard/targets/${target.id}`, rec: false },
-      ]
-    : [
-        { icon: <Shield size={18} />, label: 'Verify ownership', desc: "Prove it's yours with a DNS or file check. Unlocks deep scans and AI Pentest.", href: `/dashboard/targets/${target.id}`, rec: true },
-        { icon: <RocketLaunch size={18} />, label: 'Run a quick scan', desc: 'See exposed services and easy fixes in minutes.', href: `/dashboard/scans/new?target=${encodeURIComponent(target.host)}&target_id=${encodeURIComponent(target.id)}`, rec: false },
-        { icon: <ArrowSquareOut size={18} />, label: 'Open target', desc: 'See its overview, findings and settings.', href: `/dashboard/targets/${target.id}`, rec: false },
-      ];
+  const handleSurfaceScan = async () => {
+    if (scanLoading || scanStarted) return;
+    setScanLoading(true);
+    try {
+      await ptkClient.post(`/api/v2/targets/${target.id}/scan`, { preset: 'quick' });
+      setScanStarted(true);
+      toast.success(`Surface scan started for ${target.host}`);
+    } catch (err) {
+      const msg = extractApiError(err, 'Failed to trigger surface scan.');
+      toast.error(msg);
+    } finally {
+      setScanLoading(false);
+    }
+  };
 
   return (
-    <div className="flex flex-col gap-5 w-full max-w-2xl mx-auto py-4">
+    <div className="flex flex-col gap-6 w-full max-w-2xl mx-auto py-4">
       {/* Success heading */}
       <div className="grid gap-4 items-center" style={{ gridTemplateColumns: '64px 1fr' }}>
-        {/* Animated checkmark */}
-        <div className="relative w-16 h-16 flex-shrink-0">
-          <svg viewBox="0 0 88 88" width={64} height={64} aria-hidden>
-            <circle cx={44} cy={44} r={40} fill="none" stroke="var(--ok-line,#bfe6cd)" strokeWidth={4} />
-            <circle cx={44} cy={44} r={40} fill="none" stroke="var(--ok,#15803d)" strokeWidth={4}
-              strokeLinecap="round" strokeDasharray="1" strokeDashoffset="1"
-              style={{ transform: 'rotate(-90deg)', transformOrigin: 'center', animation: reduced ? undefined : 'atm-arc 0.7s cubic-bezier(0.4,0,0.2,1) 0.1s forwards' }} />
-            <path d="M28 45 l11 11 l21 -23" fill="none" stroke="var(--ok,#15803d)" strokeWidth={5}
-              strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1" strokeDashoffset="1"
-              style={{ animation: reduced ? undefined : 'atm-arc 0.45s ease 0.65s forwards' }} />
-          </svg>
+        {/* Animated phone payment success checkmark */}
+        <div className="relative w-16 h-16 flex-shrink-0 flex items-center justify-center">
+          {/* Expanding ripple ring 1 */}
+          <span
+            className="absolute inset-0 rounded-full border-2 border-[#16a34a]/30 pointer-events-none"
+            style={{
+              animation: reduced ? undefined : 'pay-ripple 1.6s cubic-bezier(0.1, 0.8, 0.3, 1) 0.15s forwards',
+            }}
+          />
+          {/* Expanding ripple ring 2 */}
+          <span
+            className="absolute inset-0 rounded-full border border-[#22c55e]/25 pointer-events-none"
+            style={{
+              animation: reduced ? undefined : 'pay-ripple 1.6s cubic-bezier(0.1, 0.8, 0.3, 1) 0.35s forwards',
+            }}
+          />
+
+          {/* Micro burst sparkles */}
+          {!reduced && [
+            { tx: '22px', ty: '-20px', bg: '#16a34a', size: 5, delay: '0.4s' },
+            { tx: '-22px', ty: '-16px', bg: '#6366f1', size: 4, delay: '0.45s' },
+            { tx: '24px', ty: '14px', bg: '#22c55e', size: 4, delay: '0.42s' },
+            { tx: '-20px', ty: '18px', bg: '#818cf8', size: 5, delay: '0.48s' },
+            { tx: '0px', ty: '-26px', bg: '#22c55e', size: 4, delay: '0.38s' },
+            { tx: '2px', ty: '26px', bg: '#16a34a', size: 4, delay: '0.44s' },
+          ].map((s, idx) => (
+            <span
+              key={idx}
+              className="absolute rounded-full pointer-events-none"
+              style={{
+                width: s.size,
+                height: s.size,
+                backgroundColor: s.bg,
+                ['--tx' as string]: s.tx,
+                ['--ty' as string]: s.ty,
+                animation: `pay-spark 0.75s cubic-bezier(0.16, 1, 0.3, 1) ${s.delay} forwards`,
+              } as React.CSSProperties}
+            />
+          ))}
+
+          {/* Core circular badge with spring pop & glow */}
+          <div
+            className="relative w-16 h-16 rounded-full flex items-center justify-center bg-white"
+            style={{
+              animation: reduced
+                ? undefined
+                : 'pay-pop 0.65s cubic-bezier(0.175, 0.885, 0.32, 1.275) both, pay-glow 0.8s ease-out 0.4s both',
+              boxShadow: '0 4px 16px -2px rgba(22, 163, 74, 0.2)',
+            }}
+          >
+            <svg viewBox="0 0 88 88" width={64} height={64} aria-hidden className="w-full h-full">
+              {/* Background soft tint */}
+              <circle cx={44} cy={44} r={39} fill="rgba(22, 163, 74, 0.05)" />
+              {/* Outer guide track */}
+              <circle
+                cx={44}
+                cy={44}
+                r={39}
+                fill="none"
+                stroke="var(--ok-line, #bfe6cd)"
+                strokeWidth={4}
+                opacity={0.4}
+              />
+              {/* Drawing circle stroke */}
+              <circle
+                cx={44}
+                cy={44}
+                r={39}
+                fill="none"
+                stroke="var(--ok, #15803d)"
+                strokeWidth={4.5}
+                strokeLinecap="round"
+                pathLength={100}
+                strokeDasharray="100"
+                strokeDashoffset={reduced ? 0 : 100}
+                style={{
+                  transform: 'rotate(-90deg)',
+                  transformOrigin: 'center',
+                  animation: reduced
+                    ? undefined
+                    : 'pay-circle-draw 0.55s cubic-bezier(0.4, 0, 0.2, 1) 0.1s forwards',
+                }}
+              />
+              {/* Drawing tickmark stroke */}
+              <path
+                d="M27 45 L39 57 L63 31"
+                fill="none"
+                stroke="var(--ok, #15803d)"
+                strokeWidth={5.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pathLength={100}
+                strokeDasharray="100"
+                strokeDashoffset={reduced ? 0 : 100}
+                style={{
+                  animation: reduced
+                    ? undefined
+                    : 'pay-check-draw 0.42s cubic-bezier(0.34, 1.4, 0.64, 1) 0.38s forwards',
+                }}
+              />
+            </svg>
+          </div>
         </div>
         <div>
           <h3 className="text-[20px] font-black tracking-tight leading-tight text-[var(--text-primary)] m-0">
@@ -1287,32 +1436,96 @@ function SuccessScreen({ target, mode, gName, reduced }: { target: ApiTarget; mo
               : <><code className="font-mono font-bold">{target.host.length > 34 ? target.host.slice(0, 33) + '…' : target.host}</code> is in your inventory</>}
           </h3>
           <p className="text-[var(--text-muted)] m-0 mt-1 text-[13.5px]">
-            {isGroup ? 'Next, add the assets that belong to it.' : 'Next, prove you own it so Pentoolkit can run its deepest checks.'}
+            {isGroup ? 'Next, add the assets that belong to it.' : "Your target has been added successfully. Choose what you'd like to do next."}
           </p>
         </div>
       </div>
 
       {/* Next-step cards */}
-      <div className="flex flex-col gap-2">
-        {actions.map((a, i) => (
-          <Link
-            key={a.label}
-            href={a.href}
-            className={`grid items-center px-4 py-3 rounded-2xl border-[1.5px] transition-[border-color,background] duration-200 no-underline group ${a.rec ? 'bg-[var(--accent-subtle,#eef0ff)] border-[var(--accent-primary)]' : 'bg-white border-[var(--border-default)] hover:border-[var(--accent-primary)]/40 hover:bg-[#fbfbff]'}`}
-            style={{ gridTemplateColumns: '42px 1fr 18px', gap: 12, animation: reduced ? undefined : `atm-tip 0.4s ease both ${i * 80 + 700}ms` }}
-          >
-            <span className={`w-[42px] h-[42px] rounded-xl flex items-center justify-center ${a.rec ? 'bg-[var(--accent-primary)] text-white' : 'bg-[var(--bg-elevated)] text-[var(--accent-primary)]'}`}>
-              {a.icon}
+      <div className="flex flex-col gap-3">
+        {/* 1. Run a Surface Scan (Primary) */}
+        <button
+          type="button"
+          onClick={handleSurfaceScan}
+          disabled={scanLoading || scanStarted}
+          className="relative flex items-center gap-4 p-4 rounded-2xl border-[1.5px] border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-left cursor-pointer transition-all hover:shadow-xs group w-full disabled:cursor-default"
+          style={{ animation: reduced ? undefined : 'atm-tip 0.4s ease both 700ms' }}
+        >
+          <span className="w-11 h-11 rounded-xl flex items-center justify-center bg-[var(--accent-primary)] text-white shrink-0 shadow-xs">
+            <RocketLaunch size={20} className="text-white" />
+          </span>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[14.5px] font-bold text-[var(--text-primary)]">Run a Surface Scan</span>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#6366f1]/15 text-[var(--accent-primary)]">Get started</span>
+            </div>
+            <p className="text-[12.5px] text-[var(--text-secondary)] m-0 mt-0.5 leading-snug">
+              Discover exposed ports, services and potential security weaknesses.
+              <br className="hidden sm:inline" /> No ownership verification needed.
+            </p>
+          </div>
+          {scanLoading ? (
+            <span className="w-5 h-5 rounded-full border-2 border-[var(--accent-primary)] border-t-transparent animate-spin shrink-0 ml-2" />
+          ) : scanStarted ? (
+            <span className="text-xs font-bold text-[#15803d] inline-flex items-center gap-1 shrink-0 ml-2 bg-[#dcfce7] px-2.5 py-1 rounded-full border border-[#86efac]">
+              <Check size={13} strokeWidth={2.5} /> Started
             </span>
-            <span>
-              <b className="block text-[14px] font-semibold text-[var(--text-primary)]">
-                {a.label}{a.rec && <em className="not-italic text-[11px] font-bold text-[var(--accent-primary)] bg-white border border-[var(--accent-primary)]/30 rounded px-1.5 py-0.5 ml-2 align-[1px]">Recommended</em>}
-              </b>
-              <span className="block text-[12.5px] text-[var(--text-muted)]">{a.desc}</span>
-            </span>
-            <ArrowRight size={16} className="text-[var(--text-muted)] group-hover:text-[var(--accent-primary)] transition-colors" />
-          </Link>
-        ))}
+          ) : (
+            <ArrowRight size={18} className="text-[var(--accent-primary)] shrink-0 transition-transform group-hover:translate-x-0.5 ml-2" />
+          )}
+        </button>
+
+        {/* 2. Verify Ownership (Optional) */}
+        <Link
+          href={`/dashboard/targets/${target.id}?tab=access`}
+          onClick={onClose}
+          className="relative flex items-center gap-4 p-4 rounded-2xl border border-[var(--border-default)] bg-white hover:border-[var(--accent-primary)]/40 hover:bg-[#fbfbff] text-left cursor-pointer transition-all hover:shadow-xs group w-full no-underline"
+          style={{ animation: reduced ? undefined : 'atm-tip 0.4s ease both 780ms' }}
+        >
+          <span className="w-11 h-11 rounded-xl flex items-center justify-center bg-[var(--accent-subtle)] text-[var(--accent-primary)] shrink-0">
+            <Shield size={20} />
+          </span>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[14.5px] font-bold text-[var(--text-primary)]">Verify Ownership</span>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#eef2f6] text-[#475569] border border-[#cbd5e1]/40">Optional</span>
+            </div>
+            <p className="text-[12.5px] text-[var(--text-secondary)] m-0 mt-0.5 leading-snug">
+              Verify your domain to unlock AI Pentest and advanced security testing that requires ownership verification.
+            </p>
+          </div>
+          <ArrowRight size={18} className="text-[var(--text-muted)] group-hover:text-[var(--accent-primary)] shrink-0 transition-transform group-hover:translate-x-0.5 ml-2" />
+        </Link>
+
+        {/* 3. Open Target */}
+        <Link
+          href={`/dashboard/targets/${target.id}`}
+          onClick={onClose}
+          className="relative flex items-center gap-4 p-4 rounded-2xl border border-[var(--border-default)] bg-white hover:border-[var(--accent-primary)]/40 hover:bg-[#fbfbff] text-left cursor-pointer transition-all hover:shadow-xs group w-full no-underline"
+          style={{ animation: reduced ? undefined : 'atm-tip 0.4s ease both 860ms' }}
+        >
+          <span className="w-11 h-11 rounded-xl flex items-center justify-center bg-[var(--accent-subtle)] text-[var(--accent-primary)] shrink-0">
+            <ArrowSquareOut size={20} />
+          </span>
+          <div className="flex-1 min-w-0">
+            <span className="text-[14.5px] font-bold text-[var(--text-primary)] block">Open Target</span>
+            <p className="text-[12.5px] text-[var(--text-secondary)] m-0 mt-0.5 leading-snug">
+              View your target overview, scan history, findings and settings.
+            </p>
+          </div>
+          <ArrowRight size={18} className="text-[var(--text-muted)] group-hover:text-[var(--accent-primary)] shrink-0 transition-transform group-hover:translate-x-0.5 ml-2" />
+        </Link>
+
+        {/* Note banner */}
+        <div
+          className="flex items-center gap-2.5 px-4 py-3 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[12.5px] text-[var(--text-secondary)] mt-1"
+          style={{ animation: reduced ? undefined : 'atm-tip 0.4s ease both 940ms' }}
+        >
+          <Info size={16} className="text-[var(--accent-primary)] shrink-0" />
+          <span>
+            <strong className="font-semibold text-[var(--text-primary)]">Note:</strong> Ownership verification is only required for AI Pentest and scans that need verified access.
+          </span>
+        </div>
       </div>
     </div>
   );

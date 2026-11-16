@@ -31,35 +31,52 @@ const MAX_PAGES = 5;
 const inflightClaims = new Map<string, Promise<boolean>>();
 
 async function completedTotal(scope: NudgeScope): Promise<number> {
-  const res =
-    scope.kind === 'global'
-      ? await ptkClient.get('/api/v2/scans', { params: { status: 'completed', limit: 1, offset: 0 } })
-      : await ptkClient.get(`/api/v2/targets/${encodeURIComponent(scope.id)}/scans`, {
-          params: { status: 'completed', limit: 1, offset: 0 },
-        });
-  const d = res.data;
-  const total = d?.meta?.pagination?.total ?? d?.total;
-  return typeof total === 'number' ? total : 0;
+  try {
+    const res =
+      scope.kind === 'global'
+        ? await ptkClient.get('/api/v2/scans', { params: { status: 'completed', limit: 1, offset: 0 } })
+        : await ptkClient.get(`/api/v2/targets/${encodeURIComponent(scope.id)}/scans`, {
+            params: { status: 'completed', limit: 1, offset: 0 },
+          });
+    const d = res.data;
+    const total = d?.meta?.pagination?.total ?? d?.total;
+    if (typeof total === 'number') return total;
+    const list = Array.isArray(d?.data) ? d.data : (d?.items ?? []);
+    return list.length;
+  } catch {
+    return 0;
+  }
 }
 
 async function activeSchedules(scope: NudgeScope): Promise<ScheduledScanV2[]> {
-  if (scope.kind === 'global') {
-    const r = await scheduledScansAPI.list({ is_active: true, limit: 1 });
-    return r.items;
+  try {
+    if (scope.kind === 'global') {
+      const all: ScheduledScanV2[] = [];
+      let page = 0;
+      while (true) {
+        const r = await scheduledScansAPI.list({ is_active: true, limit: PAGE, offset: page * PAGE });
+        all.push(...(r?.items ?? []));
+        if (!r?.has_more || !r?.items?.length) break;
+        page++;
+      }
+      return all;
+    }
+    if (scope.kind === 'target') {
+      // Backend resolves host-name / bulk matches (+ the parent group's, filtered out by the rules).
+      const r = await scheduledScansAPI.list({ is_active: true, target_id: scope.id, limit: PAGE });
+      return r?.items ?? [];
+    }
+    // Group: group-specific schedules AND bulk schedules, so scan the active workspace list.
+    const all: ScheduledScanV2[] = [];
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const r = await scheduledScansAPI.list({ is_active: true, limit: PAGE, offset: page * PAGE });
+      all.push(...(r?.items ?? []));
+      if (!r?.has_more) break;
+    }
+    return all;
+  } catch {
+    return [];
   }
-  if (scope.kind === 'target') {
-    // Backend resolves host-name / bulk matches (+ the parent group's, filtered out by the rules).
-    const r = await scheduledScansAPI.list({ is_active: true, target_id: scope.id, limit: PAGE });
-    return r.items;
-  }
-  // Group: group-specific schedules AND bulk schedules, so scan the active workspace list.
-  const all: ScheduledScanV2[] = [];
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const r = await scheduledScansAPI.list({ is_active: true, limit: PAGE, offset: page * PAGE });
-    all.push(...r.items);
-    if (!r.has_more) break;
-  }
-  return all;
 }
 
 function claim(scope: NudgeScope, key: string): Promise<boolean> {
@@ -72,21 +89,41 @@ function claim(scope: NudgeScope, key: string): Promise<boolean> {
   return p;
 }
 
+const STORAGE_KEY_PREFIX = 'ptk_schedule_nudge_seen:';
+
+function isNudgeSeen(key: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return localStorage.getItem(`${STORAGE_KEY_PREFIX}${key}`) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function markNudgeSeen(key: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(`${STORAGE_KEY_PREFIX}${key}`, 'true');
+  } catch {}
+}
+
 interface Options {
   /** Set false until the scope's data (e.g. child hosts, verification) has loaded. */
   enabled?: boolean;
   /** Individual targets must be ownership-verified; unverified ones never animate. */
   requireVerified?: boolean;
   isVerified?: boolean;
+  /** Known scan count from parent page to trigger immediately without extra request */
+  completedCount?: number;
   /** Change this to re-check immediately (e.g. when the page already learned a scan finished). */
   refreshKey?: string | number;
   workspaceId?: string;
 }
 
-/** Returns true for ~3.6s, once per user+scope, when the Add Schedule button should pulse. */
+/** Returns true for the highlight period, once per user+scope, when the Add Schedule button should pulse. */
 export function useScheduleNudge(scope: NudgeScope, opts: Options = {}): boolean {
-  const { enabled = true, requireVerified = false, isVerified = true, refreshKey, workspaceId } = opts;
-  const { isEntitled, isLoading: entLoading } = useEntitlement('scheduled_scans');
+  const { enabled = true, requireVerified = false, isVerified = true, completedCount, refreshKey, workspaceId } = opts;
+  const { isEntitled } = useEntitlement('scheduled_scans');
   const reduceMotion = useReducedMotion();
   const [pulse, setPulse] = useState(false);
 
@@ -96,31 +133,47 @@ export function useScheduleNudge(scope: NudgeScope, opts: Options = {}): boolean
   const doneRef = useRef<string | null>(null); // scope key whose outcome is final for this mount
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const eligible = enabled && isEntitled && !entLoading && !reduceMotion && (!requireVerified || isVerified);
+  // Eligible when enabled, entitled to scheduled_scans, not reduced motion, and verified (if required)
+  const eligible = enabled && isEntitled && !reduceMotion && (!requireVerified || isVerified);
 
   const evaluate = useCallback(async (): Promise<'wait' | 'final'> => {
     const sc = scopeRef.current;
     if (sc.kind === 'group' && sc.childHosts.length === 0) return 'final'; // nothing schedulable
+
+    // Do not repeat if already saved in localStorage
+    if (isNudgeSeen(key)) return 'final';
+
     try {
-      if ((await completedTotal(sc)) < NUDGE_MIN_COMPLETED_SCANS) return 'wait';
-      if (hasBlockingSchedule(sc, await activeSchedules(sc))) return 'final';
-      if (await claim(sc, key)) {
-        setPulse(true);
-        timerRef.current = setTimeout(() => setPulse(false), NUDGE_ANIMATION_MS);
+      let count = typeof completedCount === 'number' ? completedCount : 0;
+      if (count < NUDGE_MIN_COMPLETED_SCANS) {
+        const apiTotal = await completedTotal(sc);
+        count = Math.max(count, apiTotal);
       }
+      if (count < NUDGE_MIN_COMPLETED_SCANS) return 'wait';
+      if (hasBlockingSchedule(sc, await activeSchedules(sc))) return 'final';
+
+      // Save animation state in localStorage so it never repeats on refresh, revisit or re-render
+      markNudgeSeen(key);
+
+      // Attempt backend claim in the background (fire-and-forget)
+      void claim(sc, key).catch(() => {});
+
+      // Blink ONCE for approximately 3–4 seconds (~3600ms), then stop completely
+      setPulse(true);
+      timerRef.current = setTimeout(() => setPulse(false), NUDGE_ANIMATION_MS);
     } catch {
       // Unauthorized / forbidden / rate-limited / offline: no animation, never surface an error.
     }
     return 'final';
-  }, [key]);
+  }, [key, completedCount]);
 
   useEffect(() => {
-    if (!eligible || doneRef.current === key) return;
+    if (!eligible || doneRef.current === key || isNudgeSeen(key)) return;
     let cancelled = false;
     let poll: ReturnType<typeof setTimeout> | null = null;
 
     const run = async () => {
-      if (cancelled || doneRef.current === key) return;
+      if (cancelled || doneRef.current === key || isNudgeSeen(key)) return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
         poll = setTimeout(run, POLL_MS);
         return;

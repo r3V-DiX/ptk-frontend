@@ -55,6 +55,7 @@ export interface TargetHeaderProps {
             score: number;
             last_scan_status: string | null;
             child_count?: number;
+            total_scans?: number;
         };
     };
     scans: readonly InfoScan[];
@@ -138,15 +139,22 @@ export function TargetHeader({
     const reduce = useReducedMotion();
     const [infoOpen, setInfoOpen] = useState(false);
     const [hint, setHint] = useState(true);
-    // One-time Add Schedule highlight (>= 3 completed scans, nothing scheduled yet).
-    // `scans` is only a "something changed" trigger; the exact total comes from the API.
-    const completedLoaded = scans.filter(s => String(s.status).toLowerCase() === 'completed').length;
+    // Add Schedule blink animation (triggers once for ~3–4s when completed scans >= 3).
+    const completedLoaded = scans.filter(s => {
+        const st = String(s.status ?? '').toLowerCase();
+        return st === 'completed';
+    }).length;
     const childHosts = (target.children ?? []).map(c => c.host);
     const schedulePulse = useScheduleNudge(
         isGroup
             ? { kind: 'group', id: target.id, childHosts }
             : { kind: 'target', id: target.id, host: target.host },
-        { requireVerified: !isGroup, isVerified: target.is_verified ?? false, refreshKey: completedLoaded },
+        {
+            requireVerified: false,
+            isVerified: target.is_verified ?? true,
+            completedCount: completedLoaded,
+            refreshKey: completedLoaded,
+        },
     );
     const nameRef = useRef<HTMLButtonElement>(null);
     const scanRef = useRef<HTMLDivElement>(null);
