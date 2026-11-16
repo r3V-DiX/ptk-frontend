@@ -82,12 +82,10 @@ const STATIC_FILE_REGEX = /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff|woff2|
 
   // ── Check session cookie ──────────────────────────────────────────────────
 
-  // ptk_session (PTK-005) is the HttpOnly session cookie issued by Auth V2.
+  // ptk_session (VULN-05) is the HttpOnly session cookie issued by Auth V2 backend.
   // r_suite_session is the legacy session cookie.
-  // ptk_v2_auth is a client-side PRESENCE marker written by sessionStore.
   const sessionCookie = request.cookies.get('ptk_session') || request.cookies.get('r_suite_session');
-  const v2PresenceCookie = request.cookies.get('ptk_v2_auth');
-  const hasSession = !!sessionCookie || !!v2PresenceCookie;
+  const hasSession = Boolean(sessionCookie && sessionCookie.value);
 
   // ── Callback — always allow ───────────────────────────────────────────────
 

@@ -30,14 +30,11 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
 
   useEffect(() => {
-    // Register token provider so reconnect attempts always get the latest valid token
-    wsClient.setTokenProvider(() => auth.sessionToken || sessionStore.getBearerToken());
-
-    const token = auth.sessionToken || sessionStore.getBearerToken();
     const orgId = auth.activeOrgId || orgStore.getOrgId() || undefined;
 
     if (auth.isAuthenticated) {
-      wsClient.connect(token || undefined, orgId);
+      // VULN-05: Authenticate via browser HttpOnly cookie during HTTP 101 Upgrade
+      wsClient.connect(undefined, orgId);
     } else if (!auth.isLoading && !auth.isAuthenticated) {
       wsClient.disconnect();
     }
@@ -53,7 +50,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
     return () => {
       unsubState();
     };
-  }, [auth.isAuthenticated, auth.sessionToken, auth.activeOrgId, auth.isLoading]);
+  }, [auth.isAuthenticated, auth.activeOrgId, auth.isLoading]);
 
   const subscribe = useCallback(
     (channel: string, handler: (data: any) => void) => {

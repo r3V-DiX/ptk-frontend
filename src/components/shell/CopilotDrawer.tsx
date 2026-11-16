@@ -404,9 +404,8 @@ export function CopilotDrawer() {
     try {
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
       };
-      const token = sessionStore.getBearerToken();
-      if (token) headers['Authorization'] = `Bearer ${token}`;
       const orgId = sessionStore.getActiveOrgId() || orgStore.getOrgId();
       if (orgId && orgId !== 'personal') headers['X-Org-ID'] = orgId;
       else headers['X-Org-ID'] = 'personal';

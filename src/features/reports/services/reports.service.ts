@@ -100,21 +100,17 @@ export function streamReportProgress(
 ): void {
   const url = API_ENDPOINTS.REPORTS_V2.PROGRESS(scanId);
 
-  Promise.all([
-    import('@/lib/store/sessionStore'),
-    import('@/lib/store/orgStore'),
-  ]).then(([{ sessionStore }, { orgStore }]) => {
-    const token = sessionStore.getBearerToken() ?? null;
+  import('@/lib/store/orgStore').then(({ orgStore }) => {
     const headers: Record<string, string> = {
       Accept: 'text/event-stream',
       'Cache-Control': 'no-cache',
+      'X-Requested-With': 'XMLHttpRequest',
     };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
 
     const orgId = orgStore.getOrgId() ?? null;
     if (orgId) headers['X-Org-ID'] = orgId;
 
-    fetch(url, { method: 'GET', headers, signal })
+    fetch(url, { method: 'GET', headers, credentials: 'include', signal })
       .then(async (res) => {
         if (!res.ok || !res.body) {
           callbacks.onError(`Report progress stream unavailable (HTTP ${res.status})`);

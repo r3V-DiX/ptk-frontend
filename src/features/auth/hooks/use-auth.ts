@@ -98,7 +98,7 @@ export function useAuth(): UseAuthReturn {
     const [sessionIds, setSessionIds] = useState(() => ({
         identityId: sessionStore.getIdentityId(),
         sessionId: sessionStore.getSessionId(),
-        bearerToken: sessionStore.getBearerToken(),
+        bearerToken: null,
         activeOrgId: sessionStore.getActiveOrgId(),
         activeWorkspaceId: sessionStore.getActiveWorkspaceId(),
     }));
@@ -123,7 +123,7 @@ export function useAuth(): UseAuthReturn {
         setSessionIds({
             identityId: sessionStore.getIdentityId(),
             sessionId: sessionStore.getSessionId(),
-            bearerToken: sessionStore.getBearerToken(),
+            bearerToken: null,
             activeOrgId: sessionStore.getActiveOrgId(),
             activeWorkspaceId: sessionStore.getActiveWorkspaceId(),
         });
@@ -310,7 +310,6 @@ export function useAuth(): UseAuthReturn {
             sessionStore.applySession({
                 identity_id: completed.identity_id,
                 session_id: completed.session_id,
-                bearer_token: completed.access_token,
                 active_org_id: completed.active_org_id ?? null,
                 active_workspace_id: completed.active_workspace_id ?? null,
                 remember_me: rememberMe,
@@ -381,7 +380,6 @@ export function useAuth(): UseAuthReturn {
             sessionStore.applySession({
                 identity_id: completed.identity_id,
                 session_id: completed.session_id,
-                bearer_token: completed.access_token,
                 active_org_id: completed.organization_id ?? null,
                 active_workspace_id: completed.workspace_id ?? null,
                 remember_me: false,
@@ -527,7 +525,8 @@ export function useAuth(): UseAuthReturn {
         activeOrgId: sessionIds.activeOrgId,
         activeWorkspaceId: sessionIds.activeWorkspaceId,
         hasV2Session: Boolean(sessionIds.identityId && sessionIds.sessionId),
-        sessionToken: sessionIds.bearerToken || sessionStore.getBearerToken(),
+        /** @deprecated VULN-05: Authenticated via HttpOnly cookies (ptk_session). Always null. */
+        sessionToken: null,
         switchOrganization,
         switchWorkspace,
         error,

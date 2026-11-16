@@ -163,14 +163,22 @@ describe('PTK-005: Session Token Client-Side Storage Remediation Suite', () => {
     assert.equal(shouldRedirect, false, 'User must not be redirected when authenticated via HttpOnly cookie');
   });
 
-  it('5. Middleware accepts ptk_session HttpOnly cookie for route protection', () => {
+  it('5. Middleware accepts ptk_session HttpOnly cookie for route protection without dummy presence cookie', () => {
     const cookies = new Map();
     cookies.set('ptk_session', 'httponly_token_cookie_val');
 
+    // VULN-05: Only inspect real HttpOnly session cookies
     const sessionCookie = cookies.get('ptk_session') || cookies.get('r_suite_session');
-    const v2PresenceCookie = cookies.get('ptk_v2_auth');
-    const hasSession = !!sessionCookie || !!v2PresenceCookie;
+    const hasSession = Boolean(sessionCookie);
 
     assert.equal(hasSession, true, 'Middleware must recognize ptk_session as valid session');
+  });
+
+  it('6. Unauthenticated requests without session cookie are rejected by middleware', () => {
+    const cookies = new Map();
+    const sessionCookie = cookies.get('ptk_session') || cookies.get('r_suite_session');
+    const hasSession = Boolean(sessionCookie);
+
+    assert.equal(hasSession, false, 'Middleware must not allow requests without session cookie');
   });
 });

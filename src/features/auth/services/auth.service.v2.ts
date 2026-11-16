@@ -9,17 +9,15 @@
  *
  * Transport: methods use ptkClient, whose response interceptor auto-unwraps the
  * standard ApiResponse envelope, so `res.data` is the payload type directly.
- * The request interceptor injects the V2 bearer token on every `/api/v2` call
- * (from sessionStore.getBearerToken()) and skips X-Org-ID for all `/api/v2`
- * paths — V2 is identity-scoped, not header-scoped.
+ * Web client session authentication is carried via HttpOnly cookies (ptk_session)
+ * with credentials: true. X-Org-ID is skipped for all `/api/v2/auth` paths.
  *
- * FI-A3.1 note: the two backend gaps this file used to document are CLOSED.
+ * Security Architecture (VULN-05):
+ *   - Completion routes (login/register/complete + OAuth) issue HttpOnly session
+ *     cookies. No raw bearer tokens are stored or sent by browser requests.
  *   - GET /auth/session and GET /auth/features authenticate via
- *     `get_authenticated_context` (identity resolved from the session token),
- *     so they no longer crash — the backend security story landed.
- *   - The completion routes (login/register/complete + OAuth) now return a real
- *     `access_token`, which the callers thread into sessionStore as
- *     bearer_token via applySession().
+ *     `get_authenticated_context`, resolving the identity directly from the
+ *     HttpOnly cookie (or Bearer header for programmatic CLI/API callers).
  */
 
 import { ptkClient } from '@/lib/api/client';

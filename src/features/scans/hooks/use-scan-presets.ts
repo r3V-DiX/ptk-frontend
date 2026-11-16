@@ -66,12 +66,12 @@ export const FALLBACK_PRESETS: EnrichedPreset[] = [
   {
     id: 'recon',
     label: 'Reconnaissance',
-    description: 'Discover subdomains, DNS records, and attack surface.',
-    tools: ['subfinder', 'dns', 'httpx', 'whatweb', 'headers', 'takeover', 'js_hunter'],
-    estimated_minutes: 8,
-    tool_category: 'medium',
-    best_for: 'Mapping unknown scope and subdomain exposure',
-    max_targets: 100,
+    description: 'Comprehensive attack surface mapping: reachability probe, WAF perimeter defense, technology stack fingerprinting, security headers audit, DNS infrastructure mapping, subdomain takeover detection, and passive subdomain enumeration.',
+    tools: ['httpx', 'waf', 'headers', 'whatweb', 'dns', 'takeover', 'subfinder'],
+    estimated_minutes: 1,
+    tool_category: 'fast',
+    best_for: 'New targets, mapping perimeter technologies and attack surface quickly',
+    max_targets: 200,
   },
   {
     id: 'network',
