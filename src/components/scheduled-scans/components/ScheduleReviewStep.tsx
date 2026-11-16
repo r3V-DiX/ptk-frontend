@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Target, Clock, Wrench, Bell, CheckCircle2, Mail, ShieldCheck } from 'lucide-react';
+import { Target, Clock, Wrench, Bell, CheckCircle2, Mail, ShieldCheck, ShieldAlert, FileText, Filter, VolumeX } from 'lucide-react';
 import { getToolDisplayName } from '@/lib/config/tools';
 import type { RecoveryAction } from '@/lib/utils/api-error';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
@@ -23,6 +23,14 @@ interface Props {
   setNotifyComplete: (v: boolean) => void;
   notifyFail: boolean;
   setNotifyFail: (v: boolean) => void;
+  alertOnCriticalPorts?: boolean;
+  setAlertOnCriticalPorts?: (v: boolean) => void;
+  minAlertSeverity?: string | null;
+  setMinAlertSeverity?: (v: string | null) => void;
+  suppressCleanScans?: boolean;
+  setSuppressCleanScans?: (v: boolean) => void;
+  attachPdfReport?: boolean;
+  setAttachPdfReport?: (v: boolean) => void;
   submitError: string | null;
   submitErrorAction?: RecoveryAction | null;
   isEdit: boolean;
@@ -43,6 +51,14 @@ export default function ScheduleReviewStep({
   setNotifyComplete,
   notifyFail,
   setNotifyFail,
+  alertOnCriticalPorts = true,
+  setAlertOnCriticalPorts,
+  minAlertSeverity = 'all',
+  setMinAlertSeverity,
+  suppressCleanScans = false,
+  setSuppressCleanScans,
+  attachPdfReport = true,
+  setAttachPdfReport,
   submitError,
   submitErrorAction,
   isEdit,
@@ -152,6 +168,165 @@ export default function ScheduleReviewStep({
           </div>
         )}
 
+        {/* ── Smart Monitoring & Alert Controls ──────────────────────── */}
+        <div className="space-y-3 pt-3 border-t border-[var(--border-subtle)]">
+          <div>
+            <label className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 mb-1">
+              <ShieldAlert size={14} className="text-rose-500" />
+              <span>Smart Monitoring &amp; Alert Controls</span>
+            </label>
+            <p className="text-xs text-[var(--text-muted)] m-0">
+              Enterprise triage rules: prioritize dangerous exposures and prevent routine alert fatigue.
+            </p>
+          </div>
+
+          <div className="space-y-2.5">
+            {/* Critical Ports Immediate Alert */}
+            {setAlertOnCriticalPorts && (
+              <label
+                htmlFor="alert-critical-ports"
+                className={cn(
+                  'flex items-start justify-between gap-4 p-4 rounded-xl border transition-all cursor-pointer select-none',
+                  alertOnCriticalPorts
+                    ? 'border-rose-500/40 bg-rose-500/5'
+                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)]'
+                )}
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] block">
+                      Critical Port Exposure Escalation
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/10 text-rose-500 border border-rose-500/20">
+                      Zero-Tolerance
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--text-muted)] m-0 leading-normal">
+                    Triggers immediate high-priority alerts whenever dangerous perimeter services (SSH 22, RDP 3389, SMB 445, Redis 6379, MySQL 3306, MongoDB 27017, Docker API 2375, K8s) are found exposed, overriding routine filters.
+                  </p>
+                </div>
+                <input
+                  id="alert-critical-ports"
+                  type="checkbox"
+                  checked={alertOnCriticalPorts}
+                  onChange={(e) => setAlertOnCriticalPorts(e.target.checked)}
+                  className="size-4 rounded border-[var(--border-strong)] text-rose-600 focus:ring-rose-500 shrink-0 mt-0.5 cursor-pointer"
+                />
+              </label>
+            )}
+
+            {/* Minimum Severity Filter */}
+            {setMinAlertSeverity && (
+              <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <Filter size={14} className="text-indigo-500" />
+                    <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                      Minimum Finding Severity Filter
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                    Notification threshold
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--text-muted)] m-0">
+                  Only notify when discovered vulnerabilities meet or exceed this risk level (critical port exposures always alert).
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 pt-1">
+                  {[
+                    { key: 'all', label: 'All Findings', badge: 'Normal' },
+                    { key: 'low', label: 'Low & Above', badge: 'Low+' },
+                    { key: 'medium', label: 'Medium+', badge: 'Med+' },
+                    { key: 'high', label: 'High & Above', badge: 'High+' },
+                    { key: 'critical', label: 'Critical Only', badge: 'Crit' },
+                  ].map((lvl) => (
+                    <button
+                      key={lvl.key}
+                      type="button"
+                      onClick={() => setMinAlertSeverity(lvl.key === 'all' ? null : lvl.key)}
+                      className={cn(
+                        'px-2.5 py-2 rounded-lg text-xs font-semibold transition border text-center cursor-pointer',
+                        (minAlertSeverity === lvl.key || (!minAlertSeverity && lvl.key === 'all'))
+                          ? 'border-indigo-500 bg-indigo-500/10 text-indigo-500 font-bold shadow-2xs'
+                          : 'border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
+                      )}
+                    >
+                      {lvl.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Noise Reduction - Clean Scan Suppression */}
+            {setSuppressCleanScans && (
+              <label
+                htmlFor="suppress-clean-scans"
+                className={cn(
+                  'flex items-start justify-between gap-4 p-4 rounded-xl border transition-all cursor-pointer select-none',
+                  suppressCleanScans
+                    ? 'border-indigo-500/40 bg-indigo-500/5'
+                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)]'
+                )}
+              >
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <VolumeX size={14} className="text-indigo-400" />
+                    <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] block">
+                      Mute Routine Clean Scans (Zero Findings &amp; No Open Critical Ports)
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--text-muted)] m-0 leading-normal">
+                    Eliminates inbox clutter during continuous monitoring by suppressing routine success emails when everything is clean.
+                  </p>
+                </div>
+                <input
+                  id="suppress-clean-scans"
+                  type="checkbox"
+                  checked={suppressCleanScans}
+                  onChange={(e) => setSuppressCleanScans(e.target.checked)}
+                  className="size-4 rounded border-[var(--border-strong)] text-indigo-600 focus:ring-indigo-500 shrink-0 mt-0.5 cursor-pointer"
+                />
+              </label>
+            )}
+
+            {/* PDF Report Deliverable */}
+            {setAttachPdfReport && (
+              <label
+                htmlFor="attach-pdf-report"
+                className={cn(
+                  'flex items-start justify-between gap-4 p-4 rounded-xl border transition-all cursor-pointer select-none',
+                  attachPdfReport
+                    ? 'border-emerald-500/40 bg-emerald-500/5'
+                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)]'
+                )}
+              >
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <FileText size={14} className="text-emerald-500" />
+                    <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] block">
+                      Attach Sealed PDF Deliverable Report
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                      Audit-Ready
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--text-muted)] m-0 leading-normal">
+                    Attaches the tamper-evident PDF assessment report (<code className="font-mono text-[11px]">pentoolkit-report-*.pdf</code>) directly to the completion notification email.
+                  </p>
+                </div>
+                <input
+                  id="attach-pdf-report"
+                  type="checkbox"
+                  checked={attachPdfReport}
+                  onChange={(e) => setAttachPdfReport(e.target.checked)}
+                  className="size-4 rounded border-[var(--border-strong)] text-emerald-600 focus:ring-emerald-500 shrink-0 mt-0.5 cursor-pointer"
+                />
+              </label>
+            )}
+          </div>
+        </div>
+
         {/* ── Error Banner ──────────────────────────────────────────── */}
         {submitError && (
           <ErrorRetryBanner
@@ -225,6 +400,40 @@ export default function ScheduleReviewStep({
                     {getToolDisplayName(id)}
                   </span>
                 ))}
+              </div>
+            </div>
+
+            {/* Smart Alerting Summary */}
+            <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-2">
+              <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider block flex items-center gap-1.5">
+                <ShieldAlert size={12} className="text-rose-500" />
+                Alerting &amp; Deliverables
+              </span>
+              <div className="space-y-1.5 text-xs">
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--text-muted)]">Critical Ports:</span>
+                  <span className={cn('font-mono font-bold text-[11px]', alertOnCriticalPorts ? 'text-rose-500' : 'text-[var(--text-muted)]')}>
+                    {alertOnCriticalPorts ? 'Immediate Alert' : 'Standard'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--text-muted)]">Min Severity:</span>
+                  <span className="font-mono font-bold text-[11px] text-[var(--text-primary)] uppercase">
+                    {minAlertSeverity || 'All'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--text-muted)]">Clean Scans:</span>
+                  <span className={cn('font-mono font-bold text-[11px]', suppressCleanScans ? 'text-indigo-400' : 'text-[var(--text-primary)]')}>
+                    {suppressCleanScans ? 'Muted' : 'Normal'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--text-muted)]">PDF Report:</span>
+                  <span className={cn('font-mono font-bold text-[11px]', attachPdfReport ? 'text-emerald-500' : 'text-[var(--text-muted)]')}>
+                    {attachPdfReport ? 'Attached (.pdf)' : 'Disabled'}
+                  </span>
+                </div>
               </div>
             </div>
 

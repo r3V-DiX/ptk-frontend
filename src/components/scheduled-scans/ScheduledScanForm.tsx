@@ -164,6 +164,26 @@ function ScheduledScanFormContent({ existing }: Props) {
   );
   const [notifyComplete, setNotifyComplete] = useState(existing?.notify_on_complete ?? true);
   const [notifyFail, setNotifyFail] = useState(existing?.notify_on_failure ?? true);
+  const [alertOnCriticalPorts, setAlertOnCriticalPorts] = useState<boolean>(
+    (existing as any)?.alert_on_critical_ports ??
+    (existing?.options as any)?.alert_on_critical_ports ??
+    true
+  );
+  const [minAlertSeverity, setMinAlertSeverity] = useState<string | null>(
+    (existing as any)?.min_alert_severity ??
+    (existing?.options as any)?.min_alert_severity ??
+    'all'
+  );
+  const [suppressCleanScans, setSuppressCleanScans] = useState<boolean>(
+    (existing as any)?.suppress_clean_scans ??
+    (existing?.options as any)?.suppress_clean_scans ??
+    false
+  );
+  const [attachPdfReport, setAttachPdfReport] = useState<boolean>(
+    (existing as any)?.attach_pdf_report ??
+    (existing?.options as any)?.attach_pdf_report ??
+    true
+  );
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitErrorAction, setSubmitErrorAction] = useState<RecoveryAction | null>(null);
@@ -301,6 +321,10 @@ function ScheduledScanFormContent({ existing }: Props) {
         notify_on_complete: notifyComplete,
         notify_on_failure: notifyFail,
         recipient_emails: parsedRecipients.length > 0 ? parsedRecipients : null,
+        alert_on_critical_ports: alertOnCriticalPorts,
+        min_alert_severity: minAlertSeverity && minAlertSeverity !== 'all' ? (minAlertSeverity as any) : null,
+        suppress_clean_scans: suppressCleanScans,
+        attach_pdf_report: attachPdfReport,
         timezone: timezone || existing?.timezone || (typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC'),
         cron_expression: cronExpr,
         preset_key: selectedPreset !== 'custom' ? selectedPreset : null,
@@ -449,6 +473,14 @@ function ScheduledScanFormContent({ existing }: Props) {
             setNotifyComplete={setNotifyComplete}
             notifyFail={notifyFail}
             setNotifyFail={setNotifyFail}
+            alertOnCriticalPorts={alertOnCriticalPorts}
+            setAlertOnCriticalPorts={setAlertOnCriticalPorts}
+            minAlertSeverity={minAlertSeverity}
+            setMinAlertSeverity={setMinAlertSeverity}
+            suppressCleanScans={suppressCleanScans}
+            setSuppressCleanScans={setSuppressCleanScans}
+            attachPdfReport={attachPdfReport}
+            setAttachPdfReport={setAttachPdfReport}
             submitError={submitError}
             submitErrorAction={submitErrorAction}
             isEdit={isEdit}
