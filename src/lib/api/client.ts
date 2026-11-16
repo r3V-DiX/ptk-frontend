@@ -401,6 +401,38 @@ ptkClient.interceptors.response.use(
         response.data = body.data;
       }
     }
+
+    // Notify global scan tracker when any new scan is initiated
+    if (
+      typeof window !== 'undefined' &&
+      response.config.method?.toLowerCase() === 'post' &&
+      response.config.url
+    ) {
+      const url = response.config.url;
+      const isCreateScan =
+        url === '/api/v2/scans' ||
+        url.startsWith('/api/v2/scans?') ||
+        url === '/api/v2/scans/adaptive' ||
+        url.startsWith('/api/v2/scans/adaptive?');
+
+      if (isCreateScan) {
+        const payload = (response.data?.data ?? response.data) as Record<string, unknown> | undefined;
+        if (payload && (payload.id || payload.scan_id)) {
+          window.dispatchEvent(
+            new CustomEvent('ptk:scan-started', {
+              detail: {
+                scan: {
+                  ...payload,
+                  id: (payload.id ?? payload.scan_id) as string,
+                  status: ((payload.status as string) || 'running').toLowerCase(),
+                },
+              },
+            })
+          );
+        }
+      }
+    }
+
     return response;
   },
   (error) => {
