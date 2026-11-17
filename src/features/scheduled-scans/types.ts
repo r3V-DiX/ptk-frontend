@@ -51,6 +51,7 @@ export interface ScheduledScanV2 {
   min_alert_severity?: 'critical' | 'high' | 'medium' | 'low' | 'all' | null;
   suppress_clean_scans?: boolean;
   attach_pdf_report?: boolean;
+  alert_on_changes_only?: boolean;
   next_run_at: string | null;
   last_run_at: string | null;
   last_scan_id: string | null;
@@ -109,6 +110,7 @@ export interface CreateScheduledScanPayload {
   min_alert_severity?: 'critical' | 'high' | 'medium' | 'low' | 'all' | null;
   suppress_clean_scans?: boolean;
   attach_pdf_report?: boolean;
+  alert_on_changes_only?: boolean;
 }
 
 export interface UpdateScheduledScanPayload {
@@ -128,6 +130,7 @@ export interface UpdateScheduledScanPayload {
   min_alert_severity?: 'critical' | 'high' | 'medium' | 'low' | 'all' | null;
   suppress_clean_scans?: boolean;
   attach_pdf_report?: boolean;
+  alert_on_changes_only?: boolean;
 }
 
 export interface ScheduledScanListParams {

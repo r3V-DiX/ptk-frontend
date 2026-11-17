@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Target, Clock, Wrench, Bell, CheckCircle2, Mail, ShieldCheck, ShieldAlert, FileText, Filter, VolumeX } from 'lucide-react';
+import { Target, Clock, Wrench, Bell, CheckCircle2, Mail, ShieldCheck, ShieldAlert, FileText, Filter, VolumeX, GitCompare } from 'lucide-react';
 import { getToolDisplayName } from '@/lib/config/tools';
 import type { RecoveryAction } from '@/lib/utils/api-error';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
@@ -31,6 +31,8 @@ interface Props {
   setSuppressCleanScans?: (v: boolean) => void;
   attachPdfReport?: boolean;
   setAttachPdfReport?: (v: boolean) => void;
+  alertOnChangesOnly?: boolean;
+  setAlertOnChangesOnly?: (v: boolean) => void;
   submitError: string | null;
   submitErrorAction?: RecoveryAction | null;
   isEdit: boolean;
@@ -59,6 +61,8 @@ export default function ScheduleReviewStep({
   setSuppressCleanScans,
   attachPdfReport = true,
   setAttachPdfReport,
+  alertOnChangesOnly = false,
+  setAlertOnChangesOnly,
   submitError,
   submitErrorAction,
   isEdit,
@@ -324,6 +328,41 @@ export default function ScheduleReviewStep({
                 />
               </label>
             )}
+
+            {/* Drift Gating - Alert on Changes Only */}
+            {setAlertOnChangesOnly && (
+              <label
+                htmlFor="alert-on-changes-only"
+                className={cn(
+                  'flex items-start justify-between gap-4 p-4 rounded-xl border transition-all cursor-pointer select-none',
+                  alertOnChangesOnly
+                    ? 'border-violet-500/40 bg-violet-500/5'
+                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)]'
+                )}
+              >
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <GitCompare size={14} className="text-violet-500" />
+                    <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] block">
+                      Alert on Changes Only (Attack Surface Drift Detection)
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-violet-500/10 text-violet-500 border border-violet-500/20">
+                      Noise Free
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--text-muted)] m-0 leading-normal">
+                    Compares each run against the target&apos;s baseline. Suppresses routine emails when findings and open ports are unchanged. Alerts immediately when new ports open, new vulnerabilities appear, or issues are resolved.
+                  </p>
+                </div>
+                <input
+                  id="alert-on-changes-only"
+                  type="checkbox"
+                  checked={alertOnChangesOnly}
+                  onChange={(e) => setAlertOnChangesOnly(e.target.checked)}
+                  className="size-4 rounded border-[var(--border-strong)] text-violet-600 focus:ring-violet-500 shrink-0 mt-0.5 cursor-pointer"
+                />
+              </label>
+            )}
           </div>
         </div>
 
@@ -432,6 +471,12 @@ export default function ScheduleReviewStep({
                   <span className="text-[var(--text-muted)]">PDF Report:</span>
                   <span className={cn('font-mono font-bold text-[11px]', attachPdfReport ? 'text-emerald-500' : 'text-[var(--text-muted)]')}>
                     {attachPdfReport ? 'Attached (.pdf)' : 'Disabled'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--text-muted)]">Drift Gating:</span>
+                  <span className={cn('font-mono font-bold text-[11px]', alertOnChangesOnly ? 'text-violet-500' : 'text-[var(--text-muted)]')}>
+                    {alertOnChangesOnly ? 'Changes Only' : 'Every Run'}
                   </span>
                 </div>
               </div>

@@ -36,6 +36,7 @@ import {
   ShieldAlert,
   VolumeX,
   Filter,
+  GitCompare,
 } from 'lucide-react';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
@@ -959,6 +960,27 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
                   />
                   <span className={scan.attach_pdf_report !== false ? 'text-emerald-500 font-semibold' : 'text-[var(--text-muted)]'}>
                     {scan.attach_pdf_report !== false ? 'Attached (.pdf)' : 'Disabled'}
+                  </span>
+                </span>
+              </div>
+
+              {/* Drift Gating */}
+              <div className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-between text-xs">
+                <div className="flex items-center gap-1.5">
+                  <GitCompare size={14} className="text-violet-500 shrink-0" />
+                  <span className="text-[var(--text-primary)] font-medium">Drift Gating</span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
+                  <span
+                    className={cn(
+                      'size-1.5 rounded-full',
+                      scan.alert_on_changes_only
+                        ? 'bg-violet-500 shadow-xs shadow-violet-500/50'
+                        : 'bg-[var(--text-muted)] opacity-50'
+                    )}
+                  />
+                  <span className={scan.alert_on_changes_only ? 'text-violet-500 font-semibold' : 'text-[var(--text-muted)]'}>
+                    {scan.alert_on_changes_only ? 'Changes Only (Drift)' : 'Every Execution'}
                   </span>
                 </span>
               </div>

@@ -184,6 +184,11 @@ function ScheduledScanFormContent({ existing }: Props) {
     (existing?.options as any)?.attach_pdf_report ??
     true
   );
+  const [alertOnChangesOnly, setAlertOnChangesOnly] = useState<boolean>(
+    (existing as any)?.alert_on_changes_only ??
+    (existing?.options as any)?.alert_on_changes_only ??
+    false
+  );
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitErrorAction, setSubmitErrorAction] = useState<RecoveryAction | null>(null);
@@ -325,6 +330,7 @@ function ScheduledScanFormContent({ existing }: Props) {
         min_alert_severity: minAlertSeverity && minAlertSeverity !== 'all' ? (minAlertSeverity as any) : null,
         suppress_clean_scans: suppressCleanScans,
         attach_pdf_report: attachPdfReport,
+        alert_on_changes_only: alertOnChangesOnly,
         timezone: timezone || existing?.timezone || (typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC'),
         cron_expression: cronExpr,
         preset_key: selectedPreset !== 'custom' ? selectedPreset : null,
@@ -481,6 +487,8 @@ function ScheduledScanFormContent({ existing }: Props) {
             setSuppressCleanScans={setSuppressCleanScans}
             attachPdfReport={attachPdfReport}
             setAttachPdfReport={setAttachPdfReport}
+            alertOnChangesOnly={alertOnChangesOnly}
+            setAlertOnChangesOnly={setAlertOnChangesOnly}
             submitError={submitError}
             submitErrorAction={submitErrorAction}
             isEdit={isEdit}
