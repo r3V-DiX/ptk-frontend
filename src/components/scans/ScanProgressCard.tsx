@@ -2,6 +2,7 @@
 'use client';
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ptkClient } from '@/lib/api/client';
 import { extractApiError } from '@/lib/utils/api-error';
 import {
@@ -79,6 +80,7 @@ function ToolStatusPill({ tool, status }: { tool: string; status: ToolStatus }) 
 }
 
 export default function ScanProgressCard({ scanId, initialStatus, onComplete, onDeleted }: Props) {
+  const router = useRouter();
   const { status, scanData, error, isActive } = useScanPolling({
     scanId,
     intervalMs: 2000,
@@ -100,7 +102,8 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
   const isAiMerging = (currentStatus === 'running' || currentStatus === 'initializing') &&
     (currentTool === '__ai_merging__' || currentTool === 'AI Finding Consolidation' || currentTool === 'Consolidating Findings');
 
-  const handleCancel = async () => {
+  const handleCancel = async (e?: React.MouseEvent) => {
+    e?.stopPropagation();
     if (cancelling) return;
     setCancelling(true);
     setActionError(null);
@@ -114,7 +117,8 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
     }
   };
 
-  const handleForceCancel = async () => {
+  const handleForceCancel = async (e?: React.MouseEvent) => {
+    e?.stopPropagation();
     if (cancelling) return;
     setCancelling(true);
     setActionError(null);
@@ -129,18 +133,33 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
 
   const handleDelete = async () => {
     if (deleting) return;
-    // if (!confirm('Delete this scan and all its findings?')) return;
     setDeleting(true);
     setActionError(null);
     try {
       await ptkClient.delete(`/api/v2/scans/${scanId}`);
-      // onDeleted?.(scanId) removes this card from the parent's list —
-      // deferred to onAfterClose so it doesn't unmount this component (and
-      // the modal inside it) before the close animation finishes.
       setShowDeleteConfirm(false);
     } catch (err: unknown) {
       setActionError(extractApiError(err, 'Failed to delete scan'));
       setDeleting(false);
+    }
+  };
+
+  const handleCardClick = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('button') || target.closest('a') || target.closest('[role="dialog"]') || target.closest('.modal')) {
+      return;
+    }
+    router.push(`/dashboard/scans/${encodeURIComponent(scanId)}`);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const target = e.target as HTMLElement;
+      if (target.closest('button') || target.closest('a') || target.closest('[role="dialog"]') || target.closest('.modal')) {
+        return;
+      }
+      e.preventDefault();
+      router.push(`/dashboard/scans/${encodeURIComponent(scanId)}`);
     }
   };
 
@@ -150,20 +169,39 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
 
   return (
     <div
-      className="rounded-sm p-4 transition-all"
+      onClick={handleCardClick}
+      onKeyDown={handleKeyDown}
+      role="link"
+      tabIndex={0}
+      aria-label={`View running scan for ${scanData?.target ?? scanId}`}
+      className="group rounded-sm p-4 transition-all cursor-pointer hover:shadow-md hover:border-[var(--border-strong)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
       style={{
         ...mono,
-        border: isActive ? '1px solid rgba(255,170,0,0.25)' : '1px solid var(--border-default)',
+        border: isActive ? '1px solid rgba(255,170,0,0.35)' : '1px solid var(--border-default)',
         backgroundColor: isActive ? 'var(--warn-dim)' : 'var(--bg-card)',
       }}
     >
       {/* Header row */}
       <div className="flex items-start justify-between mb-3 gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
+          <Link
+            href={`/dashboard/scans/${encodeURIComponent(scanId)}`}
+            className="text-sm font-bold truncate block hover:underline transition-all"
+            style={{ color: 'var(--text-primary)' }}
+            onClick={(e) => e.stopPropagation()}
+            title={`View scan details for ${scanData?.target ?? scanId}`}
+          >
             {scanData?.target ?? 'Scan in progress'}
-          </p>
-          <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--text-faint)' }}>{scanId}</p>
+          </Link>
+          <Link
+            href={`/dashboard/scans/${encodeURIComponent(scanId)}`}
+            className="text-xs mt-0.5 truncate block hover:underline"
+            style={{ color: 'var(--text-faint)' }}
+            onClick={(e) => e.stopPropagation()}
+            title={`View scan details for ${scanId}`}
+          >
+            {scanId}
+          </Link>
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
@@ -250,7 +288,10 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
           {/* Delete button — for queued, cancelled, failed, or stuck cancelling */}
           {canDelete && !canCancel && (
             <button
-              onClick={() => setShowDeleteConfirm(true)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowDeleteConfirm(true);
+              }}
               disabled={deleting}
               className="flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-bold transition-all disabled:opacity-40"
               style={{
@@ -439,6 +480,25 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
         </div>
       )}
 
+      {/* Live running execution footer CTA */}
+      {currentStatus !== 'completed' && currentStatus !== 'cancelled' && (
+        <div
+          className="mt-2.5 pt-2 flex items-center justify-between border-t text-xs"
+          style={{ borderColor: 'rgba(255,170,0,0.18)' }}
+        >
+          <span style={{ color: 'var(--text-faint)' }}>Live scan execution</span>
+          <span
+            className="flex items-center gap-1 font-semibold group-hover:translate-x-0.5 transition-transform"
+            style={{ color: 'var(--accent)' }}
+          >
+            <span>View scan details</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </span>
+        </div>
+      )}
+
       {/* Completed state */}
       {currentStatus === 'completed' && scanData && (
         <div className="flex items-center gap-4 text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -479,7 +539,10 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
           style={{ borderTop: '1px solid var(--border-subtle)' }}>
           <p className="text-xs" style={{ color: 'var(--text-faint)' }}>Scan was cancelled</p>
           <button
-            onClick={() => setShowDeleteConfirm(true)}
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowDeleteConfirm(true);
+            }}
             disabled={deleting}
             className="text-xs transition-colors disabled:opacity-40"
             style={{ color: 'var(--danger)' }}
@@ -489,25 +552,27 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
         </div>
       )}
 
-      <ActionConfirmModal
-        open={showDeleteConfirm}
-        intent="danger"
-        title="Delete scan"
-        description="Delete this scan and all its findings? This cannot be undone."
-        consequences={[
-          { icon: 'lose', text: 'The scan record and all associated findings will be removed' },
-          { icon: 'lose', text: 'All reports generated from this scan will be deleted' },
-          { icon: 'neutral', text: 'This action cannot be undone' },
-        ]}
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
-        error={actionError}
-        loading={deleting}
-        onConfirm={handleDelete}
-        onAfterClose={() => onDeleted?.(scanId)}
-        onCancel={() => setShowDeleteConfirm(false)}
-        onOpenChange={setShowDeleteConfirm}
-      />
+      <div onClick={(e) => e.stopPropagation()}>
+        <ActionConfirmModal
+          open={showDeleteConfirm}
+          intent="danger"
+          title="Delete scan"
+          description="Delete this scan and all its findings? This cannot be undone."
+          consequences={[
+            { icon: 'lose', text: 'The scan record and all associated findings will be removed' },
+            { icon: 'lose', text: 'All reports generated from this scan will be deleted' },
+            { icon: 'neutral', text: 'This action cannot be undone' },
+          ]}
+          confirmLabel="Delete"
+          cancelLabel="Cancel"
+          error={actionError}
+          loading={deleting}
+          onConfirm={handleDelete}
+          onAfterClose={() => onDeleted?.(scanId)}
+          onCancel={() => setShowDeleteConfirm(false)}
+          onOpenChange={setShowDeleteConfirm}
+        />
+      </div>
 
       <style>{`
         @keyframes spcard-ping {
