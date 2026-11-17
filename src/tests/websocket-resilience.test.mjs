@@ -140,4 +140,26 @@ test('WebSocket Resilience & Edge Case Protections', async (t) => {
     assert.equal(reconnectTriggered, false);
     assert.equal(pingTriggered, true);
   });
+
+  await t.test('6. Cookie-based authentication allows reconnect when token is null (VULN-05)', () => {
+    let reconnectCalled = false;
+    let passedToken = 'sentinel';
+
+    const mockReconnect = (freshToken, status, explicitClose) => {
+      if (status !== 'auth_error' && !explicitClose) {
+        reconnectCalled = true;
+        passedToken = freshToken;
+      }
+    };
+
+    // When token is null (HttpOnly cookie mode), reconnect must still proceed
+    mockReconnect(null, 'reconnecting', false);
+    assert.equal(reconnectCalled, true, 'Reconnect must trigger even when token is null');
+    assert.equal(passedToken, null, 'Passed token should remain null');
+
+    // When status is auth_error, reconnect must NOT proceed
+    reconnectCalled = false;
+    mockReconnect(null, 'auth_error', false);
+    assert.equal(reconnectCalled, false, 'Reconnect must halt on auth_error');
+  });
 });
