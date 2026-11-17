@@ -147,6 +147,7 @@ export default function SettingsPage() {
                             onToggle={togglePref}
                             onSeverity={setSeverity}
                             onReset={resetPrefs}
+                            onPreferencesChange={setPrefs}
                         />
                     )}
                     {section === 'plan' && <PlanAndQuotasTab />}

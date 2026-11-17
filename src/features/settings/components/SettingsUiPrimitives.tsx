@@ -8,6 +8,11 @@ export interface NotificationPrefs {
     scheduled_complete: boolean;
     scheduled_failed: boolean;
     min_severity: 'critical' | 'high' | 'medium' | 'low' | null;
+    alert_on_critical_ports?: boolean;
+    suppress_clean_scans?: boolean;
+    attach_pdf_report?: boolean;
+    alert_on_changes_only?: boolean;
+    recipient_emails?: string;
 }
 
 export interface PrefsResponse {
