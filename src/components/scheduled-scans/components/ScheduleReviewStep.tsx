@@ -396,11 +396,16 @@ export default function ScheduleReviewStep({
 
           <div className="space-y-4">
             {/* Target */}
-            <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-1">
-              <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider block flex items-center gap-1.5">
-                <Target size={12} className="text-indigo-500" />
-                Target Scope
-              </span>
+            <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-1.5">
+                  <Target size={12} className="text-indigo-500" />
+                  Target Scope
+                </span>
+                <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                  Allowance: ≤ 2 Unverified
+                </span>
+              </div>
               <span className="font-mono text-sm font-bold text-[var(--text-primary)] block truncate">
                 {targetMode === 'bulk'
                   ? `${targetCount ?? 0} Bulk Targets Registered`
