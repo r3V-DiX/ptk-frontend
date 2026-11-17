@@ -431,6 +431,10 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
           <ScheduledScanAlertPoliciesCard
             scan={scan}
             recipientEmails={recipientEmails}
+            onUpdateSuccess={(updated) => {
+              setScan(updated);
+              setToast({ type: 'success', message: 'Alert policies updated successfully.' });
+            }}
           />
         </div>
 
