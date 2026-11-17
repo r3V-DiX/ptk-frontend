@@ -98,9 +98,7 @@ export class PentoolkitWebSocket {
             clearTimeout(this.reconnectTimeout);
             this.reconnectTimeout = null;
           }
-          if (this.token) {
-            this.connect(this.token, this.orgId || undefined);
-          }
+          this.connect(this.token || undefined, this.orgId || undefined);
         } else if (this.isConnected()) {
           // Send an immediate keepalive ping to verify socket liveness after background sleep
           this.sendPing();
@@ -591,8 +589,8 @@ export class PentoolkitWebSocket {
         }
       }
 
-      if (freshToken && this.currentState.status !== 'auth_error') {
-        this.connect(freshToken, this.orgId || undefined);
+      if (this.currentState.status !== 'auth_error' && !this.explicitClose) {
+        this.connect(freshToken || undefined, this.orgId || undefined);
       }
     }, delay);
   }
