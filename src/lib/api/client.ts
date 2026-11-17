@@ -331,9 +331,9 @@ export const authClient = createClient(AUTH_BASE_URL);
  */
 export const ptkClient = createClient(PTK_BASE_URL);
 
-// AI endpoints (briefing, insights) need longer timeout — Bedrock can take 15-25s
-const AI_PATH_PATTERNS = ['/briefing', '/insights', '/ai'];
-const AI_TIMEOUT = 60000;
+// Endpoints that communicate with external providers (AI models / OAuth upstream providers) need longer timeout
+const EXTENDED_TIMEOUT_PATTERNS = ['/briefing', '/insights', '/ai', '/oauth'];
+const EXTENDED_TIMEOUT = 60000;
 
 // Auth endpoints must NOT carry X-Org-ID — they run before org context exists.
 // V2 (/api/v2/auth/* + /api/v2/sessions) are identity-scoped (FI-A3.1).
@@ -346,6 +346,10 @@ authClient.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
     config.baseURL = getApiBaseUrl();
   }
+  const url = config.url || '';
+  if (EXTENDED_TIMEOUT_PATTERNS.some((p) => url.includes(p))) {
+    config.timeout = EXTENDED_TIMEOUT;
+  }
   return config;
 });
 
@@ -355,9 +359,9 @@ ptkClient.interceptors.request.use((config) => {
   }
   const url = config.url || '';
 
-  // Extend timeout for slow AI calls
-  if (AI_PATH_PATTERNS.some(p => url.includes(p))) {
-    config.timeout = AI_TIMEOUT;
+  // Extend timeout for slow AI calls and upstream OAuth code exchange
+  if (EXTENDED_TIMEOUT_PATTERNS.some((p) => url.includes(p))) {
+    config.timeout = EXTENDED_TIMEOUT;
   }
 
   // Inject active org header so backend resolves the correct tenant/context.

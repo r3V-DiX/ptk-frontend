@@ -249,7 +249,9 @@ class AuthServiceV2 {
 
   /** POST /auth/oauth/google — authorization-code exchange (anonymous). */
   async oauthGoogle(req: OAuthLoginRequest): Promise<OAuthLoginResponse> {
-    const res = await ptkClient.post<OAuthLoginResponse>(API_ENDPOINTS.AUTH_V2.OAUTH.GOOGLE, req);
+    const res = await ptkClient.post<OAuthLoginResponse>(API_ENDPOINTS.AUTH_V2.OAUTH.GOOGLE, req, {
+      timeout: 60000,
+    });
     return res.data;
   }
 
@@ -267,13 +269,17 @@ class AuthServiceV2 {
 
   /** POST /auth/oauth/microsoft — authorization-code exchange (anonymous). */
   async oauthMicrosoft(req: OAuthLoginRequest): Promise<OAuthLoginResponse> {
-    const res = await ptkClient.post<OAuthLoginResponse>(API_ENDPOINTS.AUTH_V2.OAUTH.MICROSOFT, req);
+    const res = await ptkClient.post<OAuthLoginResponse>(API_ENDPOINTS.AUTH_V2.OAUTH.MICROSOFT, req, {
+      timeout: 60000,
+    });
     return res.data;
   }
 
   /** POST /auth/oauth/link — attach an OAuth credential (bearer required). */
   async linkOAuth(req: OAuthLinkRequest): Promise<OAuthLinkResponse> {
-    const res = await ptkClient.post<OAuthLinkResponse>(API_ENDPOINTS.AUTH_V2.OAUTH.LINK, req);
+    const res = await ptkClient.post<OAuthLinkResponse>(API_ENDPOINTS.AUTH_V2.OAUTH.LINK, req, {
+      timeout: 60000,
+    });
     return res.data;
   }
 
