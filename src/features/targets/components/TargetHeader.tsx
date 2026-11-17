@@ -29,6 +29,7 @@ export interface TabDef {
     key: VisibleTab;
     label: string;
     badge?: number;
+    badgeText?: string;
 }
 
 export interface TargetHeaderProps {
@@ -347,6 +348,16 @@ export function TargetHeader({
                                     }`} />
                                 )}
                                 <span className="truncate text-[13px] font-semibold tracking-tight">{t.label}</span>
+
+                                {t.badgeText && (
+                                    <span className={`shrink-0 px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider font-mono border transition-colors duration-200 ${
+                                        isActive
+                                            ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]'
+                                            : 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border-[var(--accent-border)]'
+                                    }`}>
+                                        {t.badgeText}
+                                    </span>
+                                )}
 
                                 {t.badge !== undefined && t.badge > 0 && (
                                     <span className={`shrink-0 min-w-[20px] text-center px-1.5 py-px rounded-full text-[10px] font-bold font-mono leading-tight tabular-nums transition-colors duration-200 ${

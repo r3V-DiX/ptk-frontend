@@ -30,6 +30,7 @@ import { AssetIntelligenceTab, AssetIntelligenceProvider } from '@/features/targ
 import { getTabKeys, resolveTab } from '@/features/targets/components/target-tabs';
 import type { AccessView, ScansView, TabView } from '@/features/targets/components/target-tabs';
 import type { Tab, TabDef, VisibleTab } from '@/features/targets/components/TargetHeader';
+import { isAiPentestEnabled } from '@/lib/config/features';
 
 interface TargetDetail {
     id: string;
@@ -192,11 +193,12 @@ function TargetDetailPageContent() {
     const scansView: ScansView   = view === 'schedules' ? 'schedules' : 'scans';
     const accessView: AccessView = view === 'auth-roles' ? 'auth-roles' : 'ownership';
 
-    const TAB_META: Record<VisibleTab, { label: string; badge?: number }> = {
+    const aiEnabled = isAiPentestEnabled();
+    const TAB_META: Record<VisibleTab, { label: string; badge?: number; badgeText?: string }> = {
         overview:     { label: 'Overview' },
         subdomains:   { label: 'Subdomains',      badge: stats?.child_count },
         scans:        { label: 'Scans',           badge: stats?.total_scans },
-        'ai-pentest': { label: 'AI Pentest' },
+        'ai-pentest': { label: 'AI Pentest',      badgeText: aiEnabled ? undefined : 'Soon' },
         findings:     { label: 'Findings',        badge: stats?.open_findings },
         surface:      { label: 'Attack Surface' },
         intelligence: { label: 'Intelligence' },
