@@ -1,6 +1,6 @@
 name: Build and Push PTK Frontend (Staging)
 
-# Triggers ONLY on pushes to the staging branch or manual dispatch.
+# Triggers manually via workflow_dispatch.
 # This workflow is completely separate from frontend-prod.yml.
 # It uses a dedicated staging GitHub environment, a dedicated ECR repository
 # (pentoolkit-frontend-staging), and a least-privilege OIDC role that has an
@@ -12,9 +12,6 @@ on:
         description: 'Commit ref to build (defaults to staging branch HEAD)'
         required: false
         default: ''
-  push:
-    branches:
-      - staging
 
 jobs:
   build-and-push-staging:

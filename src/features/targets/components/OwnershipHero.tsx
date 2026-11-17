@@ -4,7 +4,7 @@
 // Three variants: unverified | pending | verified
 
 import React from 'react';
-import { ShieldCheck, ShieldAlert, Trash2 } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, Trash2, RotateCw } from 'lucide-react';
 import { safeText } from '../intelligence/safe-text';
 import { useButtonFx } from './useOwnershipMotion';
 import type { CssVars } from './useOwnershipMotion';
@@ -19,6 +19,8 @@ interface Props {
   lastCheckedAt?: Date | null;
   onRevoke?: () => void;
   revoking?: boolean;
+  onRecheck?: () => void;
+  rechecking?: boolean;
 }
 
 function secondsAgo(d: Date): string {
@@ -39,7 +41,18 @@ function ClockIcon() {
   );
 }
 
-export function OwnershipHero({ status, hostname, methodName, verifiedAt, verifiedBy, lastCheckedAt, onRevoke, revoking }: Props) {
+export function OwnershipHero({
+  status,
+  hostname,
+  methodName,
+  verifiedAt,
+  verifiedBy,
+  lastCheckedAt,
+  onRevoke,
+  revoking,
+  onRecheck,
+  rechecking,
+}: Props) {
   const [tick, setTick] = React.useState(0);
   const revokeFx = useButtonFx<HTMLButtonElement>();
   React.useEffect(() => {
@@ -100,10 +113,27 @@ export function OwnershipHero({ status, hostname, methodName, verifiedAt, verifi
           <p className="ovp-banner-sub">{sub}</p>
         </div>
       </div>
-      {status === 'verified' && onRevoke && (
-        <button type="button" className="ovp-btn-ghost ovp-btn-danger ovp-rp" onClick={onRevoke} disabled={revoking} {...revokeFx}>
-          <Trash2 aria-hidden="true" size={12} /> Revoke
-        </button>
+      {status === 'verified' && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {onRecheck && (
+            <button
+              type="button"
+              className="ovp-btn-ghost ovp-rp"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              onClick={onRecheck}
+              disabled={rechecking || revoking}
+              title="Re-check live DNS/HTTP record to ensure ownership is still active"
+            >
+              <RotateCw aria-hidden="true" size={12} className={rechecking ? "ovp-spin" : ""} />
+              {rechecking ? "Checking..." : "Re-check"}
+            </button>
+          )}
+          {onRevoke && (
+            <button type="button" className="ovp-btn-ghost ovp-btn-danger ovp-rp" onClick={onRevoke} disabled={revoking || rechecking} {...revokeFx}>
+              <Trash2 aria-hidden="true" size={12} /> Revoke
+            </button>
+          )}
+        </div>
       )}
       {status === 'pending' && <span className="ovp-banner-bar" aria-hidden="true" />}
     </div>
