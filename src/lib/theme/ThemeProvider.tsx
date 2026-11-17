@@ -39,8 +39,10 @@ function applyTheme(resolved: ResolvedTheme) {
   const root = document.documentElement;
   if (resolved === 'light') {
     root.setAttribute('data-theme', 'light');
+    root.classList.remove('dark');
   } else {
     root.removeAttribute('data-theme');
+    root.classList.add('dark');
   }
 }
 

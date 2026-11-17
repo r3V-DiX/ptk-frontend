@@ -254,6 +254,10 @@ export function useScansData() {
       const s = r.single?.status ?? r.bulk?.status;
       return s === 'failed' || s === 'timeout' || s === 'error';
     }).length;
+    const cancelled = unified.filter((r) => {
+      const s = ((r.single?.status ?? r.bulk?.status) || '').toLowerCase();
+      return s === 'cancelled' || s === 'canceled';
+    }).length;
     const running =
       activeSingles.filter((s) => s.status !== 'queued').length +
       activeBulks.filter((b) => b.status !== 'queued').length;
@@ -266,6 +270,7 @@ export function useScansData() {
       total,
       completed,
       failed,
+      cancelled,
       queued,
       running,
     };

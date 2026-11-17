@@ -20,6 +20,7 @@ import {
   Clock,
 } from 'lucide-react';
 import type { PlatformUser } from '@/features/platform-admin/types';
+import { AdminBadge } from '@/components/ui/admin/AdminBadge';
 
 interface UserTableRowProps {
   user: PlatformUser;
@@ -58,20 +59,36 @@ export function UserTableRow({
     'U'
   ).toUpperCase();
 
+  const formatSafeDate = (isoString?: string | null): string => {
+    if (!isoString) return '—';
+    try {
+      const d = new Date(isoString);
+      return isNaN(d.getTime())
+        ? '—'
+        : d.toLocaleDateString(undefined, {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          });
+    } catch {
+      return '—';
+    }
+  };
+
   return (
     <tr
       onClick={() => router.push(`/admin/users/${user.id}`)}
-      className="hover:bg-[var(--bg-elevated)]/40 transition-colors group cursor-pointer h-[60px]"
+      className="hover:bg-[#F8FAFC] transition-colors group cursor-pointer h-[60px] border-b border-[#E2E8F0]"
     >
       {/* 1. User Identity */}
-      <td className="py-3 px-4 sm:px-5">
+      <td className="py-3.5 px-4 sm:px-6">
         <div className="flex items-center gap-3">
           {/* Avatar */}
           <div
             className={`size-9 rounded-xl flex items-center justify-center font-black text-xs shrink-0 border ${
               isPlatformAdmin
-                ? 'bg-gradient-to-br from-purple-600 to-indigo-600 text-white border-purple-400/40 shadow-md shadow-purple-500/25 ring-2 ring-purple-500/25'
-                : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-default)] shadow-2xs'
+                ? 'bg-[#F0EDFF] text-[#5B4BDB] border-[#C7D2FE] shadow-xs ring-2 ring-[#7C6CF2]/20'
+                : 'bg-[#F1F5F9] text-[#172033] border-[#CBD5E1] shadow-2xs'
             }`}
           >
             {initial}
@@ -79,22 +96,22 @@ export function UserTableRow({
 
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-[13px] text-[var(--text-primary)] truncate max-w-[220px] group-hover:text-indigo-500 transition">
+              <span className="font-bold text-[13px] text-[#172033] truncate max-w-[220px] sm:max-w-[280px] lg:max-w-[340px] group-hover:text-[#5B4BDB] transition">
                 {displayName}
               </span>
             </div>
             <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="text-[11px] font-mono text-[var(--text-muted)] truncate max-w-[220px]">
+              <span className="text-[11px] font-mono text-[#64748B] truncate max-w-[200px] sm:max-w-[260px] lg:max-w-[320px]">
                 {user.email}
               </span>
               <button
                 type="button"
                 onClick={(e) => onCopyEmail(e, user.email)}
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition p-0.5 rounded cursor-pointer"
+                className="text-[#64748B] hover:text-[#172033] transition p-0.5 rounded cursor-pointer"
                 title="Copy Email"
               >
                 {copiedEmail === user.email ? (
-                  <Check size={12} className="text-emerald-500" />
+                  <Check size={12} className="text-[#047857]" />
                 ) : (
                   <Copy size={12} />
                 )}
@@ -105,78 +122,85 @@ export function UserTableRow({
       </td>
 
       {/* 2. Status */}
-      <td className="py-3 px-4">
-        {isSuspended ? (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/10 text-rose-500 border border-rose-500/30 shadow-2xs">
-            <span className="size-1.5 rounded-full bg-rose-500 shadow-sm shadow-rose-500/50" />
-            Suspended
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
-            <span className="size-1.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50 animate-pulse" />
-            Active
-          </span>
-        )}
+      <td className="py-3.5 px-4 sm:px-5">
+        {(() => {
+          const s = (user.status || '').toUpperCase();
+          if (s === 'SUSPENDED') {
+            return (
+              <AdminBadge variant="danger" dot>
+                Suspended
+              </AdminBadge>
+            );
+          }
+          if (s === 'PENDING') {
+            return (
+              <AdminBadge variant="warning" dot>
+                Pending
+              </AdminBadge>
+            );
+          }
+          if (s === 'INACTIVE') {
+            return (
+              <AdminBadge variant="neutral" dot>
+                Inactive
+              </AdminBadge>
+            );
+          }
+          return (
+            <AdminBadge variant="success" dot pulse>
+              Active
+            </AdminBadge>
+          );
+        })()}
       </td>
 
-      {/* 3. Platform Role */}
-      <td className="py-3 px-4">
+      {/* 3. Platform Role (Responsive hidden on xs) */}
+      <td className="py-3.5 px-4 sm:px-5 hidden sm:table-cell">
         {isPlatformAdmin ? (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/30 shadow-2xs">
-            <Shield size={12} className="text-purple-600 dark:text-purple-400" />
+          <AdminBadge variant="purple" icon={Shield}>
             Platform Admin
-          </span>
+          </AdminBadge>
         ) : (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)]">
+          <AdminBadge variant="neutral">
             Tenant User
-          </span>
+          </AdminBadge>
         )}
       </td>
 
-      {/* 4. Organizations */}
-      <td className="py-3 px-4">
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-          <Building2 size={13} className="text-[var(--text-muted)]" />
+      {/* 4. Organizations (Responsive hidden on sm/xs) */}
+      <td className="py-3.5 px-3 hidden md:table-cell text-center">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[#F1F5F9] text-[#334155] border border-[#CBD5E1]">
+          <Building2 size={13} className="text-[#64748B]" />
           <span>{user.organizations_count ?? 0}</span>
         </span>
       </td>
 
-      {/* 5. Last Activity */}
-      <td className="py-3 px-4 text-xs font-mono text-[var(--text-secondary)] whitespace-nowrap">
-        {user.last_login_at ? (
-          <div className="flex items-center gap-1.5">
-            <Clock size={12} className="text-indigo-400" />
+      {/* 5. Activity & Joined (Combined to eliminate horizontal scrolling, hidden on md/sm/xs) */}
+      <td className="py-3.5 px-4 sm:px-5 hidden lg:table-cell">
+        <div className="flex flex-col gap-0.5">
+          <div className="flex items-center gap-1.5 text-xs font-mono text-[#334155]">
+            <Clock size={12} className="text-[#5B4BDB] shrink-0" />
             <span>
-              {new Date(user.last_login_at).toLocaleDateString(undefined, {
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric',
-              })}
+              {user.last_login_at ? (
+                formatSafeDate(user.last_login_at)
+              ) : (
+                <span className="text-[#64748B]">Never logged in</span>
+              )}
             </span>
           </div>
-        ) : (
-          <span className="text-[var(--text-muted)]">—</span>
-        )}
+          <span className="text-[10px] font-mono text-[#64748B] pl-4">
+            Joined {formatSafeDate(user.created_at)}
+          </span>
+        </div>
       </td>
 
-      {/* 6. Registered Date */}
-      <td className="py-3 px-4 text-xs font-mono text-[var(--text-secondary)] whitespace-nowrap">
-        {user.created_at
-          ? new Date(user.created_at).toLocaleDateString(undefined, {
-              month: 'short',
-              day: 'numeric',
-              year: 'numeric',
-            })
-          : '—'}
-      </td>
-
-      {/* 7. Actions Menu */}
-      <td className="py-3 px-4 sm:px-5 text-right" onClick={(e) => e.stopPropagation()}>
+      {/* 6. Actions Menu */}
+      <td className="py-3.5 px-4 sm:px-6 text-right" onClick={(e) => e.stopPropagation()}>
         <div className="relative inline-block text-left" ref={isMenuOpen ? menuRef : null}>
           <button
             type="button"
             onClick={(e) => onToggleMenu(e, user.id)}
-            className="size-8 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent hover:border-[var(--border-default)] transition cursor-pointer shadow-2xs"
+            className="size-8 rounded-xl flex items-center justify-center text-[#64748B] hover:text-[#172033] hover:bg-[#E2E8F0] border border-transparent hover:border-[#CBD5E1] transition cursor-pointer shadow-2xs"
             title="More actions"
           >
             <MoreHorizontal size={16} />
@@ -184,32 +208,35 @@ export function UserTableRow({
 
           {/* Dropdown Menu */}
           {isMenuOpen && (
-            <div className="absolute right-0 z-30 mt-1.5 w-52 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xl p-1.5 text-left text-xs font-semibold animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute right-0 z-30 mt-1.5 w-52 rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] shadow-xl p-1.5 text-left text-xs font-semibold animate-in fade-in zoom-in-95 duration-100">
               <Link
                 href={`/admin/users/${user.id}`}
-                className="flex items-center gap-2 px-3 py-2 rounded-xl text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition"
+                className="flex items-center gap-2 px-3 py-2 rounded-xl text-[#172033] hover:bg-[#F1F5F9] transition"
               >
-                <ExternalLink size={13} className="text-indigo-400" />
+                <ExternalLink size={13} className="text-[#5B4BDB]" />
                 <span>View Full Profile</span>
               </Link>
 
               <button
                 type="button"
                 onClick={(e) => onCopyId(e, user.id)}
-                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition text-left cursor-pointer"
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[#475569] hover:text-[#172033] hover:bg-[#F1F5F9] transition text-left cursor-pointer"
               >
-                <Copy size={13} className="text-[var(--text-muted)]" />
+                <Copy size={13} className="text-[#64748B]" />
                 <span>Copy User ID</span>
               </button>
 
-              <div className="my-1 border-t border-[var(--border-subtle)]" />
+              <div className="my-1 border-t border-[#E2E8F0]" />
 
               {/* Suspend / Reactivate Action */}
               {isSuspended ? (
                 <button
                   type="button"
-                  onClick={() => onOpenConfirm(user, 'activate')}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition text-left cursor-pointer"
+                  onClick={(e) => {
+                    onToggleMenu(e, user.id);
+                    onOpenConfirm(user, 'activate');
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[#047857] hover:bg-[#D1FAE5]/50 transition text-left cursor-pointer"
                 >
                   <UserCheck size={13} />
                   <span>Reactivate Account</span>
@@ -217,8 +244,11 @@ export function UserTableRow({
               ) : (
                 <button
                   type="button"
-                  onClick={() => onOpenConfirm(user, 'suspend')}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition text-left cursor-pointer"
+                  onClick={(e) => {
+                    onToggleMenu(e, user.id);
+                    onOpenConfirm(user, 'suspend');
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[#B91C1C] hover:bg-[#FEE2E2]/50 transition text-left cursor-pointer"
                 >
                   <UserX size={13} />
                   <span>Suspend Account</span>
@@ -229,8 +259,11 @@ export function UserTableRow({
               {isPlatformAdmin ? (
                 <button
                   type="button"
-                  onClick={() => onOpenConfirm(user, 'demote')}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition text-left cursor-pointer"
+                  onClick={(e) => {
+                    onToggleMenu(e, user.id);
+                    onOpenConfirm(user, 'demote');
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[#B45309] hover:bg-[#FEF3C7]/50 transition text-left cursor-pointer"
                 >
                   <ShieldAlert size={13} />
                   <span>Revoke Super Admin</span>
@@ -238,8 +271,11 @@ export function UserTableRow({
               ) : (
                 <button
                   type="button"
-                  onClick={() => onOpenConfirm(user, 'promote')}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-purple-600 dark:text-purple-400 hover:bg-purple-500/10 transition text-left cursor-pointer"
+                  onClick={(e) => {
+                    onToggleMenu(e, user.id);
+                    onOpenConfirm(user, 'promote');
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[#5B4BDB] hover:bg-[#F0EDFF] transition text-left cursor-pointer"
                 >
                   <ShieldCheck size={13} />
                   <span>Promote to Super Admin</span>

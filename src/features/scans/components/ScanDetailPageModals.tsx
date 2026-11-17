@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import FindingDetailModal from '@/components/findings/FindingDetailModal';
 import NmapBulkModal from '@/features/scans/components/NmapBulkModal';
 import RescanChoiceModal from '@/features/scans/components/RescanChoiceModal';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import type { Finding } from '@/features/findings/services/findings.service';
 
 interface Props {
@@ -25,6 +25,7 @@ interface Props {
     showDeleteConfirm: boolean;
     onCloseDeleteConfirm: () => void;
     onConfirmDelete: () => void;
+    onDeleted?: () => void;
     showRescanChoiceModal?: boolean;
     onCloseRescanChoiceModal?: () => void;
     onRescanInScanOrg?: () => void;
@@ -50,6 +51,7 @@ export default function ScanDetailPageModals({
     showDeleteConfirm,
     onCloseDeleteConfirm,
     onConfirmDelete,
+    onDeleted,
     showRescanChoiceModal,
     onCloseRescanChoiceModal,
     onRescanInScanOrg,
@@ -79,25 +81,39 @@ export default function ScanDetailPageModals({
                     onLaunched={id => router.push(`/dashboard/scans/bulk/${id}`)}
                 />
             )}
-            <ConfirmDialog
+            <ActionConfirmModal
                 open={showCancelConfirm}
+                intent="warning"
+                animation="stop-scan"
                 title="Cancel scan"
-                message={`Stop the scan running on ${target}?`}
-                detail="Findings collected so far will be preserved."
+                description={`Stop the scan running on ${target}? Findings collected so far will be preserved.`}
+                consequences={[
+                    { icon: 'lose', text: 'The active scan execution will be terminated immediately' },
+                    { icon: 'gain', text: 'Findings collected so far will be preserved' },
+                    { icon: 'neutral', text: 'The scan can be re-run later' },
+                ]}
                 confirmLabel="Cancel Scan"
-                variant="warning"
+                cancelLabel="Keep Running"
                 onConfirm={onConfirmCancel}
                 onCancel={onCloseCancelConfirm}
+                onOpenChange={onCloseCancelConfirm}
             />
-            <ConfirmDialog
+            <ActionConfirmModal
                 open={showDeleteConfirm}
+                intent="danger"
                 title="Delete scan"
-                message="This will permanently delete the scan and all its findings."
-                detail="This cannot be undone."
+                description="This will permanently delete the scan and all its findings. This cannot be undone."
+                consequences={[
+                    { icon: 'lose', text: 'The scan record and all findings will be permanently deleted' },
+                    { icon: 'lose', text: 'All associated reports will be deleted' },
+                    { icon: 'neutral', text: 'This action cannot be undone' },
+                ]}
                 confirmLabel="Delete"
-                variant="danger"
+                cancelLabel="Cancel"
                 onConfirm={onConfirmDelete}
+                onAfterClose={onDeleted}
                 onCancel={onCloseDeleteConfirm}
+                onOpenChange={onCloseDeleteConfirm}
             />
             {showRescanChoiceModal && (
                 <RescanChoiceModal

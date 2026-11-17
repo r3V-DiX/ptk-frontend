@@ -28,6 +28,7 @@ import { CurrencySelector } from '@/components/ui/CurrencySelector';
 import { initiateRazorpayCheckout } from '@/lib/razorpay';
 import { FadeUp } from '../components/motion';
 import { ptkClient } from '@/lib/api/client';
+import { extractApiError } from '@/lib/utils/api-error';
 
 
 
@@ -234,8 +235,8 @@ export default function PricingPage() {
         setTimeout(() => {
           router.push('/dashboard');
         }, 800);
-      } catch (err: any) {
-        toastError(err?.response?.data?.message || err?.message || 'Plan switch failed');
+      } catch (err: unknown) {
+        toastError('Plan Switch Failed', extractApiError(err, 'Plan switch failed'));
       } finally {
         setUpgradingId(null);
       }

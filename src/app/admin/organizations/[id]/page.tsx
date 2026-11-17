@@ -40,10 +40,11 @@ import {
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { PlatformOrganizationMember, QuotaLimitItem } from '@/features/platform-admin/types';
 import { useOnboardingPlans } from '@/features/onboarding/plans';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
 import { formatOrgName } from '@/lib/utils/string';
+import { extractApiError } from '@/lib/utils/api-error';
 
 function StatusIndicator({
   status,
@@ -216,8 +217,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setShowEditQuotas(false);
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Failed to update quotas', e?.response?.data?.message || e?.message || 'Update failed');
+      showError('Failed to update quotas', extractApiError(err, 'Update failed'));
     }
   };
 
@@ -242,8 +242,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setTransferReason('');
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Ownership transfer failed', e?.response?.data?.message || e?.message || 'Transfer failed');
+      showError('Ownership transfer failed', extractApiError(err, 'Transfer failed'));
     }
   };
 
@@ -259,8 +258,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setArchiveReason('');
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Archive failed', e?.response?.data?.message || e?.message || 'Archive failed');
+      showError('Archive failed', extractApiError(err, 'Archive failed'));
     }
   };
 
@@ -276,8 +274,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setRestoreReason('');
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Restore failed', e?.response?.data?.message || e?.message || 'Restore failed');
+      showError('Restore failed', extractApiError(err, 'Restore failed'));
     }
   };
 
@@ -297,8 +294,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setStatusReason('');
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Status update failed', e?.response?.data?.message || e?.message || 'Update failed');
+      showError('Status update failed', extractApiError(err, 'Update failed'));
     }
   };
 
@@ -314,8 +310,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setShowAddMember(false);
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Failed to add member', e?.response?.data?.message || e?.message || 'Addition failed');
+      showError('Failed to add member', extractApiError(err, 'Addition failed'));
     }
   };
 
@@ -348,8 +343,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setShowChangePlan(false);
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Failed to update plan', e?.response?.data?.message || e?.message || 'Update failed');
+      showError('Failed to update plan', extractApiError(err, 'Update failed'));
     }
   };
 
@@ -371,8 +365,7 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
       setConfirmDialog({ open: false });
       refetch();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Action failed', e?.response?.data?.message || e?.message || 'Action failed');
+      showError('Action failed', extractApiError(err, 'Action failed'));
     }
   };
 
@@ -1649,18 +1642,39 @@ function AdminOrgDetailPageContent({ params }: { params?: Promise<{ id: string }
         </div>
       )}
 
-      <ConfirmDialog
+      <ActionConfirmModal
         open={confirmDialog.open}
+        intent={confirmDialog.action === 'remove' ? 'danger' : 'info'}
+        animation={confirmDialog.action === 'remove' ? 'person-out' : 'handoff'}
         title={confirmDialog.action === 'remove' ? 'Remove Organization Member' : 'Change Member Role'}
-        message={
+        description={
           confirmDialog.action === 'remove'
-            ? `Are you sure you want to remove ${confirmDialog.member?.name || confirmDialog.member?.email || 'this member'} from ${cleanOrgName}?`
-            : `Change role of ${confirmDialog.member?.name || confirmDialog.member?.email || 'this member'} to ${confirmDialog.newRole?.toUpperCase()}?`
+            ? `Member will be removed from "${cleanOrgName}" and lose all access to organization data and scanning capabilities.`
+            : `Update role for ${confirmDialog.member?.name || confirmDialog.member?.email || 'this member'} to ${confirmDialog.newRole?.toUpperCase()}.`
+        }
+        consequences={
+          (confirmDialog.action === 'remove'
+            ? [
+                { icon: 'lose' as const, text: 'Member will be removed from the organization' },
+                { icon: 'lose' as const, text: 'Member will lose access to all scans and data' },
+                { icon: 'lose' as const, text: 'Any pending operations will be cancelled' },
+                { icon: 'neutral' as const, text: 'Past scans and findings remain in organization' },
+                { icon: 'neutral' as const, text: 'Member can be re-invited if needed' },
+                { icon: 'neutral' as const, text: 'This action cannot be undone without re-inviting' },
+              ]
+            : [
+                { icon: 'gain' as const, text: `Member role will change to ${confirmDialog.newRole?.toUpperCase()}` },
+                { icon: 'gain' as const, text: 'Updated permissions take effect immediately' },
+                { icon: 'neutral' as const, text: 'Member access and data remain intact' },
+                { icon: 'neutral' as const, text: 'Role can be changed again if needed' },
+              ]
+          )
         }
         confirmLabel={confirmDialog.action === 'remove' ? 'Remove Member' : 'Confirm Role'}
-        danger={confirmDialog.action === 'remove'}
+        cancelLabel="Cancel"
         onConfirm={handleExecuteMemberAction}
         onCancel={() => setConfirmDialog({ open: false })}
+        onOpenChange={(open) => !open && setConfirmDialog({ open: false })}
       />
     </div>
   );

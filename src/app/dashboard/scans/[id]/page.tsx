@@ -97,7 +97,7 @@ export default function ScanDetailPage() {
         showNmapModal, setShowNmapModal,
         showRescanChoiceModal, setShowRescanChoiceModal,
         selectedFinding, setSelectedFinding,
-        handleCancel, handleForceCancel, handleDelete, handleRescan,
+        handleCancel, handleForceCancel, handleDelete, handleDeleted, handleRescan,
         handleRescanInScanOrg, handleRescanInActiveOrg,
         handleStatusChange, handleToggleExclusion,
         dismissActionError, dismissRescanError,
@@ -423,10 +423,11 @@ export default function ScanDetailPage() {
                 target={scan.target}
                 showCancelConfirm={showCancelConfirm}
                 onCloseCancelConfirm={() => setShowCancelConfirm(false)}
-                onConfirmCancel={() => { setShowCancelConfirm(false); handleCancel(); }}
+                onConfirmCancel={handleCancel}
                 showDeleteConfirm={showDeleteConfirm}
                 onCloseDeleteConfirm={() => setShowDeleteConfirm(false)}
-                onConfirmDelete={() => { setShowDeleteConfirm(false); handleDelete(); }}
+                onConfirmDelete={handleDelete}
+                onDeleted={handleDeleted}
                 showRescanChoiceModal={showRescanChoiceModal}
                 onCloseRescanChoiceModal={() => setShowRescanChoiceModal(false)}
                 onRescanInScanOrg={handleRescanInScanOrg}

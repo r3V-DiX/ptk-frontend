@@ -21,134 +21,137 @@ export function ToolsMetrics({
   const activePct = totalTools > 0 ? Math.round((totalEnabled / totalTools) * 100) : 0;
 
   return (
-    <section aria-labelledby="tools-overview-title" className="space-y-4">
+    <section aria-labelledby="tools-overview-title" className="space-y-2.5">
       <div className="flex items-center justify-between px-0.5">
         <h2
           id="tools-overview-title"
-          className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2"
+          className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2"
         >
-          <span className="size-2 rounded-full bg-indigo-500" />
+          <span className="size-1.5 rounded-full bg-indigo-500" />
           Security Engine Architecture &amp; Capability Overview
         </h2>
-        <span className="text-xs font-mono text-[var(--text-muted)] hidden sm:inline">
+        <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">
           Registered Frameworks
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Card 1: Total Modules */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
-                <Cpu size={18} strokeWidth={2.2} />
+        <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xs flex flex-col justify-between hover:border-indigo-500/40 transition-all">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="size-7 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
+                <Cpu size={14} strokeWidth={2.2} />
               </div>
-              <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">Total Modules</span>
-                <span className="text-xs text-[var(--text-muted)]">Arsenal inventory</span>
-              </div>
+              <span className="text-xs font-bold text-[var(--text-primary)] truncate">Total Modules</span>
             </div>
-            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+            <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)] shrink-0">
               100%
             </span>
           </div>
 
-          <div className="pt-1">
-            <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
+          <div className="mt-2.5 mb-1.5 flex items-baseline justify-between">
+            <div className="text-2xl font-bold font-mono tracking-tight text-[var(--text-primary)] tabular-nums">
               {totalTools}
             </div>
+            <span className="text-[11px] font-mono text-[var(--text-secondary)] font-medium">
+              {totalTools} Installed
+            </span>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Engines</span>
-            <span className="text-[var(--text-secondary)] font-semibold">{totalTools} Installed</span>
+          <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] pt-2 border-t border-[var(--border-subtle)]">
+            <span>Arsenal inventory</span>
+            <span className="text-[var(--text-secondary)] font-medium">100% catalogued</span>
           </div>
         </div>
 
         {/* Card 2: Active Engines */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition-all">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center">
-                <ShieldCheck size={18} strokeWidth={2.2} />
+        <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xs flex flex-col justify-between hover:border-indigo-500/40 transition-all">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="size-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
+                <ShieldCheck size={14} strokeWidth={2.2} />
               </div>
-              <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">Active Engines</span>
-                <span className="text-xs text-[var(--text-muted)]">Operational scanners</span>
-              </div>
+              <span className="text-xs font-bold text-[var(--text-primary)] truncate">Active Engines</span>
             </div>
-            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)] shrink-0">
               {activePct}%
             </span>
           </div>
 
-          <div className="pt-1">
-            <div className="text-3xl sm:text-[34px] font-black tracking-tight text-emerald-400 tabular-nums">
+          <div className="mt-2.5 mb-1.5 flex items-baseline justify-between">
+            <div className="text-2xl font-bold font-mono tracking-tight text-indigo-700 dark:text-indigo-300 tabular-nums">
               {totalEnabled}
             </div>
+            <span className="text-[11px] font-mono text-indigo-700 dark:text-indigo-300 font-medium">
+              {totalEnabled} Online
+            </span>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Online</span>
-            <span className="text-emerald-400 font-bold">● {totalEnabled} ready for execution</span>
+          <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] pt-2 border-t border-[var(--border-subtle)]">
+            <span>Operational state</span>
+            <span className="inline-flex items-center gap-1.5 text-indigo-700 dark:text-indigo-300 font-medium">
+              <span className="size-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400" />
+              Ready for execution
+            </span>
           </div>
         </div>
 
         {/* Card 3: Configurable */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-violet-500/40 transition-all">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/25 flex items-center justify-center">
-                <SlidersHorizontal size={18} strokeWidth={2.2} />
+        <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xs flex flex-col justify-between hover:border-indigo-500/40 transition-all">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="size-7 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
+                <SlidersHorizontal size={14} strokeWidth={2.2} />
               </div>
-              <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">Configurable</span>
-                <span className="text-xs text-[var(--text-muted)]">Custom CLI args &amp; flags</span>
-              </div>
+              <span className="text-xs font-bold text-[var(--text-primary)] truncate">Configurable</span>
             </div>
-            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+            <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)] shrink-0">
               Options
             </span>
           </div>
 
-          <div className="pt-1">
-            <div className="text-3xl sm:text-[34px] font-black tracking-tight text-indigo-400 tabular-nums">
+          <div className="mt-2.5 mb-1.5 flex items-baseline justify-between">
+            <div className="text-2xl font-bold font-mono tracking-tight text-indigo-500 dark:text-indigo-400 tabular-nums">
               {totalConfigurable}
             </div>
+            <span className="text-[11px] font-mono text-[var(--text-secondary)] font-medium">
+              {totalConfigurable} Engines
+            </span>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+          <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] pt-2 border-t border-[var(--border-subtle)]">
             <span>Advanced Flags</span>
-            <span className="text-[var(--text-secondary)] font-semibold">{totalConfigurable} Engines</span>
+            <span className="text-[var(--text-secondary)] font-medium">CLI customizable</span>
           </div>
         </div>
 
         {/* Card 4: Categories */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-violet-500/40 transition-all">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-md shadow-violet-500/25 flex items-center justify-center">
-                <Globe size={18} strokeWidth={2.2} />
+        <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xs flex flex-col justify-between hover:border-purple-500/40 transition-all">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="size-7 rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center shrink-0">
+                <Globe size={14} strokeWidth={2.2} />
               </div>
-              <div>
-                <span className="text-sm font-bold text-[var(--text-primary)] block">Categories</span>
-                <span className="text-xs text-[var(--text-muted)]">Specialized domains</span>
-              </div>
+              <span className="text-xs font-bold text-[var(--text-primary)] truncate">Categories</span>
             </div>
-            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-violet-500/10 text-violet-400 border border-violet-500/20">
-              Taxonomy
+            <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)] shrink-0">
+              Domains
             </span>
           </div>
 
-          <div className="pt-1">
-            <div className="text-3xl sm:text-[34px] font-black tracking-tight text-violet-400 tabular-nums">
+          <div className="mt-2.5 mb-1.5 flex items-baseline justify-between">
+            <div className="text-2xl font-bold font-mono tracking-tight text-purple-500 dark:text-purple-400 tabular-nums">
               {categoryCount}
             </div>
+            <span className="text-[11px] font-mono text-[var(--text-secondary)] font-medium">
+              {categoryCount} Categories
+            </span>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-            <span>Domains</span>
-            <span className="text-[var(--text-secondary)] font-semibold">{categoryCount} Categories</span>
+          <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] pt-2 border-t border-[var(--border-subtle)]">
+            <span>Specialized Scope</span>
+            <span className="text-[var(--text-secondary)] font-medium">Taxonomy grouped</span>
           </div>
         </div>
       </div>

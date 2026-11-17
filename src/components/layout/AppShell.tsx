@@ -19,7 +19,6 @@ import { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useSidebarStore } from '@/lib/store/sideBarStore';
 import { useSessionGuard } from '@/hooks/use-session-guard';
-import { FloatingCopilot } from '@/components/shell/FloatingCopilot';
 import { PageTransition } from '@/components/layout/PageTransition';
 import { SkipLink } from '@/components/foundation/accessibility/SkipLink';
 
@@ -30,11 +29,6 @@ const GlobalModals = dynamic(
 
 const CommandPalette = dynamic(
   () => import('@/components/shell/CommandPalette').then((mod) => mod.CommandPalette),
-  { ssr: false }
-);
-
-const CopilotDrawer = dynamic(
-  () => import('@/components/shell/CopilotDrawer').then((mod) => mod.CopilotDrawer),
   { ssr: false }
 );
 
@@ -191,8 +185,6 @@ export function AppShell({
 
       {/* Shell-level overlays — mounted here so they float above all layout */}
       <CommandPalette />
-      <CopilotDrawer />
-      <FloatingCopilot />
     </div>
   );
 }

@@ -6,6 +6,7 @@
 
 import { ptkClient } from '@/lib/api/client';
 import { logger } from '@/lib/utils/logger';
+import { extractApiError } from '@/lib/utils/api-error';
 
 export interface RazorpayOptions {
   key: string;
@@ -167,18 +168,10 @@ export async function initiateRazorpayCheckout({
           if (onSuccess) {
             await onSuccess(verifyData);
           }
-        } catch (err: any) {
+        } catch (err: unknown) {
           logger.error('[Razorpay Verify Error]', { err });
-          const msg =
-            err?.response?.data?.detail ||
-            err?.response?.data?.message ||
-            err?.response?.data?.error?.message ||
-            err?.response?.data?.error?.detail ||
-            err?.error?.detail ||
-            err?.message ||
-            'Payment verification failed. Please contact support.';
           if (onError) {
-            onError(msg);
+            onError(extractApiError(err, 'Payment verification failed. Please contact support.'));
           }
         }
       },
@@ -193,14 +186,9 @@ export async function initiateRazorpayCheckout({
 
     const rzp = new window.Razorpay(options);
     rzp.open();
-  } catch (err: any) {
+  } catch (err: unknown) {
     logger.error('[Razorpay Checkout Launcher Error]', { err });
-    const msg =
-      err?.response?.data?.detail ||
-      err?.response?.data?.error?.message ||
-      err?.message ||
-      'Failed to initialize checkout order.';
-    onError(msg);
+    onError(extractApiError(err, 'Failed to initialize checkout order.'));
   }
 }
 

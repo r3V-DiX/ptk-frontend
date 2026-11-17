@@ -41,6 +41,7 @@ import type { PlatformContactInquiry, InquiryStatus } from '@/features/platform-
 import { useToast } from '@/contexts/toast-context';
 import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 
 function formatTimestamp(isoString?: string | null): { formatted: string; full: string } {
   if (!isoString) return { formatted: '—', full: 'No timestamp' };
@@ -88,6 +89,7 @@ export default function AdminInquiryDetailPage({ params }: { params: Promise<{ i
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [adminNotes, setAdminNotes] = useState('');
   const [isSavingNotes, setIsSavingNotes] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   useEffect(() => {
     if (inquiry) {
@@ -139,13 +141,16 @@ export default function AdminInquiryDetailPage({ params }: { params: Promise<{ i
     }
   };
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
+    setDeleteOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
     if (!inquiry) return;
-    if (!confirm('Are you sure you want to delete this inquiry record? This action cannot be undone.')) return;
     try {
       await deleteMutation.mutateAsync(inquiry.id);
       toast.success('Inquiry record deleted');
-      router.push('/admin/inquiries');
+      setDeleteOpen(false);
     } catch (err) {
       const msg = extractApiError(err, 'Failed to delete inquiry');
       const details = extractApiErrorDetails(err);
@@ -643,6 +648,24 @@ export default function AdminInquiryDetailPage({ params }: { params: Promise<{ i
           </div>
         </div>
       )}
+
+      <ActionConfirmModal
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        intent="danger"
+        title="Delete inquiry"
+        description={inquiry ? `Delete the inquiry from "${inquiry.name}"? This action cannot be undone.` : 'Delete this inquiry?'}
+        consequences={[
+          { icon: 'lose', text: 'The inquiry record will be permanently deleted' },
+          { icon: 'neutral', text: 'This action cannot be undone' },
+        ]}
+        confirmLabel="Delete inquiry"
+        cancelLabel="Cancel"
+        onConfirm={handleConfirmDelete}
+        onAfterClose={() => router.push('/admin/inquiries')}
+        loading={deleteMutation.isPending}
+        onCancel={() => setDeleteOpen(false)}
+      />
     </div>
   );
 }

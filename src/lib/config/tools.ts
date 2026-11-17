@@ -354,6 +354,47 @@ export const TOOLS: ToolDefinition[] = [
   },
 
   {
+    id: 'js_hunter',
+    label: 'JS & Shadow API Hunter',
+    displayName: 'JS & Shadow API Hunter',
+    desc: 'Client-side bundle analysis, shadow API discovery, sourcemaps and leaked secret detection',
+    color: '#eab308',
+    configurable: true,
+    fields: [
+      {
+        type: 'number' as const,
+        key: 'max_scripts',
+        label: 'Max Scripts',
+        desc: 'Maximum external JavaScript files to inspect',
+        default: 25,
+        min: 1,
+        max: 100,
+      },
+      {
+        type: 'toggle' as const,
+        key: 'check_sourcemaps',
+        label: 'Check Sourcemaps',
+        desc: 'Scan for exposed .map files and recover original frontend sources',
+        default: true,
+      },
+      {
+        type: 'toggle' as const,
+        key: 'scan_secrets',
+        label: 'Scan for Secrets',
+        desc: 'Inspect script bundles for leaked API keys, tokens, and credentials',
+        default: true,
+      },
+      {
+        type: 'toggle' as const,
+        key: 'probe_endpoints',
+        label: 'Probe Endpoints',
+        desc: 'Safely verify discovered API routes for unauthenticated access',
+        default: true,
+      },
+    ],
+  },
+
+  {
     id: 'dns',
     label: 'DNS Scanner',
     displayName: 'DNS Scanner',
@@ -828,6 +869,8 @@ const TOOL_NAME_MAP: Record<string, string> = {
   commix: 'Command Injection Scanner',
   s3scanner: 'Cloud Storage Scanner',
   trivy: 'Container & Repo Scanner',
+  js_hunter: 'JS & Shadow API Hunter',
+  'js-hunter': 'JS & Shadow API Hunter',
 };
 
 /**

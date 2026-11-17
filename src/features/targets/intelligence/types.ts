@@ -69,6 +69,15 @@ export interface AssetRecentScan {
     tool_statuses?:   Record<string, string> | null;
 }
 
+export interface IntelTopFinding {
+    id:         string;
+    title:      string;
+    severity:   string;
+    status:     string;
+    tool:       string | null;
+    created_at: string | null;
+}
+
 export interface AssetIntelligenceProfile {
     target: {
         id:              string;
@@ -88,6 +97,8 @@ export interface AssetIntelligenceProfile {
     tools_used:    string[];
     relationships: AssetRelationships;
     total_scans:   number;
+    /** Open findings only, already sorted by severity (backend caps the list). */
+    top_findings?: IntelTopFinding[];
 }
 
 export interface AssetAISummary {

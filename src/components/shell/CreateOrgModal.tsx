@@ -6,6 +6,8 @@ import { orgService } from '@/features/orgs/services/org.service';
 import { OrgAvatar } from '@/components/ui/ptk/OrgAvatar';
 import { useAuth } from '@/contexts/auth-context';
 import { isPublicEmailDomain } from '@/lib/auth/emailDomain';
+import { extractApiError } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 import { processLogoImageFile } from '@/lib/utils/image';
 
@@ -62,10 +64,7 @@ export function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
       });
       onCreated(result.orgId);
     } catch (ex: unknown) {
-      const msg = (ex as { message?: string; detail?: string })?.detail
-        ?? (ex as { message?: string })?.message
-        ?? 'Failed to create organization';
-      setErr(msg);
+      setErr(extractApiError(ex, 'Failed to create organization'));
     } finally {
       setSaving(false);
     }
@@ -177,11 +176,7 @@ export function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
             </p>
           </div>
 
-          {err && (
-            <div className="p-3 rounded-xl bg-[var(--sev-high-bg)] border border-[var(--sev-high-border)] text-xs text-[var(--sev-high-text)] leading-relaxed">
-              {err}
-            </div>
-          )}
+          {err && <ErrorRetryBanner error={err} compact showRequestId={false} />}
 
           <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
             <button

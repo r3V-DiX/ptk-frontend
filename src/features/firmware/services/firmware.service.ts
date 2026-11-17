@@ -357,10 +357,8 @@ export const firmwareService = {
 
   getAuditStreamUrl(auditId: string): string {
     const baseUrl = getApiBaseUrl();
-    const token = sessionStore.getBearerToken();
     const orgId = sessionStore.getActiveOrgId() || orgStore.getOrgId();
     const params = new URLSearchParams();
-    if (token) params.set('token', token);
     if (orgId && orgId !== 'personal') params.set('org_id', orgId);
     const qs = params.toString();
     return `${baseUrl}/api/v2/firmware/audits/${auditId}/stream${qs ? `?${qs}` : ''}`;

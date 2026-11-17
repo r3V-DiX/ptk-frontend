@@ -8,6 +8,7 @@ import { getBulkReport, downloadBulkReport } from '@/features/reports/services/r
 import type { BulkScanReport, FindingSeverity } from '@/lib/types';
 import { useToast } from '@/contexts/toast-context';
 import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { logger } from '@/lib/utils/logger';
 
 const card: React.CSSProperties = {
@@ -118,29 +119,19 @@ export default function BulkReportPage() {
     );
 
     if (error || !report) return (
-        <div style={{ padding: 24, fontFamily: 'var(--font-sans)' }}>
+        <div className="p-6 space-y-4 max-w-2xl mx-auto">
             <button onClick={() => router.push('/dashboard/reports')} style={{
-                display: 'inline-flex', alignItems: 'center', gap: 4, marginBottom: 24,
+                display: 'inline-flex', alignItems: 'center', gap: 4,
                 background: 'none', border: 'none', cursor: 'pointer',
                 color: 'var(--text-muted)', fontSize: 13, fontFamily: 'var(--font-sans)',
             }}>
                 <ArrowLeft size={14} /> Back to Reports
             </button>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '80px 24px' }}>
-                <div style={{
-                    width: 48, height: 48, borderRadius: 'var(--radius-md)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: 'var(--sev-critical-bg)', border: '1px solid var(--sev-critical-border)',
-                    color: 'var(--sev-critical-text)', fontSize: 18, marginBottom: 16,
-                }}>!</div>
-                <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--sev-critical-text)', marginBottom: 4 }}>{error ?? 'Report unavailable'}</p>
-                <button onClick={() => router.push('/dashboard/reports')} style={{
-                    background: 'none', border: 'none', cursor: 'pointer',
-                    color: 'var(--accent-primary)', fontSize: 13, marginTop: 12, fontFamily: 'var(--font-sans)',
-                }}>
-                    Back to Reports
-                </button>
-            </div>
+            <ErrorRetryBanner
+                error={error ?? 'Bulk report unavailable.'}
+                title="Failed to load bulk report"
+                onRetry={fetchReport}
+            />
         </div>
     );
 

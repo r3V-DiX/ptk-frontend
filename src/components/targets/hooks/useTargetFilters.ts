@@ -3,6 +3,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import type { ApiTarget, TabKey, ViewMode, SortKey, SortDir } from '@/app/dashboard/targets/shared';
 import { riskMeta } from '@/app/dashboard/targets/shared';
+import { isAtRisk, isHealthy } from '@/components/targets/target-insights';
 
 export function useTargetFilters(apiTargets: ApiTarget[]) {
     const [tab, setTab] = useState<TabKey>('all');
@@ -51,6 +52,10 @@ export function useTargetFilters(apiTargets: ApiTarget[]) {
         if (riskFilter) {
             if (riskFilter === 'unscanned') {
                 list = list.filter(t => t.stats?.score == null);
+            } else if (riskFilter === 'atrisk') {
+                list = list.filter(isAtRisk);
+            } else if (riskFilter === 'healthy') {
+                list = list.filter(isHealthy);
             } else {
                 list = list.filter(t => {
                     if (t.stats?.score == null) return false;

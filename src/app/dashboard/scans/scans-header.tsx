@@ -5,17 +5,21 @@
 import React from 'react';
 import Link from 'next/link';
 import { Radar, Play, RefreshCw } from 'lucide-react';
+import { AddScheduleButton, buildAddScheduleHref } from '@/features/scheduled-scans/components/AddScheduleButton';
 
 interface ScansHeaderProps {
   totalOperations: number;
   refreshing: boolean;
   onRefresh: () => void;
+  /** Plays the one-time Add Schedule highlight. */
+  schedulePulse?: boolean;
 }
 
 export function ScansHeader({
   totalOperations,
   refreshing,
   onRefresh,
+  schedulePulse = false,
 }: ScansHeaderProps) {
   return (
     <div className="w-full rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] px-4 py-3.5 sm:px-5 sm:py-4 shadow-2xs">
@@ -55,6 +59,8 @@ export function ScansHeader({
             />
             <span>Refresh</span>
           </button>
+
+          <AddScheduleButton href={buildAddScheduleHref({ kind: 'global' })} pulse={schedulePulse} />
 
           <Link
             href="/dashboard/scans/new"

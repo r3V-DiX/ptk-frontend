@@ -28,7 +28,8 @@ import {
 import type { PlatformSeverityRule } from '@/features/platform-admin/types';
 import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import { extractApiError } from '@/lib/utils/api-error';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 
 function SeverityBadge({ severity }: { severity: string }) {
   const sev = (severity || '').toLowerCase();
@@ -159,8 +160,8 @@ export default function AdminSeverityRulesPage() {
             showSuccess('Rule Updated', `Severity rule "${name}" was updated successfully.`);
             setModalOpen(false);
           },
-          onError: (err: any) => {
-            showError('Update Failed', err?.response?.data?.message || err?.message || 'Failed to update rule');
+          onError: (err: unknown) => {
+            showError('Update Failed', extractApiError(err, 'Failed to update rule'));
           },
         }
       );
@@ -182,8 +183,8 @@ export default function AdminSeverityRulesPage() {
             showSuccess('Rule Created', `Severity rule "${name}" was created successfully.`);
             setModalOpen(false);
           },
-          onError: (err: any) => {
-            showError('Create Failed', err?.response?.data?.message || err?.message || 'Failed to create rule');
+          onError: (err: unknown) => {
+            showError('Create Failed', extractApiError(err, 'Failed to create rule'));
           },
         }
       );
@@ -197,8 +198,8 @@ export default function AdminSeverityRulesPage() {
         showSuccess('Rule Deleted', `Severity rule "${deleteRule.name}" was removed.`);
         setDeleteRule(null);
       },
-      onError: (err: any) => {
-        showError('Delete Failed', err?.response?.data?.message || err?.message || 'Failed to delete rule');
+      onError: (err: unknown) => {
+        showError('Delete Failed', extractApiError(err, 'Failed to delete rule'));
       },
     });
   };
@@ -215,8 +216,8 @@ export default function AdminSeverityRulesPage() {
         );
         setApplyScanId('');
       },
-      onError: (err: any) => {
-        showError('Apply Failed', err?.response?.data?.message || err?.message || 'Failed to apply rules to scan');
+      onError: (err: unknown) => {
+        showError('Apply Failed', extractApiError(err, 'Failed to apply rules to scan'));
       },
     });
   };
@@ -599,15 +600,23 @@ export default function AdminSeverityRulesPage() {
       )}
 
       {/* ── Confirm Delete Dialog ───────────────────────────── */}
-      <ConfirmDialog
+      <ActionConfirmModal
         open={Boolean(deleteRule)}
+        intent="danger"
         title="Delete Severity Rule?"
-        message={`Are you sure you want to permanently delete severity rule "${deleteRule?.name}" (${deleteRule?.id})? This will immediately prevent future finding adjustments under this rule.`}
+        description={`Delete severity rule "${deleteRule?.name}" (${deleteRule?.id}). This will immediately prevent future finding adjustments under this rule.`}
+        consequences={[
+          { icon: 'lose' as const, text: 'Severity rule will be permanently deleted' },
+          { icon: 'lose' as const, text: 'Future findings will not be adjusted under this rule' },
+          { icon: 'lose' as const, text: 'This action cannot be undone' },
+          { icon: 'neutral' as const, text: 'Historical adjustments already applied are preserved' },
+        ]}
         confirmLabel="Confirm Delete"
-        variant="danger"
+        cancelLabel="Cancel"
         loading={deleteMutation.isPending}
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteRule(null)}
+        onOpenChange={(open) => !open && setDeleteRule(null)}
       />
     </div>
   );

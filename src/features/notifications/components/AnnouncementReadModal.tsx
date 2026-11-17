@@ -57,6 +57,27 @@ export function AnnouncementReadModal({
   const ctaLabel = (notification.meta?.cta_label as string | undefined) || 'Explore New Features';
   const ctaUrl = (notification.meta?.cta_url as string | undefined) || '';
 
+  // Defence-in-depth: only allow http:// and https:// destinations.
+  // The backend already enforces this at creation time, but a client-side guard
+  // ensures javascript:, data:, vbscript:, file:, and bare relative paths
+  // cannot navigate the browser regardless of how the notification arrived.
+  const safeCtaUrl = (() => {
+    if (!ctaUrl) return '';
+    const trimmed = ctaUrl.trim();
+    const lower = trimmed.toLowerCase();
+    if (
+      lower.startsWith('javascript:') ||
+      lower.startsWith('data:') ||
+      lower.startsWith('vbscript:') ||
+      lower.startsWith('file:')
+    ) {
+      return '';
+    }
+    return trimmed.startsWith('http://') || trimmed.startsWith('https://')
+      ? trimmed
+      : '';
+  })();
+
   const severityConfigs: Record<
     string,
     { label: string; badgeBg: string; badgeColor: string; accent: string; icon: any }
@@ -98,12 +119,8 @@ export function AnnouncementReadModal({
     e.preventDefault();
     e.stopPropagation();
     onClose();
-    if (ctaUrl) {
-      if (ctaUrl.startsWith('http://') || ctaUrl.startsWith('https://')) {
-        window.open(ctaUrl, '_blank', 'noopener,noreferrer');
-      } else {
-        window.location.href = ctaUrl;
-      }
+    if (safeCtaUrl) {
+      window.open(safeCtaUrl, '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -280,7 +297,7 @@ export function AnnouncementReadModal({
               Dismiss
             </button>
 
-            {ctaUrl ? (
+            {safeCtaUrl ? (
               <button
                 type="button"
                 onClick={handleCtaClick}

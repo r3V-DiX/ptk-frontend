@@ -18,7 +18,7 @@ import {
 
 export function BulkScansLockedPreview() {
   return (
-    <div className="p-4 sm:p-6 space-y-6 animate-fadeUp">
+    <div className="flex flex-col gap-6 pb-20">
       {/* ── Top Enterprise Header Card ────────────────────────────────────────── */}
       <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-6 sm:p-7 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">

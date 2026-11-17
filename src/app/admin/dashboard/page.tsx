@@ -6,7 +6,7 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, useEffect } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import {
   usePlatformOverview,
   usePlatformHealth,
@@ -126,21 +126,13 @@ export default function AdminDashboardPage() {
 
       {/* ── 2. Error Fallback Banner (if API fails) ────────────────── */}
       {overviewError && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle size={16} className="text-rose-400 shrink-0" />
-            <span>
-              Failed to load platform overview metrics. Please verify network connectivity and root permissions.
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={handleManualRefresh}
-            className="underline font-bold text-xs text-rose-200 hover:text-white shrink-0 ml-4 cursor-pointer"
-          >
-            Retry Sync
-          </button>
-        </div>
+        <ErrorRetryBanner
+          error="Failed to load platform overview metrics. Please verify network connectivity and root permissions."
+          compact
+          showRequestId={false}
+          onRetry={handleManualRefresh}
+          retryLabel="Retry Sync"
+        />
       )}
 
       {/* ── 3. Operational Alert Area (or Nominal Banner) ──────────── */}

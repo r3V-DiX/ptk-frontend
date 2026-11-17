@@ -68,10 +68,6 @@
   .sh-sidebar__collapse-btn:active {
     transform: scale(0.97);
   }
-
-  .sh-floating-copilot:active {
-    transform: scale(0.98) translateY(-1px);
-  }
 }
 
 /* ──────────────────────────────────────────────────────────────
@@ -107,6 +103,40 @@
   40%           { transform: scale(1);   opacity: 1;    }
 }
 
+@keyframes ptk-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes ptk-dialog-in {
+  from { opacity: 0; transform: translateY(-14px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0)     scale(1);    }
+}
+
+/* Full-viewport modal backdrop — blurs entire shell including sidebar + topnav */
+.ptk-ownership-error-backdrop {
+  z-index:                var(--z-gate, 950);
+  background:             rgba(0, 0, 0, 0.55);
+  backdrop-filter:        blur(8px) brightness(0.88);
+  -webkit-backdrop-filter: blur(8px) brightness(0.88);
+}
+
+/* Body-level blur: applied via JS class when error dialog is open.
+   Blurs ALL shell children (topnav, sidebar, content) as a single layer,
+   bypassing the compositing-layer limitation of per-element backdrop-filter. */
+body.ptk-dialog-open > * {
+  filter: blur(4px) brightness(0.75);
+  transition: filter 0.22s ease;
+  pointer-events: none;
+  user-select: none;
+}
+/* The portal-rendered dialog itself must be excluded from the blur */
+body.ptk-dialog-open > .ptk-error-dialog-portal {
+  filter: none;
+  pointer-events: auto;
+  user-select: auto;
+}
+
 /* ──────────────────────────────────────────────────────────────
    RESPONSIVE
    ────────────────────────────────────────────────────────────── */
@@ -118,7 +148,7 @@
 }
 
 /* Mobile: hamburger shown, brand shown, full-width search hidden, desktop sidebar hidden.
-   The AI entry point becomes the round floating launcher. */
+   The navbar Ask Copilot button stays visible (icon-only) as the AI entry point. */
 @media (max-width: 767px) {
   .sh-sidebar-wrapper { display: none !important; }
   .sh-topnav {
@@ -130,13 +160,11 @@
   .tn-hamburger-wrap { display: flex; }
   .sh-topnav__brand { display: flex; }
   .sh-search { display: none !important; }
-  .sh-copilot-pill { display: none !important; }
+  .sh-copilot-label { display: none; }
   .sh-session { display: none !important; }
   .sh-quick-add { display: none !important; }
   .org-name-label { display: none; }
   .tn-username { display: none !important; }
-  .sh-floating-copilot { width: 52px; padding: 0; }
-  .sh-floating-copilot__label { display: none; }
 }
 
 /* Phone: tighten the shell content gutter (AppShell content wrapper). */
@@ -185,7 +213,6 @@
   .sh-sidebar__signout,
   .sh-dropdown,
   .sh-dd-action,
-  .sh-floating-copilot,
   .notif-row,
   .notif-actions,
   .notif-actions button,
@@ -198,6 +225,5 @@
   /* Travel-motion overlays degrade to a fade. */
   .ptk-palette-panel { animation-name: ptk-fade-in; }
   .sh-copilot-drawer { animation-name: ptk-fade-in; }
-  .sh-floating-copilot:hover { transform: none; }
 }
 

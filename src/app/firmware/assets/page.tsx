@@ -33,7 +33,7 @@ export default function FirmwareAssetsPage() {
         refetch();
       }
     } catch (err) {
-      toast?.error(extractApiError(err, 'Failed to launch firmware audit'));
+      toast?.error('Audit Launch Failed', extractApiError(err, 'Failed to launch firmware audit'));
     }
   };
 
@@ -55,7 +55,7 @@ export default function FirmwareAssetsPage() {
     } catch (err) {
       const msg = extractApiError(err, 'Failed to delete firmware image');
       setDeleteError(msg);
-      toast?.error(msg);
+      toast?.error('Delete Failed', msg);
     } finally {
       setIsDeleting(false);
     }
@@ -67,6 +67,8 @@ export default function FirmwareAssetsPage() {
         onUploadClick={() => setUploadOpen(true)}
         onRefresh={refetch}
         loading={loading}
+        assets={assets}
+        error={assetsError}
       />
 
       {assetsError ? (

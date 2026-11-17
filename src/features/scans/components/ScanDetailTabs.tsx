@@ -26,24 +26,24 @@ export default function ScanDetailTabs({
     currentStatus,
 }: Props) {
     return (
-        <div className="w-full p-1.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-wrap items-stretch gap-1.5">
-            {/* Tab 1: Findings & Vulns */}
+        <div className="w-full p-1.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-xs flex flex-wrap items-center gap-1.5">
+            {/* Tab 1: Findings & Issues */}
             <button
                 type="button"
                 onClick={() => onTabChange('findings')}
-                className={`flex-1 min-w-[140px] sm:min-w-[160px] flex items-center justify-center gap-2 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none ${
+                className={`flex-1 min-w-[140px] sm:min-w-[160px] flex items-center justify-center gap-2 px-3.5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer select-none ${
                     activeTab === 'findings'
-                        ? 'bg-[var(--accent-primary)] text-white shadow-sm shadow-[var(--accent-primary)]/25'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                        ? 'bg-[var(--accent-primary)] text-white shadow-xs'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
                 }`}
             >
                 <ShieldAlert size={15} className="shrink-0" />
                 <span className="truncate">Findings &amp; Issues</span>
                 <span
-                    className={`px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-mono font-bold shrink-0 transition-all ${
+                    className={`px-2 py-0.5 rounded-full text-xs font-mono font-semibold shrink-0 transition-all ${
                         activeTab === 'findings'
                             ? 'bg-white/20 text-white'
-                            : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
+                            : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
                     }`}
                 >
                     {findingsCount}
@@ -55,22 +55,22 @@ export default function ScanDetailTabs({
                 <button
                     type="button"
                     onClick={() => onTabChange('insights')}
-                    className={`flex-1 min-w-[140px] sm:min-w-[160px] flex items-center justify-center gap-2 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none ${
+                    className={`flex-1 min-w-[140px] sm:min-w-[160px] flex items-center justify-center gap-2 px-3.5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer select-none ${
                         activeTab === 'insights'
-                            ? 'bg-[var(--accent-primary)] text-white shadow-sm shadow-[var(--accent-primary)]/25'
-                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                            ? 'bg-[var(--accent-primary)] text-white shadow-xs'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
                     }`}
                 >
-                    <Sparkles size={15} className="shrink-0" />
+                    <Sparkles size={15} className={`shrink-0 ${activeTab === 'insights' ? 'text-white' : 'text-purple-500'}`} />
                     <span className="truncate">AI Summary</span>
                     {hasAiInsights ? (
-                        <span className="size-2 rounded-full bg-amber-300 animate-pulse shrink-0" />
+                        <span className="size-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
                     ) : (
                         <span
-                            className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-mono font-bold shrink-0 transition-all ${
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-medium shrink-0 transition-all ${
                                 activeTab === 'insights'
                                     ? 'bg-white/20 text-white'
-                                    : 'bg-purple-500/10 text-purple-400 border border-purple-500/20'
+                                    : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
                             }`}
                         >
                             AI
@@ -84,21 +84,19 @@ export default function ScanDetailTabs({
                 <button
                     type="button"
                     onClick={() => onTabChange('exploits')}
-                    className={`flex-1 min-w-[140px] sm:min-w-[160px] flex items-center justify-center gap-2 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none ${
+                    className={`flex-1 min-w-[140px] sm:min-w-[160px] flex items-center justify-center gap-2 px-3.5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer select-none ${
                         activeTab === 'exploits'
-                            ? 'bg-[var(--accent-primary)] text-white shadow-sm shadow-[var(--accent-primary)]/25'
-                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                            ? 'bg-[var(--accent-primary)] text-white shadow-xs'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
                     }`}
                 >
-                    <Flame size={15} className={`shrink-0 ${activeTab === 'exploits' ? 'text-amber-200' : 'text-amber-400'}`} />
+                    <Flame size={15} className={`shrink-0 ${activeTab === 'exploits' ? 'text-white' : 'text-amber-500'}`} />
                     <span className="truncate">Exploit Threats</span>
                     <span
-                        className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-mono font-bold shrink-0 transition-all ${
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-medium shrink-0 transition-all ${
                             activeTab === 'exploits'
                                 ? 'bg-white/20 text-white'
-                                : findingsCount === 0
-                                ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
-                                : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                                : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
                         }`}
                     >
                         {findingsCount === 0 ? 'Verified' : 'Intel'}
@@ -111,19 +109,19 @@ export default function ScanDetailTabs({
                 <button
                     type="button"
                     onClick={() => onTabChange('compliance')}
-                    className={`flex-1 min-w-[140px] sm:min-w-[160px] flex items-center justify-center gap-2 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none ${
+                    className={`flex-1 min-w-[140px] sm:min-w-[160px] flex items-center justify-center gap-2 px-3.5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer select-none ${
                         activeTab === 'compliance'
-                            ? 'bg-[var(--accent-primary)] text-white shadow-sm shadow-[var(--accent-primary)]/25'
-                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                            ? 'bg-[var(--accent-primary)] text-white shadow-xs'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
                     }`}
                 >
-                    <ShieldCheck size={15} className="shrink-0" />
+                    <ShieldCheck size={15} className={`shrink-0 ${activeTab === 'compliance' ? 'text-white' : 'text-emerald-500'}`} />
                     <span className="truncate">Compliance</span>
                     <span
-                        className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono font-bold shrink-0 transition-all ${
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-medium shrink-0 transition-all ${
                             activeTab === 'compliance'
                                 ? 'bg-white/20 text-white'
-                                : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
                         }`}
                     >
                         4 Matrix
@@ -135,27 +133,27 @@ export default function ScanDetailTabs({
             <button
                 type="button"
                 onClick={() => onTabChange('ops')}
-                className={`flex-1 min-w-[140px] sm:min-w-[160px] flex items-center justify-center gap-2 px-3 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none ${
+                className={`flex-1 min-w-[140px] sm:min-w-[160px] flex items-center justify-center gap-2 px-3.5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer select-none ${
                     activeTab === 'ops'
-                        ? 'bg-[var(--accent-primary)] text-white shadow-sm shadow-[var(--accent-primary)]/25'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                        ? 'bg-[var(--accent-primary)] text-white shadow-xs'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
                 }`}
             >
                 <Activity
                     size={15}
-                    className={`shrink-0 ${currentStatus === 'running' ? 'text-amber-300 animate-spin' : ''}`}
+                    className={`shrink-0 ${currentStatus === 'running' ? 'text-amber-400 animate-spin' : activeTab === 'ops' ? 'text-white' : 'text-blue-500'}`}
                 />
                 <span className="truncate">Technical Logs</span>
                 {currentStatus === 'running' ? (
-                    <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-slate-950 font-mono shadow-2xs animate-pulse shrink-0">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-slate-950 font-mono shadow-2xs animate-pulse shrink-0">
                         Live
                     </span>
                 ) : (
                     <span
-                        className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-mono font-bold shrink-0 transition-all ${
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-medium shrink-0 transition-all ${
                             activeTab === 'ops'
                                 ? 'bg-white/20 text-white'
-                                : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
+                                : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
                         }`}
                     >
                         {toolsCount}

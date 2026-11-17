@@ -141,3 +141,271 @@
         box-shadow: var(--shadow-sm);
     }
 }
+/* ──────────────────────────────────────────────────────────────
+   AI BRIEFING (AssetAISummaryPanel) — loading + reveal motion.
+   Collapsed to a near-instant state by the reduced-motion rule above.
+   ────────────────────────────────────────────────────────────── */
+@keyframes ptk-ai-orbit   { to { transform: rotate(360deg) } }
+@keyframes ptk-ai-sweep   { 0% { transform: translateX(-100%) } 100% { transform: translateX(350%) } }
+@keyframes ptk-ai-twinkle { 0%,100% { opacity: 0.2; transform: scale(0.6) } 50% { opacity: 1; transform: scale(1) } }
+@keyframes ptk-ai-aurora  { 0% { background-position: 0% 50% } 100% { background-position: 200% 50% } }
+@keyframes ptk-ai-caret   { 0%,49% { opacity: 1 } 50%,100% { opacity: 0 } }
+@keyframes ptk-ai-pop     { 0% { transform: scale(0.4); opacity: 0 } 70% { transform: scale(1.15) } 100% { transform: scale(1); opacity: 1 } }
+@keyframes ptk-ai-rise    { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: translateY(0) } }
+
+.ptk-ai-rise { animation: ptk-ai-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+.ptk-ai-line {
+    height: 10px; border-radius: 99px;
+    background: linear-gradient(90deg, var(--bg-elevated) 25%, color-mix(in srgb, var(--accent-primary) 14%, var(--bg-elevated)) 50%, var(--bg-elevated) 75%);
+    background-size: 200% 100%;
+    animation: ptk-shimmer 1.6s linear infinite;
+}
+
+
+/* ── Targets inventory — quiet, opacity-led motion ─────────────────────────── */
+/* Staggered entrance: set --ptk-i on the element (capped by the caller). */
+@keyframes ptk-row-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+.ptk-row-in {
+    animation: ptk-row-in 220ms var(--ease-out, ease-out) both;
+    animation-delay: calc(var(--ptk-i, 0) * 30ms);
+}
+
+/* Fresh-row highlight: row fades in, then its tint settles. */
+@keyframes ptk-fresh-tint {
+    0%   { background-color: var(--accent-subtle); }
+    100% { background-color: transparent; }
+}
+.ptk-row-in.ptk-fresh {
+    animation:
+        ptk-row-in 220ms var(--ease-out, ease-out) both,
+        ptk-fresh-tint 1600ms ease-out both;
+    animation-delay: calc(var(--ptk-i, 0) * 30ms), 0ms;
+}
+
+/* Bars fill once on mount (scaleX keeps layout stable). */
+@keyframes ptk-bar-fill {
+    from { transform: scaleX(0); }
+    to   { transform: scaleX(1); }
+}
+.ptk-bar-fill {
+    transform-origin: left center;
+    animation: ptk-bar-fill 700ms var(--ease-out, ease-out) both;
+    animation-delay: calc(var(--ptk-i, 0) * 60ms);
+}
+
+/* Floating selection bar: fade and rise slightly. */
+@keyframes ptk-bar-rise {
+    from { opacity: 0; transform: translate(-50%, 8px); }
+    to   { opacity: 1; transform: translate(-50%, 0); }
+}
+.ptk-bar-rise { animation: ptk-bar-rise 200ms var(--ease-out, ease-out) both; }
+
+/* Check mark draws itself when a checkbox turns on. */
+@keyframes ptk-check-draw {
+    from { stroke-dashoffset: 12; }
+    to   { stroke-dashoffset: 0; }
+}
+.ptk-check-draw {
+    stroke-dasharray: 12;
+    animation: ptk-check-draw 200ms ease-out both;
+}
+
+/* Icon micro-motion: transform only, driven by a `group` ancestor. */
+.ptk-icon-nudge { transition: transform 180ms var(--ease-out, ease-out); }
+.group:hover > .ptk-icon-nudge,
+.group:focus-visible > .ptk-icon-nudge { transform: translateX(2px); }
+.ptk-icon-turn { transition: transform 240ms var(--ease-out, ease-out); }
+.group:hover > .ptk-icon-turn,
+.group:focus-visible > .ptk-icon-turn { transform: rotate(90deg); }
+.ptk-icon-spin-once { transition: transform 420ms var(--ease-out, ease-out); }
+.group:hover > .ptk-icon-spin-once { transform: rotate(180deg); }
+
+@media (prefers-reduced-motion: reduce) {
+    .ptk-bar-fill, .ptk-check-draw { animation: none; }
+    .ptk-icon-nudge, .ptk-icon-turn, .ptk-icon-spin-once { transition: none; }
+    .group:hover > .ptk-icon-nudge,
+    .group:hover > .ptk-icon-turn,
+    .group:hover > .ptk-icon-spin-once { transform: none; }
+}
+
+
+/* ── Targets inventory v6 ──────────────────────────────────────────────────── */
+/* Rise-in: callers set --ptk-delay (ms). */
+@keyframes ptk-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.ptk-rise { animation: ptk-rise 400ms var(--ease-out, ease-out) both; animation-delay: var(--ptk-delay, 0ms); }
+.ptk-rise.ptk-fresh {
+    animation: ptk-rise 400ms var(--ease-out, ease-out) both, ptk-fresh-tint 1600ms ease-out both;
+    animation-delay: var(--ptk-delay, 0ms), 0ms;
+}
+.ptk-fade { animation: ptk-fade-in 180ms ease both; }
+@keyframes ptk-bump { 40% { transform: scale(1.22); } }
+.ptk-bump { display: inline-block; animation: ptk-bump 450ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+
+/* Overview ring and bars: --ptk-i orders the entrance. */
+@keyframes ptk-ring-draw { from { stroke-dasharray: 0 var(--c); opacity: 0; } }
+.ptk-ring-seg {
+    animation: ptk-ring-draw 1s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--ptk-i, 0) * 160ms + 250ms);
+    transition: opacity 220ms ease, stroke-width 280ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+@keyframes ptk-grow { from { transform: scaleX(0); } }
+.ptk-grow { transform-origin: left center; animation: ptk-grow 900ms cubic-bezier(0.3, 0.7, 0.2, 1) both; animation-delay: calc(var(--ptk-i, 0) * 100ms + 350ms); }
+.ptk-ring-swap { transition: opacity 240ms ease, transform 240ms cubic-bezier(0.3, 0.7, 0.2, 1); }
+
+/* Quick-add bar: slow gradient line on focus, tinted glow on valid or invalid. */
+.ptk-qin { position: relative; transition: border-color 250ms ease, box-shadow 350ms ease; }
+.ptk-qin::before {
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 2px; pointer-events: none; opacity: 0;
+    background: linear-gradient(100deg, var(--ptk-qin-a), color-mix(in srgb, var(--ptk-qin-a) 45%, transparent), var(--ptk-qin-a), color-mix(in srgb, var(--ptk-qin-a) 45%, transparent), var(--ptk-qin-a));
+    background-size: 300% 100%;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+    transition: opacity 350ms ease; animation: ptk-qin-flow 3.6s linear infinite;
+}
+@keyframes ptk-qin-flow { to { background-position: -300% 0; } }
+.ptk-qin { --ptk-qin-a: var(--accent-primary); }
+.ptk-qin:hover { border-color: var(--accent-border); box-shadow: 0 10px 26px -16px color-mix(in srgb, var(--accent-primary) 60%, transparent); }
+.ptk-qin:hover::before { opacity: 0.5; }
+.ptk-qin:focus-within { border-color: transparent; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-primary) 12%, transparent), 0 16px 36px -14px color-mix(in srgb, var(--accent-primary) 55%, transparent); }
+.ptk-qin:focus-within::before { opacity: 1; }
+.ptk-qin[data-state="bad"], .ptk-qin[data-state="bad"]:focus-within {
+    --ptk-qin-a: var(--sev-critical); border-color: transparent;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--sev-critical) 12%, transparent), 0 16px 36px -14px color-mix(in srgb, var(--sev-critical) 45%, transparent);
+    animation: ptk-shake 300ms ease;
+}
+.ptk-qin[data-state="bad"]::before { opacity: 1; }
+.ptk-qin > .ptk-qin-globe { transition: color 200ms ease, transform 550ms cubic-bezier(0.3, 0.7, 0.2, 1); }
+.ptk-qin:focus-within > .ptk-qin-globe { color: var(--accent-primary); transform: rotate(180deg); }
+@keyframes ptk-shake { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+@keyframes ptk-msg-in { from { opacity: 0; transform: translateY(3px); } }
+.ptk-msg-in { animation: ptk-msg-in 250ms ease both; }
+@keyframes ptk-ph-in { from { opacity: 0; transform: translateY(6px); } }
+.ptk-ph-in { display: inline-block; animation: ptk-ph-in 340ms var(--ease-out, ease-out) both; }
+@keyframes ptk-attn { from { opacity: 1; } to { opacity: 0; } }
+.ptk-attn { animation: ptk-attn 1300ms ease-out both; }
+@keyframes ptk-sweep { from { left: -60%; } to { left: 130%; } }
+.ptk-sweep { position: relative; overflow: hidden; }
+.ptk-sweep::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; opacity: 0; pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent); transform: skewX(-20deg);
+}
+.ptk-sweep:not(:disabled):hover::after { opacity: 1; animation: ptk-sweep 850ms ease; }
+.ptk-press:not(:disabled):active { transform: scale(0.97); }
+
+/* Details dialog: opacity, transform, stroke and width motion only. --ptk-d orders the rise-in. */
+/* Kept: other modals still use ptk-dialog-in. */
+@keyframes ptk-dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
+@keyframes ptk-fade-out { to { opacity: 0; } }
+@keyframes ptk-td-scrim-in { from { opacity: 0; -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
+@keyframes ptk-td-in  { from { opacity: 0; transform: translateY(20px) scale(0.95); } }
+@keyframes ptk-td-out { to { opacity: 0; transform: translateY(10px) scale(0.97); } }
+@keyframes ptk-td-wash { from { opacity: 0; } }
+@keyframes ptk-td-accent { from { transform: scaleX(0); } }
+@keyframes ptk-td-pop { from { opacity: 0; transform: scale(0) rotate(-40deg); } }
+@keyframes ptk-td-drop { from { opacity: 0; transform: translateY(-16px) scale(0.6) rotate(-14deg); } }
+@keyframes ptk-td-grow { from { width: 0; } }
+
+.ptk-td-scrim { -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); animation: ptk-td-scrim-in 400ms ease both; }
+.ptk-td-scrim[data-closing="true"] { animation: ptk-fade-out 220ms ease both; }
+.ptk-td-panel { container: ptk-td / inline-size; animation: ptk-td-in 550ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ptk-td-scrim[data-closing="true"] > .ptk-td-panel { animation: ptk-td-out 220ms ease both; }
+.ptk-td-wash { animation: ptk-td-wash 1s ease backwards; }
+.ptk-td-accent { transform-origin: left center; animation: ptk-td-accent 900ms cubic-bezier(0.3, 0.7, 0.2, 1) 200ms backwards; }
+.ptk-td-arc { animation: ptk-ring-draw 1300ms cubic-bezier(0.3, 0.7, 0.2, 1) 350ms backwards; }
+.ptk-td-pop { animation: ptk-td-pop 550ms cubic-bezier(0.3, 1.7, 0.5, 1) 1200ms backwards; }
+.ptk-td-drop { animation: ptk-td-drop 700ms cubic-bezier(0.3, 1.5, 0.5, 1) 850ms backwards; }
+/* backwards (not both): a held end state would override the :active press scale. */
+.ptk-td-rise { animation: ptk-rise 500ms var(--ease-out, ease-out) backwards; animation-delay: calc(var(--ptk-d, 0) * 70ms + 150ms); }
+.ptk-td-grow { animation: ptk-td-grow 1000ms cubic-bezier(0.3, 0.7, 0.2, 1) backwards; animation-delay: calc(var(--ptk-i, 0) * 110ms + 450ms); }
+
+/* Dialog layout adapts to the dialog's own width, not the viewport. */
+.ptk-td-hero { gap: 24px; padding: 30px 64px 24px 30px; }
+.ptk-td-ring { width: 104px; height: 104px; }
+.ptk-td-host { font-size: 27px; }
+.ptk-td-body { padding: 24px 30px 26px; }
+.ptk-td-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+.ptk-td-cols { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+.ptk-td-cols > * + * { margin-left: 28px; padding-left: 28px; border-left: 1px solid var(--border-default); }
+.ptk-td-foot { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 46px; gap: 10px; padding: 16px 30px 22px; }
+@container ptk-td (max-width: 640px) {
+    .ptk-td-hero { gap: 18px; padding: 24px 56px 20px 22px; }
+    .ptk-td-ring { width: 88px; height: 88px; }
+    .ptk-td-host { font-size: 22px; }
+    .ptk-td-body { padding: 20px 22px 22px; }
+    .ptk-td-stats { gap: 8px; }
+    .ptk-td-cols { grid-template-columns: minmax(0, 1fr); }
+    .ptk-td-cols > * + * { margin: 22px 0 0; padding: 22px 0 0; border-left: 0; border-top: 1px solid var(--border-default); }
+    .ptk-td-foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 46px; padding: 14px 22px 20px; }
+    .ptk-td-run { grid-column: 1 / -1; }
+}
+@container ptk-td (max-width: 420px) {
+    .ptk-td-hero { flex-direction: column; align-items: flex-start; }
+    .ptk-td-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ptk-td-foot { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Footer and next-step icon micro-motion, driven by a `group` ancestor. */
+.ptk-icon-nudge-3, .ptk-icon-nudge-4, .ptk-icon-up-right, .ptk-icon-tilt-cw, .ptk-icon-tilt-ccw { transition: transform 200ms var(--ease-out, ease-out); }
+.group:hover > .ptk-icon-nudge-3, .group:focus-visible > .ptk-icon-nudge-3 { transform: translateX(3px); }
+.group:hover > .ptk-icon-nudge-4, .group:focus-visible > .ptk-icon-nudge-4 { transform: translateX(4px); }
+.group:hover > .ptk-icon-up-right, .group:focus-visible > .ptk-icon-up-right { transform: translate(3px, -3px); }
+.group:hover > .ptk-icon-tilt-cw, .group:focus-visible > .ptk-icon-tilt-cw { transform: rotate(25deg); }
+.group:hover > .ptk-icon-tilt-ccw, .group:focus-visible > .ptk-icon-tilt-ccw { transform: rotate(-12deg); }
+
+@media (prefers-reduced-motion: reduce) {
+    .ptk-rise, .ptk-rise.ptk-fresh, .ptk-fade, .ptk-bump, .ptk-ring-seg, .ptk-grow, .ptk-qin::before, .ptk-msg-in, .ptk-ph-in,
+    .ptk-attn, .ptk-qin[data-state="bad"],
+    .ptk-td-scrim, .ptk-td-panel, .ptk-td-wash, .ptk-td-accent, .ptk-td-arc, .ptk-td-pop, .ptk-td-drop, .ptk-td-rise, .ptk-td-grow { animation: none !important; }
+    .ptk-ring-swap, .ptk-qin, .ptk-qin > .ptk-qin-globe,
+    .ptk-icon-nudge-3, .ptk-icon-nudge-4, .ptk-icon-up-right, .ptk-icon-tilt-cw, .ptk-icon-tilt-ccw { transition: none; }
+    .ptk-qin:focus-within > .ptk-qin-globe { transform: none; }
+    .ptk-sweep:not(:disabled):hover::after { animation: none; opacity: 0; }
+    .group:hover > .ptk-icon-nudge-3, .group:hover > .ptk-icon-nudge-4, .group:hover > .ptk-icon-up-right,
+    .group:hover > .ptk-icon-tilt-cw, .group:hover > .ptk-icon-tilt-ccw { transform: none; }
+}
+
+/* Target info popup + header name trigger: opacity, transform and width only. */
+@keyframes ptk-ti-hint { 0% { transform: scaleX(0); } 35%, 75% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+@keyframes ptk-ti-icon { from { opacity: 0; transform: scale(0.5) rotate(-12deg); } }
+@keyframes ptk-ti-tick { from { stroke-dashoffset: 1; } }
+.ptk-ti-name .ptk-ti-line { transform: scaleX(0); transform-origin: left; transition: transform 400ms cubic-bezier(0.3, 0.7, 0.2, 1); }
+.ptk-ti-name:hover .ptk-ti-line, .ptk-ti-name:focus-visible .ptk-ti-line { transform: scaleX(1); }
+.ptk-ti-name .ptk-ti-info { transition: transform 500ms cubic-bezier(0.3, 1.6, 0.5, 1), opacity 200ms ease; }
+.ptk-ti-name:hover .ptk-ti-info, .ptk-ti-name:focus-visible .ptk-ti-info { transform: rotate(360deg) scale(1.12); opacity: 1; }
+.ptk-ti-name[data-hint="true"] .ptk-ti-line { animation: ptk-ti-hint 2400ms ease 1100ms 1 both; }
+.ptk-ti-tile { animation: ptk-ti-icon 500ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards; animation-delay: calc(var(--ptk-d, 0) * 70ms + 250ms); transition: transform 350ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.ptk-ti-row:hover .ptk-ti-tile { transform: rotate(-6deg) scale(1.06); }
+.ptk-ti-bar { animation: ptk-td-grow 1000ms cubic-bezier(0.3, 0.7, 0.2, 1) 600ms backwards; }
+.ptk-ti-tick path { stroke-dasharray: 1; animation: ptk-ti-tick 400ms ease backwards; }
+@media (prefers-reduced-motion: reduce) {
+    .ptk-ti-name[data-hint="true"] .ptk-ti-line, .ptk-ti-tile, .ptk-ti-bar, .ptk-ti-tick path,
+    .ptk-ti-name .ptk-ti-line, .ptk-ti-name .ptk-ti-info, .ptk-ti-row:hover .ptk-ti-tile { animation: none; transition: none; transform: none; }
+    .ptk-ti-name:hover .ptk-ti-line, .ptk-ti-name:focus-visible .ptk-ti-line { transform: scaleX(1); }
+}
+
+
+/* ── Add Schedule blink animation (blinks once for ~3.6s, then stops completely) ── */
+@keyframes ptk-add-schedule-pulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(124, 58, 237, 0);
+        border-color: var(--border-default);
+        transform: scale(1);
+    }
+    50% {
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-primary) 38%, transparent), 0 0 16px color-mix(in srgb, var(--accent-primary) 28%, transparent);
+        border-color: var(--accent-primary);
+        transform: scale(1.02);
+    }
+}
+.ptk-add-schedule[data-nudge="true"] {
+    animation: ptk-add-schedule-pulse 1200ms ease-in-out 3;
+}
+@media (prefers-reduced-motion: reduce) {
+    .ptk-add-schedule[data-nudge="true"] {
+        animation: none;
+        transform: none;
+    }
+}

@@ -1,11 +1,12 @@
 'use client';
 // AssetTechPanel.tsx — Phase 3: Technology Intelligence
 // Presents detected technologies grouped by category with icons, badges, and versions.
-// Extracted from AssetIntelligenceTab for standalone reuse.
+// Rendered as one column of the unified "Attack surface" card (the parent supplies the card chrome).
 
 import React, { useMemo, useState } from 'react';
-import { Code2, ChevronDown, ChevronRight } from 'lucide-react';
-import ToolPill from '@/components/ui/ToolPill';
+import { Code2, ChevronDown } from 'lucide-react';
+import { ColumnHead, EmptyByScan, Fold, columnClass } from './AttackSurfaceParts';
+import { safeText } from './safe-text';
 import type { IntelTech } from './types';
 
 // ── Category metadata ─────────────────────────────────────────────────────────
@@ -24,19 +25,19 @@ const TECH_CATEGORIES: Record<string, string[]> = {
     'Analytics':    ['google analytics', 'matomo', 'gtm', 'mixpanel'],
 };
 
-const CAT_CFG: Record<string, { color: string; bg: string; border: string }> = {
-    'Web Server':   { color: 'var(--accent-primary)',   bg: 'var(--accent-subtle)',       border: 'var(--accent-border)'           },
-    'Framework':    { color: '#F59E0B',                  bg: 'rgba(245,158,11,0.08)',       border: 'rgba(245,158,11,0.25)'          },
-    'Language':     { color: 'var(--sev-info-text)',     bg: 'var(--sev-info-bg)',          border: 'var(--sev-info-border)'         },
-    'Database':     { color: 'var(--sev-high-text)',     bg: 'var(--sev-high-bg)',          border: 'var(--sev-high-border)'         },
-    'CDN / Proxy':  { color: 'var(--status-success)',    bg: 'rgba(34,197,94,0.06)',        border: 'rgba(34,197,94,0.20)'           },
-    'CMS':          { color: 'var(--sev-low-text)',      bg: 'var(--sev-low-bg)',           border: 'var(--sev-low-border)'          },
-    'Runtime':      { color: 'var(--text-secondary)',    bg: 'var(--bg-elevated)',          border: 'var(--border-default)'          },
-    'Cloud':        { color: 'var(--accent-primary)',    bg: 'var(--accent-subtle)',        border: 'var(--accent-border)'           },
-    'Container':    { color: '#F59E0B',                  bg: 'rgba(245,158,11,0.08)',       border: 'rgba(245,158,11,0.25)'          },
-    'TLS / Crypto': { color: 'var(--status-success)',    bg: 'rgba(34,197,94,0.06)',        border: 'rgba(34,197,94,0.20)'           },
-    'Analytics':    { color: 'var(--text-muted)',        bg: 'var(--bg-elevated)',          border: 'var(--border-default)'          },
-    'Other':        { color: 'var(--text-muted)',        bg: 'var(--bg-elevated)',          border: 'var(--border-default)'          },
+const CAT_COLOR: Record<string, string> = {
+    'Web Server':   'var(--accent-primary)',
+    'Framework':    '#F59E0B',
+    'Language':     'var(--sev-info-text)',
+    'Database':     'var(--sev-high-text)',
+    'CDN / Proxy':  'var(--status-success)',
+    'CMS':          'var(--sev-low-text)',
+    'Runtime':      'var(--text-secondary)',
+    'Cloud':        'var(--accent-primary)',
+    'Container':    '#F59E0B',
+    'TLS / Crypto': 'var(--status-success)',
+    'Analytics':    'var(--text-muted)',
+    'Other':        'var(--text-muted)',
 };
 
 function classifyTech(name: string): string {
@@ -47,77 +48,76 @@ function classifyTech(name: string): string {
     return 'Other';
 }
 
+const CATEGORY_HINTS: Readonly<Record<string, string>> = {
+    'Web Server': 'Software that serves the site',
+    'Framework':  'What the site is built with',
+    'Language':   'What the code runs on',
+    'Database':   'Where data is stored',
+    'CDN / Proxy': 'Sits in front of the site',
+    'CMS':        'Content management',
+    'Runtime':    'Where the code executes',
+    'Cloud':      'Where it is hosted',
+    'Container':  'How it is packaged',
+    'TLS / Crypto': 'Encryption libraries',
+    'Analytics':  'Usage tracking',
+    'Other':      'Security settings, build tools',
+};
+
 // ── Category row ──────────────────────────────────────────────────────────────
 
 function CategoryRow({ cat, items }: { cat: string; items: IntelTech[] }) {
     const [open, setOpen] = useState(true);
-    const cfg = CAT_CFG[cat] ?? CAT_CFG.Other;
+    const color = CAT_COLOR[cat] ?? CAT_COLOR.Other;
 
     return (
-        <div>
-            {/* Category header */}
+        <div className="border-t border-[var(--border-subtle)] first:border-t-0">
             <button
+                type="button"
+                aria-expanded={open}
                 onClick={() => setOpen(o => !o)}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
-                {open ? <ChevronDown size={11} color="var(--text-muted)" /> : <ChevronRight size={11} color="var(--text-muted)" />}
-                <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: cfg.color }}>{cat}</span>
-                <span style={{ fontSize: 9, padding: '1px 5px', borderRadius: 'var(--radius-sm)', backgroundColor: cfg.bg, border: `1px solid ${cfg.border}`, color: cfg.color }}>
-                    {items.length}
-                </span>
+                className="flex w-full items-center gap-2 rounded-lg px-1 pt-3 pb-2 text-left transition-colors hover:bg-[var(--bg-elevated)]">
+                <ChevronDown size={14} aria-hidden="true" className={`shrink-0 text-[var(--text-faint)] transition-transform duration-200 ${open ? '' : '-rotate-90'}`} />
+                <i aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">{cat}</span>
+                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 font-mono text-[11px] font-semibold text-[var(--text-muted)]">{items.length}</span>
+                <span className="hidden min-w-0 truncate text-xs text-[var(--text-muted)] sm:block">· {CATEGORY_HINTS[cat] ?? ''}</span>
             </button>
 
-            {/* Tech badges */}
-            {open && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, paddingBottom: 10, paddingLeft: 19 }}>
+            <Fold open={open}>
+                <ul className="m-0 flex list-none flex-wrap gap-2 pt-0.5 pr-1 pb-3.5 pl-[26px]">
                     {items.map(t => (
-                        <div
+                        <li
                             key={`${t.name}@${t.version}`}
-                            style={{
-                                display: 'flex', alignItems: 'center', gap: 6,
-                                padding: '5px 10px',
-                                borderRadius: 'var(--radius-sm)',
-                                border: `1px solid ${cfg.border}`,
-                                backgroundColor: cfg.bg,
-                                transition: 'opacity 0.12s',
-                            }}
-                            onMouseEnter={e => (e.currentTarget.style.opacity = '0.75')}
-                            onMouseLeave={e => (e.currentTarget.style.opacity = '1')}>
-                            <span style={{ fontSize: 12, fontWeight: 600, color: cfg.color }}>{t.name}</span>
+                            title={`${safeText(t.name, 80)} · detected by ${safeText(t.source, 40)}`}
+                            className="flex items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] px-3 py-1.5 transition-colors hover:bg-[var(--bg-elevated)]">
+                            <i aria-hidden="true" className="size-[7px] shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                            <span className="text-[13px] font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">{safeText(t.name, 80)}</span>
                             {t.version && (
-                                <span style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', padding: '1px 4px', borderRadius: 3, backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-subtle)' }}>
-                                    {t.version}
-                                </span>
+                                <span className="font-mono text-[11px] text-[var(--text-muted)]">{safeText(t.version, 40)}</span>
                             )}
-                            <ToolPill name={t.source} />
-                        </div>
+                        </li>
                     ))}
-                </div>
-            )}
+                </ul>
+            </Fold>
         </div>
     );
 }
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 
-function TechEmptyState() {
-    return (
-        <div style={{ padding: '32px 20px', textAlign: 'center' }}>
-            <Code2 size={28} color="var(--border-strong)" style={{ display: 'block', margin: '0 auto 10px' }} />
-            <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', margin: '0 0 4px' }}>No technologies detected</p>
-            <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
-                Run httpx or whatweb to fingerprint the technology stack.
-            </p>
-        </div>
-    );
+function TechEmptyState({ toolsUsed }: { toolsUsed?: string[] }) {
+    return <EmptyByScan icon={<Code2 size={24} />} noun="technologies" tools={['httpx', 'whatweb']} toolsUsed={toolsUsed} />;
 }
 
 // ── Main export ───────────────────────────────────────────────────────────────
 
 interface Props {
     techs: IntelTech[];
+    /** Tools seen in the recent scans — lets the empty state say "ran, found nothing" vs "not scanned yet". */
+    toolsUsed?: string[];
 }
 
-export function AssetTechPanel({ techs }: Props) {
+export function AssetTechPanel({ techs, toolsUsed }: Props) {
     const grouped = useMemo(() => {
         const map: Record<string, IntelTech[]> = {};
         for (const t of techs) {
@@ -129,29 +129,17 @@ export function AssetTechPanel({ techs }: Props) {
     }, [techs]);
 
     return (
-        <div style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
-            {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Code2 size={12} color="var(--accent-primary)" />
-                    <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-primary)' }}>Technology Fingerprint</span>
-                </div>
-                {techs.length > 0 && (
-                    <span style={{ fontSize: 9, padding: '1px 6px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--accent-primary-muted)', color: 'var(--accent-primary)', border: '1px solid var(--accent-primary)' }}>
-                        {techs.length} detected
-                    </span>
-                )}
-            </div>
+        <section aria-label="Technology fingerprint" className={columnClass(false)}>
+            <ColumnHead
+                icon={<Code2 size={15} />} title="Technology fingerprint" count={techs.length}
+                countLabel={`${techs.length} detected`} subtitle="The software and settings detected on your site." />
 
-            {/* Body */}
-            <div style={{ padding: techs.length ? '8px 16px 2px' : 0 }}>
-                {techs.length === 0
-                    ? <TechEmptyState />
-                    : grouped.map(([cat, items]) => (
-                        <CategoryRow key={cat} cat={cat} items={items} />
-                    ))
-                }
-            </div>
-        </div>
+            {techs.length === 0
+                ? <TechEmptyState toolsUsed={toolsUsed} />
+                : <div className="flex flex-col">
+                    {grouped.map(([cat, items]) => <CategoryRow key={cat} cat={cat} items={items} />)}
+                </div>
+            }
+        </section>
     );
 }

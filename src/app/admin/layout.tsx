@@ -5,6 +5,7 @@
 // standard Sidebar (with Admin nav item), TopNav (breadcrumbs, org switcher, user menu),
 // and shared theme design tokens.
 
+import { useEffect } from 'react';
 import ProtectedRoute from '@/components/layout/ProtectedRoute';
 import { AppShell } from '@/components/layout/AppShell';
 import AdminSidebar from '@/components/layout/AdminSidebar';
@@ -19,6 +20,19 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
+  useEffect(() => {
+    const root = document.documentElement;
+    const previousTheme = root.getAttribute('data-theme');
+    root.setAttribute('data-theme', 'light');
+
+    return () => {
+      if (previousTheme) {
+        root.setAttribute('data-theme', previousTheme);
+      } else {
+        root.removeAttribute('data-theme');
+      }
+    };
+  }, []);
   return (
     <ProtectedRoute requirePlatformAdmin>
       <ToastProvider>
@@ -32,6 +46,7 @@ export default function AdminLayout({
                 topnav={(onMenuClick) => (
                   <TopNav onMenuClick={onMenuClick} />
                 )}
+                rootProps={{ 'data-admin': '' }}
                 sessionGuard={true}
               >
                 <div className="w-full min-w-0 max-w-[1680px] mx-auto space-y-6">

@@ -20,6 +20,8 @@ import type { Finding, RemediationResult } from '@/features/findings/services/fi
 import { formatDate, findingsAPI } from '@/features/findings/services/findings.service';
 import { getToolDisplayName } from '@/lib/config/tools';
 import { extractReferencesAndResources } from './finding-references';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
+
 
 interface Props {
   finding: Finding;
@@ -36,6 +38,79 @@ const STATUS_OPTIONS: { value: Finding['status']; label: string }[] = [
   { value: 'accepted_risk', label: 'Accepted Risk' },
   { value: 'false_positive', label: 'False Positive' },
 ];
+
+/**
+ * Clean all raw markdown, special characters, HTML entities, and formatting artifacts
+ * into clean, readable plain text.
+ */
+function cleanPlainString(raw: string): string {
+  if (!raw) return '';
+  return raw
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/~~([^~]+)~~/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/_([^_]+)_/g, '$1')
+    .replace(/[*_`~]+/g, '')
+    .replace(/^[•\s]+/, '')
+    .replace(/^[-*](?!\*)\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Extracts important action title / label (to highlight in bold) and clean body text,
+ * stripping all markdown syntax, rogue stars, backticks, and bullet characters.
+ */
+function cleanAndExtractStep(raw: string): { label: string; body: string } {
+  if (!raw) return { label: '', body: '' };
+
+  let str = raw.trim();
+  // Strip bullet symbols safely without destroying leading markdown bold markers
+  str = str.replace(/^[•\s]+/, '');
+  str = str.replace(/^[-*](?!\*)\s*/, '');
+  str = str.replace(/^\d+[\.\)]\s*/, '');
+  str = str.replace(/^[•\s]+/, '');
+  str = str.replace(/^[-*](?!\*)\s*/, '');
+  str = str.trim();
+
+  let label = '';
+  let body = str;
+
+  // Pattern 1: Step starts with **Label:** or **Label**:
+  const boldPrefix = body.match(/^\*\*([^*]+?)\*\*([:\s]*[\s\S]*)$/);
+  if (boldPrefix) {
+    label = boldPrefix[1].replace(/[:\s]+$/, '').trim();
+    body = (boldPrefix[2] || '').replace(/^[:\s]+/, '').trim();
+  } else {
+    // Pattern 2: Step starts with Label**: (orphan trailing **)
+    const orphanBold = body.match(/^([A-Za-z0-9\s\/\-_]+)\*\*[:\s]*([\s\S]*)$/);
+    if (orphanBold) {
+      label = orphanBold[1].trim();
+      body = (orphanBold[2] || '').replace(/^[:\s]+/, '').trim();
+    } else {
+      // Pattern 3: Step starts with concise action title "Action Title: rest" (2 to 40 chars)
+      const colonPrefix = body.match(/^([A-Z][A-Za-z0-9\s\/\-_]{1,40}):\s+([\s\S]*)$/);
+      if (colonPrefix) {
+        label = colonPrefix[1].trim();
+        body = colonPrefix[2].trim();
+      }
+    }
+  }
+
+  return {
+    label: cleanPlainString(label),
+    body: cleanPlainString(body),
+  };
+}
 
 export function FindingOverviewTab({
   finding,
@@ -249,8 +324,8 @@ export function FindingOverviewTab({
 
             <div className="flex items-center gap-2 flex-wrap">
               {hasRemediation && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  <Sparkles size={11} className="text-emerald-400" /> {activeRemediation?.model ? `AI Fix (${activeRemediation.model})` : 'AI Verified'}
+                <span className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-[var(--text-primary)] bg-[var(--bg-elevated)] px-2.5 py-1 rounded-full border border-[var(--border-default)]">
+                  <Sparkles size={11} className="text-[var(--text-primary)]" /> {activeRemediation?.model ? `AI Fix (${activeRemediation.model})` : 'AI Verified'}
                 </span>
               )}
 
@@ -272,7 +347,7 @@ export function FindingOverviewTab({
                 title="Re-analyze with LLM to generate fresh remediation steps"
               >
                 {isStreaming ? (
-                  <Loader2 size={12} className="animate-spin text-emerald-400" />
+                  <Loader2 size={12} className="animate-spin text-[var(--text-primary)]" />
                 ) : (
                   <RotateCcw size={12} className="text-[var(--text-secondary)]" />
                 )}
@@ -283,24 +358,38 @@ export function FindingOverviewTab({
 
           {/* AI Explanation / Context if available */}
           {activeRemediation?.what_it_means && (
-            <div className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] leading-relaxed">
-              <span className="font-semibold text-[var(--text-primary)] block mb-1">Impact Overview:</span>
-              {activeRemediation.what_it_means}
+            <div className="p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-left text-xs leading-relaxed space-y-1.5">
+              <span className="font-bold text-[var(--text-primary)] block">Impact Overview:</span>
+              <p className="m-0 font-normal text-[var(--text-primary)] text-left leading-relaxed">
+                {cleanPlainString(activeRemediation.what_it_means)}
+              </p>
             </div>
           )}
 
           {/* Quick Steps List */}
-          <div className="flex flex-col gap-2.5">
-            {mitigationSteps.slice(0, 3).map((step: string, i: number) => (
-              <div key={i} className="flex items-start gap-2.5 text-xs sm:text-[13px] leading-relaxed">
-                <CheckCircle2
-                  size={16}
-                  className="text-emerald-500 shrink-0 mt-0.5"
-                  strokeWidth={2.2}
-                />
-                <span className="text-[var(--text-primary)]">{step}</span>
-              </div>
-            ))}
+          <div className="flex flex-col gap-3 text-left">
+            {mitigationSteps.slice(0, 3).map((step: string, i: number) => {
+              const { label, body } = cleanAndExtractStep(step);
+              return (
+                <div key={i} className="flex items-start gap-2.5 text-xs sm:text-[13px] leading-relaxed text-left">
+                  <CheckCircle2
+                    size={16}
+                    className="text-emerald-500 shrink-0 mt-0.5"
+                    strokeWidth={2.2}
+                  />
+                  <p className="m-0 text-[var(--text-primary)] text-left flex-1 min-w-0 leading-relaxed font-normal">
+                    {label ? (
+                      <>
+                        <span className="font-bold text-[var(--text-primary)] mr-1.5">{label}:</span>
+                        <span>{body}</span>
+                      </>
+                    ) : (
+                      <span>{body}</span>
+                    )}
+                  </p>
+                </div>
+              );
+            })}
           </div>
 
           {/* Direct CTA link to full dedicated AI Fix Tab */}
@@ -324,11 +413,7 @@ export function FindingOverviewTab({
             </div>
           )}
 
-          {streamError && (
-            <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-400">
-              {streamError}
-            </div>
-          )}
+          {streamError && <ErrorRetryBanner error={streamError} compact showRequestId={false} onRetry={() => handleGenerateAiRemediation(true)} retryLabel="Try Again" />}
         </div>
 
         {/* 3. Related External Resources */}
@@ -459,7 +544,7 @@ export function FindingOverviewTab({
             {finding.cvss_score != null && finding.cvss_score > 0 && (
               <div className="py-2.5 flex items-center justify-between gap-3">
                 <span className="text-[var(--text-muted)] font-medium shrink-0">CVSS Score</span>
-                <span className="font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                <span className="font-mono font-bold text-[var(--text-primary)] bg-[var(--bg-elevated)] px-2.5 py-0.5 rounded-md border border-[var(--border-default)]">
                   {Number(finding.cvss_score).toFixed(1)}
                 </span>
               </div>

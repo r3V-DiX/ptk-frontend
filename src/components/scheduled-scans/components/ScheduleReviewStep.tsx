@@ -2,16 +2,18 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Target, Clock, Wrench, Bell, AlertCircle } from 'lucide-react';
-import { useAuth } from '@/contexts/auth-context';
-import { getTool, getToolDisplayName } from '@/lib/config/tools';
+import { Target, Clock, Wrench, Bell, CheckCircle2, Mail, ShieldCheck, ShieldAlert, FileText, Filter, VolumeX, GitCompare } from 'lucide-react';
+import { getToolDisplayName } from '@/lib/config/tools';
+import type { RecoveryAction } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { describeLocal } from '../CronPreview';
-
+import { cn } from '@/lib/cn';
 
 interface Props {
   target: string;
-  targetMode?: 'single' | 'bulk';
+  targetMode?: 'single' | 'bulk' | 'group';
   targetCount?: number;
+  targetGroupName?: string | null;
   label: string;
   activeCron: string;
   selectedTools: string[];
@@ -21,245 +23,478 @@ interface Props {
   setNotifyComplete: (v: boolean) => void;
   notifyFail: boolean;
   setNotifyFail: (v: boolean) => void;
+  alertOnCriticalPorts?: boolean;
+  setAlertOnCriticalPorts?: (v: boolean) => void;
+  minAlertSeverity?: string | null;
+  setMinAlertSeverity?: (v: string | null) => void;
+  suppressCleanScans?: boolean;
+  setSuppressCleanScans?: (v: boolean) => void;
+  attachPdfReport?: boolean;
+  setAttachPdfReport?: (v: boolean) => void;
+  alertOnChangesOnly?: boolean;
+  setAlertOnChangesOnly?: (v: boolean) => void;
   submitError: string | null;
+  submitErrorAction?: RecoveryAction | null;
   isEdit: boolean;
-}
-
-function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!value)}
-      style={{
-        position: 'relative', width: 36, height: 20, borderRadius: 10, flexShrink: 0,
-        backgroundColor: value ? 'var(--accent-primary)' : 'var(--bg-elevated)',
-        border: `1px solid ${value ? 'var(--accent-primary)' : 'var(--border-strong)'}`,
-        cursor: 'pointer', transition: 'all var(--transition-fast)',
-      }}
-    >
-      <span style={{
-        position: 'absolute', top: 2,
-        left: value ? 17 : 2,
-        width: 14, height: 14, borderRadius: '50%',
-        backgroundColor: value ? 'var(--text-inverse)' : 'var(--text-muted)',
-        transition: 'left var(--transition-fast)',
-      }} />
-    </button>
-  );
+  timezone?: string;
 }
 
 export default function ScheduleReviewStep({
-  target, targetMode, targetCount, label, activeCron, selectedTools,
-  recipientEmails, setRecipientEmails,
-  notifyComplete, setNotifyComplete, notifyFail, setNotifyFail,
-  submitError, isEdit,
+  target,
+  targetMode,
+  targetCount,
+  targetGroupName,
+  label,
+  activeCron,
+  selectedTools,
+  recipientEmails,
+  setRecipientEmails,
+  notifyComplete,
+  setNotifyComplete,
+  notifyFail,
+  setNotifyFail,
+  alertOnCriticalPorts = true,
+  setAlertOnCriticalPorts,
+  minAlertSeverity = 'all',
+  setMinAlertSeverity,
+  suppressCleanScans = false,
+  setSuppressCleanScans,
+  attachPdfReport = true,
+  setAttachPdfReport,
+  alertOnChangesOnly = false,
+  setAlertOnChangesOnly,
+  submitError,
+  submitErrorAction,
+  isEdit,
+  timezone,
 }: Props) {
-  const { isPlatformAdmin } = useAuth();
-  const cronDescription = activeCron ? describeLocal(activeCron) : '—';
-
+  const cronDescription = activeCron ? describeLocal(activeCron) : 'Not configured';
+  const userTimezone = timezone || (typeof Intl !== 'undefined'
+    ? Intl.DateTimeFormat().resolvedOptions().timeZone
+    : 'UTC');
 
   return (
-    <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
-      {/* Left — notifications */}
-      <div style={{
-        flex: 1, padding: '28px 32px', overflowY: 'auto',
-        borderRight: '1px solid var(--border-default)',
-      }}>
-        <h2 style={{
-          fontFamily: 'var(--font-sans)', fontSize: 20, fontWeight: 600,
-          color: 'var(--text-primary)', marginBottom: 6,
-        }}>
-          {isEdit ? 'Save changes' : 'Review & Activate'}
-        </h2>
-        <p style={{
-          fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--text-muted)',
-          lineHeight: 1.6, marginBottom: 28,
-        }}>
-          Configure notifications, then {isEdit ? 'save' : 'activate'} your schedule.
-        </p>
-
-        <p style={{
-          fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 600,
-          textTransform: 'uppercase', letterSpacing: '0.06em',
-          color: 'var(--text-muted)', marginBottom: 12,
-        }}>
-          Email notifications
-        </p>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 440 }}>
-          {[
-            { key: 'c', label: 'On completion', desc: 'Notified when each scan finishes', value: notifyComplete, onChange: setNotifyComplete },
-            { key: 'f', label: 'On failure', desc: 'Alerted if a scan errors or times out', value: notifyFail, onChange: setNotifyFail },
-          ].map(row => (
-            <div
-              key={row.key}
-              style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                gap: 16, padding: '12px 14px', borderRadius: 'var(--radius-sm)',
-                border: `1px solid ${row.value ? 'var(--accent-border)' : 'var(--border-default)'}`,
-                backgroundColor: row.value ? 'var(--accent-subtle)' : 'var(--bg-card)',
-                transition: 'all var(--transition-fast)',
-              }}
-            >
-              <div>
-                <p style={{
-                  fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500,
-                  color: 'var(--text-primary)', marginBottom: 2,
-                }}>
-                  {row.label}
-                </p>
-                <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
-                  {row.desc}
-                </p>
-              </div>
-              <Toggle value={row.value} onChange={row.onChange} />
-            </div>
-          ))}
+    <div className="w-full flex flex-col lg:flex-row gap-6 items-start">
+      {/* ── Left / Notifications & Delivery Card ──────────────────────── */}
+      <div className="flex-1 w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs space-y-6">
+        <div>
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className="size-2 rounded-full bg-indigo-500 shadow-sm shadow-indigo-500/50" />
+            <span className="text-xs font-semibold text-indigo-500 uppercase tracking-wider font-mono">
+              Final Verification
+            </span>
+          </div>
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] m-0">
+            {isEdit ? 'Save Changes to Schedule' : 'Review & Activate Schedule'}
+          </h2>
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1 mb-0 leading-relaxed">
+            Configure automated report delivery, verify scanner configuration, and launch recurring routine.
+          </p>
         </div>
 
+        {/* ── Email Notifications ───────────────────────────────────── */}
+        <div className="space-y-3">
+          <label className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+            <Bell size={14} className="text-indigo-500" />
+            <span>Email Alert Triggers</span>
+          </label>
+
+          <div className="space-y-2.5">
+            {[
+              {
+                id: 'notify-complete',
+                label: 'On Scan Completion',
+                desc: 'Send comprehensive findings report when each scheduled scan finishes successfully.',
+                value: notifyComplete,
+                onChange: setNotifyComplete,
+              },
+              {
+                id: 'notify-fail',
+                label: 'On Execution Failure',
+                desc: 'Alert administrator immediately if a scan encounters an error or timeouts.',
+                value: notifyFail,
+                onChange: setNotifyFail,
+              },
+            ].map((row) => (
+              <label
+                key={row.id}
+                htmlFor={row.id}
+                className={cn(
+                  'flex items-start justify-between gap-4 p-4 rounded-xl border transition-all cursor-pointer select-none',
+                  row.value
+                    ? 'border-indigo-500/40 bg-indigo-500/5'
+                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)]'
+                )}
+              >
+                <div className="space-y-0.5">
+                  <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] block">
+                    {row.label}
+                  </span>
+                  <p className="text-xs text-[var(--text-muted)] m-0 leading-normal">
+                    {row.desc}
+                  </p>
+                </div>
+
+                <input
+                  id={row.id}
+                  type="checkbox"
+                  checked={row.value}
+                  onChange={(e) => row.onChange(e.target.checked)}
+                  className="size-4 rounded border-[var(--border-strong)] text-indigo-600 focus:ring-indigo-500 shrink-0 mt-0.5 cursor-pointer"
+                />
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* ── Recipient Emails ──────────────────────────────────────── */}
         {setRecipientEmails && (
-          <div style={{ marginTop: 20, maxWidth: 440 }}>
-            <p style={{
-              fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 600,
-              textTransform: 'uppercase', letterSpacing: '0.06em',
-              color: 'var(--text-muted)', marginBottom: 8,
-            }}>
-              Additional Report Recipients (Email / CC)
-            </p>
+          <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
+            <label
+              htmlFor="recipient-emails"
+              className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5"
+            >
+              <Mail size={14} className="text-indigo-500" />
+              <span>Report Delivery Emails</span>
+              <span className="text-[var(--text-muted)] font-normal">(optional)</span>
+            </label>
             <input
+              id="recipient-emails"
               type="text"
               value={recipientEmails || ''}
               onChange={(e) => setRecipientEmails(e.target.value)}
-              placeholder="e.g. security-team@company.com, ciso@company.com"
-              style={{
-                width: '100%', boxSizing: 'border-box', padding: '10px 14px',
-                borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)',
-                backgroundColor: 'var(--bg-card)', color: 'var(--text-primary)',
-                fontFamily: 'var(--font-mono)', fontSize: 12, outline: 'none',
-              }}
+              placeholder="e.g. security-team@company.com, alerts@company.com"
+              className="w-full px-4 py-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] font-mono text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all shadow-2xs"
             />
-            <p style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)', marginTop: 5, lineHeight: 1.4 }}>
-              Enter email addresses separated by commas. Each will receive the automated scan completion report.
+            <p className="text-[11px] text-[var(--text-muted)] m-0">
+              Comma-separated email addresses to receive notification reports when scans complete.
             </p>
           </div>
         )}
 
-        {submitError && (
-          <div style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-            marginTop: 20, padding: '10px 14px', borderRadius: 'var(--radius-sm)',
-            border: '1px solid var(--danger-border)', backgroundColor: 'var(--status-error-bg)',
-            maxWidth: 440,
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <AlertCircle size={14} color="var(--danger)" style={{ flexShrink: 0 }} />
-              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--danger)', lineHeight: 1.4 }}>
-                {submitError}
-              </span>
-            </div>
-            {!isPlatformAdmin && (submitError.toLowerCase().includes('quota') || submitError.toLowerCase().includes('limit') || submitError.toLowerCase().includes('upgrade')) && (
-              <Link
-                href="/dashboard/billing"
-                style={{
-                  flexShrink: 0, padding: '4px 10px', borderRadius: 'var(--radius-xs)',
-                  backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',
-                  fontSize: 11, fontWeight: 700, textDecoration: 'none',
-                }}
+        {/* ── Smart Monitoring & Alert Controls ──────────────────────── */}
+        <div className="space-y-3 pt-3 border-t border-[var(--border-subtle)]">
+          <div>
+            <label className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 mb-1">
+              <ShieldAlert size={14} className="text-rose-500" />
+              <span>Smart Monitoring &amp; Alert Controls</span>
+            </label>
+            <p className="text-xs text-[var(--text-muted)] m-0">
+              Enterprise triage rules: prioritize dangerous exposures and prevent routine alert fatigue.
+            </p>
+          </div>
+
+          <div className="space-y-2.5">
+            {/* Critical Ports Immediate Alert */}
+            {setAlertOnCriticalPorts && (
+              <label
+                htmlFor="alert-critical-ports"
+                className={cn(
+                  'flex items-start justify-between gap-4 p-4 rounded-xl border transition-all cursor-pointer select-none',
+                  alertOnCriticalPorts
+                    ? 'border-rose-500/40 bg-rose-500/5'
+                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)]'
+                )}
               >
-                Upgrade
-              </Link>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] block">
+                      Critical Port Exposure Escalation
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/10 text-rose-500 border border-rose-500/20">
+                      Zero-Tolerance
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--text-muted)] m-0 leading-normal">
+                    Triggers immediate high-priority alerts whenever dangerous perimeter services (SSH 22, RDP 3389, SMB 445, Redis 6379, MySQL 3306, MongoDB 27017, Docker API 2375, K8s) are found exposed, overriding routine filters.
+                  </p>
+                </div>
+                <input
+                  id="alert-critical-ports"
+                  type="checkbox"
+                  checked={alertOnCriticalPorts}
+                  onChange={(e) => setAlertOnCriticalPorts(e.target.checked)}
+                  className="size-4 rounded border-[var(--border-strong)] text-rose-600 focus:ring-rose-500 shrink-0 mt-0.5 cursor-pointer"
+                />
+              </label>
             )}
 
+            {/* Minimum Severity Filter */}
+            {setMinAlertSeverity && (
+              <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <Filter size={14} className="text-indigo-500" />
+                    <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                      Minimum Finding Severity Filter
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                    Notification threshold
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--text-muted)] m-0">
+                  Only notify when discovered vulnerabilities meet or exceed this risk level (critical port exposures always alert).
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 pt-1">
+                  {[
+                    { key: 'all', label: 'All Findings', badge: 'Normal' },
+                    { key: 'low', label: 'Low & Above', badge: 'Low+' },
+                    { key: 'medium', label: 'Medium+', badge: 'Med+' },
+                    { key: 'high', label: 'High & Above', badge: 'High+' },
+                    { key: 'critical', label: 'Critical Only', badge: 'Crit' },
+                  ].map((lvl) => (
+                    <button
+                      key={lvl.key}
+                      type="button"
+                      onClick={() => setMinAlertSeverity(lvl.key === 'all' ? null : lvl.key)}
+                      className={cn(
+                        'px-2.5 py-2 rounded-lg text-xs font-semibold transition border text-center cursor-pointer',
+                        (minAlertSeverity === lvl.key || (!minAlertSeverity && lvl.key === 'all'))
+                          ? 'border-indigo-500 bg-indigo-500/10 text-indigo-500 font-bold shadow-2xs'
+                          : 'border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
+                      )}
+                    >
+                      {lvl.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Noise Reduction - Clean Scan Suppression */}
+            {setSuppressCleanScans && (
+              <label
+                htmlFor="suppress-clean-scans"
+                className={cn(
+                  'flex items-start justify-between gap-4 p-4 rounded-xl border transition-all cursor-pointer select-none',
+                  suppressCleanScans
+                    ? 'border-indigo-500/40 bg-indigo-500/5'
+                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)]'
+                )}
+              >
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <VolumeX size={14} className="text-indigo-400" />
+                    <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] block">
+                      Mute Routine Clean Scans (Zero Findings &amp; No Open Critical Ports)
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--text-muted)] m-0 leading-normal">
+                    Eliminates inbox clutter during continuous monitoring by suppressing routine success emails when everything is clean.
+                  </p>
+                </div>
+                <input
+                  id="suppress-clean-scans"
+                  type="checkbox"
+                  checked={suppressCleanScans}
+                  onChange={(e) => setSuppressCleanScans(e.target.checked)}
+                  className="size-4 rounded border-[var(--border-strong)] text-indigo-600 focus:ring-indigo-500 shrink-0 mt-0.5 cursor-pointer"
+                />
+              </label>
+            )}
+
+            {/* PDF Report Deliverable */}
+            {setAttachPdfReport && (
+              <label
+                htmlFor="attach-pdf-report"
+                className={cn(
+                  'flex items-start justify-between gap-4 p-4 rounded-xl border transition-all cursor-pointer select-none',
+                  attachPdfReport
+                    ? 'border-emerald-500/40 bg-emerald-500/5'
+                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)]'
+                )}
+              >
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <FileText size={14} className="text-emerald-500" />
+                    <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] block">
+                      Attach Sealed PDF Deliverable Report
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                      Audit-Ready
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--text-muted)] m-0 leading-normal">
+                    Attaches the tamper-evident PDF assessment report (<code className="font-mono text-[11px]">pentoolkit-report-*.pdf</code>) directly to the completion notification email.
+                  </p>
+                </div>
+                <input
+                  id="attach-pdf-report"
+                  type="checkbox"
+                  checked={attachPdfReport}
+                  onChange={(e) => setAttachPdfReport(e.target.checked)}
+                  className="size-4 rounded border-[var(--border-strong)] text-emerald-600 focus:ring-emerald-500 shrink-0 mt-0.5 cursor-pointer"
+                />
+              </label>
+            )}
+
+            {/* Drift Gating - Alert on Changes Only */}
+            {setAlertOnChangesOnly && (
+              <label
+                htmlFor="alert-on-changes-only"
+                className={cn(
+                  'flex items-start justify-between gap-4 p-4 rounded-xl border transition-all cursor-pointer select-none',
+                  alertOnChangesOnly
+                    ? 'border-violet-500/40 bg-violet-500/5'
+                    : 'border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)]'
+                )}
+              >
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <GitCompare size={14} className="text-violet-500" />
+                    <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] block">
+                      Alert on Changes Only (Attack Surface Drift Detection)
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-violet-500/10 text-violet-500 border border-violet-500/20">
+                      Noise Free
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--text-muted)] m-0 leading-normal">
+                    Compares each run against the target&apos;s baseline. Suppresses routine emails when findings and open ports are unchanged. Alerts immediately when new ports open, new vulnerabilities appear, or issues are resolved.
+                  </p>
+                </div>
+                <input
+                  id="alert-on-changes-only"
+                  type="checkbox"
+                  checked={alertOnChangesOnly}
+                  onChange={(e) => setAlertOnChangesOnly(e.target.checked)}
+                  className="size-4 rounded border-[var(--border-strong)] text-violet-600 focus:ring-violet-500 shrink-0 mt-0.5 cursor-pointer"
+                />
+              </label>
+            )}
           </div>
+        </div>
+
+        {/* ── Error Banner ──────────────────────────────────────────── */}
+        {submitError && (
+          <ErrorRetryBanner
+            error={submitError}
+            compact
+            showRequestId={false}
+            actions={
+              submitErrorAction ? (
+                <Link
+                  href={submitErrorAction.href}
+                  className="shrink-0 px-2.5 py-1 rounded-lg bg-[var(--accent-primary)] text-[var(--text-inverse)] text-xs font-bold no-underline"
+                >
+                  {submitErrorAction.label}
+                </Link>
+              ) : null
+            }
+          />
         )}
       </div>
 
-      {/* Right — summary card */}
-      <div style={{
-        width: 320, flexShrink: 0, display: 'flex', flexDirection: 'column',
-        backgroundColor: 'var(--bg-card)', overflowY: 'auto',
-      }}>
-        <div style={{
-          padding: '16px 20px', borderBottom: '1px solid var(--border-default)', flexShrink: 0,
-        }}>
-          <p style={{
-            fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 600,
-            textTransform: 'uppercase', letterSpacing: '0.06em',
-            color: 'var(--text-muted)', marginBottom: 2,
-          }}>
-            Summary
-          </p>
-          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
-            Review before {isEdit ? 'saving' : 'activating'}
-          </p>
-        </div>
+      {/* ── Right / Configuration Summary Card ────────────────────────── */}
+      <div className="w-full lg:w-96 shrink-0 space-y-4">
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs space-y-5">
+          <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-primary)]">
+            <ShieldCheck size={16} className="text-emerald-500" />
+            <span>Schedule Configuration Summary</span>
+          </div>
 
-        <div style={{ flex: 1, padding: '8px 0' }}>
-          {[
-            {
-              icon: Target,
-              label: targetMode === 'bulk' ? 'Targets (Bulk)' : 'Target',
-              val: targetMode === 'bulk' ? `${targetCount || 0} targets` : (target || '—'),
-              mono: targetMode !== 'bulk',
-            },
-            { icon: Clock, label: 'Schedule', val: cronDescription, mono: false },
-            { icon: Wrench, label: 'Tools', val: selectedTools.length > 0 ? `${selectedTools.length} selected` : '—', mono: false },
-            { icon: Bell, label: 'Notify', val: [notifyComplete && 'Complete', notifyFail && 'Failure'].filter(Boolean).join(', ') || 'Off', mono: false },
-          ].map((row, i) => {
-            const Icon = row.icon;
-            return (
-              <div key={row.label} style={{
-                display: 'flex', alignItems: 'center', gap: 12,
-                padding: '12px 20px',
-                borderBottom: i < 3 ? '1px solid var(--border-subtle)' : 'none',
-              }}>
-                <Icon size={14} color="var(--text-muted)" />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{
-                    fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--text-muted)',
-                    marginBottom: 2,
-                  }}>
-                    {row.label}
-                  </p>
-                  <p style={{
-                    fontFamily: row.mono ? 'var(--font-mono)' : 'var(--font-sans)',
-                    fontSize: 13, fontWeight: 500,
-                    color: row.val === '—' ? 'var(--text-muted)' : 'var(--text-primary)',
-                    margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                  }}>
-                    {row.val}
-                  </p>
+          <div className="space-y-4">
+            {/* Target */}
+            <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-1">
+              <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider block flex items-center gap-1.5">
+                <Target size={12} className="text-indigo-500" />
+                Target Scope
+              </span>
+              <span className="font-mono text-sm font-bold text-[var(--text-primary)] block truncate">
+                {targetMode === 'bulk'
+                  ? `${targetCount ?? 0} Bulk Targets Registered`
+                  : targetMode === 'group'
+                  ? `Target Group: ${targetGroupName || 'Group Scope'}`
+                  : target || 'No target specified'}
+              </span>
+            </div>
+
+            {/* Recurrence Cadence */}
+            <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-1">
+              <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider block flex items-center gap-1.5">
+                <Clock size={12} className="text-indigo-500" />
+                Recurrence Cadence
+              </span>
+              <span className="text-sm font-bold text-[var(--text-primary)] block">
+                {cronDescription}
+              </span>
+              <span className="text-[11px] font-mono text-[var(--text-muted)] block">
+                Cron: <strong className="text-[var(--text-secondary)]">{activeCron || '—'}</strong>
+              </span>
+            </div>
+
+            {/* Pipeline Modules */}
+            <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-2">
+              <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider block flex items-center gap-1.5">
+                <Wrench size={12} className="text-indigo-500" />
+                Active Pipeline ({selectedTools.length})
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {selectedTools.map((id) => (
+                  <span
+                    key={id}
+                    className="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-[var(--bg-card)] border border-[var(--border-default)] text-indigo-400"
+                  >
+                    {getToolDisplayName(id)}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Smart Alerting Summary */}
+            <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-2">
+              <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider block flex items-center gap-1.5">
+                <ShieldAlert size={12} className="text-rose-500" />
+                Alerting &amp; Deliverables
+              </span>
+              <div className="space-y-1.5 text-xs">
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--text-muted)]">Critical Ports:</span>
+                  <span className={cn('font-mono font-bold text-[11px]', alertOnCriticalPorts ? 'text-rose-500' : 'text-[var(--text-muted)]')}>
+                    {alertOnCriticalPorts ? 'Immediate Alert' : 'Standard'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--text-muted)]">Min Severity:</span>
+                  <span className="font-mono font-bold text-[11px] text-[var(--text-primary)] uppercase">
+                    {minAlertSeverity || 'All'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--text-muted)]">Clean Scans:</span>
+                  <span className={cn('font-mono font-bold text-[11px]', suppressCleanScans ? 'text-indigo-400' : 'text-[var(--text-primary)]')}>
+                    {suppressCleanScans ? 'Muted' : 'Normal'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--text-muted)]">PDF Report:</span>
+                  <span className={cn('font-mono font-bold text-[11px]', attachPdfReport ? 'text-emerald-500' : 'text-[var(--text-muted)]')}>
+                    {attachPdfReport ? 'Attached (.pdf)' : 'Disabled'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--text-muted)]">Drift Gating:</span>
+                  <span className={cn('font-mono font-bold text-[11px]', alertOnChangesOnly ? 'text-violet-500' : 'text-[var(--text-muted)]')}>
+                    {alertOnChangesOnly ? 'Changes Only' : 'Every Run'}
+                  </span>
                 </div>
               </div>
-            );
-          })}
-        </div>
-
-        {/* Tool roster */}
-        {selectedTools.length > 0 && (
-          <div style={{ padding: '14px 20px', borderTop: '1px solid var(--border-default)', flexShrink: 0 }}>
-            <p style={{
-              fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 600,
-              textTransform: 'uppercase', letterSpacing: '0.06em',
-              color: 'var(--text-muted)', marginBottom: 8,
-            }}>
-              Tools
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-              {selectedTools.map(id => (
-                <span key={id} style={{
-                  fontFamily: 'var(--font-sans)', fontSize: 11, padding: '3px 8px',
-                  borderRadius: 'var(--radius-xs)',
-                  border: '1px solid var(--border-default)',
-                  backgroundColor: 'var(--bg-elevated)',
-                  color: 'var(--text-secondary)',
-                }}>
-                  {getToolDisplayName(id)}
-                </span>
-              ))}
             </div>
+
+            {/* Label */}
+            {label && (
+              <div className="p-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-1">
+                <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider block">
+                  Schedule Title
+                </span>
+                <span className="text-xs font-bold text-[var(--text-primary)] block truncate">
+                  {label}
+                </span>
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

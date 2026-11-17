@@ -4,6 +4,7 @@
 @import "../styles/foundation-layout.css";
 @import "../styles/foundation-overlays.css";
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 @import "../styles/animations.css";
 @import "../components/ui/ptk/ptk-ds.css";
 @import "../components/layout/shell.css";

@@ -87,7 +87,7 @@ export function parsePageContext(pathname: string): PageContext {
     return { kind: 'bulk-scans',       entityId: null,   label: 'Bulk Scans',     section: 'operations',    icon: '📦' };
   }
   if (first === 'scheduled-scans') {
-    return { kind: 'scheduled-scans',  entityId: null,   label: 'Scheduled',      section: 'operations',    icon: '📅' };
+    return { kind: 'scheduled-scans',  entityId: null,   label: 'Scheduled Scans', section: 'operations',    icon: '📅' };
   }
   if (first === 'reports' && second && isId(second)) {
     return { kind: 'report-detail',    entityId: second, label: 'Report',         section: 'reporting',     icon: '📊' };

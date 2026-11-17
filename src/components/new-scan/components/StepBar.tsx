@@ -1,5 +1,5 @@
 // Path: src/components/new-scan/components/StepBar.tsx
-// Authoritative Pentoolkit V2 Workflow Stepper with Step Subtitles (Matching Reference UI)
+// Authoritative Pentoolkit V2 Workflow Stepper with Step Subtitles
 
 'use client';
 
@@ -15,10 +15,10 @@ export interface StepBarProps {
 }
 
 const STEP_SUBTITLES: Record<string, string> = {
-  'Target': 'Define the scope',
-  'Target Scope': 'Define the scope',
-  'Recurrence': 'Set schedule & cron',
-  'Scan Profile': 'Choose how to scan',
+  'Target': 'Define scope',
+  'Target Scope': 'Define scope',
+  'Recurrence': 'Schedule & recurrence',
+  'Scan Profile': 'Choose assessment depth',
   'Tool Pipeline': 'Configure tools',
   'Review & Launch': 'Confirm and start',
 };
@@ -58,22 +58,22 @@ export function StepBar({
                 aria-current={isCurrent ? 'step' : undefined}
                 className={cn(
                   'group inline-flex items-center gap-3 rounded-2xl p-1.5 transition-all duration-150 shrink-0 text-left cursor-default',
-                  isClickable && 'cursor-pointer hover:bg-[var(--bg-elevated)]/60'
+                  isClickable && 'cursor-pointer hover:bg-[var(--bg-elevated)]'
                 )}
               >
                 {/* Number Circle Badge */}
                 <span
                   className={cn(
-                    'flex size-9 sm:size-10 items-center justify-center rounded-full text-sm font-black transition-all shrink-0',
+                    'flex size-9 sm:size-10 items-center justify-center rounded-full text-xs sm:text-sm font-bold transition-all shrink-0',
                     isCurrent
-                      ? 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/30 ring-4 ring-indigo-500/15'
+                      ? 'bg-[var(--accent-primary)] text-white shadow-md shadow-[var(--accent-primary)]/20 ring-4 ring-[var(--accent-primary)]/15'
                       : isCompleted
-                      ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
+                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]'
                       : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-default)]'
                   )}
                 >
                   {isCompleted ? (
-                    <Check size={16} strokeWidth={3} className="text-indigo-400" />
+                    <Check size={16} strokeWidth={2.8} className="text-[var(--accent-primary-text)]" />
                   ) : (
                     <span>{i + 1}</span>
                   )}
@@ -93,7 +93,7 @@ export function StepBar({
                   >
                     {label}
                   </span>
-                  <span className="text-[11px] text-[var(--text-muted)] hidden sm:block whitespace-nowrap">
+                  <span className="text-[11px] text-[var(--text-muted)] hidden sm:block whitespace-nowrap font-normal">
                     {subtitle}
                   </span>
                 </div>
@@ -105,7 +105,7 @@ export function StepBar({
                   aria-hidden="true"
                   className={cn(
                     'flex-1 h-[2px] mx-3 sm:mx-6 md:mx-8 transition-colors duration-200 rounded-full',
-                    i < current ? 'bg-indigo-500' : 'bg-[var(--border-subtle)]'
+                    i < current ? 'bg-[var(--accent-primary)]' : 'bg-[var(--border-subtle)]'
                   )}
                 />
               )}

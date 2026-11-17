@@ -3,49 +3,105 @@
 
 'use client';
 
-import React from 'react';
-import { ShieldAlert, Check } from 'lucide-react';
+import React, { useState } from 'react';
+import { ShieldAlert, ShieldCheck, ArrowRight, X, Users } from 'lucide-react';
+import { AdminBadge } from '@/components/ui/admin/AdminBadge';
+import { AdminButton } from '@/components/ui/admin/AdminButton';
 
 interface UserSecurityAlertBannerProps {
   suspendedCount: number;
+  onFilterSuspended?: () => void;
 }
 
-export function UserSecurityAlertBanner({ suspendedCount }: UserSecurityAlertBannerProps) {
+export function UserSecurityAlertBanner({
+  suspendedCount,
+  onFilterSuspended,
+}: UserSecurityAlertBannerProps) {
+  const [dismissed, setDismissed] = useState(false);
+
+  if (dismissed) return null;
+
   if (suspendedCount > 0) {
     return (
-      <div className="p-4 sm:p-5 rounded-2xl border bg-amber-500/10 border-amber-500/30 text-amber-200 flex items-start justify-between gap-4 text-xs shadow-xs">
-        <div className="flex items-start gap-3">
-          <ShieldAlert size={20} className="text-amber-400 shrink-0 mt-0.5" />
-          <div>
-            <div className="font-bold text-sm tracking-tight text-[var(--text-primary)] flex items-center gap-2.5">
-              <span>Administrative Access Restrictions Active</span>
-              <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-md border bg-amber-500/20 text-amber-300 border-amber-500/40">
-                {suspendedCount} Suspended
+      <div className="rounded-2xl border border-[#FCD34D] bg-[#FFFBEB] p-4 sm:p-5 shadow-xs relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all">
+        {/* Left solid amber accent stripe */}
+        <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#F59E0B]" />
+
+        <div className="flex items-center gap-3.5 pl-2 min-w-0">
+          {/* Circular amber shield badge */}
+          <div className="size-10 sm:size-11 rounded-xl bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E] flex items-center justify-center shrink-0 shadow-2xs">
+            <ShieldAlert size={20} strokeWidth={2.2} />
+          </div>
+
+          <div className="space-y-0.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="font-bold text-sm sm:text-base tracking-tight text-[#172033]">
+                Administrative Access Restrictions Active
               </span>
+              <AdminBadge variant="warning" icon={Users} size="sm">
+                {suspendedCount} {suspendedCount === 1 ? 'account' : 'accounts'} suspended
+              </AdminBadge>
             </div>
-            <p className="mt-1 m-0 text-xs text-[var(--text-secondary)] leading-relaxed">
+
+            <p className="text-xs text-[#475569] m-0 leading-relaxed max-w-2xl">
               {suspendedCount} user account(s) currently have revoked platform session privileges.
-              Review the directory below to inspect or reactivate credentials.
+              Review directory records below to inspect credentials or lift restrictions.
             </p>
           </div>
+        </div>
+
+        {/* Action button & dismiss control */}
+        <div className="flex items-center gap-2.5 self-start md:self-auto shrink-0 pl-2 md:pl-0">
+          {onFilterSuspended && (
+            <AdminButton
+              variant="warning"
+              size="md"
+              onClick={onFilterSuspended}
+              rightIcon={ArrowRight}
+            >
+              Review Suspended Accounts
+            </AdminButton>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setDismissed(true)}
+            className="size-8 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#172033] hover:bg-[#FEF3C7]/60 transition-colors cursor-pointer"
+            title="Dismiss notification"
+            aria-label="Dismiss banner"
+          >
+            <X size={16} />
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] flex items-center gap-3 shadow-2xs">
-      <div className="size-7 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
-        <Check size={16} strokeWidth={2.5} />
-      </div>
-      <div>
-        <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
-          All platform user accounts operating with active credentials
+    <div className="rounded-2xl border border-[#6EE7B7] bg-[#F0FDF4] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-xs relative overflow-hidden">
+      {/* Left green indicator stripe */}
+      <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#047857]" />
+
+      <div className="flex items-center gap-3.5 pl-2">
+        <div className="size-10 sm:size-11 rounded-xl bg-[#D1FAE5] text-[#047857] border border-[#6EE7B7] flex items-center justify-center shrink-0 shadow-2xs">
+          <ShieldCheck size={20} strokeWidth={2.4} />
         </div>
-        <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0">
-          Zero accounts currently under administrative suspension or lockout hold.
-        </p>
+        <div>
+          <div className="text-xs sm:text-sm font-bold text-[#172033] flex items-center gap-2 flex-wrap">
+            <span>All platform user accounts operating with active credentials</span>
+            <AdminBadge variant="success" dot pulse size="sm">
+              0 Suspended
+            </AdminBadge>
+          </div>
+          <p className="text-xs text-[#64748B] mt-0.5 m-0">
+            Zero accounts currently under administrative suspension or lockout hold.
+          </p>
+        </div>
       </div>
+
+      <span className="text-[11px] font-mono text-[#64748B] self-start sm:self-auto shrink-0 pl-2 sm:pl-0">
+        IAM policy synchronized
+      </span>
     </div>
   );
 }

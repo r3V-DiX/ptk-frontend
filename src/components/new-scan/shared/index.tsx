@@ -138,13 +138,3 @@ export function FieldView({ field, value, onChange }: {
   if (field.type === 'number') return <NumberFieldView field={field as NumberField} value={value} onChange={v => onChange(field.key, v)} />;
   return null;
 }
-
-// ─── Error extractor ──────────────────────────────────────────────────────────
-export function extractError(e: unknown): string {
-  const x = e as { error?: { detail?: unknown }; message?: string };
-  if (x?.error?.detail) {
-    const d = x.error.detail;
-    return Array.isArray(d) ? (d as Array<{ msg?: string }>).map(m => m.msg).join(', ') : String(d);
-  }
-  return x?.message ?? (e instanceof Error ? e.message : 'Something went wrong');
-}

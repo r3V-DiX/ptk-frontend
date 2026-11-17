@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { ptkClient } from '@/lib/api/client';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import type { ApiTarget } from '@/app/dashboard/targets/shared';
 
 interface Props {
@@ -100,11 +101,7 @@ export default function CreateGroupModal({ onClose, onCreated }: Props) {
                         />
                     </div>
 
-                    {error && (
-                        <div style={{ padding: '8px 12px', fontSize: 11, color: 'var(--sev-high-text)', backgroundColor: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-sans)' }}>
-                            {error}
-                        </div>
-                    )}
+                    {error && <ErrorRetryBanner error={error} compact showRequestId={false} />}
                 </div>
 
                 {/* Footer */}

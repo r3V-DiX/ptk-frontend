@@ -33,10 +33,11 @@ import {
   useUpdateOrganizationPlan,
 } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { PlatformOrganization } from '@/features/platform-admin/types';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
 import { formatOrgName } from '@/lib/utils/string';
+import { extractApiError } from '@/lib/utils/api-error';
 
 function StatusIndicator({
   status,
@@ -47,8 +48,8 @@ function StatusIndicator({
 
   if (s === 'healthy' || s === 'active') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
-        <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#D1FAE5] text-[#065F46] border border-[#A7F3D0] shadow-2xs">
+        <span className="size-2 rounded-full bg-[#047857]" />
         Healthy
       </span>
     );
@@ -56,8 +57,8 @@ function StatusIndicator({
 
   if (s === 'warning' || s === 'degraded' || s === 'suspended') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs">
-        <span className="size-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] shadow-2xs">
+        <span className="size-2 rounded-full bg-[#D97706]" />
         Warning
       </span>
     );
@@ -65,8 +66,8 @@ function StatusIndicator({
 
   if (s === 'critical' || s === 'failed') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs animate-pulse">
-        <span className="size-2 rounded-full bg-rose-400 shadow-sm shadow-rose-400/50" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEE2E2] text-[#991B1B] border border-[#FECACA] shadow-2xs animate-pulse">
+        <span className="size-2 rounded-full bg-[#DC2626]" />
         Critical
       </span>
     );
@@ -74,16 +75,16 @@ function StatusIndicator({
 
   if (s === 'offline' || s === 'unavailable' || s === 'archived') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
-        <span className="size-2 rounded-full bg-[var(--text-muted)]" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]">
+        <span className="size-2 rounded-full bg-[#64748B]" />
         Offline
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
-      <span className="size-2 rounded-full bg-[var(--text-muted)]" />
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]">
+      <span className="size-2 rounded-full bg-[#64748B]" />
       Unknown
     </span>
   );
@@ -192,8 +193,7 @@ function AdminOrganizationsPageContent() {
       }
       setConfirmDialog({ open: false });
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      showError('Action Failed', e?.response?.data?.message || e?.message || 'Failed to update organization');
+      showError('Action Failed', extractApiError(err, 'Failed to update organization'));
     }
   };
 
@@ -289,17 +289,17 @@ function AdminOrganizationsPageContent() {
       </div>
 
       {suspendedOrgs > 0 ? (
-        <div className="p-4 sm:p-5 rounded-2xl border border-amber-500/30 bg-amber-500/10 flex items-start justify-between gap-4 text-xs shadow-xs text-amber-200">
+        <div className="p-4 sm:p-5 rounded-2xl border border-[#FDE68A] bg-[#FEF3C7] flex items-start justify-between gap-4 text-xs shadow-xs text-[#92400E]">
           <div className="flex items-start gap-3">
-            <TriangleAlert size={20} className="text-amber-400 shrink-0 mt-0.5" />
+            <TriangleAlert size={20} className="text-[#D97706] shrink-0 mt-0.5" />
             <div>
-              <div className="font-bold text-sm tracking-tight text-[var(--text-primary)] flex items-center gap-2.5">
+              <div className="font-bold text-sm tracking-tight text-[#92400E] flex items-center gap-2.5">
                 <span>{suspendedOrgs} Suspended Workspace{suspendedOrgs > 1 ? 's' : ''} Detected</span>
-                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-md border bg-amber-500/20 text-amber-300 border-amber-500/40">
+                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-md border bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]">
                   ATTENTION
                 </span>
               </div>
-              <p className="mt-1 m-0 text-xs text-[var(--text-secondary)] leading-relaxed">
+              <p className="mt-1 m-0 text-xs text-[#B45309] leading-relaxed">
                 Some organization tenants or personal workspaces are currently suspended from platform scanner dispatch and reporting.
               </p>
             </div>
@@ -312,7 +312,7 @@ function AdminOrganizationsPageContent() {
                 updateUrlParams(search, 'suspended', planFilter, typeFilter);
                 setPage(0);
               }}
-              className="px-3.5 py-1.5 rounded-xl border border-amber-500/30 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold transition shrink-0 cursor-pointer shadow-2xs"
+              className="px-3.5 py-1.5 rounded-xl border border-[#FDE68A] bg-[#FFFFFF] hover:bg-[#FEF3C7] text-[#92400E] text-xs font-bold transition shrink-0 cursor-pointer shadow-2xs"
             >
               Filter Suspended
             </button>
@@ -603,44 +603,44 @@ function AdminOrganizationsPageContent() {
         </div>
       </div>
 
-      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+      <div className="w-full rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                <th className="py-3.5 px-5">Workspace / Identity</th>
-                <th className="py-3.5 px-4">Workspace Type</th>
-                <th className="py-3.5 px-4">Owner</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4">Plan</th>
-                <th className="py-3.5 px-4">Members</th>
-                <th className="py-3.5 px-4">Created Date</th>
-                <th className="py-3.5 px-5 text-right">Actions</th>
+              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                <th className="py-3.5 px-4 sm:px-5 w-[28%] min-w-[200px]">Workspace / Identity</th>
+                <th className="py-3.5 px-3 sm:px-4 hidden sm:table-cell w-[14%] min-w-[110px]">Type</th>
+                <th className="py-3.5 px-3 sm:px-4 w-[20%] min-w-[140px]">Owner</th>
+                <th className="py-3.5 px-3 sm:px-4 w-[12%] min-w-[95px]">Status</th>
+                <th className="py-3.5 px-3 sm:px-4 hidden md:table-cell w-[10%] min-w-[85px]">Plan</th>
+                <th className="py-3.5 px-3 hidden lg:table-cell w-[6%] min-w-[55px] text-center">Members</th>
+                <th className="py-3.5 px-3 hidden xl:table-cell w-[10%] min-w-[95px]">Created Date</th>
+                <th className="py-3.5 px-4 sm:px-5 text-right w-[10%] min-w-[80px]">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
+            <tbody className="divide-y divide-[#E2E8F0] text-xs">
               {isLoading ? (
                 <tr>
-                  <td colSpan={8} className="py-20 text-center text-[var(--text-muted)]">
-                    <RefreshCw size={28} className="animate-spin mx-auto mb-3 text-indigo-500" />
-                    <span className="font-bold text-sm text-[var(--text-primary)] block">Loading organizations directory...</span>
-                    <span className="text-xs text-[var(--text-muted)] mt-1 block">Retrieving tenancy telemetry from authoritative backend</span>
+                  <td colSpan={8} className="py-20 text-center text-[#64748B]">
+                    <RefreshCw size={28} className="animate-spin mx-auto mb-3 text-[#5B4BDB]" />
+                    <span className="font-bold text-sm text-[#172033] block">Loading organizations directory...</span>
+                    <span className="text-xs text-[#64748B] mt-1 block">Retrieving tenancy telemetry from authoritative backend</span>
                   </td>
                 </tr>
               ) : error ? (
                 <tr>
-                  <td colSpan={8} className="py-16 text-center text-rose-400">
-                    <TriangleAlert size={32} className="mx-auto mb-2 text-rose-400" />
-                    <p className="font-bold text-sm text-rose-400 m-0">Failed to load organizations</p>
-                    <p className="text-xs text-[var(--text-muted)] mt-1">{error instanceof Error ? error.message : 'Unknown error'}</p>
+                  <td colSpan={8} className="py-16 text-center text-[#991B1B]">
+                    <TriangleAlert size={32} className="mx-auto mb-2 text-[#DC2626]" />
+                    <p className="font-bold text-sm text-[#991B1B] m-0">Failed to load organizations</p>
+                    <p className="text-xs text-[#64748B] mt-1">{error instanceof Error ? error.message : 'Unknown error'}</p>
                   </td>
                 </tr>
               ) : orgs.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-20 text-center text-[var(--text-muted)]">
-                    <Building2 size={36} className="mx-auto mb-3 text-[var(--text-muted)]/50" />
-                    <p className="font-bold text-base text-[var(--text-primary)] m-0">No organizations found</p>
-                    <p className="text-xs text-[var(--text-muted)] mt-1">Try adjusting your search query or filter selection.</p>
+                  <td colSpan={8} className="py-20 text-center text-[#64748B]">
+                    <Building2 size={36} className="mx-auto mb-3 text-[#94A3B8]" />
+                    <p className="font-bold text-base text-[#172033] m-0">No organizations found</p>
+                    <p className="text-xs text-[#64748B] mt-1">Try adjusting your search query or filter selection.</p>
                   </td>
                 </tr>
               ) : (
@@ -657,70 +657,70 @@ function AdminOrganizationsPageContent() {
                     <tr
                       key={org.id}
                       onClick={() => router.push(`/admin/organizations/${org.id}`)}
-                      className="hover:bg-[var(--bg-elevated)]/40 transition-colors group cursor-pointer"
+                      className="hover:bg-[#F8FAFC] transition-colors group cursor-pointer"
                     >
-                      <td className="py-3.5 px-5">
+                      <td className="py-3.5 px-4 sm:px-5">
                         <div className="flex items-center gap-3">
                           <div
-                            className={`size-10 rounded-xl flex items-center justify-center font-black text-sm shrink-0 shadow-2xs border ${
+                            className={`size-9 rounded-xl flex items-center justify-center font-black text-xs shrink-0 shadow-2xs border ${
                               isPersonal
-                                ? 'bg-blue-500/10 text-blue-400 border-blue-500/25'
+                                ? 'bg-[#DBEAFE] text-[#1E40AF] border-[#BFDBFE]'
                                 : isEnterprise
-                                ? 'bg-purple-500/10 text-purple-400 border-purple-500/25'
+                                ? 'bg-[#F0EDFF] text-[#5B4BDB] border-[#C7D2FE]'
                                 : isPro
-                                ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/25'
+                                ? 'bg-[#EEF2FF] text-[#4338CA] border-[#C7D2FE]'
                                 : isTeam
-                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
-                                : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                                ? 'bg-[#D1FAE5] text-[#065F46] border-[#A7F3D0]'
+                                : 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]'
                             }`}
                           >
                             {initial}
                           </div>
                           <div className="min-w-0">
-                            <div className="font-extrabold text-sm sm:text-base text-[var(--text-primary)] group-hover:text-indigo-400 transition flex items-center gap-1.5">
-                              <span className="truncate max-w-[260px]">{cleanName}</span>
-                              <ExternalLink size={13} className="text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                            <div className="font-bold text-xs sm:text-[13px] text-[#172033] group-hover:text-[#5B4BDB] transition flex items-center gap-1.5">
+                              <span className="truncate max-w-[200px] sm:max-w-[240px] xl:max-w-[280px]">{cleanName}</span>
+                              <ExternalLink size={12} className="text-[#64748B] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                             </div>
-                            <div className="text-xs text-[var(--text-muted)] font-mono font-medium truncate max-w-[260px] mt-0.5">
+                            <div className="text-[11px] text-[#64748B] font-mono font-medium truncate max-w-[200px] sm:max-w-[240px] xl:max-w-[280px] mt-0.5">
                               {org.slug || org.id}
                             </div>
                           </div>
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-3 sm:px-4 hidden sm:table-cell">
                         {isPersonal ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 shadow-2xs">
-                            <User size={13} className="text-blue-400 shrink-0" />
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#DBEAFE] text-[#1E40AF] border border-[#BFDBFE] shadow-2xs">
+                            <User size={12} className="text-[#1E40AF] shrink-0" />
                             Personal
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-2xs">
-                            <Building2 size={13} className="text-indigo-400 shrink-0" />
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#F0EDFF] text-[#5B4BDB] border border-[#C7D2FE] shadow-2xs">
+                            <Building2 size={12} className="text-[#5B4BDB] shrink-0" />
                             Organization
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-3 sm:px-4">
                         {org.owner && org.owner.full_name && org.owner.full_name !== 'Unknown Owner' ? (
-                          <div className="min-w-0 max-w-[220px]">
-                            <div className="font-bold text-xs sm:text-sm text-[var(--text-primary)] truncate">
+                          <div className="min-w-0 max-w-[180px] sm:max-w-[200px]">
+                            <div className="font-bold text-xs text-[#172033] truncate">
                               {org.owner.full_name}
                             </div>
                             {org.owner.email && (
-                              <div className="text-xs text-[var(--text-muted)] truncate font-mono mt-0.5">
+                              <div className="text-[11px] text-[#64748B] truncate font-mono mt-0.5">
                                 {org.owner.email}
                               </div>
                             )}
                           </div>
                         ) : (
-                          <div className="min-w-0 max-w-[220px]">
-                            <div className="font-medium text-xs text-[var(--text-secondary)] truncate">
+                          <div className="min-w-0 max-w-[180px] sm:max-w-[200px]">
+                            <div className="font-semibold text-xs text-[#334155] truncate">
                               {cleanName.includes("'s Workspace") ? cleanName.replace("'s Workspace", "").trim() : (org.owner?.email ? org.owner.email.split('@')[0] : 'Platform Tenant')}
                             </div>
                             {org.owner?.email && (
-                              <div className="text-xs text-[var(--text-muted)] truncate font-mono mt-0.5">
+                              <div className="text-[11px] text-[#64748B] truncate font-mono mt-0.5">
                                 {org.owner.email}
                               </div>
                             )}
@@ -728,57 +728,57 @@ function AdminOrganizationsPageContent() {
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-3 sm:px-4">
                         {org.is_archived || org.status === 'ARCHIVED' ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] shadow-2xs">
-                            <Archive size={12} className="text-[var(--text-muted)] shrink-0" />
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1] shadow-2xs">
+                            <Archive size={12} className="text-[#64748B] shrink-0" />
                             Archived
                           </span>
                         ) : org.is_active ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
-                            <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#D1FAE5] text-[#065F46] border border-[#A7F3D0] shadow-2xs">
+                            <span className="size-1.5 rounded-full bg-[#047857]" />
                             Active
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs">
-                            <span className="size-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50" />
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] shadow-2xs">
+                            <span className="size-1.5 rounded-full bg-[#D97706]" />
                             Suspended
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-3 sm:px-4 hidden md:table-cell">
                         {isEnterprise ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-purple-500/10 text-purple-400 border border-purple-500/20 shadow-2xs">
-                            <Sparkles size={12} className="text-purple-400 shrink-0" />
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-xs font-mono font-bold bg-[#F0EDFF] text-[#5B4BDB] border border-[#C7D2FE] shadow-2xs">
+                            <Sparkles size={11} className="text-[#5B4BDB] shrink-0" />
                             ENTERPRISE
                           </span>
                         ) : isPro ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-2xs">
-                            <CreditCard size={12} className="text-indigo-400 shrink-0" />
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-xs font-mono font-bold bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE] shadow-2xs">
+                            <CreditCard size={11} className="text-[#4338CA] shrink-0" />
                             PRO
                           </span>
                         ) : isTeam ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-2xs">
-                            <Layers size={12} className="text-emerald-400 shrink-0" />
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-xs font-mono font-bold bg-[#D1FAE5] text-[#065F46] border border-[#A7F3D0] shadow-2xs">
+                            <Layers size={11} className="text-[#065F46] shrink-0" />
                             TEAM
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] shadow-2xs">
-                            <CreditCard size={12} className="text-[var(--text-muted)] shrink-0" />
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-xs font-mono font-bold bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1] shadow-2xs">
+                            <CreditCard size={11} className="text-[#64748B] shrink-0" />
                             FREE
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold font-mono text-[var(--text-primary)]">
-                          <Users size={14} className="text-indigo-400 shrink-0" />
+                      <td className="py-3.5 px-3 hidden lg:table-cell text-center">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold font-mono text-[#334155]">
+                          <Users size={12} className="text-[#64748B] shrink-0" />
                           {Math.max(org.members_count ?? 1, 1)}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4 text-xs font-mono text-[var(--text-muted)] whitespace-nowrap">
+                      <td className="py-3.5 px-3 hidden xl:table-cell text-xs font-mono text-[#64748B] whitespace-nowrap">
                         {org.created_at
                           ? new Date(org.created_at).toLocaleDateString(undefined, {
                               year: 'numeric',
@@ -788,11 +788,11 @@ function AdminOrganizationsPageContent() {
                           : '—'}
                       </td>
 
-                      <td className="py-3.5 px-5 text-right" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3.5 px-4 sm:px-5 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="inline-flex items-center gap-2 justify-end">
                           <Link
                             href={`/admin/organizations/${org.id}`}
-                            className="px-3 py-1.5 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition shadow-2xs cursor-pointer"
+                            className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-[#CBD5E1] bg-[#FFFFFF] hover:bg-[#F1F5F9] text-[#172033] transition shadow-2xs cursor-pointer"
                           >
                             Details
                           </Link>
@@ -802,7 +802,7 @@ function AdminOrganizationsPageContent() {
                               <button
                                 type="button"
                                 onClick={() => setConfirmDialog({ open: true, org, action: 'suspend' })}
-                                className="px-3 py-1.5 text-xs font-bold rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition shadow-2xs cursor-pointer"
+                                className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-[#FECACA] bg-[#FEE2E2] hover:bg-[#FCA5A5] text-[#991B1B] transition shadow-2xs cursor-pointer"
                                 title="Suspend organization tenant"
                               >
                                 Suspend
@@ -811,7 +811,7 @@ function AdminOrganizationsPageContent() {
                               <button
                                 type="button"
                                 onClick={() => setConfirmDialog({ open: true, org, action: 'activate' })}
-                                className="px-3 py-1.5 text-xs font-bold rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition shadow-2xs cursor-pointer"
+                                className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-[#A7F3D0] bg-[#D1FAE5] hover:bg-[#6EE7B7] text-[#065F46] transition shadow-2xs cursor-pointer"
                                 title="Reactivate organization tenant"
                               >
                                 Reactivate
@@ -895,18 +895,38 @@ function AdminOrganizationsPageContent() {
         )}
       </div>
 
-      <ConfirmDialog
+      <ActionConfirmModal
         open={confirmDialog.open}
+        intent={confirmDialog.action === 'suspend' ? 'warning' : 'success'}
+        animation={confirmDialog.action === 'suspend' ? undefined : 'power'}
         title={confirmDialog.action === 'suspend' ? 'Suspend Organization' : 'Reactivate Organization'}
-        message={
+        description={
           confirmDialog.action === 'suspend'
-            ? `Are you sure you want to suspend tenant "${formatOrgName(confirmDialog.org?.name)}"? All members of this organization will immediately lose access to scanner execution and reporting capabilities.`
-            : `Reactivate tenant access for "${formatOrgName(confirmDialog.org?.name)}"? All members will regain normal entitlement execution access.`
+            ? `All members of "${formatOrgName(confirmDialog.org?.name)}" will lose immediate access to scanning and reporting.`
+            : `Restore full access for all members of "${formatOrgName(confirmDialog.org?.name)}" to scanning and reporting capabilities.`
+        }
+        consequences={
+          (confirmDialog.action === 'suspend'
+            ? [
+                { icon: 'lose' as const, text: 'Organization access will be suspended' },
+                { icon: 'lose' as const, text: 'Members cannot run scans or access data' },
+                { icon: 'lose' as const, text: 'Scheduled scans will pause' },
+                { icon: 'neutral' as const, text: 'All data remains accessible after reactivation' },
+                { icon: 'neutral' as const, text: 'This action can be undone' },
+              ]
+            : [
+                { icon: 'gain' as const, text: 'Organization access will be restored' },
+                { icon: 'gain' as const, text: 'Members regain full scanning capabilities' },
+                { icon: 'gain' as const, text: 'Scheduled scans will resume' },
+                { icon: 'neutral' as const, text: 'All historical data is preserved' },
+              ]
+          )
         }
         confirmLabel={confirmDialog.action === 'suspend' ? 'Suspend Tenant' : 'Reactivate Tenant'}
-        danger={confirmDialog.action === 'suspend'}
+        cancelLabel="Cancel"
         onConfirm={handleExecuteAction}
         onCancel={() => setConfirmDialog({ open: false })}
+        onOpenChange={(open) => !open && setConfirmDialog({ open: false })}
       />
     </div>
   );

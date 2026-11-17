@@ -13,28 +13,16 @@ import { logger } from "@/lib/utils/logger";
 // ============================================
 
 export function getApiBaseUrl(): string {
-  const envUrl = process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
-  let port = "8000";
-  try {
-    const parsed = new URL(envUrl);
-    port = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
-  } catch {
-    // fallback to 8000
-  }
-
+  // Use the direct backend URL locally; staging/production use the current origin.
   if (typeof window !== "undefined") {
-    const currentHost = window.location.hostname;
-    if (
-      (envUrl.includes("localhost") || envUrl.includes("127.0.0.1")) &&
-      currentHost &&
-      currentHost !== "localhost" &&
-      currentHost !== "127.0.0.1"
-    ) {
-      const protocol = window.location.protocol;
-      return `${protocol}//${currentHost}:${port}`;
+    const host = window.location.hostname;
+    if (host === "localhost" || host === "127.0.0.1") {
+      return process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
     }
+    return window.location.origin;
   }
-  return envUrl;
+  // SSR fallback
+  return process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
 }
 
 const PTK_BASE_URL  = process.env.NEXT_PUBLIC_PTK_URL || "http://localhost:8000";
@@ -297,6 +285,13 @@ function createClient(baseURL: string) {
 
   client.interceptors.request.use(
     (config) => {
+      config.headers = config.headers ?? {};
+
+      // Anti-CSRF defense (VULN-05): custom header prevents cross-site form submission forgery
+      if (!config.headers['X-Requested-With']) {
+        config.headers['X-Requested-With'] = 'XMLHttpRequest';
+      }
+
       // Ensure outgoing requests carry a client tracing ID if not already provided
       if (!config.headers['X-Request-ID'] && !config.headers['x-request-id']) {
         const generatedId = `req_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -344,19 +339,12 @@ const AI_TIMEOUT = 60000;
 // V2 (/api/v2/auth/* + /api/v2/sessions) are identity-scoped (FI-A3.1).
 const AUTH_PATH_PREFIXES = ['/api/v2/auth', '/api/v2/sessions'];
 
-// V2 endpoints are bearer-token authenticated. The token comes from
-// sessionStore.getBearerToken() — the real access_token delivered by the
-// completion routes since FI-A3.1 (never the session_id, see sessionStore docs).
+// VULN-05: Web client authentication is carried exclusively via HttpOnly cookies (ptk_session)
+// using withCredentials: true. No Authorization: Bearer tokens are attached by browser requests.
 
-// Inject bearer token into authClient when present
 authClient.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
     config.baseURL = getApiBaseUrl();
-  }
-  const token = sessionStore.getBearerToken();
-  if (token) {
-    config.headers = config.headers ?? {};
-    config.headers['Authorization'] = `Bearer ${token}`;
   }
   return config;
 });
@@ -387,13 +375,6 @@ ptkClient.interceptors.request.use((config) => {
     }
   }
 
-  // Attach V2 bearer token to all requests if present
-  const token = sessionStore.getBearerToken();
-  if (token) {
-    config.headers = config.headers ?? {};
-    config.headers['Authorization'] = `Bearer ${token}`;
-  }
-
   return config;
 });
 
@@ -420,6 +401,38 @@ ptkClient.interceptors.response.use(
         response.data = body.data;
       }
     }
+
+    // Notify global scan tracker when any new scan is initiated
+    if (
+      typeof window !== 'undefined' &&
+      response.config.method?.toLowerCase() === 'post' &&
+      response.config.url
+    ) {
+      const url = response.config.url;
+      const isCreateScan =
+        url === '/api/v2/scans' ||
+        url.startsWith('/api/v2/scans?') ||
+        url === '/api/v2/scans/adaptive' ||
+        url.startsWith('/api/v2/scans/adaptive?');
+
+      if (isCreateScan) {
+        const payload = (response.data?.data ?? response.data) as Record<string, unknown> | undefined;
+        if (payload && (payload.id || payload.scan_id)) {
+          window.dispatchEvent(
+            new CustomEvent('ptk:scan-started', {
+              detail: {
+                scan: {
+                  ...payload,
+                  id: (payload.id ?? payload.scan_id) as string,
+                  status: ((payload.status as string) || 'running').toLowerCase(),
+                },
+              },
+            })
+          );
+        }
+      }
+    }
+
     return response;
   },
   (error) => {

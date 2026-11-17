@@ -10,6 +10,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { firmwareService } from '../../services/firmware.service';
+import { extractApiError } from '@/lib/utils/api-error';
 import type { FirmwareAudit, FirmwareCopilotMessage } from '../../types';
 import { CopilotMessageItem } from './CopilotMessageItem';
 
@@ -139,13 +140,13 @@ export function FirmwareCopilotDrawer({
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
-    } catch (err: any) {
+    } catch (err) {
       const errorMessage: FirmwareCopilotMessage = {
         id: `err-${Date.now()}`,
         role: 'assistant',
-        content: `**Error querying AI Copilot**: ${
-          err?.response?.data?.detail || err?.message || 'Unable to connect to Claude Bedrock intelligence.'
-        }\n\nPlease verify AWS Bedrock credentials or try asking again.`,
+        content: `**The AI Security Copilot is temporarily unavailable.** ${
+          extractApiError(err, 'Please try again.')
+        }`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         model_used: 'System Error',
       };

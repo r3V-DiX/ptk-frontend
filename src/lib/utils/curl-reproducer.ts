@@ -14,9 +14,15 @@ export interface CurlOptions {
 }
 
 export function generateCurlCommand(
-  finding: Partial<Finding> & { evidence?: string | null; target?: string | null },
+  finding: Partial<Finding> & { evidence?: string | null; target?: string | null; curl_poc?: string | null; meta_info?: Record<string, any> | null },
   options: CurlOptions = { includeHeaders: true, followRedirects: true, insecureSsl: true }
 ): string | null {
+  // 0. Use authoritative pre-generated curl PoC from scanner engine if available
+  const directPoc = finding.curl_poc || (finding as any).meta_info?.curl_poc;
+  if (directPoc && typeof directPoc === 'string' && directPoc.trim()) {
+    return directPoc.trim();
+  }
+
   const target = finding.target || '';
   const evidence = finding.evidence || '';
   const title = (finding.title || '').toLowerCase();

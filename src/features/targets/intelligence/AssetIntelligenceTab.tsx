@@ -1,18 +1,27 @@
 'use client';
 // AssetIntelligenceTab.tsx — Sprint 6.1: Enterprise Intelligence Hub
-// 2-column layout: left = hero + tech + exposure | right = risk + findings + AI + relationships
+// Stacked surfaces (presentation only — data comes from the shared useAssetIntelligence):
+//   1. AI briefing: one compact card with a single action
+//   2. KPI strip + findings by severity + remediation
+//   3. Attack surface: Technologies | Open Ports | Subdomains in one card
+//   4. Relationships & recent scans
+// Risk and AI Summary used to be standalone tabs; they are sections here (#intel-risk, #intel-ai-summary).
+// The full, filterable findings list lives in the Findings tab only.
 // All sub-panels are extracted components for reuse and 350-line compliance.
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Shield } from 'lucide-react';
 import { useAssetIntelligence } from './useAssetIntelligence';
 import { AssetHeroCard, AssetHeroCardSkeleton } from './AssetHeroCard';
 import { AssetTechPanel }         from './AssetTechPanel';
 import { AssetExposurePanel }     from './AssetExposurePanel';
+import { AttackSurfaceHeader }    from './AttackSurfaceHeader';
 import { AssetRiskPanel }         from './AssetRiskPanel';
-import { AssetFindingsPanel }     from './AssetFindingsPanel';
 import { AssetAISummaryPanel }    from './AssetAISummaryPanel';
 import { AssetRelationshipsPanel } from './AssetRelationshipsPanel';
+import { FeatureErrorBoundary } from '@/components/ui/FeatureErrorBoundary';
+import { staggerIn } from '@/lib/animations';
+import type { IntelligenceSection } from '@/features/targets/components/target-tabs';
 
 // ── Loading state ─────────────────────────────────────────────────────────────
 
@@ -68,55 +77,109 @@ function IntelligenceEmpty() {
             <Shield size={36} color="var(--border-strong)" style={{ display: 'block', margin: '0 auto 14px' }} />
             <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-secondary)', margin: '0 0 8px' }}>No intelligence data yet</p>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0, maxWidth: 340, marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.6 }}>
-                Run a scan to start building the intelligence profile. Use nmap for ports · httpx or whatweb for technologies · subfinder for subdomains.
+                Run a scan to build this profile.
             </p>
         </div>
     );
 }
 
+// ── Shared surface style (only the four cards get a surface; nothing nests another box) ──
+
+const SURFACE = 'w-full rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden';
+const GAP = 22;
+
 // ── Main export ───────────────────────────────────────────────────────────────
 
-export function AssetIntelligenceTab({ targetId }: { targetId: string }) {
+export interface AssetIntelligenceTabProps {
+    targetId: string;
+    /** Section to scroll to once data has loaded (set when a legacy Risk / AI Summary link is followed). */
+    focusSection?: IntelligenceSection | null;
+    /** Opens the Findings tab, optionally pre-filtered to a severity. */
+    onViewFindings?: (severity?: string) => void;
+    /** Opens the Scans & Timeline tab (used by Relationships' "View all scans →"). */
+    onViewScans?: () => void;
+}
+
+export function AssetIntelligenceTab({ targetId, focusSection = null, onViewFindings, onViewScans }: AssetIntelligenceTabProps) {
     const { data, loading, error } = useAssetIntelligence(targetId);
+    const ready = !loading && !error && !!data;
+
+    useEffect(() => {
+        if (!ready || !focusSection) return;
+        document.getElementById(`intel-${focusSection}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, [ready, focusSection]);
 
     if (loading) return <IntelligenceLoading />;
     if (error || !data) return <IntelligenceError message={error ?? 'Failed to load intelligence data'} />;
 
-    const { intelligence, risk } = data;
+    const { intelligence, risk, relationships } = data;
     const hasIntelData =
         intelligence.open_ports.length > 0 ||
         intelligence.tech_stack.length > 0 ||
         intelligence.subdomains.length > 0;
 
-    if (!hasIntelData && risk.total_findings === 0) return <IntelligenceEmpty />;
+    const riskSection = (
+        <div id="intel-risk" style={{ scrollMarginTop: 16 }}>
+            <AssetRiskPanel risk={risk} onViewFindings={onViewFindings} />
+        </div>
+    );
+    const aiSection = (
+        <div id="intel-ai-summary" style={{ scrollMarginTop: 16 }}>
+            <FeatureErrorBoundary fallbackTitle="AI Summary unavailable">
+                <AssetAISummaryPanel targetId={targetId} />
+            </FeatureErrorBoundary>
+        </div>
+    );
+
+    // Nothing scanned yet: keep Risk and AI Summary reachable (they had their own tabs).
+    if (!hasIntelData && risk.total_findings === 0) {
+        return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: GAP }}>
+                <IntelligenceEmpty />
+                <div className={SURFACE} style={staggerIn(0, 'slide-up', 70)}>{riskSection}</div>
+                <div style={staggerIn(1, 'slide-up', 70)}>{aiSection}</div>
+            </div>
+        );
+    }
+
+    // Mirrors the panel's own render condition so no empty gap is left when it renders nothing.
+    const showRelationships =
+        !!relationships.parent ||
+        relationships.children.length > 0 ||
+        relationships.siblings.length > 0 ||
+        data.recent_scans.length > 0;
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: GAP }}>
 
-            {/* ── Full-width hero ── */}
-            <AssetHeroCard intel={data} />
-
-            {/* ── 2-column workspace ── */}
-            <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))',
-                gap: 14,
-                alignItems: 'start',
-            }}>
-                {/* Left column: Tech + Exposure */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    <AssetTechPanel techs={intelligence.tech_stack} />
-                    <AssetExposurePanel intelligence={intelligence} />
+            {/* ── 1. KPI strip · severity · remediation ── */}
+            <section aria-label="Asset risk overview" className={SURFACE} style={staggerIn(0, 'slide-up', 70)}>
+                <div className="p-2">
+                    <AssetHeroCard intel={data} />
                 </div>
-
-                {/* Right column: Risk + Findings + AI + Relationships */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    <AssetRiskPanel risk={risk} />
-                    <AssetFindingsPanel targetId={targetId} />
-                    <AssetAISummaryPanel targetId={targetId} />
-                    <AssetRelationshipsPanel intel={data} />
+                <div className="mx-4 border-t border-[var(--border-subtle)]">
+                    {riskSection}
                 </div>
-            </div>
+            </section>
+
+            {/* ── 2. AI briefing (compact) ── */}
+            <div style={staggerIn(1, 'slide-up', 70)}>{aiSection}</div>
+
+            {/* ── 3. Attack surface: Technologies | Open Ports | Subdomains ── */}
+            <section aria-label="Attack surface" className={SURFACE} style={{ animation: 'ptk-fade-in 240ms ease-out both' }}>
+                <AttackSurfaceHeader host={data.target.host} />
+                <div className="grid grid-cols-1 min-[1100px]:grid-cols-[1fr_1.2fr_1fr] px-2.5 pb-3">
+                    <AssetTechPanel techs={intelligence.tech_stack} toolsUsed={data.tools_used} />
+                    <AssetExposurePanel intelligence={intelligence} toolsUsed={data.tools_used} />
+                </div>
+            </section>
+
+            {/* ── 4. Relationships & recent scans ── */}
+            {showRelationships && (
+                <div style={staggerIn(3, 'slide-up', 70)}>
+                    <AssetRelationshipsPanel intel={data} onViewAllScans={onViewScans} />
+                </div>
+            )}
         </div>
     );
 }

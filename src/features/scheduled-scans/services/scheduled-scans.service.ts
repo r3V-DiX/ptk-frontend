@@ -69,8 +69,17 @@ export const scheduledScansAPI = {
    */
   async getPresets(): Promise<ScheduledScanPresetV2[]> {
     const res = await ptkClient.get(API.SCHEDULED_SCANS.PRESETS);
-    const raw = normalizeSingle<ScheduledScanPresetV2[]>(res.data);
-    return Array.isArray(raw) ? raw : [];
+    const raw = normalizeSingle<any>(res.data);
+    if (Array.isArray(raw)) return raw;
+    if (raw && typeof raw === 'object') {
+      return Object.entries(raw).map(([key, val]: [string, any]) => ({
+        key,
+        label: val?.label ?? key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+        cron: val?.cron ?? '',
+        description: val?.description ?? '',
+      }));
+    }
+    return [];
   },
 
   /**
@@ -147,3 +156,17 @@ export const scheduledScansAPI = {
     await ptkClient.delete(API.SCHEDULED_SCANS.DELETE(id));
   },
 };
+
+export type ScheduleHintScope =
+  | { scope: 'global' }
+  | { scope: 'target' | 'group'; scope_id: string };
+
+/**
+ * Claim the one-time "Add Schedule" highlight for a scope. Resolves true for exactly one
+ * caller per user+scope (across all devices); false afterwards. Throws on 401/403/404/429.
+ * POST /api/v2/scheduled-scans/hint/claim
+ */
+export async function claimScheduleHint(scope: ScheduleHintScope): Promise<boolean> {
+  const res = await ptkClient.post(API.SCHEDULED_SCANS.HINT_CLAIM, scope);
+  return normalizeSingle<{ claimed?: boolean }>(res.data)?.claimed === true;
+}

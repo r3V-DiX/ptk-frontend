@@ -39,6 +39,11 @@ export function useSessionGuard() {
     let expiredDispatched = false;
 
     const check = async () => {
+      // Pause polling if browser tab is hidden in the background
+      if (typeof document !== 'undefined' && document.hidden) {
+        return;
+      }
+
       try {
         await authService.getCurrentUser();
         consecutiveFailures = 0;
@@ -66,7 +71,23 @@ export function useSessionGuard() {
       }
     };
 
+    const handleVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        // Tab brought back into focus: trigger immediate validation
+        check();
+      }
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+    }
+
     const id = setInterval(check, CHECK_INTERVAL);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }
+    };
   }, []);
 }

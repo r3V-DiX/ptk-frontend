@@ -243,21 +243,29 @@ export function validateScanOptions(
 export async function createScan(payload: CreateScanRequest): Promise<Scan> {
     const response = await apiClient.post('/api/v2/scans', payload);
     const data = response.data?.data ?? response.data;
-    return {
+    const scan: Scan = {
         ...data,
         id: data.id ?? data.scan_id,
         status: (data.status as string)?.toLowerCase() ?? data.status,
     };
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('ptk:scan-started', { detail: { scan } }));
+    }
+    return scan;
 }
 
 export async function createAdaptiveScan(payload: CreateAdaptiveScanRequest): Promise<Scan> {
     const response = await apiClient.post('/api/v2/scans/adaptive', payload);
     const data = response.data?.data ?? response.data;
-    return {
+    const scan: Scan = {
         ...data,
         id: data.id ?? data.scan_id,
         status: (data.status as string)?.toLowerCase() ?? data.status,
     };
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('ptk:scan-started', { detail: { scan } }));
+    }
+    return scan;
 }
 
 export async function getScan(scanId: string): Promise<Scan> {

@@ -45,11 +45,21 @@ export const PRESETS: Preset[] = [
   {
     id: 'quick',
     label: 'Quick Check',
-    description: 'Fast connectivity check, basic misconfigs, and security headers.',
-    tools: ['httpx', 'headers', 'cors', 'dmarc'],
-    estimated_minutes: 2,
+    description: 'Rapid surface assessment: web reachability, defense headers, WAF perimeter, CORS, email spoofing, and DNS defense.',
+    tools: ['httpx', 'headers', 'waf', 'cors', 'dmarc', 'dns'],
+    estimated_minutes: 1,
     tool_category: 'fast',
-    best_for: 'Daily monitoring & quick sanity check on new targets',
+    best_for: 'Daily monitoring & instant sanity check on any target',
+    max_targets: 500,
+  },
+  {
+    id: 'ssl_cert',
+    label: 'SSL/TLS & Certificate',
+    description: 'Dedicated cryptographic & certificate inspection: X.509 chain of trust, expiry, SAN matching, deprecated protocols (TLS 1.0/1.1), weak ciphers, HSTS, and CAA defense.',
+    tools: ['tlsinfo'],
+    estimated_minutes: 1,
+    tool_category: 'fast',
+    best_for: 'Certificate lifecycle tracking, cryptographic compliance, and transport security audits',
     max_targets: 500,
   },
   {
@@ -175,17 +185,17 @@ export const PRIMARY_PROFILES: PrimaryProfile[] = [
   {
     id: 'quick',
     name: 'Quick',
-    tagline: 'Fast surface assessment',
-    timeEstimate: '~2–5 min',
+    tagline: 'Fast surface & perimeter assessment',
+    timeEstimate: '~1–2 sec',
     depthTag: 'FASTEST',
     icon: Zap,
-    iconColor: 'text-amber-500 bg-amber-500/10 border-amber-500/20',
+    iconColor: 'text-sky-500 bg-sky-500/10 border-sky-500/20',
     capabilities: [
-      'Connectivity & web probing',
-      'Headers & CORS checks',
-      'DNS & DMARC validation',
+      'Reachability & protocols',
+      'Web headers & WAF defense',
+      'CORS, email & DNS/CAA checks',
     ],
-    moduleCount: '4 modules',
+    moduleCount: '6 capabilities',
   },
   {
     id: 'vuln',
@@ -235,6 +245,7 @@ interface PresetPickerProps {
   target?: string;
   onEditTarget?: () => void;
   presets?: EnrichedPreset[];
+  isPlatformAdmin?: boolean;
 }
 
 export function PresetPicker({
@@ -243,6 +254,7 @@ export function PresetPicker({
   target,
   onEditTarget,
   presets: propsPresets,
+  isPlatformAdmin = false,
 }: PresetPickerProps) {
   const { presets: hookPresets } = useScanPresets();
   const presets = propsPresets && propsPresets.length > 0 ? propsPresets : hookPresets;
@@ -414,6 +426,7 @@ export function PresetPicker({
                 selectedPreset={selectedPreset}
                 onSelect={onSelect}
                 presets={presets}
+                isPlatformAdmin={isPlatformAdmin}
               />
             </div>
           )}

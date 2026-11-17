@@ -19,6 +19,7 @@ import {
 import type { Finding, RemediationResult } from '@/features/findings/services/findings.service';
 import { formatDate } from '@/features/findings/services/findings.service';
 import { getToolDisplayName } from '@/lib/config/tools';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 interface Props {
   finding: Finding;
@@ -154,7 +155,7 @@ export function FindingRemediationTab({
       {/* ── Top Header & Actions Bar ────────────────────────────────────────── */}
       <div className="flex items-center justify-between gap-3 p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xs flex-wrap">
         <div className="flex items-center gap-3">
-          <div className="size-8 rounded-lg bg-[var(--bg-elevated)] text-emerald-400 border border-[var(--border-default)] flex items-center justify-center shrink-0">
+          <div className="size-8 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-default)] flex items-center justify-center shrink-0">
             <Sparkles size={18} />
           </div>
           <div>
@@ -163,7 +164,7 @@ export function FindingRemediationTab({
                 AI Remediation Playbook
               </h3>
               {remediation?.model && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                <span className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-[var(--text-primary)] bg-[var(--bg-elevated)] px-2.5 py-0.5 rounded-full border border-[var(--border-default)]">
                   {remediation.model}
                 </span>
               )}
@@ -183,7 +184,7 @@ export function FindingRemediationTab({
               onClick={handleCopyFullPlaybook}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] rounded-lg transition-all cursor-pointer shadow-2xs"
             >
-              {copiedFull ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
+              {copiedFull ? <Check size={13} className="text-[var(--text-primary)]" /> : <Copy size={13} />}
               <span>{copiedFull ? 'Copied Full Report' : 'Copy Full Playbook'}</span>
             </button>
           )}
@@ -195,7 +196,7 @@ export function FindingRemediationTab({
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] hover:border-[var(--border-strong)] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-all cursor-pointer shadow-2xs"
           >
             {isStreaming ? (
-              <Loader2 size={13} className="animate-spin text-emerald-400" />
+              <Loader2 size={13} className="animate-spin text-[var(--text-primary)]" />
             ) : (
               <RotateCcw size={13} className="text-[var(--text-secondary)]" />
             )}
@@ -207,7 +208,7 @@ export function FindingRemediationTab({
       {/* ── Empty State if not generated yet ─────────────────────────────────── */}
       {!hasContent && !isStreaming && (
         <div className="p-8 sm:p-12 text-center rounded-2xl border border-dashed border-[var(--border-default)] bg-[var(--bg-card)] flex flex-col items-center justify-center gap-4">
-          <div className="size-12 rounded-2xl bg-[var(--bg-elevated)] text-emerald-400 border border-[var(--border-default)] flex items-center justify-center">
+          <div className="size-12 rounded-2xl bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-default)] flex items-center justify-center">
             <Sparkles size={24} />
           </div>
           <div className="max-w-md">
@@ -221,7 +222,7 @@ export function FindingRemediationTab({
           <button
             type="button"
             onClick={() => onGenerateRemediation(false)}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl transition-all cursor-pointer shadow-md"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white rounded-xl transition-all cursor-pointer shadow-md"
           >
             <Sparkles size={14} />
             <span>Generate AI Fix Now</span>
@@ -232,7 +233,7 @@ export function FindingRemediationTab({
       {/* ── Active Streaming Loader Banner ──────────────────────────────────── */}
       {isStreaming && (
         <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center gap-3 animate-pulse">
-          <Loader2 size={16} className="animate-spin text-emerald-400 shrink-0" />
+          <Loader2 size={16} className="animate-spin text-[var(--text-primary)] shrink-0" />
           <span className="text-xs font-semibold text-[var(--text-primary)]">
             AI is synthesizing security mitigation steps, configurations, and verification test vectors...
           </span>
@@ -240,16 +241,12 @@ export function FindingRemediationTab({
       )}
 
       {streamError && (
-        <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-400 flex items-center justify-between gap-3">
-          <span>{streamError}</span>
-          <button
-            type="button"
-            onClick={() => onGenerateRemediation(true)}
-            className="px-2.5 py-1 text-[11px] font-bold rounded bg-red-500/20 hover:bg-red-500 text-white transition-all cursor-pointer shrink-0"
-          >
-            Retry
-          </button>
-        </div>
+        <ErrorRetryBanner
+          error={streamError}
+          compact
+          showRequestId={false}
+          onRetry={() => onGenerateRemediation(true)}
+        />
       )}
 
       {/* ── Main Content Blocks ──────────────────────────────────────────────── */}
@@ -257,12 +254,14 @@ export function FindingRemediationTab({
         <div className="flex flex-col gap-4">
           {/* 1. Risk & Impact Overview Callout */}
           {remediation?.what_it_means && (
-            <div className="rounded-xl border border-amber-500/20 bg-[var(--bg-card)] p-4 sm:p-5 shadow-2xs flex flex-col gap-2">
-              <div className="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-wider pb-1.5 border-b border-[var(--border-subtle)]">
-                <ShieldAlert size={15} />
-                <span>Security Impact Overview</span>
+            <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 shadow-2xs flex flex-col gap-3">
+              <div className="flex items-center gap-2.5 pb-2.5 border-b border-[var(--border-subtle)] text-[var(--text-primary)]">
+                <ShieldAlert size={16} className="text-[var(--accent-primary-text)] shrink-0" />
+                <h4 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
+                  Security Impact &amp; Risk Overview
+                </h4>
               </div>
-              <p className="text-xs sm:text-[13.5px] leading-relaxed text-[var(--text-secondary)] m-0">
+              <p className="text-xs sm:text-[13.5px] leading-relaxed text-[var(--text-secondary)] m-0 font-normal">
                 {remediation.what_it_means}
               </p>
             </div>
@@ -272,13 +271,13 @@ export function FindingRemediationTab({
           {markdownContent && (
             <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xs flex flex-col gap-3">
               <div className="flex items-center gap-2 text-[var(--text-primary)] pb-2 border-b border-[var(--border-subtle)]">
-                <BookOpen size={16} className="text-emerald-400" />
+                <BookOpen size={16} className="text-[var(--text-primary)]" />
                 <h4 className="text-xs sm:text-sm font-bold uppercase tracking-wider m-0 text-[var(--text-primary)]">
                   Step-by-Step Remediation Plan
                 </h4>
               </div>
 
-              <div className="text-xs sm:text-[13.5px] text-[var(--text-secondary)] leading-relaxed prose dark:prose-invert max-w-none">
+              <div className="text-xs sm:text-[13.5px] text-[var(--text-primary)] leading-relaxed prose dark:prose-invert max-w-none">
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm]}
                   components={{
@@ -292,7 +291,7 @@ export function FindingRemediationTab({
                       <h5 className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] mt-3 mb-1.5 first:mt-0" {...props} />
                     ),
                     p: ({ children, ...props }) => (
-                      <p className="m-0 mb-3 text-[var(--text-secondary)] leading-relaxed" {...props}>
+                      <p className="m-0 mb-3 text-[var(--text-primary)] leading-relaxed" {...props}>
                         {children}
                       </p>
                     ),
@@ -303,7 +302,7 @@ export function FindingRemediationTab({
                       <ol className="m-0 mb-3 pl-5 space-y-1.5 list-decimal" {...props} />
                     ),
                     li: ({ ...props }) => (
-                      <li className="m-0 leading-relaxed text-[var(--text-secondary)]" {...props} />
+                      <li className="m-0 leading-relaxed text-[var(--text-primary)]" {...props} />
                     ),
                     strong: ({ ...props }) => (
                       <strong className="font-bold text-[var(--text-primary)]" {...props} />
@@ -317,7 +316,7 @@ export function FindingRemediationTab({
                       }
                       return (
                         <code
-                          className="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-emerald-400"
+                          className="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)]"
                           {...props}
                         >
                           {children}
@@ -334,10 +333,10 @@ export function FindingRemediationTab({
 
           {/* 3. Verification Protocol */}
           {remediation?.verify && (
-            <div className="rounded-xl border border-emerald-500/20 bg-[var(--bg-card)] p-4 sm:p-5 shadow-2xs flex flex-col gap-3">
+            <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-2xs flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2 flex-wrap pb-2 border-b border-[var(--border-subtle)]">
-                <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-wider">
-                  <Terminal size={15} />
+                <div className="flex items-center gap-2 text-[var(--text-primary)] font-bold text-xs uppercase tracking-wider">
+                  <Terminal size={15} className="text-[var(--text-primary)]" />
                   <span>Verification Method &amp; Testing Protocol</span>
                 </div>
                 <span className="text-[11px] font-mono text-[var(--text-muted)]">
@@ -345,12 +344,12 @@ export function FindingRemediationTab({
                 </span>
               </div>
 
-              <div className="text-xs sm:text-[13px] leading-relaxed text-[var(--text-secondary)]">
+              <div className="text-xs sm:text-[13px] leading-relaxed text-[var(--text-primary)]">
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm]}
                   components={{
                     p: ({ children, ...props }) => (
-                      <p className="m-0 mb-2.5 text-[var(--text-secondary)] leading-relaxed last:mb-0" {...props}>
+                      <p className="m-0 mb-2.5 text-[var(--text-primary)] leading-relaxed last:mb-0" {...props}>
                         {children}
                       </p>
                     ),
@@ -366,7 +365,7 @@ export function FindingRemediationTab({
                       }
                       return (
                         <code
-                          className="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-emerald-400"
+                          className="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)]"
                           {...props}
                         >
                           {children}
@@ -383,17 +382,17 @@ export function FindingRemediationTab({
 
           {/* 4. Infrastructure & Containerization Notes */}
           {remediation?.docker_note && (
-            <div className="rounded-xl border border-sky-500/20 bg-[var(--bg-card)] p-4 sm:p-5 shadow-2xs flex flex-col gap-2.5">
-              <div className="flex items-center gap-2 text-sky-400 font-bold text-xs uppercase tracking-wider pb-2 border-b border-[var(--border-subtle)]">
-                <Server size={15} />
+            <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-2xs flex flex-col gap-2.5">
+              <div className="flex items-center gap-2 text-[var(--text-primary)] font-bold text-xs uppercase tracking-wider pb-2 border-b border-[var(--border-subtle)]">
+                <Server size={15} className="text-[var(--text-primary)]" />
                 <span>Infrastructure &amp; Container Environment</span>
               </div>
-              <div className="text-xs sm:text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
+              <div className="text-xs sm:text-[13.5px] leading-relaxed text-[var(--text-primary)]">
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm]}
                   components={{
                     p: ({ children, ...props }) => (
-                      <p className="m-0 mb-2.5 text-[var(--text-secondary)] leading-relaxed last:mb-0" {...props}>
+                      <p className="m-0 mb-2.5 text-[var(--text-primary)] leading-relaxed last:mb-0" {...props}>
                         {children}
                       </p>
                     ),

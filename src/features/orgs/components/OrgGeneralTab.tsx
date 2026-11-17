@@ -61,7 +61,7 @@ function EditForm({ org, onUpdated }: { org: Org; onUpdated: (u: Org) => void })
       setLogoUrl(dataUri);
       toast.success('Logo loaded (click Save to apply)');
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to process logo image.');
+      toast.error('Logo Upload Failed', err instanceof Error ? err.message : 'Failed to process logo image.');
     }
   };
 

@@ -75,6 +75,7 @@ function BulkScansContent() {
   const activeCount = runningCount + queuedCount;
   const completedCount = bulkScans.filter((b) => b.status === 'completed').length;
   const failedCount = bulkScans.filter((b) => b.status === 'failed').length;
+  const cancelledCount = bulkScans.filter((b) => (b.status || '').toLowerCase() === 'cancelled').length;
 
   const filtered = bulkScans.filter((b) => {
     if (statusFilter !== 'all') {
@@ -95,7 +96,7 @@ function BulkScansContent() {
   });
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 animate-fadeUp pb-20">
+    <div className="flex flex-col gap-6 pb-20">
       {/* 1. Header with Title & Action Controls */}
       <BulkScansHeader
         total={total || bulkScans.length}
@@ -104,13 +105,14 @@ function BulkScansContent() {
         onRefresh={fetchBulkScans}
       />
 
-      {/* 2. Telemetry Cards (5-Card Fleet Overview) */}
+      {/* 2. Telemetry Cards (6-Card Fleet Overview) */}
       <BulkScansMetrics
         total={total || bulkScans.length}
         completed={completedCount}
         running={runningCount}
         queued={queuedCount}
         failed={failedCount}
+        cancelled={cancelledCount}
       />
 
       {/* 3. Search & Filter Bar */}
@@ -131,7 +133,7 @@ function BulkScansContent() {
         bulkScans={bulkScans}
         filtered={filtered}
         onRetry={fetchBulkScans}
-        onRowClick={(id) => router.push(`/dashboard/scans/bulk/${encodeURIComponent(id)}`)}
+        onRowClick={(id) => router.push(`/dashboard/bulk-scans/${encodeURIComponent(id)}`)}
       />
     </div>
   );

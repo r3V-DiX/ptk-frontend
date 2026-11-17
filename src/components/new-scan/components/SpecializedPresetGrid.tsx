@@ -14,6 +14,8 @@ import {
   Settings2,
   Cloud,
   ShieldCheck,
+  Code2,
+  Lock,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import type { EnrichedPreset } from '@/features/scans/hooks/use-scan-presets';
@@ -22,9 +24,12 @@ interface SpecializedPresetGridProps {
   selectedPreset: string;
   onSelect: (presetId: string) => void;
   presets?: EnrichedPreset[];
+  isPlatformAdmin?: boolean;
 }
 
 const PRESET_ICONS: Record<string, { icon: React.ElementType; color: string }> = {
+  ssl_cert:  { icon: Lock,        color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
+  api:       { icon: Code2,       color: 'text-teal-400 bg-teal-500/10 border-teal-500/20' },
   email:     { icon: Mail,        color: 'text-sky-400 bg-sky-500/10 border-sky-500/20' },
   recon:     { icon: Search,      color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
   network:   { icon: Server,      color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
@@ -36,17 +41,21 @@ const PRESET_ICONS: Record<string, { icon: React.ElementType; color: string }> =
   custom:    { icon: Settings2,   color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20' },
 };
 
-const DEFAULT_SPECIALIZED_IDS = ['email', 'recon', 'network', 'injection', 'owasp', 'cloud', 'container', 'adaptive', 'custom'];
+const DEFAULT_SPECIALIZED_IDS = ['ssl_cert', 'api', 'email', 'recon', 'network', 'injection', 'owasp', 'cloud', 'container', 'adaptive', 'custom'];
 
 export function SpecializedPresetGrid({
   selectedPreset,
   onSelect,
   presets,
+  isPlatformAdmin = false,
 }: SpecializedPresetGridProps) {
   const items = React.useMemo(() => {
     if (presets && presets.length > 0) {
-      // Filter out primary profiles
-      const specialized = presets.filter((p) => !['quick', 'vuln', 'deep'].includes(p.id));
+      // Filter out primary profiles and restrict custom to platform admins
+      let specialized = presets.filter((p) => !['quick', 'vuln', 'deep'].includes(p.id));
+      if (!isPlatformAdmin) {
+        specialized = specialized.filter((p) => p.id !== 'custom');
+      }
       return specialized.map((p) => {
         const meta = PRESET_ICONS[p.id] || { icon: Sparkles, color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20' };
         let toolsLabel = `${p.tools.length} tools`;
@@ -67,7 +76,11 @@ export function SpecializedPresetGrid({
       });
     }
 
-    return DEFAULT_SPECIALIZED_IDS.map((id) => {
+    const ids = isPlatformAdmin
+      ? DEFAULT_SPECIALIZED_IDS
+      : DEFAULT_SPECIALIZED_IDS.filter((id) => id !== 'custom');
+
+    return ids.map((id) => {
       const meta = PRESET_ICONS[id] || { icon: Sparkles, color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20' };
       return {
         id,

@@ -8,6 +8,7 @@ import { getTool, getToolDefaults, type ToolDefinition, type ToolOptionField } f
 import { FieldView } from '../shared';
 import type { ScanMode } from './ModeSwitcher';
 import { cn } from '@/lib/cn';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 // ─── Category helpers ─────────────────────────────────────────────────────────
 
@@ -175,17 +176,18 @@ function ScanSummary({ mode, target, targets, selectedTools, activeTools, saveAs
   submitError?:      string | null;
 }) {
   const targetCount = targets.split('\n').filter(t => t.trim()).length;
-  const targetVal   = mode === 'bulk'
+  const isBulk      = mode === 'bulk' || (mode !== 'schedule' && targetCount > 1);
+  const targetVal   = isBulk
     ? (targetCount > 0 ? `${targetCount} target${targetCount !== 1 ? 's' : ''}` : '—')
     : (target || '—');
-  const targetFilled = mode === 'bulk' ? targetCount > 0 : !!target;
+  const targetFilled = isBulk ? targetCount > 0 : !!target;
 
   return (
     <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-card">
       {/* Target Preview */}
       <div className="space-y-1">
         <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider">
-          {mode === 'bulk' ? 'Targets Manifest' : 'Target Host'}
+          {isBulk ? 'Targets Manifest' : 'Target Host'}
         </span>
         <p className={cn(
           'text-sm font-mono font-semibold',
@@ -223,7 +225,7 @@ function ScanSummary({ mode, target, targets, selectedTools, activeTools, saveAs
       )}
 
       {/* Save as targets — bulk mode only */}
-      {mode === 'bulk' && targetCount > 0 && setSaveAsTargets && (
+      {isBulk && targetCount > 0 && setSaveAsTargets && (
         <div className="pt-3 border-t border-border space-y-2">
           <div
             onClick={() => setSaveAsTargets(!saveAsTargets)}
@@ -260,11 +262,7 @@ function ScanSummary({ mode, target, targets, selectedTools, activeTools, saveAs
         </div>
       )}
 
-      {submitError && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-400">
-          {submitError}
-        </div>
-      )}
+      {submitError && <ErrorRetryBanner error={submitError} compact showRequestId={false} />}
     </div>
   );
 }

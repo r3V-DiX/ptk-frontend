@@ -4,6 +4,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import type { ScanMode } from './ModeSwitcher';
 import {
   Globe,
@@ -15,12 +16,15 @@ import {
   Rocket,
   Info,
   Pencil,
-  AlertCircle,
   Clock,
   Layers,
   CheckCircle2,
+  ShieldCheck,
+  Lock,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
+import { isOwnershipVerificationError, getBillingRecoveryAction, isTargetNotRegisteredError } from '@/lib/utils/api-error';
 
 interface ReviewPanelProps {
   mode: ScanMode;
@@ -38,6 +42,7 @@ interface ReviewPanelProps {
   notifyFail: boolean;
   setNotifyFail: (v: boolean) => void;
   submitError: string | null;
+  submitErrorRaw?: unknown;
   saveAsTargets?: boolean;
   setSaveAsTargets?: (v: boolean) => void;
   targetTag?: string;
@@ -57,11 +62,19 @@ const PRESET_DISPLAY_MAP: Record<string, {
 }> = {
   quick: {
     name: 'Quick',
-    tagline: 'Fast surface assessment',
-    timeEstimate: '~2–5 min',
-    moduleCount: '4 modules',
-    modules: ['HTTP Prober', 'Security Headers', 'CORS Scanner', 'Email Security'],
+    tagline: 'Fast surface & perimeter assessment',
+    timeEstimate: '~1–2 sec',
+    moduleCount: '6 capabilities',
+    modules: ['Target Reachability', 'Web Defense Headers', 'WAF Detection', 'CORS Security', 'Email Anti-Spoofing', 'DNS & CAA Defense'],
     icon: Zap,
+  },
+  ssl_cert: {
+    name: 'SSL/TLS & Certificate',
+    tagline: 'Deep cryptographic & certificate inspection',
+    timeEstimate: '~15–30 sec',
+    moduleCount: '5 capabilities',
+    modules: ['TLS Handshake & ALPN', 'X.509 Certificate Chain', 'Protocol & Cipher Strength', 'HSTS & Transport Security', 'DNS CAA Verification'],
+    icon: Lock,
   },
   vuln: {
     name: 'Standard',
@@ -153,6 +166,7 @@ export function ReviewPanel({
   notifyFail,
   setNotifyFail,
   submitError,
+  submitErrorRaw,
   onEditTarget,
   onEditProfile,
   onEditSchedule,
@@ -182,7 +196,8 @@ export function ReviewPanel({
     ? `${targetCount} targets (${targetList.slice(0, 3).join(', ')}${targetList.length > 3 ? ` +${targetList.length - 3} more` : ''})`
     : target.trim() || 'No target provided';
 
-  const executionModeLabel = mode === 'bulk'
+  const isBulk = mode === 'bulk' || (mode !== 'schedule' && isMulti);
+  const executionModeLabel = isBulk
     ? 'Bulk Manifest'
     : mode === 'schedule'
     ? (isMulti ? 'Scheduled Bulk Scan' : 'Scheduled Recurring')
@@ -201,6 +216,75 @@ export function ReviewPanel({
 
   const ProfileIconComponent = profileMeta.icon;
 
+  const singleTargetLabel = !isMulti && target.trim()
+    ? target.trim().length > 30 ? `${target.trim().slice(0, 28)}…` : target.trim()
+    : null;
+
+  const showOwnershipButton = Boolean(
+    submitErrorRaw && isOwnershipVerificationError(submitErrorRaw),
+  );
+  const ownershipHref = targetId
+    ? `/dashboard/targets/${targetId}?tab=verification`
+    : '/dashboard/targets';
+  const ownershipAction = showOwnershipButton ? (
+    <Link
+      href={ownershipHref}
+      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-xs font-bold text-[var(--text-inverse)] transition-all duration-150 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      <ShieldCheck size={12} />
+      <span>{singleTargetLabel ? `Verify ${singleTargetLabel}` : 'Verify Ownership'}</span>
+    </Link>
+  ) : undefined;
+
+  // "not registered" — target exists nowhere in the org, must be added first
+  const showNotRegisteredButton = Boolean(
+    submitErrorRaw && !showOwnershipButton && isTargetNotRegisteredError(submitErrorRaw),
+  );
+  const addTargetAction = showNotRegisteredButton ? (
+    <Link
+      href={`/dashboard/targets?add=${encodeURIComponent(target.trim())}`}
+      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-xs font-bold text-[var(--text-inverse)] transition-all duration-150 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      <Target size={12} />
+      <span>{singleTargetLabel ? `Register ${singleTargetLabel}` : 'Add Target'}</span>
+    </Link>
+  ) : undefined;
+
+  const billingRecovery = submitErrorRaw ? getBillingRecoveryAction(submitErrorRaw) : null;
+  const billingAction = billingRecovery ? (
+    <Link
+      href={billingRecovery.href}
+      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-xs font-bold text-[var(--text-inverse)] transition-all duration-150 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      <span>{billingRecovery.label}</span>
+    </Link>
+  ) : undefined;
+
+  const showEditTargetButton = Boolean(
+    submitError &&
+    (submitError.includes('return to the Target step') || submitError.includes('fix or remove')),
+  );
+  const editTargetAction = showEditTargetButton ? (
+    <button
+      type="button"
+      onClick={onEditTarget}
+      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-secondary)] transition-all duration-150 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+    >
+      <Pencil size={12} />
+      <span>Review Targets</span>
+    </button>
+  ) : undefined;
+
+  const errorBannerTitle = showOwnershipButton
+    ? 'Ownership Verification Required'
+    : showNotRegisteredButton
+    ? 'Target Not in Organization'
+    : billingRecovery
+    ? 'Scan Quota Exceeded'
+    : showEditTargetButton
+    ? 'Invalid Targets'
+    : 'Scan Launch Failed';
+
   return (
     <div className="w-full space-y-3">
       {/* ── Section Header ── */}
@@ -214,10 +298,12 @@ export function ReviewPanel({
       </div>
 
       {submitError && (
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
-          <AlertCircle size={15} className="shrink-0" />
-          <span>{submitError}</span>
-        </div>
+        <ErrorRetryBanner
+          error={submitError}
+          title={errorBannerTitle}
+          showRequestId={false}
+          actions={ownershipAction ?? addTargetAction ?? billingAction ?? editTargetAction}
+        />
       )}
 
       {/* ── 2-Column Grid (Left: Breakdown, Right: Launch Summary) ── */}

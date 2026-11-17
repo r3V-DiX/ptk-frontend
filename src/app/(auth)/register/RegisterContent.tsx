@@ -18,7 +18,7 @@ import {
 } from '@/features/auth/layouts';
 import { GoogleButton, MicrosoftButton, GitHubButton } from '@/features/auth/components/providers';
 import { FormAlert } from '@/features/auth/components/feedback';
-import { ButtonSpinner } from '@/features/auth/components/loading';
+import { LoadingButton } from '@/features/auth/components/buttons';
 
 import { CenteredSpinner, OrDivider, TERMS_FOOTER, validateEmail } from './RegisterShared';
 import { RegisterVerification } from './RegisterVerification';
@@ -206,23 +206,22 @@ export function RegisterContent() {
                 {fieldErrors.email ? (
                   <p className="text-xs text-red-500 mt-0.5">{fieldErrors.email}</p>
                 ) : (
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Use your email address to access your workspace.
                   </p>
                 )}
               </div>
 
-              <button
+              <LoadingButton
                 type="submit"
-                disabled={isSubmitting}
-                className="w-full h-11 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] active:bg-[#3730A3] text-white font-medium text-sm flex items-center justify-center gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 active:scale-[0.99] mt-1"
+                size="lg"
+                fullWidth
+                loading={isSubmitting}
+                loadingLabel="Continuing…"
+                className="mt-1 shadow-sm hover:shadow"
               >
-                {isSubmitting ? (
-                  <ButtonSpinner size={16} />
-                ) : (
-                  <span>Continue</span>
-                )}
-              </button>
+                Continue
+              </LoadingButton>
             </form>
 
             <OrDivider />

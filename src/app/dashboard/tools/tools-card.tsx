@@ -63,50 +63,50 @@ export function ToolCard({
 
   return (
     <div
-      className={`rounded-2xl border bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs flex flex-col justify-between transition-all hover:border-indigo-500/40 hover:shadow-sm ${
+      className={`rounded-xl border bg-[var(--bg-card)] p-4 sm:p-4.5 shadow-2xs flex flex-col justify-between transition-all hover:border-indigo-500/40 hover:shadow-xs ${
         isAdminDisabled ? 'opacity-60 border-[var(--border-default)]' : 'border-[var(--border-default)]'
       }`}
     >
       <div>
         {/* Card Header: Icon + Name + Badges */}
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex items-center gap-3">
-            <div className="size-9 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+        <div className="flex items-start justify-between gap-3 mb-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="size-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
               {categoryIcon}
             </div>
-            <div>
-              <h3 className="text-base font-bold text-[var(--text-primary)] m-0 leading-tight">
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-[var(--text-primary)] m-0 leading-tight truncate">
                 {getToolDisplayName(tool.id) || tool.label}
               </h3>
-              <span className="text-xs text-[var(--text-muted)]">
+              <span className="text-[11px] text-[var(--text-muted)]">
                 {tool.category || 'Security Engine'}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {tool.has_options && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                <SlidersHorizontal size={11} />
+              <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                <SlidersHorizontal size={10} />
                 <span>Config</span>
               </span>
             )}
 
             {isAdminDisabled ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-default)]">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-default)]">
                 Disabled
               </span>
             ) : (
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
                   tool.enabled
-                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 shadow-2xs'
+                    ? 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20 shadow-2xs'
                     : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border-default)]'
                 }`}
               >
                 <span
                   className={`size-1.5 rounded-full ${
-                    tool.enabled ? 'bg-emerald-400 shadow-sm shadow-emerald-400/50' : 'bg-[var(--text-muted)]'
+                    tool.enabled ? 'bg-indigo-600 dark:bg-indigo-400' : 'bg-[var(--text-muted)] opacity-60'
                   }`}
                 />
                 <span>{tool.enabled ? 'Active' : 'Inactive'}</span>
@@ -116,16 +116,16 @@ export function ToolCard({
         </div>
 
         {/* Description */}
-        <p className="text-xs sm:text-sm text-[var(--text-secondary)] m-0 mb-4 line-clamp-2 leading-relaxed min-h-[36px]">
+        <p className="text-xs text-[var(--text-secondary)] m-0 mb-3 line-clamp-2 leading-relaxed min-h-[32px]">
           {tool.description}
         </p>
 
         {/* Capability Tags */}
-        <div className="flex flex-wrap gap-1.5 mb-5">
-          {capabilities.map((cap) => (
+        <div className="flex flex-wrap gap-1 mb-3.5">
+          {capabilities.slice(0, 4).map((cap) => (
             <span
               key={cap}
-              className="text-xs font-mono font-medium px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]"
+              className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]"
             >
               {cap}
             </span>
@@ -134,22 +134,22 @@ export function ToolCard({
       </div>
 
       {/* Card Footer: Specs + Run */}
-      <div className="flex items-center justify-between pt-4 border-t border-[var(--border-subtle)]">
+      <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
         <Link
           href={`/dashboard/tools/${tool.id}`}
-          className="inline-flex items-center gap-1 text-xs sm:text-[13px] font-bold text-[var(--text-secondary)] hover:text-indigo-400 transition-colors no-underline"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-secondary)] hover:text-indigo-400 transition-colors no-underline cursor-pointer"
         >
           <span>View Specs</span>
-          <ExternalLink size={13} />
+          <ExternalLink size={12} />
         </Link>
 
         {onQuickRun && !isAdminDisabled && (
           <button
             type="button"
             onClick={() => onQuickRun(tool.id)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-[13px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-all shadow-md shadow-indigo-500/20 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 transition-all shadow-2xs cursor-pointer"
           >
-            <Play size={13} className="fill-current" />
+            <Play size={11} className="fill-current" />
             <span>Run Scan</span>
           </button>
         )}

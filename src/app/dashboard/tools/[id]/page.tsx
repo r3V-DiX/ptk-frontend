@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { ArrowLeft, SlidersHorizontal } from '@phosphor-icons/react';
 import { ptkClient } from '@/lib/api/client';
 import { getTool, TOOLS } from '@/lib/config/tools';
+import { useAuth } from '@/contexts/auth-context';
+import { useToast } from '@/contexts/toast-context';
 import OptionReference from '@/components/tools/OptionReference';
 import ToolLaunchForm from '@/components/tools/ToolLaunchForm';
 import ToolRecentScans, { type RecentScan } from '@/components/tools/ToolRecentScans';
@@ -14,8 +16,18 @@ import ToolDetailHeader from '@/components/tools/ToolDetailHeader';
 export default function ToolDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const toast = useToast();
+  const { isPlatformAdmin, isLoading: authLoading } = useAuth();
   const toolId = params.id as string;
   const tool = getTool(toolId);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!isPlatformAdmin) {
+      toast.info('Individual tool execution is restricted to platform administrators. Please use scan profiles.');
+      router.replace('/dashboard/scans');
+    }
+  }, [isPlatformAdmin, authLoading, router, toast]);
 
   const [recentScans, setRecentScans] = useState<RecentScan[]>([]);
   const [scansLoading, setScansLoading] = useState(true);
@@ -43,6 +55,14 @@ export default function ToolDetailPage() {
   const handleLaunched = (scanId: string) => {
     router.push(`/dashboard/scans/${scanId}`);
   };
+
+  if (!isPlatformAdmin) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '300px' }}>
+        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Redirecting to Scans...</span>
+      </div>
+    );
+  }
 
   if (!tool) {
     return (
