@@ -481,6 +481,12 @@ class TargetsService {
         return res.data?.data ?? res.data;
     }
 
+    /** Explicitly re-verify an already-verified target against live DNS/HTTP (POST /api/v2/targets/{id}/verification/recheck) */
+    async recheckVerification(targetId: string): Promise<ApiTarget> {
+        const res = await ptkClient.post(`/api/v2/targets/${targetId}/verification/recheck`);
+        return res.data?.data ?? res.data;
+    }
+
     /** Get current verification status + latest challenge (GET /api/v2/targets/{id}/verification) */
     async getVerificationStatus(targetId: string): Promise<VerificationStatusResponse> {
         const res = await ptkClient.get(`/api/v2/targets/${targetId}/verification`);

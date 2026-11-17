@@ -170,6 +170,28 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
 
   const handleRevoke = () => setShowRevokeConfirm(true);
 
+  const handleRecheck = async () => {
+    setWorking(true);
+    setError(null);
+    setMessage(null);
+    setShowErrorDialog(false);
+    try {
+      await targetsService.recheckVerification(targetId);
+      const s = await fetchStatus();
+      if (s?.is_verified) {
+        setLastCheckedAt(new Date());
+        setMessage('Ownership confirmed. Verification record is active.');
+      }
+    } catch (e: unknown) {
+      const msg = extractApiError(e, 'Verification check failed. Ownership has been revoked.');
+      setError(msg);
+      setShowErrorDialog(true);
+      await fetchStatus();
+    } finally {
+      setWorking(false);
+    }
+  };
+
   const handleRevokeConfirmed = async () => {
     setRevoking(true); setError(null); setMessage(null);
     try {
@@ -216,6 +238,8 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
         lastCheckedAt={lastCheckedAt}
         onRevoke={isVerified ? handleRevoke : undefined}
         revoking={revoking}
+        onRecheck={isVerified ? handleRecheck : undefined}
+        rechecking={working}
       />
 
       {/* Compact persistent banner — shown after error dialog is dismissed */}
