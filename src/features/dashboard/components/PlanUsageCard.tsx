@@ -49,31 +49,42 @@ export function PlanUsageCard() {
 
   if (isPlatformAdmin) {
     return (
-      <section className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3 sm:py-3.5 sm:px-4 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--status-success)] text-white shadow-xs">
-              <ShieldCheck size={18} strokeWidth={2.4} className="text-white" />
+      <section className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] px-4 py-2.5 sm:py-3 shadow-xs">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+          {/* Identity & Scope Info */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[var(--status-success)] text-white shadow-2xs">
+              <ShieldCheck size={15} strokeWidth={2.5} className="text-white" />
             </span>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h3 className="text-xs sm:text-[13px] font-bold text-[var(--text-primary)] m-0">Platform Control Plane</h3>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-success)] px-2 py-0.5 text-[9.5px] font-mono font-bold text-white shadow-xs">
-                  UNCONSTRAINED
-                </span>
-              </div>
-              <p className="text-[11.5px] text-[var(--text-muted)] m-0 mt-0.5 truncate sm:overflow-visible sm:whitespace-normal">
-                Unrestricted platform administration privileges active across all scanner engines, reports, and quota allocations.
-              </p>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+              <span className="font-mono text-xs font-bold text-[var(--text-primary)] whitespace-nowrap">
+                Platform Control Plane
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-success)] px-2 py-0.2 text-[9.5px] font-mono font-bold text-white shadow-xs">
+                UNCONSTRAINED
+              </span>
+              <span className="hidden xl:inline text-[var(--border-default)]">·</span>
+              <span className="hidden xl:inline text-xs text-[var(--text-muted)] truncate max-w-md">
+                Unrestricted platform privileges active across all scanner engines and quota allocations.
+              </span>
             </div>
           </div>
-          <Link
-            href="/admin/plans"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-all hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] shadow-2xs no-underline shrink-0"
-          >
-            <span>Manage Plans</span>
-            <ArrowUpRight size={13} strokeWidth={2.2} />
-          </Link>
+
+          {/* Telemetry Indicator & Actions */}
+          <div className="flex items-center gap-3 shrink-0 ml-auto sm:ml-0">
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-mono text-[var(--text-secondary)]">
+              <span className="size-1.5 rounded-full bg-[var(--status-success)] animate-pulse" />
+              <span>All Quotas Bypassed</span>
+            </span>
+
+            <Link
+              href="/admin/plans"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] transition-all hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] shadow-2xs no-underline"
+            >
+              <span>Manage Plans</span>
+              <ArrowUpRight size={12} strokeWidth={2.2} />
+            </Link>
+          </div>
         </div>
       </section>
     );
@@ -83,8 +94,8 @@ export function PlanUsageCard() {
 
   return (
     <>
-      <section aria-labelledby="plan-usage-title" className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3 bg-[var(--bg-elevated)]/40">
+      <section aria-labelledby="plan-usage-title" className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-2.5 bg-[var(--bg-elevated)]/40">
           <div className="flex items-center gap-3">
             <span className="flex size-8 items-center justify-center rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] shadow-2xs">
               <Zap size={16} strokeWidth={2.2} />
@@ -146,7 +157,7 @@ export function PlanUsageCard() {
       )}
 
       {/* Quota Progress Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)] p-4 sm:p-5 gap-4 md:gap-0">
+      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)] p-3.5 sm:p-4 gap-3.5 md:gap-0">
         {/* Daily Scans */}
         <div className="flex flex-col justify-between md:px-4 first:pl-0 last:pr-0">
           <div className="flex items-center justify-between gap-2">

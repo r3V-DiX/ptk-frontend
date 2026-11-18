@@ -77,11 +77,13 @@ function targetKind(target: string): 'domain' | 'ip' {
 const MAX_TOOLS = 2;
 
 function ScanRow({ scan, count = 1, isLast }: { scan: RecentScanItem; count?: number; isLast: boolean }) {
-  const cfg = STATUS_CFG[scan.status] ?? STATUS_CFG.completed;
+  const normStatus = (scan.status || '').toLowerCase();
+  const cfg = STATUS_CFG[normStatus as ScanStatus] ?? STATUS_CFG[scan.status] ?? STATUS_CFG.completed;
   const Icon = cfg.icon;
-  const isRunning = scan.status === 'running' || scan.status === 'initializing';
+  const isRunning = normStatus === 'running' || normStatus === 'initializing';
   const duration = fmtDuration(scan.duration_seconds);
-  const hasFindings = (scan.vulnerabilities_found ?? 0) > 0;
+  const findingsCount = (scan as any).findings_count ?? scan.vulnerabilities_found ?? 0;
+  const hasFindings = findingsCount > 0;
   const TargetIcon = targetKind(scan.target) === 'ip' ? Server : Globe;
 
   return (
@@ -100,43 +102,91 @@ function ScanRow({ scan, count = 1, isLast }: { scan: RecentScanItem; count?: nu
       </div>
 
       {/* Content — whole row links to the scan detail */}
-      <div className="min-w-0 flex-1 pb-4">
+      <div className="min-w-0 flex-1 pb-3.5">
         <Link
           href={`/dashboard/scans/${scan.id}`}
-          className="group/link -mx-1.5 flex flex-col gap-2 rounded-xl px-2.5 py-2 no-underline transition-all hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-primary)]"
+          className="group/link -mx-1.5 flex flex-col gap-1.5 rounded-xl px-2.5 py-1.5 no-underline transition-all hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-primary)]"
         >
-          {/* Main Balanced Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            {/* Left: Target + Scans Badge */}
-            <div className="flex min-w-0 items-center gap-2">
-              <TargetIcon
-                aria-hidden="true"
-                size={14}
-                strokeWidth={2}
-                className="shrink-0 text-[var(--text-muted)] group-hover/link:text-[var(--accent-primary)] transition-colors"
-              />
-              <span className="truncate font-mono text-xs sm:text-[13px] font-bold text-[var(--text-primary)] group-hover/link:text-[var(--accent-primary)] transition-colors">
-                {scan.target}
-              </span>
-              {count > 1 && (
-                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] px-1.5 py-0.5 text-[10.5px] font-mono font-semibold text-[var(--text-secondary)] shadow-2xs">
-                  · {count} scans
+          {/* Main Row: Responsive 3-Column Balanced Layout */}
+          <div className="flex flex-col sm:grid sm:grid-cols-12 sm:items-center gap-2">
+            {/* Col 1: Target domain + Tools (sm:col-span-6) */}
+            <div className="sm:col-span-6 flex flex-col min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <TargetIcon
+                  aria-hidden="true"
+                  size={13.5}
+                  strokeWidth={2}
+                  className="shrink-0 text-[var(--text-muted)] group-hover/link:text-[var(--accent-primary)] transition-colors"
+                />
+                <span className="truncate font-mono text-xs sm:text-[13px] font-bold text-[var(--text-primary)] group-hover/link:text-[var(--accent-primary)] transition-colors">
+                  {scan.target}
+                </span>
+                {count > 1 && (
+                  <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--text-secondary)] shadow-2xs shrink-0">
+                    · {count} scans
+                  </span>
+                )}
+              </div>
+
+              {/* Tools chips directly below target */}
+              {scan.tools_used && scan.tools_used.length > 0 && (
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 min-w-0">
+                  <ScanSearch aria-hidden="true" size={11} strokeWidth={2} className="shrink-0 text-[var(--text-muted)]" />
+                  {scan.tools_used.slice(0, MAX_TOOLS).map((tool) => (
+                    <span
+                      key={tool}
+                      className="rounded border border-[var(--border-subtle)] bg-[var(--bg-card)] px-1.5 py-0.2 font-mono text-[10px] text-[var(--text-secondary)]"
+                    >
+                      {tool}
+                    </span>
+                  ))}
+                  {scan.tools_used.length > MAX_TOOLS && (
+                    <span
+                      className="rounded border border-dashed border-[var(--border-default)] px-1.5 py-0.2 font-mono text-[10px] text-[var(--text-muted)]"
+                      title={scan.tools_used.join(', ')}
+                    >
+                      +{scan.tools_used.length - MAX_TOOLS} tools
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Col 2: Telemetry (Findings + Duration) (sm:col-span-3) */}
+            <div className="sm:col-span-3 flex sm:flex-col items-center sm:items-start gap-2 sm:gap-1 text-xs">
+              {(normStatus === 'completed' || normStatus === 'success') && (
+                hasFindings ? (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[color-mix(in_srgb,var(--sev-high)_12%,transparent)] border border-[color-mix(in_srgb,var(--sev-high)_25%,transparent)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-[var(--sev-high)] shadow-2xs">
+                    <AlertTriangle aria-hidden="true" size={11} strokeWidth={2.4} className="shrink-0" />
+                    <span>{findingsCount} {findingsCount === 1 ? 'flaw' : 'flaws'}</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[var(--status-success)]">
+                    <ShieldCheck aria-hidden="true" size={11} strokeWidth={2.4} className="shrink-0" />
+                    <span>0 flaws</span>
+                  </span>
+                )
+              )}
+              {duration && (
+                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--text-muted)]">
+                  <Timer aria-hidden="true" size={11} strokeWidth={2} className="shrink-0" />
+                  <span className="tabular-nums font-semibold text-[var(--text-secondary)]">{duration}</span>
                 </span>
               )}
             </div>
 
-            {/* Right: Status badge + Timestamp + Drilldown Chevron */}
-            <div className="flex items-center gap-2.5 shrink-0">
+            {/* Col 3: Status Pill + Timestamp + Chevron (sm:col-span-3 sm:justify-self-end) */}
+            <div className="sm:col-span-3 flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
               <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
-                <Clock3 aria-hidden="true" size={11.5} strokeWidth={2} className="shrink-0" />
+                <Clock3 aria-hidden="true" size={11} strokeWidth={2} className="shrink-0" />
                 <span title={new Date(scan.started_at).toLocaleString()}>{timeAgo(scan.started_at)}</span>
               </span>
 
-              {scan.status === 'failed' || scan.status === 'timeout' ? (
+              {normStatus === 'failed' || normStatus === 'timeout' ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-error)] px-2.5 py-0.5 text-[10.5px] font-mono font-bold text-white shadow-2xs whitespace-nowrap">
                   {cfg.label}
                 </span>
-              ) : scan.status === 'completed' ? (
+              ) : normStatus === 'completed' || normStatus === 'success' ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-success)] px-2.5 py-0.5 text-[10.5px] font-mono font-bold text-white shadow-2xs whitespace-nowrap">
                   {cfg.label}
                 </span>
@@ -156,57 +206,6 @@ function ScanRow({ scan, count = 1, isLast }: { scan: RecentScanItem; count?: nu
                 strokeWidth={2.2}
                 className="text-[var(--text-muted)] group-hover/link:text-[var(--text-primary)] group-hover/link:translate-x-0.5 transition-all"
               />
-            </div>
-          </div>
-
-          {/* Sub-bar: Telemetry (Duration + Findings) & Tools used */}
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs text-[var(--text-muted)] pt-0.5">
-            {/* Tools list */}
-            {scan.tools_used && scan.tools_used.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                <ScanSearch aria-hidden="true" size={12} strokeWidth={2} className="shrink-0 text-[var(--text-muted)]" />
-                {scan.tools_used.slice(0, MAX_TOOLS).map((tool) => (
-                  <span
-                    key={tool}
-                    className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)]"
-                  >
-                    {tool}
-                  </span>
-                ))}
-                {scan.tools_used.length > MAX_TOOLS && (
-                  <span
-                    className="rounded-md border border-dashed border-[var(--border-default)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--text-muted)]"
-                    title={scan.tools_used.join(', ')}
-                  >
-                    +{scan.tools_used.length - MAX_TOOLS} {scan.tools_used.length - MAX_TOOLS === 1 ? 'tool' : 'tools'}
-                  </span>
-                )}
-              </div>
-            ) : <span />}
-
-            {/* Findings & Duration Telemetry */}
-            <div className="flex items-center gap-3 shrink-0">
-              {duration && (
-                <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-[var(--text-muted)]">
-                  <Timer aria-hidden="true" size={12} strokeWidth={2} className="shrink-0" />
-                  <span className="tabular-nums font-semibold text-[var(--text-secondary)]">{duration}</span>
-                </span>
-              )}
-              {scan.status === 'completed' && (
-                <span className="inline-flex items-center gap-1 text-[11.5px]">
-                  {hasFindings ? (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-[color-mix(in_srgb,var(--sev-high)_12%,transparent)] border border-[color-mix(in_srgb,var(--sev-high)_25%,transparent)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-[var(--sev-high)] shadow-2xs">
-                      <AlertTriangle aria-hidden="true" size={11} strokeWidth={2.4} className="shrink-0" />
-                      <span>{scan.vulnerabilities_found} {scan.vulnerabilities_found === 1 ? 'finding' : 'findings'}</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[var(--status-success)]">
-                      <ShieldCheck aria-hidden="true" size={11} strokeWidth={2.4} className="shrink-0" />
-                      <span>0 findings</span>
-                    </span>
-                  )}
-                </span>
-              )}
             </div>
           </div>
 
@@ -243,13 +242,15 @@ function ScanRow({ scan, count = 1, isLast }: { scan: RecentScanItem; count?: nu
 }
 
 export function LiveActivity({ recentScans, className }: LiveActivityProps) {
+  const grouped = groupConsecutiveByTarget(recentScans).slice(0, 4);
+
   return (
     <DashCard
       title="Recent security activity"
       subtitle="Operational scan execution & audit event feed"
       actions={<MoreLink href="/dashboard/scans" label="All scans" />}
-      className={`motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] [animation-delay:200ms] ${className ?? ''}`}
-      bodyClassName="pt-2"
+      className={`motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] [animation-delay:200ms] flex flex-col justify-between ${className ?? ''}`}
+      bodyClassName="pt-2 flex-1 flex flex-col justify-between"
     >
       {recentScans.length === 0 ? (
         <EmptyState
@@ -260,16 +261,33 @@ export function LiveActivity({ recentScans, className }: LiveActivityProps) {
           ctaHref="/dashboard/scans/new"
         />
       ) : (
-        <ul className="flex flex-col pt-1 list-none m-0 p-0">
-          {groupConsecutiveByTarget(recentScans).slice(0, 3).map((group, i, groups) => (
-            <ScanRow
-              key={group.key}
-              scan={group.scan}
-              count={group.count}
-              isLast={i === groups.length - 1}
-            />
-          ))}
-        </ul>
+        <div className="flex flex-col justify-between h-full gap-2.5">
+          <ul className="flex flex-col pt-1 list-none m-0 p-0">
+            {grouped.map((group, i, groups) => (
+              <ScanRow
+                key={group.key}
+                scan={group.scan}
+                count={group.count}
+                isLast={i === groups.length - 1}
+              />
+            ))}
+          </ul>
+
+          {/* Activity Telemetry Dock */}
+          <div className="pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-muted)] mt-auto">
+            <div className="flex items-center gap-2">
+              <span className="size-1.5 rounded-full bg-[var(--status-success)] animate-pulse" />
+              <span className="font-mono text-[11px] text-[var(--text-secondary)]">SOC execution stream synced</span>
+            </div>
+            <Link
+              href="/dashboard/scans"
+              className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[var(--accent-primary)] hover:underline no-underline"
+            >
+              <span>Scan telemetry ({recentScans.length} total)</span>
+              <ChevronRight size={11.5} strokeWidth={2.2} />
+            </Link>
+          </div>
+        </div>
       )}
     </DashCard>
   );

@@ -85,11 +85,7 @@ export function QuickActions({ className }: { className?: string }) {
         </div>
       </div>
 
-      <div className={`mt-4 grid gap-2.5 h-full ${
-        isPersonalContext
-          ? 'grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 @[540px]:grid-cols-3'
-          : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 @[420px]:grid-cols-2'
-      }`}>
+      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-3 gap-2.5 h-full">
         {actions.map(({ label, description, href, icon: IconComponent, shortcut, activeColor, iconBg }) => {
           const isPrimary = label === 'New Scan';
           return (

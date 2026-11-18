@@ -176,7 +176,7 @@ function ScoreTrendSection({
       : [{ score, recorded_at: new Date().toISOString() }];
 
   return (
-    <div className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 p-2 sm:px-2.5 sm:py-2 min-w-[145px] max-w-[165px] shrink-0 shadow-2xs">
+    <div className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 p-2 sm:px-2.5 sm:py-2 w-full @[480px]:w-auto min-w-[145px] max-w-full @[480px]:max-w-[165px] shrink-0 shadow-2xs">
       {/* Header: Label + Trend indicator */}
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-semibold text-[var(--text-secondary)]">Score Trend</span>
@@ -273,7 +273,7 @@ function OrgStrip({
         </div>
 
         {/* Row 2: Welcome greeting on left + Actions & Status badges on right */}
-        <div className="flex flex-col @[420px]:flex-row @[420px]:items-center justify-between gap-1.5 text-xs">
+        <div className="flex flex-col @[480px]:flex-row @[480px]:items-center justify-between gap-1.5 text-xs">
           <p className="text-xs text-[var(--text-secondary)] m-0 font-medium whitespace-nowrap truncate min-w-0">
             <span>Welcome back, <strong className="text-[var(--text-primary)] font-semibold">{displayName}</strong></span>
           </p>
@@ -335,10 +335,13 @@ export function DashboardHero({
   const riskClr  = RISK_COLOR(score);
 
   const headline =
-    critical > 0 ? `${critical} critical issue${critical !== 1 ? 's' : ''} require${critical === 1 ? 's' : ''} immediate action`
-    : high > 0   ? `${high} high severity issue${high !== 1 ? 's' : ''} require${high === 1 ? 's' : ''} triage`
-    : totalV > 0 ? `${totalV} open finding${totalV !== 1 ? 's' : ''} — no critical flaws`
-    :              'No open vulnerabilities detected';
+    critical > 0
+      ? `${critical} critical issue${critical !== 1 ? 's' : ''} require immediate action`
+      : high > 0
+      ? `${high} high-priority finding${high !== 1 ? 's' : ''} require triage`
+      : totalV > 0
+      ? `${totalV} open finding${totalV !== 1 ? 's' : ''} — no critical flaws`
+      : 'No open vulnerabilities detected';
 
   const actionLink = critical > 0 ? (
     <Link
@@ -368,7 +371,7 @@ export function DashboardHero({
       </div>
 
       {/* Body — Score Arc + Posture Summary + Score Trend Section */}
-      <div className="mt-4 flex flex-col @[420px]:flex-row @[420px]:items-center justify-between gap-3 @[420px]:gap-3.5">
+      <div className="mt-4 flex flex-col @[480px]:flex-row @[480px]:items-center justify-between gap-3 @[480px]:gap-3.5">
         {/* Left: Score Visual & Narrative */}
         <div className="flex items-center gap-3 min-w-0 flex-1">
           {/* Score Visual */}
@@ -418,7 +421,7 @@ export function DashboardHero({
         </div>
 
         {/* Right: Compact Security Score Trend Section */}
-        <div className="w-full @[420px]:w-auto shrink-0 flex justify-center">
+        <div className="w-full @[480px]:w-auto shrink-0 flex justify-center @[480px]:justify-end">
           <ScoreTrendSection
             score={score}
             trend={trend}
